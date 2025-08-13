@@ -130,9 +130,6 @@ jobs:
           ./gradlew :domain-common:properties
           ./gradlew :domain-common:tasks --all
 
-      - name: Try publishToMavenLocal (no S3)
-        run: ./gradlew :domain-common:publishToMavenLocal -PlibVersion=1.0.0-SNAPSHOT
-
       - name: Publish to S3 Maven repository
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
