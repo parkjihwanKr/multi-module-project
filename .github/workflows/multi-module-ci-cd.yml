@@ -10,7 +10,7 @@ on:
       - 'domain-common/**'
       - 'domain-user/**'
       - '.github/workflows/multi-module-ci-cd.yml'
-    tags: [ 'v*' ]          # 그대로 유지 OK
+    tags: [ 'v*' ]
   workflow_dispatch:
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
     defaults:
       run:
-        working-directory: root/multi-module-project # 계속 서브 디렉토리 탐지로 인한 추가
+        working-directory: multi-module-project   # 여기서 고정
 
     steps:
       - name: Checkout
@@ -39,7 +39,6 @@ jobs:
           fetch-depth: 0
 
       - name: Init submodules (use PAT)
-        working-directory: root
         run: |
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
@@ -82,7 +81,7 @@ jobs:
           path: |
             ${{ matrix.module }}/build/test-results/test/**
             ${{ matrix.module }}/build/reports/tests/test/**
-          if-no-files-found: ignore       # 현재 테스트 파일이 없으니 무시
+          if-no-files-found: ignore
 
       - name: Where am I?
         run: |
@@ -108,7 +107,7 @@ jobs:
         shell: bash
         run: |
           set -u
-          MOD="${{ matrix.module }}"             # 예: domain-common / domain-user
+          MOD="${{ matrix.module }}"
           CD="${PWD##*/}"
           echo "pwd=$PWD  (working dir name: $CD)"
           FILE="$MOD/build.gradle"
