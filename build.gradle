@@ -78,9 +78,9 @@ subprojects {
                     maven {
                         url = uri(project.property('mavenRepoUrl'))
                         credentials(AwsCredentials) {
-                            accessKey AWS_ACCESS_KEY_ID
-                            secretKey AWS_SECRET_ACCESS_KEY
-                            sessionToken AWS_SESSION_TOKEN
+                            accessKey = System.getenv("AWS_ACCESS_KEY_ID")
+                            secretKey = System.getenv("AWS_SECRET_ACCESS_KEY")
+                            sessionToken = System.getenv("AWS_SESSION_TOKEN")
                         }
                     }
                 }
