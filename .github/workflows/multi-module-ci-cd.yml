@@ -30,14 +30,12 @@ jobs:
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
     defaults:
       run:
-        working-directory: multi-module-project # 계속 서브 디렉토리 탐지로 인한 추가
+        working-directory: root/multi-module-project # 계속 서브 디렉토리 탐지로 인한 추가
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          path: root
-          submodules: false
           fetch-depth: 0
 
       - name: Init submodules (use PAT)
