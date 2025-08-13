@@ -1,30 +1,35 @@
-plugins {
-    id 'java-library'
-    id 'org.springframework.boot' version '3.5.4' apply false
-    id 'io.spring.dependency-management' version '1.1.7' apply false
-}
+// ===== Root build.gradle (Groovy DSL) =====
 
-group = 'com.memecommerce'
-version = '0.0.1-SNAPSHOT'
+/**
+ * 공통 전파:
+ * - repositories (mavenCentral)
+ * - Java 17 toolchain
+ * - Lombok (compileOnly + annotationProcessor)
+ * - Spring Boot BOM (버전 관리용)
+ * - group / version
+ *
+ * maven-publish 적용:
+ * - project.name 이 'domain-' 로 시작하는 모듈에만 적용
+ *   (예: domain-common, domain-user)
+ */
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
-    }
-}
-
-// 모든 서브 프로젝트 의존성 전파
 subprojects {
-    // 공통 리포지토리
-    repositories { mavenCentral() }
+    // 공통 메타
+    group = 'com.memecommerce'
+    version = (project.findProperty("libVersion") ?: "0.0.1-SNAPSHOT").toString()
 
-    // 자바 플러그인 -> 공통적으로 적용하기에, 각각의 모듈에서는 필요가 없어짐
+    // 모든 서브모듈 공통 설정
     apply plugin: 'java-library'
 
-    // 모든 그룹은 memecommerce로
-    // 모든 버전은 이후에 버저닝이 필요할 때마다 변경
-    group = 'com.memecommerce'
-    version = '0.0.1-SNAPSHOT'
+    repositories {
+        mavenCentral()
+    }
+
+    java {
+        toolchain { languageVersion = JavaLanguageVersion.of(17) }
+        withSourcesJar()
+        withJavadocJar()
+    }
 
     // Lombok 공통
     dependencies {
@@ -33,18 +38,40 @@ subprojects {
         testCompileOnly 'org.projectlombok:lombok:1.18.32'
         testAnnotationProcessor 'org.projectlombok:lombok:1.18.32'
 
-        // JPA settings
-        implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-
-        // Spring Boot BOM 공통
+        // Spring Boot BOM 공통 (starter들 버전 생략 가능)
         implementation platform('org.springframework.boot:spring-boot-dependencies:3.5.4')
     }
 
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
     }
-}
 
-tasks.named('test') {
-    useJUnitPlatform()
+    // ===== 여기서부터 'domain-' 프리픽스 모듈만 publish 적용 =====
+    if (project.name.startsWith('domain-')) {
+        apply plugin: 'maven-publish'
+
+        publishing {
+            publications {
+                mavenJava(MavenPublication) {
+                    from components.java
+                    groupId    = project.group      // com.memecommerce
+                    artifactId = project.name       // 모듈명이 artifactId
+                    version    = project.version    // 1.0.0-SNAPSHOTS
+                }
+            }
+            repositories {
+                // 로컬 검증용 (선택)
+                mavenLocal()
+
+                // 원격 S3 Maven Repository (파이프라인/로컬에서 -PmavenRepoUrl로 주입)
+                /* multi-module-ci-cd.yml publish Publish to S3 Maven repository 참고*/
+                if (project.hasProperty('mavenRepoUrl')) {
+                    maven {
+                        url = uri(project.property('mavenRepoUrl'))
+
+                    }
+                }
+            }
+        }
+    }
 }
