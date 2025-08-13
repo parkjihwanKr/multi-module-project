@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserServiceV1 {
 
   private final UserRepositoryV1 userRepositoryV1;
+
   @Transactional(readOnly = true)
   public UserResponseDto getUserInfo(UUID userId){
     User user = userRepositoryV1.findById(userId).orElseThrow(
