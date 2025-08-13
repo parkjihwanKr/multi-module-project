@@ -1,7 +1,7 @@
 plugins {
-    id 'java'
-    id 'org.springframework.boot' version '3.5.4'
-    id 'io.spring.dependency-management' version '1.1.7'
+    id 'java-library'
+    id 'org.springframework.boot' version '3.5.4' apply false
+    id 'io.spring.dependency-management' version '1.1.7' apply false
 }
 
 group = 'com.memecommerce'
@@ -13,14 +13,36 @@ java {
     }
 }
 
-repositories {
-    mavenCentral()
-}
+// 모든 서브 프로젝트 의존성 전파
+subprojects {
+    // 공통 리포지토리
+    repositories { mavenCentral() }
 
-dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter'
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // 자바 플러그인 -> 공통적으로 적용하기에, 각각의 모듈에서는 필요가 없어짐
+    apply plugin: 'java-library'
+
+    // 모든 그룹은 memecommerce로
+    // 모든 버전은 이후에 버저닝이 필요할 때마다 변경
+    group = 'com.memecommerce'
+    version = '0.0.1-SNAPSHOT'
+
+    // Lombok 공통
+    dependencies {
+        compileOnly 'org.projectlombok:lombok:1.18.32'
+        annotationProcessor 'org.projectlombok:lombok:1.18.32'
+        testCompileOnly 'org.projectlombok:lombok:1.18.32'
+        testAnnotationProcessor 'org.projectlombok:lombok:1.18.32'
+
+        // JPA settings
+        implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+
+        // Spring Boot BOM 공통
+        implementation platform('org.springframework.boot:spring-boot-dependencies:3.5.4')
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
 }
 
 tasks.named('test') {
