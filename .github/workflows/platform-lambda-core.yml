@@ -53,8 +53,10 @@ jobs:
             echo "ver=${{ env.SNAPSHOT_VERSION }}" >> $GITHUB_OUTPUT
           fi
 
+      - name: Grant gradlew executable
+        run: chmod +x ./gradlew
+
       - name: Publish platform-lambda-core
-        working-directory: platform-lambda-core
         run: |
           ./gradlew clean publish \
             -PmavenRepoUrl='${{ steps.repo.outputs.url }}' \
