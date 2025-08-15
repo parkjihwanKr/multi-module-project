@@ -1,6 +1,6 @@
-package com.memecommerce.domain.user.converter;
+package com.memecommerce.api.user.converter;
 
-import com.memecommerce.domain.user.dto.UserResponseDto;
+import com.memecommerce.api.user.dto.UserResponseDto;
 import com.memecommerce.domain.user.entity.User;
 
 public class UserConverter {
