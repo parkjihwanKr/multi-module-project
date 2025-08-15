@@ -1,5 +1,6 @@
 name: publish api-common-lambda
 
+# ci-cd 코드 왜 미적용?
 on:
   push:
     branches: [ master ]
