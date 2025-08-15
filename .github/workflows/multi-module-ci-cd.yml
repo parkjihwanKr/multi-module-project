@@ -135,11 +135,11 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
             ./gradlew :${{ matrix.module }}:publish \
-              -PmavenRepoUrl=${{ env.BUCKET_BASE }}/releases \
+              -PmavenRepoUrl=${{ env.BUCKET_BASE }}/releases/maven \
               -PlibVersion=$VERSION
           else
             ./gradlew :${{ matrix.module }}:publish \
-              -PmavenRepoUrl=${{ env.BUCKET_BASE }}/snapshots \
+              -PmavenRepoUrl=${{ env.BUCKET_BASE }}/snapshots/maven \
               -PlibVersion=${{ env.SNAPSHOT_VERSION }}
           fi
         env:
