@@ -1,12 +1,12 @@
 name: publish api-common-lambda
 
-# ci-cd 코드 왜 미적용?
 on:
   push:
     branches: [ master ]
     paths:
-      - '/platform-lambda-core/build.gradle*'
+      - 'platform-lambda-core/build.gradle*'
       - 'platform-lambda-core/**'
+      - 'api-user/**'
     tags: [ 'v*' ]
   workflow_dispatch:
 
@@ -15,12 +15,16 @@ permissions:
   id-token: write
 
 jobs:
-  build-and-publish:
+  build-and-publish-and-deploy:
     runs-on: ubuntu-latest
     env:
       AWS_REGION: ap-northeast-2
       BUCKET_BASE: s3://maven-meme-commerce-apne2
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
+      DOMAIN_COMMON_VERSION: 1.0.0-SNAPSHOT
+      DOMAIN_USER_VERSION: 1.0.0-SNAPSHOT
+      LAMBDA_CORE_VERSION: 1.0.0-SNAPSHOT
+      LAMBDA_FUNCTION_NAME: api-user-lambda
 
     steps:
       - name: Checkout
@@ -35,39 +39,77 @@ jobs:
           java-version: 17
           cache: gradle
 
-      - name : Configure AWS credentials (OIDC)
+      - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: arn:aws:iam::436803597756:role/gitAction-S3
-          role-session-name: publishPlatformLambdaCore4
+          role-to-assume: ${{ secrets.DEPLOY_ROLE_ARN }}
+          role-session-name: publishAndDeploy
 
-      # Handler 또한 S3 저장소에 /releases/*, /snapshots/* 관리를 위해
-      - name: Select repo (releases/snapshots) & version
+      # 채널(releases/snapshots) + maven/lambda prefix 일관화
+      - name: Select repo bases & stage
         id: repo
+        shell: bash
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "url=${{ env.BUCKET_BASE }}/releases" >> $GITHUB_OUTPUT
-            echo "ver=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+            VER="${GITHUB_REF_NAME#v}"
+            echo "stage=prod"                                   >> $GITHUB_OUTPUT
+            echo "ver=${VER}"                                   >> $GITHUB_OUTPUT
+            echo "maven_base=${{ env.BUCKET_BASE }}/releases/maven"   >> $GITHUB_OUTPUT
+            echo "lambda_base=${{ env.BUCKET_BASE }}/releases"        >> $GITHUB_OUTPUT
+            echo "lambda_key=lambda/api-user/${VER}/api-user.jar"     >> $GITHUB_OUTPUT
           else
-            echo "url=${{ env.BUCKET_BASE }}/snapshots" >> $GITHUB_OUTPUT
-            echo "ver=${{ env.SNAPSHOT_VERSION }}" >> $GITHUB_OUTPUT
+            SHORT_SHA="$(git rev-parse --short HEAD)"
+            BRANCH="${GITHUB_REF_NAME//\//-}"
+            echo "stage=dev"                                     >> $GITHUB_OUTPUT
+            echo "ver=${{ env.SNAPSHOT_VERSION }}"               >> $GITHUB_OUTPUT
+            echo "maven_base=${{ env.BUCKET_BASE }}/snapshots/maven"   >> $GITHUB_OUTPUT
+            echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots"        >> $GITHUB_OUTPUT
+            echo "lambda_key=lambda/api-user/${BRANCH}/${SHORT_SHA}/api-user.jar" >> $GITHUB_OUTPUT
           fi
 
       - name: Grant gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Publish platform-lambda-core
+      # 1) platform-lambda-core만 Maven 리포지토리에 퍼블리시 (releases/maven 또는 snapshots/maven)
+      - name: Publish platform-lambda-core (only this module)
         run: |
-          ./gradlew clean publish \
-            -PmavenRepoUrl='${{ steps.repo.outputs.url }}' \
+          ./gradlew :platform-lambda-core:clean :platform-lambda-core:publish \
+            -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlibVersion='${{ steps.repo.outputs.ver }}'
 
-      # S3에 저장된
-#      - name: Deploy Lambda from S3
-#        run: |
-#          aws lambda update-function-code \
-#            --function-name my-lambda-func \
-#            --s3-bucket my-bucket \
-#            --s3-key path/to/artifact.jar \
-#            --publish
+      # 2) api-user fat-jar 빌드 (도메인/코어를 위의 maven_base에서 해석)
+      - name: Build api-user fat jar (shadow)
+        run: |
+          ./gradlew :api-user:clean :api-user:shadowJar \
+            -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
+            -PlambdaCoreVersion='${{ env.LAMBDA_CORE_VERSION }}' \
+            -PdomainCommonVersion='${{ env.DOMAIN_COMMON_VERSION }}' \
+            -PdomainUserVersion='${{ env.DOMAIN_USER_VERSION }}'
+
+      # 3) Lambda 아티팩트 S3 업로드 (releases/lambda/... 또는 snapshots/lambda/...)
+      - name: Upload api-user.jar to S3 (immutable key)
+        id: up
+        run: |
+          aws s3 cp api-user/build/libs/api-user.jar \
+            "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+          echo "s3_uri=${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}" >> $GITHUB_OUTPUT
+
+      # 4) Lambda 코드 갱신 (S3 버킷/키로 배포)
+      - name: Deploy Lambda from S3 artifact
+        shell: bash
+        run: |
+          S3_BUCKET="$(echo "${{ env.BUCKET_BASE }}" | sed 's#^s3://##')"
+          S3_KEY="$(echo "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}" | sed 's#^s3://[^/]*/##')"
+          aws lambda update-function-code \
+            --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
+            --s3-bucket "${S3_BUCKET}" \
+            --s3-key "${S3_KEY}" \
+            --publish
+
+      # 5) 환경변수로 dev/prod 구분 및 설정 소스 베이스 지정(선택)
+      - name: Update Lambda environment (STAGE, CONFIG_BASE)
+        run: |
+          aws lambda update-function-configuration \
+            --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
+            --environment "Variables={STAGE=${{ steps.repo.outputs.stage }},CONFIG_BASE=${{ steps.repo.outputs.lambda_base }}}"
