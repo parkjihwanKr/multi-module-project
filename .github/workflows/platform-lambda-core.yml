@@ -24,7 +24,7 @@ jobs:
       DOMAIN_COMMON_VERSION: 1.0.0-SNAPSHOT
       DOMAIN_USER_VERSION: 1.0.0-SNAPSHOT
       LAMBDA_CORE_VERSION: 1.0.0-SNAPSHOT
-      LAMBDA_FUNCTION_NAME: api-user-lambda
+      LAMBDA_FUNCTION_NAME: api-common
 
     steps:
       - name: Checkout
