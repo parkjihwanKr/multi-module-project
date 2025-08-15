@@ -1,4 +1,4 @@
-package com.memecommerce.domain.user.dto;
+package com.memecommerce.api.user.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

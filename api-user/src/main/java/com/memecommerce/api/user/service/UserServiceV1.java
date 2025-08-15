@@ -1,7 +1,7 @@
-package com.memecommerce.domain.user.service;
+package com.memecommerce.api.user.service;
 
-import com.memecommerce.domain.user.converter.UserConverter;
-import com.memecommerce.domain.user.dto.UserResponseDto;
+import com.memecommerce.api.user.converter.UserConverter;
+import com.memecommerce.api.user.dto.UserResponseDto;
 import com.memecommerce.domain.user.entity.User;
 import com.memecommerce.domain.user.repository.UserRepositoryV1;
 import java.util.UUID;

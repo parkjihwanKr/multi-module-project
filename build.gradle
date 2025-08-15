@@ -17,6 +17,17 @@
  * api : 나의 모듈/하위 모듈까지 전파
  */
 
+//
+plugins {
+    id 'com.github.johnrengelman.shadow' version '8.1.1' apply false
+}
+
+ext {
+    isDomainOrPlatform = { Project p ->
+        p.name.startsWith('domain-') || p.name == 'platform-lambda-core'
+    }
+}
+
 subprojects {
     // 공통 메타
     group = 'com.memecommerce'
@@ -52,13 +63,15 @@ subprojects {
 
     // ===== 여기서부터 'domain-' 프리픽스 모듈만 publish 적용 =====
     if (project.name.startsWith('domain-')) {
-        apply plugin: 'maven-publish'
-
         dependencies {
             compileOnly "jakarta.persistence:jakarta.persistence-api:3.1.0"
-            // compileOnly "jakarta.validation:jakarta.validation-api:3.0.2" // 선택
         }
+    }
 
+    // lambda-platform-core 모듈에는 'persistence-api 부분의 의존성이 필요 없음.'
+    // maven-publish 공통화
+    if (isDomainOrPlatform(project)) {
+        apply plugin: 'maven-publish'
         publishing {
             publications {
                 mavenJava(MavenPublication) {

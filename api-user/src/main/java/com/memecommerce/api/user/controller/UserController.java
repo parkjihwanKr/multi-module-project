@@ -1,7 +1,7 @@
-package com.memecommerce.domain.user.controller;
+package com.memecommerce.api.user.controller;
 
-import com.memecommerce.domain.user.dto.UserResponseDto;
-import com.memecommerce.domain.user.service.UserServiceV1;
+import com.memecommerce.api.user.service.UserServiceV1;
+import com.memecommerce.api.user.dto.UserResponseDto;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

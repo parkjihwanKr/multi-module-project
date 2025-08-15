@@ -1,3 +1,5 @@
 rootProject.name = 'multi-module-project'
 
-include("domain-common","domain-user",":api-user")
+include(
+        ":domain-common",":domain-user",
+        ":api-user", ":platform-lambda-core")
