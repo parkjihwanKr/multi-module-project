@@ -43,7 +43,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: ${{ secrets.DEPLOY_ROLE_ARN }}
+          role-to-assume: arn:aws:iam::436803597756:role/gitAction-S3
           role-session-name: publishAndDeploy
 
       # 채널(releases/snapshots) + maven/lambda prefix 일관화
