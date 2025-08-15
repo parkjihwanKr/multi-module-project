@@ -95,21 +95,42 @@ jobs:
             "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
           echo "s3_uri=${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}" >> $GITHUB_OUTPUT
 
-      # 4) Lambda 코드 갱신 (S3 버킷/키로 배포)
+      # 4) Lambda 코드 갱신 (S3 버킷/키로 배포) + 완료 대기
       - name: Deploy Lambda from S3 artifact
         shell: bash
         run: |
+          set -euo pipefail
           S3_BUCKET="$(echo "${{ env.BUCKET_BASE }}" | sed 's#^s3://##')"
           S3_KEY="$(echo "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}" | sed 's#^s3://[^/]*/##')"
+
           aws lambda update-function-code \
             --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
             --s3-bucket "${S3_BUCKET}" \
             --s3-key "${S3_KEY}" \
             --publish
 
-      # 5) 환경변수로 dev/prod 구분 및 설정 소스 베이스 지정(선택)
+          # <- 여기서 '업데이트 완료'까지 대기 (중요)
+          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
+
+      # 5) 환경변수 업데이트 (대기 + 재시도 포함)
       - name: Update Lambda environment (STAGE, CONFIG_BASE)
+        shell: bash
         run: |
-          aws lambda update-function-configuration \
-            --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
-            --environment "Variables={STAGE=${{ steps.repo.outputs.stage }},CONFIG_BASE=${{ steps.repo.outputs.lambda_base }}}"
+          set -euo pipefail
+
+          # 혹시 앞단에서 누가 또 건드렸으면 안정화까지 대기
+          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
+
+          # 간단한 재시도 루프 (ResourceConflict 대비)
+          for i in 1 2 3 4 5; do
+            if aws lambda update-function-configuration \
+              --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
+              --environment "Variables={STAGE=${{ steps.repo.outputs.stage }},CONFIG_BASE=${{ steps.repo.outputs.lambda_base }}}"; then
+              break
+            fi
+            echo "UpdateFunctionConfiguration busy. retry #$i ..."
+            sleep $((i * 5))
+          done
+
+          # 환경변수 반영이 끝날 때까지 한 번 더 대기
+          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
