@@ -1,4 +1,4 @@
-package com.memecommerce.lambdacore;
+package com.memecommerce.api.common;
 
 import java.util.regex.Pattern;
 

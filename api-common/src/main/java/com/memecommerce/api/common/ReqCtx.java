@@ -1,4 +1,4 @@
-package com.memecommerce.lambdacore;
+package com.memecommerce.api.common;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;

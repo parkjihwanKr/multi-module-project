@@ -59,16 +59,12 @@ jobs:
             echo "stage=prod"                                   >> $GITHUB_OUTPUT
             echo "ver=${VER}"                                   >> $GITHUB_OUTPUT
             echo "maven_base=${{ env.BUCKET_BASE }}/releases/maven"   >> $GITHUB_OUTPUT
-            echo "lambda_base=${{ env.BUCKET_BASE }}/releases"        >> $GITHUB_OUTPUT
-            echo "lambda_key=lambda/api-common/${VER}/api-common.jar" >> $GITHUB_OUTPUT
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
             BRANCH="${GITHUB_REF_NAME//\//-}"
             echo "stage=dev"                                     >> $GITHUB_OUTPUT
             echo "ver=${{ env.SNAPSHOT_VERSION }}"               >> $GITHUB_OUTPUT
             echo "maven_base=${{ env.BUCKET_BASE }}/snapshots/maven"   >> $GITHUB_OUTPUT
-            echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots"        >> $GITHUB_OUTPUT
-            echo "lambda_key=lambda/api-common/${BRANCH}/${SHORT_SHA}/api-common.jar" >> $GITHUB_OUTPUT
           fi
 
       # gradlew 실행 권한 부여
