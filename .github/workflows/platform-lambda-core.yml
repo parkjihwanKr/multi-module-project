@@ -26,7 +26,7 @@ jobs:
       LAMBDA_FUNCTION_NAME: api-common
       AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
     concurrency:
-      group: lambda-${{ env.LAMBDA_FUNCTION_NAME }}-${{ startsWith(github.ref, 'refs/tags/v') && 'prod' || 'dev' }}
+      group: lambda-api-common-${{ startsWith(github.ref, 'refs/tags/v') && 'prod' || 'dev' }}
       cancel-in-progress: false
 
     steps:
