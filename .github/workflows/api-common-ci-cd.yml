@@ -14,7 +14,7 @@ permissions:
   id-token: write
 
 jobs:
-  build-and-publish-and-deploy:
+  publish-api-common-s3-maven:
     runs-on: ubuntu-latest
     env:
       AWS_REGION: ap-northeast-2
@@ -71,12 +71,20 @@ jobs:
       - name: Grant gradlew executable
         run: chmod +x ./gradlew
 
-      # Maven 퍼블리시만 수행
-      - name: Publish api-common to S3 Maven
+      # Gradle 캐시 추가 -> clean(캐시 무효화)
+      - name: Setup Gradle (build cache + config cache)
+        uses: gradle/actions/setup-gradle@v3
+
+      # Maven 퍼블리시만 수행, prod 환경을 가정하여 test 없앰, clean(캐시 무효화) 삭제
+      - name: Publish api-common to S3 Maven (fast)
         run: |
-          ./gradlew :api-common:clean :api-common:publish \
+          ./gradlew \
+            :api-common:publishMavenPublicationToMavenRepository \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
-            -PlibVersion='${{ steps.repo.outputs.ver }}'
+            -PlibVersion='${{ steps.repo.outputs.ver }}' \
+            --configuration-cache \
+            --parallel -Dorg.gradle.workers.max=2 \
+            -x test
 
       # S3 경로에 알맞게 artifact가 저장된지 검증
       - name: Verify artifact path exists

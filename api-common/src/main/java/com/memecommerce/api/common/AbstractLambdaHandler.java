@@ -10,7 +10,7 @@ public abstract class AbstractLambdaHandler implements RequestHandler<APIGateway
   protected abstract Router routes();
 
   // 변화 감지 하는지 확인
-  // #6 미감지로 인한 재커밋
+  // #6 공통 API 응답 핸들러
   @Override
   public APIGatewayProxyResponseEvent handleRequest(APIGatewayProxyRequestEvent req, Context ctx) {
     try {

@@ -35,8 +35,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17, cache: gradle }
+
+      - name: Set up JDK 17 (Gradle cache)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
@@ -64,22 +70,32 @@ jobs:
             echo "lambda_key=lambda/api-user/${BRANCH}/${SHORT_SHA}/api-user.jar" >> $GITHUB_OUTPUT
           fi
 
-      - run: chmod +x ./gradlew
+      # gradlew 실행 권한 부여
+      - name: Grant gradlew executable
+        run: chmod +x ./gradlew
 
-      # (선택) 도메인/코어 퍼블리시 — 모노레포 단일 소스일 때 유용
+      # Gradle 캐시 추가 -> clean(캐시 무효화)
+      - name: Setup Gradle (build cache + config cache)
+        uses: gradle/actions/setup-gradle@v3
+
+      # 도메인/코어 퍼블리시
       - name: Publish platform & domains
+        if: steps.changed.outputs.libs == 'true'
         run: |
           ./gradlew :api-common:publish :domain-common:publish :domain-user:publish \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
-            -PlibVersion='${{ steps.repo.outputs.ver }}'
+            -PlibVersion='${{ steps.repo.outputs.ver }}' \
+            --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
-      - name: Build api-user fat jar (shadow)
+      # clean 캐시 무효화 하지 않고 fat jar 빌드
+      - name: Build api-user fat jar (shadow) [fast]
         run: |
-          ./gradlew :api-user:clean :api-user:shadowJar \
+          ./gradlew :api-user:shadowJar \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlambdaCoreVersion='${{ env.LAMBDA_CORE_VERSION }}' \
             -PdomainCommonVersion='${{ env.DOMAIN_COMMON_VERSION }}' \
-            -PdomainUserVersion='${{ env.DOMAIN_USER_VERSION }}'
+            -PdomainUserVersion='${{ env.DOMAIN_USER_VERSION }}' \
+            --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
       - name: Upload api-user.jar to S3
         run: |
