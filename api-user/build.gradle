@@ -4,7 +4,7 @@ plugins {
 
 dependencies {
     api project(':domain-user')
-    api project(':platform-lambda-core')
+    api project(':api-common')
     implementation 'org.springframework.boot:spring-boot-starter-web'
 }
 
