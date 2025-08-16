@@ -4,8 +4,8 @@ on:
   push:
     branches: [ master ]
     paths:
-      - 'platform-lambda-core/build.gradle*'
-      - 'platform-lambda-core/**'
+      - 'api-common/build.gradle*'
+      - 'api-common/**'
     tags: [ 'v*' ]
   workflow_dispatch:
 
@@ -76,9 +76,9 @@ jobs:
         run: chmod +x ./gradlew
 
       # (선택) api-common이 의존하는 코어를 먼저 퍼블리시
-      - name: Publish platform-lambda-core
+      - name: Publish api-common
         run: |
-          ./gradlew :platform-lambda-core:clean :platform-lambda-core:publish \
+          ./gradlew :api-common:clean :api-common:publish \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlibVersion='${{ steps.repo.outputs.ver }}'
 
@@ -91,7 +91,8 @@ jobs:
       # 산출물 업로드 (S3 immutable key)
       - name: Upload api-common.jar to S3
         run: |
-          aws s3 cp api-common/build/libs/api-common.jar \
+          SRC="api-common/build/libs/api-common.jar"
+          aws s3 cp "$SRC" \
             "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
       # 코드 배포(발행 없이) → 대기
