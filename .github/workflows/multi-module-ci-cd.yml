@@ -81,51 +81,6 @@ jobs:
             ${{ matrix.module }}/build/reports/tests/test/**
           if-no-files-found: ignore
 
-      - name: Where am I?
-        run: |
-          pwd
-          echo "GITHUB_WORKSPACE=$GITHUB_WORKSPACE"
-          ls -la
-          echo "---- tree (top 2 levels) ----"
-          (command -v tree >/dev/null && tree -L 2) || (find . -maxdepth 2 -type d -print)
-
-      - name: Check build.gradle in domain-common and domain-user
-        run: |
-          for m in domain-common domain-user; do
-            echo "=== Checking $m ==="
-            if [[ -f "$m/build.gradle" || -f "$m/build.gradle.kts" ]]; then
-              echo "Found in $m:"
-              ls -l $m/build.gradle*
-            else
-              echo "No build.gradle found in $m"
-            fi
-          done
-
-      - name: Dump module build file (robust)
-        shell: bash
-        run: |
-          set -u
-          MOD="${{ matrix.module }}"
-          CD="${PWD##*/}"
-          echo "pwd=$PWD  (working dir name: $CD)"
-          FILE="$MOD/build.gradle"
-          if [[ -f "$FILE" ]]; then
-            echo ">>> found $FILE"; sed -n '1,200p' "$FILE"
-          elif [[ -f "$FILE.kts" ]]; then
-            FILE="$FILE.kts"
-            echo ">>> found $FILE"; sed -n '1,200p' "$FILE"
-          else
-            echo ">>> NOT FOUND: $MOD/build.gradle(.kts)"
-            echo ">>> searching near..."
-            find . -maxdepth 3 -name "build.gradle*" -print
-          fi
-
-      - name: Dump module build file (debug)
-        run: |
-          FILE="${{ matrix.module }}/build.gradle"
-          [[ -f "$FILE" ]] || FILE="${{ matrix.module }}/build.gradle.kts"
-          sed -n '1,200p' "$FILE"
-
       - name: Show plugins & tasks
         run: |
           ./gradlew :domain-common:properties
