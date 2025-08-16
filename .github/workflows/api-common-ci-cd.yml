@@ -71,91 +71,28 @@ jobs:
       - name: Grant gradlew executable
         run: chmod +x ./gradlew
 
-      # (선택) api-common이 의존하는 코어를 먼저 퍼블리시
-      - name: Publish api-common
+      # Maven 퍼블리시만 수행
+      - name: Publish api-common to S3 Maven
         run: |
           ./gradlew :api-common:clean :api-common:publish \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlibVersion='${{ steps.repo.outputs.ver }}'
 
-      # api-common fat jar 빌드
-      - name: Build api-common fat jar (shadow)
-        run: |
-          ./gradlew :api-common:clean :api-common:shadowJar \
-            -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}'
-
-      # 산출물 업로드 (S3 immutable key)
-      - name: Upload api-common.jar to S3
-        run: |
-          SRC="api-common/build/libs/api-common.jar"
-          aws s3 cp "$SRC" \
-            "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
-
-      # 코드 배포(발행 없이) → 대기
-      # publish 먼저 설정 시, 새로운 환경 변수를 처리할 수 없음.
-      - name: Deploy code (no publish) & wait
+      # S3 경로에 알맞게 artifact가 저장된지 검증
+      - name: Verify artifact path exists
         shell: bash
         run: |
           set -euo pipefail
-          S3_BUCKET="$(echo "${{ env.BUCKET_BASE }}" | sed 's#^s3://##')"
-          S3_KEY="$(echo "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}" | sed 's#^s3://[^/]*/##')"
-
-          aws lambda update-function-code \
-            --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
-            --s3-bucket "${S3_BUCKET}" \
-            --s3-key "${S3_KEY}"
-
-          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
-
-      # 환경변수 업데이트(전체 치환 주의) → 대기
-      - name: Update environment & wait
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
-
-          for i in 1 2 3 4 5; do
-            if aws lambda update-function-configuration \
-              --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
-              --environment "Variables={STAGE=${{ steps.repo.outputs.stage }},CONFIG_BASE=${{ steps.repo.outputs.lambda_base }}}"; then
-              break
-            fi
-            echo "UpdateFunctionConfiguration busy. retry #$i ..."
-            sleep $((i * 5))
-          done
-
-          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
-
-      # 버전 발행 → 새 버전 번호 캡처
-      - name: Publish version & capture
-        id: publish
-        shell: bash
-        run: |
-          set -euo pipefail
-          VER=$(aws lambda publish-version \
-            --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
-            --query 'Version' --output text)
-          echo "ver=$VER" >> "$GITHUB_OUTPUT"
-          echo "Published version: $VER"
-
-      # Alias 생성/업데이트 (dev/prod)
-      - name: Create or update alias
-        shell: bash
-        run: |
-          set -euo pipefail
-          FN="${{ env.LAMBDA_FUNCTION_NAME }}"
-          ALIAS="${{ steps.repo.outputs.stage }}"   # dev or prod
-          NEW="${{ steps.publish.outputs.ver }}"
-
-          if aws lambda get-alias --function-name "$FN" --name "$ALIAS" >/dev/null 2>&1; then
-            aws lambda update-alias \
-              --function-name "$FN" \
-              --name "$ALIAS" \
-              --function-version "$NEW"
-          else
-            aws lambda create-alias \
-              --function-name "$FN" \
-              --name "$ALIAS" \
-              --function-version "$NEW"
+          GAV_PATH="com/memecommerce/api-common/${{ steps.repo.outputs.ver }}/"
+          PREFIX="${{ steps.repo.outputs.maven_base }}/${GAV_PATH}"
+          
+          echo "Expecting artifacts under: ${PREFIX}"
+          aws s3 ls "${PREFIX}"
+          
+          # 대표 jar 확인 (필요하면 sources/javadoc도 체크)
+          if ! aws s3 ls "${PREFIX}" | grep -E '^.*api-common-.*\.jar$' >/dev/null; then
+            echo "ERROR: api-common jar not found under ${PREFIX}"
+            exit 1
           fi
+          
+          echo "OK: Found api-common artifacts under ${PREFIX}"
