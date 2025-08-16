@@ -79,7 +79,7 @@ jobs:
       - name: Publish api-common to S3 Maven (fast)
         run: |
           ./gradlew \
-            :api-common:publishMavenPublicationToMavenRepository \
+            :api-common:publishMavenJavaPublicationToMavenRepository \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlibVersion='${{ steps.repo.outputs.ver }}' \
             --configuration-cache \
