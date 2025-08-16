@@ -28,6 +28,16 @@ ext {
     }
 }
 
+// 모든 프로젝트 모듈에 메타데이터 캐싱 기능 추가
+allprojects {
+    configurations.all {
+        resolutionStrategy {
+            // 스냅샷/Changing 모듈 메타데이터 5분 캐시
+            cacheChangingModulesFor 5, 'minutes'
+        }
+    }
+}
+
 subprojects {
     // 공통 메타
     group = 'com.memecommerce'
