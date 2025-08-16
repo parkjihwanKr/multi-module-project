@@ -24,7 +24,7 @@ plugins {
 
 ext {
     isDomainOrPlatform = { Project p ->
-        p.name.startsWith('domain-') || p.name == 'platform-lambda-core'
+        p.name.startsWith('domain-') || p.name == 'api-common'
     }
 }
 

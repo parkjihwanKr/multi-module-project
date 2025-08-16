@@ -4,7 +4,7 @@ on:
     branches: [ master ]
     paths:
       - 'api-user/**'
-      - 'platform-lambda-core/**'
+      - 'api-common/**'
       - 'domain-common/**'
       - 'domain-user/**'
     tags: [ 'v*' ]
@@ -69,7 +69,7 @@ jobs:
       # (선택) 도메인/코어 퍼블리시 — 모노레포 단일 소스일 때 유용
       - name: Publish platform & domains
         run: |
-          ./gradlew :platform-lambda-core:publish :domain-common:publish :domain-user:publish \
+          ./gradlew :api-common:publish :domain-common:publish :domain-user:publish \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlibVersion='${{ steps.repo.outputs.ver }}'
 
