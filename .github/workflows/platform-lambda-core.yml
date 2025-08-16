@@ -6,7 +6,6 @@ on:
     paths:
       - 'platform-lambda-core/build.gradle*'
       - 'platform-lambda-core/**'
-      - 'api-user/**'
     tags: [ 'v*' ]
   workflow_dispatch:
 
@@ -17,6 +16,9 @@ permissions:
 jobs:
   build-and-publish-and-deploy:
     runs-on: ubuntu-latest
+    concurrency:
+      group: lambda-${{ env.LAMBDA_FUNCTION_NAME }}-${{ startsWith(github.ref, 'refs/tags/v') && 'prod' || 'dev' }}
+      cancel-in-progress: false
     env:
       AWS_REGION: ap-northeast-2
       BUCKET_BASE: s3://maven-meme-commerce-apne2
@@ -25,6 +27,7 @@ jobs:
       DOMAIN_USER_VERSION: 1.0.0-SNAPSHOT
       LAMBDA_CORE_VERSION: 1.0.0-SNAPSHOT
       LAMBDA_FUNCTION_NAME: api-common
+      AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
 
     steps:
       - name: Checkout
@@ -43,7 +46,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: arn:aws:iam::436803597756:role/gitAction-S3
+          role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: publishAndDeploy
 
       # 채널(releases/snapshots) + maven/lambda prefix 일관화
@@ -57,7 +60,7 @@ jobs:
             echo "ver=${VER}"                                   >> $GITHUB_OUTPUT
             echo "maven_base=${{ env.BUCKET_BASE }}/releases/maven"   >> $GITHUB_OUTPUT
             echo "lambda_base=${{ env.BUCKET_BASE }}/releases"        >> $GITHUB_OUTPUT
-            echo "lambda_key=lambda/api-user/${VER}/api-user.jar"     >> $GITHUB_OUTPUT
+            echo "lambda_key=lambda/api-common/${VER}/api-common.jar" >> $GITHUB_OUTPUT
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
             BRANCH="${GITHUB_REF_NAME//\//-}"
@@ -65,38 +68,35 @@ jobs:
             echo "ver=${{ env.SNAPSHOT_VERSION }}"               >> $GITHUB_OUTPUT
             echo "maven_base=${{ env.BUCKET_BASE }}/snapshots/maven"   >> $GITHUB_OUTPUT
             echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots"        >> $GITHUB_OUTPUT
-            echo "lambda_key=lambda/api-user/${BRANCH}/${SHORT_SHA}/api-user.jar" >> $GITHUB_OUTPUT
+            echo "lambda_key=lambda/api-common/${BRANCH}/${SHORT_SHA}/api-common.jar" >> $GITHUB_OUTPUT
           fi
 
+      # gradlew 실행 권한 부여
       - name: Grant gradlew executable
         run: chmod +x ./gradlew
 
-      # 1) platform-lambda-core만 Maven 리포지토리에 퍼블리시 (releases/maven 또는 snapshots/maven)
-      - name: Publish platform-lambda-core (only this module)
+      # (선택) api-common이 의존하는 코어를 먼저 퍼블리시
+      - name: Publish platform-lambda-core
         run: |
           ./gradlew :platform-lambda-core:clean :platform-lambda-core:publish \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlibVersion='${{ steps.repo.outputs.ver }}'
 
-      # 2) api-user fat-jar 빌드 (도메인/코어를 위의 maven_base에서 해석)
-      - name: Build api-user fat jar (shadow)
+      # api-common fat jar 빌드
+      - name: Build api-common fat jar (shadow)
         run: |
-          ./gradlew :api-user:clean :api-user:shadowJar \
-            -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
-            -PlambdaCoreVersion='${{ env.LAMBDA_CORE_VERSION }}' \
-            -PdomainCommonVersion='${{ env.DOMAIN_COMMON_VERSION }}' \
-            -PdomainUserVersion='${{ env.DOMAIN_USER_VERSION }}'
+          ./gradlew :api-common:clean :api-common:shadowJar \
+            -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}'
 
-      # 3) Lambda 아티팩트 S3 업로드 (releases/lambda/... 또는 snapshots/lambda/...)
-      - name: Upload api-user.jar to S3 (immutable key)
-        id: up
+      # 산출물 업로드 (S3 immutable key)
+      - name: Upload api-common.jar to S3
         run: |
-          aws s3 cp api-user/build/libs/api-user.jar \
+          aws s3 cp api-common/build/libs/api-common.jar \
             "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
-          echo "s3_uri=${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}" >> $GITHUB_OUTPUT
 
-      # 4) Lambda 코드 갱신 (S3 버킷/키로 배포) + 완료 대기
-      - name: Deploy Lambda from S3 artifact
+      # 코드 배포(발행 없이) → 대기
+      # publish 먼저 설정 시, 새로운 환경 변수를 처리할 수 없음.
+      - name: Deploy code (no publish) & wait
         shell: bash
         run: |
           set -euo pipefail
@@ -106,22 +106,18 @@ jobs:
           aws lambda update-function-code \
             --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
             --s3-bucket "${S3_BUCKET}" \
-            --s3-key "${S3_KEY}" \
-            --publish
+            --s3-key "${S3_KEY}"
 
-          # <- 여기서 '업데이트 완료'까지 대기 (중요)
           aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
 
-      # 5) 환경변수 업데이트 (대기 + 재시도 포함)
-      - name: Update Lambda environment (STAGE, CONFIG_BASE)
+      # 환경변수 업데이트(전체 치환 주의) → 대기
+      - name: Update environment & wait
         shell: bash
         run: |
           set -euo pipefail
 
-          # 혹시 앞단에서 누가 또 건드렸으면 안정화까지 대기
           aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
 
-          # 간단한 재시도 루프 (ResourceConflict 대비)
           for i in 1 2 3 4 5; do
             if aws lambda update-function-configuration \
               --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
@@ -132,5 +128,37 @@ jobs:
             sleep $((i * 5))
           done
 
-          # 환경변수 반영이 끝날 때까지 한 번 더 대기
           aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
+
+      # 버전 발행 → 새 버전 번호 캡처
+      - name: Publish version & capture
+        id: publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER=$(aws lambda publish-version \
+            --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
+            --query 'Version' --output text)
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          echo "Published version: $VER"
+
+      # Alias 생성/업데이트 (dev/prod)
+      - name: Create or update alias
+        shell: bash
+        run: |
+          set -euo pipefail
+          FN="${{ env.LAMBDA_FUNCTION_NAME }}"
+          ALIAS="${{ steps.repo.outputs.stage }}"   # dev or prod
+          NEW="${{ steps.publish.outputs.ver }}"
+
+          if aws lambda get-alias --function-name "$FN" --name "$ALIAS" >/dev/null 2>&1; then
+            aws lambda update-alias \
+              --function-name "$FN" \
+              --name "$ALIAS" \
+              --function-version "$NEW"
+          else
+            aws lambda create-alias \
+              --function-name "$FN" \
+              --name "$ALIAS" \
+              --function-version "$NEW"
+          fi
