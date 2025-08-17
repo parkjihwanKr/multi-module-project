@@ -29,8 +29,11 @@ public class PreAuthenticationHandler implements RequestHandler<Map<String, Obje
         "custom:birthday"
     };
 
+    context.getLogger().log(userAttributes.toString());
+
     for (String attr : kakaoRequiredAttrs) {
       String value = userAttributes.get(attr);
+
       if (value == null || value.isEmpty()) {
         context.getLogger().log("필수 항목 누락: " + attr);
         throw new RuntimeException("필수 항목 누락: " + attr);
