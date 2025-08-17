@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class UserRequestDto {
+  // #1 테스트
   private String providerUserId;
   private String name;
   private String customEmail;
