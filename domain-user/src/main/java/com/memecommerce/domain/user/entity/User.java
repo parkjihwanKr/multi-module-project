@@ -31,6 +31,7 @@ public class User extends CommonEntity {
   private String birthDate;
   private String phoneNumber;
   private Integer age;
+  private String ageGroup;
   private Instant lastLoginAt;
   private String status;
   private String email;
