@@ -26,6 +26,7 @@ ext {
     isDomainOrPlatform = { Project p ->
         p.name.startsWith('domain-') || p.name == 'api-common'
     }
+    lombokVersion = '1.18.32'
 }
 
 // 모든 프로젝트 모듈에 메타데이터 캐싱 기능 추가
@@ -58,16 +59,17 @@ subprojects {
 
     // Lombok 공통
     dependencies {
-        compileOnly 'org.projectlombok:lombok:1.18.32'
-        annotationProcessor 'org.projectlombok:lombok:1.18.32'
-        testCompileOnly 'org.projectlombok:lombok:1.18.32'
-        testAnnotationProcessor 'org.projectlombok:lombok:1.18.32'
+        compileOnly "org.projectlombok:lombok:${lombokVersion}"
+        annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
+        testCompileOnly "org.projectlombok:lombok:${lombokVersion}"
+        testAnnotationProcessor "org.projectlombok:lombok:${lombokVersion}"
 
         // Spring Boot BOM 공통 (starter들 버전 생략 가능)
         implementation platform('org.springframework.boot:spring-boot-dependencies:3.5.4')
     }
 
     tasks.withType(JavaCompile).configureEach {
+        classpath += configurations.compileOnly
         options.encoding = 'UTF-8'
     }
 
