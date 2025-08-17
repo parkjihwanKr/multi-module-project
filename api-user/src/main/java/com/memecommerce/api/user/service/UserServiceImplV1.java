@@ -18,8 +18,8 @@ public class UserServiceImplV1 implements UserServiceV1{
 
   @Override
   @Transactional(readOnly = true)
-  public UserResponseDto getUserInfo(UUID userId){
-    User user = userRepositoryV1.findById(userId.toString())
+  public UserResponseDto getUserInfo(UUID userId, String dataType){
+    User user = userRepositoryV1.findById(userId.toString(), dataType)
         .orElseThrow(()-> new RuntimeException("유저를 찾을 수 없습니다."));
     return UserConverter.toResponseDto(user);
   }

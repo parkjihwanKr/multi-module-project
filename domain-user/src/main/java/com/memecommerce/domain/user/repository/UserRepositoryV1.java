@@ -6,5 +6,5 @@ import java.util.UUID;
 
 public interface UserRepositoryV1{
   void saveOne(User user);
-  Optional<User> findById(String userId);
+  Optional<User> findById(String userId, String dataType);
 }
