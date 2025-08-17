@@ -12,7 +12,7 @@ public class PostAuthenticationHandler implements RequestHandler<Map<String, Obj
 
   private final UserServiceV1 userServiceV1;
 
-  // #1 빌드 테스트
+  // #2 빌드 테스트
   @Override
   public Object handleRequest(Map<String, Object> event, Context context) {
     Map<String, Object> request
