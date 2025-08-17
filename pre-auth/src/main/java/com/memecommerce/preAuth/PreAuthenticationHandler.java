@@ -1,4 +1,4 @@
-package com.memecommerce.preAuthorize;
+package com.memecommerce.preAuth;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;

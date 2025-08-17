@@ -7,7 +7,6 @@ on:
       - 'api-user/**'
       - 'post-auth/**'
     tags: [ 'v*' ]
-    workflow_dispatch:
 
 # OIDC 권한 추가
 permissions:
