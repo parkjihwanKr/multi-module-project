@@ -9,6 +9,12 @@ on:
     tags: [ 'v*' ]
     workflow_dispatch:
 
+# OIDC 권한 추가
+permissions:
+  contents: read
+  id-token: write
+
+
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
