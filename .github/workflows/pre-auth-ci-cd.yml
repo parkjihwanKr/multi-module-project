@@ -61,4 +61,4 @@ jobs:
         run: |
           aws lambda update-function-code \
             --function-name pre-auth-lambda \
-            --zip-file fileb://build/libs/pre-auth.jar
+            --zip-file fileb://pre-auth/build/libs/pre-auth.jar
