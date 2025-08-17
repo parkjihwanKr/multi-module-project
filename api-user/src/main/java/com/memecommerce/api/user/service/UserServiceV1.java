@@ -7,5 +7,5 @@ import java.util.UUID;
 
 public interface UserServiceV1 {
   void saveOne(UserRequestDto requestDto);
-  UserResponseDto getUserInfo(UUID userId);
+  UserResponseDto getUserInfo(UUID userId, String dataType);
 }

@@ -12,7 +12,6 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CommonEntity {
-
   private Instant createdAt;
   private Instant modifiedAt;
 
