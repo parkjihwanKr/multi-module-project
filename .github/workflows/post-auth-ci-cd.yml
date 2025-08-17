@@ -14,7 +14,6 @@ permissions:
   contents: read
   id-token: write
 
-
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
@@ -34,13 +33,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      # 실행 권한 추가
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
       - name: Cache Gradle
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('post_auth/**/*.gradle*', '**/gradle-wrapper.properties') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('post-auth/**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
       - name: Configure AWS credentials (OIDC)
@@ -93,10 +96,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: post-auth-jar
-          path: post_auth/build/libs/*.jar
+          path: post-auth/build/libs/*.jar
 
       - name: Deploy Lambda function
         run: |
           aws lambda update-function-code \
             --function-name post-auth \
-            --zip-file fileb://post_auth/build/libs/post-auth.jar
+            --zip-file fileb://post-auth/build/libs/post-auth.jar
