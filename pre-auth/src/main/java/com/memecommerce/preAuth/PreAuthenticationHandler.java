@@ -18,6 +18,11 @@ public class PreAuthenticationHandler implements RequestHandler<Map<String, Obje
     Map<String, Object> request = (Map<String, Object>) event.get("request");
     Map<String, String> userAttributes = (Map<String, String>) request.get("userAttributes");
 
+    // 전체 이벤트 로깅
+    context.getLogger().log("Full event: " + event);
+    // 유저 속성만 따로 로깅
+    context.getLogger().log("UserAttributes: " + userAttributes);
+
     // 1. 필수 카카오 동의항목 체크 (Cognito 표준/커스텀 속성 기준)
     String[] kakaoRequiredAttrs = {
         "email",
