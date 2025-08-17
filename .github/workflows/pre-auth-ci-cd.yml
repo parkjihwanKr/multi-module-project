@@ -51,6 +51,28 @@ jobs:
       - name: Build pre-auth shadow jar
         run: ./gradlew :pre-auth:shadowJar
 
+      - name: Select repo bases & stage (pre-auth)
+        id: repo
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+            echo "stage=prod" >> "$GITHUB_OUTPUT"
+            echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+            echo "maven_base=${{ env.BUCKET_BASE }}/releases/maven" >> "$GITHUB_OUTPUT"
+            echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/pre-auth/${VER}/pre-auth.jar" >> "$GITHUB_OUTPUT"
+          else
+            SHORT_SHA="$(git rev-parse --short HEAD)"
+            BRANCH="${GITHUB_REF_NAME//\//-}"
+            echo "stage=dev" >> "$GITHUB_OUTPUT"
+            echo "ver=${{ env.SNAPSHOT_VERSION }}" >> "$GITHUB_OUTPUT"
+            echo "maven_base=${{ env.BUCKET_BASE }}/snapshots/maven" >> "$GITHUB_OUTPUT"
+            echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/pre-auth/${BRANCH}/${SHORT_SHA}/pre-auth.jar" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload pre-auth.jar to S3
         run: |
           aws s3 cp pre-auth/build/libs/pre-auth.jar \

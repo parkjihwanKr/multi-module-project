@@ -12,6 +12,7 @@ import java.util.Map.Entry;
 
 public class PreAuthenticationHandler implements RequestHandler<Map<String, Object>, Map<String, Object>> {
 
+  // #2 빌드 테스트
   @Override
   public Map<String, Object> handleRequest(Map<String, Object> event, Context context) {
     Map<String, Object> request = (Map<String, Object>) event.get("request");
