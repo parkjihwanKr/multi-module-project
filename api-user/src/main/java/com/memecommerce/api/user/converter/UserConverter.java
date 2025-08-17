@@ -9,19 +9,19 @@ public class UserConverter {
   public static UserResponseDto toResponseDto(User user){
     return UserResponseDto.builder()
         .userName(user.getName())
-        .phoneNumber(user.getContact())
+        .phoneNumber(user.getPhoneNumber())
         .build();
   }
 
   public static User toEntity(UserRequestDto requestDto){
         return User.builder()
-            .providerId(requestDto.getProviderUserId())
-            .email(customEmail)
-            .name(customName)
-            .provider(null)
-            .age(customAge)
-            .ageGroup(customAgeGroup)
-            .phoneNumber(customPhoneNumber)
-            .build());
+            .providerUserId(requestDto.getProviderUserId())
+            .email(requestDto.getCustomEmail())
+            .name(requestDto.getName())
+            .provider(requestDto.getProvider())
+            .age(requestDto.getCustomAge())
+            .ageGroup(requestDto.getCustomAgeGroup())
+            .phoneNumber(requestDto.getCustomAgeGroup())
+            .build();
   }
 }
