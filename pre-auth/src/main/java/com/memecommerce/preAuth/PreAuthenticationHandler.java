@@ -20,7 +20,7 @@ public class PreAuthenticationHandler implements RequestHandler<Map<String, Obje
 
     // 1. 필수 카카오 동의항목 체크 (Cognito 표준/커스텀 속성 기준)
     String[] kakaoRequiredAttrs = {
-        "account_email",
+        "email",
         "name",
         "gender",
         "phone_number",
@@ -41,7 +41,7 @@ public class PreAuthenticationHandler implements RequestHandler<Map<String, Obje
     }
 
     // 1. account_email event에 추가 및 account_email 제거
-    String kakaoEmail = userAttributes.get("account_email");
+    String kakaoEmail = userAttributes.get("email");
     userAttributes.remove(kakaoEmail);
     userAttributes.put("email",kakaoEmail);
 
