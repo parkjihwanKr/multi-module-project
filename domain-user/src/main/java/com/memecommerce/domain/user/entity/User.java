@@ -7,7 +7,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
@@ -15,58 +14,56 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @Getter
-@Setter
 @Builder
+@DynamoDbBean
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
-@DynamoDbBean
 public class User extends CommonEntity {
 
-  @Getter(onMethod_ = { @DynamoDbPartitionKey, @DynamoDbAttribute("userId") })
-  private String userId;
+  @Getter(onMethod = @__({ @DynamoDbPartitionKey, @DynamoDbAttribute("userId") }))
+  private String userId;        // PK
 
-  @Getter(onMethod_ = { @DynamoDbSortKey, @DynamoDbAttribute("dataType") })
-  private String dataType;
+  @Getter(onMethod = @__({ @DynamoDbSortKey, @DynamoDbAttribute("dataType") }))
+  private String dataType;      // SK
 
   // LSI sort key (RoleIndex)
-  @Getter(onMethod_ = { @DynamoDbSecondarySortKey(indexNames = "RoleIndex"), @DynamoDbAttribute("role") })
+  @Getter(onMethod = @__({ @DynamoDbSecondarySortKey(indexNames = "RoleIndex"), @DynamoDbAttribute("role") }))
   private String role;
 
   // LSI sort key (AgeGroupIndex)
-  @Getter(onMethod_ = { @DynamoDbSecondarySortKey(indexNames = "AgeGroupIndex"), @DynamoDbAttribute("ageGroup") })
+  @Getter(onMethod = @__({ @DynamoDbSecondarySortKey(indexNames = "AgeGroupIndex"), @DynamoDbAttribute("ageGroup") }))
   private String ageGroup;
 
-  @Getter(onMethod_ = { @DynamoDbAttribute("name") })
+  @Getter(onMethod = @__({ @DynamoDbAttribute("name") }))
   private String name;
 
-  @Getter(onMethod_ = { @DynamoDbAttribute("provider") })
+  @Getter(onMethod = @__({ @DynamoDbAttribute("provider") }))
   private String provider;
 
-  @Getter(onMethod_ = { @DynamoDbAttribute("providerUserId") })
+  @Getter(onMethod = @__({ @DynamoDbAttribute("providerUserId") }))
   private String providerUserId;
 
-  @Getter(onMethod_ = { @DynamoDbAttribute("birthDate") })
+  @Getter(onMethod = @__({ @DynamoDbAttribute("birthDate") }))
   private String birthDate;
 
-  @Getter(onMethod_ = { @DynamoDbAttribute("phoneNumber") })
+  @Getter(onMethod = @__({ @DynamoDbAttribute("phoneNumber") }))
   private String phoneNumber;
 
-  @Getter(onMethod_ = { @DynamoDbAttribute("age") })
+  @Getter(onMethod = @__({ @DynamoDbAttribute("age") }))
   private Integer age;
 
-  @Getter(onMethod_ = { @DynamoDbAttribute("lastLoginAt") })
+  @Getter(onMethod = @__({ @DynamoDbAttribute("lastLoginAt") }))
   private Instant lastLoginAt;
 
-  @Getter(onMethod_ = { @DynamoDbAttribute("status") })
+  @Getter(onMethod = @__({ @DynamoDbAttribute("status") }))
   private String status;
 
-  @Getter(onMethod_ = { @DynamoDbAttribute("email") })
+  @Getter(onMethod = @__({ @DynamoDbAttribute("email") }))
   private String email;
 
   public OpenIdProvider getProviderEnum() {
     return provider == null ? null : OpenIdProvider.fromString(provider);
   }
-
   public void setProviderEnum(OpenIdProvider providerEnum) {
     this.provider = providerEnum == null ? null : providerEnum.getProvider();
   }

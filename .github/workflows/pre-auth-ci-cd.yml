@@ -1,8 +1,13 @@
-name: Lambda CI/CD
+name: Pre Auth Lambda CI/CD
 
 on:
   push:
     branches: [master]   # 마스터 브랜치로 머지될 때 실행
+
+# OIDC 권한 추가
+permissions:
+  contents: read
+  id-token: write
 
 jobs:
   build-and-deploy:
