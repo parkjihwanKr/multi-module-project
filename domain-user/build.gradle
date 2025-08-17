@@ -10,5 +10,10 @@ dependencies {
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:dynamodb-enhanced"
 
+    compileOnly 'org.projectlombok:lombok:1.18.32'
+    annotationProcessor 'org.projectlombok:lombok:1.18.32'
+    testCompileOnly 'org.projectlombok:lombok:1.18.32'
+    testAnnotationProcessor 'org.projectlombok:lombok:1.18.32'
+
     implementation 'org.springframework.boot:spring-boot-starter-web'
 }
