@@ -28,64 +28,37 @@ public class UserRepositoryImplV1 implements UserRepositoryV1{
     return enhanced.table(TABLE, TableSchema.fromBean(User.class));
   }
 
+  // 키 누락 방지
+  private static void assertKeys(User u) {
+    if (u.getUserId() == null || u.getDataType() == null) {
+      throw new IllegalArgumentException("userId/dataType is required");
+    }
+  }
+
   @Override
-  public Optional<User> findById(String userId) {
-    Key key = Key.builder()
-        .partitionValue(userId)
-        .sortValue(DATA_TYPE)
-        .build();
-
-    User item = table().getItem(GetItemEnhancedRequest.builder()
-        .key(key)
-        .consistentRead(true)
-        .build());
-
-    return Optional.ofNullable(item);
+  public Optional<User> findById(String userId, String dataType) {
+    var key = Key.builder().partitionValue(userId).sortValue(dataType).build();
+    return Optional.ofNullable(table().getItem(r -> r.key(key)));
   }
 
   @Override
   public void saveOne(User user) {
-    // PK/SK 기본값 채우기
-    if (user.getUserId() == null || user.getUserId().isBlank()) {
-      user.setUserId(UUID.randomUUID().toString());
-    }
-    if (user.getDataType() == null || user.getDataType().isBlank()) {
-      user.setDataType(DATA_TYPE);
-    }
-
-    // 타임스탬프
-    Instant now = Instant.now();
-
-    // upsert
+    assertKeys(user);
     table().putItem(user);
   }
-
-  /** (선택) '신규만' 저장하고, 이미 있으면 false 반환하고 싶을 때 */
   public boolean insertOnly(User user) {
-    if (user.getUserId() == null || user.getUserId().isBlank()) {
-      user.setUserId(UUID.randomUUID().toString());
-    }
-    if (user.getDataType() == null || user.getDataType().isBlank()) {
-      user.setDataType(DATA_TYPE);
-    }
-    Instant now = Instant.now();
-
+    assertKeys(user);
     var cond = Expression.builder()
         .expression("attribute_not_exists(#pk) AND attribute_not_exists(#sk)")
         .putExpressionName("#pk", "userId")
         .putExpressionName("#sk", "dataType")
         .build();
 
-    var req = PutItemEnhancedRequest.builder(User.class)
-        .item(user)
-        .conditionExpression(cond)
-        .build();
-
     try {
-      table().putItem(req);
+      table().putItem(r -> r.item(user).conditionExpression(cond));
       return true;
-    } catch (ConditionalCheckFailedException e) {
-      return false; // 이미 존재
+    } catch (software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException e) {
+      return false;
     }
   }
 }
