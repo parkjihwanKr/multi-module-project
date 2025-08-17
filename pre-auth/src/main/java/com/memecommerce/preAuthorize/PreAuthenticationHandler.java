@@ -13,7 +13,6 @@ import java.util.Map.Entry;
 public class PreAuthenticationHandler implements RequestHandler<Map<String, Object>, Map<String, Object>> {
 
   @Override
-  @SuppressWarnings("unchecked")
   public Map<String, Object> handleRequest(Map<String, Object> event, Context context) {
     Map<String, Object> request = (Map<String, Object>) event.get("request");
     Map<String, String> userAttributes = (Map<String, String>) request.get("userAttributes");
