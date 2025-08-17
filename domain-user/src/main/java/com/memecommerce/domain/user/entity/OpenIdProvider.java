@@ -15,6 +15,7 @@ public enum OpenIdProvider {
     private static final String KAKAO = "KAKAO";
     private static final String GOOGLE = "GOOGLE";
   }
+  // #1 테스트
 
   public String getProvider() {
     return provider;
