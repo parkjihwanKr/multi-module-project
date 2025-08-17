@@ -80,7 +80,6 @@ jobs:
         if: steps.changed.outputs.libs == 'true'
         run: |
           ./gradlew \
-            :platform-lambda-core:publish \
             :domain-common:publish \
             :domain-user:publish \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
@@ -96,10 +95,21 @@ jobs:
             -PdomainUserVersion='${{ env.DOMAIN_USER_VERSION }}' \
             --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
-      - name: Upload post-auth.jar to S3
+      - name: Upload post-auth jar to S3
+        shell: bash
         run: |
-          aws s3 cp post-auth/build/libs/post-auth.jar \
-            "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+          set -euo pipefail
+          
+          ARTIFACT="$(ls -t post-auth/build/libs/*.jar | head -n 1)"
+          
+          if [[ ! -f "$ARTIFACT" ]]; then
+            echo "No JAR found under post-auth/build/libs"
+            exit 1
+          fi
+          
+          echo "Uploading: $ARTIFACT"
+          aws s3 cp "$ARTIFACT" \
+            "s3://maven-meme-commerce-apne2/snapshots/lambda/post-auth/${GITHUB_REF_NAME//\//-}/$(git rev-parse --short HEAD)/post-auth.jar"
 
       - name: Deploy code and wait
         shell: bash
@@ -107,7 +117,7 @@ jobs:
           set -euo pipefail
           S3_BUCKET="$(echo "${{ env.BUCKET_BASE }}" | sed 's#^s3://##')"
           S3_KEY="$(echo "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}" | sed 's#^s3://[^/]*/##')"
-
+  
           aws lambda update-function-code \
             --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
             --s3-bucket "${S3_BUCKET}" \
