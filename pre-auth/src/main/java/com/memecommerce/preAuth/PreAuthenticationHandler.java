@@ -20,7 +20,7 @@ public class PreAuthenticationHandler implements RequestHandler<Map<String, Obje
 
     // 1. 필수 카카오 동의항목 체크 (Cognito 표준/커스텀 속성 기준)
     String[] kakaoRequiredAttrs = {
-        "email",
+        "account_email",
         "name",
         "gender",
         "phone_number",
@@ -36,6 +36,11 @@ public class PreAuthenticationHandler implements RequestHandler<Map<String, Obje
         throw new RuntimeException("필수 항목 누락: " + attr);
       }
     }
+
+    // 1. account_email event에 추가 및 account_email 제거
+    String kakaoEmail = userAttributes.get("account_email");
+    userAttributes.remove(kakaoEmail);
+    userAttributes.put("email",kakaoEmail);
 
     // 2. birthyear + birthday → 표준 birthdate(YYYY-MM-DD)로 합쳐 저장
     // "birthyear" 또는 "custom:birthyear" 둘 다 인식
