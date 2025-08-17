@@ -1,5 +1,6 @@
 package com.memecommerce.api.user.converter;
 
+import com.memecommerce.api.user.dto.UserRequestDto;
 import com.memecommerce.api.user.dto.UserResponseDto;
 import com.memecommerce.domain.user.entity.User;
 
@@ -10,5 +11,17 @@ public class UserConverter {
         .userName(user.getName())
         .phoneNumber(user.getContact())
         .build();
+  }
+
+  public static User toEntity(UserRequestDto requestDto){
+        return User.builder()
+            .providerId(requestDto.getProviderUserId())
+            .email(customEmail)
+            .name(customName)
+            .provider(null)
+            .age(customAge)
+            .ageGroup(customAgeGroup)
+            .phoneNumber(customPhoneNumber)
+            .build());
   }
 }

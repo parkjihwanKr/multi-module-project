@@ -5,6 +5,8 @@ plugins {
 dependencies {
     api project(':domain-user')
     api project(':api-common')
+    // 트랜잭션만
+    implementation 'org.springframework:spring-tx'
     implementation 'org.springframework.boot:spring-boot-starter-web'
 }
 

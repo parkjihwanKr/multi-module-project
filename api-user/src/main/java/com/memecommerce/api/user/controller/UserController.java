@@ -1,6 +1,6 @@
 package com.memecommerce.api.user.controller;
 
-import com.memecommerce.api.user.service.UserServiceV1;
+import com.memecommerce.api.user.service.UserServiceImplV1;
 import com.memecommerce.api.user.dto.UserResponseDto;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
 public class UserController {
-  private final UserServiceV1 userServiceV1;
+  private final UserServiceImplV1 userServiceV1;
 
   @GetMapping("/{userId}")
   public ResponseEntity<UserResponseDto> getUserInfo(

@@ -1,93 +1,73 @@
 package com.memecommerce.domain.user.entity;
 
 import com.memecommerce.global.common.CommonEntity;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import java.time.LocalDate;
-import java.util.UUID;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
-@Entity
 @Getter
+@Setter
 @Builder
-@AllArgsConstructor
-@Table(name = "users")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
+@DynamoDbBean
 public class User extends CommonEntity {
 
-  // fields
-  @Id
-  @GeneratedValue
-  @Column(columnDefinition = "UUID", updatable = false, nullable = false)
-  private UUID id;
+  @Getter(onMethod_ = { @DynamoDbPartitionKey, @DynamoDbAttribute("userId") })
+  private String userId;
 
-  @Column(nullable = false, unique = true, length = 100)
-  private String email;
+  @Getter(onMethod_ = { @DynamoDbSortKey, @DynamoDbAttribute("dataType") })
+  private String dataType;
 
-  @Column(length = 20, unique = true)
-  private String nickname;
+  // LSI sort key (RoleIndex)
+  @Getter(onMethod_ = { @DynamoDbSecondarySortKey(indexNames = "RoleIndex"), @DynamoDbAttribute("role") })
+  private String role;
 
-  @Column(name = "profile_image")
-  private String profileImage;
+  // LSI sort key (AgeGroupIndex)
+  @Getter(onMethod_ = { @DynamoDbSecondarySortKey(indexNames = "AgeGroupIndex"), @DynamoDbAttribute("ageGroup") })
+  private String ageGroup;
 
-/*  @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
-  private UserRole role;*/
-
-  @Column(nullable = false)
-  private Integer age;
-
-/*  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, updatable = false)
-  private Gender gender;*/
-
-  @Column(nullable = false)
+  @Getter(onMethod_ = { @DynamoDbAttribute("name") })
   private String name;
 
-  @Column(nullable = false)
-  private String contact;
+  @Getter(onMethod_ = { @DynamoDbAttribute("provider") })
+  private String provider;
 
-  @Column(nullable = false)
-  private LocalDate birthDate;
+  @Getter(onMethod_ = { @DynamoDbAttribute("providerUserId") })
+  private String providerUserId;
 
-  private String address;
+  @Getter(onMethod_ = { @DynamoDbAttribute("birthDate") })
+  private String birthDate;
 
-  @Builder.Default
-  private String companyName = null;
+  @Getter(onMethod_ = { @DynamoDbAttribute("phoneNumber") })
+  private String phoneNumber;
 
-/*
-  @Builder.Default
-  @Column(nullable = false)
-  @Enumerated(EnumType.STRING)
-  private SellerStatus sellerStatus = SellerStatus.NONE;
+  @Getter(onMethod_ = { @DynamoDbAttribute("age") })
+  private Integer age;
 
-  // relation
-  @Builder.Default
-  @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
-  private List<UserOAuthProvider> oauthProviderList = new ArrayList<>();
-*/
+  @Getter(onMethod_ = { @DynamoDbAttribute("lastLoginAt") })
+  private Instant lastLoginAt;
 
-  // entity method
-  public void updateProfile(
-      String profileImage,  String nickname, String contact, String address) {
-    if (contact != null && !contact.equals(this.contact)) {
-      this.contact = contact;
-    }
-    if (nickname != null && !nickname.equals(this.nickname)) {
-      this.nickname = nickname;
-    }
-    if (address != null && !address.equals(this.address)) {
-      this.address = address;
-    }
-    if (profileImage != null && !profileImage.equals(this.profileImage)) {
-      this.profileImage = profileImage;
-    }
+  @Getter(onMethod_ = { @DynamoDbAttribute("status") })
+  private String status;
+
+  @Getter(onMethod_ = { @DynamoDbAttribute("email") })
+  private String email;
+
+  public OpenIdProvider getProviderEnum() {
+    return provider == null ? null : OpenIdProvider.fromString(provider);
+  }
+
+  public void setProviderEnum(OpenIdProvider providerEnum) {
+    this.provider = providerEnum == null ? null : providerEnum.getProvider();
   }
 }
