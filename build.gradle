@@ -24,7 +24,8 @@ plugins {
 
 ext {
     isDomainOrPlatform = { Project p ->
-        p.name.startsWith('domain-') || p.name == 'api-common'
+        p.name.startsWith('domain-') || p.name == 'api-common' ||
+                p.name == 'web-common' || p.name == 'session-store'
     }
 }
 
