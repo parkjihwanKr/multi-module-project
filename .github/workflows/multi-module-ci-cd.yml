@@ -84,10 +84,11 @@ jobs:
             ${{ matrix.module }}/build/reports/tests/test/**
           if-no-files-found: ignore
 
+      # 멀티 모듈 환경에서 메트릭스 모듈의 처리가 잘 되고 있는지 확인
       - name: Show plugins & tasks
         run: |
-          ./gradlew :domain-common:properties
-          ./gradlew :domain-common:tasks --all
+          ./gradlew :${{ matrix.module }}:properties
+          ./gradlew :${{ matrix.module }}:tasks --all
 
       - name: Publish to S3 Maven repository
         run: |
