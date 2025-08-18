@@ -1,0 +1,4 @@
+dependencies {
+    api 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    api 'com.amazonaws:aws-lambda-java-events:3.11.3'
+}

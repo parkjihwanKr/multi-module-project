@@ -1,6 +1,6 @@
 rootProject.name = 'multi-module-project'
 
 include(
-        ":domain-common",":domain-user",
-        ":api-common", ":api-user",
-        ":pre-auth", "post-auth")
+        ":domain-common","web-common",":api-common",
+        ":domain-user", ":api-user",
+        ":pre-auth", "post-auth", ":api-auth", ":session-store")

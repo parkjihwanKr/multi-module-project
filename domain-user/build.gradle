@@ -5,7 +5,6 @@ ext {
 
 dependencies {
     api project(':domain-common')
-
     implementation platform("software.amazon.awssdk:bom:${awsSdkVersion}")
     implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:dynamodb-enhanced"

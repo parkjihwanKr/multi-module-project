@@ -9,6 +9,8 @@ on:
       - 'gradle/**'
       - 'domain-common/**'
       - 'domain-user/**'
+      - 'web-common/**'
+      - 'session-store/**'
       - '.github/workflows/multi-module-ci-cd.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
