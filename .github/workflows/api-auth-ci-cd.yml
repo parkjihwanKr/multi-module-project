@@ -1,6 +1,12 @@
 name: deploy-api-auth
 
 on:
+  push:
+    paths:
+      - 'api-auth/**'
+      - 'web-common/**'      # 공용 모듈 바뀌면 같이
+      - 'session-store/**'
+    branches: [ master ]
   workflow_dispatch:
     inputs:
       stage:
@@ -8,11 +14,6 @@ on:
         required: true
         type: choice
         options: [ local, prod ]
-  push:
-    paths:
-      - 'api-auth/**'
-      - 'web-common/**'      # 공용 모듈 바뀌면 같이
-      - 'session-store/**'
 
 jobs:
   build-and-deploy:
