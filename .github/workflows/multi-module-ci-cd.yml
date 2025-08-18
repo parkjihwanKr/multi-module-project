@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [domain-common, domain-user]
+        module: [domain-common, domain-user, web-common, session-store]
     env:
       AWS_REGION: ap-northeast-2
       BUCKET_BASE: s3://maven-meme-commerce-apne2
