@@ -127,6 +127,12 @@ jobs:
             echo "REFRESH_TTL_SEC=2592000" >> $GITHUB_ENV
           fi
 
+      # 0. 업데이트 하고 있는 람다 함수가 있다면 기다림.
+      - name: Wait if a previous update is in progress
+        run: |
+          aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
+
+      # 1. 람다 함수 업데이트
       - name: Update Lambda code
         run: |
           JAR_PATH=$(ls -1 dist/*-all.jar | head -n1)
@@ -134,6 +140,12 @@ jobs:
             --function-name "${{ matrix.target.function }}" \
             --zip-file fileb://${JAR_PATH}
 
+      # 2. 배포 완료 시까지 기다림
+      - name: Wait for code update to complete
+        run: |
+          aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
+      
+      # 3. 설정 업데이트
       - name: Update Lambda configuration
         run: |
           aws lambda update-function-configuration \
@@ -149,3 +161,8 @@ jobs:
               SECRET_ID=memecommerce/${APP_STAGE}/api-auth,
               SSM_PREFIX=/memecommerce/${APP_STAGE}/api-auth/
             }"
+
+      # 4. 설정이 끝난 뒤, 다음 파이프라인/실행
+      - name: Wait for configuration update to complete
+        run: |
+          aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
