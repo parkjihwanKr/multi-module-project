@@ -1,34 +1,27 @@
-name: deploy-api-auth
+name: deploy-api-auth (matrix)
 
 on:
   push:
+    branches: [ master ]
     paths:
       - 'api-auth/**'
-      - 'web-common/**'      # 공용 모듈 바뀌면 같이
+      - 'web-common/**'
       - 'session-store/**'
-    branches: [ master ]
   workflow_dispatch:
     inputs:
       stage:
         description: "Deployment stage"
         required: true
+        default: local   # 필요에 따라 prod로 바꿔도 됨
         type: choice
         options: [ local, prod ]
 
 jobs:
-  build-and-deploy:
+  build:
+    name: Build :api-auth JAR
     runs-on: ubuntu-latest
-    env:
-      AWS_REGION: ap-northeast-2
-      BUCKET_BASE: s3://maven-meme-commerce-apne2
-      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
-      AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
-      LAMBDA_FUNCTION_NAME: api-auth
-      AWS_COGNITO_DOMAIN : https://ap-northeast-2gkkzdehhd.auth.ap-northeast-2.amazoncognito.com
     permissions:
-      id-token: write   # OIDC
       contents: read
-
     steps:
       - uses: actions/checkout@v4
 
@@ -38,72 +31,121 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*','**/gradle-wrapper.properties') }}
+
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
 
-      # 1) 공용 모듈 퍼블리시 (로컬 Maven 리포)
-      - name: Publish :web-common & :session-store to mavenLocal
+      - name: Compute version
         run: |
-          ./gradlew \
-            :web-common:publishMavenJavaPublicationToMavenRepository \
-            :session-store:publishMavenJavaPublicationToMavenRepository \
-            -Pversion=${PUBLISH_VERSION}
-
-      # 2) 스테이지별 환경 변수
-      - name: Stage-specific vars
-        run: |
-          if [ "${{ inputs.stage || 'prod' }}" = "local" ]; then
-            echo "APP_STAGE=local" >> $GITHUB_ENV
-            echo "REDIRECT_URI=http://localhost:3000" >> $GITHUB_ENV
-            echo "REDIRECT_AFTER_LOGIN=http://localhost:3000" >> $GITHUB_ENV
-            echo "COOKIE_DOMAIN=" >> $GITHUB_ENV
-            echo "USE_PKCE=true" >> $GITHUB_ENV
-            echo "REFRESH_TTL_SEC=2592000" >> $GITHUB_ENV
+          echo "SHORT_SHA=${GITHUB_SHA::7}" >> $GITHUB_ENV
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "PUBLISH_VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
           else
-            echo "APP_STAGE=prod" >> $GITHUB_ENV
-            echo "REDIRECT_URI=https://app.memecommerce.com" >> $GITHUB_ENV
-            echo "REDIRECT_AFTER_LOGIN=https://app.memecommerce.com" >> $GITHUB_ENV
-            echo "COOKIE_DOMAIN=.memecommerce.com" >> $GITHUB_ENV
-            echo "USE_PKCE=true" >> $GITHUB_ENV
-            echo "REFRESH_TTL_SEC=2592000" >> $GITHUB_ENV
+            echo "PUBLISH_VERSION=1.0.0-SNAPSHOT-${SHORT_SHA}" >> $GITHUB_ENV
           fi
 
-      # 3) api-auth 빌드 (퍼블리시된 아티팩트 사용)
-      - name: Build :api-auth shadow jar (uses published artifacts)
-        env:
-          DEP_VERSION: ${{ env.PUBLISH_VERSION }}
+      # (선택) 모듈 의존을 mavenLocal로 풀어야 한다면 활성화:
+      # - settings.gradle / build.gradle에 mavenLocal()가 등록되어 있어야 함
+      - name: (optional) Publish submodules to mavenLocal
         run: |
-          ./gradlew :api-auth:shadowJar \
-            -PdepVersion=${DEP_VERSION} \
-            -Pversion=${DEP_VERSION}
+          ./gradlew \
+            :web-common:publishToMavenLocal \
+            :session-store:publishToMavenLocal \
+            -Pversion=${PUBLISH_VERSION}
+        continue-on-error: true
 
-      # 4) AWS OIDC 자격증명
+      - name: Build :api-auth shadow jar
+        run: ./gradlew :api-auth:shadowJar -Pversion=${PUBLISH_VERSION}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-auth-jar
+          path: api-auth/build/libs/*-all.jar
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy (${{ matrix.target.function }})
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - function: api-auth-callback
+            handler: com.memecommerce.api.auth.AuthCallbackHandler::handleRequest
+          - function: api-auth-refresh
+            handler: com.memecommerce.api.auth.RefreshHandler::handleRequest
+          - function: api-auth-logout
+            handler: com.memecommerce.api.auth.LogoutHandler::handleRequest
+    env:
+      AWS_REGION: ap-northeast-2
+      AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
+    concurrency:
+      group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ matrix.target.function }}-${{ github.ref_name }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: api-auth-jar
+          path: dist
+
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ env.AWS_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
 
-      # 5) 람다 코드 반영 (로컬 파일에서 바로 업데이트)
+      - name: Stage-specific vars
+        run: |
+          if [ "${{ inputs.stage || 'prod' }}" = "local" ]; then
+            echo "APP_STAGE=local" >> $GITHUB_ENV
+            echo "REDIRECT_URI=http://localhost:3000/auth/callback" >> $GITHUB_ENV
+            echo "REDIRECT_AFTER_LOGIN=http://localhost:3000/post-auth" >> $GITHUB_ENV
+            echo "COOKIE_DOMAIN=localhost" >> $GITHUB_ENV
+            echo "USE_PKCE=true" >> $GITHUB_ENV
+            echo "REFRESH_TTL_SEC=2592000" >> $GITHUB_ENV
+          else
+            echo "APP_STAGE=prod" >> $GITHUB_ENV
+            echo "REDIRECT_URI=https://app.memecommerce.com/auth/callback" >> $GITHUB_ENV
+            echo "REDIRECT_AFTER_LOGIN=https://app.memecommerce.com/post-auth" >> $GITHUB_ENV
+            echo "COOKIE_DOMAIN=.memecommerce.com" >> $GITHUB_ENV
+            echo "USE_PKCE=true" >> $GITHUB_ENV
+            echo "REFRESH_TTL_SEC=2592000" >> $GITHUB_ENV
+          fi
+
       - name: Update Lambda code
         run: |
-          JAR_PATH=$(ls -1 api-auth/build/libs/*-all.jar | head -n1)
+          JAR_PATH=$(ls -1 dist/*-all.jar | head -n1)
           aws lambda update-function-code \
-            --function-name ${{ env.LAMBDA_FUNCTION_NAME }} \
+            --function-name "${{ matrix.target.function }}" \
             --zip-file fileb://${JAR_PATH}
 
-      # 6) 환경변수(비밀은 경로만), 스테이지별 분기값 적용
       - name: Update Lambda configuration
         run: |
           aws lambda update-function-configuration \
-            --function-name ${{ env.LAMBDA_FUNCTION_NAME }} \
+            --function-name "${{ matrix.target.function }}" \
+            --handler "${{ matrix.target.handler }}" \
             --environment "Variables={
-              APP_STAGE=${{ env.APP_STAGE }},
-              REDIRECT_URI=${{ env.REDIRECT_URI }},
-              REDIRECT_AFTER_LOGIN=${{ env.REDIRECT_AFTER_LOGIN }},
-              COOKIE_DOMAIN=${{ env.COOKIE_DOMAIN }},
-              USE_PKCE=${{ env.USE_PKCE }},
-              REFRESH_TTL_SEC=${{ env.REFRESH_TTL_SEC }},
-              SECRET_ID=memecommerce/${{ env.APP_STAGE }}/api-auth,
-              SSM_PREFIX=/memecommerce/${{ env.APP_STAGE }}/api-auth/
+              APP_STAGE=${APP_STAGE},
+              REDIRECT_URI=${REDIRECT_URI},
+              REDIRECT_AFTER_LOGIN=${REDIRECT_AFTER_LOGIN},
+              COOKIE_DOMAIN=${COOKIE_DOMAIN},
+              USE_PKCE=${USE_PKCE},
+              REFRESH_TTL_SEC=${REFRESH_TTL_SEC},
+              SECRET_ID=memecommerce/${APP_STAGE}/api-auth,
+              SSM_PREFIX=/memecommerce/${APP_STAGE}/api-auth/
             }"
