@@ -43,7 +43,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
   private final SessionStoreV1 sessionStore = SessionStoreV1.defaultClient();
 
-  // #1 테스트
+  // #2 테스트
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
       APIGatewayV2HTTPEvent event, Context context){
