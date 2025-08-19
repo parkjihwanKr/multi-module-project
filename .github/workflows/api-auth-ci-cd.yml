@@ -1,4 +1,4 @@
-name: deploy-api-auth (matrix)
+name: deploy-api-auth (matrix, S3 path aligned)
 
 on:
   push:
@@ -12,16 +12,24 @@ on:
       stage:
         description: "Deployment stage"
         required: true
-        default: local   # 필요에 따라 prod로 바꿔도 됨
+        default: local  # 차후 수정
         type: choice
         options: [ local, prod ]
 
 jobs:
   build:
-    name: Build :api-auth JAR
+    name: Build & Upload JAR to S3
     runs-on: ubuntu-latest
     permissions:
+      id-token: write
       contents: read
+    env:
+      AWS_REGION: ap-northeast-2
+      AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
+      S3_BUCKET: maven-meme-commerce-apne2
+    outputs:
+      s3_bucket: ${{ steps.s3meta.outputs.s3_bucket }}
+      s3_key: ${{ steps.s3meta.outputs.s3_key }}
     steps:
       - uses: actions/checkout@v4
 
@@ -42,34 +50,49 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
 
-      - name: Compute version
+      - name: Compute meta (branch/sha/version)
+        id: meta
         run: |
           echo "SHORT_SHA=${GITHUB_SHA::7}" >> $GITHUB_ENV
+          echo "BRANCH=${GITHUB_REF_NAME}" >> $GITHUB_ENV
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "PUBLISH_VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
+            echo "IS_RELEASE=1" >> $GITHUB_ENV
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
           else
-            echo "PUBLISH_VERSION=1.0.0-SNAPSHOT-${SHORT_SHA}" >> $GITHUB_ENV
+            echo "IS_RELEASE=0" >> $GITHUB_ENV
           fi
 
-      # (선택) 모듈 의존을 mavenLocal로 풀어야 한다면 활성화:
-      # - settings.gradle / build.gradle에 mavenLocal()가 등록되어 있어야 함
-      - name: (optional) Publish submodules to mavenLocal
-        run: |
-          ./gradlew \
-            :web-common:publishToMavenLocal \
-            :session-store:publishToMavenLocal \
-            -Pversion=${PUBLISH_VERSION}
-        continue-on-error: true
-
       - name: Build :api-auth shadow jar
-        run: ./gradlew :api-auth:shadowJar -Pversion=${PUBLISH_VERSION}
+        run: |
+          if [[ "${IS_RELEASE}" == "1" ]]; then
+            ./gradlew :api-auth:shadowJar -Pversion=${VERSION}
+          else
+            ./gradlew :api-auth:shadowJar -Pversion=1.0.0-SNAPSHOT-${SHORT_SHA}
+          fi
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          name: api-auth-jar
-          path: api-auth/build/libs/*-all.jar
-          if-no-files-found: error
+          role-to-assume: ${{ env.AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Upload to S3 (aligned path)
+        id: s3meta
+        run: |
+          JAR_PATH=$(ls -1 api-auth/build/libs/*-all.jar | head -n1)
+
+          if [[ "${IS_RELEASE}" == "1" ]]; then
+            KEY_PREFIX="releases/lambda/api-auth/${VERSION}/"
+          else
+            KEY_PREFIX="snapshots/lambda/api-auth/${BRANCH}/${SHORT_SHA}/"
+          fi
+
+          S3_KEY="${KEY_PREFIX}api-auth.jar"
+
+          aws s3 cp "$JAR_PATH" "s3://${S3_BUCKET}/${S3_KEY}"
+
+          echo "s3_bucket=${S3_BUCKET}" >> $GITHUB_OUTPUT
+          echo "s3_key=${S3_KEY}" >> $GITHUB_OUTPUT
 
   deploy:
     name: Deploy (${{ matrix.target.function }})
@@ -91,17 +114,13 @@ jobs:
     env:
       AWS_REGION: ap-northeast-2
       AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
+      S3_BUCKET: ${{ needs.build.outputs.s3_bucket }}
+      S3_KEY:    ${{ needs.build.outputs.s3_key }}
     concurrency:
       group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ matrix.target.function }}-${{ github.ref_name }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
-
-      - name: Download artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: api-auth-jar
-          path: dist
 
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
@@ -127,42 +146,45 @@ jobs:
             echo "REFRESH_TTL_SEC=2592000" >> $GITHUB_ENV
           fi
 
-      # 0. 업데이트 하고 있는 람다 함수가 있다면 기다림.
+      # 이전 업데이트가 남아있다면 먼저 대기
       - name: Wait if a previous update is in progress
         run: |
           aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
 
-      # 1. 람다 함수 업데이트
-      - name: Update Lambda code
+      - name: Update Lambda code (from S3)
         run: |
-          JAR_PATH=$(ls -1 dist/*-all.jar | head -n1)
           aws lambda update-function-code \
             --function-name "${{ matrix.target.function }}" \
-            --zip-file fileb://${JAR_PATH}
+            --s3-bucket "${S3_BUCKET}" \
+            --s3-key "${S3_KEY}"
 
-      # 2. 배포 완료 시까지 기다림
       - name: Wait for code update to complete
         run: |
           aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
-      
-      # 3. 설정 업데이트
-      - name: Update Lambda configuration
-        run: |
-          aws lambda update-function-configuration \
-            --function-name "${{ matrix.target.function }}" \
-            --handler "${{ matrix.target.handler }}" \
-            --environment "Variables={
-              APP_STAGE=${APP_STAGE},
-              REDIRECT_URI=${REDIRECT_URI},
-              REDIRECT_AFTER_LOGIN=${REDIRECT_AFTER_LOGIN},
-              COOKIE_DOMAIN=${COOKIE_DOMAIN},
-              USE_PKCE=${USE_PKCE},
-              REFRESH_TTL_SEC=${REFRESH_TTL_SEC},
-              SECRET_ID=memecommerce/${APP_STAGE}/api-auth,
-              SSM_PREFIX=/memecommerce/${APP_STAGE}/api-auth/
-            }"
 
-      # 4. 설정이 끝난 뒤, 다음 파이프라인/실행
+      - name: Update Lambda configuration (with retry)
+        run: |
+          set -e
+          for i in $(seq 1 10); do
+            if aws lambda update-function-configuration \
+              --function-name "${{ matrix.target.function }}" \
+              --handler "${{ matrix.target.handler }}" \
+              --environment "Variables={
+                APP_STAGE=${APP_STAGE},
+                REDIRECT_URI=${REDIRECT_URI},
+                REDIRECT_AFTER_LOGIN=${REDIRECT_AFTER_LOGIN},
+                COOKIE_DOMAIN=${COOKIE_DOMAIN},
+                USE_PKCE=${USE_PKCE},
+                REFRESH_TTL_SEC=${REFRESH_TTL_SEC},
+                SECRET_ID=memecommerce/${APP_STAGE}/api-auth,
+                SSM_PREFIX=/memecommerce/${APP_STAGE}/api-auth/
+              }"; then
+              break
+            fi
+            echo "config update locked. retry in 6s... ($i/10)"
+            sleep 6
+          done
+
       - name: Wait for configuration update to complete
         run: |
           aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
