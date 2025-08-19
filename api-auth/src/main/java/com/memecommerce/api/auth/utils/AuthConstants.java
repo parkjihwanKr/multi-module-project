@@ -27,4 +27,10 @@ public class AuthConstants {
   public static final String SESSION_ID = "session_id";
   public static final String REFRESH_TTL_SEC = "REFRESH_TTL_SEC";
   public static final String DEFAULT_REFRESH_TTL_SEC= "2592000";
+  public static final String APPLICATION_JSON = "application/json";
+  public static final String TOKEN = "token";
+  public static final String OK = "ok";
+  public static final String OAUTH2_REVOKE_URL = "/oauth2/revoke";
+  public static final String OAUTH2_TOKEN_URL = "/oauth2/token";
+
 }
