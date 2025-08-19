@@ -18,7 +18,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.json.JSONObject;
 
@@ -81,7 +80,7 @@ public class RefreshHandler implements RequestHandler<APIGatewayV2HTTPEvent, API
   }
 
   private Tokens refreshWithCognito(String refreshToken) throws Exception {
-    String tokenUrl = domain + "/oauth2/token";
+    String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
 
     var form = new StringBuilder()
         .append(AuthConstants.GRANT_TYPE+"="+AuthConstants.REFRESH_TOKEN)
