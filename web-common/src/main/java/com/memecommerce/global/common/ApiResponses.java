@@ -31,6 +31,14 @@ public final class ApiResponses {
         .build();
   }
 
+  public static APIGatewayV2HTTPResponse noContentWithCookie(
+      List<String> deleteCookies){
+    return APIGatewayV2HTTPResponse.builder()
+        .withStatusCode(204)
+        .withCookies(deleteCookies)
+        .build();
+  }
+
   // RFC 7807 problem+json 기본 바디
   private static String problem(String type, String title, int status, String detail, String instance) {
     // 간단 문자열 좌우 이스케이프
