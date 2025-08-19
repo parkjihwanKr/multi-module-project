@@ -21,8 +21,8 @@ jobs:
     # 람다의 동시성 업데이트 예외 (ResourceConflictException) 방지를 위한 동시성 처리
     # 즉, 람다 함수에 똑같은 업데이트는 하나에 하나씩만 처리 가능
     concurrency:
-      group: lambda-${{ github.workflow }}-api-user
-      cancel-in-progress: false
+      group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ github.ref_name }}
+      cancel-in-progress: true
     env:
       AWS_REGION: ap-northeast-2
       BUCKET_BASE: s3://maven-meme-commerce-apne2

@@ -27,8 +27,8 @@ jobs:
       LAMBDA_FUNCTION_NAME: api-common
       AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
     concurrency:
-      group: lambda-api-common-${{ startsWith(github.ref, 'refs/tags/v') && 'prod' || 'dev' }}
-      cancel-in-progress: false
+      group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ github.ref_name }}
+      cancel-in-progress: true
 
     steps:
       - name: Checkout
