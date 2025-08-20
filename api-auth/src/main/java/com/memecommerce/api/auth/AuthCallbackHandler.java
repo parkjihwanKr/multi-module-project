@@ -102,7 +102,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
     var form = new StringBuilder()
         .append(AuthConstants.GRANT_TYPE+"="+AuthConstants.AUTHORIZATION_CODE)
-        .append("&"+AuthConstants.CLIENT_CODE+"=")
+        .append("&"+AuthConstants.CLIENT_ID+"=")
         .append(CookieUtils.urlEnc(clientId))
         .append("&"+AuthConstants.CODE+"=")
         .append(CookieUtils.urlEnc(code))
