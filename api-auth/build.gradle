@@ -6,6 +6,7 @@ dependencies {
     api project(":session-store")
     api project(':web-common')
 
-    api 'org.slf4j:slf4j-api:2.0.16';
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    implementation 'org.slf4j:slf4j-api:2.0.16';
     api 'org.json:json:20240303'
 }
