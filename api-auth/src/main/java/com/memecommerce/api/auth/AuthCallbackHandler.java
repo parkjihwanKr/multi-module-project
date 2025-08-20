@@ -91,10 +91,10 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   private Tokens exchangeAuthCode(String code, String ignored) throws Exception {
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
     var form = new StringBuilder()
-        .append(AuthConstants.GRANT_TYPE).append("=").append(AuthConstants.AUTHORIZATION_CODE)
-        .append("&").append(AuthConstants.CLIENT_ID_FIELD).append("=").append(CookieUtils.urlEnc(clientId))
-        .append("&").append(AuthConstants.CODE).append("=").append(CookieUtils.urlEnc(code))
-        .append("&").append(AuthConstants.REDIRECT_URI).append("=").append(CookieUtils.urlEnc(redirectUri));
+        .append("grant_type=authorization_code")
+        .append("&code=").append(CookieUtils.urlEnc(code))
+        .append("&client_id=").append(clientId)
+        .append("&redirect_uri=").append(redirectUri);
 
     var reqBuilder = HttpRequest.newBuilder(URI.create(tokenUrl))
         .header(
