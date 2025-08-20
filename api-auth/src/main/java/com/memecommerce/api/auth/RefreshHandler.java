@@ -84,7 +84,7 @@ public class RefreshHandler implements RequestHandler<APIGatewayV2HTTPEvent, API
 
     var form = new StringBuilder()
         .append(AuthConstants.GRANT_TYPE+"="+AuthConstants.REFRESH_TOKEN)
-        .append("&"+AuthConstants.COGNITO_CLIENT_ID+"=")
+        .append("&").append(AuthConstants.CLIENT_ID_FIELD).append("=")
         .append(CookieUtils.urlEnc(clientId))
         .append("&"+AuthConstants.REFRESH_TOKEN+"=")
         .append(CookieUtils.urlEnc(refreshToken));
