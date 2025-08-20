@@ -21,8 +21,10 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 
+@Slf4j
 public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final String domain
@@ -37,7 +39,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       = System.getenv(AuthConstants.REDIRECT_AFTER_LOGIN);
   private final String cookieDomain
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
-  private final boolean secureCookie = true;
 
   private final SessionStoreV1 sessionStore = SessionStoreV1.defaultClient();
 
@@ -78,6 +79,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       setCookies.add(CookieUtils.buildCookie(
           AuthConstants.SESSION_ID, session.id(), session.sessionTtlSec(), cookieDomain, /*secure*/true
       ));
+
       return ApiResponses.redirect302(
           (redirectAfter != null ? redirectAfter : redirectUri), setCookies);
     }catch (Exception e) {
@@ -108,6 +110,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     var res = HttpClient.newHttpClient()
         .send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+    log.info("res.statusCode" +res.statusCode());
     if (res.statusCode() != 200){
       throw new RuntimeException(
           "token exchange failed: " + res.body());
