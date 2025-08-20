@@ -26,9 +26,9 @@ public class RefreshHandler implements RequestHandler<APIGatewayV2HTTPEvent, API
   private final String domain
       = System.getenv(AuthConstants.COGNITO_DOMAIN);
   private final String clientId
-      = System.getenv(AuthConstants.CLIENT_ID);
+      = System.getenv(AuthConstants.COGNITO_CLIENT_ID);
   private final String clientSecret
-      = System.getenv(AuthConstants.CLIENT_SECRET);
+      = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
   private final String cookieDomain
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
   private final boolean secureCookie = true;
@@ -84,7 +84,7 @@ public class RefreshHandler implements RequestHandler<APIGatewayV2HTTPEvent, API
 
     var form = new StringBuilder()
         .append(AuthConstants.GRANT_TYPE+"="+AuthConstants.REFRESH_TOKEN)
-        .append("&"+AuthConstants.CLIENT_ID+"=")
+        .append("&"+AuthConstants.COGNITO_CLIENT_ID+"=")
         .append(CookieUtils.urlEnc(clientId))
         .append("&"+AuthConstants.REFRESH_TOKEN+"=")
         .append(CookieUtils.urlEnc(refreshToken));

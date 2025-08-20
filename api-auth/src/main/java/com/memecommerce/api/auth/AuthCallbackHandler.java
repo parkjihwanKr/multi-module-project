@@ -30,9 +30,9 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   private final String domain
       = System.getenv(AuthConstants.COGNITO_DOMAIN);
   private final String clientId
-      = System.getenv(AuthConstants.CLIENT_ID);
+      = System.getenv(AuthConstants.COGNITO_CLIENT_ID);
   private final String clientSecret
-      = System.getenv(AuthConstants.CLIENT_SECRET);
+      = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
   private final String redirectUri
       = System.getenv(AuthConstants.REDIRECT_URI);
   private final String redirectAfter
@@ -91,7 +91,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
     var form = new StringBuilder()
         .append(AuthConstants.GRANT_TYPE).append("=").append(AuthConstants.AUTHORIZATION_CODE)
-        .append("&").append(AuthConstants.CLIENT_ID).append("=").append(CookieUtils.urlEnc(clientId))
+        .append("&").append(AuthConstants.COGNITO_CLIENT_ID).append("=").append(CookieUtils.urlEnc(clientId))
         .append("&").append(AuthConstants.CODE).append("=").append(CookieUtils.urlEnc(code))
         .append("&").append(AuthConstants.REDIRECT_URI).append("=").append(CookieUtils.urlEnc(redirectUri));
 
@@ -104,8 +104,10 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     if (clientSecret != null && !clientSecret.isBlank()) {
       String basic = Base64.getEncoder()
-          .encodeToString((clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
-      reqBuilder.header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
+          .encodeToString((clientId + ":" + clientSecret)
+              .getBytes(StandardCharsets.UTF_8));
+      reqBuilder.header(
+          AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
     }
 
     var res = HttpClient.newHttpClient()
