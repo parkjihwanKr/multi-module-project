@@ -65,15 +65,9 @@ public class LogoutHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIG
       return ApiResponses.noContentWithCookie(deleteCookies);
 
     } catch (Exception e) {
-      return APIGatewayV2HTTPResponse.builder()
-          .withStatusCode(500)
-          .withHeaders(Map.of(
-              AuthConstants.CONTENT_TYPE,
-              AuthConstants.APPLICATION_JSON))
-          .withBody(
-              "{\"error\":\"" + e.getMessage()
-                  .replace("\"","\\\"") + "\"}")
-          .build();
+      return ApiResponses.serverErrorWithDetails(
+          AuthConstants.CONTENT_TYPE,
+          AuthConstants.APPLICATION_JSON, e.getMessage());
     }
   }
 

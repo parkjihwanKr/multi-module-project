@@ -93,4 +93,16 @@ public final class ApiResponses {
         .withCookies(cookies == null ? List.of() : cookies)
         .build();
   }
+
+  public static APIGatewayV2HTTPResponse serverErrorWithDetails(
+      String contentType, String applicationJson, String errorMessage){
+    return APIGatewayV2HTTPResponse.builder()
+        .withStatusCode(500)
+        .withHeaders(
+            Map.of(contentType, applicationJson))
+        .withBody(
+            "{\"error\":\"" + errorMessage
+                .replace("\"","\\\"") + "\"}")
+        .build();
+  }
 }

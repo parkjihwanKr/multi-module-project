@@ -171,13 +171,14 @@ jobs:
               --handler "${{ matrix.target.handler }}" \
               --environment "Variables={
                 APP_STAGE=${APP_STAGE},
-                REDIRECT_URI=${REDIRECT_URI},
-                REDIRECT_AFTER_LOGIN=${REDIRECT_AFTER_LOGIN},
-                COOKIE_DOMAIN=${COOKIE_DOMAIN},
-                USE_PKCE=${USE_PKCE},
-                REFRESH_TTL_SEC=${REFRESH_TTL_SEC},
-                SECRET_ID=memecommerce/${APP_STAGE}/api-auth,
-                SSM_PREFIX=/memecommerce/${APP_STAGE}/api-auth/
+                CLIENT_ID=${{ secrets.COGNITO_CLIENT_ID }},
+                CLIENT_SECRET=${{ secrets.COGNITO_CLIENT_SECRET }},
+                COGNITO_DOMAIN=${{ secrets.COGNITO_DOMAIN }},
+                REDIRECT_URI=${{ secrets.REDIRECT_URI }},
+                REDIRECT_AFTER_LOGIN==${{ secrets.REDIRECT_AFTER_LOGIN }},
+                COOKIE_DOMAIN=${{ secrets.COOKIE_DOMAIN }},
+                REFRESH_TTL_SEC=${{ secrets.REFRESH_TTL_SEC }},
+                SSM_PREFIX=${{ secrets.SSM_PREFIX }}/
               }"; then
               break
             fi
