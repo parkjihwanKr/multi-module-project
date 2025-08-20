@@ -112,7 +112,9 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     var res = HttpClient.newHttpClient()
         .send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
-    log.info("res.statusCode" +res.statusCode());
+    log.info("tokenReq check: domain={}, redirectUri={}, hasSecret={}",
+        domain, redirectUri, (clientSecret != null && !clientSecret.isBlank()));
+
     if (res.statusCode() != 200){
       throw new RuntimeException(
           "token exchange failed: " + res.body());

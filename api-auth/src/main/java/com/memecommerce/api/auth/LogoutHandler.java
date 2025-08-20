@@ -22,9 +22,9 @@ public class LogoutHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIG
   private final String clientId
       = System.getenv(AuthConstants.COGNITO_CLIENT_ID);
   private final String clientSecret
-      = System.getenv("CLIENT_SECRET");
+      = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
   private final String cookieDomain
-      = System.getenv("COOKIE_DOMAIN");
+      = System.getenv(AuthConstants.COOKIE_DOMAIN);
   private final boolean secureCookie = true;
 
   private final SessionStoreV1 sessionStore = SessionStoreV1.defaultClient();
