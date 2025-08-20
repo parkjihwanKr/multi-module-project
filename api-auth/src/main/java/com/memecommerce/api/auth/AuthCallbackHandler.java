@@ -37,8 +37,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       = System.getenv(AuthConstants.REDIRECT_AFTER_LOGIN);
   private final String cookieDomain
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
-  private final boolean usePkce = Boolean.parseBoolean(
-      Optional.ofNullable(System.getenv(AuthConstants.USE_PKCE)).orElse("true"));
   private final boolean secureCookie = true;
 
   private final SessionStoreV1 sessionStore = SessionStoreV1.defaultClient();
@@ -52,23 +50,12 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           = Optional.ofNullable(event.getQueryStringParameters())
           .orElse(Map.of());
       String code = qp.get(AuthConstants.CODE);
-      String state = qp.get(AuthConstants.STATE);
       if (code == null || code.isBlank()){
         return ApiResponses.badRequest("missing code");
       }
 
-      // #1 code_verifier 조건부 검사
-      String codeVerifier = null;
-      if (usePkce) {
-        var cookies = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
-        codeVerifier = cookies.get(AuthConstants.CODE_VERIFIER);
-        if (codeVerifier == null) {
-          return ApiResponses.badRequest("missing code_verifier");
-        }
-      }
-
       // #2 토큰 교환
-      Tokens tokens = exchangeAuthCode(code, codeVerifier);
+      Tokens tokens = exchangeAuthCode(code, null);
 
       // #3 refresh_token 필수 가드
       if (tokens.refreshToken() == null
@@ -98,21 +85,13 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     }
   }
 
-  private Tokens exchangeAuthCode(String code, String codeVerifier) throws Exception {
+  private Tokens exchangeAuthCode(String code, String ignored) throws Exception {
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
     var form = new StringBuilder()
-        .append(AuthConstants.GRANT_TYPE+"="+AuthConstants.AUTHORIZATION_CODE)
-        .append("&"+AuthConstants.CLIENT_ID+"=")
-        .append(CookieUtils.urlEnc(clientId))
-        .append("&"+AuthConstants.CODE+"=")
-        .append(CookieUtils.urlEnc(code))
-        .append("&"+AuthConstants.REDIRECT_URI+"=")
-        .append(CookieUtils.urlEnc(redirectUri));
-
-    if (usePkce && codeVerifier != null) {
-      form.append("&"+AuthConstants.CODE_VERIFIER+"=")
-          .append(CookieUtils.urlEnc(codeVerifier));
-    }
+        .append(AuthConstants.GRANT_TYPE).append("=").append(AuthConstants.AUTHORIZATION_CODE)
+        .append("&").append(AuthConstants.CLIENT_ID).append("=").append(CookieUtils.urlEnc(clientId))
+        .append("&").append(AuthConstants.CODE).append("=").append(CookieUtils.urlEnc(code))
+        .append("&").append(AuthConstants.REDIRECT_URI).append("=").append(CookieUtils.urlEnc(redirectUri));
 
     var reqBuilder = HttpRequest.newBuilder(URI.create(tokenUrl))
         .header(
