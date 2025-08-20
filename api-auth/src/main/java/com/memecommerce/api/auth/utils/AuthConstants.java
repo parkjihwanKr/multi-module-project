@@ -13,6 +13,7 @@ public class AuthConstants {
 
   public static final String CODE = "code";
   // public static final String STATE = "state";
+  public static final String CLIENT_ID_FIELD = "client_id";
   public static final String GRANT_TYPE = "grant_type";
   public static final String AUTHORIZATION_CODE = "authorization_code";
   public static final String CONTENT_TYPE = "Content-Type";

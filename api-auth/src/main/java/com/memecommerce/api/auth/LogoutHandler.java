@@ -74,9 +74,9 @@ public class LogoutHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIG
   private void revoke(String refreshToken) throws Exception {
     String url = domain + AuthConstants.OAUTH2_REVOKE_URL;
     var form = new StringBuilder()
-        .append(AuthConstants.TOKEN+"=")
+        .append(AuthConstants.TOKEN).append("=")
         .append(CookieUtils.urlEnc(refreshToken))
-        .append("&"+AuthConstants.COGNITO_CLIENT_ID+"=")
+        .append("&").append(AuthConstants.CLIENT_ID_FIELD).append("=")
         .append(CookieUtils.urlEnc(clientId));
 
     var reqBuilder = HttpRequest.newBuilder(URI.create(url))
