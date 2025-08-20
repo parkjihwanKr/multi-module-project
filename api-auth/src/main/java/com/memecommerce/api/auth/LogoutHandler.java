@@ -20,7 +20,7 @@ public class LogoutHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIG
   private final String domain
       = System.getenv(AuthConstants.COGNITO_DOMAIN);
   private final String clientId
-      = System.getenv(AuthConstants.CLIENT_ID);
+      = System.getenv(AuthConstants.COGNITO_CLIENT_ID);
   private final String clientSecret
       = System.getenv("CLIENT_SECRET");
   private final String cookieDomain
@@ -76,7 +76,7 @@ public class LogoutHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIG
     var form = new StringBuilder()
         .append(AuthConstants.TOKEN+"=")
         .append(CookieUtils.urlEnc(refreshToken))
-        .append("&"+AuthConstants.CLIENT_ID+"=")
+        .append("&"+AuthConstants.COGNITO_CLIENT_ID+"=")
         .append(CookieUtils.urlEnc(clientId));
 
     var reqBuilder = HttpRequest.newBuilder(URI.create(url))

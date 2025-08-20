@@ -3,8 +3,8 @@ package com.memecommerce.api.auth.utils;
 public class AuthConstants {
   // 람다 함수 환경 변수
   public static final String COGNITO_DOMAIN = "COGNITO_DOMAIN";
-  public static final String CLIENT_ID = "CLIENT_ID";
-  public static final String CLIENT_SECRET = "CLIENT_SECRET";
+  public static final String COGNITO_CLIENT_ID = "COGNITO_CLIENT_ID";
+  public static final String COGNITO_CLIENT_SECRET = "COGNITO_CLIENT_SECRET";
   public static final String REDIRECT_URI = "REDIRECT_URI";
   public static final String REDIRECT_AFTER_LOGIN = "REDIRECT_AFTER_LOGIN";
   public static final String COOKIE_DOMAIN = "COOKIE_DOMAIN";
