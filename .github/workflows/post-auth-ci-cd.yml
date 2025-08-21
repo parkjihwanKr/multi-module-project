@@ -22,6 +22,7 @@ jobs:
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
       LAMBDA_FUNCTION_NAME: post-auth
+      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
 
     steps:
       - name: Checkout
@@ -83,7 +84,8 @@ jobs:
             :domain-user:publish \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlibVersion='${{ steps.repo.outputs.ver }}' \
-            --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+            --configuration-cache --parallel -Dorg.gradle.workers.max=2 \ 
+            -x javadoc -x test
 
       - name: Build post-auth fat jar (shadow) [fast]
         run: |
