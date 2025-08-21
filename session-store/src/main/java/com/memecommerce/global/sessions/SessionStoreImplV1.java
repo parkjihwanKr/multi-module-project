@@ -38,23 +38,16 @@ public class SessionStoreImplV1 implements SessionStoreV1 {
 
     // DynamoDB put
     Map<String, AttributeValue> item = new HashMap<>();
-    item.put("session_id",
-        AttributeValue.builder().s(sessionId).build());
-    item.put("refresh_token",
-        AttributeValue.builder().s(refreshToken).build());
-    item.put("user_sub",
-        AttributeValue.builder().s(parseSub(userSub)).build());
-    item.put("created_at",
-        AttributeValue.builder().n(Long.toString(now.getEpochSecond())).build());
-    item.put("expires_at",
-        AttributeValue.builder().n(Long.toString(exp.getEpochSecond())).build());
-    item.put("ttl",
-        AttributeValue.builder().n(Long.toString(exp.getEpochSecond())).build());
+    item.put("id", AttributeValue.builder().s(sessionId).build());                  // ★ PK 일치
+    item.put("userSub", AttributeValue.builder().s(parseSub(userSub)).build());
+    item.put("refreshToken", AttributeValue.builder().s(refreshToken).build());
+    item.put("createdAt", AttributeValue.builder().n(Long.toString(now.getEpochSecond())).build());
+    item.put("expiresAt", AttributeValue.builder().n(Long.toString(exp.getEpochSecond())).build()); // ★ TTL 대상
 
-    ddb.putItem(
-        PutItemRequest.builder()
-            .tableName(tableName)
-            .item(item).build());
+    ddb.putItem(PutItemRequest.builder()
+        .tableName(tableName)
+        .item(item)
+        .build());
 
     return new Session(
         sessionId, parseSub(userSub), refreshToken, now, exp);
@@ -67,20 +60,17 @@ public class SessionStoreImplV1 implements SessionStoreV1 {
     Instant exp = now.plusSeconds(defaultTtlSec);
 
     Map<String, AttributeValueUpdate> updates = new HashMap<>();
-    updates.put("refresh_token", AttributeValueUpdate.builder()
-        .value(AttributeValue.builder().s(newRefreshToken).build())
-        .action(AttributeAction.PUT).build());
-    updates.put("expires_at", AttributeValueUpdate.builder()
-        .value(AttributeValue.builder().n(Long.toString(exp.getEpochSecond())).build())
-        .action(AttributeAction.PUT).build());
-    updates.put("ttl", AttributeValueUpdate.builder()
-        .value(AttributeValue.builder().n(Long.toString(exp.getEpochSecond())).build())
-        .action(AttributeAction.PUT).build());
-
     ddb.updateItem(UpdateItemRequest.builder()
         .tableName(tableName)
-        .key(Map.of("session_id", AttributeValue.builder().s(sessionId).build()))
-        .attributeUpdates(updates)
+        .key(Map.of("id", AttributeValue.builder().s(sessionId).build()))          // ★ id
+        .attributeUpdates(Map.of(
+            "refreshToken", AttributeValueUpdate.builder()
+                .value(AttributeValue.builder().s(newRefreshToken).build())
+                .action(AttributeAction.PUT).build(),
+            "expiresAt", AttributeValueUpdate.builder()
+                .value(AttributeValue.builder().n(Long.toString(exp.getEpochSecond())).build())
+                .action(AttributeAction.PUT).build()
+        ))
         .build());
 
     return new Session(sessionId, null, newRefreshToken, now, exp);
@@ -90,7 +80,7 @@ public class SessionStoreImplV1 implements SessionStoreV1 {
   public void revoke(String sessionId) {
     ddb.deleteItem(DeleteItemRequest.builder()
         .tableName(tableName)
-        .key(Map.of("session_id", AttributeValue.builder().s(sessionId).build()))
+        .key(Map.of("id", AttributeValue.builder().s(sessionId).build()))          // ★ id
         .build());
   }
 
@@ -98,7 +88,7 @@ public class SessionStoreImplV1 implements SessionStoreV1 {
   public Optional<Session> findById(String sessionId) {
     var res = ddb.getItem(GetItemRequest.builder()
         .tableName(tableName)
-        .key(Map.of("session_id", AttributeValue.builder().s(sessionId).build()))
+        .key(Map.of("id", AttributeValue.builder().s(sessionId).build()))          // ★ id
         .consistentRead(true)
         .build());
 
