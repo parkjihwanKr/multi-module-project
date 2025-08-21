@@ -9,7 +9,7 @@ import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.global.common.ApiResponses;
 import com.memecommerce.global.sessions.entity.Session;
 import com.memecommerce.global.sessions.factory.SessionStoreFactory;
-import com.memecommerce.global.sessions.service.SessionStoreV1;
+import com.memecommerce.global.sessions.service.SessionStoreServiceV1;
 import com.memecommerce.global.utils.CookieUtils;
 import com.memecommerce.global.utils.JwtUtils;
 import java.net.URI;
@@ -42,14 +42,14 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   private final String cookieDomain
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
 
-  private final SessionStoreV1 sessionStore;
+  private final SessionStoreServiceV1 sessionStore;
 
   // 기본 생성자 주입을 하여 처리한다면, 람다는 인자 있는 생성자만 생성할 수 있기에 에러
   public AuthCallbackHandler() {
     this(SessionStoreFactory.fromEnv());
   }
 
-  public AuthCallbackHandler(SessionStoreV1 sessionStore) {
+  public AuthCallbackHandler(SessionStoreServiceV1 sessionStore) {
     this.sessionStore = sessionStore;
   }
   // #3 테스트

@@ -39,6 +39,7 @@ public class Session {
 
   /** TTL 계산용 헬퍼 */
   public int sessionTtlSec() {
+    if (expiresAt == null) return 0;
     return (int) (expiresAt.getEpochSecond() - Instant.now().getEpochSecond());
   }
 }
