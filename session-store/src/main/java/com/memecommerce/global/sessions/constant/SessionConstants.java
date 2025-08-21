@@ -1,0 +1,10 @@
+package com.memecommerce.global.sessions.constant;
+
+public class SessionConstants {
+  public static final String CREATED_AT = "createdAt";
+  public static final String EXPIRES_AT = "expiresAt";
+  public static final String ID = "id";
+  public static final String USER_SUB = "userSub";
+  public static final String REFRESH_TOKEN = "refreshToken";
+  public static final String UNKNOWN_USER_SUB = "unknown-sub";
+}
