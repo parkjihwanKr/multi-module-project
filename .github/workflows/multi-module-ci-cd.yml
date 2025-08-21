@@ -39,7 +39,7 @@ jobs:
       # domain-user DynamoDB 테이블 생성
       - name: Create DynamoDB table for domain-user
         run: |
-          TABLE_NAME="memecommerce-users-${GITHUB_REF_NAME:-dev}"
+          TABLE_NAME="memecommerce-users"
           echo "Creating DynamoDB table: $TABLE_NAME"
           aws dynamodb create-table \
             --table-name $TABLE_NAME \
@@ -75,7 +75,7 @@ jobs:
       # session-store DynamoDB 테이블 생성
       - name: Create DynamoDB table for session-store
         run: |
-          TABLE_NAME="memecommerce-sessions-${GITHUB_REF_NAME:-dev}"
+          TABLE_NAME="memecommerce-sessions"
           echo "Creating DynamoDB table: $TABLE_NAME"
           aws dynamodb create-table \
             --table-name $TABLE_NAME \
@@ -168,11 +168,11 @@ jobs:
             VERSION="${GITHUB_REF_NAME#v}"
             ./gradlew :domain-common:publish \
               -PmavenRepoUrl=s3://maven-meme-commerce-apne2/releases/maven \
-              -PlibVersion=$VERSION
+              -PlibVersion=$VERSION -x javadoc
           else
             ./gradlew :domain-common:publish \
               -PmavenRepoUrl=s3://maven-meme-commerce-apne2/snapshots/maven \
-              -PlibVersion=1.0.0-SNAPSHOT
+              -PlibVersion=1.0.0-SNAPSHOT -x javadoc
           fi
 
       - name: Verify uploaded artifact
