@@ -3,7 +3,6 @@ package com.memecommerce.api.user.converter;
 import com.memecommerce.api.user.dto.UserRequestDto;
 import com.memecommerce.api.user.dto.UserResponseDto;
 import com.memecommerce.domain.user.entity.User;
-import java.util.UUID;
 
 public class UserConverter {
   // #1 테스트

@@ -1,7 +1,9 @@
 package com.memecommerce.global.common;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public final class ApiResponses {
   private ApiResponses() {}

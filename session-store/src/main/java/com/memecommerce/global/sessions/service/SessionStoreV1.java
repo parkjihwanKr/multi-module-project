@@ -1,8 +1,6 @@
 package com.memecommerce.global.sessions.service;
 
 import com.memecommerce.global.sessions.entity.Session;
-import com.memecommerce.global.sessions.repository.SessionRepositoryImplV1;
-import com.memecommerce.global.sessions.repository.SessionRepositoryV1;
 import java.util.Optional;
 
 public interface SessionStoreV1 {

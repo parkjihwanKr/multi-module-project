@@ -2,7 +2,6 @@ package com.memecommerce.api.common;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.util.Map;
 import java.util.regex.Matcher;
 

@@ -2,7 +2,6 @@ package com.memecommerce.api.common;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyResponseEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.util.Map;
 
 public class Responses {
