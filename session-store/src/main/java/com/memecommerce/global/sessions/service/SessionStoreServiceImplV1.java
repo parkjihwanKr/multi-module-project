@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @RequiredArgsConstructor
-public class SessionStoreImplV1 implements SessionStoreV1 {
+public class SessionStoreServiceImplV1 implements SessionStoreServiceV1 {
 
   private final int defaultTtlSec = 86400;
   private final SessionRepositoryV1 sessionRepository;
@@ -23,20 +23,21 @@ public class SessionStoreImplV1 implements SessionStoreV1 {
   public Session create(String userSub, String refreshToken, int ttlSec) {
     String sessionId = UUID.randomUUID().toString();
     Instant now = Instant.now();
-    Instant exp = now.plusSeconds(defaultTtlSec);
+    int effectiveTtl = (ttlSec > 0 ? ttlSec : defaultTtlSec);
+    Instant exp = now.plusSeconds(effectiveTtl);
 
     // DynamoDB put
     Map<String, AttributeValue> item = new HashMap<>();
     item.put(SessionConstants.ID,
-        AttributeValue.builder().s(sessionId).build());                  // ★ PK 일치
+        AttributeValue.builder().s(sessionId).build());
     item.put(SessionConstants.USER_SUB,
         AttributeValue.builder().s(parseSub(userSub)).build());
     item.put(SessionConstants.REFRESH_TOKEN,
         AttributeValue.builder().s(refreshToken).build());
     item.put(SessionConstants.CREATED_AT,
-        AttributeValue.builder().n(Long.toString(now.getEpochSecond())).build());
+        AttributeValue.builder().n(String.valueOf(now.getEpochSecond())).build());
     item.put(SessionConstants.EXPIRES_AT,
-        AttributeValue.builder().n(Long.toString(exp.getEpochSecond())).build());
+        AttributeValue.builder().n(String.valueOf(exp.getEpochSecond())).build());
 
     sessionRepository.putItem(item);
     return SessionConverter.toSession(sessionId, parseSub(userSub), refreshToken);
