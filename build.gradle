@@ -68,8 +68,10 @@ subprojects {
         implementation platform('org.springframework.boot:spring-boot-dependencies:3.5.4')
     }
 
-    tasks.withType(JavaCompile).configureEach {
+    tasks.withType(Javadoc).configureEach {
         options.encoding = 'UTF-8'
+        options.docEncoding = 'UTF-8'
+        options.charSet = 'UTF-8'
     }
 
     // ===== 여기서부터 'domain-' 프리픽스 모듈만 publish 적용 =====

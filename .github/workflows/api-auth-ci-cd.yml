@@ -27,6 +27,7 @@ jobs:
       AWS_REGION: ap-northeast-2
       AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
       S3_BUCKET: maven-meme-commerce-apne2
+      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
     outputs:
       s3_bucket: ${{ steps.s3meta.outputs.s3_bucket }}
       s3_key: ${{ steps.s3meta.outputs.s3_key }}
@@ -65,9 +66,9 @@ jobs:
       - name: Build :api-auth shadow jar
         run: |
           if [[ "${IS_RELEASE}" == "1" ]]; then
-            ./gradlew :api-auth:shadowJar -Pversion=${VERSION}
+            ./gradlew :api-auth:shadowJar -Pversion=${VERSION} -x javadoc
           else
-            ./gradlew :api-auth:shadowJar -Pversion=1.0.0-SNAPSHOT-${SHORT_SHA}
+            ./gradlew :api-auth:shadowJar -Pversion=1.0.0-SNAPSHOT-${SHORT_SHA} -x javadoc
           fi
 
       - name: Configure AWS credentials (OIDC)
