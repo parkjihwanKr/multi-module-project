@@ -27,7 +27,6 @@ public class User extends CommonEntity {
 
   private String name;
   private String provider;
-  private String providerUserId;
   private String birthDate;
   private String phoneNumber;
   private Integer age;
@@ -58,9 +57,6 @@ public class User extends CommonEntity {
 
   @DynamoDbAttribute("provider")
   public String getProvider() { return provider; }
-
-  @DynamoDbAttribute("providerUserId")
-  public String getProviderUserId() { return providerUserId; }
 
   @DynamoDbAttribute("birthDate")
   public String getBirthDate() { return birthDate; }
