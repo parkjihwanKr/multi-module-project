@@ -1,9 +1,7 @@
 package com.memecommerce.domain.user.repository;
 
 import com.memecommerce.domain.user.entity.User;
-import java.time.Instant;
 import java.util.Optional;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -11,21 +9,18 @@ import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
-import software.amazon.awssdk.enhanced.dynamodb.model.GetItemEnhancedRequest;
-import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 @Repository
 @RequiredArgsConstructor
-public class UserRepositoryImplV1 implements UserRepositoryV1{
-
-  private static final String TABLE = "User";
-  private static final String DATA_TYPE = "USER";
+public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   private final DynamoDbEnhancedClient enhanced;
+  private final String tableName;
 
+  private static final TableSchema<User> USER_SCHEMA = TableSchema.fromBean(User.class);
   private DynamoDbTable<User> table() {
-    return enhanced.table(TABLE, TableSchema.fromBean(User.class));
+    return enhanced.table(tableName, USER_SCHEMA);
   }
 
   // 키 누락 방지
@@ -37,7 +32,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1{
 
   @Override
   public Optional<User> findById(String userId, String dataType) {
-    var key = Key.builder().partitionValue(userId).sortValue(dataType).build();
+    Key key = Key.builder().partitionValue(userId).sortValue(dataType).build();
     return Optional.ofNullable(table().getItem(r -> r.key(key)));
   }
 
@@ -46,18 +41,19 @@ public class UserRepositoryImplV1 implements UserRepositoryV1{
     assertKeys(user);
     table().putItem(user);
   }
+
+  @Override
   public boolean insertOnly(User user) {
     assertKeys(user);
-    var cond = Expression.builder()
+    Expression cond = Expression.builder()
         .expression("attribute_not_exists(#pk) AND attribute_not_exists(#sk)")
         .putExpressionName("#pk", "userId")
         .putExpressionName("#sk", "dataType")
         .build();
-
     try {
       table().putItem(r -> r.item(user).conditionExpression(cond));
       return true;
-    } catch (software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException e) {
+    } catch (ConditionalCheckFailedException alreadyExists) {
       return false;
     }
   }

@@ -3,14 +3,22 @@ package com.memecommerce.postAuth;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.memecommerce.api.user.dto.UserRequestDto;
+import com.memecommerce.api.user.factory.UserServiceFactory;
 import com.memecommerce.api.user.service.UserServiceV1;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
 
-@RequiredArgsConstructor
 public class PostAuthenticationHandler implements RequestHandler<Map<String, Object>, Object> {
 
-  private final UserServiceV1 userServiceV1;
+  private final UserServiceV1 userService;
+
+  public PostAuthenticationHandler() {
+    this.userService = UserServiceFactory.fromEnv();
+  }
+
+  // 테스트 전용
+  PostAuthenticationHandler(UserServiceV1 userService) {
+    this.userService = userService;
+  }
 
   // #1 테스트
   @Override
@@ -38,7 +46,7 @@ public class PostAuthenticationHandler implements RequestHandler<Map<String, Obj
     UserRequestDto requestDto = getCustomUserDto(
         providerUserId, customAge, customPhoneNumber,
         customAgeGroup, customEmail, customName);
-    userServiceV1.saveOne(requestDto);
+    userService.saveOne(requestDto);
 
     return event;
   }

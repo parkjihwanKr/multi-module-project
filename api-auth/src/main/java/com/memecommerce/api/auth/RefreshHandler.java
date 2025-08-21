@@ -7,8 +7,9 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.global.common.ApiResponses;
-import com.memecommerce.global.sessions.Session;
-import com.memecommerce.global.sessions.SessionStoreV1;
+import com.memecommerce.global.sessions.entity.Session;
+import com.memecommerce.global.sessions.factory.SessionStoreFactory;
+import com.memecommerce.global.sessions.service.SessionStoreV1;
 import com.memecommerce.global.utils.CookieUtils;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -33,7 +34,15 @@ public class RefreshHandler implements RequestHandler<APIGatewayV2HTTPEvent, API
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
   private final boolean secureCookie = true;
 
-  private final SessionStoreV1 sessionStore = SessionStoreV1.defaultClient();
+  private final SessionStoreV1 sessionStore;
+
+  public RefreshHandler() {
+    this(SessionStoreFactory.fromEnv());
+  }
+
+  public RefreshHandler(SessionStoreV1 sessionStore) {
+    this.sessionStore = sessionStore;
+  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {

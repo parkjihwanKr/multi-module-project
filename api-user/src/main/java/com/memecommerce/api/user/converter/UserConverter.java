@@ -14,14 +14,18 @@ public class UserConverter {
   }
 
   public static User toEntity(UserRequestDto requestDto){
-        return User.builder()
-            .providerUserId(requestDto.getProviderUserId())
-            .email(requestDto.getCustomEmail())
-            .name(requestDto.getName())
-            .provider(requestDto.getProvider())
-            .age(requestDto.getCustomAge())
-            .ageGroup(requestDto.getCustomAgeGroup())
-            .phoneNumber(requestDto.getCustomAgeGroup())
-            .build();
+    if (requestDto.getProviderUserId() == null || requestDto.getProviderUserId().isBlank()) {
+      throw new IllegalArgumentException("providerUserId is required");
+    }
+    return User.builder()
+        .userId(requestDto.getProviderUserId())
+        .dataType("USER")
+        .email(requestDto.getCustomEmail())
+        .name(requestDto.getName())
+        .provider(requestDto.getProvider())
+        .age(requestDto.getCustomAge())
+        .ageGroup(requestDto.getCustomAgeGroup())
+        .phoneNumber(requestDto.getCustomContact())
+        .build();
   }
 }
