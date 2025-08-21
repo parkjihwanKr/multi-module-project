@@ -53,7 +53,7 @@ public class RefreshHandler implements RequestHandler<APIGatewayV2HTTPEvent, API
       Session sess = sessOpt.get();
 
       // 2) Cognito에 refresh grant
-      Tokens newTokens = refreshWithCognito(sess.refreshToken());
+      Tokens newTokens = refreshWithCognito(sess.getRefreshToken());
 
       // 3) 세션 회전(저장소 업데이트)
       // String sessionId, String newRefreshToken, int ttlSec
@@ -64,7 +64,7 @@ public class RefreshHandler implements RequestHandler<APIGatewayV2HTTPEvent, API
       // 4) (필요 시) access 만료 시간을 내려주거나, session_id만 유지
       List<String> setCookies = new ArrayList<>();
       setCookies.add(CookieUtils.buildCookie(
-          AuthConstants.SESSION_ID, rotated.id(),
+          AuthConstants.SESSION_ID, rotated.getId(),
           rotated.sessionTtlSec(), cookieDomain, secureCookie));
 
       // 응답
@@ -83,10 +83,10 @@ public class RefreshHandler implements RequestHandler<APIGatewayV2HTTPEvent, API
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
 
     var form = new StringBuilder()
-        .append(AuthConstants.GRANT_TYPE+"="+AuthConstants.REFRESH_TOKEN)
-        .append("&").append(AuthConstants.CLIENT_ID_FIELD).append("=")
+        .append("grant_type=").append(AuthConstants.REFRESH_TOKEN)
+        .append("&client_id=")
         .append(CookieUtils.urlEnc(clientId))
-        .append("&"+AuthConstants.REFRESH_TOKEN+"=")
+        .append("&refresh_token=")
         .append(CookieUtils.urlEnc(refreshToken));
 
       var reqBuilder = HttpRequest.newBuilder(URI.create(tokenUrl))

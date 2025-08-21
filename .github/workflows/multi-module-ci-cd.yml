@@ -147,3 +147,25 @@ jobs:
               }
             ]' \
             --region $AWS_REGION || echo "Table already exists, skipping."
+
+      # session-store 모듈일 경우 DynamoDB 테이블 생성
+      - name: Create DynamoDB table for session-store
+        if: matrix.module == 'session-store'
+        run: |
+          TABLE_NAME="memecommerce-sessions-${GITHUB_REF_NAME:-dev}"
+          echo "Creating DynamoDB table: $TABLE_NAME"
+
+          aws dynamodb create-table \
+            --table-name $TABLE_NAME \
+            --attribute-definitions \
+              AttributeName=id,AttributeType=S \
+            --key-schema \
+              AttributeName=id,KeyType=HASH \
+            --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
+            --region $AWS_REGION || echo "Table already exists, skipping."
+
+          # TTL 속성 활성화 (expiresAt 사용)
+          aws dynamodb update-time-to-live \
+            --table-name $TABLE_NAME \
+            --time-to-live-specification "Enabled=true, AttributeName=expiresAt" \
+            --region $AWS_REGION || echo "TTL already enabled."

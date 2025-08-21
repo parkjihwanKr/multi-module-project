@@ -40,7 +40,7 @@ public class LogoutHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIG
         Optional<Session> sessOpt = sessionStore.findById(sessionId);
         if (sessOpt.isPresent()) {
           // 1) Cognito revoke (refresh 우선 폐기)
-          String refresh = sessOpt.get().refreshToken();
+          String refresh = sessOpt.get().getRefreshToken();
           if (refresh != null && !refresh.isBlank()) {
             revoke(refresh);
           }
@@ -74,10 +74,8 @@ public class LogoutHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIG
   private void revoke(String refreshToken) throws Exception {
     String url = domain + AuthConstants.OAUTH2_REVOKE_URL;
     var form = new StringBuilder()
-        .append(AuthConstants.TOKEN).append("=")
-        .append(CookieUtils.urlEnc(refreshToken))
-        .append("&").append(AuthConstants.CLIENT_ID_FIELD).append("=")
-        .append(CookieUtils.urlEnc(clientId));
+        .append("token=").append(CookieUtils.urlEnc(refreshToken))
+        .append("&client_id=").append(CookieUtils.urlEnc(clientId));
 
     var reqBuilder = HttpRequest.newBuilder(URI.create(url))
         .header(
