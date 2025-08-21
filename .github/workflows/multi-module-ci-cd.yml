@@ -165,14 +165,14 @@ jobs:
       - name: Publish to S3 Maven repository
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"`
-            ./gradlew :${{ matrix.module }}:publish \
-              -PmavenRepoUrl=${{ env.BUCKET_BASE }}/releases/maven \
+            VERSION="${GITHUB_REF_NAME#v}"
+            ./gradlew :domain-common:publish \
+              -PmavenRepoUrl=s3://maven-meme-commerce-apne2/releases/maven \
               -PlibVersion=$VERSION
           else
-            ./gradlew :${{ matrix.module }}:publish \
-              -PmavenRepoUrl=${{ env.BUCKET_BASE }}/snapshots/maven \
-              -PlibVersion=${{ env.SNAPSHOT_VERSION }}
+            ./gradlew :domain-common:publish \
+              -PmavenRepoUrl=s3://maven-meme-commerce-apne2/snapshots/maven \
+              -PlibVersion=1.0.0-SNAPSHOT
           fi
 
       - name: Verify uploaded artifact
