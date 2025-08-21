@@ -109,3 +109,41 @@ jobs:
 
       - name: Verify uploaded artifact
         run: aws s3 ls "${BUCKET_BASE}"
+
+      # domain-user 모듈일 경우 DynamoDB 테이블 생성
+      - name: Create DynamoDB table for domain-user
+        if: matrix.module == 'domain-user'
+        run: |
+          TABLE_NAME="memecommerce-users-${GITHUB_REF_NAME:-dev}"
+          echo "Creating DynamoDB table: $TABLE_NAME"
+
+          aws dynamodb create-table \
+            --table-name $TABLE_NAME \
+            --attribute-definitions \
+              AttributeName=userId,AttributeType=S \
+              AttributeName=dataType,AttributeType=S \
+              AttributeName=role,AttributeType=S \
+              AttributeName=address,AttributeType=S \
+            --key-schema \
+              AttributeName=userId,KeyType=HASH \
+              AttributeName=dataType,KeyType=RANGE \
+            --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
+            --local-secondary-indexes '[
+              {
+                "IndexName": "RoleIndex",
+                "KeySchema": [
+                  {"AttributeName":"userId","KeyType":"HASH"},
+                  {"AttributeName":"role","KeyType":"RANGE"}
+                ],
+                "Projection": {"ProjectionType":"ALL"}
+              },
+              {
+                "IndexName": "AddressIndex",
+                "KeySchema": [
+                  {"AttributeName":"userId","KeyType":"HASH"},
+                  {"AttributeName":"address","KeyType":"RANGE"}
+                ],
+                "Projection": {"ProjectionType":"ALL"}
+              }
+            ]' \
+            --region $AWS_REGION || echo "Table already exists, skipping."
