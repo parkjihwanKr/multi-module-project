@@ -148,7 +148,7 @@ jobs:
       - name: Update Lambda configuration (with retry)
         run: |
           set -e
-          for i in $(seq 1 10); do
+          for i in $(seq 1 5); do
             if aws lambda update-function-configuration \
               --function-name "${{ matrix.target.function }}" \
               --handler "${{ matrix.target.handler }}" \
@@ -158,7 +158,7 @@ jobs:
                 CLIENT_SECRET=${{ secrets.COGNITO_CLIENT_SECRET }},
                 COGNITO_DOMAIN=${{ secrets.COGNITO_DOMAIN }},
                 REDIRECT_URI=${{ secrets.REDIRECT_URI }},
-                REDIRECT_AFTER_LOGIN==${{ secrets.REDIRECT_AFTER_LOGIN }},
+                REDIRECT_AFTER_LOGIN=${{ secrets.REDIRECT_AFTER_LOGIN }},
                 COOKIE_DOMAIN=${{ secrets.COOKIE_DOMAIN }},
                 REFRESH_TTL_SEC=${{ secrets.REFRESH_TTL_SEC }},
                 SSM_PREFIX=${{ secrets.SSM_PREFIX }}/
