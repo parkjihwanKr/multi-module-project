@@ -18,7 +18,9 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   private final DynamoDbEnhancedClient enhanced;
   private final String tableName;
 
-  private static final TableSchema<User> USER_SCHEMA = TableSchema.fromBean(User.class);
+  private static final TableSchema<User> USER_SCHEMA =
+      TableSchema.fromImmutableClass(User.class);
+
   private DynamoDbTable<User> table() {
     return enhanced.table(tableName, USER_SCHEMA);
   }
