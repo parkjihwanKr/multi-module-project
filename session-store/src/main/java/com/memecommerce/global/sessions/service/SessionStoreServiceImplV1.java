@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @RequiredArgsConstructor
@@ -80,11 +82,15 @@ public class SessionStoreServiceImplV1 implements SessionStoreServiceV1 {
   }
 
   private String parseSub(String idToken) {
-    if (idToken == null || idToken.isBlank()) return SessionConstants.UNKNOWN_USER_SUB;
+    if (idToken == null || idToken.isBlank()) {
+      return SessionConstants.UNKNOWN_USER_SUB;
+    }
     try {
       // JWT 형식: header.payload.signature
       String[] parts = idToken.split("\\.");
-      if (parts.length < 2) return SessionConstants.UNKNOWN_USER_SUB;
+      if (parts.length < 2){
+        return SessionConstants.UNKNOWN_USER_SUB;
+      }
 
       // payload(base64url) → JSON
       String payloadJson = new String(
@@ -92,11 +98,11 @@ public class SessionStoreServiceImplV1 implements SessionStoreServiceV1 {
 
       // 매우 가벼운 추출: "sub":"..." 를 파싱 (원하면 org.json / Jackson 사용)
       int idx = payloadJson.indexOf("\"sub\"");
-      if (idx < 0) return SessionConstants.UNKNOWN_USER_SUB;
+      if (idx < 0){
+        return SessionConstants.UNKNOWN_USER_SUB;
+      }
 
-      // 간단 파싱 (권장: Jackson으로 Map으로 파싱 후 get("sub"))
-      com.fasterxml.jackson.databind.JsonNode node =
-          new com.fasterxml.jackson.databind.ObjectMapper().readTree(payloadJson);
+      JsonNode node = new ObjectMapper().readTree(payloadJson);
       String sub = node.path("sub").asText(null);
       return (sub == null || sub.isBlank()) ? SessionConstants.UNKNOWN_USER_SUB : sub;
     } catch (Exception e) {

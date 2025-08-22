@@ -7,10 +7,12 @@ import com.memecommerce.domain.user.entity.User;
 import com.memecommerce.domain.user.repository.UserRepositoryV1;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class UserServiceImplV1 implements UserServiceV1{
 
@@ -28,7 +30,9 @@ public class UserServiceImplV1 implements UserServiceV1{
   @Override
   @Transactional
   public void saveOne(UserRequestDto requestDto){
+    log.info("requestDto : {}", requestDto);
     User user = UserConverter.toEntity(requestDto);
+    log.info("user : {}", user);
     userRepositoryV1.saveOne(user);
   }
 }
