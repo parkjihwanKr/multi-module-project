@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbIgnore;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
@@ -77,6 +78,7 @@ public final class User extends CommonEntity {
   @DynamoDbAttribute("email")
   public String getEmail() { return email; }
 
+  @DynamoDbIgnore
   public OpenIdProvider getProviderEnum() {
     return provider == null ? null : OpenIdProvider.fromString(provider);
   }
@@ -84,4 +86,12 @@ public final class User extends CommonEntity {
   public void setProviderEnum(OpenIdProvider providerEnum) {
     this.provider = providerEnum == null ? null : providerEnum.getProvider();
   }
+
+  @Override
+  @DynamoDbIgnore
+  public Instant getCreatedAt() { return super.getCreatedAt(); }
+
+  @Override
+  @DynamoDbIgnore
+  public Instant getModifiedAt() { return super.getModifiedAt(); }
 }
