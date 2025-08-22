@@ -28,7 +28,7 @@ import org.json.JSONObject;
 @Slf4j
 public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  // #1 테스트
+  // #2 테스트
   private final String domain
       = System.getenv(AuthConstants.COGNITO_DOMAIN);
   private final String clientId

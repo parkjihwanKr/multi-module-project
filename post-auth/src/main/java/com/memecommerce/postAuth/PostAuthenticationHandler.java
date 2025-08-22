@@ -20,7 +20,7 @@ public class PostAuthenticationHandler implements RequestHandler<Map<String, Obj
     this.userService = userService;
   }
 
-  // #1 테스트
+  // #2 버킷 옛 아티팩트 참조 테스트
   @Override
   public Object handleRequest(Map<String, Object> event, Context context) {
     Map<String, Object> request
