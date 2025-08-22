@@ -15,7 +15,7 @@ public class CommonEntity {
   private Instant createdAt;
   private Instant modifiedAt;
 
-  // #1 테스트
+  // #2 테스트
   @DynamoDbAttribute("createdAt")
   public Instant getCreatedAt() {
     return createdAt;

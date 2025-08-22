@@ -18,7 +18,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortK
 @Getter
 @Builder(toBuilder = true)
 @DynamoDbImmutable(builder = User.UserBuilder.class)
-public class User extends CommonEntity {
+public final class User extends CommonEntity {
 
   private String userId;     // PK
   private String dataType;   // SK (싱글테이블에서 타입 구분자 등으로 사용, LSI 사용 가능하게 기본 SK 존재)
