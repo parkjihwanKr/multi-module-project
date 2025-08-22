@@ -52,6 +52,7 @@ public class User extends CommonEntity {
   public String getAddress() { return address; }
 
   // Getter 설정
+  // #1 테스트
   @DynamoDbAttribute("name")
   public String getName() { return name; }
 
