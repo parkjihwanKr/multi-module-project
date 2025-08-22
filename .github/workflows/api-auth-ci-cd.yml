@@ -12,9 +12,9 @@ on:
       stage:
         description: "Deployment stage"
         required: true
-        default: local  # 차후 수정
+        default: dev  # 차후 수정
         type: choice
-        options: [ local, prod ]
+        options: [ dev, prod ]
 
 jobs:
   build:
@@ -128,24 +128,6 @@ jobs:
         with:
           role-to-assume: ${{ env.AWS_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
-
-      - name: Stage-specific vars
-        run: |
-          if [ "${{ inputs.stage || 'prod' }}" = "local" ]; then
-            echo "APP_STAGE=local" >> $GITHUB_ENV
-            echo "REDIRECT_URI=http://localhost:3000/auth/callback" >> $GITHUB_ENV
-            echo "REDIRECT_AFTER_LOGIN=http://localhost:3000/post-auth" >> $GITHUB_ENV
-            echo "COOKIE_DOMAIN=localhost" >> $GITHUB_ENV
-            echo "USE_PKCE=true" >> $GITHUB_ENV
-            echo "REFRESH_TTL_SEC=2592000" >> $GITHUB_ENV
-          else
-            echo "APP_STAGE=prod" >> $GITHUB_ENV
-            echo "REDIRECT_URI=https://app.memecommerce.com/auth/callback" >> $GITHUB_ENV
-            echo "REDIRECT_AFTER_LOGIN=https://app.memecommerce.com/post-auth" >> $GITHUB_ENV
-            echo "COOKIE_DOMAIN=.memecommerce.com" >> $GITHUB_ENV
-            echo "USE_PKCE=true" >> $GITHUB_ENV
-            echo "REFRESH_TTL_SEC=2592000" >> $GITHUB_ENV
-          fi
 
       # 이전 업데이트가 남아있다면 먼저 대기
       - name: Wait if a previous update is in progress

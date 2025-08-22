@@ -3,7 +3,7 @@ package com.memecommerce.postAuth;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.memecommerce.api.user.dto.UserRequestDto;
-import com.memecommerce.api.user.factory.UserServiceFactory;
+import com.memecommerce.api.user.service.UserServiceFactory;
 import com.memecommerce.api.user.service.UserServiceV1;
 import java.util.Map;
 

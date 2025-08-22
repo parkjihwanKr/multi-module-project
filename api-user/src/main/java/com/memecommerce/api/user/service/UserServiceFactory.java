@@ -1,4 +1,4 @@
-package com.memecommerce.api.user.factory;
+package com.memecommerce.api.user.service;
 
 import com.memecommerce.api.user.service.UserServiceImplV1;
 import com.memecommerce.api.user.service.UserServiceV1;
