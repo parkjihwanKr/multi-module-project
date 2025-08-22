@@ -32,9 +32,11 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   private final String domain
       = System.getenv(AuthConstants.COGNITO_DOMAIN);
   private final String clientId
-      = System.getenv(AuthConstants.COGNITO_CLIENT_ID);
+      = Optional.ofNullable(System.getenv(
+          AuthConstants.COGNITO_CLIENT_ID)).map(String::trim).orElse(null);
   private final String clientSecret
-      = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
+      = Optional.ofNullable(System.getenv(
+          AuthConstants.COGNITO_CLIENT_SECRET)).map(String::trim).orElse(null);
   private final String redirectUri
       = System.getenv(AuthConstants.REDIRECT_URI);
   private final String redirectAfter
@@ -104,6 +106,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .append("grant_type=authorization_code")
         .append("&code=").append(CookieUtils.urlEnc(code))
         .append("&client_id=").append(clientId)
+        .append("&client_secret=").append(clientSecret)
         .append("&redirect_uri=").append(redirectUri);
 
     var reqBuilder = HttpRequest.newBuilder(URI.create(tokenUrl))
