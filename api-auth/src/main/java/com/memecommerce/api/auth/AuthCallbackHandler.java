@@ -97,7 +97,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     }
   }
 
-  // #1 테스트
+  // #2 환경 변수 초기화 되는지 테스트
   private Tokens exchangeAuthCode(String code, String ignored) throws Exception {
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
     var form = new StringBuilder()
