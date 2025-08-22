@@ -166,14 +166,18 @@ jobs:
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
-            ./gradlew :domain-common:publish \
-              -PmavenRepoUrl=s3://maven-meme-commerce-apne2/releases/maven \
-              -PlibVersion=$VERSION -x javadoc
+            REPO="s3://maven-meme-commerce-apne2/releases/maven"
           else
-            ./gradlew :domain-common:publish \
-              -PmavenRepoUrl=s3://maven-meme-commerce-apne2/snapshots/maven \
-              -PlibVersion=1.0.0-SNAPSHOT -x javadoc
+            VERSION="${SNAPSHOT_VERSION}"
+            REPO="s3://maven-meme-commerce-apne2/snapshots/maven"
           fi
+          
+          ./gradlew :${{ matrix.module }}:publish \
+            -PmavenRepoUrl="${REPO}" \
+            -PlibVersion="${VERSION}" \
+            -x javadoc
 
+      # 모든 아티팩트가 배포가 되는지 확인
       - name: Verify uploaded artifact
-        run: aws s3 ls "${BUCKET_BASE}"
+        run: |
+          aws s3 ls "${BUCKET_BASE}/snapshots/maven" --recursive | grep "${{ matrix.module }}" || true

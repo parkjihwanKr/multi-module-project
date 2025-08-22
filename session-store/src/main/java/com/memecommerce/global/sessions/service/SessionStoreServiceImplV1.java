@@ -21,6 +21,7 @@ public class SessionStoreServiceImplV1 implements SessionStoreServiceV1 {
   private final int defaultTtlSec = 86400;
   private final SessionRepositoryV1 sessionRepository;
 
+  // #1 업로드 테스트
   @Override
   public Session create(String userSub, String refreshToken, int ttlSec) {
     String sessionId = UUID.randomUUID().toString();
