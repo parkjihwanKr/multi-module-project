@@ -42,6 +42,7 @@ public class PostAuthenticationHandler implements RequestHandler<Map<String, Obj
     Integer customAge = Integer.parseInt(userAttributes.get(custom+"age"));
     String customAgeGroup = userAttributes.get(custom+"age_group");
 
+    System.out.println(userAttributes.get("identities"));
     // 3. DynamoDB User 엔티티 저장
     UserRequestDto requestDto = getCustomUserDto(
         providerUserId, customAge, customPhoneNumber,
