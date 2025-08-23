@@ -62,7 +62,7 @@ jobs:
           {
             echo "stage=prod"
             echo "ver=${VER}"
-              echo "lambda_base=${BUCKET_BASE}/lambda-artifacts/releases"
+            echo "lambda_base=${{ env.BUCKET_BASE }}/releases"
             echo "lambda_key=pre-auth/${VER}/pre-auth.jar"
           } >> "$GITHUB_OUTPUT"
           else
@@ -71,8 +71,8 @@ jobs:
             {
               echo "stage=dev"
               echo "ver=${SNAPSHOT_VERSION}"
-              echo "lambda_base=${BUCKET_BASE}/snapshots"
-              echo "lambda_key=pre-auth/${BRANCH}/${SHORT_SHA}/pre-auth.jar"
+              echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots"
+              echo "lambda_key=lambda/pre-token/${BRANCH}/${SHORT_SHA}/pre-token.jar"
             } >> "$GITHUB_OUTPUT"
           fi
 
