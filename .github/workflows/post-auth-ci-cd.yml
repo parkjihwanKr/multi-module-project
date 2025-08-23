@@ -54,6 +54,18 @@ jobs:
           role-session-name: github-actions-ci
           aws-region: ${{ env.AWS_REGION }}
 
+      # 도메인/코어 퍼블리시
+      - name: Publish platform & domains
+        if: steps.changed.outputs.libs == 'true'
+        run: |
+          ./gradlew \
+            :domain-common:publish \
+            :domain-user:publish \
+            -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
+            -PlibVersion='${{ steps.repo.outputs.ver }}' \
+            --configuration-cache --parallel -Dorg.gradle.workers.max=2 \ 
+            -x javadoc -x test
+
       - name: Select repo bases & stage
         id: repo
         shell: bash
@@ -74,18 +86,6 @@ jobs:
             echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> $GITHUB_OUTPUT
             echo "lambda_key=lambda/post-auth/${BRANCH}/${SHORT_SHA}/post-auth.jar" >> $GITHUB_OUTPUT
           fi
-
-      # 도메인/코어 퍼블리시
-      - name: Publish platform & domains
-        if: steps.changed.outputs.libs == 'true'
-        run: |
-          ./gradlew \
-            :domain-common:publish \
-            :domain-user:publish \
-            -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
-            -PlibVersion='${{ steps.repo.outputs.ver }}' \
-            --configuration-cache --parallel -Dorg.gradle.workers.max=2 \ 
-            -x javadoc -x test
 
       - name: Build post-auth fat jar (shadow) [fast]
         run: |

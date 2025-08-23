@@ -29,9 +29,7 @@ public class UserServiceImplV1 implements UserServiceV1{
   // #1 테스트
   @Override
   @Transactional
-  public void saveOne(UserRequestDto requestDto){
-    log.info("requestDto : {}", requestDto);
-    User user = UserConverter.toEntity(requestDto);
+  public void saveOne(User user){
     log.info("user : {}", user);
     userRepositoryV1.saveOne(user);
   }
