@@ -6,8 +6,6 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
-import com.memecommerce.api.user.converter.UserConverter;
-import com.memecommerce.api.user.service.UserServiceV1;
 import com.memecommerce.global.common.ApiResponses;
 import com.memecommerce.global.sessions.entity.Session;
 import com.memecommerce.global.sessions.factory.SessionStoreFactory;
@@ -47,16 +45,14 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
 
   private final SessionStoreServiceV1 sessionStore;
-  private final UserServiceV1 userService;
 
   // 기본 생성자 주입을 하여 처리한다면, 람다는 인자 있는 생성자만 생성할 수 있기에 에러
-  public AuthCallbackHandler(UserServiceV1 userService) {
-    this(SessionStoreFactory.fromEnv(), userService);
+  public AuthCallbackHandler() {
+    this(SessionStoreFactory.fromEnv());
   }
 
-  public AuthCallbackHandler(SessionStoreServiceV1 sessionStore, UserServiceV1 userService) {
+  public AuthCallbackHandler(SessionStoreServiceV1 sessionStore) {
     this.sessionStore = sessionStore;
-    this.userService = userService;
   }
   // #3 테스트
   @Override
@@ -90,10 +86,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       Session session = sessionStore.create(
           JwtUtils.getSub(tokens.idToken()), tokens.refreshToken(), refreshTtlSec);
 
-      // #6 사용자 정보 저장
-      userService.saveOne(null);
-
-      // #7 리다이렉트 & 쿠키
+      // #6 리다이렉트 & 쿠키
       List<String> setCookies = new ArrayList<>();
       setCookies.add(CookieUtils.buildCookie(
           AuthConstants.SESSION_ID, session.getId(), session.sessionTtlSec(), cookieDomain, /*secure*/true
