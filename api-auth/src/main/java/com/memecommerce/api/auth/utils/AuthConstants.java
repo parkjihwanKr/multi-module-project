@@ -7,7 +7,7 @@ public class AuthConstants {
   public static final String COGNITO_CLIENT_SECRET = "COGNITO_CLIENT_SECRET";
   public static final String REDIRECT_URI = "REDIRECT_URI";
   public static final String REDIRECT_AFTER_LOGIN = "REDIRECT_AFTER_LOGIN";
-  public static final String COOKIE_DOMAIN = "COOKIE_DOMAIN";
+  public static final String COOKIE_DOMAIN = "https://us-east-1.console.aws.amazon.com/acm/home?region=us-east-1#/certificates/listCOOKIE_DOMAIN";
   public static final String REFRESH_TTL_SEC = "REFRESH_TTL_SEC";
   public static final String DEFAULT_REFRESH_TTL_SEC= "2592000";
   public static final String CODE = "code";
