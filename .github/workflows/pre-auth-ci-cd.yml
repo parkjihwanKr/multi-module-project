@@ -2,7 +2,10 @@ name: PreAuth Lambda CI/CD
 
 on:
   push:
-    branches: [master]   # 마스터 브랜치로 머지될 때 실행
+    branches: [master]
+    paths:
+      - 'pre-auth/**'
+      - '.github/workflows/pre-auth-ci-cd.yml'
 
 # OIDC 권한 추가
 permissions:
