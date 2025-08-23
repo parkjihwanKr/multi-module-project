@@ -5,6 +5,7 @@ plugins {
 dependencies {
     api project(":session-store")
     api project(':web-common')
+    api project(':api-user')
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly   'org.slf4j:slf4j-simple:2.0.13'

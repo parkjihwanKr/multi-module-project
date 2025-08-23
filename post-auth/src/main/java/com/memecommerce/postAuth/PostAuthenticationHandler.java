@@ -34,35 +34,6 @@ public class PostAuthenticationHandler implements RequestHandler<Map<String, Obj
     // 1. 로그인 성공 로그 적재 (예: CloudWatch, S3, DB 등)
     context.getLogger().log("Login success: " + providerUserId + ", provider: " + loginProvider);
 
-    // 2. Cognito Identities info 추출
-    String custom  = "custom:";
-    String customEmail = userAttributes.get(custom+"email");
-    String customName = userAttributes.get(custom+"name");
-    String customPhoneNumber = userAttributes.get(custom+"phone_number");
-    Integer customAge = Integer.parseInt(userAttributes.get(custom+"age"));
-    String customAgeGroup = userAttributes.get(custom+"age_group");
-
-    System.out.println(userAttributes.get("identities"));
-    // 3. DynamoDB User 엔티티 저장
-    UserRequestDto requestDto = getCustomUserDto(
-        providerUserId, customAge, customPhoneNumber,
-        customAgeGroup, customEmail, customName);
-    userService.saveOne(requestDto);
-
     return event;
-  }
-
-  public UserRequestDto getCustomUserDto(
-      String providerUserId, Integer customAge,
-      String customPhoneNumber, String customAgeGroup,
-      String customEmail, String customName){
-    return UserRequestDto.builder()
-        .providerUserId(providerUserId)
-        .customAge(customAge)
-        .customContact(customPhoneNumber)
-        .customAgeGroup(customAgeGroup)
-        .customEmail(customEmail)
-        .name(customName)
-        .build();
   }
 }
