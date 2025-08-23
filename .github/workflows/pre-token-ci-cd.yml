@@ -57,20 +57,22 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VER="${GITHUB_REF_NAME#v}"
-            echo "stage=prod" >> "$GITHUB_OUTPUT"
-            echo "ver=${VER}" >> "$GITHUB_OUTPUT"
-            echo "maven_base=${{ env.BUCKET_BASE }}/releases/maven" >> "$GITHUB_OUTPUT"
-            echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/pre-token/${VER}/pre-token.jar" >> "$GITHUB_OUTPUT"
+          VER="${GITHUB_REF_NAME#v}"
+          {
+            echo "stage=prod"
+            echo "ver=${VER}"
+              echo "lambda_base=${BUCKET_BASE}/releases"
+            echo "lambda_key=pre-token/${VER}/pre-token.jar"
+          } >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
             BRANCH="${GITHUB_REF_NAME//\//-}"
-            echo "stage=dev" >> "$GITHUB_OUTPUT"
-            echo "ver=${{ env.SNAPSHOT_VERSION }}" >> "$GITHUB_OUTPUT"
-            echo "maven_base=${{ env.BUCKET_BASE }}/snapshots/maven" >> "$GITHUB_OUTPUT"
-            echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/pre-token/${BRANCH}/${SHORT_SHA}/pre-token.jar" >> "$GITHUB_OUTPUT"
+            {
+              echo "stage=dev"
+              echo "ver=${SNAPSHOT_VERSION}"
+              echo "lambda_base=${BUCKET_BASE}/snapshots"
+              echo "lambda_key=pre-token/${BRANCH}/${SHORT_SHA}/pre-token.jar"
+            } >> "$GITHUB_OUTPUT"
           fi
 
       - name: Upload pre-token.jar to S3
