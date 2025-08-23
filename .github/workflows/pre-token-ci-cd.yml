@@ -3,6 +3,9 @@ name: PreToken Lambda CI/CD
 on:
   push:
     branches: [master]
+    paths:
+      - 'pre-token/**'
+      - '.github/workflows/pre-token-ci-cd.yml'
 
 permissions:
   contents: read
