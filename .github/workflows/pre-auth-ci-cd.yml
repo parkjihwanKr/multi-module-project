@@ -75,7 +75,7 @@ jobs:
               echo "stage=dev"
               echo "ver=${SNAPSHOT_VERSION}"
               echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots"
-              echo "lambda_key=lambda/pre-token/${BRANCH}/${SHORT_SHA}/pre-token.jar"
+              echo "lambda_key=lambda/pre-auth/${BRANCH}/${SHORT_SHA}/pre-auth.jar"
             } >> "$GITHUB_OUTPUT"
           fi
 
