@@ -108,6 +108,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           "Missing env: COGNITO_DOMAIN/CLIENT_ID/REDIRECT_URI");
     }
 
+    // #1 테스트
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
     var form = new StringBuilder()
         .append("grant_type=authorization_code")
