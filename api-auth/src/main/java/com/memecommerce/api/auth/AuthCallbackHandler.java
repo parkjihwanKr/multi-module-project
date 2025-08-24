@@ -33,10 +33,10 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       = System.getenv(AuthConstants.COGNITO_DOMAIN);
   private final String clientId
       = Optional.ofNullable(System.getenv(
-          AuthConstants.COGNITO_CLIENT_ID)).map(String::trim).orElse(null);
+      AuthConstants.COGNITO_CLIENT_ID)).map(String::trim).orElse(null);
   private final String clientSecret
       = Optional.ofNullable(System.getenv(
-          AuthConstants.COGNITO_CLIENT_SECRET)).map(String::trim).orElse(null);
+      AuthConstants.COGNITO_CLIENT_SECRET)).map(String::trim).orElse(null);
   private final String redirectUri
       = System.getenv(AuthConstants.REDIRECT_URI);
   private final String redirectAfter
@@ -68,7 +68,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       }
 
       // #2 토큰 교환
-      Tokens tokens = exchangeAuthCode(code, null);
+      Tokens tokens = exchangeAuthCode(code);
 
       // #3 refresh_token 필수 가드
       if (tokens.refreshToken() == null
@@ -100,86 +100,48 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   }
 
   // #2 환경 변수 초기화 되는지 테스트
-  private Tokens exchangeAuthCode(String code, String ignored) throws Exception {
-    try{
-      log.info("domain={}, clientId={}, redirectUri={}", domain, clientId, redirectUri);
-      if (domain == null || clientId == null || redirectUri == null) {
-        ApiResponses.serverErrorWithDetails(
+  private Tokens exchangeAuthCode(String code) throws Exception {
+    String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
+    var form = new StringBuilder()
+        .append("grant_type=authorization_code")
+        .append("&code=").append(CookieUtils.urlEnc(code))
+        .append("&client_id=").append(clientId)
+        .append("&client_secret=").append(clientSecret)
+        .append("&redirect_uri=").append(redirectUri);
+
+    var reqBuilder = HttpRequest.newBuilder(URI.create(tokenUrl))
+        .header(
             AuthConstants.CONTENT_TYPE,
-            AuthConstants.APPLICATION_JSON,
-            "Missing env: COGNITO_DOMAIN/CLIENT_ID/REDIRECT_URI");
-      }
+            AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
+        .POST(HttpRequest.BodyPublishers.ofString(
+            form.toString(), StandardCharsets.UTF_8));
 
-      // #1 테스트
-      String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
-      String encCode     = CookieUtils.urlEnc(code);
-      String encClientId = CookieUtils.urlEnc(clientId);
-      String encRedirect = CookieUtils.urlEnc(redirectUri);
-
-      boolean hasSecret  = (clientSecret != null && !clientSecret.isBlank());
-
-      StringBuilder form = new StringBuilder()
-          .append("grant_type=authorization_code")
-          .append("&code=").append(encCode)
-          .append("&redirect_uri=").append(encRedirect);
-
-      log.info("form={}", form);
-      log.info("tokenUrl={}", tokenUrl);
-
-      var reqBuilder = HttpRequest.newBuilder(URI.create(tokenUrl))
-          .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED);
-
-      log.info("requestBuilder={}", reqBuilder);
-      log.info("clientSecret.isBlanck={}", clientSecret.isBlank());
-
-      if (hasSecret) {
-        // confidential: Basic 헤더만 사용. (폼에 client_secret 넣지 않음)
-        String basic = Base64.getEncoder().encodeToString(
-            (clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
-        reqBuilder.header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
-        form.append("&client_id=").append(encClientId);
-      } else {
-        // public+PKCE일 때만: client_id + code_verifier 필요
-        form.append("&client_id=").append(encClientId);
-        // form.append("&code_verifier=").append(CookieUtils.urlEnc(codeVerifier));
-      }
-
-      var req = reqBuilder.POST(HttpRequest.BodyPublishers.ofString(
-          form.toString(), StandardCharsets.UTF_8)).build();
-
-      HttpResponse<String> res;
-      try {
-        res = HttpClient.newBuilder()
-            .connectTimeout(java.time.Duration.ofSeconds(3))
-            .build()
-            .send(req, HttpResponse.BodyHandlers.ofString());
-      } catch (Exception e) {
-        log.error("HTTP call to Cognito failed: {}", domain + AuthConstants.OAUTH2_TOKEN_URL, e);
-        throw e;
-      }
-
-      log.info("res={}",res);
-      log.error("tokenUrl={}, clientId={}, hasSecret={}, redirectUri={}, status={}, body={}",
-          domain + "/oauth2/token", clientId, (clientSecret != null && !clientSecret.isBlank()),
-          redirectUri, res.statusCode(), res.body());
-
-      if (res.statusCode() != 200){
-        throw new RuntimeException(
-            "token exchange failed: " + res.body());
-      }
-
-      var json = new JSONObject(res.body());
-      return new Tokens(
-          json.getString(AuthConstants.ACCESS_TOKEN),
-          json.optString(AuthConstants.ID_TOKEN, null),
-          json.optString(AuthConstants.REFRESH_TOKEN, null),
-          json.optInt(AuthConstants.EXPIRES_IN, 3600)
-      );
-    }catch (Exception e) {
-      log.error("AuthCallback error", e); // 스택트레이스 포함
-      String msg = (e.getMessage() != null) ? e.getMessage() : e.getClass().getSimpleName();
-      ApiResponses.serverError(msg);
+    if (clientSecret != null && !clientSecret.isBlank()) {
+      String basic = Base64.getEncoder()
+          .encodeToString((clientId + ":" + clientSecret)
+              .getBytes(StandardCharsets.UTF_8));
+      reqBuilder.header(
+          AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
     }
-    return null;
+
+    var res = HttpClient.newHttpClient()
+        .send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+
+    log.error("tokenUrl={}, clientId={}, hasSecret={}, redirectUri={}, status={}, body={}",
+        domain + "/oauth2/token", clientId, (clientSecret != null && !clientSecret.isBlank()),
+        redirectUri, res.statusCode(), res.body());
+
+    if (res.statusCode() != 200){
+      throw new RuntimeException(
+          "token exchange failed: " + res.body());
+    }
+
+    var json = new JSONObject(res.body());
+    return new Tokens(
+        json.getString(AuthConstants.ACCESS_TOKEN),
+        json.optString(AuthConstants.ID_TOKEN, null),
+        json.optString(AuthConstants.REFRESH_TOKEN, null),
+        json.optInt(AuthConstants.EXPIRES_IN, 3600)
+    );
   }
 }
