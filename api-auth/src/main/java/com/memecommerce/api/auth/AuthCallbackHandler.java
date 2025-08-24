@@ -111,34 +111,44 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     // #1 테스트
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
-    var form = new StringBuilder()
+    String encCode     = CookieUtils.urlEnc(code);
+    String encClientId = CookieUtils.urlEnc(clientId);
+    String encRedirect = CookieUtils.urlEnc(redirectUri);
+
+    boolean hasSecret  = (clientSecret != null && !clientSecret.isBlank());
+
+    StringBuilder form = new StringBuilder()
         .append("grant_type=authorization_code")
-        .append("&code=").append(CookieUtils.urlEnc(code))
-        .append("&client_id=").append(clientId)
-        .append("&client_secret=").append(clientSecret)
-        .append("&redirect_uri=").append(redirectUri);
+        .append("&code=").append(encCode)
+        .append("&redirect_uri=").append(encRedirect);
+
     log.info("form={}", form);
     log.info("tokenUrl={}", tokenUrl);
 
     var reqBuilder = HttpRequest.newBuilder(URI.create(tokenUrl))
-        .header(
-            AuthConstants.CONTENT_TYPE,
-            AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
-        .POST(HttpRequest.BodyPublishers.ofString(
-            form.toString(), StandardCharsets.UTF_8));
+        .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED);
 
     log.info("requestBuilder={}", reqBuilder);
     log.info("clientSecret.isBlanck={}", clientSecret.isBlank());
-    if (clientSecret != null && !clientSecret.isBlank()) {
-      String basic = Base64.getEncoder()
-          .encodeToString((clientId + ":" + clientSecret)
-              .getBytes(StandardCharsets.UTF_8));
-      reqBuilder.header(
-          AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
+
+    if (hasSecret) {
+      // confidential: Basic 헤더만 사용. (폼에 client_secret 넣지 않음)
+      String basic = Base64.getEncoder().encodeToString(
+          (clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
+      reqBuilder.header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
+      form.append("&client_id=").append(encClientId);
+    } else {
+      // public+PKCE일 때만: client_id + code_verifier 필요
+      form.append("&client_id=").append(encClientId);
+      // form.append("&code_verifier=").append(CookieUtils.urlEnc(codeVerifier));
     }
 
+    var req = reqBuilder.POST(HttpRequest.BodyPublishers.ofString(
+        form.toString(), StandardCharsets.UTF_8)).build();
+
     var res = HttpClient.newHttpClient()
-        .send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+        .send(req, HttpResponse.BodyHandlers.ofString());
+
     log.info("res={}",res);
     log.error("tokenUrl={}, clientId={}, hasSecret={}, redirectUri={}, status={}, body={}",
         domain + "/oauth2/token", clientId, (clientSecret != null && !clientSecret.isBlank()),
