@@ -118,6 +118,18 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .POST(HttpRequest.BodyPublishers.ofString(
             form.toString(), StandardCharsets.UTF_8));
     log.info("reqBuilder={}", reqBuilder);
+
+    HttpRequest req = reqBuilder.build();
+
+    // 요청 자체가 제대로 구성됐는지 최종 확인 (Authorization 헤더는 마스킹!)
+    log.info("req method={}, uri={}, headers(without-Authorization)={}",
+        req.method(),
+        req.uri(),
+        req.headers().map().entrySet().stream()
+            .filter(e -> !e.getKey().equalsIgnoreCase("authorization"))
+            .toList()
+    );
+
     if (clientSecret != null && !clientSecret.isBlank()) {
       String basic = Base64.getEncoder()
           .encodeToString((clientId + ":" + clientSecret)
@@ -128,13 +140,20 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     log.info("clientSecret.isBlank()={}", clientSecret.isBlank());
 
-    var res = HttpClient.newHttpClient()
-        .send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+    HttpResponse<String> res;
+    try {
+      res = HttpClient.newBuilder()
+          .connectTimeout(java.time.Duration.ofSeconds(5))
+          .build()
+          .send(req, HttpResponse.BodyHandlers.ofString());
+    } catch (Exception e) {
+      log.error("HTTP call to {} failed", req.uri(), e);  // 여기서 예외명 확인 가능: UnknownHost/Connect/SSLHandshake...
+      throw e;
+    }
 
-    log.info("res={}", res);
-    log.error("tokenUrl={}, clientId={}, hasSecret={}, redirectUri={}, status={}, body={}",
-        tokenUrl, clientId, (clientSecret != null && !clientSecret.isBlank()),
-        redirectUri, res.statusCode(), res.body());
+    log.info("res status={}, body(first150)={}",
+        res.statusCode(),
+        res.body() != null && res.body().length() > 150 ? res.body().substring(0,150) : res.body());
 
     if (res.statusCode() != 200){
       throw new RuntimeException(
