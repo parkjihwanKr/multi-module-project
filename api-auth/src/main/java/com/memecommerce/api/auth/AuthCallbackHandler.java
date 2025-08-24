@@ -117,6 +117,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .append("&client_id=").append(clientId)
         .append("&client_secret=").append(clientSecret)
         .append("&redirect_uri=").append(redirectUri);
+    log.info("form={}", form);
+    log.info("tokenUrl={}", tokenUrl);
 
     var reqBuilder = HttpRequest.newBuilder(URI.create(tokenUrl))
         .header(
@@ -125,6 +127,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .POST(HttpRequest.BodyPublishers.ofString(
             form.toString(), StandardCharsets.UTF_8));
 
+    log.info("requestBuilder={}", reqBuilder);
+    log.info("clientSecret.isBlanck={}", clientSecret.isBlank());
     if (clientSecret != null && !clientSecret.isBlank()) {
       String basic = Base64.getEncoder()
           .encodeToString((clientId + ":" + clientSecret)
@@ -135,7 +139,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     var res = HttpClient.newHttpClient()
         .send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
-
+    log.info("res={}",res);
     log.error("tokenUrl={}, clientId={}, hasSecret={}, redirectUri={}, status={}, body={}",
         domain + "/oauth2/token", clientId, (clientSecret != null && !clientSecret.isBlank()),
         redirectUri, res.statusCode(), res.body());
