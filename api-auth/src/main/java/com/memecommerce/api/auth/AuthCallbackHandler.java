@@ -101,10 +101,15 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
   // #2 환경 변수 초기화 되는지 테스트
   private Tokens exchangeAuthCode(String code, String ignored) throws Exception {
+    log.info("domain={}, clientId={}, redirectUri={}", domain, clientId, redirectUri);
     if (domain == null || clientId == null || redirectUri == null) {
-      throw new IllegalStateException("Missing env: COGNITO_DOMAIN/CLIENT_ID/REDIRECT_URI");
+      ApiResponses.serverErrorWithDetails(
+          AuthConstants.CONTENT_TYPE,
+          AuthConstants.APPLICATION_JSON,
+          "Missing env: COGNITO_DOMAIN/CLIENT_ID/REDIRECT_URI");
     }
 
+    // #1 테스트
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
     var form = new StringBuilder()
         .append("grant_type=authorization_code")
