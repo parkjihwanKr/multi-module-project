@@ -70,6 +70,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       // #2 토큰 교환
       Tokens tokens = exchangeAuthCode(code);
 
+      log.info("tokens={}",tokens);
+
       // #3 refresh_token 필수 가드
       if (tokens.refreshToken() == null
           || tokens.refreshToken().isBlank()) {
@@ -108,14 +110,14 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .append("&client_id=").append(clientId)
         .append("&client_secret=").append(clientSecret)
         .append("&redirect_uri=").append(redirectUri);
-
+    log.info("form={}", form);
     var reqBuilder = HttpRequest.newBuilder(URI.create(tokenUrl))
         .header(
             AuthConstants.CONTENT_TYPE,
             AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
         .POST(HttpRequest.BodyPublishers.ofString(
             form.toString(), StandardCharsets.UTF_8));
-
+    log.info("reqBuilder={}", reqBuilder);
     if (clientSecret != null && !clientSecret.isBlank()) {
       String basic = Base64.getEncoder()
           .encodeToString((clientId + ":" + clientSecret)
@@ -124,11 +126,14 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
     }
 
+    log.info("clientSecret.isBlank()={}", clientSecret.isBlank());
+
     var res = HttpClient.newHttpClient()
         .send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
 
+    log.info("res={}", res);
     log.error("tokenUrl={}, clientId={}, hasSecret={}, redirectUri={}, status={}, body={}",
-        domain + "/oauth2/token", clientId, (clientSecret != null && !clientSecret.isBlank()),
+        tokenUrl, clientId, (clientSecret != null && !clientSecret.isBlank()),
         redirectUri, res.statusCode(), res.body());
 
     if (res.statusCode() != 200){
