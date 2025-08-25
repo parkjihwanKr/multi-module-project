@@ -1,0 +1,38 @@
+package com.memecommerce.user.infra.item;
+
+import lombok.Builder;
+import lombok.Getter;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
+
+// 저장, 수정 시에 User 엔티티의 모든 필드를 저장, 수정하는 것이 아니기에,
+// 개인적인 판단으로는 Item이라는 DTO와 같은 역할로 부분 수정을 할 수 있는게 더 적절함.
+
+@Builder
+@DynamoDbBean
+public class UserItem {
+  private String userId;   // PK
+  private String dataType; // SK
+  @Getter
+  private String email;
+  @Getter
+  private String name;
+  @Getter
+  private String phone;
+  @Getter
+  private Long lastLoginAt;
+
+  @DynamoDbPartitionKey
+  @DynamoDbAttribute("userId")
+  public String getUserId(){ return userId; }
+
+  @DynamoDbSortKey
+  @DynamoDbAttribute("dataType")
+  public String getDataType(){ return dataType; }
+
+  public void setLastLoginAt(Long at) {
+    this.lastLoginAt = at;
+  }
+}

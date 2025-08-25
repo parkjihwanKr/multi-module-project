@@ -3,10 +3,10 @@ on:
   push:
     branches: [ master ]
     paths:
-      - 'api-user/**'
-      - 'api-common/**'
-      - 'domain-common/**'
-      - 'domain-user/**'
+      - 'user/api/user-api/**'
+      - 'common/api-common/**'
+      - 'common/domain-common/**'
+      - 'common/domain-user/**'
     tags: [ 'v*' ]
   workflow_dispatch:
 

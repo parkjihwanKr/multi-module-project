@@ -4,9 +4,9 @@ on:
   push:
     branches: [ master ]
     paths:
-      - 'api-auth/**'
-      - 'web-common/**'
-      - 'session-store/**'
+      - 'user/triggers/api-auth/**'
+      - 'common/web-common/**'
+      - 'common/session-store/**'
   workflow_dispatch:
     inputs:
       stage:

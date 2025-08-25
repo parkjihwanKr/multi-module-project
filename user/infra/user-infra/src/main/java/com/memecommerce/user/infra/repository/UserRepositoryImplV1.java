@@ -1,0 +1,90 @@
+// user-infra
+package com.memecommerce.user.infra.repository;
+
+import com.memecommerce.user.domain.entity.User;
+import com.memecommerce.user.domain.repository.UserRepositoryV1;
+import com.memecommerce.user.infra.item.UserItem;
+import com.memecommerce.user.infra.mapper.UserDynamoMapper;
+import java.util.stream.StreamSupport;
+import software.amazon.awssdk.core.pagination.sync.SdkIterable;
+import software.amazon.awssdk.enhanced.dynamodb.*;
+import software.amazon.awssdk.enhanced.dynamodb.model.Page;
+import software.amazon.awssdk.enhanced.dynamodb.model.PageIterable;
+import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+
+import java.time.Instant;
+import java.util.Optional;
+
+public class UserRepositoryImplV1 implements UserRepositoryV1 {
+
+  private final DynamoDbTable<UserItem> table;
+
+  public UserRepositoryImplV1(DynamoDbEnhancedClient enhanced, String tableName) {
+    this.table = enhanced.table(tableName, TableSchema.fromBean(UserItem.class));
+  }
+
+  private static void assertKeys(User u) {
+    if (u.getUserId() == null || u.getDataType() == null) {
+      throw new IllegalArgumentException("userId/dataType is required");
+    }
+  }
+
+  @Override
+  public Optional<User> findById(String userId, String dataType) {
+    var key = Key.builder().partitionValue(userId).sortValue(dataType).build();
+    var item = table.getItem(r -> r.key(key));
+    return Optional.ofNullable(item).map(UserDynamoMapper::toDomain);
+  }
+
+  @Override
+  public Optional<User> findByEmail(String email) {
+    DynamoDbIndex<UserItem> emailIndex = table.index("EmailIndex");
+    SdkIterable<Page<UserItem>> pages = emailIndex.query(r -> r
+        .queryConditional(QueryConditional.keyEqualTo(k -> k.partitionValue(email)))
+        .limit(1));
+
+    return StreamSupport.stream(pages.spliterator(), false)
+        .flatMap(p -> p.items().stream())
+        .findFirst()
+        .map(UserDynamoMapper::toDomain);
+  }
+
+  @Override
+  public void updateLastLoginAt(String userId, String dataType, Instant at){
+    Key key = Key.builder().partitionValue(userId).sortValue(dataType).build();
+    UserItem existing = table.getItem(r -> r.key(key));
+    if (existing == null) return;
+
+    existing.setLastLoginAt(at.toEpochMilli());
+
+    table.updateItem(existing);
+  }
+
+  @Override
+  public void saveOne(User user) {
+    assertKeys(user);
+    var now = Instant.now().toEpochMilli();
+    var item = UserDynamoMapper.toItem(user, now);
+    table.putItem(item);
+  }
+
+  @Override
+  public boolean insertOnly(User user) {
+    assertKeys(user);
+    var now = Instant.now().toEpochMilli();
+    var item = UserDynamoMapper.toItem(user, now);
+
+    var cond = Expression.builder()
+        .expression("attribute_not_exists(#pk) AND attribute_not_exists(#sk)")
+        .putExpressionName("#pk", "userId")
+        .putExpressionName("#sk", "dataType")
+        .build();
+    try {
+      table.putItem(r -> r.item(item).conditionExpression(cond));
+      return true;
+    } catch (ConditionalCheckFailedException e) {
+      return false;
+    }
+  }
+}

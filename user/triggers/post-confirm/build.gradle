@@ -1,0 +1,17 @@
+plugins {
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
+}
+
+dependencies {
+    api project(":user:api:user-api")
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'software.amazon.awssdk:dynamodb:2.25.3'
+}
+
+tasks.named("shadowJar") {
+    archiveBaseName.set("post-confirmation")  // 파일명 접두 고정
+    archiveVersion.set("")            // 버전 제거
+    archiveClassifier.set("")         // -all 제거 → 순수 pre-token.jar
+}
+
+tasks.named("jar") { enabled = false }

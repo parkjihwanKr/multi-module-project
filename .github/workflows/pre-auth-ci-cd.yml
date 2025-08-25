@@ -4,7 +4,7 @@ on:
   push:
     branches: [master]
     paths:
-      - 'pre-auth/**'
+      - 'user/triggers/pre-auth/**'
       - '.github/workflows/pre-auth-ci-cd.yml'
 
 # OIDC 권한 추가
