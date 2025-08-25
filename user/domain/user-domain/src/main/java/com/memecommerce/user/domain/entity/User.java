@@ -1,6 +1,6 @@
 package com.memecommerce.user.domain.entity;
 
-import com.memecommerce.global.common.CommonEntity;
+import com.memecommerce.common.entity.CommonEntity;
 import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;

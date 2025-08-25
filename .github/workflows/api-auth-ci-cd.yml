@@ -5,7 +5,7 @@ on:
     branches: [ master ]
     paths:
       - 'user/triggers/api-auth/**'
-      - 'common/web-common/**'
+      - 'common/web/**'
       - 'common/session-store/**'
   workflow_dispatch:
     inputs:

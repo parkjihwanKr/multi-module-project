@@ -4,7 +4,7 @@ plugins {
 
 dependencies {
     api project(':user:domain:user-domain')
-    api project(':common:api-common')
+    api project(':common:api')
 }
 
 // fat jar 이름을 CI 기대값과 일치시키기 (api-user.jar)
