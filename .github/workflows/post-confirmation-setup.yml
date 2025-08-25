@@ -22,7 +22,7 @@ jobs:
       AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
       LAMBDA_FUNCTION_NAME: pre-auth
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-      MODULE_DIR: ${{ inputs.module_dir || 'user/triggers/pre-confirm' }}
+      MODULE_DIR: ${{ inputs.module_dir || 'user/triggers/post-confirm' }}
 
     steps:
       - name: Checkout source code
