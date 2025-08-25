@@ -1,4 +1,4 @@
-name: build & publish modules (run from root)
+name: Infra Setup
 
 on:
   push:
