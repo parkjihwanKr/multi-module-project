@@ -22,10 +22,21 @@ jobs:
       AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
       LAMBDA_FUNCTION_NAME: pre-auth
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+      MODULE_DIR: ${{ inputs.module_dir || 'user/triggers/pre-auth' }}
 
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
+
+      - name: Derive Gradle project path & artifact name
+        id: derive
+        shell: bash
+        run: |
+          GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
+          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
+
+          ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
+          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -53,7 +64,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Build pre-auth shadow jar
-        run: ./gradlew :pre-auth:shadowJar
+        run: ./gradlew ${GRADLE_PROJECT}:shadowJar
 
       - name: Select repo bases & stage (pre-auth)
         id: repo

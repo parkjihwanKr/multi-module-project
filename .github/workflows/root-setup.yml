@@ -1,4 +1,4 @@
-name: build & publish root modules
+name: build & publish common modules
 
 on:
   push:
