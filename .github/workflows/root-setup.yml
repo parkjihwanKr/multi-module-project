@@ -15,7 +15,11 @@ on:
       - 'common/api/**'
       - '.github/workflows/multi-module-ci-cd.yml'
     tags: [ 'v*' ]
-  workflow_dispatch:
+  workflow_dispatch: {}
+  workflow_run:
+    workflows: [ "infra-setup" ]
+    types: [ completed ]
+    branches: [ master ]
 
 permissions:
   contents: read
@@ -23,8 +27,8 @@ permissions:
 
 jobs:
   build-and-publish:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
-    needs: infra-setup
     strategy:
       fail-fast: false
       matrix:
@@ -99,7 +103,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.module }}-test-reports
+          name: ${{ matrix.id }}-test-reports
           path: |
             ${{ matrix.dir }}/build/test-results/test/**
             ${{ matrix.dir }}/build/reports/tests/test/**
@@ -124,4 +128,4 @@ jobs:
       # 모든 아티팩트가 배포가 되는지 확인
       - name: Verify uploaded artifact
         run: |
-          aws s3 ls "${BUCKET_BASE}/snapshots/maven" --recursive | grep "${{ matrix.module }}" || true
+          aws s3 ls "${BUCKET_BASE}/snapshots/maven" --recursive | grep "${{ matrix.id }}" || true
