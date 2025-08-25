@@ -1,4 +1,4 @@
-name: publish common-api-lambda
+name: Deploy common-api-lambda
 
 on:
   push:

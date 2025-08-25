@@ -77,7 +77,7 @@ jobs:
             echo "stage=prod"
             echo "ver=${VER}"
             echo "lambda_base=${{ env.BUCKET_BASE }}/releases"
-            echo "lambda_key=pre-auth/${VER}/pre-auth.jar"
+            echo "lambda_key=${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar"
           } >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
@@ -86,7 +86,7 @@ jobs:
               echo "stage=dev"
               echo "ver=${SNAPSHOT_VERSION}"
               echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots"
-              echo "lambda_key=lambda/pre-auth/${BRANCH}/${SHORT_SHA}/pre-auth.jar"
+              echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar"
             } >> "$GITHUB_OUTPUT"
           fi
 
