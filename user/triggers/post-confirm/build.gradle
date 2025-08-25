@@ -12,7 +12,7 @@ dependencies {
 }
 
 tasks.named("shadowJar") {
-    archiveBaseName.set("post-confirmation")  // 파일명 접두 고정
+    archiveBaseName.set("post-confirm")  // 파일명 접두 고정
     archiveVersion.set("")            // 버전 제거
     archiveClassifier.set("")         // -all 제거 → 순수 pre-token.jar
 }
