@@ -6,6 +6,7 @@ on:
     paths:
       - 'user/api/user-api/**'
       - 'user/triggers/post-auth/**'
+      - '.github/workflows/post-auth-setup.yml'
     tags: [ 'v*' ]
 
 # OIDC 권한 추가

@@ -13,7 +13,7 @@ on:
       - 'common/web/**'
       - 'common/session-store/**'
       - 'common/api/**'
-      - '.github/workflows/multi-module-ci-cd.yml'
+      - '.github/workflows/root-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 
