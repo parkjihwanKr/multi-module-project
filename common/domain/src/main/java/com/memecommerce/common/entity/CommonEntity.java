@@ -15,7 +15,7 @@ public class CommonEntity {
   private Instant createdAt;
   private Instant modifiedAt;
 
-  // #3 루트 셋업 테스트
+  // #4 루트 셋업 테스트
   @DynamoDbAttribute("createdAt")
   public Instant getCreatedAt() {
     return createdAt;
