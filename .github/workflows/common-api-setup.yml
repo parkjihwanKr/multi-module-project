@@ -110,7 +110,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          GROUP_PATH="com/memecommerce/common"
+          GROUP_PATH="com/memecommerce"
           ARTIFACT_ID="api"
           GAV_PATH="${GROUP_PATH}/${ARTIFACT_ID}/${{ steps.repo.outputs.ver }}/"
           PREFIX="${{ steps.repo.outputs.maven_base }}/${GAV_PATH}"

@@ -1,4 +1,4 @@
-name: PreAuth Lambda CI/CD
+name: Deploy pre-auth-lambda
 
 on:
   push:
@@ -92,7 +92,7 @@ jobs:
 
       - name: Upload pre-auth.jar to S3
         run: |
-          aws s3 cp pre-auth/build/libs/pre-auth.jar \
+          aws s3 cp "${MODULE_DIR}/build/libs/${ARTIFACT_NAME}.jar" \
             "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
       - name: Deploy code and wait

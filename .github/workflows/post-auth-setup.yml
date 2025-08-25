@@ -1,4 +1,4 @@
-name: PostAuth Lambda CI/CD
+name: Deploy post-auth-lambda
 
 on:
   push:
@@ -98,30 +98,23 @@ jobs:
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
           fi
 
-      - name: Build post-auth fat jar (shadow) [fast]
+      - name: Build post-auth fat jar (shadow)
         run: |
-          ./gradlew :${ARTIFACT_NAME}:shadowJar \
-            -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
-            -PlambdaCoreVersion='${{ env.LAMBDA_CORE_VERSION }}' \
-            -PdomainCommonVersion='${{ env.DOMAIN_COMMON_VERSION }}' \
-            -PdomainUserVersion='${{ env.DOMAIN_USER_VERSION }}' \
+          ./gradlew ${GRADLE_PROJECT}:shadowJar \
             --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
       - name: Upload post-auth jar to S3
         shell: bash
         run: |
           set -euo pipefail
-          
-          ARTIFACT="$(ls -t post-auth/build/libs/*.jar | head -n 1)"
-          
+          ARTIFACT="$(ls -t "${MODULE_DIR}/build/libs/"*.jar | head -n 1)"
           if [[ ! -f "$ARTIFACT" ]]; then
-            echo "No JAR found under post-auth/build/libs"
+            echo "No JAR found under ${MODULE_DIR}/build/libs"
             exit 1
           fi
-          
           echo "Uploading: $ARTIFACT"
           aws s3 cp "$ARTIFACT" \
-            "s3://maven-meme-commerce-apne2/snapshots/lambda/post-auth/${GITHUB_REF_NAME//\//-}/$(git rev-parse --short HEAD)/post-auth.jar"
+            "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
       - name: Deploy code and wait
         shell: bash
