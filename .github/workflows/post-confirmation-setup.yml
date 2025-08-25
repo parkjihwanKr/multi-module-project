@@ -63,7 +63,7 @@ jobs:
           role-session-name: github-actions-ci
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Build pre-auth shadow jar
+      - name: Build post-confirm shadow jar
         run: ./gradlew ${GRADLE_PROJECT}:shadowJar
 
       - name: Select repo bases & stage (post-confirm)
