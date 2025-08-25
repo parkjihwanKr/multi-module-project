@@ -59,7 +59,7 @@ public class PostConfirmationHandler implements
         .createdAtEpochSec(now.getEpochSecond())
         .build();
 
-    String tableName = "memecommerce-user";
+    String tableName = "memecommerce-users";
 
     DynamoDbTable<UserRecord> table =
         ENHANCED.table(tableName, TableSchema.fromBean(UserRecord.class));
