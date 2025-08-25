@@ -1,4 +1,4 @@
-name: deploy-api-auth (matrix, S3 path aligned)
+name: Deploy api-auth-lambda
 
 on:
   push:

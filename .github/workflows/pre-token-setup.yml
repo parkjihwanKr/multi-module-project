@@ -27,6 +27,16 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
+      - name: Derive Gradle project path & artifact name
+        id: derive
+        shell: bash
+        run: |
+          GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
+          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
+
+          ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
+          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -53,7 +63,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Build pre-token shadow jar
-        run: ./gradlew :pre-token:shadowJar
+        run: ./gradlew ${GRADLE_PROJECT}:shadowJar
 
       - name: Select repo bases & stage (pre-token)
         id: repo
@@ -66,7 +76,7 @@ jobs:
             echo "stage=prod"
             echo "ver=${VER}"
               echo "lambda_base=${BUCKET_BASE}/releases"
-            echo "lambda_key=pre-token/${VER}/pre-token.jar"
+            echo "lambda_key=${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar"
           } >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
@@ -75,13 +85,13 @@ jobs:
               echo "stage=dev"
               echo "ver=${SNAPSHOT_VERSION}"
               echo "lambda_base=${BUCKET_BASE}/snapshots"
-              echo "lambda_key=lambda/pre-token/${BRANCH}/${SHORT_SHA}/pre-token.jar"
+              echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar"
             } >> "$GITHUB_OUTPUT"
           fi
 
       - name: Upload pre-token.jar to S3
         run: |
-          aws s3 cp pre-token/build/libs/pre-token.jar \
+          aws s3 cp ${MODULE_DIR}/build/libs/${ARTIFACT_NAME}.jar \
             "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
       - name: Deploy code and wait
