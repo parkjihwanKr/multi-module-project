@@ -120,7 +120,7 @@ jobs:
 
       - name: Upload api-user.jar to S3
         run: |
-          aws s3 cp ${ARTIFACT_NAME}/build/libs/${ARTIFACT_NAME}.jar \
+          aws s3 cp ${MODULE_DIR}/build/libs/${ARTIFACT_NAME}.jar \
             "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
       - name: Deploy code and wait
