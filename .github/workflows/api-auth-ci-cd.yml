@@ -15,6 +15,10 @@ on:
         default: dev  # 차후 수정
         type: choice
         options: [ dev, prod ]
+      module_dir: # ← 수동 실행 시 모듈 디렉토리 주입 가능
+        description: "Module directory (e.g. user/triggers/api-auth)"
+        required: false
+        default: user/triggers/api-auth
 
 jobs:
   build:
@@ -28,11 +32,25 @@ jobs:
       AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
       S3_BUCKET: maven-meme-commerce-apne2
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+      MODULE_DIR: ${{ inputs.module_dir || 'user/triggers/api-auth' }}
+
     outputs:
       s3_bucket: ${{ steps.s3meta.outputs.s3_bucket }}
       s3_key: ${{ steps.s3meta.outputs.s3_key }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Derive Gradle project path & artifact name
+        id: derive
+        shell: bash
+        run: |
+          # user/triggers/api-auth  ->  :user:triggers:api-auth
+          GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
+          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
+
+          # api-auth
+          ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
+          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -64,11 +82,12 @@ jobs:
           fi
 
       - name: Build :api-auth shadow jar
+        shell: bash
         run: |
           if [[ "${IS_RELEASE}" == "1" ]]; then
-            ./gradlew :api-auth:shadowJar -Pversion=${VERSION} -x javadoc
+            ./gradlew "${GRADLE_PROJECT}:shadowJar" -Pversion="${VERSION}" -x javadoc
           else
-            ./gradlew :api-auth:shadowJar -Pversion=1.0.0-SNAPSHOT-${SHORT_SHA} -x javadoc
+            ./gradlew "${GRADLE_PROJECT}:shadowJar" -Pversion="1.0.0-SNAPSHOT-${SHORT_SHA}" -x javadoc
           fi
 
       - name: Configure AWS credentials (OIDC)
@@ -80,15 +99,15 @@ jobs:
       - name: Upload to S3 (aligned path)
         id: s3meta
         run: |
-          JAR_PATH=$(ls -1 api-auth/build/libs/*-all.jar | head -n1)
+          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*"-all.jar" | head -n1)
 
           if [[ "${IS_RELEASE}" == "1" ]]; then
-            KEY_PREFIX="releases/lambda/api-auth/${VERSION}/"
+            KEY_PREFIX="releases/lambda/${ARTIFACT_NAME}/${VERSION}/"
           else
-            KEY_PREFIX="snapshots/lambda/api-auth/${BRANCH}/${SHORT_SHA}/"
+            KEY_PREFIX="snapshots/lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/"
           fi
 
-          S3_KEY="${KEY_PREFIX}api-auth.jar"
+          S3_KEY="${KEY_PREFIX}${ARTIFACT_NAME}.jar"
 
           aws s3 cp "$JAR_PATH" "s3://${S3_BUCKET}/${S3_KEY}"
 
