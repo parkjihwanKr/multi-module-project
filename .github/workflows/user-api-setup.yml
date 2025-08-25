@@ -1,4 +1,4 @@
-name: publish user-api-lambda
+name: Deploy user-api-lambda
 on:
   push:
     branches: [ master ]

@@ -4,7 +4,7 @@ on:
   push:
     branches: [master]
     paths:
-      - 'user/api/user-api/**'
+      - 'user/infra/user-infra/**'
       - 'user/triggers/post-auth/**'
       - '.github/workflows/post-auth-setup.yml'
     tags: [ 'v*' ]
@@ -24,10 +24,21 @@ jobs:
       AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
       LAMBDA_FUNCTION_NAME: post-auth
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+      MODULE_DIR: ${{ inputs.module_dir || 'user/triggers/post-auth' }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Derive Gradle project path & artifact name
+        id: derive
+        shell: bash
+        run: |
+          GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
+          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
+
+          ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
+          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -60,8 +71,7 @@ jobs:
         if: steps.changed.outputs.libs == 'true'
         run: |
           ./gradlew \
-            :domain-common:publish \
-            :domain-user:publish \
+            ${GRADLE_PROJECT} \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlibVersion='${{ steps.repo.outputs.ver }}' \
             --configuration-cache --parallel -Dorg.gradle.workers.max=2 \ 
@@ -77,7 +87,7 @@ jobs:
             echo "ver=${VER}" >> $GITHUB_OUTPUT
             echo "maven_base=${{ env.BUCKET_BASE }}/releases/maven" >> $GITHUB_OUTPUT
             echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> $GITHUB_OUTPUT
-            echo "lambda_key=lambda/post-auth/${VER}/post-auth.jar" >> $GITHUB_OUTPUT
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
             BRANCH="${GITHUB_REF_NAME//\//-}"
@@ -85,12 +95,12 @@ jobs:
             echo "ver=${{ env.SNAPSHOT_VERSION }}" >> $GITHUB_OUTPUT
             echo "maven_base=${{ env.BUCKET_BASE }}/snapshots/maven" >> $GITHUB_OUTPUT
             echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> $GITHUB_OUTPUT
-            echo "lambda_key=lambda/post-auth/${BRANCH}/${SHORT_SHA}/post-auth.jar" >> $GITHUB_OUTPUT
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
           fi
 
       - name: Build post-auth fat jar (shadow) [fast]
         run: |
-          ./gradlew :post-auth:shadowJar \
+          ./gradlew :${ARTIFACT_NAME}:shadowJar \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlambdaCoreVersion='${{ env.LAMBDA_CORE_VERSION }}' \
             -PdomainCommonVersion='${{ env.DOMAIN_COMMON_VERSION }}' \

@@ -1,4 +1,4 @@
-name: PreToken Lambda CI/CD
+name: Deploy pre-token-lambda
 
 on:
   push:
@@ -21,6 +21,7 @@ jobs:
       AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
       LAMBDA_FUNCTION_NAME: pre-token-generation
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+      MODULE_DIR: ${{ inputs.module_dir || 'user/triggers/pre-token' }}
 
     steps:
       - name: Checkout source code
