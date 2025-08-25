@@ -4,8 +4,8 @@ on:
   push:
     branches: [master]
     paths:
-      - 'api-user/**'
-      - 'post-auth/**'
+      - 'user/api/user-api/**'
+      - 'user/triggers/post-auth/**'
     tags: [ 'v*' ]
 
 # OIDC 권한 추가

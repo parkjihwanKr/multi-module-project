@@ -4,8 +4,8 @@ on:
   push:
     branches: [ master ]
     paths:
-      - 'api-common/build.gradle*'
-      - 'api-common/**'
+      - 'common/api-common/build.gradle*'
+      - 'common/api-common/**'
     tags: [ 'v*' ]
   workflow_dispatch:
 

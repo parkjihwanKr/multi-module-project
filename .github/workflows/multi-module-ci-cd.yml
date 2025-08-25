@@ -7,10 +7,10 @@ on:
       - 'build.gradle*'
       - 'settings.gradle*'
       - 'gradle/**'
-      - 'domain-common/**'
-      - 'domain-user/**'
-      - 'web-common/**'
-      - 'session-store/**'
+      - 'common/domain-common/**'
+      - 'user/domain/user-domain/**'
+      - 'common/web-common/**'
+      - 'common/session-store/**'
       - '.github/workflows/multi-module-ci-cd.yml'
     tags: [ 'v*' ]
   workflow_dispatch:

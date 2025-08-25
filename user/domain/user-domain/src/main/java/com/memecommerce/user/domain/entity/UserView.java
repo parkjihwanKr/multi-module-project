@@ -1,0 +1,19 @@
+package com.memecommerce.user.domain.entity;
+
+import lombok.*;
+
+@Getter
+@ToString
+@EqualsAndHashCode
+@AllArgsConstructor(access = AccessLevel.PRIVATE) // 불변 생성자
+@Builder(toBuilder = true)
+public class UserView {
+  private final String id;
+  private final String email;
+  private final String name;
+  private final String phone;
+
+  // 필요하면 선택 필드에 기본값
+  // @Builder.Default private final String name = "Anonymous";
+}
+

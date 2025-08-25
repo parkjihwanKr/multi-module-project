@@ -4,7 +4,7 @@ on:
   push:
     branches: [master]
     paths:
-      - 'pre-token/**'
+      - 'user/triggers/pre-token/**'
       - '.github/workflows/pre-token-ci-cd.yml'
 
 permissions:

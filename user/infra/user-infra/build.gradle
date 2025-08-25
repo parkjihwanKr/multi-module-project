@@ -1,0 +1,13 @@
+dependencies {
+    api project(':user:domain:user-domain')
+
+    // AWS SDK v2 (DynamoDB)
+    implementation platform('software.amazon.awssdk:bom:2.25.0')
+    implementation 'software.amazon.awssdk:dynamodb'
+    implementation 'software.amazon.awssdk:dynamodb-enhanced'
+
+    // (선택) Spring 환경에서 빈 구성시
+    compileOnly 'org.springframework:spring-context:6.1.12'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
+}
