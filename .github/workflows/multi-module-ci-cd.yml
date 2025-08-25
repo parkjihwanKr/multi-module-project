@@ -99,7 +99,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [user-domain, user-infra, domain, web, session-store, api]
+        include:
+          - id: user-domain
+            gradlePath: ':user:domain:user-domain'
+            dir: 'user/domain/user-domain'
+          - id: user-infra
+            gradlePath: ':user:infra:user-infra'
+            dir: 'user/infra/user-infra'
+          - id: api
+            gradlePath: ':common:api'
+            dir: 'common/api'
+          - id: domain
+            gradlePath: ':common:domain'
+            dir: 'common/domain'
+          - id: web
+            gradlePath: ':common:web'
+            dir: 'common/web'
+          - id: session-store
+            gradlePath: ':common:session-store'
+            dir: 'common/session-store'
     env:
       AWS_REGION: ap-northeast-2
       BUCKET_BASE: s3://maven-meme-commerce-apne2
@@ -142,12 +160,11 @@ jobs:
       - name: Verify multi-project & module
         run: |
           ./gradlew projects
-          ./gradlew :${{ matrix.module }}:help
+          ./gradlew ${{ matrix.gradlePath }}:help
 
       - name: Compile & Test
         run: |
-          ./gradlew :${{ matrix.module }}:clean :${{ matrix.module }}:test \
-                    -x javadoc --no-daemon --info
+          ./gradlew ${{ matrix.gradlePath }}:clean ${{ matrix.gradlePath }}:test -x javadoc --no-daemon --info
 
       - name: Upload test reports (always)
         if: always()
@@ -155,14 +172,14 @@ jobs:
         with:
           name: ${{ matrix.module }}-test-reports
           path: |
-            ${{ matrix.module }}/build/test-results/test/**
-            ${{ matrix.module }}/build/reports/tests/test/**
+            ${{ matrix.dir }}/build/test-results/test/**
+            ${{ matrix.dir }}/build/reports/tests/test/**
           if-no-files-found: ignore
 
       - name: Show plugins & tasks
         run: |
-          ./gradlew :${{ matrix.module }}:properties
-          ./gradlew :${{ matrix.module }}:tasks --all
+          ./gradlew ${{ matrix.gradlePath }}:properties
+          ./gradlew ${{ matrix.gradlePath }}:tasks --all
 
       - name: Publish to S3 Maven repository
         run: |
@@ -173,11 +190,7 @@ jobs:
             VERSION="${SNAPSHOT_VERSION}"
             REPO="s3://maven-meme-commerce-apne2/snapshots/maven"
           fi
-          
-          ./gradlew :${{ matrix.module }}:publish \
-            -PmavenRepoUrl="${REPO}" \
-            -PlibVersion="${VERSION}" \
-            -x javadoc
+          ./gradlew ${{ matrix.gradlePath }}:publish -PmavenRepoUrl="${REPO}" -PlibVersion="${VERSION}" -x javadoc
 
       # 모든 아티팩트가 배포가 되는지 확인
       - name: Verify uploaded artifact
