@@ -65,6 +65,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         return ApiResponses.badRequest("missing code");
       }
 
+      // 테스트
       // 1) 환경값 sanitize + 필수 체크
       String domain      = sanitizeDomain(domainRaw);
       String redirectUri = sanitizeUrl(redirectUriRaw);
