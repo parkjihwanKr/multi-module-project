@@ -1,4 +1,4 @@
-name: publish api-common-lambda
+name: publish common-api-lambda
 
 on:
   push:
@@ -94,7 +94,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
 
       # Maven 퍼블리시만 수행, prod 환경을 가정하여 test 없앰, clean(캐시 무효화) 삭제
-      - name: Publish api-common to S3 Maven (fast)
+      - name: Publish common-api to S3 Maven (fast)
         run: |
           ./gradlew \
             "${GRADLE_PROJECT}:publishMavenJavaPublicationToMavenRepository" \

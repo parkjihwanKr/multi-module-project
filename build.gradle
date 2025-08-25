@@ -23,9 +23,12 @@ plugins {
 }
 
 ext {
-    isDomainOrPlatform = { Project p ->
-        p.name.startsWith('domain-') || p.name == 'api-common' ||
-                p.name == 'web-common' || p.name == 'session-store'
+    isPublishable = { Project p ->
+        def path = p.path
+        def isCommon = (path == ':common') || path.startsWith(':common:')
+        def isDomain = path.contains(':domain:') || path.endsWith(':domain')
+        def isInfra  = path.contains(':infra:')  || path.endsWith(':infra')
+        return isCommon || isDomain || isInfra
     }
 }
 
@@ -83,7 +86,7 @@ subprojects {
 
     // lambda-platform-core 모듈에는 'persistence-api 부분의 의존성이 필요 없음.'
     // maven-publish 공통화
-    if (isDomainOrPlatform(project)) {
+    if (isPublishable(project)) {
         apply plugin: 'maven-publish'
         publishing {
             publications {

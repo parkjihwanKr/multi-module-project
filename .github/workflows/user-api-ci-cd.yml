@@ -107,9 +107,9 @@ jobs:
             -x javadoc -x test
 
       # clean 캐시 무효화 하지 않고 fat jar 빌드
-      - name: Build api-user fat jar (shadow) [fast]
+      - name: Build user-api fat jar (shadow) [fast]
         run: |
-          ./gradlew :${GRADLE_PROJECT}:shadowJar \
+          ./gradlew ${GRADLE_PROJECT}:shadowJar \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlambdaCoreVersion='${{ env.LAMBDA_CORE_VERSION }}' \
             -PdomainCommonVersion='${{ env.DOMAIN_COMMON_VERSION }}' \
