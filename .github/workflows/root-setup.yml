@@ -15,11 +15,7 @@ on:
       - 'common/api/**'
       - '.github/workflows/multi-module-ci-cd.yml'
     tags: [ 'v*' ]
-  workflow_dispatch: {}
-  workflow_run:
-    workflows: [ "infra-setup" ]
-    types: [ completed ]
-    branches: [ master ]
+  workflow_dispatch:
 
 permissions:
   contents: read
