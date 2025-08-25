@@ -9,8 +9,10 @@ on:
       - 'gradle/**'
       - 'common/domain/**'
       - 'user/domain/user-domain/**'
+      - 'user/infra/user-infra/**'
       - 'common/web/**'
       - 'common/session-store/**'
+      - 'common/api/**'
       - '.github/workflows/multi-module-ci-cd.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
@@ -97,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [domain-common, domain-user, web-common, session-store]
+        module: [user-domain, user-infra, domain, web, session-store, api]
     env:
       AWS_REGION: ap-northeast-2
       BUCKET_BASE: s3://maven-meme-commerce-apne2
