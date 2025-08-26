@@ -30,6 +30,13 @@ public class PreSignupHandler implements
       event.getResponse().setAutoConfirmUser(false);
     }
 
+    var attrs = event.getRequest().getUserAttributes();
+    String phone = attrs.get("phone_number");
+    if (phone == null || !phone.matches("^\\+[1-9]\\d{1,14}$")) {
+      attrs.remove("phone_number");           // 잘못된 형식은 드롭
+      event.getResponse().setAutoVerifyPhone(false);
+    }
+
     return event;
   }
 
