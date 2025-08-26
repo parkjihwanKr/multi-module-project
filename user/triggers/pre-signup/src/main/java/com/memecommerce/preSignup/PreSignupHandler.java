@@ -39,8 +39,4 @@ public class PreSignupHandler implements
 
     return event;
   }
-
-  private void getContextLoggerMessage(Context context, String message){
-    context.getLogger().log(message);
-  }
 }
