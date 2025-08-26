@@ -24,6 +24,8 @@ public class UserItem {
   @Getter
   private Long lastLoginAt;
 
+  public UserItem() {}
+
   @DynamoDbPartitionKey
   @DynamoDbAttribute("userId")
   public String getUserId(){ return userId; }

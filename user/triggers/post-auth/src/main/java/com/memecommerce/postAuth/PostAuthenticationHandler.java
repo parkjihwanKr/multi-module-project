@@ -10,12 +10,19 @@ public class PostAuthenticationHandler
     implements RequestHandler<CognitoUserPoolPostAuthenticationEvent, CognitoUserPoolPostAuthenticationEvent> {
 
   // 콜드스타트 최적화: 한번 조립한 Service 재사용
-  private static final UserServiceV1 userService
-      = UserServiceFactory.fromEnv();
+  private static volatile UserServiceV1 userService;
 
   @Override
   public CognitoUserPoolPostAuthenticationEvent handleRequest(
       CognitoUserPoolPostAuthenticationEvent event, Context ctx) {
+
+    if (userService == null) {
+      synchronized (PostAuthenticationHandler.class) {
+        if (userService == null) {
+          userService = UserServiceFactory.fromEnv();
+        }
+      }
+    }
 
     try {
       var attrs = event.getRequest().getUserAttributes();
