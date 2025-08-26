@@ -19,13 +19,31 @@ public class PreSignupHandler implements
       event.getResponse().setAutoVerifyPhone(true);   // 전화번호 자동 검증 (필요시)
     }
 
+    context.getLogger().log(
+        "UserAttributes: " + event.getRequest().getUserAttributes().toString());
+
     // 이메일 도메인 제한 예시 (선택)
     String email = (String) event.getRequest().getUserAttributes().get("email");
+    String customEmail = (String) event.getRequest().getUserAttributes().get("custom:email");
+
+    if(!email.isBlank() && email != null){
+      getContextLoggerMessage(context, "email : "+email);
+    }
+    if(!customEmail.isBlank() && customEmail != null){
+      getContextLoggerMessage(
+          context, "custom:email : "+customEmail);
+    }
+
+
     if (email != null && !email.endsWith("@daum.net")) {
       context.getLogger().log("Blocked signup: not allowed email domain => " + email);
       event.getResponse().setAutoConfirmUser(false);
     }
 
     return event;
+  }
+
+  private void getContextLoggerMessage(Context context, String message){
+    context.getLogger().log(message);
   }
 }
