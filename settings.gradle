@@ -12,6 +12,7 @@ include(
         "user:domain:user-domain",
         "user:triggers:pre-auth",
         "user:triggers:post-auth",
+        "user:triggers:pre-signup",
         "user:triggers:post-confirm",
         "user:triggers:pre-token",
         "user:triggers:api-auth")
