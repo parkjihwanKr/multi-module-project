@@ -26,13 +26,13 @@ public class PostAuthenticationHandler
 
     try {
       var attrs = event.getRequest().getUserAttributes();
+      ctx.getLogger().log("userAttributes : "+ attrs.toString());
       String sub      = event.getUserName();
       String email    = attrs.get("email");
       String phone    = attrs.get("phone_number");
       String provider = (attrs.get("custom:provider") != null)
           ? attrs.get("custom:provider")
           : "OIDC";
-
       // 멱등 유즈케이스 호출 (메서드명은 실제 도메인에 맞게 조정)
       // 예: 최근 로그인 시각 갱신, 감사로그 적재, 프로필 동기화 등
       userService.touchLastLogin(sub);
