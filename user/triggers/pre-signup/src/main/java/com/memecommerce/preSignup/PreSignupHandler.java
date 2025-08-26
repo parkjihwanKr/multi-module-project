@@ -24,16 +24,6 @@ public class PreSignupHandler implements
 
     // 이메일 도메인 제한 예시 (선택)
     String email = (String) event.getRequest().getUserAttributes().get("email");
-    String customEmail = (String) event.getRequest().getUserAttributes().get("custom:email");
-
-    if(!email.isBlank() && email != null){
-      getContextLoggerMessage(context, "email : "+email);
-    }
-    if(!customEmail.isBlank() && customEmail != null){
-      getContextLoggerMessage(
-          context, "custom:email : "+customEmail);
-    }
-
 
     if (email != null && !email.endsWith("@daum.net")) {
       context.getLogger().log("Blocked signup: not allowed email domain => " + email);
