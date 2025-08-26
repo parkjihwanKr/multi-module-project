@@ -60,7 +60,12 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     try {
       Map<String, String> qp = Optional.ofNullable(event.getQueryStringParameters()).orElse(Map.of());
-      String code = qp.get(AuthConstants.CODE);
+      String oauthErr = qp.get("error");
+      if (oauthErr != null) {
+        String desc = Optional.ofNullable(qp.get("error_description")).orElse("");
+        return ApiResponses.badRequest("oauth_error: " + oauthErr + (desc.isBlank() ? "" : " - " + desc));
+      }
+      String code = qp.get("code");
       if (code == null || code.isBlank()) {
         return ApiResponses.badRequest("missing code");
       }
