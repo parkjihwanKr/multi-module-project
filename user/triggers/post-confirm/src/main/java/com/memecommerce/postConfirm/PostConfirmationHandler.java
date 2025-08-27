@@ -24,12 +24,12 @@ public class PostConfirmationHandler implements
   public CognitoUserPoolPostConfirmationEvent handleRequest(
       CognitoUserPoolPostConfirmationEvent event, Context context) {
 
-    var log = context.getLogger();
-
     // 0) 필요한 트리거만 처리 (첫 가입 확인)
     String trigger = event.getTriggerSource();
+    getLogger(context, trigger);
+    getLogger(context,"userAttributes : "+event.getRequest().getUserAttributes());
     if (trigger == null || !trigger.startsWith("PostConfirmation_")) {
-      log.log("[PostConfirm] Skip: trigger=" + trigger + "\n");
+      getLogger(context, "[PostConfirm] Skip: trigger=" + trigger + "\n");
       return event;
     }
 
@@ -46,7 +46,7 @@ public class PostConfirmationHandler implements
     Instant now = Instant.now();
 
     if (userId == null || userId.isBlank()) {
-      log.log("[PostConfirm] Missing sub(userId). Skip.\n");
+      getLogger(context, "[PostConfirm] Missing sub(userId). Skip.\n");
       return event;
     }
 
@@ -74,11 +74,11 @@ public class PostConfirmationHandler implements
           .item(record)
           .conditionExpression(notExists)
           .build());
-      log.log("[PostConfirm] Created user item: table=" + tableName + ", userId=" + userId + "\n");
+      getLogger(context, "[PostConfirm] Created user item: table=" + tableName + ", userId=" + userId + "\n");
     } catch (ConditionalCheckFailedException alreadyExists) {
-      log.log("[PostConfirm] User already exists, skip insert: userId=" + userId + "\n");
+      getLogger(context, "[PostConfirm] User already exists, skip insert: userId=" + userId + "\n");
     } catch (Exception e) {
-      log.log("[PostConfirm][ERROR] Failed to persist user: " + e + "\n");
+      getLogger(context, "[PostConfirm][ERROR] Failed to persist user: " + e + "\n");
     }
 
     return event;
@@ -98,5 +98,9 @@ public class PostConfirmationHandler implements
       return userNameFromEvent.substring(0, idx).toUpperCase();
     }
     return "UNKNOWN";
+  }
+
+  private void getLogger(Context context, String message){
+    context.getLogger().log(message);
   }
 }
