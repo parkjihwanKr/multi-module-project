@@ -17,7 +17,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortK
 public class Session {
 
   private String userSub;       // PK
-  private String sessionId;            // SK
+  private String sessionId;     // SK
   private String refreshToken;  // 암호화 저장
   private Instant createdAt;
   private Instant expiresAt;    // TTL 대상 컬럼
