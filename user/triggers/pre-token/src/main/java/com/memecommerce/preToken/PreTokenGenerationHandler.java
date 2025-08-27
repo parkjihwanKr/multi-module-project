@@ -19,7 +19,8 @@ public class PreTokenGenerationHandler implements
     try{
       String sub = userAttributes.get("sub");
       String email = userAttributes.get("email");
-      String ageGroup = userAttributes.get("custom:age_group");
+
+      context.getLogger().log("sub : "+sub+" email : "+email);
 
       Map<String, Object> response = (Map<String, Object>) event.get("response");
       Map<String, Object> claimsOverrideDetails =
@@ -42,9 +43,6 @@ public class PreTokenGenerationHandler implements
       claimsToAddOrOverride.put(MY_DOMAIN_CLAIMS+":user_id", sub);
       claimsToAddOrOverride.put(MY_DOMAIN_CLAIMS+":role", "USER");
       claimsToAddOrOverride.put(MY_DOMAIN_CLAIMS+":email", email);
-      if (ageGroup != null) {
-        claimsToAddOrOverride.put(MY_DOMAIN_CLAIMS+":age_group", ageGroup);
-      }
     }catch (Exception e) {
       throw new RuntimeException("서버 에러");
     }
