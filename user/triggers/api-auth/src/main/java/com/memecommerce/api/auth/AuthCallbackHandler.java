@@ -176,7 +176,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     HttpRequest req = rb.POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8)).build();
 
     // 요청 최종 확인 (민감헤더 제외)
-    log.info("req method={}, uri={}, content-type={}", req.method(), req.uri(), req.headers().firstValue("Content-Type").orElse(""));
+    log.info("req method={}, uri={}, content-type={}", req.method(), req.uri(),
+        req.headers().firstValue("Content-Type").orElse(""));
 
     HttpResponse<String> res;
     try {
