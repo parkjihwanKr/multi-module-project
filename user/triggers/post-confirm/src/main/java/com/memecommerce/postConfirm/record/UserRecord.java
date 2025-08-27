@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
 @AllArgsConstructor
@@ -14,6 +15,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 public class UserRecord {
   private String userId;              // PK
   private String email;
+  private String dataType;
   private String provider;
   private long createdAtEpochSec;
 
@@ -21,6 +23,11 @@ public class UserRecord {
   @DynamoDbAttribute("userId")
   public String getUserId() { return userId; }
   public void setUserId(String userId) { this.userId = userId; }
+
+  @DynamoDbSortKey
+  @DynamoDbAttribute("dataType")
+  public String getDataType() { return dataType; }
+  public void setDataType(String v) { this.dataType = v; }
 
   @DynamoDbAttribute("email")
   public String getEmail() { return email; }

@@ -51,6 +51,7 @@ public class PostConfirmationHandler implements
     UserRecord record = UserRecord.builder()
         .userId(userId)
         .email(email)
+        .dataType("USER")
         .provider(provider)
         .createdAtEpochSec(now.getEpochSecond())
         .build();
