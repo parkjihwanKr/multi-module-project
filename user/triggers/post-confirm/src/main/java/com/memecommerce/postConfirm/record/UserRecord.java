@@ -18,6 +18,7 @@ public class UserRecord {
   private String dataType;
   private String provider;
   private String sub;
+  private String role;
   private long createdAtEpochSec;
 
   @DynamoDbPartitionKey
@@ -52,4 +53,8 @@ public class UserRecord {
   @DynamoDbAttribute("sub")
   public String getSub() { return sub; }
   public void setSub(String sub) { this.sub = sub; }
+
+  @DynamoDbAttribute("role")
+  public String getRole() { return role; }
+  public void setRole(String role) { this.role = role; }
 }
