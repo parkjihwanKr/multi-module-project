@@ -34,7 +34,7 @@ public class SessionStoreServiceImplV1 implements SessionStoreServiceV1 {
     item.put(SessionConstants.ID,
         AttributeValue.builder().s(sessionId).build());
     item.put(SessionConstants.USER_SUB,
-        AttributeValue.builder().s(parseSub(userSub)).build());
+        AttributeValue.builder().s(userSub).build());
     item.put(SessionConstants.REFRESH_TOKEN,
         AttributeValue.builder().s(refreshToken).build());
     item.put(SessionConstants.CREATED_AT,
