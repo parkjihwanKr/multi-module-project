@@ -73,7 +73,7 @@ public class RefreshHandler implements RequestHandler<APIGatewayV2HTTPEvent, API
       // 4) (필요 시) access 만료 시간을 내려주거나, session_id만 유지
       List<String> setCookies = new ArrayList<>();
       setCookies.add(CookieUtils.buildCookie(
-          AuthConstants.SESSION_ID, rotated.getId(),
+          AuthConstants.SESSION_ID, rotated.getSessionId(),
           rotated.sessionTtlSec(), cookieDomain, secureCookie));
 
       // 응답
