@@ -31,10 +31,10 @@ public class SessionStoreServiceImplV1 implements SessionStoreServiceV1 {
 
     // DynamoDB put
     Map<String, AttributeValue> item = new HashMap<>();
-    item.put(SessionConstants.ID,
-        AttributeValue.builder().s(sessionId).build());
     item.put(SessionConstants.USER_SUB,
         AttributeValue.builder().s(userSub).build());
+    item.put(SessionConstants.SESSION_ID,
+        AttributeValue.builder().s(sessionId).build());
     item.put(SessionConstants.REFRESH_TOKEN,
         AttributeValue.builder().s(refreshToken).build());
     item.put(SessionConstants.CREATED_AT,
