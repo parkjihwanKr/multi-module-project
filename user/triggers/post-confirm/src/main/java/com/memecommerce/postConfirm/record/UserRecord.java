@@ -14,8 +14,6 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 public class UserRecord {
   private String userId;              // PK
   private String email;
-  private String phoneNumber;
-  private String name;
   private String provider;
   private long createdAtEpochSec;
 
@@ -27,14 +25,6 @@ public class UserRecord {
   @DynamoDbAttribute("email")
   public String getEmail() { return email; }
   public void setEmail(String email) { this.email = email; }
-
-  @DynamoDbAttribute("phoneNumber")
-  public String getPhoneNumber() { return phoneNumber; }
-  public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
-
-  @DynamoDbAttribute("name")
-  public String getName() { return name; }
-  public void setName(String name) { this.name = name; }
 
   @DynamoDbAttribute("provider")
   public String getProvider() { return provider; }
