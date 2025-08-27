@@ -64,6 +64,13 @@ public class PostConfirmationHandler implements
             Map.of("#pk", "userId", "#sk", "dataType"))
         .build();
 
+    var schema = TableSchema.fromBean(UserRecord.class);
+    var dbgMap = schema.itemToMap(record, true); // true = null 속성 제외
+    getLogger(context, "[DEBUG] itemToMap = " + dbgMap + "\n");
+
+    getLogger(context, "[DEBUG] userId="+record.getUserId()
+        +", dataType="+record.getDataType()+"\n");
+
     try {
       table.putItem(PutItemEnhancedRequest.builder(UserRecord.class)
           .item(record)
