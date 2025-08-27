@@ -5,16 +5,19 @@ import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.repository.UserRepositoryV1;
 import com.memecommerce.user.infra.item.UserItem;
 import com.memecommerce.user.infra.mapper.UserDynamoMapper;
-import java.util.stream.StreamSupport;
-import software.amazon.awssdk.core.pagination.sync.SdkIterable;
-import software.amazon.awssdk.enhanced.dynamodb.*;
-import software.amazon.awssdk.enhanced.dynamodb.model.Page;
-import software.amazon.awssdk.enhanced.dynamodb.model.PageIterable;
-import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
-import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
-
 import java.time.Instant;
 import java.util.Optional;
+import java.util.stream.StreamSupport;
+import software.amazon.awssdk.core.pagination.sync.SdkIterable;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbIndex;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
+import software.amazon.awssdk.enhanced.dynamodb.Expression;
+import software.amazon.awssdk.enhanced.dynamodb.Key;
+import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.model.Page;
+import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
@@ -41,7 +44,22 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   public Optional<User> findByEmail(String email) {
     DynamoDbIndex<UserItem> emailIndex = table.index("EmailIndex");
     SdkIterable<Page<UserItem>> pages = emailIndex.query(r -> r
-        .queryConditional(QueryConditional.keyEqualTo(k -> k.partitionValue(email)))
+        .queryConditional(
+            QueryConditional.keyEqualTo(k -> k.partitionValue(email)))
+        .limit(1));
+
+    return StreamSupport.stream(pages.spliterator(), false)
+        .flatMap(p -> p.items().stream())
+        .findFirst()
+        .map(UserDynamoMapper::toDomain);
+  }
+
+  @Override
+  public Optional<User> findBySub(String sub) {
+    DynamoDbIndex<UserItem> userSub = table.index("sub");
+    SdkIterable<Page<UserItem>> pages = userSub.query(r -> r
+        .queryConditional(
+            QueryConditional.keyEqualTo(k -> k.partitionValue(sub)))
         .limit(1));
 
     return StreamSupport.stream(pages.spliterator(), false)

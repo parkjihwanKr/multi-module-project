@@ -31,6 +31,7 @@ public final class User extends CommonEntity {
   private Instant lastLoginAt;
   private String status;
   private String email;
+  private String sub;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("userId")
@@ -48,7 +49,6 @@ public final class User extends CommonEntity {
   @DynamoDbAttribute("address")
   public String getAddress() { return address; }
 
-  @DynamoDbSecondaryPartitionKey(indexNames = "EmailIndex")
   @DynamoDbAttribute("email")
   public String getEmail() { return email; }
 

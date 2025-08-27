@@ -27,6 +27,8 @@ public class UserItem {
   private String phone;
   @Getter
   private Long lastLoginAt;
+  @Getter
+  private String sub;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("userId")

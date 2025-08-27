@@ -14,6 +14,7 @@ public final class UserDynamoMapper {
         .dataType(item.getDataType())
         .email(item.getEmail())
         .phoneNumber(item.getPhone())
+        .sub(item.getSub())
         .build();
   }
 
