@@ -3,6 +3,7 @@ package com.memecommerce.common.sessions.repository;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeAction;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -42,9 +43,16 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1{
 
   @Override
   public void putItem(Map<String, AttributeValue> item){
+    Expression notExistsThisKey = Expression.builder()
+        .expression("attribute_not_exists(#pk) AND attribute_not_exists(#sk)")
+        .expressionNames(Map.of("#pk", "userSub", "#sk", "sessionId"))
+        .build();
+
     ddb.putItem(PutItemRequest.builder()
         .tableName(tableName)
         .item(item)
+        .conditionExpression("attribute_not_exists(#id)")
+        .expressionAttributeNames(Map.of("#id", "id"))
         .build());
   }
 

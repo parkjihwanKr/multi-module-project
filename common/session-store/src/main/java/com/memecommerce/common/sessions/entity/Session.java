@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @Builder(toBuilder = true)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -15,18 +16,19 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 @DynamoDbBean
 public class Session {
 
-  private String id;            // PK
-  private String userSub;       // Cognito user_sub
+  private String userSub;       // PK
+  private String sessionId;            // SK
   private String refreshToken;  // 암호화 저장
   private Instant createdAt;
   private Instant expiresAt;    // TTL 대상 컬럼
 
   @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
-  public String getId() { return id; }
-
   @DynamoDbAttribute("userSub")
   public String getUserSub() { return userSub; }
+
+  @DynamoDbSortKey
+  @DynamoDbAttribute("sessionId")
+  public String getSessionId() { return sessionId; }
 
   @DynamoDbAttribute("refreshToken")
   public String getRefreshToken() { return refreshToken; }

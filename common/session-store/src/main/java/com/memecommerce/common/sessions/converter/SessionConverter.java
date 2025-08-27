@@ -7,7 +7,7 @@ public class SessionConverter {
   public static Session toSession(
       String sessionId, String userSub, String refreshToken){
     return Session.builder()
-        .id(sessionId)
+        .sessionId(sessionId)
         .userSub(userSub)
         .refreshToken(refreshToken)
         .build();
@@ -17,7 +17,7 @@ public class SessionConverter {
       String sessionId, String userSub, String refreshToken,
       Instant createdAt, Instant expiredAt){
     return Session.builder()
-        .id(sessionId)
+        .sessionId(sessionId)
         .userSub(userSub)
         .refreshToken(refreshToken)
         .createdAt(createdAt)
