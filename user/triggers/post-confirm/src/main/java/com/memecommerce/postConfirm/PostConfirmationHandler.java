@@ -6,7 +6,6 @@ import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostConfirmat
 import com.memecommerce.postConfirm.parser.AttributesParser;
 import com.memecommerce.postConfirm.record.ProviderIdentity;
 import com.memecommerce.postConfirm.record.UserRecord;
-import java.time.Instant;
 import java.util.Map;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;

@@ -70,6 +70,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         return ApiResponses.badRequest("missing code");
       }
 
+      context.getLogger().log("event : "+event);
       // 테스트
       // 1) 환경값 sanitize + 필수 체크
       String domain      = sanitizeDomain(domainRaw);
