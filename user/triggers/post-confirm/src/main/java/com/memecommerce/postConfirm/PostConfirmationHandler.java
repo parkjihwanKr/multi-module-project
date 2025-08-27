@@ -51,26 +51,24 @@ public class PostConfirmationHandler implements
     UserRecord record = UserRecord.builder()
         .userId(userId)
         .email(email)
+        .dataType("USER")
         .provider(provider)
         .createdAtEpochSec(now.getEpochSecond())
         .build();
 
-    String tableName = "memecommerce-users";
-
     DynamoDbTable<UserRecord> table =
-        ENHANCED.table(tableName, TableSchema.fromBean(UserRecord.class));
-    Expression notExists =
-        Expression.builder()
-            .expression("attribute_not_exists(#pk)")
-            .expressionNames(Map.of("#pk", "userId"))
-            .build();
+        ENHANCED.table("memecommerce-users", TableSchema.fromBean(UserRecord.class));
+    Expression notExists = Expression.builder()
+        .expression("attribute_not_exists(#pk) AND attribute_not_exists(#sk)")
+        .expressionNames(
+            Map.of("#pk", "userId", "#sk", "dataType"))
+        .build();
 
     try {
       table.putItem(PutItemEnhancedRequest.builder(UserRecord.class)
           .item(record)
           .conditionExpression(notExists)
           .build());
-      getLogger(context, "[PostConfirm] Created user item: table=" + tableName + ", userId=" + userId + "\n");
     } catch (ConditionalCheckFailedException alreadyExists) {
       getLogger(context, "[PostConfirm] User already exists, skip insert: userId=" + userId + "\n");
     } catch (Exception e) {
