@@ -113,7 +113,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           Optional.ofNullable(System.getenv(AuthConstants.REFRESH_TTL_SEC))
               .orElse(AuthConstants.DEFAULT_REFRESH_TTL_SEC));
 
-      // 6) 세션 생성
+      // 6) sub check & 세션 생성
+      log.debug("derived sub={}", sub);
       Session session = sessionStore.create(sub, tokens.refreshToken(), refreshTtlSec);
 
       // 7) 리다이렉트 & 쿠키
@@ -190,13 +191,23 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     int sc = res.statusCode();
     String body = res.body();
-    log.info("token exchange status={}, body(first150)={}", sc, body != null && body.length() > 150 ? body.substring(0, 150) : body);
 
     if (sc != 200) {
+      log.warn("token exchange failed: status={}, body={}", sc, body);
       throw new IllegalStateException("token exchange failed: " + sc);
     }
 
     JSONObject json = new JSONObject(body);
+    String access  = json.optString("access_token", null);
+    String id      = json.optString("id_token", null);
+    String refresh = json.optString("refresh_token", null);
+
+    log.debug("token exchange ok: status={}, access.len={}, id.len={}, refresh.len={}, expires_in={}",
+        sc, strlen(access), strlen(id), strlen(refresh), json.optInt("expires_in", 0));
+
+    log.trace("tokens(masked): access={}, id={}, refresh={}",
+        mask(access), mask(id), mask(refresh));
+
     return new Tokens(
         json.getString(AuthConstants.ACCESS_TOKEN),
         json.optString(AuthConstants.ID_TOKEN, null),
@@ -228,5 +239,15 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .replace("\uFEFF", "")
         .replace("\"", "");
     return t;
+  }
+
+  private static int strlen(String s) { return s == null ? 0 : s.length(); }
+
+  private static String mask(String s) {
+    if (s == null || s.isBlank()) return String.valueOf(s);
+    int n = s.length(), keep = Math.min(8, n);
+    String head = s.substring(0, keep);
+    String tail = s.substring(Math.max(n - keep, 0));
+    return head + "..." + tail + "(len=" + n + ")";
   }
 }
