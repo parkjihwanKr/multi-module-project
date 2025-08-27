@@ -72,6 +72,7 @@ public class PostConfirmationHandler implements
         .userId(userId)
         .email(email)
         .dataType("USER")
+        .role("USER")
         .provider(provider)
         .sub(sub)
         .createdAtEpochSec(createdAt)

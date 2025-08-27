@@ -41,6 +41,7 @@ public class PreTokenGenerationHandler implements
       // 커스텀 클레임 주입
       claimsToAddOrOverride.put(MY_DOMAIN_CLAIMS+":user_id", sub);
       claimsToAddOrOverride.put(MY_DOMAIN_CLAIMS+":role", "USER");
+      claimsToAddOrOverride.put(MY_DOMAIN_CLAIMS+":email", email);
       if (ageGroup != null) {
         claimsToAddOrOverride.put(MY_DOMAIN_CLAIMS+":age_group", ageGroup);
       }

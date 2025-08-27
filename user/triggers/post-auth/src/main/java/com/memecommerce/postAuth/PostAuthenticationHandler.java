@@ -14,8 +14,9 @@ public class PostAuthenticationHandler
 
   @Override
   public CognitoUserPoolPostAuthenticationEvent handleRequest(
-      CognitoUserPoolPostAuthenticationEvent event, Context ctx) {
-
+      CognitoUserPoolPostAuthenticationEvent event, Context context) {
+    context.getLogger().log("Post Authentication handler start...");
+    
     if (userService == null) {
       synchronized (PostAuthenticationHandler.class) {
         if (userService == null) {
@@ -26,7 +27,7 @@ public class PostAuthenticationHandler
 
     try {
       var attrs = event.getRequest().getUserAttributes();
-      ctx.getLogger().log("userAttributes : "+ attrs.toString());
+      context.getLogger().log("userAttributes : "+ attrs.toString());
       String sub      = event.getUserName();
       String provider = (attrs.get("custom:provider") != null)
           ? attrs.get("custom:provider")
@@ -35,11 +36,11 @@ public class PostAuthenticationHandler
       // 예: 최근 로그인 시각 갱신, 감사로그 적재, 프로필 동기화 등
       userService.touchLastLogin(sub);
 
-      ctx.getLogger().log("[PostAuth] ok requestId=" + ctx.getAwsRequestId()
+      context.getLogger().log("[PostAuth] ok requestId=" + context.getAwsRequestId()
           + " sub=" + sub + " provider=" + provider);
     } catch (Exception e) {
       // PostAuth 실패는 로그인 자체를 실패시킬 수 있음 → 삼키고 기록만 남김
-      ctx.getLogger().log("[PostAuth] error requestId=" + ctx.getAwsRequestId()
+      context.getLogger().log("[PostAuth] error requestId=" + context.getAwsRequestId()
           + " msg=" + e.getMessage());
       // 필요시 Dead Letter Queue 등으로 비동기 리포팅 고려
     }
