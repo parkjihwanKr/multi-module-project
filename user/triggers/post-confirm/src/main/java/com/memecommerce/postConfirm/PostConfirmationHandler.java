@@ -38,8 +38,6 @@ public class PostConfirmationHandler implements
     // Cognito 표준 키들
     String userId = attrs.get("sub"); // 필수
     String email = attrs.get("email");
-    String phoneNumber = attrs.get("phone_number");
-    String name = firstNonBlank(attrs.get("name"), attrs.get("given_name"));
     // 외부 IdP 이름(카카오) 힌트: event.getUserName()가 "KAKAO_xxx" 형태일 수 있음
     String provider = inferProvider(event.getUserName());
 
@@ -53,8 +51,6 @@ public class PostConfirmationHandler implements
     UserRecord record = UserRecord.builder()
         .userId(userId)
         .email(email)
-        .phoneNumber(phoneNumber)
-        .name(name)
         .provider(provider)
         .createdAtEpochSec(now.getEpochSecond())
         .build();
@@ -82,12 +78,6 @@ public class PostConfirmationHandler implements
     }
 
     return event;
-  }
-
-  private static String firstNonBlank(String a, String b) {
-    if (a != null && !a.isBlank()) return a;
-    if (b != null && !b.isBlank()) return b;
-    return null;
   }
 
   private static String inferProvider(String userNameFromEvent) {

@@ -28,8 +28,6 @@ public class PostAuthenticationHandler
       var attrs = event.getRequest().getUserAttributes();
       ctx.getLogger().log("userAttributes : "+ attrs.toString());
       String sub      = event.getUserName();
-      String email    = attrs.get("email");
-      String phone    = attrs.get("phone_number");
       String provider = (attrs.get("custom:provider") != null)
           ? attrs.get("custom:provider")
           : "OIDC";
