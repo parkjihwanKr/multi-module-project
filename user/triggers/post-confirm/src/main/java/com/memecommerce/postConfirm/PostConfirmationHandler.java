@@ -80,12 +80,6 @@ public class PostConfirmationHandler implements
     return event;
   }
 
-  private static String firstNonBlank(String a, String b) {
-    if (a != null && !a.isBlank()) return a;
-    if (b != null && !b.isBlank()) return b;
-    return null;
-  }
-
   private static String inferProvider(String userNameFromEvent) {
     if (userNameFromEvent == null) return "UNKNOWN";
     // 예: "KAKAO_1234567890" / "Google_abcdef"
