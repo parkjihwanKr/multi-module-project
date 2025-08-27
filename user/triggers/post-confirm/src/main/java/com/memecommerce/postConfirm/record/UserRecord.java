@@ -17,6 +17,7 @@ public class UserRecord {
   private String email;
   private String dataType;
   private String provider;
+  private String sub;
   private long createdAtEpochSec;
 
   @DynamoDbPartitionKey
@@ -31,13 +32,24 @@ public class UserRecord {
 
   @DynamoDbAttribute("email")
   public String getEmail() { return email; }
-  public void setEmail(String email) { this.email = email; }
+  public void setEmail(String email) {
+    this.email = email;
+  }
 
   @DynamoDbAttribute("provider")
   public String getProvider() { return provider; }
-  public void setProvider(String provider) { this.provider = provider; }
+
+  public void setProvider(String provider) {
+    this.provider = provider;
+  }
 
   @DynamoDbAttribute("createdAt")
   public long getCreatedAtEpochSec() { return createdAtEpochSec; }
-  public void setCreatedAtEpochSec(long createdAtEpochSec) { this.createdAtEpochSec = createdAtEpochSec; }
+  public void setCreatedAtEpochSec(long createdAtEpochSec) {
+    this.createdAtEpochSec = createdAtEpochSec;
+  }
+
+  @DynamoDbAttribute("sub")
+  public String getSub() { return sub; }
+  public void setSub(String sub) { this.sub = sub; }
 }

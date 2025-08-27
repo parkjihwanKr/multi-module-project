@@ -3,6 +3,8 @@ package com.memecommerce.postConfirm;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostConfirmationEvent;
+import com.memecommerce.postConfirm.parser.AttributesParser;
+import com.memecommerce.postConfirm.record.ProviderIdentity;
 import com.memecommerce.postConfirm.record.UserRecord;
 import java.time.Instant;
 import java.util.Map;
@@ -35,16 +37,35 @@ public class PostConfirmationHandler implements
 
     // 1) 유저 속성 추출
     Map<String, String> attrs = event.getRequest().getUserAttributes();
-    // Cognito 표준 키들
-    String userId = attrs.get("sub"); // 필수
-    String email = attrs.get("email");
-    // 외부 IdP 이름(카카오) 힌트: event.getUserName()가 "KAKAO_xxx" 형태일 수 있음
-    String provider = inferProvider(event.getUserName());
+    String identitiesJson = attrs.get("identities");
 
-    Instant now = Instant.now();
+    String userId = null;
+    String provider = null;
+    Long createdAt = null;
+    try {
+      ProviderIdentity id
+          = AttributesParser.parsePrimaryIdentity(identitiesJson);
+      userId = id.providerUserId();
+      provider = id.providerName();
+      createdAt = id.dateCreatedSec();
+      getLogger(context, "provider : "+provider+
+          " userId : "+userId + " createdAt : "+createdAt);
+    } catch (Exception e) {
+      getLogger(context, "[PostConfirm] Missing userId, provider, createdAt. Skip.\n");
+      throw new RuntimeException(e);
+    }
+
+    // Cognito 표준 키들
+    String sub = attrs.get("sub"); // 필수
+    String email = attrs.get("email");
+
+    if (sub == null || sub.isBlank()) {
+      getLogger(context, "[PostConfirm] Missing sub. Skip.\n");
+      return event;
+    }
 
     if (userId == null || userId.isBlank()) {
-      getLogger(context, "[PostConfirm] Missing sub(userId). Skip.\n");
+      getLogger(context, "[PostConfirm] Missing userId. Skip.\n");
       return event;
     }
 
@@ -53,7 +74,8 @@ public class PostConfirmationHandler implements
         .email(email)
         .dataType("USER")
         .provider(provider)
-        .createdAtEpochSec(now.getEpochSecond())
+        .sub(sub)
+        .createdAtEpochSec(createdAt)
         .build();
 
     DynamoDbTable<UserRecord> table =
@@ -83,16 +105,6 @@ public class PostConfirmationHandler implements
     }
 
     return event;
-  }
-
-  private static String inferProvider(String userNameFromEvent) {
-    if (userNameFromEvent == null) return "UNKNOWN";
-    // 예: "KAKAO_1234567890" / "Google_abcdef"
-    int idx = userNameFromEvent.indexOf('_');
-    if (idx > 0) {
-      return userNameFromEvent.substring(0, idx).toUpperCase();
-    }
-    return "UNKNOWN";
   }
 
   private void getLogger(Context context, String message){
