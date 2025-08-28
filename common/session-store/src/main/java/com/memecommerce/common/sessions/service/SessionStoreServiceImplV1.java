@@ -43,7 +43,8 @@ public class SessionStoreServiceImplV1 implements SessionStoreServiceV1 {
         AttributeValue.builder().n(String.valueOf(exp.getEpochSecond())).build());
 
     sessionRepository.putItem(item);
-    return SessionConverter.toSession(sessionId, parseSub(userSub), refreshToken);
+    return SessionConverter.toSession(
+        sessionId, parseSub(userSub), refreshToken);
   }
 
   // Secret Manager, SSM Paramter Store의 KMS Rotate 기능 추가

@@ -1,6 +1,6 @@
-# 테스트
 name: Infra Setup (root setup)
 
+#1 전체 배포 테스트
 on:
   push:
     branches: [ master ]
