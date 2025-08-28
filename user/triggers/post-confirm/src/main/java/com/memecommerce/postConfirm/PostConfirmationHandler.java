@@ -40,15 +40,15 @@ public class PostConfirmationHandler implements
 
     String userId = null;
     String provider = null;
-    Long createdAt = null;
+    Long now = null;
     try {
       ProviderIdentity id
           = AttributesParser.parsePrimaryIdentity(identitiesJson);
       userId = id.providerUserId();
       provider = id.providerName();
-      createdAt = id.dateCreatedSec();
+      now = id.dateCreatedSec();
       getLogger(context, "provider : "+provider+
-          " userId : "+userId + " createdAt : "+createdAt);
+          " userId : "+userId + " createdAt : "+now + " lastLoginAt : "+now);
     } catch (Exception e) {
       getLogger(context, "[PostConfirm] Missing userId, provider, createdAt. Skip.\n");
       throw new RuntimeException(e);
@@ -75,7 +75,8 @@ public class PostConfirmationHandler implements
         .role("USER")
         .provider(provider)
         .sub(sub)
-        .createdAtEpochSec(createdAt)
+        .createdAtEpochSec(now)
+        .lastLoginAt(now)
         .build();
 
     DynamoDbTable<UserRecord> table =
