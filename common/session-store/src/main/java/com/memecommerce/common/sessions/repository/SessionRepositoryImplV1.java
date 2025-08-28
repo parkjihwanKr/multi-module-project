@@ -1,8 +1,12 @@
 package com.memecommerce.common.sessions.repository;
 
+import com.memecommerce.common.sessions.entity.SessionConstants;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeAction;
@@ -23,12 +27,10 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1{
   public SessionRepositoryImplV1() {
     this.ddb = DynamoDbClient.create();
     this.tableName = Optional.ofNullable(
-            System.getenv("DDB_TABLE_SESSIONS"))
-        .orElse("memecommerce-sessions");
-    this.defaultTtlSec
-        = Integer.parseInt(
-        Optional.ofNullable(
-                System.getenv("SESSION_TTL_SEC"))
+        System.getenv(SessionConstants.DDB_TABLE_SESSIONS))
+        .orElse(SessionConstants.MY_SESSION_TABLE);
+    this.defaultTtlSec = Integer.parseInt(
+        Optional.ofNullable(System.getenv(SessionConstants.ENV_SESSION_TTL_SEC))
             .orElse("86400"));
   }
 
@@ -77,5 +79,71 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1{
         .tableName(tableName)
         .key(Map.of("id", AttributeValue.builder().s(sessionId).build()))          // ★ id
         .build());
+  }
+
+  @Override
+  public GetItemResponse getItemBySub(String userSub) {
+    return ddb.getItem(GetItemRequest.builder()
+        .tableName(tableName)
+        .key(Map.of("sub", AttributeValue.builder().s(userSub).build()))
+        .consistentRead(true)
+        .build());
+  }
+
+  @Override
+  public void upsertByUserSub(String userSub, String sessionId,
+      String refreshToken, Instant expiresAt, Instant now) {
+    requireNonBlank(userSub, "userSub");
+    requireNonBlank(sessionId, "sessionId");
+    Objects.requireNonNull(refreshToken, "refreshToken");
+    Objects.requireNonNull(expiresAt, "expiresAt");
+    Objects.requireNonNull(now, "now");
+
+    long exp = expiresAt.getEpochSecond();
+    long n   = now.getEpochSecond();
+
+    Map<String, String> names = new HashMap<>();
+    names.put("#sid", SessionConstants.A_SESSION_ID);
+    names.put("#rt",  SessionConstants.A_REFRESH);
+    names.put("#exp", SessionConstants.A_EXPIRES_AT);
+    names.put("#ttl", SessionConstants.A_TTL);
+    names.put("#ca",  SessionConstants.A_CREATED_AT);
+    names.put("#ua",  SessionConstants.A_UPDATED_AT);
+
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(":sid", s(sessionId));
+    values.put(":rt",  s(refreshToken)); // ★ 가능하면 저장 전에 암호화/해시
+    values.put(":exp", n(exp));
+    values.put(":now", n(n));
+
+    String update = "SET #sid = :sid, #rt = :rt, #exp = :exp, #ttl = :exp, " +
+        "#ca = if_not_exists(#ca, :now), #ua = :now";
+
+    // (선택) 최신 호출만 반영하고 싶다면 조건 추가:
+    // String condition = "attribute_not_exists(userSub) OR :now >= if_not_exists(#ua, :now)";
+    // 그리고 .conditionExpression(condition)
+    try {
+      ddb.updateItem(UpdateItemRequest.builder()
+          .tableName(tableName)
+          .key(Map.of(SessionConstants.A_USER_SUB, s(userSub)))
+          .updateExpression(update)
+          .expressionAttributeNames(names)
+          .expressionAttributeValues(values)
+          .build());
+    } catch (SdkException e) {
+      throw new IllegalStateException("Upsert session failed for userSub=" + userSub, e);
+    }
+  }
+
+  private static void requireNonBlank(String v, String name) {
+    if (v == null || v.isBlank()) throw new IllegalArgumentException(name + " is required");
+  }
+
+  private static AttributeValue s(String v) {
+    return AttributeValue.builder().s(v).build();
+  }
+
+  private static AttributeValue n(long v) {
+    return AttributeValue.builder().n(Long.toString(v)).build();
   }
 }

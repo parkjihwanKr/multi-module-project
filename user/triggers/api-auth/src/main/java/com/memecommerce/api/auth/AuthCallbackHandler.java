@@ -8,8 +8,8 @@ import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.common.response.ApiResponses;
 import com.memecommerce.common.sessions.entity.Session;
-import com.memecommerce.common.sessions.factory.SessionStoreFactory;
-import com.memecommerce.common.sessions.service.SessionStoreServiceV1;
+import com.memecommerce.common.sessions.factory.SessionFactory;
+import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.utils.CookieUtils;
 import com.memecommerce.common.utils.JwtUtils;
 import java.net.InetAddress;
@@ -46,13 +46,13 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   private final String cookieDomain
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
 
-  private final SessionStoreServiceV1 sessionStore;
+  private final SessionServiceV1 sessionStore;
 
   public AuthCallbackHandler() {
-    this(SessionStoreFactory.fromEnv());
+    this(SessionFactory.fromEnv());
   }
 
-  public AuthCallbackHandler(SessionStoreServiceV1 sessionStore) {
+  public AuthCallbackHandler(SessionServiceV1 sessionStore) {
     this.sessionStore = sessionStore;
   }
 
