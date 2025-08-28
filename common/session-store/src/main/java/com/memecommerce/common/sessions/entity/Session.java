@@ -20,6 +20,7 @@ public class Session {
   private String sessionId;     // SK
   private String refreshToken;  // 암호화 저장
   private Instant createdAt;
+  private Instant updatedAt;
   private Instant expiresAt;    // TTL 대상 컬럼
 
   @DynamoDbPartitionKey
@@ -38,6 +39,9 @@ public class Session {
 
   @DynamoDbAttribute("expiresAt")
   public Instant getExpiresAt() { return expiresAt; }
+
+  @DynamoDbAttribute("updatedAt")
+  public Instant getUpdatedAt() { return updatedAt; }
 
   /** TTL 계산용 헬퍼 */
   public int sessionTtlSec() {
