@@ -35,11 +35,11 @@ public class SessionServiceImplV1 implements SessionServiceV1 {
   @Override
   public Session rotate(String userSub, String newRefreshToken, int ttlSec) {
     // 단일 세션이므로 회전도 같은 upsert
-    String newSessionId = UUID.randomUUID().toString(); // 또는 동일 sessionId 유지 정책
+    String newSessionId = SessionConstants.CURRENT_SESSION_ID; // 또는 동일 sessionId 유지 정책
     Instant now = Instant.now();
     Instant exp = now.plusSeconds(ttlSec > 0 ? ttlSec : defaultTtlSec);
 
-    sessionRepository.upsertByUserSub(userSub, newSessionId, newRefreshToken, exp, now);
+    sessionRepository.upsertByUserSub(userSub, newRefreshToken, exp, now);
     return SessionConverter.toSession(newSessionId, userSub, newRefreshToken, now, exp);
   }
 
