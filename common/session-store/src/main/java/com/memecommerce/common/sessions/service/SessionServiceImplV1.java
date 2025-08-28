@@ -20,15 +20,15 @@ public class SessionServiceImplV1 implements SessionServiceV1 {
   // #1 업로드 테스트
   @Override
   public Session create(String userSub, String refreshToken, int ttlSec) {
-    String sessionId = UUID.randomUUID().toString();
     Instant now = Instant.now();
     int effectiveTtl = (ttlSec > 0 ? ttlSec : defaultTtlSec);
     Instant exp = now.plusSeconds(effectiveTtl);
 
-    sessionRepository.upsertByUserSub(userSub, sessionId, refreshToken, exp, now);
+    sessionRepository.upsertByUserSub(userSub, refreshToken, exp, now);
 
     // 반환 객체 구성 (필요한 필드만)
-    return SessionConverter.toSession(sessionId, userSub, refreshToken, now, exp);
+    return SessionConverter.toSession(
+        SessionConstants.CURRENT_SESSION_ID, userSub, refreshToken, now, exp);
   }
 
   // Secret Manager, SSM Paramter Store의 KMS Rotate 기능 추가

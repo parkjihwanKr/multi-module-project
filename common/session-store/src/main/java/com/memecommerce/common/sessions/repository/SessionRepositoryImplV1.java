@@ -1,15 +1,6 @@
 package com.memecommerce.common.sessions.repository;
 
-import static com.memecommerce.common.sessions.entity.SessionConstants.A_CREATED_AT;
-import static com.memecommerce.common.sessions.entity.SessionConstants.A_EXPIRES_AT;
-import static com.memecommerce.common.sessions.entity.SessionConstants.A_REFRESH;
-import static com.memecommerce.common.sessions.entity.SessionConstants.A_SESSION_ID;
-import static com.memecommerce.common.sessions.entity.SessionConstants.A_TTL;
-import static com.memecommerce.common.sessions.entity.SessionConstants.A_UPDATED_AT;
-import static com.memecommerce.common.sessions.entity.SessionConstants.A_USER_SUB;
-import static com.memecommerce.common.sessions.entity.SessionConstants.DDB_TABLE_SESSIONS;
-import static com.memecommerce.common.sessions.entity.SessionConstants.MY_SESSION_TABLE;
-
+import com.memecommerce.common.sessions.constant.SessionConstants;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -30,24 +21,29 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
 
   public SessionRepositoryImplV1() {
     this.ddb = DynamoDbClient.create();
-    this.tableName = Optional.ofNullable(System.getenv(DDB_TABLE_SESSIONS))
-        .orElse(MY_SESSION_TABLE);
+    this.tableName = Optional.ofNullable(System.getenv(SessionConstants.DDB_TABLE_SESSIONS))
+        .orElse(SessionConstants.MY_SESSION_TABLE);
   }
 
   @Override
   public GetItemResponse getByUserSub(String userSub) {
+    String sessionId = SessionConstants.CURRENT_SESSION_ID;
     requireNonBlank(userSub, "userSub");
     return ddb.getItem(GetItemRequest.builder()
         .tableName(tableName)
-        .key(Map.of(A_USER_SUB, s(userSub))) // PK=userSub
+        .key(Map.of(
+            SessionConstants.A_USER_SUB, AttributeValue.builder().s(userSub).build(),
+            SessionConstants.A_SESSION_ID, AttributeValue.builder().s(sessionId).build()
+        ))
         .consistentRead(true)
         .build());
   }
 
   @Override
   public void upsertByUserSub(
-      String userSub, String sessionId,
-      String refreshToken, Instant expiresAt, Instant now) {
+      String userSub, String refreshToken,
+      Instant expiresAt, Instant now) {
+    String sessionId = SessionConstants.CURRENT_SESSION_ID;
     requireNonBlank(userSub, "userSub");
     requireNonBlank(sessionId, "sessionId");
     Objects.requireNonNull(refreshToken, "refreshToken");
@@ -58,12 +54,12 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     long n   = now.getEpochSecond();
 
     Map<String, String> names = new HashMap<>();
-    names.put("#sid", A_SESSION_ID);
-    names.put("#rt",  A_REFRESH);
-    names.put("#exp", A_EXPIRES_AT);
-    names.put("#ttl", A_TTL);          // DynamoDB TTL 속성 (콘솔/IaC와 동일해야 함)
-    names.put("#ca",  A_CREATED_AT);
-    names.put("#ua",  A_UPDATED_AT);
+    names.put("#sid", SessionConstants.A_SESSION_ID);
+    names.put("#rt",  SessionConstants.A_REFRESH);
+    names.put("#exp", SessionConstants.A_EXPIRES_AT);
+    names.put("#ttl", SessionConstants.A_TTL);          // DynamoDB TTL 속성 (콘솔/IaC와 동일해야 함)
+    names.put("#ca",  SessionConstants.A_CREATED_AT);
+    names.put("#ua",  SessionConstants.A_UPDATED_AT);
 
     Map<String, AttributeValue> values = new HashMap<>();
     values.put(":sid", s(sessionId));
@@ -78,7 +74,10 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     try {
       ddb.updateItem(UpdateItemRequest.builder()
           .tableName(tableName)
-          .key(Map.of(A_USER_SUB, s(userSub))) // PK=userSub
+          .key(Map.of(
+              SessionConstants.A_USER_SUB, AttributeValue.builder().s(userSub).build(),
+              SessionConstants.A_SESSION_ID, AttributeValue.builder().s(sessionId).build()
+          ))
           .updateExpression(update)
           .expressionAttributeNames(names)
           .expressionAttributeValues(values)
@@ -98,10 +97,14 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
 
   @Override
   public void deleteByUserSub(String userSub) {
+    String sessionId = SessionConstants.CURRENT_SESSION_ID;
     requireNonBlank(userSub, "userSub");
     ddb.deleteItem(DeleteItemRequest.builder()
         .tableName(tableName)
-        .key(Map.of(A_USER_SUB, s(userSub))) // PK=userSub
+        .key(Map.of(
+            SessionConstants.A_USER_SUB, AttributeValue.builder().s(userSub).build(),
+            SessionConstants.A_SESSION_ID, AttributeValue.builder().s(sessionId).build()
+        ))
         .build());
   }
 
