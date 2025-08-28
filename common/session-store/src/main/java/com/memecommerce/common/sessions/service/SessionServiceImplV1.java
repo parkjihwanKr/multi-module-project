@@ -5,13 +5,10 @@ import com.memecommerce.common.sessions.converter.SessionConverter;
 import com.memecommerce.common.sessions.entity.Session;
 import com.memecommerce.common.sessions.repository.SessionRepositoryV1;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @RequiredArgsConstructor
@@ -46,57 +43,20 @@ public class SessionServiceImplV1 implements SessionServiceV1 {
     return SessionConverter.toSession(newSessionId, userSub, newRefreshToken, now, exp);
   }
 
-  @Override
-  public void revoke(String sessionId) {
-    sessionRepository.deleteItem(sessionId);
+  public void revokeByUserSub(String userSub) {
+    sessionRepository.deleteByUserSub(userSub);
   }
 
-  @Override
-  public Optional<Session> findById(String sessionId) {
-    var res = sessionRepository.getItem(sessionId);
-
+  public Optional<Session> findByUserSub(String userSub) {
+    var res = sessionRepository.getByUserSub(userSub);
     if (!res.hasItem() || res.item().isEmpty()) return Optional.empty();
 
     Map<String, AttributeValue> item = res.item();
-    Instant created
-        = Instant.ofEpochSecond(Long.parseLong(
-            item.get(SessionConstants.CREATED_AT).n()));
-    Instant exp
-        = Instant.ofEpochSecond(Long.parseLong(
-            item.get(SessionConstants.EXPIRES_AT).n()));
+    String sessionId = item.get(SessionConstants.SESSION_ID).s();
+    String refresh   = item.get(SessionConstants.REFRESH_TOKEN).s();
+    Instant created  = Instant.ofEpochSecond(Long.parseLong(item.get(SessionConstants.CREATED_AT).n()));
+    Instant exp      = Instant.ofEpochSecond(Long.parseLong(item.get(SessionConstants.EXPIRES_AT).n()));
 
-    return Optional.of(
-        SessionConverter.toSession(
-            sessionId, item.get(SessionConstants.USER_SUB).s(),
-            item.get(SessionConstants.REFRESH_TOKEN).s(), created, exp));
-  }
-
-  private String parseSub(String idToken) {
-    if (idToken == null || idToken.isBlank()) {
-      return SessionConstants.UNKNOWN_USER_SUB;
-    }
-    try {
-      // JWT 형식: header.payload.signature
-      String[] parts = idToken.split("\\.");
-      if (parts.length < 2){
-        return SessionConstants.UNKNOWN_USER_SUB;
-      }
-
-      // payload(base64url) → JSON
-      String payloadJson = new String(
-          Base64.getUrlDecoder().decode(parts[1]), java.nio.charset.StandardCharsets.UTF_8);
-
-      // 매우 가벼운 추출: "sub":"..." 를 파싱 (원하면 org.json / Jackson 사용)
-      int idx = payloadJson.indexOf("\"sub\"");
-      if (idx < 0){
-        return SessionConstants.UNKNOWN_USER_SUB;
-      }
-
-      JsonNode node = new ObjectMapper().readTree(payloadJson);
-      String sub = node.path("sub").asText(null);
-      return (sub == null || sub.isBlank()) ? SessionConstants.UNKNOWN_USER_SUB : sub;
-    } catch (Exception e) {
-      return SessionConstants.UNKNOWN_USER_SUB;
-    }
+    return Optional.of(SessionConverter.toSession(sessionId, userSub, refresh, created, exp));
   }
 }
