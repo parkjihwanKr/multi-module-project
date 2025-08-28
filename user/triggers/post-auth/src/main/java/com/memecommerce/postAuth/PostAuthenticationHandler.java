@@ -28,21 +28,15 @@ public class PostAuthenticationHandler
     try {
       var attrs = event.getRequest().getUserAttributes();
       context.getLogger().log("userAttributes : "+ attrs.toString());
-      String sub      = event.getUserName();
-      String provider = (attrs.get("custom:provider") != null)
-          ? attrs.get("custom:provider")
-          : "OIDC";
-      // 멱등 유즈케이스 호출 (메서드명은 실제 도메인에 맞게 조정)
-      // 예: 최근 로그인 시각 갱신, 감사로그 적재, 프로필 동기화 등
+      String sub      = attrs.get("sub");
       userService.touchLastLogin(sub);
 
-      context.getLogger().log("[PostAuth] ok requestId=" + context.getAwsRequestId()
-          + " sub=" + sub + " provider=" + provider);
+      context.getLogger().log(
+          "[PostAuth] ok requestId=" + context.getAwsRequestId()+ " sub : " + sub);
     } catch (Exception e) {
-      // PostAuth 실패는 로그인 자체를 실패시킬 수 있음 → 삼키고 기록만 남김
-      context.getLogger().log("[PostAuth] error requestId=" + context.getAwsRequestId()
-          + " msg=" + e.getMessage());
-      // 필요시 Dead Letter Queue 등으로 비동기 리포팅 고려
+      context.getLogger().log(
+          "[PostAuth] error requestId=" + context.getAwsRequestId()
+              + " msg=" + e.getMessage());
     }
     // 반드시 원본 이벤트 반환하여 Cognito 플로우 계속
     return event;

@@ -17,6 +17,8 @@ import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
+import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 public class UserRepositoryImplV1 implements UserRepositoryV1 {
@@ -70,13 +72,31 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   @Override
   public void updateLastLoginAt(String userId, String dataType, Instant at){
-    Key key = Key.builder().partitionValue(userId).sortValue(dataType).build();
-    UserItem existing = table.getItem(r -> r.key(key));
-    if (existing == null) return;
+    long atMs = at.toEpochMilli();
 
-    existing.setLastLoginAt(at.toEpochMilli());
+    UserItem item = UserItem.builder()
+        .userId(userId)         // 필수
+        .dataType(dataType)     // 필수
+        .lastLoginAt(atMs)      // 갱신할 필드
+        .build();
 
-    table.updateItem(existing);
+    Expression cond = Expression.builder()
+        .expression("attribute_exists(#pk) AND attribute_exists(#sk) AND " +
+            "(attribute_not_exists(#ts) OR :v > #ts)")
+        .putExpressionName("#pk", "userId")
+        .putExpressionName("#sk", "dataType")
+        .putExpressionName("#ts", "lastLoginAt")
+        .putExpressionValue(":v", AttributeValue.builder()
+            .n(Long.toString(atMs)).build())
+        .build();
+
+    table.updateItem(
+        UpdateItemEnhancedRequest.builder(UserItem.class)
+            .item(item)                 // 여기 필수
+            .ignoreNulls(true)          // 해당 부분 때문에 '덮어쓰는 것'이 아닌 '부분 수정'
+            .conditionExpression(cond)
+            .build()
+    );
   }
 
   @Override

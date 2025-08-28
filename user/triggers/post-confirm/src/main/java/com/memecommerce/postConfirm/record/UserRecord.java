@@ -20,6 +20,7 @@ public class UserRecord {
   private String sub;
   private String role;
   private long createdAtEpochSec;
+  private long lastLoginAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("userId")
@@ -57,4 +58,8 @@ public class UserRecord {
   @DynamoDbAttribute("role")
   public String getRole() { return role; }
   public void setRole(String role) { this.role = role; }
+
+  @DynamoDbAttribute("lastLoginAt")
+  public long getLastLoginAt() { return lastLoginAt; }
+  public void setLastLoginAt(long lastLoginAt) { this.lastLoginAt = lastLoginAt; }
 }

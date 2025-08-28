@@ -28,7 +28,7 @@ public class UserServiceImplV1 implements UserServiceV1{
   @Override
   public void touchLastLogin(String sub) {
     User user = userRepository.findBySub(sub).orElseThrow(
-        ()-> new RuntimeException("이메일이 일치하는 유저가 없습니다."));
+        ()-> new RuntimeException("'userSub'와 일치하는 유저가 없습니다."));
     userRepository.updateLastLoginAt(
         user.getUserId(), user.getDataType(), Instant.now());
   }
