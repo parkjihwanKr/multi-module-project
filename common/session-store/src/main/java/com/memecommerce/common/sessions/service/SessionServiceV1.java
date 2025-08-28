@@ -7,6 +7,6 @@ public interface SessionServiceV1 {
 
   Session create(String userSub, String refreshToken, int ttlSec);
   Session rotate(String sessionId, String newRefreshToken, int ttlSec);
-  void revoke(String sessionId);
-  Optional<Session> findById(String sessionId);
+  void revokeByUserSub(String userSub);
+  Optional<Session> findByUserSub(String userSub);
 }

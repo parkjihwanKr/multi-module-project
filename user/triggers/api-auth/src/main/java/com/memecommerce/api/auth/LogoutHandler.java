@@ -18,68 +18,58 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
+import org.json.JSONObject;
 
-public class LogoutHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+public class LogoutHandler
+    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final String domain
-      = System.getenv(AuthConstants.COGNITO_DOMAIN);
-  private final String clientId
-      = System.getenv(AuthConstants.COGNITO_CLIENT_ID);
-  private final String clientSecret
-      = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
-  private final String cookieDomain
-      = System.getenv(AuthConstants.COOKIE_DOMAIN);
+  private final String domain = System.getenv(AuthConstants.COGNITO_DOMAIN);
+  private final String clientId = System.getenv(AuthConstants.COGNITO_CLIENT_ID);
+  private final String clientSecret = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
+  private final String cookieDomain = System.getenv(AuthConstants.COOKIE_DOMAIN);
   private final boolean secureCookie = true;
 
   private final SessionServiceV1 sessionStore;
 
-  public LogoutHandler() {
-    this(SessionFactory.fromEnv());
-  }
-
-  public LogoutHandler(SessionServiceV1 sessionStore) {
-    this.sessionStore = sessionStore;
-  }
+  public LogoutHandler() { this(SessionFactory.fromEnv()); }
+  public LogoutHandler(SessionServiceV1 sessionStore) { this.sessionStore = sessionStore; }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     try {
-      var cookies = CookieUtils.parseCookies(
-          event.getCookies(), CookieUtils.headerCookie(event));
-      String sessionId = cookies.get(AuthConstants.SESSION_ID);
+      var cookies = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
+      String idToken = cookies.get(AuthConstants.ID_TOKEN);
+      String accessToken = cookies.get(AuthConstants.ACCESS_TOKEN);
+      String refreshTokenCookie = cookies.get(AuthConstants.REFRESH_TOKEN);
 
-      if (sessionId != null) {
-        Optional<Session> sessOpt = sessionStore.findById(sessionId);
-        if (sessOpt.isPresent()) {
-          // 1) Cognito revoke (refresh 우선 폐기)
-          String refresh = sessOpt.get().getRefreshToken();
-          if (refresh != null && !refresh.isBlank()) {
-            revoke(refresh);
-          }
-          // 2) 세션 폐기
-          sessionStore.revoke(sessionId);
+      // 기존: sessionId -> findById() 사용
+      // 변경: 토큰에서 userSub(sub) 추출 후 findByUserSub() / revokeByUserSub()
+      String userSub = jwtSub(idToken);
+      if (userSub == null) userSub = jwtSub(accessToken);
+
+      if (userSub != null) {
+        Optional<Session> sessOpt = sessionStore.findByUserSub(userSub);
+        // 1) Cognito revoke (refresh 우선 폐기) — 세션 저장소 or 쿠키에서 확보
+        String refresh = sessOpt.map(Session::getRefreshToken).orElse(refreshTokenCookie);
+        if (refresh != null && !refresh.isBlank()) {
+          revoke(refresh);
         }
+        // 2) 세션 폐기(단일 세션 정책)
+        sessionStore.revokeByUserSub(userSub);
       }
 
       // 3) 쿠키 삭제 (Max-Age=0)
       List<String> deleteCookies = List.of(
-          CookieUtils.buildCookie(
-              AuthConstants.SESSION_ID, "", 0, cookieDomain, secureCookie),
-          CookieUtils.buildCookie(
-              AuthConstants.ACCESS_TOKEN, "", 0, cookieDomain, secureCookie),
-          CookieUtils.buildCookie(
-              AuthConstants.ID_TOKEN, "", 0, cookieDomain, secureCookie),
-          CookieUtils.buildCookie(
-              AuthConstants.REFRESH_TOKEN, "", 0, cookieDomain, secureCookie)
+          CookieUtils.buildCookie(AuthConstants.SESSION_ID, "", 0, cookieDomain, secureCookie),
+          CookieUtils.buildCookie(AuthConstants.ACCESS_TOKEN, "", 0, cookieDomain, secureCookie),
+          CookieUtils.buildCookie(AuthConstants.ID_TOKEN, "", 0, cookieDomain, secureCookie),
+          CookieUtils.buildCookie(AuthConstants.REFRESH_TOKEN, "", 0, cookieDomain, secureCookie)
       );
-
-      // 204 에러
       return ApiResponses.noContentWithCookie(deleteCookies);
 
     } catch (Exception e) {
       return ApiResponses.serverErrorWithDetails(
-          AuthConstants.CONTENT_TYPE,
-          AuthConstants.APPLICATION_JSON, e.getMessage());
+          AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_JSON, e.getMessage());
     }
   }
 
@@ -90,19 +80,26 @@ public class LogoutHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIG
         .append("&client_id=").append(CookieUtils.urlEnc(clientId));
 
     var reqBuilder = HttpRequest.newBuilder(URI.create(url))
-        .header(
-            AuthConstants.CONTENT_TYPE,
-            AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
+        .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
         .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8));
 
     if (clientSecret != null && !clientSecret.isBlank()) {
       String basic = Base64.getEncoder().encodeToString((clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
-      reqBuilder.header(
-          AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
+      reqBuilder.header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
     }
+    HttpClient.newHttpClient().send(reqBuilder.build(), HttpResponse.BodyHandlers.discarding());
+  }
 
-    HttpClient.newHttpClient()
-        .send(reqBuilder.build(),
-            HttpResponse.BodyHandlers.discarding());
+  /** JWT(헤더.페이로드.서명)에서 sub 추출 (검증 없이 파싱만) */
+  private static String jwtSub(String jwt) {
+    try {
+      if (jwt == null || jwt.isBlank()) return null;
+      String[] p = jwt.split("\\.");
+      if (p.length < 2) return null;
+      String payload = new String(java.util.Base64.getUrlDecoder().decode(p[1]), StandardCharsets.UTF_8);
+      return new JSONObject(payload).optString("sub", null);
+    } catch (Exception e) {
+      return null;
+    }
   }
 }
