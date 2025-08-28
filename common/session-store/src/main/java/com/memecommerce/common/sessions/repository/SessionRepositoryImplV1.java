@@ -13,6 +13,7 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeAction;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValueUpdate;
 import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
@@ -119,9 +120,6 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1{
     String update = "SET #sid = :sid, #rt = :rt, #exp = :exp, #ttl = :exp, " +
         "#ca = if_not_exists(#ca, :now), #ua = :now";
 
-    // (선택) 최신 호출만 반영하고 싶다면 조건 추가:
-    // String condition = "attribute_not_exists(userSub) OR :now >= if_not_exists(#ua, :now)";
-    // 그리고 .conditionExpression(condition)
     try {
       ddb.updateItem(UpdateItemRequest.builder()
           .tableName(tableName)
@@ -130,8 +128,17 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1{
           .expressionAttributeNames(names)
           .expressionAttributeValues(values)
           .build());
-    } catch (SdkException e) {
-      throw new IllegalStateException("Upsert session failed for userSub=" + userSub, e);
+    } catch (DynamoDbException e) {
+      var d = e.awsErrorDetails();
+      String detail = String.format(
+          "DDB error: code=%s status=%s msg=%s reqId=%s table=%s",
+          d.errorCode(),
+          d.sdkHttpResponse().statusCode(),
+          d.errorMessage(),
+          d.sdkHttpResponse().firstMatchingHeader("x-amzn-RequestId").orElse(""),
+          tableName
+      );
+      throw new IllegalStateException("Upsert session failed for userSub=" + userSub + " :: " + detail, e);
     }
   }
 
