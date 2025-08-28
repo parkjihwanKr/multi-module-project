@@ -7,8 +7,8 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.common.response.ApiResponses;
 import com.memecommerce.common.sessions.entity.Session;
-import com.memecommerce.common.sessions.factory.SessionStoreFactory;
-import com.memecommerce.common.sessions.service.SessionStoreServiceV1;
+import com.memecommerce.common.sessions.factory.SessionFactory;
+import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.utils.CookieUtils;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -31,13 +31,13 @@ public class LogoutHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIG
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
   private final boolean secureCookie = true;
 
-  private final SessionStoreServiceV1 sessionStore;
+  private final SessionServiceV1 sessionStore;
 
   public LogoutHandler() {
-    this(SessionStoreFactory.fromEnv());
+    this(SessionFactory.fromEnv());
   }
 
-  public LogoutHandler(SessionStoreServiceV1 sessionStore) {
+  public LogoutHandler(SessionServiceV1 sessionStore) {
     this.sessionStore = sessionStore;
   }
 

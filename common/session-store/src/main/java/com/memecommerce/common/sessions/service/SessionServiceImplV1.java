@@ -6,7 +6,6 @@ import com.memecommerce.common.sessions.entity.Session;
 import com.memecommerce.common.sessions.repository.SessionRepositoryV1;
 import java.time.Instant;
 import java.util.Base64;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,7 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @RequiredArgsConstructor
-public class SessionStoreServiceImplV1 implements SessionStoreServiceV1 {
+public class SessionServiceImplV1 implements SessionServiceV1 {
 
   private final int defaultTtlSec = 86400;
   private final SessionRepositoryV1 sessionRepository;
@@ -29,33 +28,22 @@ public class SessionStoreServiceImplV1 implements SessionStoreServiceV1 {
     int effectiveTtl = (ttlSec > 0 ? ttlSec : defaultTtlSec);
     Instant exp = now.plusSeconds(effectiveTtl);
 
-    // DynamoDB put
-    Map<String, AttributeValue> item = new HashMap<>();
-    item.put(SessionConstants.USER_SUB,
-        AttributeValue.builder().s(userSub).build());
-    item.put(SessionConstants.SESSION_ID,
-        AttributeValue.builder().s(sessionId).build());
-    item.put(SessionConstants.REFRESH_TOKEN,
-        AttributeValue.builder().s(refreshToken).build());
-    item.put(SessionConstants.CREATED_AT,
-        AttributeValue.builder().n(String.valueOf(now.getEpochSecond())).build());
-    item.put(SessionConstants.EXPIRES_AT,
-        AttributeValue.builder().n(String.valueOf(exp.getEpochSecond())).build());
+    sessionRepository.upsertByUserSub(userSub, sessionId, refreshToken, exp, now);
 
-    sessionRepository.putItem(item);
-    return SessionConverter.toSession(
-        sessionId, parseSub(userSub), refreshToken);
+    // 반환 객체 구성 (필요한 필드만)
+    return SessionConverter.toSession(sessionId, userSub, refreshToken, now, exp);
   }
 
   // Secret Manager, SSM Paramter Store의 KMS Rotate 기능 추가
   @Override
-  public Session rotate(String sessionId, String newRefreshToken, int ttlSec) {
+  public Session rotate(String userSub, String newRefreshToken, int ttlSec) {
+    // 단일 세션이므로 회전도 같은 upsert
+    String newSessionId = UUID.randomUUID().toString(); // 또는 동일 sessionId 유지 정책
     Instant now = Instant.now();
-    Instant exp = now.plusSeconds(defaultTtlSec);
+    Instant exp = now.plusSeconds(ttlSec > 0 ? ttlSec : defaultTtlSec);
 
-    sessionRepository.updateItem(sessionId, newRefreshToken, exp);
-
-    return SessionConverter.toSession(sessionId, null, newRefreshToken, now, exp);
+    sessionRepository.upsertByUserSub(userSub, newSessionId, newRefreshToken, exp, now);
+    return SessionConverter.toSession(newSessionId, userSub, newRefreshToken, now, exp);
   }
 
   @Override

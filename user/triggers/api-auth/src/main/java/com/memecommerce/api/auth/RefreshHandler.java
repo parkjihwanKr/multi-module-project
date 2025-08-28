@@ -8,8 +8,8 @@ import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.common.response.ApiResponses;
 import com.memecommerce.common.sessions.entity.Session;
-import com.memecommerce.common.sessions.factory.SessionStoreFactory;
-import com.memecommerce.common.sessions.service.SessionStoreServiceV1;
+import com.memecommerce.common.sessions.factory.SessionFactory;
+import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.utils.CookieUtils;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -34,13 +34,13 @@ public class RefreshHandler implements RequestHandler<APIGatewayV2HTTPEvent, API
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
   private final boolean secureCookie = true;
 
-  private final SessionStoreServiceV1 sessionStore;
+  private final SessionServiceV1 sessionStore;
 
   public RefreshHandler() {
-    this(SessionStoreFactory.fromEnv());
+    this(SessionFactory.fromEnv());
   }
 
-  public RefreshHandler(SessionStoreServiceV1 sessionStore) {
+  public RefreshHandler(SessionServiceV1 sessionStore) {
     this.sessionStore = sessionStore;
   }
 

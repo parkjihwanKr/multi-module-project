@@ -21,6 +21,7 @@ public final class User extends CommonEntity {
   private String dataType;   // SK (싱글테이블에서 타입 구분자 등으로 사용, LSI 사용 가능하게 기본 SK 존재)
   private String role;       // LSI(RoleIndex)의 sort key
   private String address;    // LSI(AddressIndex)의 sort key
+  private String sub;        // GSI(단독)
 
   private String name;
   private String provider;
@@ -31,7 +32,6 @@ public final class User extends CommonEntity {
   private Instant lastLoginAt;
   private String status;
   private String email;
-  private String sub;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("userId")
@@ -48,6 +48,11 @@ public final class User extends CommonEntity {
   @DynamoDbSecondarySortKey(indexNames = "AddressIndex")
   @DynamoDbAttribute("address")
   public String getAddress() { return address; }
+
+  // GSI 설정
+  @DynamoDbAttribute("sub")
+  @DynamoDbSecondaryPartitionKey(indexNames = "sub")
+  public String getSub() { return sub; }
 
   @DynamoDbAttribute("email")
   public String getEmail() { return email; }
