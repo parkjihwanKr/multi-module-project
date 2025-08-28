@@ -1,17 +1,24 @@
 package com.memecommerce.common.sessions.repository;
 
-import static com.memecommerce.common.sessions.entity.SessionConstants.*;
+import static com.memecommerce.common.sessions.entity.SessionConstants.A_CREATED_AT;
+import static com.memecommerce.common.sessions.entity.SessionConstants.A_EXPIRES_AT;
+import static com.memecommerce.common.sessions.entity.SessionConstants.A_REFRESH;
+import static com.memecommerce.common.sessions.entity.SessionConstants.A_SESSION_ID;
+import static com.memecommerce.common.sessions.entity.SessionConstants.A_TTL;
+import static com.memecommerce.common.sessions.entity.SessionConstants.A_UPDATED_AT;
+import static com.memecommerce.common.sessions.entity.SessionConstants.A_USER_SUB;
+import static com.memecommerce.common.sessions.entity.SessionConstants.DDB_TABLE_SESSIONS;
+import static com.memecommerce.common.sessions.entity.SessionConstants.MY_SESSION_TABLE;
 
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-
-import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
@@ -76,8 +83,16 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
           .expressionAttributeNames(names)
           .expressionAttributeValues(values)
           .build());
-    } catch (SdkException e) {
-      throw new IllegalStateException("Upsert session failed for userSub=" + userSub, e);
+    } catch (DynamoDbException e) {
+      var d = e.awsErrorDetails();
+      String detail = String.format(
+          "DDB error: code=%s status=%s msg=%s table=%s",
+          d.errorCode(),
+          d.sdkHttpResponse().statusCode(),
+          d.errorMessage(),
+          tableName
+      );
+      throw new IllegalStateException("Upsert session failed for userSub=" + userSub + " :: " + detail, e);
     }
   }
 
