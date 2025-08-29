@@ -37,8 +37,9 @@ jobs:
       - name: Create DynamoDB table for domain-user
         run: |
           TABLE_NAME="memecommerce-users"
+          echo "Creating DynamoDB table: $TABLE_NAME"
           aws dynamodb create-table \
-            --table-name "$TABLE_NAME" \
+            --table-name $TABLE_NAME \
             --attribute-definitions \
               AttributeName=userId,AttributeType=S \
               AttributeName=dataType,AttributeType=S \
@@ -67,7 +68,7 @@ jobs:
                 "Projection": {"ProjectionType":"ALL"}
               }
             ]' \
-              --global-secondary-indexes '[
+            --global-secondary-indexes '[
               {
                 "IndexName": "sub",
                 "KeySchema": [
