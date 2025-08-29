@@ -54,7 +54,6 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     long n   = now.getEpochSecond();
 
     Map<String, String> names = new HashMap<>();
-    names.put("#sid", SessionConstants.A_SESSION_ID);
     names.put("#rt",  SessionConstants.A_REFRESH);
     names.put("#exp", SessionConstants.A_EXPIRES_AT);
     names.put("#ttl", SessionConstants.A_TTL);          // DynamoDB TTL 속성 (콘솔/IaC와 동일해야 함)
