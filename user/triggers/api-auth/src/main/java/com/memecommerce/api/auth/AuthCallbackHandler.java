@@ -87,6 +87,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       }
 
       // 2) 토큰 교환
+      long t0 = System.nanoTime();
       Tokens tokens = exchangeAuthCode(domain, clientId, clientSecret, redirectUri, code);
 
       // 3) id_token/sub 가드 (id_token 없으면 access_token에서 시도)
@@ -114,8 +115,14 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
               .orElse(AuthConstants.DEFAULT_REFRESH_TTL_SEC));
 
       // 6) sub check & 세션 생성
+      long t1 = System.nanoTime();
       log.debug("derived sub={}", sub);
       Session session = sessionStore.create(sub, tokens.refreshToken(), refreshTtlSec);
+
+      // cold start 로깅 추가
+      long t2 = System.nanoTime();
+      log.info("timings: token={}ms, ddb={}ms",
+          (t1-t0)/1_000_000, (t2-t1)/1_000_000);
 
       // 7) 리다이렉트 & 쿠키
       List<String> setCookies = new ArrayList<>();
