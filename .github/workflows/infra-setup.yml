@@ -76,7 +76,7 @@ jobs:
                 "Projection": {"ProjectionType":"ALL"},
                 "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
               }
-            ]' \          
+            ]' \
             --region "$AWS_REGION" || echo "Table already exists, skipping."
 
       # session-store DynamoDB 테이블 생성
