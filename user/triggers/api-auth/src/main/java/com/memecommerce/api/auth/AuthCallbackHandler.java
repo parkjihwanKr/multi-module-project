@@ -6,12 +6,14 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
+import com.memecommerce.common.http.HttpClients;
 import com.memecommerce.common.response.ApiResponses;
 import com.memecommerce.common.sessions.entity.Session;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.utils.CookieUtils;
 import com.memecommerce.common.utils.JwtUtils;
+import static com.memecommerce.common.http.HttpClients.*;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -48,8 +50,20 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
   private final SessionServiceV1 sessionStore;
 
+  private static volatile URI TOKEN_URI;     // 재사용
+  private static volatile URI OIDC_CONFIG;   // 워밍용
   public AuthCallbackHandler() {
     this(SessionFactory.fromEnv());
+    try{
+      String domain = sanitizeDomain(System.getenv(AuthConstants.COGNITO_DOMAIN));
+      if (domain != null && !domain.isBlank()) {
+        TOKEN_URI = tokenUri(domain);                        // HttpClients.tokenUri(...)
+        OIDC_CONFIG = URI.create(domain + "/.well-known/openid-configuration");
+      }
+      warmUpCognito();
+    }catch (Exception e){
+      ApiResponses.badRequest(e.getMessage());
+    }
   }
 
   public AuthCallbackHandler(SessionServiceV1 sessionStore) {
@@ -143,12 +157,10 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
   private Tokens exchangeAuthCode(String domain, String clientId, String clientSecret, String redirectUri, String code) throws Exception {
     // 안전한 URI 구성
-    URI baseUri  = URI.create(domain.endsWith("/") ? domain.substring(0, domain.length() - 1) : domain);
-    URI tokenUri = baseUri.resolve("/oauth2/token");
+    URI tokenUri = (TOKEN_URI != null) ? TOKEN_URI : HttpClients.tokenUri(domain);
 
     // DNS 선확인 (UnresolvedAddressException 원인 조기 탐지)
     String host = tokenUri.getHost();
-    log.info("tokenUri='{}', host='{}'", tokenUri, host);
     try {
       InetAddress[] ips = InetAddress.getAllByName(host);
       String list = java.util.Arrays.stream(ips).map(InetAddress::getHostAddress).reduce((a,b) -> a + "," + b).orElse("");
@@ -180,7 +192,12 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       rb.header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
     } // public+PKCE일 때는 여기에서 code_verifier 추가가 필요(현재 시나리오: confidential)
 
-    HttpRequest req = rb.POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8)).build();
+    HttpRequest req = HttpRequest.newBuilder(tokenUri)
+        .timeout(Duration.ofSeconds(5))  // 요청 타임아웃은 Request에 걸기
+        .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
+        .header(AuthConstants.AUTHORIZATION, buildBasicIfHasSecret(clientId, clientSecret))
+        .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8))
+        .build();
 
     // 요청 최종 확인 (민감헤더 제외)
     log.info("req method={}, uri={}, content-type={}", req.method(), req.uri(),
@@ -188,10 +205,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     HttpResponse<String> res;
     try {
-      res = HttpClient.newBuilder()
-          .connectTimeout(Duration.ofSeconds(5))
-          .build()
-          .send(req, HttpResponse.BodyHandlers.ofString());
+      res = COGNITO.send(req, HttpResponse.BodyHandlers.ofString());
     } catch (Exception e) {
       log.error("HTTP call to {} failed", req.uri(), e);
       throw e;
@@ -206,15 +220,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     }
 
     JSONObject json = new JSONObject(body);
-    String access  = json.optString("access_token", null);
-    String id      = json.optString("id_token", null);
-    String refresh = json.optString("refresh_token", null);
-
-    log.debug("token exchange ok: status={}, access.len={}, id.len={}, refresh.len={}, expires_in={}",
-        sc, strlen(access), strlen(id), strlen(refresh), json.optInt("expires_in", 0));
-
-    log.trace("tokens(masked): access={}, id={}, refresh={}",
-        mask(access), mask(id), mask(refresh));
 
     return new Tokens(
         json.getString(AuthConstants.ACCESS_TOKEN),
@@ -257,5 +262,20 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     String head = s.substring(0, keep);
     String tail = s.substring(Math.max(n - keep, 0));
     return head + "..." + tail + "(len=" + n + ")";
+  }
+
+  private static void warmUpCognito() {
+    if (OIDC_CONFIG == null) return;
+    HttpRequest warmup = HttpRequest.newBuilder(OIDC_CONFIG)
+        .timeout(Duration.ofMillis(400))
+        .GET()
+        .build();
+    COGNITO.sendAsync(warmup, HttpResponse.BodyHandlers.discarding()); // fire-and-forget
+  }
+
+  private String buildBasicIfHasSecret(String clientId, String clientSecret) {
+    if (clientSecret == null || clientSecret.isBlank()) return null;
+    return AuthConstants.BASIC + Base64.getEncoder()
+        .encodeToString((clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
   }
 }
