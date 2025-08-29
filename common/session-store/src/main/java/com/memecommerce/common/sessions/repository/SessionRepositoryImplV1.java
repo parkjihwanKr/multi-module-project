@@ -32,8 +32,8 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     return ddb.getItem(GetItemRequest.builder()
         .tableName(tableName)
         .key(Map.of(
-            SessionConstants.A_USER_SUB, AttributeValue.builder().s(userSub).build(),
-            SessionConstants.A_SESSION_ID, AttributeValue.builder().s(sessionId).build()
+            SessionConstants.A_USER_SUB, s(userSub),
+            SessionConstants.A_SESSION_ID, s(sessionId)
         ))
         .consistentRead(true)
         .build());
@@ -44,10 +44,10 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
       String userSub, String refreshToken,
       Instant expiresAt, Instant now) {
     String sessionId = SessionConstants.CURRENT_SESSION_ID;
-    requireNonBlank(userSub, "userSub");
-    requireNonBlank(sessionId, "sessionId");
-    Objects.requireNonNull(refreshToken, "refreshToken");
-    Objects.requireNonNull(expiresAt, "expiresAt");
+    requireNonBlank(userSub, SessionConstants.A_USER_SUB);
+    requireNonBlank(sessionId, SessionConstants.SESSION_ID);
+    Objects.requireNonNull(refreshToken, SessionConstants.A_REFRESH);
+    Objects.requireNonNull(expiresAt, SessionConstants.A_EXPIRES_AT);
     Objects.requireNonNull(now, "now");
 
     long exp = expiresAt.getEpochSecond();
@@ -61,22 +61,23 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     names.put("#ca",  SessionConstants.A_CREATED_AT);
     names.put("#ua",  SessionConstants.A_UPDATED_AT);
 
+    // 해당 Map<String, Attribute> Value에는 무조건 필드만
     Map<String, AttributeValue> values = new HashMap<>();
-    values.put(":sid", s(sessionId));
-    values.put(":rt",  s(refreshToken)); // 저장 전 KMS 암호화/해시 권장
+    values.put(":rt",  s(refreshToken));
     values.put(":exp", n(exp));
     values.put(":now", n(n));
 
     // createdAt은 최초 한 번, 나머지는 매번 갱신
-    String update = "SET #sid = :sid, #rt = :rt, #exp = :exp, #ttl = :exp, "
+    // update 내역에 key은 수정 될 수 없음으로 제거
+    String update = "SET #rt = :rt, #exp = :exp, #ttl = :exp, "
         + "#ca = if_not_exists(#ca, :now), #ua = :now";
 
     try {
       ddb.updateItem(UpdateItemRequest.builder()
           .tableName(tableName)
           .key(Map.of(
-              SessionConstants.A_USER_SUB, AttributeValue.builder().s(userSub).build(),
-              SessionConstants.A_SESSION_ID, AttributeValue.builder().s(sessionId).build()
+              SessionConstants.A_USER_SUB, s(userSub),
+              SessionConstants.A_SESSION_ID, s(sessionId)
           ))
           .updateExpression(update)
           .expressionAttributeNames(names)
@@ -98,12 +99,12 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
   @Override
   public void deleteByUserSub(String userSub) {
     String sessionId = SessionConstants.CURRENT_SESSION_ID;
-    requireNonBlank(userSub, "userSub");
+    requireNonBlank(userSub, SessionConstants.A_USER_SUB);
     ddb.deleteItem(DeleteItemRequest.builder()
         .tableName(tableName)
         .key(Map.of(
-            SessionConstants.A_USER_SUB, AttributeValue.builder().s(userSub).build(),
-            SessionConstants.A_SESSION_ID, AttributeValue.builder().s(sessionId).build()
+            SessionConstants.A_USER_SUB, s(userSub),
+            SessionConstants.A_SESSION_ID, s(sessionId)
         ))
         .build());
   }
