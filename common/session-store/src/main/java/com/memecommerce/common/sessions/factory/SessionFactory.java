@@ -16,7 +16,7 @@ public final class SessionFactory {
         "SESSIONS_TABLE_NAME", SessionConstants.MY_SESSION_TABLE);
     final long ttlSec = Long.parseLong(
         System.getenv().getOrDefault(
-            "SESSION_TTL_SEC", "2592000")
+            "SESSION_TTL_SEC", "86400")
     );
 
     var repo = new SessionRepositoryImplV1(

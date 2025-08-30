@@ -1,7 +1,7 @@
 package com.memecommerce.common.sessions.repository;
 
 import com.memecommerce.common.sessions.constant.SessionConstants;
-import com.memecommerce.common.sessions.entity.SessionRecord;
+import com.memecommerce.common.sessions.entity.Session;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -21,23 +21,23 @@ import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 
 public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
 
-  private final DynamoDbTable<SessionRecord> table;
+  private final DynamoDbTable<Session> table;
   private final Duration ttl;
 
   public SessionRepositoryImplV1(
       DynamoDbEnhancedClient enh, String tableName, Duration ttl) {
-    this.table = enh.table(tableName, TableSchema.fromBean(SessionRecord.class));
+    this.table = enh.table(tableName, TableSchema.fromBean(Session.class));
     this.ttl = ttl;
   }
 
   @Override
-  public Optional<SessionRecord> getByUserSub(String userSub) {
+  public Optional<Session> getByUserSub(String userSub) {
     String sessionId = SessionConstants.CURRENT_SESSION_ID;
     requireNonBlank(userSub, "userSub");
 
     Key key = initKey(userSub,sessionId);
 
-    SessionRecord sessionRecord = table.getItem(
+    Session sessionRecord = table.getItem(
         GetItemEnhancedRequest.builder()
             .key(key)
             .consistentRead(true)
@@ -88,7 +88,7 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
         .expressionValues(values)
         .build();
 
-    SessionRecord toUpdate = new SessionRecord();
+    Session toUpdate = new Session();
     toUpdate.setUserSub(userSub);     // PK
     toUpdate.setSessionId(sessionId); // SK
     toUpdate.setRefreshToken(refreshToken);
@@ -97,7 +97,7 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     toUpdate.setUpdatedAt(n);
 
     try {
-      var req = UpdateItemEnhancedRequest.builder(SessionRecord.class)
+      var req = UpdateItemEnhancedRequest.builder(Session.class)
           .item(toUpdate)
           .ignoreNulls(true)
           .build();
