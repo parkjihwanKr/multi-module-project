@@ -7,8 +7,8 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.common.response.ApiResponses;
+import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.entity.Session;
-import com.memecommerce.common.sessions.entity.SessionRecord;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.utils.CookieUtils;
@@ -20,7 +20,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.Optional;
 import org.json.JSONObject;
 
 public class RefreshHandler
@@ -51,13 +50,13 @@ public class RefreshHandler
       }
 
       // 1) 세션 조회 → refresh_token 확보
-      SessionRecord sessionRecord = sessionStore.findByUserSub(userSub);
+      Session sessionRecord = sessionStore.findByUserSub(userSub);
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
 
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
-      Session rotated = sessionStore.rotate(userSub, newTokens.refreshToken(), newTokens.expiresInSec());
+      SessionDto rotated = sessionStore.rotate(userSub, newTokens.refreshToken(), newTokens.expiresInSec());
 
       // 4) 쿠키 재설정
       List<String> setCookies = new ArrayList<>();

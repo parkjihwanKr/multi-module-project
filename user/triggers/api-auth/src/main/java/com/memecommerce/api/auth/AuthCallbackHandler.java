@@ -11,7 +11,7 @@ import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.common.http.HttpClients;
 import com.memecommerce.common.response.ApiResponses;
-import com.memecommerce.common.sessions.entity.Session;
+import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.utils.CookieUtils;
@@ -132,7 +132,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       // 6) sub check & 세션 생성
       long t1 = System.nanoTime();
       log.debug("derived sub={}", sub);
-      Session session = sessionStore.create(sub, tokens.refreshToken(), refreshTtlSec);
+      SessionDto session = sessionStore.create(sub, tokens.refreshToken(), refreshTtlSec);
 
       // cold start 로깅 추가
       long t2 = System.nanoTime();

@@ -1,51 +1,48 @@
 package com.memecommerce.common.sessions.entity;
 
-import java.time.Instant;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.NoArgsConstructor;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
 
-@Builder(toBuilder = true)
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor(access = AccessLevel.PACKAGE)
 @DynamoDbBean
 public class Session {
+  private String userSub;     // PK
+  private String sessionId;   // SK
+  private String refreshToken;
+  private Long createdAt;     // epoch seconds
+  private Long updatedAt;     // epoch seconds
+  private Long expiresAt;     // epoch seconds
+  private Long ttl;           // == expiresAt (DynamoDB TTL 속성)
 
-  private String userSub;       // PK
-  private String sessionId;     // SK
-  private String refreshToken;  // 암호화 저장
-  private Instant createdAt;
-  private Instant updatedAt;
-  private Instant expiresAt;    // TTL 대상 컬럼
+  public Session() {}
 
+  // ---- PK/SK ----
   @DynamoDbPartitionKey
   @DynamoDbAttribute("userSub")
   public String getUserSub() { return userSub; }
+  public void setUserSub(String v) { this.userSub = v; }
 
   @DynamoDbSortKey
   @DynamoDbAttribute("sessionId")
   public String getSessionId() { return sessionId; }
+  public void setSessionId(String v) { this.sessionId = v; }
 
+  // ---- Attributes ----
   @DynamoDbAttribute("refreshToken")
   public String getRefreshToken() { return refreshToken; }
+  public void setRefreshToken(String v) { this.refreshToken = v; }
 
   @DynamoDbAttribute("createdAt")
-  public Instant getCreatedAt() { return createdAt; }
-
-  @DynamoDbAttribute("expiresAt")
-  public Instant getExpiresAt() { return expiresAt; }
+  public Long getCreatedAt() { return createdAt; }
+  public void setCreatedAt(Long v) { this.createdAt = v; }
 
   @DynamoDbAttribute("updatedAt")
-  public Instant getUpdatedAt() { return updatedAt; }
+  public Long getUpdatedAt() { return updatedAt; }
+  public void setUpdatedAt(Long v) { this.updatedAt = v; }
 
-  /** TTL 계산용 헬퍼 */
-  public int sessionTtlSec() {
-    if (expiresAt == null) return 0;
-    return (int) (expiresAt.getEpochSecond() - Instant.now().getEpochSecond());
-  }
+  @DynamoDbAttribute("expiresAt")
+  public Long getExpiresAt() { return expiresAt; }
+  public void setExpiresAt(Long v) { this.expiresAt = v; }
+
+  @DynamoDbAttribute("ttl")
+  public Long getTtl() { return ttl; }
+  public void setTtl(Long v) { this.ttl = v; }
 }
