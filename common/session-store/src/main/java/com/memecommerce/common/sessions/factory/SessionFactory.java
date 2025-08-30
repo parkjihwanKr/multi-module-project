@@ -1,6 +1,7 @@
 package com.memecommerce.common.sessions.factory;
 
 import com.memecommerce.common.aws.AwsClients;
+import com.memecommerce.common.sessions.constant.SessionConstants;
 import com.memecommerce.common.sessions.repository.SessionRepositoryImplV1;
 import com.memecommerce.common.sessions.service.SessionServiceImplV1;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
@@ -11,7 +12,8 @@ public final class SessionFactory {
   private SessionFactory() {}
 
   public static SessionServiceV1 fromEnv() {
-    final String table = mustGetEnv("SESSIONS_TABLE_NAME");
+    final String table = mustGetEnv(
+        "SESSIONS_TABLE_NAME", SessionConstants.MY_SESSION_TABLE);
     final long ttlSec = Long.parseLong(
         System.getenv().getOrDefault(
             "SESSION_TTL_SEC", "2592000")
@@ -22,10 +24,10 @@ public final class SessionFactory {
     return new SessionServiceImplV1(repo);
   }
 
-  private static String mustGetEnv(String key) {
+  private static String mustGetEnv(String key, String defaultValue) {
     var v = System.getenv(key);
     if (v == null || v.isBlank()) {
-      throw new IllegalStateException("Missing required env: " + key);
+      return defaultValue;
     }
     return v;
   }
