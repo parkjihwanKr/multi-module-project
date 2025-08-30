@@ -16,7 +16,6 @@ public class PreSignupHandler implements
     if ("PreSignUp_ExternalProvider".equals(event.getTriggerSource())) {
       event.getResponse().setAutoConfirmUser(true);   // 자동 confirm
       event.getResponse().setAutoVerifyEmail(true);   // 이메일 자동 검증
-      event.getResponse().setAutoVerifyPhone(true);   // 전화번호 자동 검증 (필요시)
     }
 
     context.getLogger().log(
@@ -30,12 +29,7 @@ public class PreSignupHandler implements
       event.getResponse().setAutoConfirmUser(false);
     }
 
-    var attrs = event.getRequest().getUserAttributes();
-    String phone = attrs.get("phone_number");
-    if (phone == null || !phone.matches("^\\+[1-9]\\d{1,14}$")) {
-      attrs.remove("phone_number");           // 잘못된 형식은 드롭
-      event.getResponse().setAutoVerifyPhone(false);
-    }
+    context.getLogger().log("event : "+event.toString());
 
     return event;
   }
