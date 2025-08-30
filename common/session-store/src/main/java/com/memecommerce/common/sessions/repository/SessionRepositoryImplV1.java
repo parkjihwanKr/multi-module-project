@@ -61,9 +61,6 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     Objects.requireNonNull(expiresAt, SessionConstants.A_EXPIRES_AT);
     Objects.requireNonNull(now, "now");
 
-    // Key init
-    Key key = initKey(userSub,sessionId);
-
     Map<String, String> names = new HashMap<>();
     names.put("#rt",  SessionConstants.A_REFRESH);
     names.put("#exp", SessionConstants.A_EXPIRES_AT);
@@ -76,17 +73,6 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     values.put(":rt",  s(refreshToken));
     values.put(":exp", n(exp));
     values.put(":now", n(n));
-
-    // createdAt은 최초 한 번, 나머지는 매번 갱신
-    // update 내역에 key은 수정 될 수 없음으로 제거
-    String update = "SET #rt = :rt, #exp = :exp, #ttl = :exp, "
-        + "#ca = if_not_exists(#ca, :now), #ua = :now";
-
-    Expression updateExpr = Expression.builder()
-        .expression(update)
-        .expressionNames(names)
-        .expressionValues(values)
-        .build();
 
     Session toUpdate = new Session();
     toUpdate.setUserSub(userSub);     // PK
