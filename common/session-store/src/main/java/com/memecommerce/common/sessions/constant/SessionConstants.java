@@ -19,4 +19,6 @@ public class SessionConstants {
   public static final String A_UPDATED_AT  = "updatedAt";
   public static final String A_EXPIRES_AT  = "expiresAt";
   public static final String A_TTL         = "ttl";
+  public static final String ENV_TABLE = "DDB_TABLE_SESSIONS";
+  public static final String ENV_REGION = "AWS_REGION";
 }

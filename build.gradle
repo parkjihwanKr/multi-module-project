@@ -42,6 +42,10 @@ allprojects {
     }
 }
 
+ext {
+    awsSdkBom = '2.25.53'
+}
+
 subprojects {
     // 공통 메타
     group = 'com.memecommerce'
@@ -49,6 +53,17 @@ subprojects {
 
     // 모든 서브모듈 공통 설정
     apply plugin: 'java-library'
+
+    plugins.withId('java') {
+        dependencies {
+            api platform("software.amazon.awssdk:bom:${rootProject.ext.awsSdkBom}")
+        }
+    }
+    plugins.withId('java-library') {
+        dependencies {
+            api platform("software.amazon.awssdk:bom:${rootProject.ext.awsSdkBom}")
+        }
+    }
 
     repositories {
         mavenCentral()
