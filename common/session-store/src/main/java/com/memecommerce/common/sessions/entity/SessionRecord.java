@@ -2,7 +2,9 @@ package com.memecommerce.common.sessions.entity;
 
 import java.time.Instant;
 import java.util.Objects;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 
+@DynamoDbBean
 public class SessionRecord {
   private String userSub;       // PK
   private String sessionId;
