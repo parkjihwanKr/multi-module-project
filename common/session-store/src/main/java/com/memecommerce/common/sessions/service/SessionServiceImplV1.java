@@ -3,12 +3,15 @@ package com.memecommerce.common.sessions.service;
 import com.memecommerce.common.sessions.constant.SessionConstants;
 import com.memecommerce.common.sessions.converter.SessionConverter;
 import com.memecommerce.common.sessions.entity.Session;
+import com.memecommerce.common.sessions.entity.SessionRecord;
 import com.memecommerce.common.sessions.repository.SessionRepositoryV1;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @RequiredArgsConstructor
@@ -47,16 +50,16 @@ public class SessionServiceImplV1 implements SessionServiceV1 {
     sessionRepository.deleteByUserSub(userSub);
   }
 
-  public Optional<Session> findByUserSub(String userSub) {
-    var res = sessionRepository.getByUserSub(userSub);
-    if (!res.hasItem() || res.item().isEmpty()) return Optional.empty();
+  public SessionRecord findByUserSub(String userSub) {
+    return sessionRepository.getByUserSub(userSub).orElseThrow(
+        ()-> new RuntimeException("해당 userSub와 일치하는 세션을 찾을 수 없습니다."));
 
-    Map<String, AttributeValue> item = res.item();
+    /*Map<String, AttributeValue> item = res.item();
     String sessionId = item.get(SessionConstants.SESSION_ID).s();
     String refresh   = item.get(SessionConstants.REFRESH_TOKEN).s();
     Instant created  = Instant.ofEpochSecond(Long.parseLong(item.get(SessionConstants.CREATED_AT).n()));
     Instant exp      = Instant.ofEpochSecond(Long.parseLong(item.get(SessionConstants.EXPIRES_AT).n()));
 
-    return Optional.of(SessionConverter.toSession(sessionId, userSub, refresh, created, exp));
+    return Optional.of(SessionConverter.toSession(sessionId, userSub, refresh, created, exp));*/
   }
 }

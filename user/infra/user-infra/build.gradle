@@ -2,7 +2,6 @@ dependencies {
     api project(':user:domain:user-domain')
 
     // AWS SDK v2 (DynamoDB)
-    implementation platform('software.amazon.awssdk:bom:2.25.0')
     implementation 'software.amazon.awssdk:dynamodb'
     implementation 'software.amazon.awssdk:dynamodb-enhanced'
 

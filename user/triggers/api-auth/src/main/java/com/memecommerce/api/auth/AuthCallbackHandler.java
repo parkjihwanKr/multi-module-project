@@ -1,5 +1,8 @@
 package com.memecommerce.api.auth;
 
+import static com.memecommerce.common.http.HttpClients.COGNITO;
+import static com.memecommerce.common.http.HttpClients.tokenUri;
+
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
@@ -13,10 +16,8 @@ import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.utils.CookieUtils;
 import com.memecommerce.common.utils.JwtUtils;
-import static com.memecommerce.common.http.HttpClients.*;
 import java.net.InetAddress;
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -85,7 +86,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       }
 
       context.getLogger().log("event : "+event);
-      // 테스트
+
       // 1) 환경값 sanitize + 필수 체크
       String domain      = sanitizeDomain(domainRaw);
       String redirectUri = sanitizeUrl(redirectUriRaw);

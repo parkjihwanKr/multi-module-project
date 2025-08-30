@@ -1,57 +1,68 @@
 package com.memecommerce.common.sessions.repository;
 
 import com.memecommerce.common.sessions.constant.SessionConstants;
+import com.memecommerce.common.sessions.entity.SessionRecord;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
+import software.amazon.awssdk.enhanced.dynamodb.Expression;
+import software.amazon.awssdk.enhanced.dynamodb.Key;
+import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.model.DeleteItemEnhancedRequest;
+import software.amazon.awssdk.enhanced.dynamodb.model.GetItemEnhancedRequest;
+import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
-import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
-import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
-import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
-import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
 
-  private final DynamoDbClient ddb;
-  private final String tableName;
+  private final DynamoDbTable<SessionRecord> table;
+  private final Duration ttl;
 
-  public SessionRepositoryImplV1() {
-    this.ddb = DynamoDbClient.create();
-    this.tableName = Optional.ofNullable(System.getenv(SessionConstants.DDB_TABLE_SESSIONS))
-        .orElse(SessionConstants.MY_SESSION_TABLE);
+  public SessionRepositoryImplV1(
+      DynamoDbEnhancedClient enh, String tableName, Duration ttl) {
+    this.table = enh.table(tableName, TableSchema.fromBean(SessionRecord.class));
+    this.ttl = ttl;
   }
 
   @Override
-  public GetItemResponse getByUserSub(String userSub) {
+  public Optional<SessionRecord> getByUserSub(String userSub) {
     String sessionId = SessionConstants.CURRENT_SESSION_ID;
     requireNonBlank(userSub, "userSub");
-    return ddb.getItem(GetItemRequest.builder()
-        .tableName(tableName)
-        .key(Map.of(
-            SessionConstants.A_USER_SUB, s(userSub),
-            SessionConstants.A_SESSION_ID, s(sessionId)
-        ))
-        .consistentRead(true)
-        .build());
+
+    Key key = initKey(userSub,sessionId);
+
+    SessionRecord sessionRecord = table.getItem(
+        GetItemEnhancedRequest.builder()
+            .key(key)
+            .consistentRead(true)
+            .build());
+
+    return Optional.ofNullable(sessionRecord);
   }
 
   @Override
   public void upsertByUserSub(
       String userSub, String refreshToken,
       Instant expiresAt, Instant now) {
+
     String sessionId = SessionConstants.CURRENT_SESSION_ID;
+    long exp = expiresAt.getEpochSecond();
+    long n   = now.getEpochSecond();
+
     requireNonBlank(userSub, SessionConstants.A_USER_SUB);
     requireNonBlank(sessionId, SessionConstants.SESSION_ID);
     Objects.requireNonNull(refreshToken, SessionConstants.A_REFRESH);
     Objects.requireNonNull(expiresAt, SessionConstants.A_EXPIRES_AT);
     Objects.requireNonNull(now, "now");
 
-    long exp = expiresAt.getEpochSecond();
-    long n   = now.getEpochSecond();
+    // Key init
+    Key key = initKey(userSub,sessionId);
 
     Map<String, String> names = new HashMap<>();
     names.put("#rt",  SessionConstants.A_REFRESH);
@@ -71,26 +82,34 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     String update = "SET #rt = :rt, #exp = :exp, #ttl = :exp, "
         + "#ca = if_not_exists(#ca, :now), #ua = :now";
 
+    Expression updateExpr = Expression.builder()
+        .expression(update)
+        .expressionNames(names)
+        .expressionValues(values)
+        .build();
+
+    SessionRecord toUpdate = new SessionRecord();
+    toUpdate.setUserSub(userSub);     // PK
+    toUpdate.setSessionId(sessionId); // SK
+    toUpdate.setRefreshToken(refreshToken);
+    toUpdate.setExpiresAt(exp);
+    toUpdate.setTtl(exp);
+    toUpdate.setUpdatedAt(n);
+
     try {
-      ddb.updateItem(UpdateItemRequest.builder()
-          .tableName(tableName)
-          .key(Map.of(
-              SessionConstants.A_USER_SUB, s(userSub),
-              SessionConstants.A_SESSION_ID, s(sessionId)
-          ))
-          .updateExpression(update)
-          .expressionAttributeNames(names)
-          .expressionAttributeValues(values)
-          .build());
+      var req = UpdateItemEnhancedRequest.builder(SessionRecord.class)
+          .item(toUpdate)
+          .ignoreNulls(true)
+          .build();
+      table.updateItem(req);
     } catch (DynamoDbException e) {
       var d = e.awsErrorDetails();
       String detail = String.format(
-          "DDB error: code=%s status=%s msg=%s table=%s",
+          "DDB error: code=%s status=%s msg=%s",
           d.errorCode(),
           d.sdkHttpResponse().statusCode(),
-          d.errorMessage(),
-          tableName
-      );
+          d.errorMessage());
+
       throw new IllegalStateException("Upsert session failed for userSub=" + userSub + " :: " + detail, e);
     }
   }
@@ -99,22 +118,32 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
   public void deleteByUserSub(String userSub) {
     String sessionId = SessionConstants.CURRENT_SESSION_ID;
     requireNonBlank(userSub, SessionConstants.A_USER_SUB);
-    ddb.deleteItem(DeleteItemRequest.builder()
-        .tableName(tableName)
-        .key(Map.of(
-            SessionConstants.A_USER_SUB, s(userSub),
-            SessionConstants.A_SESSION_ID, s(sessionId)
-        ))
+
+    Key key = initKey(userSub, sessionId);
+
+    table.deleteItem(DeleteItemEnhancedRequest.builder()
+        .key(key)
         .build());
   }
 
   private static void requireNonBlank(String v, String name) {
     if (v == null || v.isBlank()) throw new IllegalArgumentException(name + " is required");
   }
+
+  // utils로 분리할까 고민 중
+  // DynamoDB String helper
   private static AttributeValue s(String v) {
     return AttributeValue.builder().s(v).build();
   }
+  // DynamoDB Number helper
   private static AttributeValue n(long v) {
     return AttributeValue.builder().n(Long.toString(v)).build();
+  }
+
+  private Key initKey(String partitionKey, String sortKey){
+    return Key.builder()
+        .partitionValue(partitionKey)
+        .sortValue(sortKey)
+        .build();
   }
 }

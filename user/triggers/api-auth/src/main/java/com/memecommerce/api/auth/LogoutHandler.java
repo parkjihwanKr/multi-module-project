@@ -7,6 +7,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.common.response.ApiResponses;
 import com.memecommerce.common.sessions.entity.Session;
+import com.memecommerce.common.sessions.entity.SessionRecord;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.utils.CookieUtils;
@@ -48,9 +49,10 @@ public class LogoutHandler
       if (userSub == null) userSub = jwtSub(accessToken);
 
       if (userSub != null) {
-        Optional<Session> sessOpt = sessionStore.findByUserSub(userSub);
+        SessionRecord sessionRecord = sessionStore.findByUserSub(userSub);
         // 1) Cognito revoke (refresh 우선 폐기) — 세션 저장소 or 쿠키에서 확보
-        String refresh = sessOpt.map(Session::getRefreshToken).orElse(refreshTokenCookie);
+        String refresh = sessionRecord.getRefreshToken();
+        if (refresh == null) refresh = refreshTokenCookie;
         if (refresh != null && !refresh.isBlank()) {
           revoke(refresh);
         }

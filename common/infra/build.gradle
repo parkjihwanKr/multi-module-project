@@ -1,0 +1,15 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    // 전파해야할 dynamoDB
+    api "software.amazon.awssdk:dynamodb"
+    api "software.amazon.awssdk:dynamodb-enhanced"
+
+    // 나의 모듈만 알아야할 의존성
+    implementation "software.amazon.awssdk:regions"
+    implementation "software.amazon.awssdk:s3"
+
+    implementation "software.amazon.awssdk:url-connection-client"
+}

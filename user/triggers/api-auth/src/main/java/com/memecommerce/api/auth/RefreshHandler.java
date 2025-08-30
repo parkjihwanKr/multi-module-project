@@ -8,6 +8,7 @@ import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.common.response.ApiResponses;
 import com.memecommerce.common.sessions.entity.Session;
+import com.memecommerce.common.sessions.entity.SessionRecord;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.utils.CookieUtils;
@@ -50,14 +51,10 @@ public class RefreshHandler
       }
 
       // 1) 세션 조회 → refresh_token 확보
-      Optional<Session> sessOpt = sessionStore.findByUserSub(userSub);
-      if (sessOpt.isEmpty()){
-        return ApiResponses.unauthorized("invalid session");
-      }
-      Session sess = sessOpt.get();
+      SessionRecord sessionRecord = sessionStore.findByUserSub(userSub);
 
       // 2) Cognito에 refresh grant
-      Tokens newTokens = refreshWithCognito(sess.getRefreshToken());
+      Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
 
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
       Session rotated = sessionStore.rotate(userSub, newTokens.refreshToken(), newTokens.expiresInSec());
