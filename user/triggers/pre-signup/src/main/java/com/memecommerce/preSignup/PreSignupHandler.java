@@ -33,6 +33,9 @@ public class PreSignupHandler implements
     var resp = event.getResponse();
     resp.setAutoVerifyEmail(autoVerify);
     resp.setAutoConfirmUser(autoConfirm);
+
+    context.getLogger().log("resp : "+resp);
+    context.getLogger().log("event : "+event);
     return event;
   }
 }

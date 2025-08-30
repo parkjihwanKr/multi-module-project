@@ -62,6 +62,10 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         OIDC_CONFIG = URI.create(domain + "/.well-known/openid-configuration");
       }
       warmUpCognito();
+      log.info("AuthCallbackHandler init; this={}, sessionStore={}, tokenUri={}",
+          System.identityHashCode(this),
+          System.identityHashCode(sessionStore),
+          TOKEN_URI);
     }catch (Exception e){
       ApiResponses.badRequest(e.getMessage());
     }
@@ -85,15 +89,13 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         return ApiResponses.badRequest("missing code");
       }
 
-      context.getLogger().log("event : "+event);
-
       // 1) 환경값 sanitize + 필수 체크
       String domain      = sanitizeDomain(domainRaw);
       String redirectUri = sanitizeUrl(redirectUriRaw);
 
       List<String> missing = new ArrayList<>();
-      if (domain == null || domain.isBlank())       missing.add("COGNITO_DOMAIN");
-      if (clientId == null || clientId.isBlank())   missing.add("COGNITO_CLIENT_ID");
+      if (domain == null || domain.isBlank()) missing.add("COGNITO_DOMAIN");
+      if (clientId == null || clientId.isBlank()) missing.add("COGNITO_CLIENT_ID");
       if (redirectUri == null || redirectUri.isBlank()) missing.add("COGNITO_REDIRECT_URI");
       if (!missing.isEmpty()) {
         return ApiResponses.serverErrorWithDetails(
@@ -106,12 +108,9 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       Tokens tokens = exchangeAuthCode(domain, clientId, clientSecret, redirectUri, code);
 
       // 3) id_token/sub 가드 (id_token 없으면 access_token에서 시도)
-      String sub = null;
-      if (tokens.idToken() != null && !tokens.idToken().isBlank()) {
-        sub = JwtUtils.getSub(tokens.idToken());
-      } else {
-        sub = JwtUtils.getSubFromAccess(tokens.accessToken());
-      }
+      String sub = (tokens.idToken() != null && !tokens.idToken().isBlank())
+          ? JwtUtils.getSub(tokens.idToken())
+          : JwtUtils.getSubFromAccess(tokens.accessToken());
       if (sub == null || sub.isBlank()) {
         return ApiResponses.serverErrorWithDetails(
             AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_JSON,
@@ -131,13 +130,10 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
       // 6) sub check & 세션 생성
       long t1 = System.nanoTime();
-      log.debug("derived sub={}", sub);
       SessionDto session = sessionStore.create(sub, tokens.refreshToken(), refreshTtlSec);
-
-      // cold start 로깅 추가
       long t2 = System.nanoTime();
-      log.info("timings: token={}ms, ddb={}ms",
-          (t1-t0)/1_000_000, (t2-t1)/1_000_000);
+
+      log.info("timings: token={}ms, ddb={}ms", (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000);
 
       // 7) 리다이렉트 & 쿠키
       List<String> setCookies = new ArrayList<>();
@@ -145,9 +141,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           AuthConstants.SESSION_ID, session.getSessionId(), session.sessionTtlSec(), cookieDomain, /*secure*/ true));
 
       return ApiResponses.redirect302(
-          (redirectAfter != null ? redirectAfter : redirectUri),
-          setCookies
-      );
+          (redirectAfter != null ? redirectAfter : redirectUri), setCookies);
 
     } catch (Exception e) {
       log.error("AuthCallback error", e);
@@ -160,58 +154,33 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     // 안전한 URI 구성
     URI tokenUri = (TOKEN_URI != null) ? TOKEN_URI : HttpClients.tokenUri(domain);
 
-    // DNS 선확인 (UnresolvedAddressException 원인 조기 탐지)
-    String host = tokenUri.getHost();
-    try {
-      InetAddress[] ips = InetAddress.getAllByName(host);
-      String list = java.util.Arrays.stream(ips).map(InetAddress::getHostAddress).reduce((a,b) -> a + "," + b).orElse("");
-      log.info("DNS resolved IPs={}", list);
-    } catch (Exception dnsEx) {
-      log.error("DNS resolve failed for host='{}'", host, dnsEx);
-      throw new IllegalStateException("DNS resolve failed: " + dnsEx.getClass().getSimpleName());
-    }
-
+    // host 로깅 제거 -> 콜드 스타트의 원인
     // x-www-form-urlencoded 인코딩
     String encCode     = CookieUtils.urlEnc(code);
     String encRedirect = CookieUtils.urlEnc(redirectUri);
     String encClientId = CookieUtils.urlEnc(clientId);
 
-    // confidential(=secret 존재) → Basic 헤더만 사용. body에 client_secret 넣지 않음.
-    StringBuilder form = new StringBuilder()
+    String form = new StringBuilder()
         .append("grant_type=authorization_code")
         .append("&code=").append(encCode)
         .append("&redirect_uri=").append(encRedirect)
-        .append("&client_id=").append(encClientId);
+        .append("&client_id=").append(encClientId)
+        .toString();
 
     HttpRequest.Builder rb = HttpRequest.newBuilder(tokenUri)
-        .timeout(Duration.ofSeconds(10))
+        .timeout(Duration.ofSeconds(5))
         .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED);
 
-    boolean hasSecret = (clientSecret != null && !clientSecret.isBlank());
-    if (hasSecret) {
-      String basic = Base64.getEncoder().encodeToString((clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
-      rb.header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
-    } // public+PKCE일 때는 여기에서 code_verifier 추가가 필요(현재 시나리오: confidential)
+    // confidential(=secret 존재) → Basic 헤더만 사용. body에 client_secret 넣지 않음.
+    String auth = buildBasicIfHasSecret(clientId, clientSecret);
+    if (auth != null) rb.header(AuthConstants.AUTHORIZATION, auth);
 
-    HttpRequest req = HttpRequest.newBuilder(tokenUri)
-        .timeout(Duration.ofSeconds(5))  // 요청 타임아웃은 Request에 걸기
-        .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
-        .header(AuthConstants.AUTHORIZATION, buildBasicIfHasSecret(clientId, clientSecret))
-        .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8))
-        .build();
+    HttpRequest req = rb.POST(HttpRequest.BodyPublishers.ofString(form, StandardCharsets.UTF_8)).build();
 
-    // 요청 최종 확인 (민감헤더 제외)
-    log.info("req method={}, uri={}, content-type={}", req.method(), req.uri(),
-        req.headers().firstValue("Content-Type").orElse(""));
+    log.info("req method={}, uri={}, content-type={}",
+        req.method(), req.uri(), req.headers().firstValue("Content-Type").orElse(""));
 
-    HttpResponse<String> res;
-    try {
-      res = COGNITO.send(req, HttpResponse.BodyHandlers.ofString());
-    } catch (Exception e) {
-      log.error("HTTP call to {} failed", req.uri(), e);
-      throw e;
-    }
-
+    HttpResponse<String> res = COGNITO.send(req, HttpResponse.BodyHandlers.ofString());
     int sc = res.statusCode();
     String body = res.body();
 
@@ -221,7 +190,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     }
 
     JSONObject json = new JSONObject(body);
-
     return new Tokens(
         json.getString(AuthConstants.ACCESS_TOKEN),
         json.optString(AuthConstants.ID_TOKEN, null),
@@ -253,16 +221,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .replace("\uFEFF", "")
         .replace("\"", "");
     return t;
-  }
-
-  private static int strlen(String s) { return s == null ? 0 : s.length(); }
-
-  private static String mask(String s) {
-    if (s == null || s.isBlank()) return String.valueOf(s);
-    int n = s.length(), keep = Math.min(8, n);
-    String head = s.substring(0, keep);
-    String tail = s.substring(Math.max(n - keep, 0));
-    return head + "..." + tail + "(len=" + n + ")";
   }
 
   private static void warmUpCognito() {
