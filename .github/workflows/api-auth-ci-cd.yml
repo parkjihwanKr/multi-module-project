@@ -165,3 +165,11 @@ jobs:
       - name: Wait for code update to complete
         run: |
           aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
+
+      # 프로비저닝 동시성 추가로 콜드 스타트 이슈 해결하고자 함.
+      - name: Configure provisioned concurrency
+        run: |
+          aws lambda put-provisioned-concurrency-config \
+            --function-name "${{ matrix.target.function }}" \
+            --qualifier "\$LATEST" \
+            --provisioned-concurrent-executions 2
