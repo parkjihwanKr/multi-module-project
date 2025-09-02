@@ -28,7 +28,8 @@ ext {
         def isCommon = (path == ':common') || path.startsWith(':common:')
         def isDomain = path.contains(':domain:') || path.endsWith(':domain')
         def isInfra  = path.contains(':infra:')  || path.endsWith(':infra')
-        return isCommon || isDomain || isInfra
+        def isPlatform = path.contains(':platform:')
+        return isCommon || isDomain || isInfra || isPlatform
     }
 }
 
