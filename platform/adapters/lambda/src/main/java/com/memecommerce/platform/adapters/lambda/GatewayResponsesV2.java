@@ -1,0 +1,24 @@
+package com.memecommerce.platform.adapters.lambda;
+
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.http.HttpResponse;
+
+// 확장 의도 없음.
+/**
+ *  API Gateway 호환되는 공통 HTTP API Response 반환
+ */
+public final class GatewayResponsesV2 {
+  private GatewayResponsesV2(){
+    // private constructor 생성 금지
+    throw new AssertionError("No instances");
+  }
+
+  public static APIGatewayV2HTTPResponse toGateway(HttpResponse r) {
+    return APIGatewayV2HTTPResponse.builder()
+        .withStatusCode(r.status())
+        .withHeaders(r.headers())
+        .withBody(r.body())
+        .withIsBase64Encoded(false)
+        .build();
+  }
+}
