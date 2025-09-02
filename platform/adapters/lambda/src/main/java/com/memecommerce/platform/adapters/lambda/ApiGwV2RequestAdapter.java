@@ -1,0 +1,56 @@
+package com.memecommerce.platform.adapters.lambda;
+
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.memecommerce.common.http.HttpRequest;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 해당 페이로드
+ * https://docs.aws.amazon.com/ko_kr/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html
+ * HTTP API(v2) 이벤트 → 공통 HttpRequest 어댑터
+ * - 메서드: requestContext.http.method
+ * - 헤더: getHeaders()
+ * - 바디: getBody()
+ * - 클레임: requestContext.authorizer.jwt.claims
+ */
+public class ApiGwV2RequestAdapter implements HttpRequest {
+  private final APIGatewayV2HTTPEvent ev;
+
+  public ApiGwV2RequestAdapter(APIGatewayV2HTTPEvent ev) {
+    this.ev = ev;
+  }
+
+  @Override
+  public String method() {
+    var ctx = ev.getRequestContext();
+    return (ctx != null && ctx.getHttp() != null) ? ctx.getHttp().getMethod() : null;
+  }
+
+  @Override
+  public Map<String, String> headers() {
+    return ev.getHeaders() != null ? ev.getHeaders() : Collections.emptyMap();
+  }
+
+  @Override
+  public String body() {
+    return ev.getBody();
+  }
+
+  @Override
+  public Map<String, Object> claims() {
+    var ctx = ev.getRequestContext();
+    if (ctx == null || ctx.getAuthorizer() == null || ctx.getAuthorizer().getJwt() == null) {
+      return Collections.emptyMap();
+    }
+    Map<String, ?> raw = ctx.getAuthorizer().getJwt().getClaims();
+    if (raw == null || raw.isEmpty()) return Collections.emptyMap();
+
+    // String 키로 안전 변환
+    Map<String, Object> out = new HashMap<>();
+    raw.forEach((k, v) -> out.put(String.valueOf(k), v));
+    return out;
+  }
+}
