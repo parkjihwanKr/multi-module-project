@@ -21,16 +21,6 @@ jobs:
     env:
       AWS_REGION: ap-northeast-2
       AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
-
-    strategy:
-      matrix:
-        api:
-          - name: users-api
-            secret_id: API_ID_USERS
-          - name: auth-api
-            secret_id: API_ID_AUTH
-        stage: [ dev, $default ]
-
     steps:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
@@ -42,3 +32,57 @@ jobs:
       - name: Verify AWS identity
         run: aws sts get-caller-identity
 
+      # domain-user DynamoDB 테이블 생성
+      - name: Create DynamoDB table for domain-user
+        run: |
+          TABLE_NAME="memecommerce-users"
+          
+          aws dynamodb create-table \
+            --table-name "$TABLE_NAME" \
+            --attribute-definitions \
+              AttributeName=userId,AttributeType=S \
+              AttributeName=dataType,AttributeType=S \
+              AttributeName=role,AttributeType=S \
+              AttributeName=address,AttributeType=S \
+              AttributeName=sub,AttributeType=S \
+            --key-schema \
+              AttributeName=userId,KeyType=HASH \
+              AttributeName=dataType,KeyType=RANGE \
+            --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
+            --local-secondary-indexes '[
+              {"IndexName":"RoleIndex","KeySchema":[
+                {"AttributeName":"userId","KeyType":"HASH"},
+                {"AttributeName":"role","KeyType":"RANGE"}],
+               "Projection":{"ProjectionType":"ALL"}},
+              {"IndexName":"AddressIndex","KeySchema":[
+                {"AttributeName":"userId","KeyType":"HASH"},
+                {"AttributeName":"address","KeyType":"RANGE"}],
+               "Projection":{"ProjectionType":"ALL"}}
+            ]' \
+            --global-secondary-indexes '[
+              {"IndexName":"sub","KeySchema":[{"AttributeName":"sub","KeyType":"HASH"}],
+               "Projection":{"ProjectionType":"ALL"},
+               "ProvisionedThroughput":{"ReadCapacityUnits":5,"WriteCapacityUnits":5}}
+            ]' \
+            --region "$AWS_REGION"
+
+      # session-store DynamoDB 테이블 생성
+      - name: Create DynamoDB table for session-store
+        run: |
+          TABLE_NAME="memecommerce-sessions"
+          echo "Creating DynamoDB table: $TABLE_NAME"
+          aws dynamodb create-table \
+            --table-name $TABLE_NAME \
+            --attribute-definitions \
+              AttributeName=userSub,AttributeType=S \
+              AttributeName=sessionId,AttributeType=S \
+            --key-schema \
+              AttributeName=userSub,KeyType=HASH \
+              AttributeName=sessionId,KeyType=RANGE \
+            --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
+            --region $AWS_REGION || echo "Table already exists, skipping."
+
+          aws dynamodb update-time-to-live \
+            --table-name $TABLE_NAME \
+            --time-to-live-specification "Enabled=true, AttributeName=expiresAt" \
+            --region $AWS_REGION || echo "TTL already enabled."
