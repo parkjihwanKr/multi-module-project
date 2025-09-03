@@ -63,7 +63,7 @@ jobs:
               echo "[APIGW] Using existing API_ID=$API_ID"
             fi
           fi
-
+          
           # 2) API 이름으로 조회 → 없으면 생성
           if [ -z "$API_ID" ]; then
             echo "[APIGW] Lookup API by name: $API_NAME"
@@ -84,6 +84,7 @@ jobs:
               echo "[APIGW] Created API_ID=$API_ID"
             else
               echo "[APIGW] Found existing API_ID=$API_ID"
+              exit 0
             fi
           fi
 
