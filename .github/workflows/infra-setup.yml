@@ -61,6 +61,7 @@ jobs:
               API_ID=""
             else
               echo "[APIGW] Using existing API_ID=$API_ID"
+              exit 0 
             fi
           fi
           
