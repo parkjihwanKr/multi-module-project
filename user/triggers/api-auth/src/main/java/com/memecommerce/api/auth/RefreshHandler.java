@@ -120,7 +120,7 @@ public class RefreshHandler
       if (jwt == null || jwt.isBlank()) return null;
       String[] p = jwt.split("\\.");
       if (p.length < 2) return null;
-      String payload = new String(java.util.Base64.getUrlDecoder().decode(p[1]), StandardCharsets.UTF_8);
+      String payload = new String(Base64.getUrlDecoder().decode(p[1]), StandardCharsets.UTF_8);
       return new JSONObject(payload).optString("sub", null);
     } catch (Exception e) {
       return null;
