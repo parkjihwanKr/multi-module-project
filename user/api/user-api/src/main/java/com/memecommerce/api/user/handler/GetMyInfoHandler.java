@@ -38,6 +38,8 @@ public class GetMyInfoHandler
       }
 
       // 3) 유저 조회
+      // 여기도 Role.USER 하드 코딩이 아니라,
+      // cognito에서 role 탐색 후, 처리해야할듯?
       Role role = Role.USER;
       Object myInfo = userService.getUserInfo(sub, role);
       if (myInfo == null) {
@@ -48,7 +50,8 @@ public class GetMyInfoHandler
       }
 
       // 4) 성공
-      Map<String, Object> body = Map.of("ok", true, "data", myInfo);
+      Map<String, Object> body
+          = Map.of("ok", true, "data", myInfo);
       return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonOk(body));
 
     } catch (Exception e) {
