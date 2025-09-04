@@ -6,21 +6,22 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
-import com.memecommerce.common.response.ApiResponses;
 import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.entity.Session;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.utils.CookieUtils;
+import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.common.http.HttpResponse;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import org.json.JSONObject;
+import software.amazon.awssdk.http.HttpStatusCode;
 
 public class RefreshHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -46,7 +47,9 @@ public class RefreshHandler
       String userSub = jwtSub(cookies.get(AuthConstants.ID_TOKEN));
       if (userSub == null) userSub = jwtSub(cookies.get(AuthConstants.ACCESS_TOKEN));
       if (userSub == null) {
-        return ApiResponses.unauthorized("missing subject");
+        return GatewayResponsesV2.toGateway(
+            HttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED,
+                "UNAUTHORIZED", "missing subject"));
       }
 
       // 1) 세션 조회 → refresh_token 확보
@@ -65,15 +68,17 @@ public class RefreshHandler
           AuthConstants.SESSION_ID, userSub,
           rotated.sessionTtlSec(), cookieDomain, secureCookie));
 
-      // 응답
+      // 응답 바디를 처리를 해야할지?
       var body = new JSONObject()
           .put(AuthConstants.OK, true)
           .put(AuthConstants.EXPIRES_IN, newTokens.expiresInSec())
           .toString();
-      return ApiResponses.okJsonWithCookies(body, setCookies);
-
+      return GatewayResponsesV2.toGateway(
+          HttpResponse.jsonOk(body).withCookies(setCookies));
     } catch (Exception e) {
-      return ApiResponses.serverError(e.getMessage());
+      return GatewayResponsesV2.toGateway(
+          HttpResponse.jsonError(
+              HttpStatusCode.INTERNAL_SERVER_ERROR, "ERROR", e.getMessage()));
     }
   }
 
@@ -94,7 +99,8 @@ public class RefreshHandler
       reqBuilder.header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
     }
 
-    var res = HttpClient.newHttpClient().send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+    var res = HttpClient.newHttpClient().send(
+        reqBuilder.build(), java.net.http.HttpResponse.BodyHandlers.ofString());
     if (res.statusCode() != 200){
       throw new RuntimeException("refresh failed: " + res.body());
     }

@@ -10,16 +10,15 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.common.http.HttpClients;
-import com.memecommerce.common.response.ApiResponses;
 import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.utils.CookieUtils;
 import com.memecommerce.common.utils.JwtUtils;
-import java.net.InetAddress;
+import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.common.http.HttpResponse;
 import java.net.URI;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -29,6 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
+import software.amazon.awssdk.http.HttpStatusCode;
 
 @Slf4j
 public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -67,7 +67,10 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           System.identityHashCode(sessionStore),
           TOKEN_URI);
     }catch (Exception e){
-      ApiResponses.badRequest(e.getMessage());
+      GatewayResponsesV2.toGateway(
+          HttpResponse.jsonError(
+              HttpStatusCode.BAD_REQUEST,
+              "BAD_REQUEST", e.getMessage()));
     }
   }
 
@@ -82,11 +85,16 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       String oauthErr = qp.get("error");
       if (oauthErr != null) {
         String desc = Optional.ofNullable(qp.get("error_description")).orElse("");
-        return ApiResponses.badRequest("oauth_error: " + oauthErr + (desc.isBlank() ? "" : " - " + desc));
+        return GatewayResponsesV2.toGateway(
+            HttpResponse.jsonError(
+                HttpStatusCode.BAD_REQUEST, "OAUTH-ERROR",
+                "oauth_error: " + oauthErr +" / "+ desc));
       }
       String code = qp.get("code");
       if (code == null || code.isBlank()) {
-        return ApiResponses.badRequest("missing code");
+        return GatewayResponsesV2.toGateway(
+            HttpResponse.jsonError(
+                HttpStatusCode.BAD_REQUEST, "CODE-ERROR", "missing code"));
       }
 
       // 1) 환경값 sanitize + 필수 체크
@@ -98,9 +106,10 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       if (clientId == null || clientId.isBlank()) missing.add("COGNITO_CLIENT_ID");
       if (redirectUri == null || redirectUri.isBlank()) missing.add("COGNITO_REDIRECT_URI");
       if (!missing.isEmpty()) {
-        return ApiResponses.serverErrorWithDetails(
-            AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_JSON,
-            "Missing env: " + String.join(", ", missing));
+        return GatewayResponsesV2.toGateway(
+            HttpResponse.jsonError(
+                HttpStatusCode.BAD_REQUEST, "MISSING-ENV",
+                "Missing env: " + String.join(", ", missing)));
       }
 
       // 2) 토큰 교환
@@ -112,15 +121,18 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           ? JwtUtils.getSub(tokens.idToken())
           : JwtUtils.getSubFromAccess(tokens.accessToken());
       if (sub == null || sub.isBlank()) {
-        return ApiResponses.serverErrorWithDetails(
-            AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_JSON,
-            "subject claim not found in id/access token");
+        return GatewayResponsesV2.toGateway(
+            HttpResponse.jsonError(
+                HttpStatusCode.INTERNAL_SERVER_ERROR, "JWT-ERROR",
+                "subject claim not found in id/access token"));
       }
 
       // 4) refresh_token 가드
       if (tokens.refreshToken() == null || tokens.refreshToken().isBlank()) {
         // 필요한 경우 offline_access 추가 안내
-        return ApiResponses.serverError("refresh_token not issued (check 'offline_access' scope)");
+        return GatewayResponsesV2.toGateway(HttpResponse.jsonError(
+            HttpStatusCode.INTERNAL_SERVER_ERROR, "JWT-ERROR",
+            "refresh_token not issued (check 'offline_access' scope)"));
       }
 
       // 5) TTL 파싱
@@ -140,13 +152,15 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       setCookies.add(CookieUtils.buildCookie(
           AuthConstants.SESSION_ID, session.getSessionId(), session.sessionTtlSec(), cookieDomain, /*secure*/ true));
 
-      return ApiResponses.redirect302(
-          (redirectAfter != null ? redirectAfter : redirectUri), setCookies);
-
+      return GatewayResponsesV2.toGateway(
+          HttpResponse.redirect302(
+              (redirectAfter != null ? redirectAfter : redirectUri))
+              .withCookies(setCookies));
     } catch (Exception e) {
       log.error("AuthCallback error", e);
       String msg = (e.getMessage() != null) ? e.getMessage() : e.getClass().getSimpleName();
-      return ApiResponses.serverErrorWithDetails(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_JSON, msg);
+      return GatewayResponsesV2.toGateway(HttpResponse.jsonError(
+          HttpStatusCode.BAD_REQUEST, "AUTH-ERROR", msg));
     }
   }
 
@@ -180,7 +194,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     log.info("req method={}, uri={}, content-type={}",
         req.method(), req.uri(), req.headers().firstValue("Content-Type").orElse(""));
 
-    HttpResponse<String> res = COGNITO.send(req, HttpResponse.BodyHandlers.ofString());
+    java.net.http.HttpResponse<String> res
+        = COGNITO.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
     int sc = res.statusCode();
     String body = res.body();
 
@@ -229,7 +244,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .timeout(Duration.ofMillis(400))
         .GET()
         .build();
-    COGNITO.sendAsync(warmup, HttpResponse.BodyHandlers.discarding()); // fire-and-forget
+    COGNITO.sendAsync(
+        warmup, java.net.http.HttpResponse.BodyHandlers.discarding()); // fire-and-forget
   }
 
   private String buildBasicIfHasSecret(String clientId, String clientSecret) {
