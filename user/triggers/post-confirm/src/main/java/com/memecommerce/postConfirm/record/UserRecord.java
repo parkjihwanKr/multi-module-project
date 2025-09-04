@@ -13,24 +13,24 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortK
 @NoArgsConstructor
 @Builder(toBuilder = true)
 public class UserRecord {
-  private String userId;              // PK
+  private String sub;                 // PK
+  private String role;                // SK
   private String email;
-  private String dataType;
   private String provider;
-  private String sub;
-  private String role;
+  private String id;
+
   private long createdAtEpochSec;
   private long lastLoginAt;
 
   @DynamoDbPartitionKey
-  @DynamoDbAttribute("userId")
-  public String getUserId() { return userId; }
-  public void setUserId(String userId) { this.userId = userId; }
+  @DynamoDbAttribute("sub")
+  public String getSub() { return sub; }
+  public void setSub(String sub) { this.sub = sub; }
 
   @DynamoDbSortKey
-  @DynamoDbAttribute("dataType")
-  public String getDataType() { return dataType; }
-  public void setDataType(String v) { this.dataType = v; }
+  @DynamoDbAttribute("role")
+  public String getRole() { return role; }
+  public void setRole(String role) { this.role = role; }
 
   @DynamoDbAttribute("email")
   public String getEmail() { return email; }
@@ -50,14 +50,6 @@ public class UserRecord {
   public void setCreatedAtEpochSec(long createdAtEpochSec) {
     this.createdAtEpochSec = createdAtEpochSec;
   }
-
-  @DynamoDbAttribute("sub")
-  public String getSub() { return sub; }
-  public void setSub(String sub) { this.sub = sub; }
-
-  @DynamoDbAttribute("role")
-  public String getRole() { return role; }
-  public void setRole(String role) { this.role = role; }
 
   @DynamoDbAttribute("lastLoginAt")
   public long getLastLoginAt() { return lastLoginAt; }
