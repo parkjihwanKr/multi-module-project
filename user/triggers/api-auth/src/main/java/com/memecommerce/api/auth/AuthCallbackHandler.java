@@ -152,9 +152,10 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       setCookies.add(CookieUtils.buildCookie(
           AuthConstants.SESSION_ID, session.getSessionId(), session.sessionTtlSec(), cookieDomain, /*secure*/ true));
 
-      /*return ApiResponses.redirect302(
-          (redirectAfter != null ? redirectAfter : redirectUri), setCookies);*/
-      return null;
+      return GatewayResponsesV2.toGateway(
+          HttpResponse.redirect302(
+              (redirectAfter != null ? redirectAfter : redirectUri))
+              .withCookies(setCookies));
     } catch (Exception e) {
       log.error("AuthCallback error", e);
       String msg = (e.getMessage() != null) ? e.getMessage() : e.getClass().getSimpleName();

@@ -1,4 +1,3 @@
-// com.memecommerce.common.http.HttpResponse
 package com.memecommerce.common.http;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -21,13 +20,13 @@ public record HttpResponse(int status, Map<String,String> headers, String body, 
     return new HttpResponse(status, headers, (json == null ? "" : json), Collections.emptyList());
   }
 
-  // ====== CORS ======
+  // CORS
   public static Map<String,String> defaultCors() {
     Map<String,String> h = new HashMap<>();
     h.put("Access-Control-Allow-Origin", "*"); // 크로스사이트 쿠키를 쓴다면 '*' 대신 구체 오리진 필요
     h.put("Access-Control-Allow-Headers", "Authorization,Content-Type");
     h.put("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,PATCH,OPTIONS");
-    // h.put("Access-Control-Allow-Credentials", "true"); // 쿠키 사용 시 true + 특정 Origin 권장
+    h.put("Access-Control-Allow-Credentials", "true");
     return h;
   }
   public static Map<String,String> defaultCorsJson() {
@@ -36,12 +35,17 @@ public record HttpResponse(int status, Map<String,String> headers, String body, 
     return h;
   }
 
-  // ====== 공용 응답 ======
+  // 공용 응답
   public static HttpResponse noContent() {
     return of(204, defaultCors(), "");
   }
   public static HttpResponse jsonOk(Object body) {
     return json(200, defaultCorsJson(), toJson(body));
+  }
+  public static HttpResponse redirect302(String location) {
+    Map<String, String> h = new HashMap<>(defaultCors());
+    h.put("Location", location);
+    return of(302, h, "");
   }
   public static HttpResponse jsonError(int status, String error, String message) {
     Map<String,Object> payload = Map.of(
@@ -49,7 +53,8 @@ public record HttpResponse(int status, Map<String,String> headers, String body, 
     );
     return json(status, defaultCorsJson(), toJson(payload));
   }
-  public static HttpResponse problem(int status, String title, String detail, String type, String instance) {
+  public static HttpResponse problem(
+      int status, String title, String detail, String type, String instance) {
     Map<String,Object> body = Map.of(
         "type", (type == null ? "about:blank" : type),
         "title", (title == null ? "" : title),
@@ -62,7 +67,7 @@ public record HttpResponse(int status, Map<String,String> headers, String body, 
     return json(status, h, toJson(body));
   }
 
-  // ====== Cookies ======
+  // Cookies
   /** 새 쿠키 목록으로 교체 */
   public HttpResponse withCookies(List<String> setCookies) {
     return new HttpResponse(this.status, this.headers, this.body,
@@ -75,7 +80,7 @@ public record HttpResponse(int status, Map<String,String> headers, String body, 
     return new HttpResponse(this.status, this.headers, this.body, List.copyOf(next));
   }
 
-  // ====== JSON 직렬화 ======
+  // JSON 직렬화
   private static final ObjectMapper MAPPER = new ObjectMapper();
   public static String toJson(Object o) {
     try { return MAPPER.writeValueAsString(o); }
