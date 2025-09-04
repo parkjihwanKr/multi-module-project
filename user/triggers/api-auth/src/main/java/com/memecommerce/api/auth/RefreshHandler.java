@@ -68,13 +68,13 @@ public class RefreshHandler
           AuthConstants.SESSION_ID, userSub,
           rotated.sessionTtlSec(), cookieDomain, secureCookie));
 
-      // 응답
+      // 응답 바디를 처리를 해야할지?
       var body = new JSONObject()
           .put(AuthConstants.OK, true)
           .put(AuthConstants.EXPIRES_IN, newTokens.expiresInSec())
           .toString();
       return GatewayResponsesV2.toGateway(
-          HttpResponse.noContent().withCookies(setCookies));
+          HttpResponse.jsonOk(body).withCookies(setCookies));
     } catch (Exception e) {
       return GatewayResponsesV2.toGateway(
           HttpResponse.jsonError(
