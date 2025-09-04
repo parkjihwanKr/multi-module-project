@@ -47,8 +47,6 @@ public class PostConfirmationHandler implements
       userId = id.providerUserId();
       provider = id.providerName();
       now = id.dateCreatedSec();
-      getLogger(context, "provider : "+provider+
-          " userId : "+userId + " createdAt : "+now + " lastLoginAt : "+now);
     } catch (Exception e) {
       getLogger(context, "[PostConfirm] Missing userId, provider, createdAt. Skip.\n");
       throw new RuntimeException(e);
@@ -73,7 +71,6 @@ public class PostConfirmationHandler implements
         .email(email)
         .role("ROLE_USER")    // domain-user와 의존성이 없기에 하드 코딩
         .provider(provider)
-        .sub(sub)
         .id(userId)
         .createdAtEpochSec(now)
         .lastLoginAt(now)

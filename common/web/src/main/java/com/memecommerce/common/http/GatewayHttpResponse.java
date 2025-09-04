@@ -23,12 +23,13 @@ public record GatewayHttpResponse(int status, Map<String,String> headers, String
   // CORS
   public static Map<String,String> defaultCors() {
     Map<String,String> h = new HashMap<>();
-    h.put("Access-Control-Allow-Origin", "*"); // 크로스사이트 쿠키를 쓴다면 '*' 대신 구체 오리진 필요
+    h.put("Access-Control-Allow-Origin", "https://dev.baegobiseu.com");
     h.put("Access-Control-Allow-Headers", "Authorization,Content-Type");
     h.put("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,PATCH,OPTIONS");
     h.put("Access-Control-Allow-Credentials", "true");
     return h;
   }
+
   public static Map<String,String> defaultCorsJson() {
     Map<String,String> h = new HashMap<>(defaultCors());
     h.put("Content-Type", "application/json; charset=utf-8");
