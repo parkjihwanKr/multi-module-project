@@ -74,11 +74,11 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
-  public void updateLastLoginAt(String userId, Role role, Instant at){
+  public void updateLastLoginAt(String sub, Role role, Instant at){
     long atMs = at.toEpochMilli();
 
     UserItem item = UserItem.builder()
-        .userId(userId)         // 필수
+        .sub(sub)         // 필수
         .role(role)// 필수
         .lastLoginAt(atMs)      // 갱신할 필드
         .build();

@@ -10,6 +10,6 @@ public interface UserRepositoryV1{
   Optional<User> findById(String userId, String dataType);
   Optional<User> findByEmail(String email);
   Optional<User> findBySubAndRole(String sub, Role role);
-  void updateLastLoginAt(String userId, Role role, Instant at);
+  void updateLastLoginAt(String sub, Role role, Instant at);
   boolean insertOnly(User user);
 }
