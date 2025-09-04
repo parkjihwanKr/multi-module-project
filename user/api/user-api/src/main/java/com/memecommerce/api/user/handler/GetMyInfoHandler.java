@@ -4,23 +4,18 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.common.http.GatewayHttpRequest;
 import com.memecommerce.common.http.GatewayHttpResponse;
+import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
-
-import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
+import software.amazon.awssdk.http.HttpStatusCode;
 
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
-  private static final ObjectMapper MAPPER = new ObjectMapper();
   private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
 
   @Override
@@ -34,8 +29,8 @@ public class GetMyInfoHandler
       }
 
       // 2) 사용자 식별자 추출 (JWT authorizer claims)
-      String userId = extractUserId(req);
-      if (isBlank(userId)) {
+      String sub = extractSub(req);
+      if (isBlank(sub)) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
                 401, "Unauthorized", "Missing user identifier in JWT claims.")
@@ -43,13 +38,13 @@ public class GetMyInfoHandler
       }
 
       // 3) 유저 조회
-      UUID userUUID =  UUID.fromString(userId);
-      String dataType = "USER";
-      Object myInfo = userService.getUserInfo(userUUID, dataType);
+      Role role = Role.USER;
+      Object myInfo = userService.getUserInfo(sub, role);
       if (myInfo == null) {
         return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(404, "Not Found", "User not found: " + userId)
-        );
+            GatewayHttpResponse.jsonError(
+                HttpStatusCode.NOT_FOUND, "USER-ERROR",
+                "User not found: " + sub));
       }
 
       // 4) 성공
@@ -57,59 +52,21 @@ public class GetMyInfoHandler
       return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonOk(body));
 
     } catch (Exception e) {
-      context.getLogger().log("GetMyInfoV2 error: " + e.getMessage());
+      context.getLogger().log("GetMyInfo error: " + e.getMessage());
       return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(500, "InternalServerError", "Unexpected error.")
+          GatewayHttpResponse.jsonError(
+              500, "SERVER-ERROR", "Unexpected error.")
       );
     }
   }
 
-  // ===== Helpers =====
-
-  private static String extractUserId(GatewayHttpRequest req) {
-    Map<String, Object> claims = req.claims(); // ApiGwV2RequestAdapter가 JWT.claims 맵으로 변환 filecite 대상
+  private static String extractSub(GatewayHttpRequest req) {
+    Map<String, Object> claims = req.claims();
     if (claims == null || claims.isEmpty()) return null;
-    return firstNonBlank(
-        asString(claims.get("user_id")),
-        asString(claims.get("sub")),
-        asString(claims.get("cognito:username"))
-    );
-  }
-
-  private static String firstNonBlank(String... vals) {
-    if (vals == null) return null;
-    for (String v : vals) if (!isBlank(v)) return v;
-    return null;
+    return claims.get("sub").toString();
   }
 
   private static boolean isBlank(String s) {
     return s == null || s.isBlank();
-  }
-
-  private static String asString(Object o) {
-    return o == null ? null : String.valueOf(o);
-  }
-
-  private static Map<String, String> defaultCors() {
-    Map<String, String> h = new HashMap<>();
-    h.put("Access-Control-Allow-Origin", "*");
-    h.put("Access-Control-Allow-Headers", "Authorization,Content-Type");
-    h.put("Access-Control-Allow-Methods", "GET,OPTIONS");
-    return h;
-  }
-
-  private static Map<String, String> defaultCorsJson() {
-    Map<String, String> h = defaultCors();
-    h.put("Content-Type", "application/json; charset=utf-8");
-    return h;
-  }
-
-  private static String toJson(Object o) {
-    try {
-      return MAPPER.writeValueAsString(o);
-    } catch (JsonProcessingException e) {
-      // JSON 실패 시 최소 형태
-      return "{\"ok\":false,\"error\":\"JsonError\"}";
-    }
   }
 }

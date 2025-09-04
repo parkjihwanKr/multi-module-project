@@ -10,8 +10,8 @@ public final class UserDynamoMapper {
   public static User toDomain(UserItem item) {
     if (item == null) return null;
     return User.builder()
-        .userId(item.getUserId())
-        .dataType(item.getDataType())
+        .sub(item.getSub())
+        .role(item.getRole())
         .email(item.getEmail())
         .phoneNumber(item.getPhone())
         .sub(item.getSub())
@@ -22,10 +22,10 @@ public final class UserDynamoMapper {
     if (user == null) return null;
 
     return UserItem.builder()
-        .userId(user.getUserId())
+        .sub(user.getSub())
+        .role(user.getRole())
         .phone(user.getPhoneNumber())
         .email(user.getEmail())
-        .dataType(user.getDataType())
         .build();
   }
 }

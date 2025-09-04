@@ -47,6 +47,11 @@ public record GatewayHttpResponse(int status, Map<String,String> headers, String
     h.put("Location", location);
     return of(302, h, "");
   }
+  public static GatewayHttpResponse redirect303(String location) {
+    Map<String, String> h = new HashMap<>(defaultCors());
+    h.put("Location", location);
+    return of(303, h, "");
+  }
   public static GatewayHttpResponse jsonError(int status, String error, String message) {
     Map<String,Object> payload = Map.of(
         "ok", false, "error", (error == null ? "" : error), "message", (message == null ? "" : message)

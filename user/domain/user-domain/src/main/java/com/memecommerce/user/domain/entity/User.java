@@ -5,10 +5,10 @@ import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbIgnore;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
@@ -17,11 +17,10 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortK
 @DynamoDbImmutable(builder = User.UserBuilder.class)
 public final class User extends CommonEntity {
 
-  private String userId;     // PK
-  private String dataType;   // SK (싱글테이블에서 타입 구분자 등으로 사용, LSI 사용 가능하게 기본 SK 존재)
-  private String role;       // LSI(RoleIndex)의 sort key
+  private String sub;
+  private Role role;       // SK (싱글테이블에서 타입 구분자 등으로 사용, LSI 사용 가능하게 기본 SK 존재)
   private String address;    // LSI(AddressIndex)의 sort key
-  private String sub;        // GSI(단독)
+  private String id;         // LSI
 
   private String name;
   private String provider;
@@ -34,25 +33,21 @@ public final class User extends CommonEntity {
   private String email;
 
   @DynamoDbPartitionKey
-  @DynamoDbAttribute("userId")
-  public String getUserId() { return userId; }
+  @DynamoDbAttribute("sub")
+  public String getSub() { return sub; }
 
   @DynamoDbSortKey
-  @DynamoDbAttribute("dataType")
-  public String getDataType() { return dataType; }
-
-  @DynamoDbSecondarySortKey(indexNames = "RoleIndex")
   @DynamoDbAttribute("role")
-  public String getRole() { return role; }
+  @DynamoDbConvertedBy(RoleAuthorityConverter.class)
+  public Role getRole() { return role; }
 
   @DynamoDbSecondarySortKey(indexNames = "AddressIndex")
   @DynamoDbAttribute("address")
   public String getAddress() { return address; }
 
-  // GSI 설정
-  @DynamoDbAttribute("sub")
-  @DynamoDbSecondaryPartitionKey(indexNames = "sub")
-  public String getSub() { return sub; }
+  @DynamoDbSecondarySortKey(indexNames = "userIdIndex")
+  @DynamoDbAttribute("id")
+  public String getId() { return id; }
 
   @DynamoDbAttribute("email")
   public String getEmail() { return email; }
@@ -96,4 +91,5 @@ public final class User extends CommonEntity {
   @Override
   @DynamoDbIgnore
   public Instant getModifiedAt() { return super.getModifiedAt(); }
+
 }

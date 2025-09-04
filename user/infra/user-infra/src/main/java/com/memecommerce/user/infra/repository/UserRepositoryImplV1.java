@@ -1,6 +1,8 @@
 // user-infra
 package com.memecommerce.user.infra.repository;
 
+import com.memecommerce.user.domain.constant.UserConstants;
+import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.repository.UserRepositoryV1;
 import com.memecommerce.user.infra.item.UserItem;
@@ -30,7 +32,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   private static void assertKeys(User u) {
-    if (u.getUserId() == null || u.getDataType() == null) {
+    if (u.getSub() == null || u.getRole() == null) {
       throw new IllegalArgumentException("userId/dataType is required");
     }
   }
@@ -57,8 +59,9 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
-  public Optional<User> findBySub(String sub) {
-    DynamoDbIndex<UserItem> userSub = table.index("sub");
+  public Optional<User> findBySubAndRole(String sub, Role role) {
+    DynamoDbIndex<UserItem> userSub
+        = table.index(UserConstants.PARTITION_KEY);
     SdkIterable<Page<UserItem>> pages = userSub.query(r -> r
         .queryConditional(
             QueryConditional.keyEqualTo(k -> k.partitionValue(sub)))
@@ -71,12 +74,12 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
-  public void updateLastLoginAt(String userId, String dataType, Instant at){
+  public void updateLastLoginAt(String userId, Role role, Instant at){
     long atMs = at.toEpochMilli();
 
     UserItem item = UserItem.builder()
         .userId(userId)         // 필수
-        .dataType(dataType)     // 필수
+        .role(role)// 필수
         .lastLoginAt(atMs)      // 갱신할 필드
         .build();
 

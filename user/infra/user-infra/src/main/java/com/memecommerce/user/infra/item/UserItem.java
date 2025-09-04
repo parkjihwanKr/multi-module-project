@@ -1,5 +1,6 @@
 package com.memecommerce.user.infra.item;
 
+import com.memecommerce.user.domain.entity.Role;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -17,8 +18,8 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortK
 @NoArgsConstructor
 @Builder(toBuilder = true)
 public class UserItem {
-  private String userId;   // PK
-  private String dataType; // SK
+  private String sub;   // PK
+  private Role role;    // SK
   @Getter
   private String email;
   @Getter
@@ -28,15 +29,15 @@ public class UserItem {
   @Getter
   private Long lastLoginAt;
   @Getter
-  private String sub;
+  private String id;
 
   @DynamoDbPartitionKey
-  @DynamoDbAttribute("userId")
-  public String getUserId(){ return userId; }
+  @DynamoDbAttribute("sub")
+  public String getSub(){ return sub; }
 
   @DynamoDbSortKey
-  @DynamoDbAttribute("dataType")
-  public String getDataType(){ return dataType; }
+  @DynamoDbAttribute("role")
+  public Role getRole(){ return role; }
 
   public void setLastLoginAt(Long at) {
     this.lastLoginAt = at;

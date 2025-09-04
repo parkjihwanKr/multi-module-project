@@ -8,7 +8,7 @@ import lombok.*;
 @AllArgsConstructor(access = AccessLevel.PRIVATE) // 불변 생성자
 @Builder(toBuilder = true)
 public class UserView {
-  private final String id;
+  private final String sub;
   private final String email;
   private final String name;
   private final String phone;
