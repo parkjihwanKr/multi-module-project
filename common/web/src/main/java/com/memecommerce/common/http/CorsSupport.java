@@ -2,8 +2,8 @@ package com.memecommerce.common.http;
 
 import java.util.*;
 
-public final class HttpSupport {
-  private HttpSupport() {}
+public final class CorsSupport {
+  private CorsSupport() {}
 
   public static final String DEFAULT_ORIGIN =
       System.getenv().getOrDefault("CORS_DEFAULT_ORIGIN", "http://localhost:5173");

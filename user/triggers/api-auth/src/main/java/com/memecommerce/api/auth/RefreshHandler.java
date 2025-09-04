@@ -12,10 +12,11 @@ import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.utils.CookieUtils;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
-import com.memecommerce.common.http.HttpResponse;
+import com.memecommerce.common.http.GatewayHttpResponse;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -48,7 +49,7 @@ public class RefreshHandler
       if (userSub == null) userSub = jwtSub(cookies.get(AuthConstants.ACCESS_TOKEN));
       if (userSub == null) {
         return GatewayResponsesV2.toGateway(
-            HttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED,
+            GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED,
                 "UNAUTHORIZED", "missing subject"));
       }
 
@@ -74,10 +75,10 @@ public class RefreshHandler
           .put(AuthConstants.EXPIRES_IN, newTokens.expiresInSec())
           .toString();
       return GatewayResponsesV2.toGateway(
-          HttpResponse.jsonOk(body).withCookies(setCookies));
+          GatewayHttpResponse.jsonOk(body).withCookies(setCookies));
     } catch (Exception e) {
       return GatewayResponsesV2.toGateway(
-          HttpResponse.jsonError(
+          GatewayHttpResponse.jsonError(
               HttpStatusCode.INTERNAL_SERVER_ERROR, "ERROR", e.getMessage()));
     }
   }
@@ -100,7 +101,7 @@ public class RefreshHandler
     }
 
     var res = HttpClient.newHttpClient().send(
-        reqBuilder.build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+        reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
     if (res.statusCode() != 200){
       throw new RuntimeException("refresh failed: " + res.body());
     }
