@@ -69,12 +69,12 @@ public class PostConfirmationHandler implements
     }
 
     UserRecord record = UserRecord.builder()
-        .userId(userId)
+        .sub(sub)
         .email(email)
-        .dataType("USER")
-        .role("USER")
+        .role("ROLE_USER")    // domain-user와 의존성이 없기에 하드 코딩
         .provider(provider)
         .sub(sub)
+        .id(userId)
         .createdAtEpochSec(now)
         .lastLoginAt(now)
         .build();
@@ -90,9 +90,6 @@ public class PostConfirmationHandler implements
     var schema = TableSchema.fromBean(UserRecord.class);
     var dbgMap = schema.itemToMap(record, true); // true = null 속성 제외
     getLogger(context, "[DEBUG] itemToMap = " + dbgMap + "\n");
-
-    getLogger(context, "[DEBUG] userId="+record.getUserId()
-        +", dataType="+record.getDataType()+"\n");
 
     try {
       table.putItem(PutItemEnhancedRequest.builder(UserRecord.class)
