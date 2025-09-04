@@ -2,7 +2,7 @@ package com.memecommerce.common.http;
 
 import java.util.Map;
 
-public interface HttpRequest {
+public interface GatewayHttpRequest {
   String method();
   Map<String,String> headers();
   String body();                           // null 허용

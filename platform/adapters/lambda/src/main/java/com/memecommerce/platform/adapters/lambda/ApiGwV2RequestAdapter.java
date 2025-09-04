@@ -1,7 +1,7 @@
 package com.memecommerce.platform.adapters.lambda;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
-import com.memecommerce.common.http.HttpRequest;
+import com.memecommerce.common.http.GatewayHttpRequest;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -16,7 +16,7 @@ import java.util.Map;
  * - 바디: getBody()
  * - 클레임: requestContext.authorizer.jwt.claims
  */
-public class ApiGwV2RequestAdapter implements HttpRequest {
+public class ApiGwV2RequestAdapter implements GatewayHttpRequest {
   private final APIGatewayV2HTTPEvent ev;
 
   public ApiGwV2RequestAdapter(APIGatewayV2HTTPEvent ev) {

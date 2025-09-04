@@ -5,19 +5,19 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.*;
 
-public record HttpResponse(int status, Map<String,String> headers, String body, List<String> cookies) {
+public record GatewayHttpResponse(int status, Map<String,String> headers, String body, List<String> cookies) {
 
   // 기존 생성 패턴과의 호환을 위해 오버로드 제공
-  public HttpResponse(int status, Map<String,String> headers, String body) {
+  public GatewayHttpResponse(int status, Map<String,String> headers, String body) {
     this(status, headers, body, Collections.emptyList());
   }
 
-  public static HttpResponse of(int status, Map<String,String> headers, String body) {
-    return new HttpResponse(status, headers, (body == null ? "" : body), Collections.emptyList());
+  public static GatewayHttpResponse of(int status, Map<String,String> headers, String body) {
+    return new GatewayHttpResponse(status, headers, (body == null ? "" : body), Collections.emptyList());
   }
 
-  public static HttpResponse json(int status, Map<String,String> headers, String json) {
-    return new HttpResponse(status, headers, (json == null ? "" : json), Collections.emptyList());
+  public static GatewayHttpResponse json(int status, Map<String,String> headers, String json) {
+    return new GatewayHttpResponse(status, headers, (json == null ? "" : json), Collections.emptyList());
   }
 
   // CORS
@@ -36,24 +36,24 @@ public record HttpResponse(int status, Map<String,String> headers, String body, 
   }
 
   // 공용 응답
-  public static HttpResponse noContent() {
+  public static GatewayHttpResponse noContent() {
     return of(204, defaultCors(), "");
   }
-  public static HttpResponse jsonOk(Object body) {
+  public static GatewayHttpResponse jsonOk(Object body) {
     return json(200, defaultCorsJson(), toJson(body));
   }
-  public static HttpResponse redirect302(String location) {
+  public static GatewayHttpResponse redirect302(String location) {
     Map<String, String> h = new HashMap<>(defaultCors());
     h.put("Location", location);
     return of(302, h, "");
   }
-  public static HttpResponse jsonError(int status, String error, String message) {
+  public static GatewayHttpResponse jsonError(int status, String error, String message) {
     Map<String,Object> payload = Map.of(
         "ok", false, "error", (error == null ? "" : error), "message", (message == null ? "" : message)
     );
     return json(status, defaultCorsJson(), toJson(payload));
   }
-  public static HttpResponse problem(
+  public static GatewayHttpResponse problem(
       int status, String title, String detail, String type, String instance) {
     Map<String,Object> body = Map.of(
         "type", (type == null ? "about:blank" : type),
@@ -69,15 +69,15 @@ public record HttpResponse(int status, Map<String,String> headers, String body, 
 
   // Cookies
   /** 새 쿠키 목록으로 교체 */
-  public HttpResponse withCookies(List<String> setCookies) {
-    return new HttpResponse(this.status, this.headers, this.body,
+  public GatewayHttpResponse withCookies(List<String> setCookies) {
+    return new GatewayHttpResponse(this.status, this.headers, this.body,
         setCookies == null ? Collections.emptyList() : List.copyOf(setCookies));
   }
   /** 쿠키 하나 추가 */
-  public HttpResponse withCookie(String setCookie) {
+  public GatewayHttpResponse withCookie(String setCookie) {
     List<String> next = new ArrayList<>(this.cookies == null ? List.of() : this.cookies);
     if (setCookie != null && !setCookie.isBlank()) next.add(setCookie);
-    return new HttpResponse(this.status, this.headers, this.body, List.copyOf(next));
+    return new GatewayHttpResponse(this.status, this.headers, this.body, List.copyOf(next));
   }
 
   // JSON 직렬화

@@ -4,8 +4,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
 
-public final class HttpClients {
-  private HttpClients() {}
+public final class CognitoHttpClients {
+  private CognitoHttpClients() {}
 
   // Cognito를 재사용하기 위한 Client 추가
   public static final HttpClient COGNITO = HttpClient.newBuilder()

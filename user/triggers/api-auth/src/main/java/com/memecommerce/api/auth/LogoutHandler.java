@@ -5,7 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.utils.AuthConstants;
-import com.memecommerce.common.http.HttpResponse;
+import com.memecommerce.common.http.GatewayHttpResponse;
 import com.memecommerce.common.sessions.entity.Session;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
@@ -14,6 +14,7 @@ import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
@@ -65,11 +66,11 @@ public class LogoutHandler
           CookieUtils.buildCookie(AuthConstants.ID_TOKEN, "", 0, cookieDomain, secureCookie),
           CookieUtils.buildCookie(AuthConstants.REFRESH_TOKEN, "", 0, cookieDomain, secureCookie)
       );
-      return GatewayResponsesV2.toGateway(HttpResponse.noContent());
+      return GatewayResponsesV2.toGateway(GatewayHttpResponse.noContent());
 
     } catch (Exception e) {
       return GatewayResponsesV2.toGateway(
-          HttpResponse.jsonError(400, "Json parser error", e.getMessage()));
+          GatewayHttpResponse.jsonError(400, "Json parser error", e.getMessage()));
     }
   }
 
@@ -88,7 +89,7 @@ public class LogoutHandler
       reqBuilder.header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
     }
     HttpClient.newHttpClient().send(
-        reqBuilder.build(), java.net.http.HttpResponse.BodyHandlers.discarding());
+        reqBuilder.build(), HttpResponse.BodyHandlers.discarding());
   }
 
   /** JWT(헤더.페이로드.서명)에서 sub 추출 (검증 없이 파싱만) */
