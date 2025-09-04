@@ -5,7 +5,7 @@ public class UserDomainMapper {
     return UserView.builder()
         .name(user.getName())
         .email(user.getEmail())
-        .id(user.getUserId())
+        .sub(user.getSub())
         .phone(user.getPhoneNumber())
         .build();
   }
