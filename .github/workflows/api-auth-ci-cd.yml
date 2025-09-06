@@ -30,6 +30,8 @@ jobs:
       id-token: write
       contents: read
     env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
       S3_BUCKET: maven-meme-commerce-apne2
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       MODULE_DIR: ${{ inputs.module_dir || 'user/triggers/api-auth' }}
@@ -93,8 +95,8 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
 
       - name: Upload to S3 (aligned path)
         id: s3meta
@@ -132,8 +134,8 @@ jobs:
           - function: api-auth-logout
             handler: com.memecommerce.api.auth.LogoutHandler::handleRequest
     env:
-      AWS_REGION: ap-northeast-2
-      AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
       S3_BUCKET: ${{ needs.build.outputs.s3_bucket }}
       S3_KEY:    ${{ needs.build.outputs.s3_key }}
     concurrency:
@@ -145,8 +147,8 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
 
       # 이전 업데이트가 남아있다면 먼저 대기
       - name: Wait if a previous update is in progress
