@@ -19,8 +19,8 @@ jobs:
   infra-setup:
     runs-on: ubuntu-latest
     env:
-      AWS_REGION: ap-northeast-2
-      AWS_ROLE: arn:aws:iam::436803597756:role/gitAction-S3
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
     steps:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
