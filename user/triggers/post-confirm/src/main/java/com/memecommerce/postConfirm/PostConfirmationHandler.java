@@ -100,6 +100,7 @@ public class PostConfirmationHandler implements
     }
 
     attrs.put("custom:role", record.getRole());
+    context.getLogger().log("updated attrs"+attrs);
     return event;
   }
 
