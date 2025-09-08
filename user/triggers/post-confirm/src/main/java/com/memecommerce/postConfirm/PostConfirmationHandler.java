@@ -116,7 +116,9 @@ public class PostConfirmationHandler implements
 
   private void updateCognito(
       CognitoUserPoolPostConfirmationEvent event, String role){
-    String userPoolId = System.getenv("USER_POOL_ID");
+    String userPoolId
+        = System.getenv().getOrDefault(
+            "USER_POOL_ID","ap-northeast-2_GKkzDeHHd");
     String username = event.getUserName();
 
     AdminUpdateUserAttributesRequest updateRequest =
