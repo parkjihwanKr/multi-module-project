@@ -14,12 +14,16 @@ import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminUpdateUserAttributesRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType;
 
 public class PostConfirmationHandler implements
     RequestHandler<CognitoUserPoolPostConfirmationEvent, CognitoUserPoolPostConfirmationEvent> {
 
   private static final DynamoDbEnhancedClient ENHANCED =
       DynamoDbEnhancedClient.builder().dynamoDbClient(DynamoDbClient.create()).build();
+  CognitoIdentityProviderClient cognitoClient = CognitoIdentityProviderClient.create();
 
   @Override
   public CognitoUserPoolPostConfirmationEvent handleRequest(
@@ -27,15 +31,17 @@ public class PostConfirmationHandler implements
 
     // 0) 필요한 트리거만 처리 (첫 가입 확인)
     String trigger = event.getTriggerSource();
+    Map<String, String> attrs = event.getRequest().getUserAttributes();
     getLogger(context, trigger);
-    getLogger(context,"userAttributes : "+event.getRequest().getUserAttributes());
+    getLogger(context,"userAttributes : "+attrs);
     if (trigger == null || !trigger.startsWith("PostConfirmation_")) {
       getLogger(context, "[PostConfirm] Skip: trigger=" + trigger + "\n");
       return event;
     }
 
     // 1) 유저 속성 추출
-    Map<String, String> attrs = event.getRequest().getUserAttributes();
+    String emailVerified = attrs.get("email_verified");
+    context.getLogger().log("emailVerified : "+emailVerified);
     String identitiesJson = attrs.get("identities");
 
     String userId = null;
@@ -99,12 +105,35 @@ public class PostConfirmationHandler implements
       getLogger(context, "[PostConfirm][ERROR] Failed to persist user: " + e + "\n");
     }
 
-    attrs.put("custom:role", record.getRole());
+    updateCognito(event, record.getRole());
     context.getLogger().log("updated attrs"+attrs);
     return event;
   }
 
   private void getLogger(Context context, String message){
     context.getLogger().log(message);
+  }
+
+  private void updateCognito(
+      CognitoUserPoolPostConfirmationEvent event, String role){
+    String userPoolId = System.getenv("USER_POOL_ID");
+    String username = event.getUserName();
+
+    AdminUpdateUserAttributesRequest updateRequest =
+        AdminUpdateUserAttributesRequest.builder()
+            .userPoolId(userPoolId)
+            .username(username)
+            .userAttributes(
+                AttributeType.builder()
+                    .name("email_verified")
+                    .value("true")
+                    .build(),
+                AttributeType.builder()
+                    .name("custom:role")
+                    .value(role)
+                    .build())
+            .build();
+
+    cognitoClient.adminUpdateUserAttributes(updateRequest);
   }
 }
