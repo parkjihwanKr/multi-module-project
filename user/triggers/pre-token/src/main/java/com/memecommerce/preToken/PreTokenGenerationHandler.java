@@ -15,7 +15,9 @@ public class PreTokenGenerationHandler implements
         = (Map<String, Object>) event.get("request");
     Map<String, String> userAttributes
         = (Map<String, String>) request.get("userAttributes");
-
+    // 사전 토큰 생성을 위한 간단한 로깅 추가
+    context.getLogger().log("request : "+request);
+    context.getLogger().log("userAttributes : "+userAttributes);
     try{
       String sub = userAttributes.get("sub");
       String email = userAttributes.get("email");
