@@ -15,12 +15,11 @@ public class PreTokenGenerationHandler implements
         = (Map<String, Object>) event.get("request");
     Map<String, String> userAttributes
         = (Map<String, String>) request.get("userAttributes");
-    // 사전 토큰 생성을 위한 간단한 로깅 추가
-    context.getLogger().log("request : "+request);
-    context.getLogger().log("userAttributes : "+userAttributes);
     try{
       String sub = userAttributes.get("sub");
       String email = userAttributes.get("email");
+      String role
+          = userAttributes.getOrDefault("custom:role", "USER");
 
       context.getLogger().log("sub : "+sub+" email : "+email);
 
@@ -43,8 +42,10 @@ public class PreTokenGenerationHandler implements
 
       // 커스텀 클레임 주입
       claimsToAddOrOverride.put(MY_DOMAIN_CLAIMS+":user_id", sub);
-      claimsToAddOrOverride.put(MY_DOMAIN_CLAIMS+":role", "USER");
+      claimsToAddOrOverride.put(MY_DOMAIN_CLAIMS + ":role", role);
       claimsToAddOrOverride.put(MY_DOMAIN_CLAIMS+":email", email);
+
+      context.getLogger().log("claimsOverrideDetails : "+claimsOverrideDetails);
     }catch (Exception e) {
       throw new RuntimeException("서버 에러");
     }
