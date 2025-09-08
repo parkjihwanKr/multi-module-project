@@ -99,6 +99,7 @@ public class PostConfirmationHandler implements
       getLogger(context, "[PostConfirm][ERROR] Failed to persist user: " + e + "\n");
     }
 
+    attrs.put("custom:role", record.getRole());
     return event;
   }
 
