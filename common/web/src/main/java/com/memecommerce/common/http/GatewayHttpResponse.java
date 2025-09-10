@@ -46,7 +46,8 @@ public record GatewayHttpResponse(int status, Map<String,String> headers, String
   public static GatewayHttpResponse redirect(String location, int status) {
     Map<String, String> h = new HashMap<>(defaultCors());
     h.put("Location", location);
-    return of(302, h, "");
+    h.put("Cache-Control", "no-store");
+    return of(status, h, "");
   }
 
   public static GatewayHttpResponse jsonError(int status, String error, String message) {

@@ -154,13 +154,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           AuthConstants.SESSION_ID, session.getSessionId(),
           session.sessionTtlSec(), cookieDomain, true));
 
-      setCookies.add(CookieUtils.buildCookie(
-          "refreshToken",
-          CookieUtils.urlEnc(tokens.refreshToken()),   // ← 중요: 인코딩
-          refreshTtlSec,
-          cookieDomain,
-          true));
-
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.redirect(
               (redirectAfter != null ? redirectAfter : redirectUri), 303)
