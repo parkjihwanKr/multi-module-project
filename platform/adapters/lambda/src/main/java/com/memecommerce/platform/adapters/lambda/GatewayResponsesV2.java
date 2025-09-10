@@ -18,6 +18,7 @@ public final class GatewayResponsesV2 {
         .withStatusCode(r.status())
         .withHeaders(r.headers())
         .withBody(r.body())
+        .withCookies(r.cookies())
         .withIsBase64Encoded(false)
         .build();
   }
