@@ -26,7 +26,7 @@ public class SessionServiceImplV1 implements SessionServiceV1 {
 
     // 반환 객체 구성 (필요한 필드만)
     return SessionConverter.toSession(
-        SessionConstants.CURRENT_SESSION_ID, userSub, refreshToken, now, exp);
+        sessionId, userSub, refreshToken, now, exp);
   }
 
   // Secret Manager, SSM Paramter Store의 KMS Rotate 기능 추가

@@ -10,7 +10,8 @@ public class SessionConstants {
   public static final String DDB_TABLE_SESSIONS = "DDB_TABLE_SESSIONS";
   public static final String MY_SESSION_TABLE = "memecommerce-sessions";
   // 웹, 모바일 2개 세션 운용을 위해 당장 CURRENT로
-  public static final String CURRENT_SESSION_ID = "current";
+  public static final String MOBILE_PREFIX_SESSION_ID_ = "mobile";
+  public static final String WEB_PREFIX_SESSION_ID_ = "web";
   public static final String ENV_SESSION_TTL_SEC = "SESSION_TTL_SEC";
   public static final String A_USER_SUB    = "userSub";     // PK
   public static final String A_SESSION_ID  = "sessionId";
