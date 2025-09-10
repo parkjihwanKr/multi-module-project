@@ -27,6 +27,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import software.amazon.awssdk.http.HttpStatusCode;
@@ -143,7 +144,9 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
       // 6) sub check & 세션 생성
       long t1 = System.nanoTime();
-      SessionDto session = sessionStore.create(sub, tokens.refreshToken(), refreshTtlSec);
+      String sessionId = UUID.randomUUID().toString();
+      SessionDto session
+          = sessionStore.create(sub, sessionId, tokens.refreshToken(), refreshTtlSec);
       long t2 = System.nanoTime();
 
       log.info("timings: token={}ms, ddb={}ms", (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000);

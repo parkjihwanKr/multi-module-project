@@ -5,8 +5,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 public interface SessionRepositoryV1 {
-  void upsertByUserSub(String userSub, String refreshToken,
-      Instant expiresAt, Instant now);
-  Optional<Session> getByUserSub(String userSub);
-  void deleteByUserSub(String userSub);
+  Optional<Session> get(String userSub, String sessionId);
+  void upsert(String userSub, String sessionId, String refreshToken, Instant expiresAt, Instant now);
+  void delete(String userSub, String sessionId);
 }

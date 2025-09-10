@@ -46,6 +46,7 @@ public class RefreshHandler
       // 기존: SESSION_ID(=sessionId)로 findById()
       // 변경: 토큰에서 userSub(sub) 추출 후 findByUserSub()
       String userSub = jwtSub(cookies.get(AuthConstants.ID_TOKEN));
+      String sessionId = jwtSub(cookies.get(AuthConstants.SESSION_ID));
       if (userSub == null) userSub = jwtSub(cookies.get(AuthConstants.ACCESS_TOKEN));
       if (userSub == null) {
         return GatewayResponsesV2.toGateway(
@@ -54,13 +55,14 @@ public class RefreshHandler
       }
 
       // 1) 세션 조회 → refresh_token 확보
-      Session sessionRecord = sessionStore.findByUserSub(userSub);
+      Session sessionRecord = sessionStore.find(userSub, sessionId);
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
 
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
-      SessionDto rotated = sessionStore.rotate(userSub, newTokens.refreshToken(), newTokens.expiresInSec());
+      SessionDto rotated = sessionStore.rotate(
+          userSub, newTokens.refreshToken(), newTokens.expiresInSec());
 
       // 4) 쿠키 재설정
       List<String> setCookies = new ArrayList<>();

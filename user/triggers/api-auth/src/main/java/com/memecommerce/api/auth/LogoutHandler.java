@@ -48,7 +48,8 @@ public class LogoutHandler
       if (userSub == null) userSub = jwtSub(accessToken);
 
       if (userSub != null) {
-        Session sessionRecord = sessionStore.findByUserSub(userSub);
+        String sessionId = null;
+        Session sessionRecord = sessionStore.find(userSub, sessionId);
         // 1) Cognito revoke (refresh 우선 폐기) — 세션 저장소 or 쿠키에서 확보
         String refresh = sessionRecord.getRefreshToken();
         if (refresh == null) refresh = refreshTokenCookie;
@@ -56,7 +57,7 @@ public class LogoutHandler
           revoke(refresh);
         }
         // 2) 세션 폐기(단일 세션 정책)
-        sessionStore.revokeByUserSub(userSub);
+        sessionStore.revoke(userSub, sessionId);
       }
 
       // 3) 쿠키 삭제 (Max-Age=0)
