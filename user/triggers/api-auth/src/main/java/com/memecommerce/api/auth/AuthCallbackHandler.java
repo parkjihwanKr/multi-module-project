@@ -50,7 +50,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       = System.getenv(AuthConstants.REDIRECT_AFTER_LOGIN);
   private final String cookieDomain
       = System.getenv().getOrDefault(
-          AuthConstants.COOKIE_DOMAIN, ".baegobiseu.com");
+          AuthConstants.COOKIE_DOMAIN, ".dev.baegobiseu.com");
 
   private final SessionServiceV1 sessionStore;
 
