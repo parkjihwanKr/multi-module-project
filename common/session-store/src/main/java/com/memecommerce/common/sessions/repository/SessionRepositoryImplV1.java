@@ -27,7 +27,7 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
   @Override
   public Optional<Session> get(String userSub, String sessionId) {
     requireNonBlank(userSub, SessionConstants.A_USER_SUB);
-    requireNonBlank(sessionId, SessionConstants.SESSION_ID);
+    requireNonBlank(sessionId, SessionConstants.A_SESSION_ID);
     Key key = initKey(userSub, sessionId);
     Session item = table.getItem(GetItemEnhancedRequest.builder()
         .key(key).consistentRead(true).build());
