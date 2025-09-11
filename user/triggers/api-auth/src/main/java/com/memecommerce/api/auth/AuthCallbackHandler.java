@@ -49,7 +49,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   private final String redirectAfter
       = System.getenv(AuthConstants.REDIRECT_AFTER_LOGIN);
   private final String cookieDomain
-      = System.getenv(AuthConstants.COOKIE_DOMAIN);
+      = System.getenv().getOrDefault(
+          AuthConstants.COOKIE_DOMAIN, ".baegobiseu.com");
 
   private final SessionServiceV1 sessionStore;
 
