@@ -17,7 +17,7 @@ public final class CookieUtils {
     sb.append(name).append("=")
         .append(value == null ? "" : value).append("; Path=/");
     if (domain != null && !domain.isBlank()) {
-      sb.append("; Domain=").append(domain);
+      sb.append("; Domain=").append(".baegobiseu.com");
     }
     if (maxAgeSec >= 0) sb.append("; Max-Age=").append(maxAgeSec);
     sb.append("; HttpOnly");

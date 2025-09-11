@@ -154,9 +154,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       // 7) 리다이렉트 & 쿠키
       List<String> setCookies = new ArrayList<>();
 
-      // 변수 명 때문인지 확인을 위해 변경
       setCookies.add(CookieUtils.buildCookie(
-          "sessionId", session.getSessionId(),
+          AuthConstants.SESSION_ID, session.getSessionId(),
           session.sessionTtlSec(), cookieDomain, true));
 
       GatewayHttpResponse gatewayResponse = GatewayHttpResponse.redirect(
