@@ -10,6 +10,7 @@ import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.common.http.CognitoHttpClients;
 import com.memecommerce.common.http.GatewayHttpResponse;
+import com.memecommerce.common.sessions.constant.SessionConstants;
 import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
@@ -149,10 +150,15 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         refreshTtlSec = Integer.parseInt(AuthConstants.DEFAULT_REFRESH_TTL_SEC);
       }
 
-      // 6) 세션 생성
+      // 6) 모바일/웹 환경 분리된 세션 생성
+      /**
+       *  #1 현재는 sessionType의 구분점 web.domain.com / app.domain.com 분리를 하지 않은 상황
+       *  WEB_PREFIX_SESSION_ID로 고정
+      */
+      String sessionType = SessionConstants.WEB_PREFIX_SESSION_ID;
       long t1 = System.nanoTime();
-      String sessionId = UUID.randomUUID().toString();
-      SessionDto session = sessionStore.create(sub, sessionId, tokens.refreshToken(), refreshTtlSec);
+      SessionDto session = sessionStore.create(
+          sub, sessionType, tokens.refreshToken(), refreshTtlSec);
       long t2 = System.nanoTime();
 
       log.info("timings: token={}ms, ddb={}ms", (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000);

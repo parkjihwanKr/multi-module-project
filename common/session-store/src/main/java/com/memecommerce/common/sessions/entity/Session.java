@@ -5,7 +5,8 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
 @DynamoDbBean
 public class Session {
   private String userSub;     // PK
-  private String sessionId;   // SK
+  private String sessionType;        // SK
+  private String sessionId;   // GSI
   private String refreshToken;
   private Long createdAt;     // epoch seconds
   private Long updatedAt;     // epoch seconds
@@ -18,12 +19,17 @@ public class Session {
   @DynamoDbPartitionKey
   @DynamoDbAttribute("userSub")
   public String getUserSub() { return userSub; }
-  public void setUserSub(String v) { this.userSub = v; }
+  public void setUserSub(String userSub) { this.userSub = userSub; }
 
   @DynamoDbSortKey
+  @DynamoDbAttribute("sessionType")
+  public String getSessionType() { return sessionType; }
+  public void setSessionType(String sessionType) { this.sessionType = sessionType; }
+
+  @DynamoDbSecondaryPartitionKey(indexNames = "sessionId-index")
   @DynamoDbAttribute("sessionId")
   public String getSessionId() { return sessionId; }
-  public void setSessionId(String v) { this.sessionId = v; }
+  public void setSessionId(String sessionId) { this.sessionId = sessionId; }
 
   // ---- Attributes ----
   @DynamoDbAttribute("refreshToken")

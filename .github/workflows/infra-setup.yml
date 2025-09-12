@@ -60,23 +60,33 @@ jobs:
             ]' \
             --region "$AWS_REGION" || echo "TTL already enabled."
 
-      # session-store DynamoDB 테이블 생성
       - name: Create DynamoDB table for session-store
         run: |
           TABLE_NAME="memecommerce-sessions"
           echo "Creating DynamoDB table: $TABLE_NAME"
           aws dynamodb create-table \
-            --table-name $TABLE_NAME \
+            --table-name "$TABLE_NAME" \
             --attribute-definitions \
               AttributeName=userSub,AttributeType=S \
+              AttributeName=sessionType,AttributeType=S \
               AttributeName=sessionId,AttributeType=S \
             --key-schema \
               AttributeName=userSub,KeyType=HASH \
-              AttributeName=sessionId,KeyType=RANGE \
+              AttributeName=sessionType,KeyType=RANGE \
             --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
-            --region $AWS_REGION || echo "Table already exists, skipping."
-
+            --global-secondary-indexes '[
+              {
+                "IndexName": "sessionId-index",
+                "KeySchema": [
+                  {"AttributeName":"sessionId","KeyType":"HASH"}
+                ],
+                "Projection": {"ProjectionType":"ALL"},
+                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+              }
+            ]' \
+            --region "$AWS_REGION" || echo "Table already exists, skipping."
+          
           aws dynamodb update-time-to-live \
-            --table-name $TABLE_NAME \
+            --table-name "$TABLE_NAME" \
             --time-to-live-specification "Enabled=true, AttributeName=expiresAt" \
-            --region $AWS_REGION || echo "TTL already enabled."
+            --region "$AWS_REGION" || echo "TTL already enabled."
