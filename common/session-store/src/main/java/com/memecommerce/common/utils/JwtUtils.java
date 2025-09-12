@@ -32,12 +32,12 @@ public final class JwtUtils {
   }
 
   /** 임의 클레임을 원하는 타입으로 */
-  public static <T> Optional<T> getClaim(String jwt, String name, Class<T> type) {
+  public static <T> Optional<T> getClaim(String jwt, String name, Class<T> clazz) {
     return payload(jwt).map(p -> {
       JsonNode n = p.get(name);
       if (n == null || n.isNull()) return null;
       try {
-        return MAPPER.convertValue(n, type);
+        return MAPPER.convertValue(n, clazz);
       } catch (IllegalArgumentException e) {
         return null;
       }

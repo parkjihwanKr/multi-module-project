@@ -2,11 +2,10 @@ package com.memecommerce.common.sessions.service;
 
 import com.memecommerce.common.sessions.constant.SessionConstants;
 import com.memecommerce.common.sessions.converter.SessionConverter;
-import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.entity.Session;
+import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.repository.SessionRepositoryV1;
 import java.time.Instant;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -17,16 +16,19 @@ public class SessionServiceImplV1 implements SessionServiceV1 {
 
   // #1 업로드 테스트
   @Override
-  public SessionDto create(String userSub, String sessionId, String refreshToken, int ttlSec) {
+  public SessionDto create(
+      String userSub, String sessionType, String refreshToken, int ttlSec) {
     Instant now = Instant.now();
     int effectiveTtl = (ttlSec > 0 ? ttlSec : defaultTtlSec);
     Instant exp = now.plusSeconds(effectiveTtl);
 
-    sessionRepository.upsert(userSub, sessionId, refreshToken, exp, now);
+    Session session = sessionRepository.upsert(
+        userSub, sessionType, refreshToken, exp, now);
 
     // 반환 객체 구성 (필요한 필드만)
     return SessionConverter.toSession(
-        sessionId, userSub, refreshToken, now, exp);
+        session.getSessionId(), sessionType, userSub,
+        refreshToken, now, exp);
   }
 
   // Secret Manager, SSM Paramter Store의 KMS Rotate 기능 추가
@@ -34,12 +36,16 @@ public class SessionServiceImplV1 implements SessionServiceV1 {
   public SessionDto rotate(
       String userSub, String newRefreshToken, int ttlSec) {
     // 단일 세션이므로 회전도 같은 upsert
-    String newSessionId = UUID.randomUUID().toString();
     Instant now = Instant.now();
     Instant exp = now.plusSeconds(ttlSec > 0 ? ttlSec : defaultTtlSec);
 
-    sessionRepository.upsert(userSub, newSessionId, newRefreshToken, exp, now);
-    return SessionConverter.toSession(newSessionId, userSub, newRefreshToken, now, exp);
+    // #2 refresh 과정에서 web/mobile 구분점을 처리할 로직 필요
+    Session updatedSession
+        = sessionRepository.upsert(
+            userSub, SessionConstants.WEB_PREFIX_SESSION_ID, newRefreshToken, exp, now);
+    return SessionConverter.toSession(
+        updatedSession.getSessionId(), userSub,
+        updatedSession.getSessionType(), newRefreshToken, now, exp);
   }
 
   public void revoke(String userSub, String sessionId) {

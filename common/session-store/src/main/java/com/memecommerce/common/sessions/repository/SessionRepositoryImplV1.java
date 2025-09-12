@@ -5,6 +5,7 @@ import com.memecommerce.common.sessions.entity.Session;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
@@ -25,25 +26,28 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
   }
 
   @Override
-  public Optional<Session> get(String userSub, String sessionId) {
+  public Optional<Session> get(String userSub, String sessionType) {
     requireNonBlank(userSub, SessionConstants.A_USER_SUB);
-    requireNonBlank(sessionId, SessionConstants.A_SESSION_ID);
-    Key key = initKey(userSub, sessionId);
+    requireNonBlank(sessionType, SessionConstants.WEB_PREFIX_SESSION_ID);
+    Key key = initKey(userSub, sessionType);
     Session item = table.getItem(GetItemEnhancedRequest.builder()
         .key(key).consistentRead(true).build());
     return Optional.ofNullable(item);
   }
 
   @Override
-  public void upsert(String userSub, String sessionId, String refreshToken,
+  public Session upsert(
+      String userSub, String sessionType, String refreshToken,
       Instant expiresAt, Instant now) {
     long exp = expiresAt.getEpochSecond();
     long n   = now.getEpochSecond();
+    String sessionId = UUID.randomUUID().toString();
     requireNonBlank(userSub, SessionConstants.A_USER_SUB);
-    requireNonBlank(sessionId, SessionConstants.A_SESSION_ID);
+    requireNonBlank(sessionType, SessionConstants.WEB_PREFIX_SESSION_ID);
     // ... 나머지는 기존 로직과 동일 (ttl, updatedAt 등) ...
     Session toUpdate = new Session();
     toUpdate.setUserSub(userSub);
+    toUpdate.setSessionType(sessionType);
     toUpdate.setSessionId(sessionId);
     toUpdate.setRefreshToken(refreshToken);
     toUpdate.setExpiresAt(exp);
@@ -51,13 +55,14 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     toUpdate.setUpdatedAt(n);
     table.updateItem(UpdateItemEnhancedRequest.builder(Session.class)
         .item(toUpdate).ignoreNulls(true).build());
+    return toUpdate;
   }
 
   @Override
-  public void delete(String userSub, String sessionId) {
+  public void delete(String userSub, String sessionType) {
     requireNonBlank(userSub, SessionConstants.A_USER_SUB);
-    requireNonBlank(sessionId, SessionConstants.A_SESSION_ID);
-    Key key = initKey(userSub, sessionId);
+    requireNonBlank(sessionType, SessionConstants.WEB_PREFIX_SESSION_ID);
+    Key key = initKey(userSub, sessionType);
     table.deleteItem(DeleteItemEnhancedRequest.builder().key(key).build());
   }
 

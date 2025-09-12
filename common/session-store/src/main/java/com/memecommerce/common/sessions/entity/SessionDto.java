@@ -11,7 +11,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
 public class SessionDto {
   private String userSub;       // PK
-  private String sessionId;     // SK
+  private String sessionType;   // SK
+  private String sessionId;     // GSI
   private String refreshToken;  // 암호화 저장
   private Instant createdAt;
   private Instant updatedAt;
