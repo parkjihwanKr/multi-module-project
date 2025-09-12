@@ -31,7 +31,7 @@ public class LogoutHandler
 
   private final SessionServiceV1 sessionStore;
 
-  public LogoutHandler() { this(SessionFactory.fromEnv()); }
+  public LogoutHandler() { this(SessionFactory.getInstance()); }
   public LogoutHandler(SessionServiceV1 sessionStore) { this.sessionStore = sessionStore; }
 
   @Override

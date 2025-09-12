@@ -35,7 +35,7 @@ public class RefreshHandler
 
   private final SessionServiceV1 sessionStore;
 
-  public RefreshHandler() { this(SessionFactory.fromEnv()); }
+  public RefreshHandler() { this(SessionFactory.getInstance()); }
   public RefreshHandler(SessionServiceV1 sessionStore) { this.sessionStore = sessionStore; }
 
   @Override
