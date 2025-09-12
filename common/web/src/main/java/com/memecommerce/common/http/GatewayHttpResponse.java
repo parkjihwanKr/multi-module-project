@@ -36,13 +36,35 @@ public record GatewayHttpResponse(int status, Map<String,String> headers, String
     return h;
   }
 
+  public static Map<String,String> defaultCorsCreds() {
+    Map<String,String> h = new HashMap<>(defaultCors());
+    h.put("Access-Control-Allow-Credentials", "true");
+    return h;
+  }
+
+  public static Map<String,String> defaultCorsJsonWithCreds() {
+    Map<String,String> h = new HashMap<>(defaultCorsCreds());
+    h.put("Content-Type", "application/json; charset=utf-8");
+    return h;
+  }
+
   // 공용 응답
   public static GatewayHttpResponse noContent() {
     return of(204, defaultCors(), "");
   }
+
+  public static GatewayHttpResponse noContentWithCreds() {
+    return of(204, defaultCorsCreds(), "");
+  }
+
   public static GatewayHttpResponse jsonOk(Object body) {
     return json(200, defaultCorsJson(), toJson(body));
   }
+
+  public static GatewayHttpResponse jsonOkWithCreds(Object body) {
+    return json(200, defaultCorsJsonWithCreds(), toJson(body));
+  }
+
   public static GatewayHttpResponse redirect(String location, int status) {
     Map<String, String> h = new HashMap<>(defaultCors());
     h.put("Location", location);

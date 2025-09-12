@@ -67,7 +67,7 @@ public class LogoutHandler
           CookieUtils.buildCookie(AuthConstants.ID_TOKEN, "", 0, cookieDomain, secureCookie),
           CookieUtils.buildCookie(AuthConstants.REFRESH_TOKEN, "", 0, cookieDomain, secureCookie)
       );
-      return GatewayResponsesV2.toGateway(GatewayHttpResponse.noContent());
+      return GatewayResponsesV2.toGateway(GatewayHttpResponse.noContentWithCreds());
 
     } catch (Exception e) {
       return GatewayResponsesV2.toGateway(
