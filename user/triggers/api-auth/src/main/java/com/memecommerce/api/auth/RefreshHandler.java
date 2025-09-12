@@ -77,7 +77,7 @@ public class RefreshHandler
           .put(AuthConstants.EXPIRES_IN, newTokens.expiresInSec())
           .toString();
       return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonOk(body).withCookies(setCookies));
+          GatewayHttpResponse.jsonOkWithCreds(body).withCookies(setCookies));
     } catch (Exception e) {
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(

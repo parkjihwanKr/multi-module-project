@@ -25,7 +25,7 @@ public class GetMyInfoHandler
     try {
       // 1) CORS Preflight
       if ("OPTIONS".equalsIgnoreCase(req.method())) {
-        return GatewayResponsesV2.toGateway(GatewayHttpResponse.noContent());
+        return GatewayResponsesV2.toGateway(GatewayHttpResponse.noContentWithCreds());
       }
 
       // 2) 사용자 식별자 추출 (JWT authorizer claims)
@@ -52,7 +52,7 @@ public class GetMyInfoHandler
       // 4) 성공
       Map<String, Object> body
           = Map.of("ok", true, "data", myInfo);
-      return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonOk(body));
+      return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonOkWithCreds(body));
 
     } catch (Exception e) {
       context.getLogger().log("GetMyInfo error: " + e.getMessage());
