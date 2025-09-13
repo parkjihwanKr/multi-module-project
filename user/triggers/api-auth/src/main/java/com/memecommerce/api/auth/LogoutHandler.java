@@ -17,13 +17,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.List;
 import org.json.JSONObject;
 
 public class LogoutHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final String domain = System.getenv(AuthConstants.COGNITO_DOMAIN);
+  private final String domain = System.getenv().getOrDefault(
+      AuthConstants.COGNITO_DOMAIN, "dev.baegobiseu.com");
   private final String clientId = System.getenv(AuthConstants.COGNITO_CLIENT_ID);
   private final String clientSecret = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
   private final String cookieDomain = System.getenv(AuthConstants.COOKIE_DOMAIN);
