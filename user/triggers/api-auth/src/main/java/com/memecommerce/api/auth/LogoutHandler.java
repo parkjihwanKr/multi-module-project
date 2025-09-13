@@ -61,13 +61,11 @@ public class LogoutHandler
       }
 
       // 3) 쿠키 삭제 (Max-Age=0)
-      List<String> deleteCookies = List.of(
-          CookieUtils.buildCookie(AuthConstants.SESSION_ID, "", 0, cookieDomain, secureCookie),
-          CookieUtils.buildCookie(AuthConstants.ACCESS_TOKEN, "", 0, cookieDomain, secureCookie),
-          CookieUtils.buildCookie(AuthConstants.ID_TOKEN, "", 0, cookieDomain, secureCookie),
-          CookieUtils.buildCookie(AuthConstants.REFRESH_TOKEN, "", 0, cookieDomain, secureCookie)
-      );
-      return GatewayResponsesV2.toGateway(GatewayHttpResponse.noContentWithCreds());
+      String deleteCookie =
+          CookieUtils.buildCookie(AuthConstants.SESSION_ID,
+              "", 0, cookieDomain, secureCookie);
+      return GatewayResponsesV2.toGateway(
+          GatewayHttpResponse.noContentWithCreds().withCookie(deleteCookie));
 
     } catch (Exception e) {
       return GatewayResponsesV2.toGateway(
