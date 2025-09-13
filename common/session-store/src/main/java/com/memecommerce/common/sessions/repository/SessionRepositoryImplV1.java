@@ -12,6 +12,9 @@ import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.DeleteItemEnhancedRequest;
 import software.amazon.awssdk.enhanced.dynamodb.model.GetItemEnhancedRequest;
+import software.amazon.awssdk.enhanced.dynamodb.model.Page;
+import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
+import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 
 public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
@@ -33,6 +36,21 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     Session item = table.getItem(GetItemEnhancedRequest.builder()
         .key(key).consistentRead(true).build());
     return Optional.ofNullable(item);
+  }
+
+  @Override
+  public Optional<Session> getById(String sessionId) {
+    var index = table.index("sessionId-index");
+    var req = QueryEnhancedRequest.builder()
+        .queryConditional(QueryConditional.keyEqualTo(
+            Key.builder().partitionValue(sessionId).build()))
+        .limit(1)
+        .build();
+
+    for (Page<Session> p : index.query(req)) {
+      if (!p.items().isEmpty()) return Optional.of(p.items().get(0));
+    }
+    return Optional.empty();
   }
 
   @Override

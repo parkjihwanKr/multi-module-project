@@ -9,4 +9,5 @@ public interface SessionServiceV1 {
   SessionDto rotate(String userSub, String newRefreshToken, int ttlSec);
   void revoke(String userSub, String sessionType);
   Session find(String userSub, String sessionType);
+  Session findById(String sessionId);
 }
