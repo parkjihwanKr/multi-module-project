@@ -38,26 +38,18 @@ public class LogoutHandler
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     try {
       var cookies = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
-      String idToken = cookies.get(AuthConstants.ID_TOKEN);
-      String accessToken = cookies.get(AuthConstants.ACCESS_TOKEN);
-      String refreshTokenCookie = cookies.get(AuthConstants.REFRESH_TOKEN);
+      String sessionId = cookies.get(AuthConstants.SESSION_ID);
 
-      // 기존: sessionId -> findById() 사용
-      // 변경: 토큰에서 userSub(sub) 추출 후 findByUserSub() / revokeByUserSub()
-      String userSub = jwtSub(idToken);
-      if (userSub == null) userSub = jwtSub(accessToken);
-
-      if (userSub != null) {
-        String sessionId = null;
-        Session sessionRecord = sessionStore.find(userSub, sessionId);
+      if (sessionId != null && !sessionId.isBlank()) {
+        Session sessionRecord = sessionStore.findById(sessionId);
         // 1) Cognito revoke (refresh 우선 폐기) — 세션 저장소 or 쿠키에서 확보
-        String refresh = sessionRecord.getRefreshToken();
-        if (refresh == null) refresh = refreshTokenCookie;
-        if (refresh != null && !refresh.isBlank()) {
-          revoke(refresh);
+        String refreshToken = sessionRecord.getRefreshToken();
+        if(sessionRecord != null){
+          if (refreshToken != null && !refreshToken.isBlank()) {
+            revoke(refreshToken);                                    // Cognito revoke
+          }
         }
-        // 2) 세션 폐기(단일 세션 정책)
-        sessionStore.revoke(userSub, sessionId);
+        sessionStore.revoke(sessionRecord.getUserSub(), sessionId);
       }
 
       // 3) 쿠키 삭제 (Max-Age=0)

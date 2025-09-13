@@ -41,34 +41,31 @@ public class RefreshHandler
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     try {
-      var cookies = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
+      var cookies
+          = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
 
-      // 기존: SESSION_ID(=sessionId)로 findById()
-      // 변경: 토큰에서 userSub(sub) 추출 후 findByUserSub()
-      String userSub = jwtSub(cookies.get(AuthConstants.ID_TOKEN));
       String sessionId = jwtSub(cookies.get(AuthConstants.SESSION_ID));
-      if (userSub == null) userSub = jwtSub(cookies.get(AuthConstants.ACCESS_TOKEN));
-      if (userSub == null) {
+      if (sessionId == null || sessionId.isBlank()) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED,
                 "UNAUTHORIZED", "missing subject"));
       }
 
       // 1) 세션 조회 → refresh_token 확보
-      Session sessionRecord = sessionStore.find(userSub, sessionId);
+      Session sessionRecord = sessionStore.findById(sessionId);
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
 
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
       SessionDto rotated = sessionStore.rotate(
-          userSub, newTokens.refreshToken(), newTokens.expiresInSec());
+          sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
 
       // 4) 쿠키 재설정
       List<String> setCookies = new ArrayList<>();
       // 단일 세션 정책에서는 SESSION_ID 값을 userSub로 두면 findByUserSub 흐름이 일관됩니다.
       setCookies.add(CookieUtils.buildCookie(
-          AuthConstants.SESSION_ID, userSub,
+          AuthConstants.SESSION_ID, sessionRecord.getUserSub(),
           rotated.sessionTtlSec(), cookieDomain, secureCookie));
 
       // 응답 바디를 처리를 해야할지?
