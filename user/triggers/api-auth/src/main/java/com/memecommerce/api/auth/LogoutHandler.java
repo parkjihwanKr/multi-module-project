@@ -6,6 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.common.http.GatewayHttpResponse;
+import com.memecommerce.common.http.Json;
 import com.memecommerce.common.sessions.entity.Session;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
@@ -52,18 +53,23 @@ public class LogoutHandler
         Session sessionRecord = sessionStore.findById(sessionId);
         // 1-2. Cognito revoke (refresh 우선 폐기) — 세션 저장소 or 쿠키에서 확보
         String refreshToken = sessionRecord.getRefreshToken();
-        context.getLogger().log("sessionRecord : "+sessionRecord);
+        context.getLogger().log("sessionRecord : "+ Json.toJson(sessionRecord));
         context.getLogger().log("refreshToken : "+refreshToken);
+
+        String userSub = sessionRecord.getUserSub();
+        context.getLogger().log("userSub in record : "+userSub);
         if (refreshToken != null && !refreshToken.isBlank()) {
           revokeCognitoToken(refreshToken);
         }
         sessionStore.revoke(sessionRecord.getUserSub(), sessionId);
+        context.getLogger().log("revoke까지 완료");
       }
 
       // 2 쿠키가 존재했고 , Clients에 존재하는 쿠키 만료 (Max-Age=0)
       String deleteCookie =
           CookieUtils.buildCookie(AuthConstants.SESSION_ID,
               "", 0, cookieDomain, secureCookie);
+      context.getLogger().log("deleteCookie : "+Json.toJson(deleteCookie));
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.noContentWithCreds().withCookie(deleteCookie));
 
@@ -92,16 +98,4 @@ public class LogoutHandler
         reqBuilder.build(), HttpResponse.BodyHandlers.discarding());
   }
 
-  /** JWT(헤더.페이로드.서명)에서 sub 추출 (검증 없이 파싱만) */
-  private static String jwtSub(String jwt) {
-    try {
-      if (jwt == null || jwt.isBlank()) return null;
-      String[] p = jwt.split("\\.");
-      if (p.length < 2) return null;
-      String payload = new String(java.util.Base64.getUrlDecoder().decode(p[1]), StandardCharsets.UTF_8);
-      return new JSONObject(payload).optString("sub", null);
-    } catch (Exception e) {
-      return null;
-    }
-  }
 }
