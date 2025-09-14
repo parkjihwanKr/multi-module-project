@@ -38,10 +38,12 @@ public class LogoutHandler
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     try {
       // 1. API Gateway event에서 cookies 추출
+      context.getLogger().log("진입");
       var cookies
           = CookieUtils.parseCookies(
               event.getCookies(), CookieUtils.headerCookie(event));
       String sessionId = cookies.get(AuthConstants.SESSION_ID);
+      context.getLogger().log("쿠키 : "+cookies);
 
       context.getLogger().log("sessionId : "+sessionId);
       context.getLogger().log("cookies : "+cookies);
