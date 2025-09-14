@@ -37,22 +37,30 @@ public class LogoutHandler
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     try {
-      var cookies = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
+      // 1. API Gateway event에서 cookies 추출
+      context.getLogger().log("진입");
+      var cookies
+          = CookieUtils.parseCookies(
+              event.getCookies(), CookieUtils.headerCookie(event));
       String sessionId = cookies.get(AuthConstants.SESSION_ID);
+      context.getLogger().log("쿠키 : "+cookies);
 
+      context.getLogger().log("sessionId : "+sessionId);
+      context.getLogger().log("cookies : "+cookies);
+      // 1-1. 조건에 따른 분기
       if (sessionId != null && !sessionId.isBlank()) {
         Session sessionRecord = sessionStore.findById(sessionId);
-        // 1) Cognito revoke (refresh 우선 폐기) — 세션 저장소 or 쿠키에서 확보
+        // 1-2. Cognito revoke (refresh 우선 폐기) — 세션 저장소 or 쿠키에서 확보
         String refreshToken = sessionRecord.getRefreshToken();
-        if(sessionRecord != null){
-          if (refreshToken != null && !refreshToken.isBlank()) {
-            revoke(refreshToken);                                    // Cognito revoke
-          }
+        context.getLogger().log("sessionRecord : "+sessionRecord);
+        context.getLogger().log("refreshToken : "+refreshToken);
+        if (refreshToken != null && !refreshToken.isBlank()) {
+          revokeCognitoToken(refreshToken);
         }
         sessionStore.revoke(sessionRecord.getUserSub(), sessionId);
       }
 
-      // 3) 쿠키 삭제 (Max-Age=0)
+      // 2 쿠키가 존재했고 , Clients에 존재하는 쿠키 만료 (Max-Age=0)
       String deleteCookie =
           CookieUtils.buildCookie(AuthConstants.SESSION_ID,
               "", 0, cookieDomain, secureCookie);
@@ -61,11 +69,12 @@ public class LogoutHandler
 
     } catch (Exception e) {
       return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(400, "Json parser error", e.getMessage()));
+          GatewayHttpResponse.jsonError(400, "JSON-ERROR", e.getMessage()));
     }
   }
 
-  private void revoke(String refreshToken) throws Exception {
+  // 의미를 확실하게 하기 위해 이름 수정
+  private void revokeCognitoToken(String refreshToken) throws Exception {
     String url = domain + AuthConstants.OAUTH2_REVOKE_URL;
     var form = new StringBuilder()
         .append("token=").append(CookieUtils.urlEnc(refreshToken))
