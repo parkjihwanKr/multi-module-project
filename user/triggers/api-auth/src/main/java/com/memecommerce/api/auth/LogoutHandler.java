@@ -82,11 +82,13 @@ public class LogoutHandler
 
   // 의미를 확실하게 하기 위해 이름 수정
   private void revokeCognitoToken(String refreshToken) throws Exception {
+    System.out.println("테스트 폼");
     String url = domain + AuthConstants.OAUTH2_REVOKE_URL;
     var form = new StringBuilder()
         .append("token=").append(CookieUtils.urlEnc(refreshToken))
         .append("&client_id=").append(CookieUtils.urlEnc(clientId));
 
+    System.out.println("테스트 URI");
     var reqBuilder = HttpRequest.newBuilder(URI.create(url))
         .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
         .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8));
@@ -95,8 +97,11 @@ public class LogoutHandler
       String basic = Base64.getEncoder().encodeToString((clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
       reqBuilder.header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
     }
+
+    System.out.println("테스트 보내기");
     HttpClient.newHttpClient().send(
         reqBuilder.build(), HttpResponse.BodyHandlers.discarding());
+    System.out.println("테스트 코그니토 REVOKE 토큰 끝");
   }
 
 }
