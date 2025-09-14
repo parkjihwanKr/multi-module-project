@@ -13,7 +13,6 @@ public final class CookieUtils {
   public static String buildCookie(
       String name, String value, int maxAgeSec,
       String domain, boolean secure) {
-    System.out.println("domain : "+domain);
     StringBuilder sb = new StringBuilder();
     sb.append(name).append("=")
         .append(value == null ? "" : value).append("; Path=/");

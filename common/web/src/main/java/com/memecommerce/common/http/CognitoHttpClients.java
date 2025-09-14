@@ -10,7 +10,7 @@ public final class CognitoHttpClients {
   // Cognito를 재사용하기 위한 Client 추가
   public static final HttpClient COGNITO = HttpClient.newBuilder()
       .version(HttpClient.Version.HTTP_2)
-      .connectTimeout(Duration.ofMillis(500))
+      .connectTimeout(Duration.ofMillis(300))
       .build();
 
   // 로그인, 로그 아웃에 자주 사용할 것으로 예상 되는 도메인도 초기화 하는 것이 좋음.
