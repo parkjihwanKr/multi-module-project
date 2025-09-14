@@ -79,6 +79,7 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
   @Override
   public void delete(String userSub, String sessionType) {
     requireNonBlank(userSub, SessionConstants.A_USER_SUB);
+    // TODO : 모바일 환경 미구현으로 인한 WEB_PREFIX 고정
     requireNonBlank(sessionType, SessionConstants.WEB_PREFIX_SESSION_ID);
     Key key = initKey(userSub, sessionType);
     table.deleteItem(DeleteItemEnhancedRequest.builder().key(key).build());
