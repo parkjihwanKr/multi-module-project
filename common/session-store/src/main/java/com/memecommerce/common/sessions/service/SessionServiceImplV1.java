@@ -48,8 +48,8 @@ public class SessionServiceImplV1 implements SessionServiceV1 {
         updatedSession.getSessionType(), newRefreshToken, now, exp);
   }
 
-  public void revoke(String userSub, String sessionId) {
-    sessionRepository.delete(userSub, sessionId);
+  public void revoke(String userSub, String sessionType) {
+    sessionRepository.delete(userSub, sessionType);
   }
 
   public Session find(String userSub, String sessionId) {

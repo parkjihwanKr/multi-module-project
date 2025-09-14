@@ -61,7 +61,8 @@ public class LogoutHandler
         if (refreshToken != null && !refreshToken.isBlank()) {
           revokeCognitoToken(refreshToken);
         }
-        sessionStore.revoke(sessionRecord.getUserSub(), sessionId);
+        sessionStore.revoke(
+            sessionRecord.getUserSub(), sessionRecord.getSessionType());
         context.getLogger().log("revoke까지 완료");
       }
 
