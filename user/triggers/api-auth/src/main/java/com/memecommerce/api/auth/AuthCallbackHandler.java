@@ -49,7 +49,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   private static final String REDIRECT_AFTER_LOGIN
       = System.getenv(AuthConstants.REDIRECT_AFTER_LOGIN);
   private static final String COOKIE_DOMAIN
-      = System.getenv().getOrDefault(AuthConstants.COOKIE_DOMAIN, ".dev.baegobiseu.com");
+      = System.getenv(AuthConstants.COOKIE_DOMAIN);
 
   private static final String DOMAIN
       = sanitizeDomain(COGNITO_DOMAIN);
