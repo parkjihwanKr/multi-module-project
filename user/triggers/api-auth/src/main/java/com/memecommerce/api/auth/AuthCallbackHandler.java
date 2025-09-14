@@ -28,7 +28,6 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import software.amazon.awssdk.http.HttpStatusCode;
@@ -36,7 +35,6 @@ import software.amazon.awssdk.http.HttpStatusCode;
 @Slf4j
 public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  // ---- [A] 환경변수(원본) ----
   private static final String COGNITO_DOMAIN
       = System.getenv(AuthConstants.COGNITO_DOMAIN);
   private static final String COGNITO_CLIENT_ID
@@ -161,7 +159,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           sub, sessionType, tokens.refreshToken(), refreshTtlSec);
       long t2 = System.nanoTime();
 
-      log.info("timings: token={}ms, ddb={}ms", (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000);
+      log.info("timings: token={}ms, ddb={}ms",
+          (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000);
 
       // 7) 리다이렉트 & 쿠키
       List<String> setCookies = new ArrayList<>();
@@ -196,7 +195,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .toString();
 
     HttpRequest.Builder rb = HttpRequest.newBuilder(tokenUri)
-        .timeout(Duration.ofSeconds(5))
+        .timeout(Duration.ofSeconds(3))
         .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED);
 
     String auth = buildBasicIfHasSecret(clientId, clientSecret);
