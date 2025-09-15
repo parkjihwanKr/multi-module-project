@@ -12,7 +12,7 @@ import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.jwt.CookieUtils;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
-import com.memecommerce.common.gateway.GatewayHttpResponse;
+import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;

@@ -1,7 +1,5 @@
 package com.memecommerce.api.auth;
 
-import static com.memecommerce.common.cognito.CognitoHttpClients.COGNITO;
-
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
@@ -9,19 +7,21 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
 import com.memecommerce.common.aws.AwsClients;
-import com.memecommerce.common.cognito.CognitoHttpClients;
-import com.memecommerce.common.gateway.GatewayHttpResponse;
+import com.memecommerce.common.jwt.CookieUtils;
+import com.memecommerce.common.jwt.JwtUtils;
 import com.memecommerce.common.sessions.constant.SessionConstants;
 import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
-import com.memecommerce.common.jwt.CookieUtils;
-import com.memecommerce.common.jwt.JwtUtils;
+import com.memecommerce.common.warmup.cognito.CognitoHttpClients;
+import com.memecommerce.common.warmup.core.WarmupCore;
+import com.memecommerce.common.warmup.ddb.WarmupDdb;
+import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
+import com.memecommerce.common.warmup.http.WarmupHttp;
+import com.memecommerce.common.warmup.utils.HttpTextResponse;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import java.net.URI;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -32,9 +32,6 @@ import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import software.amazon.awssdk.http.HttpStatusCode;
-import com.memecommerce.common.warmup.ddb.WarmupDdb;
-import com.memecommerce.common.warmup.core.WarmupCore;
-import com.memecommerce.common.warmup.http.WarmupHttp;
 
 @Slf4j
 public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -58,10 +55,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       = sanitizeDomain(COGNITO_DOMAIN);
   private static final String REDIRECT_URI_SAN
       = sanitizeUrl(REDIRECT_URI_RAW);
-
   private static final Base64.Encoder B64 = Base64.getEncoder();
-  private static final HttpResponse.BodyHandler<String> STRING_HANDLER
-      = BodyHandlers.ofString();
 
   private static final URI TOKEN_URI
       = (DOMAIN != null && !DOMAIN.isBlank()) ? CognitoHttpClients.tokenUri(DOMAIN) : null;
@@ -194,7 +188,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     }
   }
 
-  private Tokens exchangeAuthCode(String clientId, String clientSecret, String redirectUri, String code) throws Exception {
+  private Tokens exchangeAuthCode(
+      String clientId, String clientSecret, String redirectUri, String code) throws Exception {
     // 정적 TOKEN_URI 우선 사용(없으면 계산)
     URI tokenUri = (TOKEN_URI != null) ? TOKEN_URI : CognitoHttpClients.tokenUri(DOMAIN);
 
@@ -218,9 +213,9 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     log.info("req method={}, uri={}, content-type={}",
         req.method(), req.uri(), req.headers().firstValue("Content-Type").orElse(""));
 
-    HttpResponse<String> res = COGNITO.send(req, STRING_HANDLER);
-    int sc = res.statusCode();
-    String body = res.body();
+    HttpTextResponse res = CognitoHttpClients.sendForm(tokenUri, form);
+    int sc = res.getStatusCode();
+    String body = res.getBody();
 
     if (sc != 200) {
       log.warn("token exchange failed: status={}, body={}", sc, body);
@@ -232,8 +227,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         json.getString(AuthConstants.ACCESS_TOKEN),
         json.optString(AuthConstants.ID_TOKEN, null),
         json.optString(AuthConstants.REFRESH_TOKEN, null),
-        json.optInt(AuthConstants.EXPIRES_IN, 3600)
-    );
+        json.optInt(AuthConstants.EXPIRES_IN, 3600));
   }
 
   private static String sanitizeDomain(String s) {
@@ -257,15 +251,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .replace("\uFEFF", "")
         .replace("\"", "");
     return t;
-  }
-
-  private static void warmUpCognito() {
-    if (OIDC_CONFIG == null) return;
-    HttpRequest warmup = HttpRequest.newBuilder(OIDC_CONFIG)
-        .timeout(Duration.ofMillis(400))
-        .GET()
-        .build();
-    COGNITO.sendAsync(warmup, HttpResponse.BodyHandlers.discarding());
   }
 
   private String buildBasicIfHasSecret(String clientId, String clientSecret) {

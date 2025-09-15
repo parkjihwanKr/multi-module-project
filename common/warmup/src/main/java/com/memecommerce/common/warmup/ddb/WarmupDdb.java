@@ -1,18 +1,19 @@
 package com.memecommerce.common.warmup.ddb;
 
+import java.time.Duration;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 /** DDB를 한 번 임시로 시행시켜 ddb를 예열 */
 public final class WarmupDdb {
   private WarmupDdb() {}
-  public static software.amazon.awssdk.services.dynamodb.DynamoDbClient newClient(
-      software.amazon.awssdk.regions.Region region) {
+  public static DynamoDbClient newClient(Region region) {
     var http = ApacheHttpClient.builder()
-        .connectionTimeout(java.time.Duration.ofMillis(300))
-        .socketTimeout(java.time.Duration.ofMillis(800))
+        .connectionTimeout(Duration.ofMillis(300))
+        .socketTimeout(Duration.ofMillis(800))
         .maxConnections(64)
         .tcpKeepAlive(true)
         .build();

@@ -1,4 +1,4 @@
-package com.memecommerce.common.cognito;
+package com.memecommerce.common.warmup.cognito;
 
 public class CognitoConstants {
   private CognitoConstants() {}

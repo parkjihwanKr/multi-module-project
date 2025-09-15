@@ -1,7 +1,7 @@
 package com.memecommerce.platform.adapters.lambda;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.memecommerce.common.gateway.GatewayHttpResponse;
+import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 
 // 확장 의도 없음.
 /**
