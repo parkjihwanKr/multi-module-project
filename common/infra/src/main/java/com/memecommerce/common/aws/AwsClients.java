@@ -26,8 +26,8 @@ public final class AwsClients {
   // DDB 호출 상한: attempt 800ms, total 3s, 재시도 1회(지수백오프+지터)
   private static final ClientOverrideConfiguration DDB_OVERRIDES =
       ClientOverrideConfiguration.builder()
-          .apiCallAttemptTimeout(Duration.ofMillis(800))  // ★ 1회 시도 상한
-          .apiCallTimeout(Duration.ofSeconds(3))          // 전체 상한(재시도 포함)
+          .apiCallAttemptTimeout(Duration.ofMillis(800))
+          .apiCallTimeout(Duration.ofSeconds(3))
           .retryPolicy(RetryPolicy.builder().numRetries(1).build())
           .build();
 
@@ -37,9 +37,8 @@ public final class AwsClients {
       .overrideConfiguration(DDB_OVERRIDES)
       .build();
 
-  public static final DynamoDbEnhancedClient ENH = DynamoDbEnhancedClient.builder()
-      .dynamoDbClient(DDB)
-      .build();
+  public static final DynamoDbEnhancedClient ENH
+      = DynamoDbEnhancedClient.builder().dynamoDbClient(DDB).build();
 
   private static final SdkHttpClient S3_HTTP = ApacheHttpClient.builder()
       .connectionTimeout(Duration.ofMillis(400))

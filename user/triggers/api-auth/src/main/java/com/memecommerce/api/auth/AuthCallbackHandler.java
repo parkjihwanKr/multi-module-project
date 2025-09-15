@@ -38,7 +38,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   private static final String COGNITO_DOMAIN
       = System.getenv(AuthConstants.COGNITO_DOMAIN);
   private static final String COGNITO_CLIENT_ID
-      = Optional.ofNullable(System.getenv(AuthConstants.COGNITO_CLIENT_ID)).map(String::trim).orElse(null);
+      = Optional.ofNullable(System.getenv(AuthConstants.COGNITO_CLIENT_ID))
+      .map(String::trim).orElse(null);
   private static final String COGNITO_CLIENT_SECRET
       = Optional.ofNullable(System.getenv(
           AuthConstants.COGNITO_CLIENT_SECRET)).map(String::trim).orElse(null);
@@ -55,11 +56,14 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       = sanitizeUrl(REDIRECT_URI_RAW);
 
   private static final Base64.Encoder B64 = Base64.getEncoder();
-  private static final HttpResponse.BodyHandler<String> STRING_HANDLER = BodyHandlers.ofString();
+  private static final HttpResponse.BodyHandler<String> STRING_HANDLER
+      = BodyHandlers.ofString();
 
   private static final URI TOKEN_URI
       = (DOMAIN != null && !DOMAIN.isBlank()) ? CognitoHttpClients.tokenUri(DOMAIN) : null;
-  private static final URI OIDC_CONFIG = (DOMAIN != null && !DOMAIN.isBlank()) ? URI.create(DOMAIN + AuthConstants.WELL_KNOWN_OPENID_CONFIGURATION) : null;
+  private static final URI OIDC_CONFIG
+      = (DOMAIN != null && !DOMAIN.isBlank()) ?
+      URI.create(DOMAIN + AuthConstants.WELL_KNOWN_OPENID_CONFIGURATION) : null;
 
   static {
     try {
@@ -71,7 +75,9 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       // 2) OIDC 메타데이터 워밍 (DNS/TLS/HTTP2 경로 준비)
       warmUpCognito();
 
-      log.info("AuthCallbackHandler static primed: domain={}, tokenUri={}, oidc={}", DOMAIN, TOKEN_URI, OIDC_CONFIG);
+      log.info(
+          "AuthCallbackHandler static primed: domain={}, tokenUri={}, oidc={}",
+          DOMAIN, TOKEN_URI, OIDC_CONFIG);
     } catch (Throwable e) {
       log.warn("AuthCallbackHandler static priming failed: {}", e.toString());
     }
@@ -253,7 +259,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .timeout(Duration.ofMillis(400))
         .GET()
         .build();
-    COGNITO.sendAsync(warmup, HttpResponse.BodyHandlers.discarding()); // fire-and-forget
+    COGNITO.sendAsync(warmup, HttpResponse.BodyHandlers.discarding());
   }
 
   private String buildBasicIfHasSecret(String clientId, String clientSecret) {
