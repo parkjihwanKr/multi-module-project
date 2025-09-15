@@ -1,6 +1,6 @@
 package com.memecommerce.api.auth;
 
-import static com.memecommerce.common.http.CognitoHttpClients.COGNITO;
+import static com.memecommerce.common.cognito.CognitoHttpClients.COGNITO;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
@@ -8,14 +8,15 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.dto.Tokens;
 import com.memecommerce.api.auth.utils.AuthConstants;
-import com.memecommerce.common.http.CognitoHttpClients;
-import com.memecommerce.common.http.GatewayHttpResponse;
+import com.memecommerce.common.aws.AwsClients;
+import com.memecommerce.common.cognito.CognitoHttpClients;
+import com.memecommerce.common.gateway.GatewayHttpResponse;
 import com.memecommerce.common.sessions.constant.SessionConstants;
 import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
-import com.memecommerce.common.utils.CookieUtils;
-import com.memecommerce.common.utils.JwtUtils;
+import com.memecommerce.common.jwt.CookieUtils;
+import com.memecommerce.common.jwt.JwtUtils;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -31,6 +32,9 @@ import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import software.amazon.awssdk.http.HttpStatusCode;
+import com.memecommerce.common.warmup.ddb.WarmupDdb;
+import com.memecommerce.common.warmup.core.WarmupCore;
+import com.memecommerce.common.warmup.http.WarmupHttp;
 
 @Slf4j
 public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -66,19 +70,21 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       URI.create(DOMAIN + AuthConstants.WELL_KNOWN_OPENID_CONFIGURATION) : null;
 
   static {
-    try {
-      // 1) 경량 클래스/JIT 로딩 트리거
-      new JSONObject("{\"warm\":true}");
-      Class.forName("com.memecommerce.common.utils.JwtUtils"); // JwtUtils 로더 준비
-      Base64.getUrlDecoder(); // URL Decoder 로딩
-
-      // 2) OIDC 메타데이터 워밍 (DNS/TLS/HTTP2 경로 준비)
-      warmUpCognito();
-
-      log.info(
-          "AuthCallbackHandler static primed: domain={}, tokenUri={}, oidc={}",
+    try{
+      // BASE64
+      WarmupCore.base();
+      if (OIDC_CONFIG != null) {
+        WarmupHttp.touch(OIDC_CONFIG);
+      }
+      String sessionsTable = System.getenv().getOrDefault(
+          "SESSIONS_TABLE", "memecommerce-sessions");
+      if (sessionsTable != null && !sessionsTable.isBlank()) {
+         var ddb = AwsClients.DDB;                 // 공용 DDB 클라(당신 코드 기준)
+         WarmupDdb.warmup(ddb, sessionsTable, "userSub");
+      }
+      log.info("AuthCallbackHandler static primed: domain={}, tokenUri={}, oidc={}",
           DOMAIN, TOKEN_URI, OIDC_CONFIG);
-    } catch (Throwable e) {
+    }catch (Throwable e) {
       log.warn("AuthCallbackHandler static priming failed: {}", e.toString());
     }
   }
