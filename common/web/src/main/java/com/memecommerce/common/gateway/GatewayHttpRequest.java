@@ -1,4 +1,4 @@
-package com.memecommerce.common.http;
+package com.memecommerce.common.gateway;
 
 import java.util.Map;
 

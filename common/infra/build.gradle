@@ -1,7 +1,3 @@
-plugins {
-    id 'java-library'
-}
-
 dependencies {
     // 전파해야할 dynamoDB
     api "software.amazon.awssdk:dynamodb"

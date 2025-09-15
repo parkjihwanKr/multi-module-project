@@ -1,4 +1,4 @@
-package com.memecommerce.common.http;
+package com.memecommerce.common.cognito;
 
 import java.net.URI;
 import java.net.http.HttpClient;

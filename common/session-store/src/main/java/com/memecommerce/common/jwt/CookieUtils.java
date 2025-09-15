@@ -1,4 +1,4 @@
-package com.memecommerce.common.utils;
+package com.memecommerce.common.jwt;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import java.net.URLEncoder;

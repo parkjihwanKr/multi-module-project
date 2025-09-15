@@ -5,12 +5,11 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.api.auth.utils.AuthConstants;
-import com.memecommerce.common.http.GatewayHttpResponse;
-import com.memecommerce.common.http.Json;
+import com.memecommerce.common.gateway.GatewayHttpResponse;
 import com.memecommerce.common.sessions.entity.Session;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
-import com.memecommerce.common.utils.CookieUtils;
+import com.memecommerce.common.jwt.CookieUtils;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -18,7 +17,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import org.json.JSONObject;
 
 public class LogoutHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

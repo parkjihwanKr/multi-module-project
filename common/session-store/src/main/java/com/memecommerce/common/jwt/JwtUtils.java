@@ -1,4 +1,4 @@
-package com.memecommerce.common.utils;
+package com.memecommerce.common.jwt;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
