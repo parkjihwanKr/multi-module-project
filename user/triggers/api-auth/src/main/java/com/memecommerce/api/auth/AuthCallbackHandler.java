@@ -127,7 +127,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
       // 2) 토큰 교환
       long t0 = System.nanoTime();
-      Tokens tokens = exchangeAuthCode(COGNITO_CLIENT_ID, COGNITO_CLIENT_SECRET, REDIRECT_URI_SAN, code);
+      Tokens tokens = exchangeAuthCode(
+          COGNITO_CLIENT_ID, COGNITO_CLIENT_SECRET, REDIRECT_URI_SAN, code);
 
       // 3) sub 추출
       String sub = (tokens.idToken() != null && !tokens.idToken().isBlank())
@@ -205,10 +206,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .append("&client_id=").append(CookieUtils.urlEnc(clientId))
         .toString();
 
-    HttpRequest.Builder rb = HttpRequest.newBuilder(tokenUri)
-        .timeout(Duration.ofSeconds(3))
-        .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED);
-
     String auth = buildBasicIfHasSecret(clientId, clientSecret);
 
     log.info("req method=POST, uri={}, content-type={}",
@@ -216,12 +213,13 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     HttpTextResponse res
         = CognitoHttpClients.sendForm(tokenUri, form, auth);
-    int sc = res.getStatusCode();
+    int status = res.getStatusCode();
     String body = res.getBody();
 
-    if (sc != 200) {
-      log.warn("token exchange failed: status={}, body={}", sc, body);
-      throw new IllegalStateException("token exchange failed: " + sc);
+    if (status != 200) {
+      log.warn("token exchange failed: status={}, hints={basicAuth?={}, redirectUri='{}'}",
+          status, (auth != null), redirectUri);
+      throw new IllegalStateException("token exchange failed: " + status);
     }
 
     JSONObject json = new JSONObject(body);
