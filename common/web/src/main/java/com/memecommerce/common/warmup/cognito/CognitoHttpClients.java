@@ -27,17 +27,21 @@ public final class CognitoHttpClients {
           .tcpKeepAlive(true)
           .build();
 
-  public static HttpTextResponse sendForm(URI uri, String body) throws IOException {
-    // 요청 빌드
-    SdkHttpFullRequest request = SdkHttpFullRequest.builder()
+  // 기존 sendForm(URI, String)은 그대로 두고, 오버로드를 하나 추가
+  public static HttpTextResponse sendForm(URI uri, String body, String authHeader) throws IOException {
+    SdkHttpFullRequest.Builder rb = SdkHttpFullRequest.builder()
         .method(SdkHttpMethod.POST)
         .uri(uri)
         .putHeader("Content-Type", "application/x-www-form-urlencoded")
-        .contentStreamProvider(
-            () -> new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)))
-        .build();
+        .putHeader("Accept", "application/json")
+        .contentStreamProvider(() -> new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)));
 
-    // 실행
+    if (authHeader != null && !authHeader.isBlank()) {
+      rb.putHeader("Authorization", authHeader);
+    }
+
+    SdkHttpFullRequest request = rb.build();
+
     HttpExecuteRequest execReq = HttpExecuteRequest.builder()
         .request(request)
         .build();
@@ -54,6 +58,7 @@ public final class CognitoHttpClients {
     Map<String, List<String>> headers = execRes.httpResponse().headers();
     return new HttpTextResponse(status, text, headers);
   }
+
 
   public static String normalizeDomain(String raw) {
     if (raw == null) return null;
