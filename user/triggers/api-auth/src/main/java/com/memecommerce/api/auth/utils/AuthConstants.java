@@ -25,5 +25,7 @@ public class AuthConstants {
   public static final String OK = "ok";
   public static final String OAUTH2_REVOKE_URL = "/oauth2/revoke";
   public static final String OAUTH2_TOKEN_URL = "/oauth2/token";
-  public static final String WELL_KNOWN_OPENID_CONFIGURATION= "/.well-known/openid-configuration";
+  public static final String WELL_KNOWN_OPENID_CONFIGURATION
+      = "/.well-known/openid-configuration";
+  public static final String DEV_DOMAIN = "dev.baegobiseu.com";
 }
