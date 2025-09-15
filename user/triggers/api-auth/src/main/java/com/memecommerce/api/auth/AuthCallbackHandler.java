@@ -191,7 +191,11 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   private Tokens exchangeAuthCode(
       String clientId, String clientSecret, String redirectUri, String code) throws Exception {
     // 정적 TOKEN_URI 우선 사용(없으면 계산)
-    URI tokenUri = (TOKEN_URI != null) ? TOKEN_URI : CognitoHttpClients.tokenUri(DOMAIN);
+    URI tokenUri = TOKEN_URI;
+    if (TOKEN_URI == null) {
+      throw new IllegalStateException(
+          "TOKEN_URI not initialized (check COGNITO_DOMAIN)");
+    }
 
     // x-www-form-urlencoded 인코딩
     String form = new StringBuilder()
@@ -206,14 +210,12 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED);
 
     String auth = buildBasicIfHasSecret(clientId, clientSecret);
-    if (auth != null) rb.header(AuthConstants.AUTHORIZATION, auth);
 
-    HttpRequest req = rb.POST(HttpRequest.BodyPublishers.ofString(form, StandardCharsets.UTF_8)).build();
+    log.info("req method=POST, uri={}, content-type={}",
+        tokenUri, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED);
 
-    log.info("req method={}, uri={}, content-type={}",
-        req.method(), req.uri(), req.headers().firstValue("Content-Type").orElse(""));
-
-    HttpTextResponse res = CognitoHttpClients.sendForm(tokenUri, form);
+    HttpTextResponse res
+        = CognitoHttpClients.sendForm(tokenUri, form, auth);
     int sc = res.getStatusCode();
     String body = res.getBody();
 
