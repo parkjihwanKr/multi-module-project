@@ -1,4 +1,4 @@
-package com.memecommerce.common.utils;
+package com.memecommerce.common.warmup.utils;
 
 import java.util.*;
 

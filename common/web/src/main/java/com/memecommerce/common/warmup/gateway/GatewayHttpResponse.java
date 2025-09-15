@@ -1,4 +1,4 @@
-package com.memecommerce.common.gateway;
+package com.memecommerce.common.warmup.gateway;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
