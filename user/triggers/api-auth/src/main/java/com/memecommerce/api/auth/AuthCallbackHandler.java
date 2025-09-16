@@ -67,9 +67,10 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     try{
       // BASE64
       WarmupCore.base();
-      if (OIDC_CONFIG != null) {
-        WarmupHttp.touch(OIDC_CONFIG);
-      }
+      // OIDC, tokenUri 엔드포인트 예열
+      if(OIDC_CONFIG != null) WarmupHttp.touch(OIDC_CONFIG);
+      if(TOKEN_URI != null) WarmupHttp.touch(TOKEN_URI);
+
       String sessionsTable = System.getenv().getOrDefault(
           "SESSIONS_TABLE", "memecommerce-sessions");
       if (sessionsTable != null && !sessionsTable.isBlank()) {
