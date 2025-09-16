@@ -21,9 +21,9 @@ public final class CognitoHttpClients {
   // Cognito를 재사용하기 위한 Client 추가
   public static final SdkHttpClient COGNITO =
       ApacheHttpClient.builder()
-          .connectionTimeout(Duration.ofMillis(3000))
-          .socketTimeout(Duration.ofMillis(10000))
-          .maxConnections(128)
+          .connectionTimeout(Duration.ofMillis(800))
+          .socketTimeout(Duration.ofMillis(3500))
+          .maxConnections(64)
           .tcpKeepAlive(true)
           .build();
 

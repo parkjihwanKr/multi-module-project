@@ -13,7 +13,6 @@ import com.memecommerce.common.sessions.constant.SessionConstants;
 import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
-import com.memecommerce.common.warmup.cognito.CognitoCustomException;
 import com.memecommerce.common.warmup.cognito.CognitoHttpClients;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
@@ -21,6 +20,7 @@ import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.common.warmup.http.WarmupHttp;
 import com.memecommerce.common.warmup.utils.HttpTextResponse;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -130,7 +130,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       try{
         tokens = exchangeAuthCode(
             COGNITO_CLIENT_ID, COGNITO_CLIENT_SECRET, REDIRECT_URI_SAN, code);
-      }catch (CognitoCustomException e) {
+      }catch (IOException | InterruptedException e) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.BAD_REQUEST,
                 "AUTH-ERROR", e.getMessage()));
@@ -212,6 +212,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .append("&client_id=").append(CookieUtils.urlEnc(clientId))
         .toString();
 
+    log.info("code : masking info / redirect_uri : {} / client_id : masking info",
+        CookieUtils.urlEnc(redirectUri));
     String auth = buildBasicIfHasSecret(clientId, clientSecret);
 
     log.info("req method=POST, uri={}, content-type={}",
@@ -219,12 +221,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     HttpTextResponse res
         = CognitoHttpClients.sendForm(tokenUri, form, auth);
-    int status = res.getStatusCode();
     String body = res.getBody();
-
-    if (status != 200) {
-      throw new CognitoCustomException(status, body);
-    }
 
     JSONObject json = new JSONObject(body);
     return new Tokens(
