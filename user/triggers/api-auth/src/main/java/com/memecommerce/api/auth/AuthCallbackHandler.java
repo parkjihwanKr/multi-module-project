@@ -13,6 +13,7 @@ import com.memecommerce.common.sessions.constant.SessionConstants;
 import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
+import com.memecommerce.common.warmup.cognito.CognitoCustomException;
 import com.memecommerce.common.warmup.cognito.CognitoHttpClients;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
@@ -125,8 +126,15 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
       // 2) 토큰 교환
       long t0 = System.nanoTime();
-      Tokens tokens = exchangeAuthCode(
-          COGNITO_CLIENT_ID, COGNITO_CLIENT_SECRET, REDIRECT_URI_SAN, code);
+      Tokens tokens = null;
+      try{
+        tokens = exchangeAuthCode(
+            COGNITO_CLIENT_ID, COGNITO_CLIENT_SECRET, REDIRECT_URI_SAN, code);
+      }catch (CognitoCustomException e) {
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(HttpStatusCode.BAD_REQUEST,
+                "AUTH-ERROR", e.getMessage()));
+      }
 
       // 3) sub 추출
       String sub = (tokens.idToken() != null && !tokens.idToken().isBlank())
@@ -189,8 +197,14 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
   private Tokens exchangeAuthCode(
       String clientId, String clientSecret, String redirectUri, String code) throws Exception {
+    // 정적 TOKEN_URI 우선 사용(없으면 계산)
+    URI tokenUri = TOKEN_URI;
+    if (TOKEN_URI == null) {
+      throw new IllegalStateException(
+          "TOKEN_URI not initialized (check COGNITO_DOMAIN)");
+    }
 
-    String auth = buildBasicIfHasSecret(clientId, clientSecret);
+    // x-www-form-urlencoded 인코딩
     String form = new StringBuilder()
         .append("grant_type=authorization_code")
         .append("&code=").append(CookieUtils.urlEnc(code))
@@ -198,44 +212,26 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         .append("&client_id=").append(CookieUtils.urlEnc(clientId))
         .toString();
 
-    HttpTextResponse res = CognitoHttpClients.sendForm(TOKEN_URI, form, auth);
-    int sc = res.getStatusCode();
+    String auth = buildBasicIfHasSecret(clientId, clientSecret);
+
+    log.info("req method=POST, uri={}, content-type={}",
+        tokenUri, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED);
+
+    HttpTextResponse res
+        = CognitoHttpClients.sendForm(tokenUri, form, auth);
+    int status = res.getStatusCode();
     String body = res.getBody();
 
-    if (sc != 200) {
-      // 1) JSON 에러 필드 추출 (없으면 null)
-      String err = null, desc = null;
-      try {
-        var j = new org.json.JSONObject(body == null ? "{}" : body);
-        err  = j.optString("error", null);
-        desc = j.optString("error_description", null);
-      } catch (Exception ignore) {}
-
-      // 2) 유용한 헤더(추적용) 추출
-      String reqId = firstHeader(res.getHeaders(),
-          "x-amzn-requestid", "x-amzn-RequestId", "x-amz-cognito-request-id",
-          "x-request-id");
-
-      // 3) 구조화 경고 로그 (민감값 제외)
-      log.warn("cognito token failed: status={}, error={}, desc={}, reqId={}, hints={{basicAuth?={}, redirectUri='{}'}}",
-          sc, nullSafe(err), oneLine(desc), reqId, (auth != null), redirectUri);
-
-      // 4) 예외 메시지(개발 모드만 상세 노출)
-      if (isDev()) {
-        throw new IllegalStateException(
-            "token exchange failed: " + sc +
-                (err != null ? " (" + err + (desc != null ? ": " + truncate(desc, 160) : "") + ")" : ""));
-      } else {
-        throw new IllegalStateException("token exchange failed: " + sc);
-      }
+    if (status != 200) {
+      throw new CognitoCustomException(status, body);
     }
 
-    var json = new org.json.JSONObject(body);
+    JSONObject json = new JSONObject(body);
     return new Tokens(
-        json.getString("access_token"),
-        json.optString("id_token", null),
-        json.optString("refresh_token", null),
-        json.optInt("expires_in", 3600));
+        json.getString(AuthConstants.ACCESS_TOKEN),
+        json.optString(AuthConstants.ID_TOKEN, null),
+        json.optString(AuthConstants.REFRESH_TOKEN, null),
+        json.optInt(AuthConstants.EXPIRES_IN, 3600));
   }
 
   private static String sanitizeDomain(String s) {
@@ -266,22 +262,4 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     return AuthConstants.BASIC + B64
         .encodeToString((clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
   }
-  private static String firstHeader(Map<String, List<String>> headers, String... keys) {
-    if (headers == null) return null;
-    for (String k : keys) {
-      for (var e : headers.entrySet()) {
-        if (e.getKey() != null && e.getKey().equalsIgnoreCase(k)) {
-          var v = e.getValue();
-          return (v != null && !v.isEmpty()) ? v.get(0) : null;
-        }
-      }
-    }
-    return null;
-  }
-  private static boolean isDev() {
-    return "dev".equalsIgnoreCase(System.getenv("APP_STAGE"));
-  }
-  private static String truncate(String s, int n) { return s != null && s.length() > n ? s.substring(0, n) + "..." : s; }
-  private static String oneLine(String s) { return s == null ? null : s.replace("\r"," ").replace("\n"," "); }
-  private static String nullSafe(String s) { return s == null ? "(none)" : s; }
 }
