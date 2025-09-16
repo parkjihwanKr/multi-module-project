@@ -30,21 +30,25 @@ public final class CognitoHttpClients {
   // 기존 sendForm(URI, String)은 그대로 두고, 오버로드를 하나 추가
   public static HttpTextResponse sendForm(URI uri, String body, String authHeader)
       throws IOException {
+
+    byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+
     SdkHttpFullRequest.Builder rb = SdkHttpFullRequest.builder()
         .method(SdkHttpMethod.POST)
         .uri(uri)
-        .putHeader("Content-Type", "application/x-www-form-urlencoded")
-        .putHeader("Accept", "application/json")
-        .contentStreamProvider(() -> new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)));
+        .putHeader("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+        .putHeader("Accept", "application/json");
 
     if (authHeader != null && !authHeader.isBlank()) {
       rb.putHeader("Authorization", authHeader);
     }
 
+    // 바디 스트림은 여기(ExecuteRequest)에 넣어야 전송된다고 함.
     SdkHttpFullRequest request = rb.build();
 
     HttpExecuteRequest execReq = HttpExecuteRequest.builder()
         .request(request)
+        .contentStreamProvider(() -> new ByteArrayInputStream(bytes))
         .build();
 
     HttpExecuteResponse execRes = COGNITO.prepareRequest(execReq).call();
@@ -59,7 +63,6 @@ public final class CognitoHttpClients {
     Map<String, List<String>> headers = execRes.httpResponse().headers();
     return new HttpTextResponse(status, text, headers);
   }
-
 
   public static String normalizeDomain(String raw) {
     if (raw == null) return null;
