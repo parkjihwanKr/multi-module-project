@@ -43,8 +43,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   private static final String COGNITO_CLIENT_SECRET
       = Optional.ofNullable(System.getenv(
           AuthConstants.COGNITO_CLIENT_SECRET)).map(String::trim).orElse(null);
-  private static final String REDIRECT_URI_RAW
-      = System.getenv(AuthConstants.REDIRECT_URI);
+  private static final String REDIRECT_URI_RAW = "https://api.dev.baegobiseu.com/v1/auth/callback";
+
   private static final String REDIRECT_AFTER_LOGIN
       = System.getenv(AuthConstants.REDIRECT_AFTER_LOGIN);
   private static final String COOKIE_DOMAIN
