@@ -128,9 +128,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       long t0 = System.nanoTime();
       Tokens tokens = null;
       try{
-        log.info("COGNITO_CLIENT_ID :fwefeqwfewfwegwe{}asbsdrqwerqwwege "
-                + "REDIRECT_URI_SAN:{} code:{} COGNITO_CLIENT_SECRET: masking info",
-            COGNITO_CLIENT_ID, REDIRECT_URI_SAN, code);
         tokens = exchangeAuthCode(
             COGNITO_CLIENT_ID, COGNITO_CLIENT_SECRET, REDIRECT_URI_SAN, code);
       }catch (CognitoCustomException e) {

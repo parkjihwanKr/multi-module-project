@@ -21,14 +21,15 @@ public final class CognitoHttpClients {
   // Cognito를 재사용하기 위한 Client 추가
   public static final SdkHttpClient COGNITO =
       ApacheHttpClient.builder()
-          .connectionTimeout(Duration.ofMillis(300))
-          .socketTimeout(Duration.ofMillis(1500))
-          .maxConnections(64)
+          .connectionTimeout(Duration.ofMillis(800))
+          .socketTimeout(Duration.ofMillis(3500))
+          .maxConnections(128)
           .tcpKeepAlive(true)
           .build();
 
   // 기존 sendForm(URI, String)은 그대로 두고, 오버로드를 하나 추가
-  public static HttpTextResponse sendForm(URI uri, String body, String authHeader) throws IOException {
+  public static HttpTextResponse sendForm(URI uri, String body, String authHeader)
+      throws IOException {
     SdkHttpFullRequest.Builder rb = SdkHttpFullRequest.builder()
         .method(SdkHttpMethod.POST)
         .uri(uri)
