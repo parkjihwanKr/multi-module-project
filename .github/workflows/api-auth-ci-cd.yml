@@ -8,7 +8,7 @@ on:
       - 'user/triggers/api-auth/**'
       - 'common/web/**'
       - 'common/session-store/**'
-      - '.github/workflows/api-auth-setup.yml'
+      - '.github/workflows/api-auth-ci-cd.yml'
   workflow_dispatch:
     inputs:
       stage:
