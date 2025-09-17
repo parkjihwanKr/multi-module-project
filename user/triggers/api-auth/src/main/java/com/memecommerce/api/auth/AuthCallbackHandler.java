@@ -21,6 +21,7 @@ import com.memecommerce.common.warmup.http.WarmupHttp;
 import com.memecommerce.common.warmup.utils.HttpTextResponse;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -36,6 +37,16 @@ import software.amazon.awssdk.http.HttpStatusCode;
 @Slf4j
 public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
+  /**
+   * Cognito domain은 custom domain으로 사용하지 말 것 -> 전파 시간에 따라 0.3s~0.6s 지연 가능성
+   * COGNITO_DOMAIN : https://dev.auth.ap-northeast-2.amazoncognito.com
+   * COGNITO_CLIENT_ID : masking info
+   * COGNITO_CLIENT_SECRET : masking info
+   * REDIRECT_URI_RAW :https://api.dev.baegobiseu.com/v1/auth/callback
+   * REDIRECT_AFTER_LOGIN : https://dev.baegobiseu.com
+   * COOKIE_DOMAIN : .dev.baegobiseu.com
+   *
+   * */
   private static final String COGNITO_DOMAIN
       = System.getenv(AuthConstants.COGNITO_DOMAIN);
   private static final String COGNITO_CLIENT_ID
@@ -50,7 +61,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       = System.getenv(AuthConstants.REDIRECT_AFTER_LOGIN);
   private static final String COOKIE_DOMAIN
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
-
   private static final String DOMAIN
       = sanitizeDomain(COGNITO_DOMAIN);
   private static final String REDIRECT_URI_SAN
@@ -64,22 +74,52 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       URI.create(DOMAIN + AuthConstants.WELL_KNOWN_OPENID_CONFIGURATION) : null;
 
   static {
-    try{
-      // BASE64
+    try {
+      // BASE64 등 코어 워밍
       WarmupCore.base();
-      // OIDC, tokenUri 엔드포인트 예열
-      if(OIDC_CONFIG != null) WarmupHttp.touch(OIDC_CONFIG);
-      if(TOKEN_URI != null) WarmupHttp.touch(TOKEN_URI);
 
-      String sessionsTable = System.getenv().getOrDefault(
-          "SESSIONS_TABLE", "memecommerce-sessions");
+      // OIDC / TOKEN 엔드포인트 예열
+      if (OIDC_CONFIG != null) WarmupHttp.touch(OIDC_CONFIG);
+      if (TOKEN_URI != null)   WarmupHttp.touch(TOKEN_URI);
+
+      try {
+        // JWKS(서명 키) 예열
+        if (DOMAIN != null && !DOMAIN.isBlank()) {
+          String base = DOMAIN.endsWith("/") ?
+              DOMAIN.substring(0, DOMAIN.length() - 1) : DOMAIN;
+          URI jwks = URI.create(base + "/oauth2/jwks");
+          WarmupHttp.touch(jwks);
+        }
+      } catch (Throwable ignore) {}
+
+      // DNS 사전 해석 (TOKEN / OIDC / DOMAIN)
+      try {
+        if (TOKEN_URI != null && TOKEN_URI.getHost() != null) {
+          InetAddress.getByName(TOKEN_URI.getHost());
+        }
+      } catch (Throwable ignore) {}
+      try {
+        if (OIDC_CONFIG != null && OIDC_CONFIG.getHost() != null) {
+          InetAddress.getByName(OIDC_CONFIG.getHost());
+        }
+      } catch (Throwable ignore) {}
+      try {
+        if (DOMAIN != null && !DOMAIN.isBlank()) {
+          java.net.URI d = java.net.URI.create(DOMAIN);
+          if (d.getHost() != null) InetAddress.getByName(d.getHost());
+        }
+      } catch (Throwable ignore) {}
+
+      // DDB 워밍
+      String sessionsTable = System.getenv().getOrDefault("SESSIONS_TABLE", "memecommerce-sessions");
       if (sessionsTable != null && !sessionsTable.isBlank()) {
-         var ddb = AwsClients.DDB;                 // 공용 DDB 클라(당신 코드 기준)
-         WarmupDdb.warmup(ddb, sessionsTable, "userSub");
+        var ddb = AwsClients.DDB;
+        WarmupDdb.warmup(ddb, sessionsTable, "userSub");
       }
+
       log.info("AuthCallbackHandler static primed: domain={}, tokenUri={}, oidc={}",
           DOMAIN, TOKEN_URI, OIDC_CONFIG);
-    }catch (Throwable e) {
+    } catch (Throwable e) {
       log.warn("AuthCallbackHandler static priming failed: {}", e.toString());
     }
   }
