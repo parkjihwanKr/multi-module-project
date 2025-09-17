@@ -1,4 +1,4 @@
-package com.memecommerce.api.user.handler;
+package com.memecommerce.user.api.handler;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
