@@ -1,4 +1,4 @@
-package com.memecommerce.api.auth.utils;
+package com.memecommerce.user.api.auth.utils;
 
 public class AuthConstants {
   // 람다 함수 환경 변수
