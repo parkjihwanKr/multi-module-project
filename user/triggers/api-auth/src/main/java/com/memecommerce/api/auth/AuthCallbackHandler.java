@@ -45,7 +45,10 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
    * REDIRECT_URI_RAW :https://api.dev.baegobiseu.com/v1/auth/callback
    * REDIRECT_AFTER_LOGIN : https://dev.baegobiseu.com
    * COOKIE_DOMAIN : .dev.baegobiseu.com
-   *
+   * DOMAIN : https://dev.auth.ap-northeast-2.amazoncognito.com
+   * REDIRECT_URI_SAN : https://api.dev.baegobiseu.com/v1/auth/callback
+   * TOKEN_URI : https://dev.auth.ap-northeast-2.amazoncognito.com/oauth2/token
+   * OIDC_CONFIG : https://dev.auth.ap-northeast-2.amazoncognito.com/.well-known/openid-configuration
    * */
   private static final String COGNITO_DOMAIN
       = System.getenv(AuthConstants.COGNITO_DOMAIN);
