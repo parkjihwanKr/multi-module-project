@@ -58,8 +58,7 @@ public class GetMyInfoHandler
       context.getLogger().log("GetMyInfo error: " + e.getMessage());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
-              500, "SERVER-ERROR", "Unexpected error.")
-      );
+              500, "SERVER-ERROR", e.getMessage()));
     }
   }
 
