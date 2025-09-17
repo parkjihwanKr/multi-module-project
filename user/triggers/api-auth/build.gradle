@@ -12,3 +12,9 @@ dependencies {
 
     api project(':common:warmup')
 }
+
+tasks.named('shadowJar') {
+    archiveBaseName.set('user-api')  // 파일명 앞부분
+    archiveClassifier.set('')        // '-all' 제거
+    archiveVersion.set('')           // 버전 접미사 제거
+}

@@ -124,7 +124,7 @@ jobs:
       - name: Inspect built jar (class presence)
         shell: bash
         run: |
-          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*"-all.jar" | head -n1)
+          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
           jar tf "$JAR_PATH" | grep -E \
             'com/memecommerce/(api|user/api)/handler/(GetMyInfoHandler)\.class' \
             || { echo "Expected handler classes not found"; exit 1; }
