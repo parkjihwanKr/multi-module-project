@@ -27,6 +27,13 @@ import software.amazon.awssdk.http.HttpStatusCode;
 public class RefreshHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
+  /**
+   * Cognito domain은 custom domain으로 사용하지 말 것 -> 전파 시간에 따라 0.3s~0.6s 지연 가능성
+   * COGNITO_DOMAIN : https://dev.auth.ap-northeast-2.amazoncognito.com
+   * COGNITO_CLIENT_ID : masking info
+   * COGNITO_CLIENT_SECRET : masking info
+   * COOKIE_DOMAIN : .dev.baegobiseu.com
+   * */
   private final String domain = System.getenv(AuthConstants.COGNITO_DOMAIN);
   private final String clientId = System.getenv(AuthConstants.COGNITO_CLIENT_ID);
   private final String clientSecret = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
