@@ -103,7 +103,7 @@ jobs:
       - name: Inspect built jar (class presence)
         shell: bash
         run: |
-          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*"-all.jar" | head -n1)
+          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
           jar tf "$JAR_PATH" | grep -E \
             'com/memecommerce/(api|user/api)/auth/(AuthCallbackHandler|RefreshHandler|LogoutHandler)\.class' \
             || { echo "Expected handler classes not found"; exit 1; }
@@ -111,7 +111,7 @@ jobs:
       - name: Upload to S3 (aligned path)
         id: s3meta
         run: |
-          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*"-all.jar" | head -n1)
+          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
 
           if [[ "${IS_RELEASE}" == "1" ]]; then
             KEY_PREFIX="releases/lambda/${ARTIFACT_NAME}/${VERSION}/"
