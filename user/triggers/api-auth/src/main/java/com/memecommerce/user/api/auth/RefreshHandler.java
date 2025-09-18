@@ -62,12 +62,19 @@ public class RefreshHandler
       if (sessionId == null || sessionId.isBlank()) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED,
-                "UNAUTHORIZED", "missing subject"));
+                "UNAUTHORIZED", "missing cookie sessionId"));
       }
 
       // 1) 세션 조회 → refresh_token 확보
-      Session sessionRecord = sessionStore.findById(sessionId);
-      log.info("sessionRecord: {}", GatewayHttpResponse.toJson(sessionRecord));
+      Session sessionRecord = null;
+      try{
+        sessionRecord = sessionStore.findById(sessionId);
+        log.info("sessionRecord: {}", GatewayHttpResponse.toJson(sessionRecord));
+      }catch (RuntimeException e) {
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(HttpStatusCode.NOT_FOUND,
+                "SESSION-ERROR", e.getMessage()));
+      }
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());

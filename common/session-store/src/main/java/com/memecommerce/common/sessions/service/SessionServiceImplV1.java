@@ -59,6 +59,6 @@ public class SessionServiceImplV1 implements SessionServiceV1 {
 
   public Session findById(String sessionId) {
     return sessionRepository.getById(sessionId).orElseThrow(
-        ()-> new RuntimeException("해당 userSub와 일치하는 세션을 찾을 수 없습니다."));
+        ()-> new RuntimeException("해당 sessionId와 일치하는 세션을 찾을 수 없습니다."));
   }
 }
