@@ -56,18 +56,25 @@ public class RefreshHandler
       log.info("{}", cookies);
       log.info("{}", GatewayHttpResponse.toJson(cookies));
 
-      // 위의 jwt token을 저장하고 있지 않는 형태에서 왜? jwtSub라는 메서드가 존재했는지?
       String sessionId = cookies.get(AuthConstants.SESSION_ID);
       log.info("sessionId: {}", sessionId);
       if (sessionId == null || sessionId.isBlank()) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED,
-                "UNAUTHORIZED", "missing subject"));
+                "UNAUTHORIZED", "missing cookie sessionId"));
       }
 
       // 1) 세션 조회 → refresh_token 확보
-      Session sessionRecord = sessionStore.findById(sessionId);
-      log.info("sessionRecord: {}", GatewayHttpResponse.toJson(sessionRecord));
+      Session sessionRecord = null;
+      try{
+        sessionRecord = sessionStore.findById(sessionId);
+        log.info("sessionRecord: {}", GatewayHttpResponse.toJson(sessionRecord));
+      }catch (RuntimeException e) {
+        log.warn("SESSION-ERROR : "+e.getMessage());
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(HttpStatusCode.NOT_FOUND,
+                "SESSION-ERROR", e.getMessage()));
+      }
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
@@ -76,24 +83,25 @@ public class RefreshHandler
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
       SessionDto rotatedTokenDto = sessionStore.rotate(
           sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
-      log.info("rotatedTokenDto: {}", GatewayHttpResponse.toJson(rotatedTokenDto));
+      log.info("rotatedTokenDto: {}", rotatedTokenDto);
 
       // 4) 쿠키 재설정
       List<String> setCookies = new ArrayList<>();
       // 단일 세션 정책에서는 SESSION_ID 값을 userSub로 두면 findByUserSub 흐름이 일관됩니다.
       setCookies.add(CookieUtils.buildCookie(
-          AuthConstants.SESSION_ID, sessionRecord.getUserSub(),
+          AuthConstants.SESSION_ID, rotatedTokenDto.getSessionId(),
           rotatedTokenDto.sessionTtlSec(), cookieDomain, secureCookie));
       log.info("setCookies: {}", GatewayHttpResponse.toJson(setCookies));
 
       // 응답 바디를 처리를 해야할지?
       var body = new JSONObject()
           .put(AuthConstants.OK, true)
-          .put(AuthConstants.EXPIRES_IN, newTokens.expiresInSec())
+          .put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec())
           .toString();
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonOkWithCreds(body).withCookies(setCookies));
     } catch (Exception e) {
+      log.warn("error details : {}", e.getMessage());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
               HttpStatusCode.INTERNAL_SERVER_ERROR,
