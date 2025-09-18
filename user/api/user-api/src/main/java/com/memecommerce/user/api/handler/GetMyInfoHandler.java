@@ -12,8 +12,10 @@ import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.http.HttpStatusCode;
 
+@Slf4j
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
@@ -22,14 +24,17 @@ public class GetMyInfoHandler
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     GatewayHttpRequest req = new ApiGwV2RequestAdapter(event); // HTTP API(v2) → 공통 HttpRequest
 
+    log.info("getMyInfo 진입");
     try {
       // 1) CORS Preflight
+      log.info("getMyInfo CORS Preflight 진입");
       if ("OPTIONS".equalsIgnoreCase(req.method())) {
         return GatewayResponsesV2.toGateway(GatewayHttpResponse.noContentWithCreds());
       }
 
       // 2) 사용자 식별자 추출 (JWT authorizer claims)
       String sub = extractSub(req);
+      log.info("sub : {}", sub);
       if (isBlank(sub)) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
@@ -42,6 +47,7 @@ public class GetMyInfoHandler
       // cognito에서 role 탐색 후, 처리해야할듯?
       Role role = Role.USER;
       Object myInfo = userService.getUserInfo(sub, role);
+      log.info("myInfo : {}", GatewayHttpResponse.toJson(myInfo));
       if (myInfo == null) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
