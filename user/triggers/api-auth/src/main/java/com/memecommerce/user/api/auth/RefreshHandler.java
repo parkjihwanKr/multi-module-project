@@ -4,15 +4,15 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.memecommerce.user.api.auth.dto.Tokens;
-import com.memecommerce.user.api.auth.utils.AuthConstants;
-import com.memecommerce.common.sessions.entity.SessionDto;
+import com.memecommerce.common.jwt.CookieUtils;
 import com.memecommerce.common.sessions.entity.Session;
+import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
-import com.memecommerce.common.jwt.CookieUtils;
-import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
+import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.user.api.auth.dto.Tokens;
+import com.memecommerce.user.api.auth.utils.AuthConstants;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -21,11 +21,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import software.amazon.awssdk.http.HttpStatusCode;
 
-@Slf4j
 public class RefreshHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -51,13 +49,9 @@ public class RefreshHandler
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     try {
       var cookies
-          = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
-
-      log.info("{}", cookies);
-      log.info("{}", GatewayHttpResponse.toJson(cookies));
+          = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));;
 
       String sessionId = cookies.get(AuthConstants.SESSION_ID);
-      log.info("sessionId: {}", sessionId);
       if (sessionId == null || sessionId.isBlank()) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED,
@@ -65,25 +59,14 @@ public class RefreshHandler
       }
 
       // 1) 세션 조회 → refresh_token 확보
-      Session sessionRecord = null;
-      try{
-        sessionRecord = sessionStore.findById(sessionId);
-        log.info("sessionRecord: {}", GatewayHttpResponse.toJson(sessionRecord));
-      }catch (RuntimeException e) {
-        log.warn("SESSION-ERROR : "+e.getMessage());
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(HttpStatusCode.NOT_FOUND,
-                "SESSION-ERROR", e.getMessage()));
-      }
+      Session sessionRecord = sessionRecord = sessionStore.findById(sessionId);
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
-      log.info("newTokens: {}", GatewayHttpResponse.toJson(newTokens));
 
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
       SessionDto rotatedTokenDto = sessionStore.rotate(
           sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
-      log.info("rotatedTokenDto: {}", rotatedTokenDto);
 
       // 4) 쿠키 재설정
       List<String> setCookies = new ArrayList<>();
@@ -91,7 +74,6 @@ public class RefreshHandler
       setCookies.add(CookieUtils.buildCookie(
           AuthConstants.SESSION_ID, rotatedTokenDto.getSessionId(),
           rotatedTokenDto.sessionTtlSec(), cookieDomain, secureCookie));
-      log.info("setCookies: {}", GatewayHttpResponse.toJson(setCookies));
 
       // 응답 바디를 처리를 해야할지?
       var body = new JSONObject()
@@ -101,7 +83,7 @@ public class RefreshHandler
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonOkWithCreds(body).withCookies(setCookies));
     } catch (Exception e) {
-      log.warn("error details : {}", e.getMessage());
+      context.getLogger().log("error details : "+ e.getMessage());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
               HttpStatusCode.INTERNAL_SERVER_ERROR,
