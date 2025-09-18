@@ -55,7 +55,9 @@ public class RefreshHandler
 
       log.info("{}", cookies);
       log.info("{}", GatewayHttpResponse.toJson(cookies));
-      String sessionId = jwtSub(cookies.get(AuthConstants.SESSION_ID));
+
+      // 위의 jwt token을 저장하고 있지 않는 형태에서 왜? jwtSub라는 메서드가 존재했는지?
+      String sessionId = cookies.get(AuthConstants.SESSION_ID);
       log.info("sessionId: {}", sessionId);
       if (sessionId == null || sessionId.isBlank()) {
         return GatewayResponsesV2.toGateway(
@@ -65,20 +67,24 @@ public class RefreshHandler
 
       // 1) 세션 조회 → refresh_token 확보
       Session sessionRecord = sessionStore.findById(sessionId);
+      log.info("sessionRecord: {}", GatewayHttpResponse.toJson(sessionRecord));
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
+      log.info("newTokens: {}", GatewayHttpResponse.toJson(newTokens));
 
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
-      SessionDto rotated = sessionStore.rotate(
+      SessionDto rotatedTokenDto = sessionStore.rotate(
           sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
+      log.info("rotatedTokenDto: {}", GatewayHttpResponse.toJson(rotatedTokenDto));
 
       // 4) 쿠키 재설정
       List<String> setCookies = new ArrayList<>();
       // 단일 세션 정책에서는 SESSION_ID 값을 userSub로 두면 findByUserSub 흐름이 일관됩니다.
       setCookies.add(CookieUtils.buildCookie(
           AuthConstants.SESSION_ID, sessionRecord.getUserSub(),
-          rotated.sessionTtlSec(), cookieDomain, secureCookie));
+          rotatedTokenDto.sessionTtlSec(), cookieDomain, secureCookie));
+      log.info("setCookies: {}", GatewayHttpResponse.toJson(setCookies));
 
       // 응답 바디를 처리를 해야할지?
       var body = new JSONObject()
@@ -90,7 +96,8 @@ public class RefreshHandler
     } catch (Exception e) {
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
-              HttpStatusCode.INTERNAL_SERVER_ERROR, "ERROR", e.getMessage()));
+              HttpStatusCode.INTERNAL_SERVER_ERROR,
+              "SERVER-ERROR", e.getMessage()));
     }
   }
 
@@ -124,17 +131,5 @@ public class RefreshHandler
         json.optString(AuthConstants.REFRESH_TOKEN, refreshToken),
         json.optInt(AuthConstants.EXPIRES_IN, 600)
     );
-  }
-
-  private static String jwtSub(String jwt) {
-    try {
-      if (jwt == null || jwt.isBlank()) return null;
-      String[] p = jwt.split("\\.");
-      if (p.length < 2) return null;
-      String payload = new String(Base64.getUrlDecoder().decode(p[1]), StandardCharsets.UTF_8);
-      return new JSONObject(payload).optString("sub", null);
-    } catch (Exception e) {
-      return null;
-    }
   }
 }
