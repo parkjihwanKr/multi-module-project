@@ -56,7 +56,6 @@ public class RefreshHandler
       log.info("{}", cookies);
       log.info("{}", GatewayHttpResponse.toJson(cookies));
 
-      // 위의 jwt token을 저장하고 있지 않는 형태에서 왜? jwtSub라는 메서드가 존재했는지?
       String sessionId = cookies.get(AuthConstants.SESSION_ID);
       log.info("sessionId: {}", sessionId);
       if (sessionId == null || sessionId.isBlank()) {
@@ -102,6 +101,7 @@ public class RefreshHandler
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonOkWithCreds(body).withCookies(setCookies));
     } catch (Exception e) {
+      log.warn("ERROR"+ e.getMessage());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
               HttpStatusCode.INTERNAL_SERVER_ERROR,
