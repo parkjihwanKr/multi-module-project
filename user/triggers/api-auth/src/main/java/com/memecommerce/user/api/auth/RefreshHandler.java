@@ -21,9 +21,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import software.amazon.awssdk.http.HttpStatusCode;
 
+@Slf4j
 public class RefreshHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -51,7 +53,10 @@ public class RefreshHandler
       var cookies
           = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
 
+      log.info("{}", cookies);
+      log.info("{}", GatewayHttpResponse.toJson(cookies));
       String sessionId = jwtSub(cookies.get(AuthConstants.SESSION_ID));
+      log.info("sessionId: {}", sessionId);
       if (sessionId == null || sessionId.isBlank()) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED,
