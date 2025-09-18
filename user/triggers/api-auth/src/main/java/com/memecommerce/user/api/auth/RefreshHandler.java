@@ -71,6 +71,7 @@ public class RefreshHandler
         sessionRecord = sessionStore.findById(sessionId);
         log.info("sessionRecord: {}", GatewayHttpResponse.toJson(sessionRecord));
       }catch (RuntimeException e) {
+        log.warn("SESSION-ERROR : "+e.getMessage());
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.NOT_FOUND,
                 "SESSION-ERROR", e.getMessage()));
