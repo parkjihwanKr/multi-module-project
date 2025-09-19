@@ -22,6 +22,7 @@ public class GetMyInfoHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+    log.info("여기는 들어오는지 확인");
     GatewayHttpRequest req = new ApiGwV2RequestAdapter(event); // HTTP API(v2) → 공통 HttpRequest
 
     log.info("getMyInfo 진입");
@@ -38,8 +39,8 @@ public class GetMyInfoHandler
       if (isBlank(sub)) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
-                401, "Unauthorized", "Missing user identifier in JWT claims.")
-        );
+                401, "Unauthorized",
+                "Missing user identifier in JWT claims."));
       }
 
       // 3) 유저 조회
