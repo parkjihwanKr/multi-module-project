@@ -21,9 +21,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import software.amazon.awssdk.http.HttpStatusCode;
 
+@Slf4j
 public class RefreshHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -75,10 +77,12 @@ public class RefreshHandler
           AuthConstants.SESSION_ID, rotatedTokenDto.getSessionId(),
           rotatedTokenDto.sessionTtlSec(), cookieDomain, secureCookie));
 
+      log.info("{}", newTokens.accessToken());
       // 응답 바디를 처리를 해야할지?
       var body = new JSONObject()
           .put(AuthConstants.OK, true)
           .put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec())
+          .put("accessToken", newTokens.accessToken())
           .toString();
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonOkWithCreds(body).withCookies(setCookies));
@@ -114,6 +118,8 @@ public class RefreshHandler
       throw new RuntimeException("refresh failed: " + res.body());
     }
 
+    log.info("res : {}",GatewayHttpResponse.toJson(res));
+    // #1 Refresh 과정에서 Cogntio에서 발급 받는 { id_token : null }의 가능성이 확인
     var json = new JSONObject(res.body());
     return new Tokens(
         json.getString(AuthConstants.ACCESS_TOKEN),
