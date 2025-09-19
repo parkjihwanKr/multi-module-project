@@ -229,6 +229,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
       // OIDC 로그인 표준은 303 리디렉션이지만, httpBody에 accessToken을 못 내려주기에
       // 303 -> 200 수정 및 AccessToken을 내려주고, 메모리 관리하는 방식으로 수정
+      log.info("test accessToken : "+tokens.accessToken());
       String body = new JSONObject()
           .put("ok", true)
           .put("accessToken", tokens.accessToken())
