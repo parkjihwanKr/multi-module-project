@@ -79,6 +79,7 @@ public class RefreshHandler
       var body = new JSONObject()
           .put(AuthConstants.OK, true)
           .put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec())
+          .put("accessToken", newTokens.accessToken())
           .toString();
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonOkWithCreds(body).withCookies(setCookies));
@@ -114,6 +115,7 @@ public class RefreshHandler
       throw new RuntimeException("refresh failed: " + res.body());
     }
 
+    // #1 Refresh 과정에서 Cogntio에서 발급 받는 { id_token : null }의 가능성이 확인
     var json = new JSONObject(res.body());
     return new Tokens(
         json.getString(AuthConstants.ACCESS_TOKEN),

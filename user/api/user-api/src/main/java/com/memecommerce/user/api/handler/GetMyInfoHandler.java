@@ -22,8 +22,7 @@ public class GetMyInfoHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    log.info("여기는 들어오는지 확인");
-    GatewayHttpRequest req = new ApiGwV2RequestAdapter(event); // HTTP API(v2) → 공통 HttpRequest
+    GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
     log.info("getMyInfo 진입");
     try {
