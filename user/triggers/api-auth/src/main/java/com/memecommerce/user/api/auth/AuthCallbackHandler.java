@@ -222,15 +222,22 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
       // 7) 리다이렉트 & 쿠키
       List<String> setCookies = new ArrayList<>();
-      setCookies.add(CookieUtils.buildCookie(AuthConstants.SESSION_ID, session.getSessionId(),
-          session.sessionTtlSec(), COOKIE_DOMAIN, true));
+      setCookies.add(
+          CookieUtils.buildCookie(
+              AuthConstants.SESSION_ID, session.getSessionId(),
+              session.sessionTtlSec(), COOKIE_DOMAIN, true));
 
-      GatewayHttpResponse gatewayResponse = GatewayHttpResponse.redirect(
-              (REDIRECT_AFTER_LOGIN != null ? REDIRECT_AFTER_LOGIN : REDIRECT_URI_SAN), 303)
-          .withCookies(setCookies);
+      // OIDC 로그인 표준은 303 리디렉션이지만, httpBody에 accessToken을 못 내려주기에
+      // 303 -> 200 수정 및 AccessToken을 내려주고, 메모리 관리하는 방식으로 수정
+      String body = new JSONObject()
+          .put("ok", true)
+          .put("accessToken", tokens.accessToken())
+          .put("idToken", tokens.idToken())
+          .put("expiresIn", tokens.expiresInSec())
+          .toString();
 
-      context.getLogger().log("gatewayResponse : " + GatewayHttpResponse.toJson(gatewayResponse));
-      return GatewayResponsesV2.toGateway(gatewayResponse);
+      return GatewayResponsesV2.toGateway(
+          GatewayHttpResponse.jsonOkWithCreds(body).withCookies(setCookies));
 
     } catch (Exception e) {
       log.error("AuthCallback error", e);
@@ -254,20 +261,15 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         + "&code=" + URLEncoder.encode(code, StandardCharsets.UTF_8)
         + "&redirect_uri=" + URLEncoder.encode(redirectUri, StandardCharsets.UTF_8);
 
-    log.info("redirect_uri(raw)={}, redirect_uri(enc)={}",
-        redirectUri, CookieUtils.urlEnc(redirectUri));
-
     String auth = buildBasicIfHasSecret(clientId, clientSecret);
-
-    log.info("req method=POST, uri={}, content-type={}",
-        tokenUri, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED);
 
     HttpTextResponse res
         = CognitoHttpClients.sendForm(tokenUri, form, auth);
     String body = res.getBody();
 
     JSONObject json = new JSONObject(body);
-    String accessToken = json.optString(AuthConstants.ACCESS_TOKEN, null);
+    String accessToken = json.optString(
+        AuthConstants.ACCESS_TOKEN, null);
     if (accessToken == null || accessToken.isBlank()) {
       log.warn("token exchange failed (no access_token). body={}",
           body != null ? body.substring(0, Math.min(300, body.length())) : "null");
