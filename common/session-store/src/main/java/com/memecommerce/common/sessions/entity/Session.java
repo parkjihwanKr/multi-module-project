@@ -5,7 +5,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
 @DynamoDbBean
 public class Session {
   private String userSub;     // PK
-  private String sessionType;        // SK
+  private String sessionType; // SK
   private String sessionId;   // GSI
   private String refreshToken;
   private Long createdAt;     // epoch seconds

@@ -61,7 +61,7 @@ public class RefreshHandler
       }
 
       // 1) 세션 조회 → refresh_token 확보
-      Session sessionRecord = sessionRecord = sessionStore.findById(sessionId);
+      Session sessionRecord = sessionStore.findById(sessionId);
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
@@ -104,7 +104,9 @@ public class RefreshHandler
         .append("&refresh_token=").append(CookieUtils.urlEnc(refreshToken));
 
     var reqBuilder = HttpRequest.newBuilder(URI.create(tokenUrl))
-        .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
+        .header(AuthConstants.CONTENT_TYPE,
+            AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
+        .header("Accept", "application/json")
         .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8));
 
     if (clientSecret != null && !clientSecret.isBlank()) {
@@ -123,6 +125,7 @@ public class RefreshHandler
     var json = new JSONObject(res.body());
     return new Tokens(
         json.getString(AuthConstants.ACCESS_TOKEN),
+        // null로 덮어쓰는 것 수정
         json.optString(AuthConstants.ID_TOKEN, null),
         json.optString(AuthConstants.REFRESH_TOKEN, refreshToken),
         json.optInt(AuthConstants.EXPIRES_IN, 600)
