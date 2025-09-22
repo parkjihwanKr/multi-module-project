@@ -57,12 +57,12 @@ public record GatewayHttpResponse(int status, Map<String,String> headers, String
     return of(204, defaultCorsCreds(), "");
   }
 
-  public static GatewayHttpResponse jsonOk(Object body) {
-    return json(200, defaultCorsJson(), toJson(body));
+  public static GatewayHttpResponse jsonOk(String body) {
+    return json(200, defaultCorsJson(), body);
   }
 
-  public static GatewayHttpResponse jsonOkWithCreds(Object body) {
-    return json(200, defaultCorsJsonWithCreds(), toJson(body));
+  public static GatewayHttpResponse jsonOkWithCreds(String body) {
+    return json(200, defaultCorsJsonWithCreds(), body);
   }
 
   public static GatewayHttpResponse redirect(String location, int status) {
@@ -77,19 +77,6 @@ public record GatewayHttpResponse(int status, Map<String,String> headers, String
         "ok", false, "error", (error == null ? "" : error), "message", (message == null ? "" : message)
     );
     return json(status, defaultCorsJson(), toJson(payload));
-  }
-  public static GatewayHttpResponse problem(
-      int status, String title, String detail, String type, String instance) {
-    Map<String,Object> body = Map.of(
-        "type", (type == null ? "about:blank" : type),
-        "title", (title == null ? "" : title),
-        "status", status,
-        "detail", (detail == null ? "" : detail),
-        "instance", (instance == null ? "" : instance)
-    );
-    Map<String,String> h = new HashMap<>(defaultCors());
-    h.put("Content-Type", "application/problem+json; charset=utf-8");
-    return json(status, h, toJson(body));
   }
 
   // Cookies

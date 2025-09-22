@@ -9,10 +9,12 @@ import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.domain.entity.Role;
+import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
+import org.json.JSONObject;
 import software.amazon.awssdk.http.HttpStatusCode;
 
 @Slf4j
@@ -46,7 +48,7 @@ public class GetMyInfoHandler
       // 여기도 Role.USER 하드 코딩이 아니라,
       // cognito에서 role 탐색 후, 처리해야할듯?
       Role role = Role.USER;
-      Object myInfo = userService.getUserInfo(sub, role);
+      UserView myInfo = userService.getUserInfo(sub, role);
       log.info("myInfo : {}", GatewayHttpResponse.toJson(myInfo));
       if (myInfo == null) {
         return GatewayResponsesV2.toGateway(
@@ -56,8 +58,12 @@ public class GetMyInfoHandler
       }
 
       // 4) 성공
-      Map<String, Object> body
-          = Map.of("ok", true, "data", myInfo);
+      String body = new JSONObject()
+          .put("ok", true)
+          .put("name", myInfo.getName())
+          .put("phone", myInfo.getPhone())
+          .put("email", myInfo.getEmail()).toString();
+
       return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonOkWithCreds(body));
 
     } catch (Exception e) {

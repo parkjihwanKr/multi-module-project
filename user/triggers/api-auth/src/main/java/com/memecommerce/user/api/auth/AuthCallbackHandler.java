@@ -264,6 +264,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     String auth = buildBasicIfHasSecret(clientId, clientSecret);
 
+    // Cognito accessToken은 access_token : value
     HttpTextResponse res
         = CognitoHttpClients.sendForm(tokenUri, form, auth);
     log.info("res : {}", GatewayHttpResponse.toJson(res));
@@ -277,6 +278,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           body != null ? body.substring(0, Math.min(300, body.length())) : "null");
       throw new IOException("token exchange failed: no access_token");
     }
+    // server 사용 방식은 accessToken이기에 access_token -> accessToken 변경
     return new Tokens(
         accessToken,
         json.optString(AuthConstants.ID_TOKEN, null),
