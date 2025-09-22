@@ -266,11 +266,12 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     HttpTextResponse res
         = CognitoHttpClients.sendForm(tokenUri, form, auth);
+    log.info("res : {}", GatewayHttpResponse.toJson(res));
     String body = res.getBody();
 
     JSONObject json = new JSONObject(body);
     String accessToken = json.optString(
-        AuthConstants.ACCESS_TOKEN_CAMEL_CASE, null);
+        AuthConstants.ACCESS_TOKEN, null);
     if (accessToken == null || accessToken.isBlank()) {
       log.warn("token exchange failed (no access_token). body={}",
           body != null ? body.substring(0, Math.min(300, body.length())) : "null");
