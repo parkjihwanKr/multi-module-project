@@ -16,7 +16,8 @@ public class AuthConstants {
       = "application/x-www-form-urlencoded";
   public static final String AUTHORIZATION = "Authorization";
   public static final String BASIC = "Basic ";
-  public static final String ACCESS_TOKEN = "access_token";
+  public static final String ACCESS_TOKEN_CAMEL_CASE = "accessToken";
+  // public static final String ACCESS_TOKEN = "access_token";
   public static final String ID_TOKEN = "id_token";
   public static final String REFRESH_TOKEN = "refresh_token";
   public static final String EXPIRES_IN = "expires_in";
