@@ -122,7 +122,7 @@ public class RefreshHandler
     // #1 Refresh 과정에서 Cogntio에서 발급 받는 { id_token : null }의 가능성이 확인
     var json = new JSONObject(res.body());
     return new Tokens(
-        json.getString(AuthConstants.ACCESS_TOKEN_CAMEL_CASE),
+        json.getString(AuthConstants.ACCESS_TOKEN),
         json.optString(AuthConstants.ID_TOKEN, null),
         json.optString(AuthConstants.REFRESH_TOKEN, refreshToken),
         json.optInt(AuthConstants.EXPIRES_IN, 600)
