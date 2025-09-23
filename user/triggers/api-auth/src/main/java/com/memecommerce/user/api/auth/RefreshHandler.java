@@ -72,7 +72,7 @@ public class RefreshHandler
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
       SessionDto rotatedTokenDto = sessionStore.rotate(
           sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
-      log.info(GatewayHttpResponse.toJson(rotatedTokenDto));
+      // log.info(GatewayHttpResponse.toJson(rotatedTokenDto));
 
       // 4) 쿠키 재설정
       List<String> setCookies = new ArrayList<>();
@@ -81,7 +81,7 @@ public class RefreshHandler
           AuthConstants.SESSION_ID, rotatedTokenDto.getSessionId(),
           rotatedTokenDto.sessionTtlSec(), cookieDomain, secureCookie));
 
-      log.info("{}", newTokens.accessToken());
+      log.info("accessToken : {}", mask(newTokens.accessToken()));
       // 응답 바디를 처리를 해야할지?
       String body = null;
       if (newTokens.idToken() != null && !newTokens.idToken().isBlank()) {
@@ -146,5 +146,11 @@ public class RefreshHandler
         json.optString(AuthConstants.REFRESH_TOKEN, refreshToken),
         json.optInt(AuthConstants.EXPIRES_IN, 600)
     );
+  }
+
+  private static String mask(String s) {
+    if (s == null) return null;
+    int n = Math.min(6, s.length());
+    return s.substring(0, n) + "...(" + s.length() + ")";
   }
 }
