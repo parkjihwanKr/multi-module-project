@@ -3,6 +3,7 @@ package com.memecommerce.common.warmup.gateway;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import com.fasterxml.jackson.databind.SerializationFeature;
 import java.util.*;
 
 public record GatewayHttpResponse(int status, Map<String,String> headers, String body, List<String> cookies) {
@@ -93,7 +94,11 @@ public record GatewayHttpResponse(int status, Map<String,String> headers, String
   }
 
   // JSON 직렬화
-  private static final ObjectMapper MAPPER = new ObjectMapper();
+  private static final ObjectMapper MAPPER = new ObjectMapper()
+      .findAndRegisterModules()
+      .configure(
+          SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
+
   public static String toJson(Object o) {
     try { return MAPPER.writeValueAsString(o); }
     catch (JsonProcessingException e) { return "{\"ok\":false,\"error\":\"JsonError\"}"; }
