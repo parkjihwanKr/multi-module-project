@@ -79,21 +79,11 @@ public class RefreshHandler
 
       log.info("{}", newTokens.accessToken());
       // 응답 바디를 처리를 해야할지?
-      String body = null;
-      if (newTokens.idToken() != null && !newTokens.idToken().isBlank()) {
-        body = new JSONObject()
-            .put(AuthConstants.OK, true)
-            .put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec())
-            .put("accessToken", newTokens.accessToken())
-            .put("idToken", newTokens.idToken())
-            .toString();
-      }else{
-        body = new JSONObject()
-            .put(AuthConstants.OK, true)
-            .put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec())
-            .put("accessToken", newTokens.accessToken())
-            .toString();
-      }
+      var body = new JSONObject()
+          .put(AuthConstants.OK, true)
+          .put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec())
+          .put("accessToken", newTokens.accessToken())
+          .toString();
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonOkWithCreds(body).withCookies(setCookies));
     } catch (Exception e) {
@@ -130,9 +120,7 @@ public class RefreshHandler
       throw new RuntimeException("refresh failed: " + res.body());
     }
 
-    log.info("cognito token res: status={}, headers={}", res.statusCode(), res.headers().map());
-    log.debug("cognito token res body: {}", res.body());
-
+    log.info("res : {}",GatewayHttpResponse.toJson(res));
     // #1 Refresh 과정에서 Cogntio에서 발급 받는 { id_token : null }의 가능성이 확인
     var json = new JSONObject(res.body());
     return new Tokens(
