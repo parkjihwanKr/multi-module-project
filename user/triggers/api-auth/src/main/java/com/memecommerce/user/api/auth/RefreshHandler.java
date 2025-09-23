@@ -52,6 +52,7 @@ public class RefreshHandler
     try {
       var cookies
           = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));;
+      log.info(GatewayHttpResponse.toJson(cookies));
 
       String sessionId = cookies.get(AuthConstants.SESSION_ID);
       if (sessionId == null || sessionId.isBlank()) {
@@ -62,13 +63,16 @@ public class RefreshHandler
 
       // 1) 세션 조회 → refresh_token 확보
       Session sessionRecord = sessionStore.findById(sessionId);
+      log.info(GatewayHttpResponse.toJson(sessionRecord));
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
+      log.info(GatewayHttpResponse.toJson(newTokens));
 
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
       SessionDto rotatedTokenDto = sessionStore.rotate(
           sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
+      log.info(GatewayHttpResponse.toJson(rotatedTokenDto));
 
       // 4) 쿠키 재설정
       List<String> setCookies = new ArrayList<>();
