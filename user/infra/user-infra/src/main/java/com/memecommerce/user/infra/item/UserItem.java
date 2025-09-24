@@ -28,16 +28,28 @@ public class UserItem {
   public void setSub(String sub) { this.sub = sub; }
   @DynamoDbAttribute("email")
   public String getEmail() { return email; }
+  public void setEmail(String email) { this.email = email; }
+
   @DynamoDbAttribute("ageGroup")
   public String getAgeGroup() { return ageGroup; }
+  public void setAgeGroup(String ageGroup) { this.ageGroup = ageGroup; }
+
   @DynamoDbAttribute("role")
-  public Role getRole() { return role; }
+  public String getRole() { return role.getAuthority(); }
+  public void setRole(String role) { this.role = Role.fromAuthority(role); }
+
   @DynamoDbAttribute("createdAt")
   public Long getCreatedAt() { return createdAt; }
+  public void setCreatedAt(Long createdAt) { this.createdAt = createdAt; }
+
   @DynamoDbAttribute("name")
   public String getName() { return name; }
+  public void setName(String name) { this.name = name; }
+
   @DynamoDbAttribute("phone")
   public String getPhone() { return phone; }
+  public void setPhone(String phone) { this.phone = phone; }
+
   @DynamoDbAttribute("lastLoginAt")
   public Long getLastLoginAt() { return lastLoginAt; }
   public void setLastLoginAt(Long at) { this.lastLoginAt = at; }
