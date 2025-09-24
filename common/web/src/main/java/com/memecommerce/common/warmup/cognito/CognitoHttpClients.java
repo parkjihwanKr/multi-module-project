@@ -1,3 +1,4 @@
+// file: common/src/main/java/com/memecommerce/common/warmup/cognito/CognitoHttpClients.java
 package com.memecommerce.common.warmup.cognito;
 
 import com.memecommerce.common.warmup.utils.HttpTextResponse;
@@ -18,7 +19,7 @@ import software.amazon.awssdk.http.apache.ApacheHttpClient;
 public final class CognitoHttpClients {
   private CognitoHttpClients() {}
 
-  // Cognito를 재사용하기 위한 Client 추가
+  // 재사용 가능한 Apache 기반 SdkHttpClient (HTTP/1.1 keep-alive)
   public static final SdkHttpClient COGNITO =
       ApacheHttpClient.builder()
           .connectionTimeout(Duration.ofMillis(800))
@@ -27,10 +28,8 @@ public final class CognitoHttpClients {
           .tcpKeepAlive(true)
           .build();
 
-  // 기존 sendForm(URI, String)은 그대로 두고, 오버로드를 하나 추가
-  public static HttpTextResponse sendForm(URI uri, String body, String authHeader)
-      throws IOException {
-
+  /** x-www-form-urlencoded POST (Authorization 헤더는 선택) */
+  public static HttpTextResponse sendForm(URI uri, String body, String authHeader) throws IOException {
     byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
 
     SdkHttpFullRequest.Builder rb = SdkHttpFullRequest.builder()
@@ -43,9 +42,7 @@ public final class CognitoHttpClients {
       rb.putHeader("Authorization", authHeader);
     }
 
-    // 바디 스트림은 여기(ExecuteRequest)에 넣어야 전송된다고 함.
     SdkHttpFullRequest request = rb.build();
-
     HttpExecuteRequest execReq = HttpExecuteRequest.builder()
         .request(request)
         .contentStreamProvider(() -> new ByteArrayInputStream(bytes))
@@ -73,12 +70,12 @@ public final class CognitoHttpClients {
         .replace("\uFEFF", "")
         .replace("\"", "");
     if (t.endsWith("/")) t = t.substring(0, t.length() - 1);
-    if (!t.startsWith(CognitoConstants.HTTPS)
-        && !t.startsWith(CognitoConstants.HTTP)) t = CognitoConstants.HTTPS + t;
+    if (!t.startsWith(CognitoConstants.HTTPS) && !t.startsWith(CognitoConstants.HTTP)) {
+      t = CognitoConstants.HTTPS + t;
+    }
     return t;
   }
 
-  // 로그인, 로그 아웃에 자주 사용할 것으로 예상 되는 도메인도 초기화 하는 것이 좋음.
   public static URI tokenUri(String domain) {
     String base = normalizeDomain(domain);
     return URI.create(base + CognitoConstants.OAUTH2_TOKEN);
