@@ -8,7 +8,6 @@ import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
-import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
@@ -47,8 +46,7 @@ public class GetMyInfoHandler
       // 3) 유저 조회
       // 여기도 Role.USER 하드 코딩이 아니라,
       // cognito에서 role 탐색 후, 처리해야할듯?
-      Role role = Role.USER;
-      UserView myInfo = userService.getUserInfo(sub, role);
+      UserView myInfo = userService.getUserInfo(sub);
       log.info("myInfo : {}", GatewayHttpResponse.toJson(myInfo));
       if (myInfo == null) {
         return GatewayResponsesV2.toGateway(
