@@ -1,22 +1,16 @@
 // user-infra
 package com.memecommerce.user.infra.repository;
 
-import com.memecommerce.user.domain.constant.UserConstants;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.repository.UserRepositoryV1;
 import com.memecommerce.user.infra.item.UserItem;
 import com.memecommerce.user.infra.mapper.UserDynamoMapper;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.stream.StreamSupport;
-import software.amazon.awssdk.core.pagination.sync.SdkIterable;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbIndex;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
-import software.amazon.awssdk.enhanced.dynamodb.model.Page;
-import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
@@ -25,29 +19,22 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   private final DynamoDbTable<UserItem> table;
 
-  public UserRepositoryImplV1(DynamoDbEnhancedClient enhanced, String tableName) {
-    this.table = enhanced.table(tableName, TableSchema.fromBean(UserItem.class));
+  public UserRepositoryImplV1(
+      DynamoDbEnhancedClient enhanced, String tableName) {
+    this.table = enhanced.table(
+        tableName, TableSchema.fromBean(UserItem.class));
   }
 
   private static void assertKeys(User u) {
-    if (u.getSub() == null || u.getRole() == null) {
-      throw new IllegalArgumentException("userId/dataType is required");
-    }
+    if (u.getSub() == null)
+      throw new IllegalArgumentException("sub is required");
   }
 
   @Override
   public Optional<User> findBySub(String sub) {
-    DynamoDbIndex<UserItem> userSub
-        = table.index(UserConstants.PARTITION_KEY);
-    SdkIterable<Page<UserItem>> pages = userSub.query(r -> r
-        .queryConditional(
-            QueryConditional.keyEqualTo(k -> k.partitionValue(sub)))
-        .limit(1));
-
-    return StreamSupport.stream(pages.spliterator(), false)
-        .flatMap(p -> p.items().stream())
-        .findFirst()
-        .map(UserDynamoMapper::toDomain);
+    var item = table.getItem(
+        r -> r.key(k -> k.partitionValue(sub)));
+    return Optional.ofNullable(item).map(UserDynamoMapper::toDomain);
   }
 
   @Override
@@ -62,7 +49,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     Expression cond = Expression.builder()
         .expression("attribute_exists(#pk) AND attribute_exists(#sk) AND " +
             "(attribute_not_exists(#ts) OR :v > #ts)")
-        .putExpressionName("#pk", "userId")
+        .putExpressionName("#pk", "sub")
         .putExpressionName("#ts", "lastLoginAt")
         .putExpressionValue(":v", AttributeValue.builder()
             .n(Long.toString(atMs)).build())
@@ -80,8 +67,8 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   @Override
   public void saveOne(User user) {
     assertKeys(user);
-    var now = Instant.now().toEpochMilli();
-    var item = UserDynamoMapper.toItem(user, now);
+    long now = Instant.now().toEpochMilli();
+    UserItem item = UserDynamoMapper.toItem(user, now);
     table.putItem(item);
   }
 
@@ -93,7 +80,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
     var cond = Expression.builder()
         .expression("attribute_not_exists(#pk) AND attribute_not_exists(#sk)")
-        .putExpressionName("#pk", "userId")
+        .putExpressionName("#pk", "sub")
         .build();
     try {
       table.putItem(r -> r.item(item).conditionExpression(cond));

@@ -19,7 +19,8 @@ import software.amazon.awssdk.http.HttpStatusCode;
 @Slf4j
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
+  private static final UserServiceV1 userService
+      = UserServiceFactory.fromEnv();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
@@ -44,8 +45,6 @@ public class GetMyInfoHandler
       }
 
       // 3) 유저 조회
-      // 여기도 Role.USER 하드 코딩이 아니라,
-      // cognito에서 role 탐색 후, 처리해야할듯?
       UserView myInfo = userService.getUserInfo(sub);
       log.info("myInfo : {}", GatewayHttpResponse.toJson(myInfo));
       if (myInfo == null) {

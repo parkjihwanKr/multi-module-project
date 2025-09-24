@@ -86,8 +86,7 @@ public class PostConfirmationHandler implements
         ENHANCED.table("memecommerce-users", TableSchema.fromBean(UserRecord.class));
     Expression notExists = Expression.builder()
         .expression("attribute_not_exists(#pk) AND attribute_not_exists(#sk)")
-        .expressionNames(
-            Map.of("#pk", "userId", "#sk", "dataType"))
+        .expressionNames(Map.of("#pk", "sub"))
         .build();
 
     var schema = TableSchema.fromBean(UserRecord.class);
