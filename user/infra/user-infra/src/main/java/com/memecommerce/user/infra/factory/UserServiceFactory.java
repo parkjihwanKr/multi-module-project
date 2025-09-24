@@ -39,7 +39,7 @@ public final class UserServiceFactory {
   }
 
   /** 테스트/커스텀 조립용 */
-  public static com.memecommerce.user.domain.service.UserServiceV1 from(DynamoDbEnhancedClient enhanced, String tableName) {
+  public static UserServiceV1 from(DynamoDbEnhancedClient enhanced, String tableName) {
     return build(enhanced, tableName);
   }
 
