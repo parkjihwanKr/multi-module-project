@@ -40,8 +40,6 @@ jobs:
             --table-name "$TABLE_NAME" \
             --attribute-definitions \
               AttributeName=sub,AttributeType=S \
-              AttributeName=address,AttributeType=S \
-              AttributeName=id,AttributeType=S \
               AttributeName=email,AttributeType=S \
               AttributeName=ageGroup,AttributeType=S \
               AttributeName=role,AttributeType=S \
