@@ -2,7 +2,6 @@
 package com.memecommerce.user.infra.repository;
 
 import com.memecommerce.user.domain.constant.UserConstants;
-import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.repository.UserRepositoryV1;
 import com.memecommerce.user.infra.item.UserItem;
@@ -59,7 +58,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
-  public Optional<User> findBySubAndRole(String sub, Role role) {
+  public Optional<User> findBySub(String sub) {
     DynamoDbIndex<UserItem> userSub
         = table.index(UserConstants.PARTITION_KEY);
     SdkIterable<Page<UserItem>> pages = userSub.query(r -> r
@@ -74,13 +73,12 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
-  public void updateLastLoginAt(String sub, Role role, Instant at){
+  public void updateLastLoginAt(String sub, Instant at){
     long atMs = at.toEpochMilli();
 
     UserItem item = UserItem.builder()
-        .sub(sub)         // 필수
-        .role(role)// 필수
-        .lastLoginAt(atMs)      // 갱신할 필드
+        .sub(sub)
+        .lastLoginAt(atMs)
         .build();
 
     Expression cond = Expression.builder()

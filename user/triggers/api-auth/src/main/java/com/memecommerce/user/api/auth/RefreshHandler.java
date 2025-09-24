@@ -67,7 +67,9 @@ public class RefreshHandler
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
-      log.info(GatewayHttpResponse.toJson(newTokens));
+      log.info("accessToken : {}, refreshToken : {}, idToken {}",
+          mask(newTokens.accessToken()), mask(newTokens.refreshToken()),
+          mask(newTokens.idToken()));
 
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
       SessionDto rotatedTokenDto = sessionStore.rotate(

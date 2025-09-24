@@ -1,13 +1,11 @@
 package com.memecommerce.user.domain.service;
 
-import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.entity.UserDomainMapper;
 import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.repository.UserRepositoryV1;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.core.exception.SdkException;
 
@@ -18,9 +16,9 @@ public class UserServiceImplV1 implements UserServiceV1{
   private final Clock clock = Clock.systemUTC();
 
   @Override
-  public UserView getUserInfo(String sub, Role role){
+  public UserView getUserInfo(String sub){
     // 해당 정렬 키는 아직 미구현 상태라 상수로 저장
-    User user = userRepository.findBySubAndRole(sub, role)
+    User user = userRepository.findBySub(sub)
         .orElseThrow(()-> new RuntimeException("유저를 찾을 수 없습니다."));
     return UserDomainMapper.toResponseDto(user);
   }
@@ -31,7 +29,7 @@ public class UserServiceImplV1 implements UserServiceV1{
   }
 
   @Override
-  public void touchLastLogin(String sub, Role role) {
+  public void touchLastLogin(String sub) {
     if (sub == null || sub.isBlank()) {
       throw new IllegalArgumentException("sub is required");
     }
@@ -42,10 +40,10 @@ public class UserServiceImplV1 implements UserServiceV1{
 
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        var userOpt = userRepository.findBySubAndRole(sub, role);            // GSI "sub" 조회
+        var userOpt = userRepository.findBySub(sub);            // GSI "sub" 조회
         if (userOpt.isPresent()) {
           var u = userOpt.get();
-          userRepository.updateLastLoginAt(u.getSub(), u.getRole(), Instant.now(clock));
+          userRepository.updateLastLoginAt(u.getSub(), Instant.now(clock));
           return;
         }
 

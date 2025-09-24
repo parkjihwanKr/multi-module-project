@@ -4,13 +4,12 @@ import com.memecommerce.user.domain.repository.UserRepositoryV1;
 import com.memecommerce.user.domain.service.UserServiceImplV1;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.repository.UserRepositoryImplV1;
+import java.net.URI;
+import java.util.Optional;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
-
-import java.net.URI;
-import java.util.Optional;
 
 /** Infra 조립 전용 Factory: 트리거/HTTP 어디서든 호출 가능 */
 public final class UserServiceFactory {
