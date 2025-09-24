@@ -11,9 +11,11 @@ import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
+import com.memecommerce.user.infra.item.UserItem;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
+import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.http.HttpStatusCode;
 
 @Slf4j
@@ -40,9 +42,16 @@ public class GetMyInfoHandler
       if (isBlank(sub)) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
+
                 401, "Unauthorized",
                 "Missing user identifier in JWT claims."));
       }
+
+      // 로깅 추가
+      log.info("UserItem schema: {}",
+          TableSchema.fromBean(UserItem.class).attributeNames());
+      log.info("UserItem loaded from: {}",
+          UserItem.class.getProtectionDomain().getCodeSource().getLocation());
 
       // 3) 유저 조회
       UserView myInfo = userService.getUserInfo(sub);
