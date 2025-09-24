@@ -4,15 +4,22 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.jwt.CookieUtils;
 import com.memecommerce.common.sessions.entity.Session;
 import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
+import com.memecommerce.common.warmup.core.WarmupCore;
+import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
+import com.memecommerce.common.warmup.http.WarmupHttp;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.api.auth.dto.Tokens;
 import com.memecommerce.user.api.auth.utils.AuthConstants;
+import com.memecommerce.user.api.auth.utils.NetSanitizers;
+import com.memecommerce.user.api.auth.utils.SecretUtils;
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -36,22 +43,59 @@ public class RefreshHandler
    * COGNITO_CLIENT_SECRET : masking info
    * COOKIE_DOMAIN : .dev.baegobiseu.com
    * */
-  private final String domain = System.getenv(AuthConstants.COGNITO_DOMAIN);
-  private final String clientId = System.getenv(AuthConstants.COGNITO_CLIENT_ID);
-  private final String clientSecret = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
-  private final String cookieDomain = System.getenv(AuthConstants.COOKIE_DOMAIN);
+  private final String domain
+      = System.getenv(AuthConstants.COGNITO_DOMAIN);
+  private final String clientId
+      = System.getenv(AuthConstants.COGNITO_CLIENT_ID);
+  private final String clientSecret
+      = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
+  private final String cookieDomain
+      = System.getenv(AuthConstants.COOKIE_DOMAIN);
   private final boolean secureCookie = true;
 
+  private static final String DOMAIN
+      = NetSanitizers.sanitizeDomain(AuthConstants.COGNITO_DOMAIN);
+
+  private static final URI TOKEN_URI =
+      (DOMAIN != null && !DOMAIN.isBlank())
+          ? com.memecommerce.common.warmup.cognito.CognitoHttpClients.tokenUri(DOMAIN)
+          : null;
   private final SessionServiceV1 sessionStore;
 
   public RefreshHandler() { this(SessionFactory.getInstance()); }
-  public RefreshHandler(SessionServiceV1 sessionStore) { this.sessionStore = sessionStore; }
+  public RefreshHandler(SessionServiceV1 sessionStore) {
+    this.sessionStore = sessionStore;
+  }
 
+  static {
+    try {
+      WarmupCore.base(); // B64/URLEncoder 등 JIT warmup
+
+      // Cognito 토큰 엔드포인트 예열 (네트워크 경로/SSL)
+      if (TOKEN_URI != null) WarmupHttp.touch(TOKEN_URI);
+
+      // DNS 프리리졸브
+      try { if (TOKEN_URI != null && TOKEN_URI.getHost() != null)
+        InetAddress.getByName(TOKEN_URI.getHost()); }
+      catch (Throwable ignore) {}
+
+      // 세션 테이블 DDB 예열
+      String sessionsTable = System.getenv().getOrDefault("SESSIONS_TABLE", "memecommerce-sessions");
+      if (sessionsTable != null && !sessionsTable.isBlank()) {
+        var ddb = AwsClients.DDB;
+        WarmupDdb.warmup(ddb, sessionsTable, "userSub");
+      }
+
+      log.info("RefreshHandler primed: domain={}, tokenUri={}", DOMAIN, TOKEN_URI);
+    } catch (Throwable t) {
+      log.warn("RefreshHandler priming failed: {}", t.toString());
+    }
+  }
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     try {
       var cookies
-          = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));;
+          = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
       log.info(GatewayHttpResponse.toJson(cookies));
 
       String sessionId = cookies.get(AuthConstants.SESSION_ID);
@@ -68,8 +112,9 @@ public class RefreshHandler
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
       log.info("accessToken : {}, refreshToken : {}, idToken {}",
-          mask(newTokens.accessToken()), mask(newTokens.refreshToken()),
-          mask(newTokens.idToken()));
+          SecretUtils.mask(newTokens.accessToken()),
+          SecretUtils.mask(newTokens.refreshToken()),
+          SecretUtils.mask(newTokens.idToken()));
 
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
       SessionDto rotatedTokenDto = sessionStore.rotate(
@@ -83,7 +128,7 @@ public class RefreshHandler
           AuthConstants.SESSION_ID, rotatedTokenDto.getSessionId(),
           rotatedTokenDto.sessionTtlSec(), cookieDomain, secureCookie));
 
-      log.info("accessToken : {}", mask(newTokens.accessToken()));
+      log.info("accessToken : {}", SecretUtils.mask(newTokens.accessToken()));
       // 응답 바디를 처리를 해야할지?
       String body = null;
       if (newTokens.idToken() != null && !newTokens.idToken().isBlank()) {
@@ -148,11 +193,5 @@ public class RefreshHandler
         json.optString(AuthConstants.REFRESH_TOKEN, refreshToken),
         json.optInt(AuthConstants.EXPIRES_IN, 600)
     );
-  }
-
-  private static String mask(String s) {
-    if (s == null) return null;
-    int n = Math.min(6, s.length());
-    return s.substring(0, n) + "...(" + s.length() + ")";
   }
 }
