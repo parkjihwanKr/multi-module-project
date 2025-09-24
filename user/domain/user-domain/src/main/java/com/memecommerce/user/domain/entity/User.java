@@ -16,13 +16,13 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 public final class User {
 
   private String sub;        // 단일 PK
-  private String address;    // LSI(AddressIndex)의 sort key
-  private String id;         // LSI
   private String email;      // GSI index 1
   private String ageGroup;   // GSI index 1
   private Instant createdAt; // GSI Index 2
   private Role role;         // GSI Index 2
 
+  private String address;
+  private String id;
   private String name;
   private String provider;
   private String birthDate;
