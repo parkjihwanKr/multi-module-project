@@ -20,6 +20,7 @@ import com.memecommerce.common.warmup.utils.HttpTextResponse;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.api.auth.dto.Tokens;
 import com.memecommerce.user.api.auth.utils.AuthConstants;
+import com.memecommerce.user.api.auth.utils.NetSanitizers;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.URI;
@@ -65,9 +66,9 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   private static final String COOKIE_DOMAIN
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
   private static final String DOMAIN
-      = sanitizeDomain(COGNITO_DOMAIN);
+      = NetSanitizers.sanitizeDomain(COGNITO_DOMAIN);
   private static final String REDIRECT_URI_SAN
-      = sanitizeUrl(REDIRECT_URI_RAW);
+      = NetSanitizers.sanitizeUrl(REDIRECT_URI_RAW);
   private static final Base64.Encoder B64 = Base64.getEncoder();
 
   private static final URI TOKEN_URI
@@ -284,29 +285,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         json.optString(AuthConstants.ID_TOKEN, null),
         json.optString(AuthConstants.REFRESH_TOKEN, null),
         json.optInt(AuthConstants.EXPIRES_IN, 3600));
-  }
-
-  private static String sanitizeDomain(String s) {
-    if (s == null) return null;
-    String t = s.trim()
-        .replace("\u200B", "")
-        .replace("\u200C", "")
-        .replace("\u200D", "")
-        .replace("\uFEFF", "")
-        .replace("\"", "");
-    if (t.endsWith("/")) t = t.substring(0, t.length() - 1);
-    return t;
-  }
-
-  private static String sanitizeUrl(String s) {
-    if (s == null) return null;
-    String t = s.trim()
-        .replace("\u200B", "")
-        .replace("\u200C", "")
-        .replace("\u200D", "")
-        .replace("\uFEFF", "")
-        .replace("\"", "");
-    return t;
   }
 
   private String buildBasicIfHasSecret(String clientId, String clientSecret) {

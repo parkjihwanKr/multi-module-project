@@ -4,20 +4,27 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.jwt.CookieUtils;
 import com.memecommerce.common.sessions.entity.Session;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
+import com.memecommerce.common.warmup.core.WarmupCore;
+import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
+import com.memecommerce.common.warmup.http.WarmupHttp;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.api.auth.utils.AuthConstants;
+import com.memecommerce.user.api.auth.utils.NetSanitizers;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class LogoutHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -29,13 +36,37 @@ public class LogoutHandler
    * */
   private final String domain = System.getenv().getOrDefault(
       AuthConstants.COGNITO_DOMAIN, "dev.baegobiseu.com");
-  private final String clientId
+  private final String CLIENT_ID
       = System.getenv(AuthConstants.COGNITO_CLIENT_ID);
-  private final String clientSecret
+  private static final String CLIENT_SECRET
       = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
-  private final String cookieDomain
+  private final String COOKIE_DOMAIN
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
-  private final boolean secureCookie = true;
+
+  // private static final String COOKIE_DOMAIN
+  // = System.getenv(AuthConstants.COOKIE_DOMAIN);
+  private static final String COGNITO_DOMAIN
+      = System.getenv(AuthConstants.COGNITO_DOMAIN);
+  private static final String DOMAIN
+      = NetSanitizers.sanitizeDomain(COGNITO_DOMAIN);
+  private static final URI OIDC_CONFIG =
+      (DOMAIN != null && !DOMAIN.isBlank())
+          ? URI.create(DOMAIN + AuthConstants.WELL_KNOWN_OPENID_CONFIGURATION) : null;
+
+  static {
+    try {
+      WarmupCore.base();
+      if (OIDC_CONFIG != null) WarmupHttp.touch(OIDC_CONFIG);
+
+      String sessionsTable = System.getenv().getOrDefault("SESSIONS_TABLE", "memecommerce-sessions");
+      if (sessionsTable != null && !sessionsTable.isBlank()) {
+        WarmupDdb.warmup(AwsClients.DDB, sessionsTable, "userSub");
+      }
+      log.info("LogoutHandler primed: oidc={}", OIDC_CONFIG);
+    } catch (Throwable t) {
+      log.warn("LogoutHandler priming failed: {}", t.toString());
+    }
+  }
 
   private final SessionServiceV1 sessionStore;
 
@@ -68,7 +99,7 @@ public class LogoutHandler
       // 2 쿠키가 존재했고 , Clients에 존재하는 쿠키 만료 (Max-Age=0)
       String deleteCookie =
           CookieUtils.buildCookie(AuthConstants.SESSION_ID,
-              "", 0, cookieDomain, secureCookie);
+              "", 0, COOKIE_DOMAIN, Boolean.TRUE);
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.noContentWithCreds().withCookie(deleteCookie));
 
@@ -83,19 +114,21 @@ public class LogoutHandler
     String url = domain + AuthConstants.OAUTH2_REVOKE_URL;
     var form = new StringBuilder()
         .append("token=").append(CookieUtils.urlEnc(refreshToken))
-        .append("&client_id=").append(CookieUtils.urlEnc(clientId));
+        .append("&client_id=").append(CookieUtils.urlEnc(CLIENT_ID));
 
     var reqBuilder = HttpRequest.newBuilder(URI.create(url))
         .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
         .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8));
 
-    if (clientSecret != null && !clientSecret.isBlank()) {
-      String basic = Base64.getEncoder().encodeToString((clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
-      reqBuilder.header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
+    if (CLIENT_SECRET != null && !CLIENT_SECRET.isBlank()) {
+      String basic = Base64.getEncoder()
+          .encodeToString((CLIENT_ID + ":" + CLIENT_SECRET)
+              .getBytes(StandardCharsets.UTF_8));
+      reqBuilder.header(
+          AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
     }
 
     HttpClient.newHttpClient().send(
         reqBuilder.build(), HttpResponse.BodyHandlers.discarding());
   }
-
 }
