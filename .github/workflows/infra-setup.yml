@@ -43,7 +43,7 @@ jobs:
               AttributeName=email,AttributeType=S \
               AttributeName=ageGroup,AttributeType=S \
               AttributeName=role,AttributeType=S \
-              AttributeName=createdAt,AttributeType=S \
+              AttributeName=createdAt,AttributeType=N \
             --key-schema \
               AttributeName=sub,KeyType=HASH \
             --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
