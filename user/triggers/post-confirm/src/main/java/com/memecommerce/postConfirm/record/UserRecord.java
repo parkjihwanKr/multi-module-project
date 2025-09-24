@@ -18,6 +18,7 @@ public class UserRecord {
   private String provider;
   private String id;
 
+  // 여기 에러 여지 있음.
   private long createdAtEpochSec;
   private long lastLoginAt;
 

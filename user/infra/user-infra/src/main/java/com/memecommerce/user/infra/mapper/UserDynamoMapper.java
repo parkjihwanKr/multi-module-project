@@ -1,6 +1,7 @@
 package com.memecommerce.user.infra.mapper;
 
 
+import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.infra.item.UserItem;
 
@@ -11,7 +12,7 @@ public final class UserDynamoMapper {
     if (item == null) return null;
     return User.builder()
         .sub(item.getSub())
-        .role(item.getRole())
+        .role(Role.fromAuthority(item.getRole()))
         .email(item.getEmail())
         .phoneNumber(item.getPhone())
         .sub(item.getSub())
