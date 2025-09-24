@@ -85,7 +85,7 @@ public class PostConfirmationHandler implements
     DynamoDbTable<UserRecord> table =
         ENHANCED.table("memecommerce-users", TableSchema.fromBean(UserRecord.class));
     Expression notExists = Expression.builder()
-        .expression("attribute_not_exists(#pk) AND attribute_not_exists(#sk)")
+        .expression("attribute_not_exists(#pk)")
         .expressionNames(Map.of("#pk", "sub"))
         .build();
 

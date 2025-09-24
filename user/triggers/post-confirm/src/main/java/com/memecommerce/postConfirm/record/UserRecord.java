@@ -6,7 +6,6 @@ import lombok.NoArgsConstructor;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
 @AllArgsConstructor
@@ -49,6 +48,10 @@ public class UserRecord {
   public void setCreatedAtEpochSec(long createdAtEpochSec) {
     this.createdAtEpochSec = createdAtEpochSec;
   }
+
+  @DynamoDbAttribute("id")
+  public String getId() { return id; }
+  public void setId(String id) { this.id = id; }
 
   @DynamoDbAttribute("lastLoginAt")
   public long getLastLoginAt() { return lastLoginAt; }
