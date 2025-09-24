@@ -39,6 +39,17 @@ public final class CookieUtils {
     return out;
   }
 
+  public static Map<String, String> getCookies(List<String> cookies) {
+    return parseCookies(cookies, null);
+  }
+
+  // 편의: 특정 쿠키 한 개만 바로 얻기
+  public static String getCookie(List<String> cookies, String name) {
+    if (name == null || name.isBlank()) return null;
+    Map<String, String> map = getCookies(cookies);
+    return map.get(name);
+  }
+
   private static void merge(Map<String,String> out, String raw) {
     if (raw == null) return;
     for (String p : raw.split(";")) {

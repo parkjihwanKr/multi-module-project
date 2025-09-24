@@ -1,3 +1,4 @@
+// file: user/api/user-api/src/main/java/com/memecommerce/user/api/auth/AuthCallbackHandler.java
 package com.memecommerce.user.api.auth;
 
 import com.amazonaws.services.lambda.runtime.Context;
@@ -38,97 +39,66 @@ import software.amazon.awssdk.http.HttpStatusCode;
 @Slf4j
 public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  /**
-   * Cognito domain은 custom domain으로 사용하지 말 것 -> 전파 시간에 따라 0.3s~0.6s 지연 가능성
-   * COGNITO_DOMAIN : https://dev.auth.ap-northeast-2.amazoncognito.com
-   * COGNITO_CLIENT_ID : masking info
-   * COGNITO_CLIENT_SECRET : masking info
-   * REDIRECT_URI_RAW :https://api.dev.baegobiseu.com/v1/auth/callback
-   * REDIRECT_AFTER_LOGIN : https://dev.baegobiseu.com
-   * COOKIE_DOMAIN : .dev.baegobiseu.com
-   * DOMAIN : https://dev.auth.ap-northeast-2.amazoncognito.com
-   * REDIRECT_URI_SAN : https://api.dev.baegobiseu.com/v1/auth/callback
-   * TOKEN_URI : https://dev.auth.ap-northeast-2.amazoncognito.com/oauth2/token
-   * OIDC_CONFIG : https://dev.auth.ap-northeast-2.amazoncognito.com/.well-known/openid-configuration
-   * */
-  private static final String COGNITO_DOMAIN
-      = System.getenv(AuthConstants.COGNITO_DOMAIN);
-  private static final String COGNITO_CLIENT_ID
-      = Optional.ofNullable(System.getenv(AuthConstants.COGNITO_CLIENT_ID))
-      .map(String::trim).orElse(null);
-  private static final String COGNITO_CLIENT_SECRET
-      = Optional.ofNullable(System.getenv(
-          AuthConstants.COGNITO_CLIENT_SECRET)).map(String::trim).orElse(null);
-  private static final String REDIRECT_URI_RAW
-      = System.getenv(AuthConstants.REDIRECT_URI);
-  private static final String REDIRECT_AFTER_LOGIN
-      = System.getenv(AuthConstants.REDIRECT_AFTER_LOGIN);
-  private static final String COOKIE_DOMAIN
-      = System.getenv(AuthConstants.COOKIE_DOMAIN);
-  private static final String DOMAIN
-      = NetSanitizers.sanitizeDomain(COGNITO_DOMAIN);
-  private static final String REDIRECT_URI_SAN
-      = NetSanitizers.sanitizeUrl(REDIRECT_URI_RAW);
+  // ===== ENV =====
+  private static final String COGNITO_DOMAIN = System.getenv(AuthConstants.COGNITO_DOMAIN);
+  private static final String COGNITO_CLIENT_ID =
+      Optional.ofNullable(System.getenv(AuthConstants.COGNITO_CLIENT_ID)).map(String::trim).orElse(null);
+  private static final String COGNITO_CLIENT_SECRET =
+      Optional.ofNullable(System.getenv(AuthConstants.COGNITO_CLIENT_SECRET)).map(String::trim).orElse(null);
+  private static final String REDIRECT_URI_RAW = System.getenv(AuthConstants.REDIRECT_URI);
+  private static final String REDIRECT_AFTER_LOGIN = System.getenv(AuthConstants.REDIRECT_AFTER_LOGIN);
+  private static final String COOKIE_DOMAIN = System.getenv(AuthConstants.COOKIE_DOMAIN);
+
+  private static final String DOMAIN = NetSanitizers.sanitizeDomain(COGNITO_DOMAIN);
+  private static final String REDIRECT_URI_SAN = NetSanitizers.sanitizeUrl(REDIRECT_URI_RAW);
   private static final Base64.Encoder B64 = Base64.getEncoder();
 
-  private static final URI TOKEN_URI
-      = (DOMAIN != null && !DOMAIN.isBlank()) ? CognitoHttpClients.tokenUri(DOMAIN) : null;
-  private static final URI OIDC_CONFIG
-      = (DOMAIN != null && !DOMAIN.isBlank()) ?
-      URI.create(DOMAIN + AuthConstants.WELL_KNOWN_OPENID_CONFIGURATION) : null;
+  private static final URI TOKEN_URI =
+      (DOMAIN != null && !DOMAIN.isBlank()) ? CognitoHttpClients.tokenUri(DOMAIN) : null;
+  private static final URI OIDC_CONFIG =
+      (DOMAIN != null && !DOMAIN.isBlank())
+          ? URI.create(DOMAIN + AuthConstants.WELL_KNOWN_OPENID_CONFIGURATION)
+          : null;
 
+  // ===== static warmup =====
   static {
     try {
-      // BASE64 등 코어 워밍
       WarmupCore.base();
-
-      // OIDC / TOKEN 엔드포인트 예열
       if (OIDC_CONFIG != null) WarmupHttp.touch(OIDC_CONFIG);
       if (TOKEN_URI != null)   WarmupHttp.touch(TOKEN_URI);
 
+      // JWKS
       try {
-        // JWKS(서명 키) 예열
         if (DOMAIN != null && !DOMAIN.isBlank()) {
-          String base = DOMAIN.endsWith("/") ?
-              DOMAIN.substring(0, DOMAIN.length() - 1) : DOMAIN;
+          String base = DOMAIN.endsWith("/") ? DOMAIN.substring(0, DOMAIN.length() - 1) : DOMAIN;
           URI jwks = URI.create(base + "/oauth2/jwks");
           WarmupHttp.touch(jwks);
         }
       } catch (Throwable ignore) {}
 
-      // DNS 사전 해석 (TOKEN / OIDC / DOMAIN)
-      try {
-        if (TOKEN_URI != null && TOKEN_URI.getHost() != null) {
-          InetAddress.getByName(TOKEN_URI.getHost());
-        }
-      } catch (Throwable ignore) {}
-      try {
-        if (OIDC_CONFIG != null && OIDC_CONFIG.getHost() != null) {
-          InetAddress.getByName(OIDC_CONFIG.getHost());
-        }
-      } catch (Throwable ignore) {}
+      // DNS pre-resolve
+      try { if (TOKEN_URI != null && TOKEN_URI.getHost() != null) InetAddress.getByName(TOKEN_URI.getHost()); } catch (Throwable ignore) {}
+      try { if (OIDC_CONFIG != null && OIDC_CONFIG.getHost() != null) InetAddress.getByName(OIDC_CONFIG.getHost()); } catch (Throwable ignore) {}
       try {
         if (DOMAIN != null && !DOMAIN.isBlank()) {
-          java.net.URI d = java.net.URI.create(DOMAIN);
+          var d = URI.create(DOMAIN);
           if (d.getHost() != null) InetAddress.getByName(d.getHost());
         }
       } catch (Throwable ignore) {}
 
-      // DDB 워밍
+      // DDB warmup (sessions)
       String sessionsTable = System.getenv().getOrDefault("SESSIONS_TABLE", "memecommerce-sessions");
       if (sessionsTable != null && !sessionsTable.isBlank()) {
-        var ddb = AwsClients.DDB;
-        WarmupDdb.warmup(ddb, sessionsTable, "userSub");
+        WarmupDdb.warmup(AwsClients.DDB, sessionsTable, "userSub");
       }
 
-      log.info("AuthCallbackHandler static primed: domain={}, tokenUri={}, oidc={}",
-          DOMAIN, TOKEN_URI, OIDC_CONFIG);
+      log.info("AuthCallbackHandler static primed: domain={}, tokenUri={}, oidc={}", DOMAIN, TOKEN_URI, OIDC_CONFIG);
     } catch (Throwable e) {
       log.warn("AuthCallbackHandler static priming failed: {}", e.toString());
     }
   }
 
-  // ===== 인스턴스 필드 =====
+  // ===== instance =====
   private final SessionServiceV1 sessionStore;
 
   public AuthCallbackHandler() {
@@ -144,61 +114,73 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     try {
       Map<String, String> qp = Optional.ofNullable(event.getQueryStringParameters()).orElse(Map.of());
 
-      // OAuth 오류 처리
+      // Hosted UI 에러 바운스
       String oauthErr = qp.get("error");
       if (oauthErr != null) {
         String desc = Optional.ofNullable(qp.get("error_description")).orElse("");
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.BAD_REQUEST, "OAUTH-ERROR",
-                "oauth_error: " + oauthErr + " / " + desc));
+                "oauth_error=" + oauthErr + " / " + desc));
       }
 
-      // code 필수
+      // code & state
       String code = qp.get("code");
+      String state = qp.get("state");
       if (code == null || code.isBlank()) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.BAD_REQUEST, "CODE-ERROR", "missing code"));
       }
+      // CSRF(state) 검증: 쿠키의 csrf-state와 일치해야 함
+      var cookies = Optional.ofNullable(event.getCookies()).orElse(List.of());
 
-      // 필수 ENV 체크
-      List<String> missing = new ArrayList<>();
-      if (DOMAIN == null || DOMAIN.isBlank()) missing.add("COGNITO_DOMAIN");
-      if (COGNITO_CLIENT_ID == null || COGNITO_CLIENT_ID.isBlank()) missing.add("COGNITO_CLIENT_ID");
-      if (REDIRECT_URI_SAN == null || REDIRECT_URI_SAN.isBlank()) missing.add("COGNITO_REDIRECT_URI");
+      String csrf = CookieUtils.getCookie(cookies, "csrf-state");
+      if (csrf == null || !csrf.equals(state)) {
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED, "STATE-ERROR", "state mismatch"));
+      }
+
+      // 필수 ENV
+      var missing = new ArrayList<String>();
+      if (DOMAIN == null || DOMAIN.isBlank()) missing.add(AuthConstants.COGNITO_DOMAIN);
+      if (COGNITO_CLIENT_ID == null || COGNITO_CLIENT_ID.isBlank()) missing.add(AuthConstants.COGNITO_CLIENT_ID);
+      if (REDIRECT_URI_SAN == null || REDIRECT_URI_SAN.isBlank()) missing.add(AuthConstants.REDIRECT_URI); // 명칭 정정
       if (!missing.isEmpty()) {
         return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(HttpStatusCode.BAD_REQUEST, "MISSING-ENV", "Missing env: " + String.join(", ", missing)));
+            GatewayHttpResponse.jsonError(HttpStatusCode.BAD_REQUEST, "MISSING-ENV", "Missing: " + String.join(", ", missing)));
       }
-
-      // 2) 토큰 교환
-      long t0 = System.nanoTime();
-      Tokens tokens = null;
-      try{
-        tokens = exchangeAuthCode(
-            COGNITO_CLIENT_ID, COGNITO_CLIENT_SECRET, REDIRECT_URI_SAN, code);
-      }catch (IOException | InterruptedException e) {
+      if (TOKEN_URI == null) {
         return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(HttpStatusCode.BAD_REQUEST,
-                "AUTH-ERROR", e.getMessage()));
+            GatewayHttpResponse.jsonError(HttpStatusCode.INTERNAL_SERVER_ERROR, "MISSING-ENV", "TOKEN_URI"));
       }
 
-      // 3) sub 추출
+      // 1) 토큰 교환
+      long t0 = System.nanoTime();
+      Tokens tokens;
+      try {
+        tokens = exchangeAuthCode(COGNITO_CLIENT_ID, COGNITO_CLIENT_SECRET, REDIRECT_URI_SAN, code);
+      } catch (IOException | InterruptedException ex) {
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(HttpStatusCode.BAD_REQUEST, "TOKEN-EXCHANGE-FAILED", ex.getMessage()));
+      }
+
+      // 2) sub
       String sub = (tokens.idToken() != null && !tokens.idToken().isBlank())
           ? JwtUtils.getSub(tokens.idToken())
           : JwtUtils.getSubFromAccess(tokens.accessToken());
       if (sub == null || sub.isBlank()) {
         return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(HttpStatusCode.INTERNAL_SERVER_ERROR, "JWT-ERROR", "subject claim not found in id/access token"));
+            GatewayHttpResponse.jsonError(HttpStatusCode.INTERNAL_SERVER_ERROR, "JWT-ERROR", "subject claim not found"));
       }
 
-      // 4) refresh_token 가드
+      // 3) refresh_token guard
       if (tokens.refreshToken() == null || tokens.refreshToken().isBlank()) {
         return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(HttpStatusCode.INTERNAL_SERVER_ERROR, "JWT-ERROR",
+            GatewayHttpResponse.jsonError(
+                HttpStatusCode.INTERNAL_SERVER_ERROR, "JWT-ERROR",
                 "refresh_token not issued (check 'offline_access' scope)"));
       }
 
-      // 5) TTL 파싱 (안전)
+      // 4) TTL
       int refreshTtlSec;
       try {
         refreshTtlSec = Integer.parseInt(Optional.ofNullable(System.getenv(AuthConstants.REFRESH_TTL_SEC))
@@ -207,30 +189,20 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         refreshTtlSec = Integer.parseInt(AuthConstants.DEFAULT_REFRESH_TTL_SEC);
       }
 
-      // 6) 모바일/웹 환경 분리된 세션 생성
-      /**
-       *  #1 현재는 sessionType의 구분점 web.domain.com / app.domain.com 분리를 하지 않은 상황
-       *  WEB_PREFIX_SESSION_ID로 고정
-      */
+      // 5) 세션 생성
       String sessionType = SessionConstants.WEB_PREFIX_SESSION_ID;
       long t1 = System.nanoTime();
-      SessionDto session = sessionStore.create(
-          sub, sessionType, tokens.refreshToken(), refreshTtlSec);
+      SessionDto session = sessionStore.create(sub, sessionType, tokens.refreshToken(), refreshTtlSec);
       long t2 = System.nanoTime();
 
-      log.info("timings: token={}ms, ddb={}ms",
-          (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000);
+      log.info("timings: token={}ms, ddb={}ms", (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000);
 
-      // 7) 리다이렉트 & 쿠키
-      List<String> setCookies = new ArrayList<>();
-      setCookies.add(
-          CookieUtils.buildCookie(
-              AuthConstants.SESSION_ID, session.getSessionId(),
-              session.sessionTtlSec(), COOKIE_DOMAIN, true));
+      // 6) 쿠키
+      var setCookies = new ArrayList<String>();
+      setCookies.add(CookieUtils.buildCookie(AuthConstants.SESSION_ID, session.getSessionId(),
+          session.sessionTtlSec(), COOKIE_DOMAIN, true));
 
-      // OIDC 로그인 표준은 303 리디렉션이지만, httpBody에 accessToken을 못 내려주기에
-      // 303 -> 200 수정 및 AccessToken을 내려주고, 메모리 관리하는 방식으로 수정
-      log.info("test accessToken : "+tokens.accessToken());
+      // 7) 성공 응답 (민감 토큰 로그 금지 / 캐시 금지)
       String body = new JSONObject()
           .put("ok", true)
           .put("accessToken", tokens.accessToken())
@@ -239,8 +211,9 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           .toString();
 
       return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonOkWithCreds(body).withCookies(setCookies));
-
+          GatewayHttpResponse.jsonOkWithCreds(body)
+              .withHeader("Cache-Control", "no-store")
+              .withCookies(setCookies));
     } catch (Exception e) {
       log.error("AuthCallback error", e);
       String msg = (e.getMessage() != null) ? e.getMessage() : e.getClass().getSimpleName();
@@ -249,47 +222,42 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     }
   }
 
-  private Tokens exchangeAuthCode(
-      String clientId, String clientSecret, String redirectUri, String code) throws Exception {
-    // 정적 TOKEN_URI 우선 사용(없으면 계산)
-    URI tokenUri = TOKEN_URI;
+  /** Cognito Authorization Code → Tokens */
+  private Tokens exchangeAuthCode(String clientId, String clientSecret, String redirectUri, String code) throws Exception {
     if (TOKEN_URI == null) {
-      throw new IllegalStateException(
-          "TOKEN_URI not initialized (check COGNITO_DOMAIN)");
+      throw new IllegalStateException("TOKEN_URI not initialized (check COGNITO_DOMAIN)");
     }
-
-    // x-www-form-urlencoded 인코딩
     String form = "grant_type=authorization_code"
         + "&code=" + URLEncoder.encode(code, StandardCharsets.UTF_8)
         + "&redirect_uri=" + URLEncoder.encode(redirectUri, StandardCharsets.UTF_8);
 
-    String auth = buildBasicIfHasSecret(clientId, clientSecret);
+    String auth = null;
+    if (clientSecret != null && !clientSecret.isBlank()) {
+      auth = AuthConstants.BASIC + B64.encodeToString((clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
+    } else {
+      // 공개 클라이언트: Authorization 헤더 없이 client_id를 바디에 반드시 포함
+      form += "&client_id=" + URLEncoder.encode(clientId, StandardCharsets.UTF_8);
+    }
 
-    // Cognito accessToken은 access_token : value
-    HttpTextResponse res
-        = CognitoHttpClients.sendForm(tokenUri, form, auth);
-    log.info("res : {}", GatewayHttpResponse.toJson(res));
-    String body = res.getBody();
-
-    JSONObject json = new JSONObject(body);
-    String accessToken = json.optString(
-        AuthConstants.ACCESS_TOKEN, null);
-    if (accessToken == null || accessToken.isBlank()) {
-      log.warn("token exchange failed (no access_token). body={}",
+    HttpTextResponse res = CognitoHttpClients.sendForm(TOKEN_URI, form, auth);
+    int sc = res.getStatusCode();
+    if (sc / 100 != 2) {
+      String body = res.getBody();
+      log.warn("token exchange failed: status={}, body={}", sc,
           body != null ? body.substring(0, Math.min(300, body.length())) : "null");
+      throw new IOException("cognito returned " + sc);
+    }
+
+    String body = res.getBody();
+    JSONObject json = new JSONObject(body);
+    String accessToken = json.optString(AuthConstants.ACCESS_TOKEN, null);
+    if (accessToken == null || accessToken.isBlank()) {
       throw new IOException("token exchange failed: no access_token");
     }
-    // server 사용 방식은 accessToken이기에 access_token -> accessToken 변경
     return new Tokens(
         accessToken,
         json.optString(AuthConstants.ID_TOKEN, null),
         json.optString(AuthConstants.REFRESH_TOKEN, null),
         json.optInt(AuthConstants.EXPIRES_IN, 3600));
-  }
-
-  private String buildBasicIfHasSecret(String clientId, String clientSecret) {
-    if (clientSecret == null || clientSecret.isBlank()) return null;
-    return AuthConstants.BASIC + B64
-        .encodeToString((clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
   }
 }
