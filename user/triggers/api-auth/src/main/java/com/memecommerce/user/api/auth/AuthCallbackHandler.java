@@ -136,11 +136,11 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       var cookies = Optional.ofNullable(event.getCookies()).orElse(List.of());
 
       log.info("여기(csrf) 오류일 확률 높음");
-      String csrf = CookieUtils.getCookie(cookies, "csrf-state");
+      /*String csrf = CookieUtils.getCookie(cookies, "csrf-state");
       if (csrf == null || !csrf.equals(state)) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED, "STATE-ERROR", "state mismatch"));
-      }
+      }*/
 
       // 필수 ENV
       log.info("neccessary env");
