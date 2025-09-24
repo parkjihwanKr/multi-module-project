@@ -47,8 +47,8 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
         .build();
 
     Expression cond = Expression.builder()
-        .expression("attribute_exists(#pk) AND attribute_exists(#sk) AND " +
-            "(attribute_not_exists(#ts) OR :v > #ts)")
+        .expression("attribute_exists(#pk) AND "
+            + "(attribute_not_exists(#ts) OR :v > #ts)")
         .putExpressionName("#pk", "sub")
         .putExpressionName("#ts", "lastLoginAt")
         .putExpressionValue(":v", AttributeValue.builder()
@@ -79,7 +79,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     var item = UserDynamoMapper.toItem(user, now);
 
     var cond = Expression.builder()
-        .expression("attribute_not_exists(#pk) AND attribute_not_exists(#sk)")
+        .expression("attribute_not_exists(#pk)")
         .putExpressionName("#pk", "sub")
         .build();
     try {
