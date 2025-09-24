@@ -6,8 +6,6 @@ import java.util.Optional;
 
 public interface UserRepositoryV1{
   void saveOne(User user);
-  Optional<User> findById(String userId, String dataType);
-  Optional<User> findByEmail(String email);
   Optional<User> findBySub(String sub);
   void updateLastLoginAt(String sub, Instant at);
   boolean insertOnly(User user);

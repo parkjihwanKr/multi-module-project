@@ -14,7 +14,6 @@ import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbIndex;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
-import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
@@ -34,27 +33,6 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     if (u.getSub() == null || u.getRole() == null) {
       throw new IllegalArgumentException("userId/dataType is required");
     }
-  }
-
-  @Override
-  public Optional<User> findById(String userId, String dataType) {
-    var key = Key.builder().partitionValue(userId).sortValue(dataType).build();
-    var item = table.getItem(r -> r.key(key));
-    return Optional.ofNullable(item).map(UserDynamoMapper::toDomain);
-  }
-
-  @Override
-  public Optional<User> findByEmail(String email) {
-    DynamoDbIndex<UserItem> emailIndex = table.index("EmailIndex");
-    SdkIterable<Page<UserItem>> pages = emailIndex.query(r -> r
-        .queryConditional(
-            QueryConditional.keyEqualTo(k -> k.partitionValue(email)))
-        .limit(1));
-
-    return StreamSupport.stream(pages.spliterator(), false)
-        .flatMap(p -> p.items().stream())
-        .findFirst()
-        .map(UserDynamoMapper::toDomain);
   }
 
   @Override
@@ -85,7 +63,6 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
         .expression("attribute_exists(#pk) AND attribute_exists(#sk) AND " +
             "(attribute_not_exists(#ts) OR :v > #ts)")
         .putExpressionName("#pk", "userId")
-        .putExpressionName("#sk", "dataType")
         .putExpressionName("#ts", "lastLoginAt")
         .putExpressionValue(":v", AttributeValue.builder()
             .n(Long.toString(atMs)).build())
@@ -117,7 +94,6 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     var cond = Expression.builder()
         .expression("attribute_not_exists(#pk) AND attribute_not_exists(#sk)")
         .putExpressionName("#pk", "userId")
-        .putExpressionName("#sk", "dataType")
         .build();
     try {
       table.putItem(r -> r.item(item).conditionExpression(cond));
