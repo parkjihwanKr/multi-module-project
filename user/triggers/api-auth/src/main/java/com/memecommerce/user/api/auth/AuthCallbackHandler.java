@@ -111,9 +111,10 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+    log.info("authCallback 진입");
     try {
       Map<String, String> qp = Optional.ofNullable(event.getQueryStringParameters()).orElse(Map.of());
-
+      log.info("authCallback test 1");
       // Hosted UI 에러 바운스
       String oauthErr = qp.get("error");
       if (oauthErr != null) {
@@ -124,6 +125,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       }
 
       // code & state
+      log.info("authCallback test 2");
       String code = qp.get("code");
       String state = qp.get("state");
       if (code == null || code.isBlank()) {
@@ -192,7 +194,9 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       // 5) 세션 생성
       String sessionType = SessionConstants.WEB_PREFIX_SESSION_ID;
       long t1 = System.nanoTime();
-      SessionDto session = sessionStore.create(sub, sessionType, tokens.refreshToken(), refreshTtlSec);
+      SessionDto session
+          = sessionStore.create(
+              sub, sessionType, tokens.refreshToken(), refreshTtlSec);
       long t2 = System.nanoTime();
 
       log.info("timings: token={}ms, ddb={}ms", (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000);
