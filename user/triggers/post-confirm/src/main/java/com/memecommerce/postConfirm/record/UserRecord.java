@@ -27,7 +27,6 @@ public class UserRecord {
   public String getSub() { return sub; }
   public void setSub(String sub) { this.sub = sub; }
 
-  @DynamoDbSortKey
   @DynamoDbAttribute("role")
   public String getRole() { return role; }
   public void setRole(String role) { this.role = role; }
