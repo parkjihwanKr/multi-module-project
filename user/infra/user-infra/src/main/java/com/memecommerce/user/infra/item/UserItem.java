@@ -25,7 +25,7 @@ public class UserItem {
   @DynamoDbPartitionKey
   @DynamoDbAttribute("sub")
   public String getSub() { return sub; }
-
+  public void setSub(String sub) { this.sub = sub; }
   @DynamoDbAttribute("email")
   public String getEmail() { return email; }
   @DynamoDbAttribute("ageGroup")
