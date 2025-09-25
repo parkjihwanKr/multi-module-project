@@ -111,10 +111,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    log.info("authCallback 진입");
     try {
       Map<String, String> qp = Optional.ofNullable(event.getQueryStringParameters()).orElse(Map.of());
-      log.info("authCallback test 1");
       // Hosted UI 에러 바운스
       String oauthErr = qp.get("error");
       if (oauthErr != null) {
@@ -125,25 +123,13 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       }
 
       // code & state
-      log.info("authCallback test 2");
       String code = qp.get("code");
-      String state = qp.get("state");
       if (code == null || code.isBlank()) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.BAD_REQUEST, "CODE-ERROR", "missing code"));
       }
-      // CSRF(state) 검증: 쿠키의 csrf-state와 일치해야 함
-      var cookies = Optional.ofNullable(event.getCookies()).orElse(List.of());
-
-      log.info("여기(csrf) 오류일 확률 높음");
-      /*String csrf = CookieUtils.getCookie(cookies, "csrf-state");
-      if (csrf == null || !csrf.equals(state)) {
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED, "STATE-ERROR", "state mismatch"));
-      }*/
 
       // 필수 ENV
-      log.info("neccessary env");
       var missing = new ArrayList<String>();
       if (DOMAIN == null || DOMAIN.isBlank()) missing.add(AuthConstants.COGNITO_DOMAIN);
       if (COGNITO_CLIENT_ID == null || COGNITO_CLIENT_ID.isBlank()) missing.add(AuthConstants.COGNITO_CLIENT_ID);
@@ -158,7 +144,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       }
 
       // 1) 토큰 교환
-      log.info("exchange token");
       long t0 = System.nanoTime();
       Tokens tokens;
       try {
@@ -169,7 +154,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       }
 
       // 2) sub
-      log.info("sub");
       String sub = (tokens.idToken() != null && !tokens.idToken().isBlank())
           ? JwtUtils.getSub(tokens.idToken())
           : JwtUtils.getSubFromAccess(tokens.accessToken());
@@ -179,7 +163,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       }
 
       // 3) refresh_token guard
-      log.info("refresh token guard");
       if (tokens.refreshToken() == null || tokens.refreshToken().isBlank()) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
@@ -188,7 +171,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       }
 
       // 4) TTL
-      log.info("refresh token ttl");
       int refreshTtlSec;
       try {
         refreshTtlSec = Integer.parseInt(Optional.ofNullable(System.getenv(AuthConstants.REFRESH_TTL_SEC))
@@ -198,7 +180,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       }
 
       // 5) 세션 생성
-      log.info("create session");
       String sessionType = SessionConstants.WEB_PREFIX_SESSION_ID;
       long t1 = System.nanoTime();
       SessionDto session
@@ -209,7 +190,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       log.info("timings: token={}ms, ddb={}ms", (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000);
 
       // 6) 쿠키
-      log.info("cookie");
       var setCookies = new ArrayList<String>();
       setCookies.add(CookieUtils.buildCookie(AuthConstants.SESSION_ID, session.getSessionId(),
           session.sessionTtlSec(), COOKIE_DOMAIN, true));
