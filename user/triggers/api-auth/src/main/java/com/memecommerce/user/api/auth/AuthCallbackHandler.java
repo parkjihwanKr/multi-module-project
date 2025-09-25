@@ -5,8 +5,11 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.jwt.CookieUtils;
 import com.memecommerce.common.jwt.JwtUtils;
@@ -31,6 +34,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -61,7 +65,11 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           ? URI.create(DOMAIN + AuthConstants.WELL_KNOWN_OPENID_CONFIGURATION)
           : null;
 
-  static final ObjectMapper OM = new ObjectMapper();
+  // 싱글톤 ObjectMapper
+  private static final ObjectMapper OM = JsonMapper.builder()
+      .serializationInclusion(JsonInclude.Include.NON_NULL)
+      .build();
+
   // ===== static warmup =====
   static {
     try {
@@ -73,7 +81,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       try {
         if (DOMAIN != null && !DOMAIN.isBlank()) {
           String base = DOMAIN.endsWith("/") ? DOMAIN.substring(0, DOMAIN.length() - 1) : DOMAIN;
-          URI jwks = URI.create(base + "/oauth2/jwks");
+          URI jwks = URI.create(base + "/ oauth2/jwks");
           WarmupHttp.touch(jwks);
         }
       } catch (Throwable ignore) {}
@@ -154,6 +162,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.BAD_REQUEST, "TOKEN-EXCHANGE-FAILED", ex.getMessage()));
       }
+      long t1 = System.nanoTime();
 
       // 2) sub
       String sub = (tokens.idToken() != null && !tokens.idToken().isBlank())
@@ -183,30 +192,38 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
       // 5) 세션 생성
       String sessionType = SessionConstants.WEB_PREFIX_SESSION_ID;
-      long t1 = System.nanoTime();
+      long t2 = System.nanoTime();
       SessionDto session
           = sessionStore.create(
               sub, sessionType, tokens.refreshToken(), refreshTtlSec);
-      long t2 = System.nanoTime();
-
-      log.info("timings: token={}ms, ddb={}ms", (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000);
+      long t3 = System.nanoTime();
 
       // 6) 쿠키
       var setCookies = new ArrayList<String>();
       setCookies.add(CookieUtils.buildCookie(AuthConstants.SESSION_ID, session.getSessionId(),
           session.sessionTtlSec(), COOKIE_DOMAIN, true));
 
-      // 7) 성공 응답 (민감 토큰 로그 금지 / 캐시 금지)
-      String body = new JSONObject()
-          .put("ok", true)
-          .put("accessToken", tokens.accessToken())
-          .put("idToken", tokens.idToken())
-          .put("expiresIn", tokens.expiresInSec())
-          .toString();
+      // 7-1) 성공 헤더 응답
+      long tokenMs = (t1 - t0) / 1_000_000;
+      long ddbMs   = (t3 - t2) / 1_000_000;
+
+      Map<String, String> header = new HashMap<>();
+      header.put("Content-Type", "application/json; charset=UTF-8");
+      header.put("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+      header.put("Pragma", "no-cache");
+      header.put("Server-Timing", "token;dur=" + tokenMs + ", ddb;dur=" + ddbMs);
+      header.put("Timing-Allow-Origin", "https://dev.baegobiseu.com");
+
+      // 7-2) 성공 바디 응답 (민감 토큰 로그 금지 / 캐시 금지)
+      ObjectNode bodyNode = OM.createObjectNode().put("ok", true);
+      bodyNode.put("accessToken", tokens.accessToken());
+      bodyNode.put("idToken", tokens.idToken());
+      bodyNode.put("expiresIn", tokens.expiresInSec());
+      String body = OM.writeValueAsString(bodyNode);
 
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonOkWithCreds(body)
-              .withHeader("Cache-Control", "no-store")
+              .withHeader(header)
               .withCookies(setCookies));
     } catch (Exception e) {
       log.error("AuthCallback error", e);

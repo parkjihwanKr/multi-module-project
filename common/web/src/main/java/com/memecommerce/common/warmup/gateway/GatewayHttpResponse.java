@@ -99,6 +99,12 @@ public record GatewayHttpResponse(int status, Map<String,String> headers, String
     return new GatewayHttpResponse(this.status, headers, this.body, this.cookies);
   }
 
+  public GatewayHttpResponse withHeader(Map<String, String> headers) {
+    Map<String, String> originalHeaders = this.headers;
+    originalHeaders.putAll(headers);
+    return new GatewayHttpResponse(this.status, headers, this.body, this.cookies);
+  }
+
   // JSON 직렬화
   private static final ObjectMapper MAPPER = new ObjectMapper()
       .findAndRegisterModules()
