@@ -5,6 +5,8 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.jwt.CookieUtils;
 import com.memecommerce.common.jwt.JwtUtils;
@@ -29,7 +31,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -60,12 +61,13 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           ? URI.create(DOMAIN + AuthConstants.WELL_KNOWN_OPENID_CONFIGURATION)
           : null;
 
+  static final ObjectMapper OM = new ObjectMapper();
   // ===== static warmup =====
   static {
     try {
       WarmupCore.base();
-      if (OIDC_CONFIG != null) WarmupHttp.touch(OIDC_CONFIG);
-      if (TOKEN_URI != null)   WarmupHttp.touch(TOKEN_URI);
+      if (OIDC_CONFIG != null) CognitoHttpClients.warmupTouch(OIDC_CONFIG);
+      if (TOKEN_URI != null)   CognitoHttpClients.warmupTouch(TOKEN_URI);
 
       // JWKS
       try {
@@ -248,15 +250,22 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     }
 
     String body = res.getBody();
-    JSONObject json = new JSONObject(body);
-    String accessToken = json.optString(AuthConstants.ACCESS_TOKEN, null);
-    if (accessToken == null || accessToken.isBlank()) {
+
+    // 공식 문서가 ‘Jackson Streaming API가 메모리·CPU 오버헤드가 가장 낮다’고 명시
+    JsonNode root = OM.readTree(body);
+    String access = optText(root, AuthConstants.ACCESS_TOKEN);
+    if (access == null || access.isBlank()){
       throw new IOException("token exchange failed: no access_token");
     }
     return new Tokens(
-        accessToken,
-        json.optString(AuthConstants.ID_TOKEN, null),
-        json.optString(AuthConstants.REFRESH_TOKEN, null),
-        json.optInt(AuthConstants.EXPIRES_IN, 3600));
+        access,
+        optText(root, AuthConstants.ID_TOKEN),
+        optText(root, AuthConstants.REFRESH_TOKEN),
+        root.path(AuthConstants.EXPIRES_IN).asInt(3600));
+  }
+
+  static String optText(JsonNode n, String f) {
+    JsonNode v = n.get(f);
+    return (v == null || v.isNull()) ? null : v.asText(null);
   }
 }
