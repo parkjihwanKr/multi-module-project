@@ -111,7 +111,7 @@ jobs:
       - name: Setup Gradle (build cache + config cache)
         uses: gradle/actions/setup-gradle@v3
 
-      # 도메인/코어 퍼블리시 (필요 시)
+      # 도메인/코어 퍼블리시
       - name: Publish platform & domains
         if: steps.changed.outputs.libs == 'true'
         run: |
@@ -152,7 +152,8 @@ jobs:
           # s3://bucket/ 경로에서 bucket만 추출
           BUCKET="${LAMBDA_BASE#s3://}"
           BUCKET="${BUCKET%%/*}"
-
+          PREFIX="${LAMBDA_BASE#s3://${BUCKET}/}
+          
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
