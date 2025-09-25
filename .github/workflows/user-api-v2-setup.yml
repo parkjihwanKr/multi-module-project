@@ -25,7 +25,9 @@ on:
         description: "Module directory (e.g. user/triggers/api-auth)"
         required: false
         default: user/api/user-api
-
+permissions:
+  contents: read
+  id-token: write
 jobs:
   build:
     runs-on: ubuntu-latest
