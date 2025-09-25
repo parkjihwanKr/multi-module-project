@@ -113,13 +113,15 @@ jobs:
 
       # 도메인/코어 퍼블리시 (필요 시)
       - name: Publish platform & domains
+        if: steps.changed.outputs.libs == 'true'
         run: |
           ./gradlew :api-common:publish :domain-common:publish :domain-user:publish \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlibVersion='${{ steps.repo.outputs.ver }}' \
-            --configuration-cache --parallel -Dorg.gradle.workers.max=2 \
+            --configuration-cache --parallel -Dorg.gradle.workers.max=2 \ 
             -x javadoc -x test
 
+      # clean 캐시 무효화 하지 않고 fat jar 빌드
       - name: Build user-api fat jar (shadow) [fast]
         run: |
           ./gradlew ${GRADLE_PROJECT}:shadowJar \
@@ -129,8 +131,8 @@ jobs:
             -PdomainUserVersion='${{ env.DOMAIN_USER_VERSION }}' \
             --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
+      # 연관 모듈의 패키지 경로 수정으로 인하여, API-AUTH와 관련된 모듈이 인식할 수 있도록 리스트 확인
       - name: Inspect built jar (class presence)
-        id: inspect
         shell: bash
         run: |
           JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
