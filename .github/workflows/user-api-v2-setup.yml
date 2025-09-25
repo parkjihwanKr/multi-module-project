@@ -152,7 +152,7 @@ jobs:
           # s3://bucket/ 경로에서 bucket만 추출
           BUCKET="${LAMBDA_BASE#s3://}"
           BUCKET="${BUCKET%%/*}"
-          PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
+          PREFIX=${LAMBDA_BASE#s3://$BUCKET/}
           
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
