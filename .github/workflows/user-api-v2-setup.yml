@@ -148,14 +148,17 @@ jobs:
         run: |
           LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"   # e.g. s3://maven-meme-commerce-apne2/snapshots
           LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"     # e.g. lambda/user-api/<branch>/<sha>/user-api.jar
-
-          # s3://bucket/ 경로에서 bucket만 추출
+          
+          # s3://bucket/ 접두 제거 → BUCKET
           BUCKET="${LAMBDA_BASE#s3://}"
           BUCKET="${BUCKET%%/*}"
+          
+          # snapshots 또는 releases 접두 추출
           PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
           
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
-          echo "key=${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+          echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+
 
       - name: Upload api-user.jar to S3
         shell: bash
