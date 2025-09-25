@@ -219,6 +219,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
     if (TOKEN_URI == null) {
       throw new IllegalStateException("TOKEN_URI not initialized (check COGNITO_DOMAIN)");
     }
+    long t0 = System.nanoTime();
     String form = "grant_type=authorization_code"
         + "&code=" + URLEncoder.encode(code, StandardCharsets.UTF_8)
         + "&redirect_uri=" + URLEncoder.encode(redirectUri, StandardCharsets.UTF_8);
@@ -231,7 +232,13 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       form += "&client_id=" + URLEncoder.encode(clientId, StandardCharsets.UTF_8);
     }
 
+    long t1 = System.nanoTime();
     HttpTextResponse res = CognitoHttpClients.sendForm(TOKEN_URI, form, auth);
+    long t2 = System.nanoTime();
+
+    log.info("token-xchg timings: buildForm={}ms, http={}ms",
+        (t1 - t0)/1_000_000, (t2 - t1)/1_000_000);
+
     int sc = res.getStatusCode();
     if (sc / 100 != 2) {
       String body = res.getBody();
