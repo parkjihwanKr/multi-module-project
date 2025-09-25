@@ -22,11 +22,38 @@ public final class CognitoHttpClients {
   // 재사용 가능한 Apache 기반 SdkHttpClient (HTTP/1.1 keep-alive)
   public static final SdkHttpClient COGNITO =
       ApacheHttpClient.builder()
-          .connectionTimeout(Duration.ofMillis(800))
-          .socketTimeout(Duration.ofMillis(3500))
           .maxConnections(64)
+          .connectionTimeout(Duration.ofMillis(300))
+          .connectionAcquisitionTimeout(Duration.ofMillis(300))// 풀 획득 타임아웃
+          .socketTimeout(Duration.ofMillis(1200))
+          .connectionMaxIdleTime(Duration.ofSeconds(20))
+          .connectionTimeToLive(Duration.ofMinutes(2))         // 커넥션 TTL
+          .expectContinueEnabled(false)
           .tcpKeepAlive(true)
+          .useIdleConnectionReaper(true)
           .build();
+
+  public static void warmupTouch(URI uri) {
+    if (uri == null) return;
+    try {
+      // 1) HEAD 시도
+      SdkHttpFullRequest head = SdkHttpFullRequest.builder()
+          .method(SdkHttpMethod.HEAD).uri(uri)
+          .putHeader("Connection", "keep-alive")
+          .build();
+      COGNITO.prepareRequest(HttpExecuteRequest.builder().request(head).build()).call();
+    } catch (Exception e) {
+      // 2) 실패 시 아주 작은 GET/POST 한 번 (몸체 없이)
+      try {
+        SdkHttpFullRequest get = SdkHttpFullRequest.builder()
+            .method(SdkHttpMethod.GET).uri(uri)
+            .putHeader("Accept", "application/json")
+            .putHeader("Connection", "keep-alive")
+            .build();
+        COGNITO.prepareRequest(HttpExecuteRequest.builder().request(get).build()).call();
+      } catch (Exception ignore) {}
+    }
+  }
 
   /** x-www-form-urlencoded POST (Authorization 헤더는 선택) */
   public static HttpTextResponse sendForm(URI uri, String body, String authHeader) throws IOException {
@@ -36,13 +63,17 @@ public final class CognitoHttpClients {
         .method(SdkHttpMethod.POST)
         .uri(uri)
         .putHeader("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-        .putHeader("Accept", "application/json");
+        .putHeader("Accept", "application/json")
+        .putHeader("Accept-Encoding", "gzip")
+        .putHeader("Connection", "keep-alive")
+        .putHeader("Content-Length", Integer.toString(bytes.length));
 
     if (authHeader != null && !authHeader.isBlank()) {
       rb.putHeader("Authorization", authHeader);
     }
 
     SdkHttpFullRequest request = rb.build();
+
     HttpExecuteRequest execReq = HttpExecuteRequest.builder()
         .request(request)
         .contentStreamProvider(() -> new ByteArrayInputStream(bytes))
