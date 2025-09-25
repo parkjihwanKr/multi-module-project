@@ -25,17 +25,24 @@ on:
         description: "Module directory (e.g. user/triggers/api-auth)"
         required: false
         default: user/api/user-api
+
 permissions:
   contents: read
   id-token: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     # 람다의 동시성 업데이트 예외 (ResourceConflictException) 방지를 위한 동시성 처리
-    # 즉, 람다 함수에 똑같은 업데이트는 하나에 하나씩만 처리 가능
     concurrency:
       group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ github.ref_name }}
       cancel-in-progress: true
+
+    # 다른 잡에서도 사용할 수 있는 공용 변수로 수정
+    outputs:
+      s3_bucket: ${{ steps.s3.outputs.bucket }}
+      s3_key: ${{ steps.s3.outputs.key }}
+
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
@@ -48,8 +55,10 @@ jobs:
       UPDATE_MY_INFO_LAMBDA_FUNCTION_NAME: users-api-update-my-info
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       MODULE_DIR: ${{ inputs.module_dir || 'user/api/user-api' }}
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
         with: { fetch-depth: 0 }
 
       - name: Derive Gradle project path & artifact name
@@ -96,25 +105,21 @@ jobs:
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
           fi
 
-      # gradlew 실행 권한 부여
       - name: Grant gradlew executable
         run: chmod +x ./gradlew
 
-      # Gradle 캐시 추가 -> clean(캐시 무효화)
       - name: Setup Gradle (build cache + config cache)
         uses: gradle/actions/setup-gradle@v3
 
-      # 도메인/코어 퍼블리시
+      # 도메인/코어 퍼블리시 (필요 시)
       - name: Publish platform & domains
-        if: steps.changed.outputs.libs == 'true'
         run: |
           ./gradlew :api-common:publish :domain-common:publish :domain-user:publish \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlibVersion='${{ steps.repo.outputs.ver }}' \
-            --configuration-cache --parallel -Dorg.gradle.workers.max=2 \ 
+            --configuration-cache --parallel -Dorg.gradle.workers.max=2 \
             -x javadoc -x test
 
-      # clean 캐시 무효화 하지 않고 fat jar 빌드
       - name: Build user-api fat jar (shadow) [fast]
         run: |
           ./gradlew ${GRADLE_PROJECT}:shadowJar \
@@ -124,20 +129,39 @@ jobs:
             -PdomainUserVersion='${{ env.DOMAIN_USER_VERSION }}' \
             --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
-      # 테스트
-      # 연관 모듈의 패키지 경로 수정으로 인하여, API-AUTH와 관련된 모듈이 인식할 수 있도록 리스트 확인
       - name: Inspect built jar (class presence)
+        id: inspect
         shell: bash
         run: |
           JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
+          echo "JAR_PATH=${JAR_PATH}" >> $GITHUB_ENV
+          echo ">> Checking handlers in: ${JAR_PATH}"
           jar tf "$JAR_PATH" | grep -E \
-            'com/memecommerce/(api|user/api)/handler/(GetMyInfoHandler)\.class' \
+            'com/memecommerce/user/api/handler/(GetMyInfoHandler|UpdateMyInfoHandler)\.class' \
             || { echo "Expected handler classes not found"; exit 1; }
 
-      - name: Upload api-user.jar to S3
+      - name: Derive S3 bucket & key for deploy
+        id: s3
+        shell: bash
         run: |
-          aws s3 cp ${MODULE_DIR}/build/libs/${ARTIFACT_NAME}.jar \
+          LAMBDA_BASE='${{ steps.repo.outputs.lambda_base }}'   # e.g. s3://maven-meme-commerce-apne2/snapshots
+          LAMBDA_KEY='${{ steps.repo.outputs.lambda_key }}'     # e.g. lambda/user-api/<branch>/<sha>/user-api.jar
+
+          # s3://bucket/ 경로에서 bucket만 추출
+          BUCKET="${LAMBDA_BASE#s3://}"
+          BUCKET="${BUCKET%%/*}"
+
+          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
+          echo "key=${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload api-user.jar to S3
+        shell: bash
+        run: |
+          JAR_PATH="${JAR_PATH:-$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)}"
+          echo "Uploading ${JAR_PATH} to ${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+          aws s3 cp "${JAR_PATH}" \
             "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+
   deploy:
     name: Deploy (${{ matrix.target.function }})
     needs: build
@@ -145,6 +169,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
+
     strategy:
       fail-fast: false
       matrix:
@@ -162,7 +187,8 @@ jobs:
       group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ matrix.target.function }}-${{ github.ref_name }}
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
@@ -170,7 +196,6 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
 
-      # 이전 업데이트가 남아있다면 먼저 대기
       - name: Wait if a previous update is in progress
         run: |
           aws lambda wait function-updated --function-name "${{ matrix.target.function }}"

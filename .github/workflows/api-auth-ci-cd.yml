@@ -159,7 +159,8 @@ jobs:
       group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ matrix.target.function }}-${{ github.ref_name }}
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
