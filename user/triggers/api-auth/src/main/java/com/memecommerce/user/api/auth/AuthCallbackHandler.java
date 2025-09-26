@@ -38,7 +38,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
-import org.json.JSONObject;
 import software.amazon.awssdk.http.HttpStatusCode;
 
 @Slf4j
@@ -51,7 +50,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   private static final String COGNITO_CLIENT_SECRET =
       Optional.ofNullable(System.getenv(AuthConstants.COGNITO_CLIENT_SECRET)).map(String::trim).orElse(null);
   private static final String REDIRECT_URI_RAW = System.getenv(AuthConstants.REDIRECT_URI);
-  private static final String REDIRECT_AFTER_LOGIN = System.getenv(AuthConstants.REDIRECT_AFTER_LOGIN);
+  private static String REDIRECT_AFTER_LOGIN = System.getenv(AuthConstants.REDIRECT_AFTER_LOGIN);
   private static final String COOKIE_DOMAIN = System.getenv(AuthConstants.COOKIE_DOMAIN);
 
   private static final String DOMAIN = NetSanitizers.sanitizeDomain(COGNITO_DOMAIN);
