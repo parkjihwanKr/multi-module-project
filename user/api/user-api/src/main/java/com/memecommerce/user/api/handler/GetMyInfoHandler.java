@@ -8,6 +8,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.memecommerce.common.aws.AwsClients;
+import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
@@ -15,9 +17,11 @@ import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
+import java.net.InetAddress;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.http.HttpStatusCode;
+import com.memecommerce.common.warmup.core.WarmupCore;
 
 @Slf4j
 public class GetMyInfoHandler
@@ -29,6 +33,26 @@ public class GetMyInfoHandler
       .serializationInclusion(JsonInclude.Include.NON_NULL)
       .build();
 
+  static {
+    try {
+      // 1) 경량 URL 예열을 위해
+      WarmupCore.base();
+
+      // 2) DDB 커넥션/엔드포인트 예열 (테이블/PK명은 실제 값으로) -> 실제 2.6s~3s 정도 걸림
+      String usersTable = System.getenv()
+          .getOrDefault("USERS_TABLE", "memecommerce-users");
+      if (!usersTable.isBlank()) {
+        WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
+      }
+
+      // 선택: JSON 직렬화기 한 번 돌려 JIT 예열 (매우 경량)
+      OM.writeValueAsString(OM.createObjectNode().put("ok", true));
+
+      log.info("GetMyInfoHandler primed: usersTable={}", usersTable);
+    } catch (Throwable t) {
+      log.warn("GetMyInfoHandler priming failed: {}", t.toString());
+    }
+  }
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     long entire_t0 = System.nanoTime();
