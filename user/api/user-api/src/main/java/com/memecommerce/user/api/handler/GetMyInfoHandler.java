@@ -31,6 +31,7 @@ public class GetMyInfoHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+    long entire_t0 = System.nanoTime();
     GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
     try {
@@ -49,6 +50,7 @@ public class GetMyInfoHandler
       }
 
       // 3) 유저 조회
+      long t0 = System.nanoTime();
       UserView myInfo = userService.getUserInfo(sub);
       if (myInfo == null) {
         return GatewayResponsesV2.toGateway(
@@ -56,6 +58,8 @@ public class GetMyInfoHandler
                 HttpStatusCode.NOT_FOUND,
                 "USER-ERROR", "User not found: " + sub));
       }
+      long t1 = System.nanoTime();
+      log.info("timings: ddb read time={}ms", (t1 - t0) / 1_000_000);
 
       // 4) 성공
       ObjectNode bodyNode = OM.createObjectNode();
@@ -64,6 +68,9 @@ public class GetMyInfoHandler
       bodyNode.put("phone", myInfo.getPhone());
       bodyNode.put("email", myInfo.getEmail());
       String body = OM.writeValueAsString(bodyNode);
+
+      long entire_t1 = System.nanoTime();
+      log.info("timings: entire time={}ms", (entire_t1 - entire_t0) / 1_000_000);
 
       return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonOkWithCreds(body));
 
