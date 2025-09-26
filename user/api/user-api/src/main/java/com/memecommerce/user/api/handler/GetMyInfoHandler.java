@@ -15,10 +15,8 @@ import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
-import com.memecommerce.user.infra.item.UserItem;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
-import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.http.HttpStatusCode;
 
 @Slf4j
@@ -35,39 +33,28 @@ public class GetMyInfoHandler
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
-    log.info("getMyInfo 진입");
     try {
       // 1) CORS Preflight
-      log.info("getMyInfo CORS Preflight 진입");
       if ("OPTIONS".equalsIgnoreCase(req.method())) {
         return GatewayResponsesV2.toGateway(GatewayHttpResponse.noContentWithCreds());
       }
 
       // 2) 사용자 식별자 추출 (JWT authorizer claims)
       String sub = extractSub(req);
-      log.info("sub : {}", sub);
       if (isBlank(sub)) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
-
                 401, "Unauthorized",
                 "Missing user identifier in JWT claims."));
       }
 
-      // 로깅 추가
-      log.info("UserItem schema: {}",
-          TableSchema.fromBean(UserItem.class).attributeNames());
-      log.info("UserItem loaded from: {}",
-          UserItem.class.getProtectionDomain().getCodeSource().getLocation());
-
       // 3) 유저 조회
       UserView myInfo = userService.getUserInfo(sub);
-      log.info("myInfo : {}", GatewayHttpResponse.toJson(myInfo));
       if (myInfo == null) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
-                HttpStatusCode.NOT_FOUND, "USER-ERROR",
-                "User not found: " + sub));
+                HttpStatusCode.NOT_FOUND,
+                "USER-ERROR", "User not found: " + sub));
       }
 
       // 4) 성공
@@ -81,7 +68,7 @@ public class GetMyInfoHandler
       return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonOkWithCreds(body));
 
     } catch (Exception e) {
-      context.getLogger().log("GetMyInfo error: " + e.getMessage());
+      log.info("GetMyInfo error: " + e.getMessage());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
               500, "SERVER-ERROR", e.getMessage()));
