@@ -214,7 +214,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       header.put("Timing-Allow-Origin", "https://dev.baegobiseu.com");
 
       // 7-2) 성공 바디 응답 (민감 토큰 로그 금지 / 캐시 금지)
-      ObjectNode bodyNode = OM.createObjectNode().put("ok", true);
+      ObjectNode bodyNode = OM.createObjectNode();
       bodyNode.put("accessToken", tokens.accessToken());
       bodyNode.put("idToken", tokens.idToken());
       bodyNode.put("expiresIn", tokens.expiresInSec());

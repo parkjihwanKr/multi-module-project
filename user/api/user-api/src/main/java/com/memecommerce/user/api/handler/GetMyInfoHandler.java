@@ -4,6 +4,10 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
@@ -14,7 +18,6 @@ import com.memecommerce.user.infra.factory.UserServiceFactory;
 import com.memecommerce.user.infra.item.UserItem;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
-import org.json.JSONObject;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.http.HttpStatusCode;
 
@@ -23,6 +26,10 @@ public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private static final UserServiceV1 userService
       = UserServiceFactory.fromEnv();
+
+  private static final ObjectMapper OM = JsonMapper.builder()
+      .serializationInclusion(JsonInclude.Include.NON_NULL)
+      .build();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
@@ -64,11 +71,12 @@ public class GetMyInfoHandler
       }
 
       // 4) 성공
-      String body = new JSONObject()
-          .put("ok", true)
-          .put("name", myInfo.getName())
-          .put("phone", myInfo.getPhone())
-          .put("email", myInfo.getEmail()).toString();
+      ObjectNode bodyNode = OM.createObjectNode();
+      bodyNode.put("ok", true);
+      bodyNode.put("name", myInfo.getName());
+      bodyNode.put("phone", myInfo.getPhone());
+      bodyNode.put("email", myInfo.getEmail());
+      String body = OM.writeValueAsString(bodyNode);
 
       return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonOkWithCreds(body));
 
