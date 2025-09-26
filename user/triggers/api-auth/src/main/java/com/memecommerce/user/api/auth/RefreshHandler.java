@@ -4,6 +4,10 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.jwt.CookieUtils;
 import com.memecommerce.common.sessions.entity.Session;
@@ -29,7 +33,6 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
-import org.json.JSONObject;
 import software.amazon.awssdk.http.HttpStatusCode;
 
 @Slf4j
@@ -60,6 +63,11 @@ public class RefreshHandler
       (DOMAIN != null && !DOMAIN.isBlank())
           ? com.memecommerce.common.warmup.cognito.CognitoHttpClients.tokenUri(DOMAIN)
           : null;
+
+  private static final ObjectMapper OM = JsonMapper.builder()
+      .serializationInclusion(JsonInclude.Include.NON_NULL)
+      .build();
+
   private final SessionServiceV1 sessionStore;
 
   public RefreshHandler() { this(SessionFactory.getInstance()); }
@@ -131,19 +139,18 @@ public class RefreshHandler
       log.info("accessToken : {}", SecretUtils.mask(newTokens.accessToken()));
       // 응답 바디를 처리를 해야할지?
       String body = null;
+      ObjectNode bodyNode = OM.createObjectNode().put("ok", true);
       if (newTokens.idToken() != null && !newTokens.idToken().isBlank()) {
-        body = new JSONObject()
-            .put(AuthConstants.OK, true)
-            .put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec())
-            .put("accessToken", newTokens.accessToken())
-            .put("idToken", newTokens.idToken())
-            .toString();
+        bodyNode.put(AuthConstants.OK, true);
+        bodyNode.put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec());
+        bodyNode.put("accessToken", newTokens.accessToken());
+        bodyNode.put("idToken", newTokens.idToken());
+        body = OM.writeValueAsString(bodyNode);
       }else{
-        body = new JSONObject()
-            .put(AuthConstants.OK, true)
-            .put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec())
-            .put("accessToken", newTokens.accessToken())
-            .toString();
+        bodyNode.put(AuthConstants.OK, true);
+        bodyNode.put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec());
+        bodyNode.put("accessToken", newTokens.accessToken());
+        body = OM.writeValueAsString(bodyNode);
       }
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonOkWithCreds(body).withCookies(setCookies));
@@ -185,13 +192,16 @@ public class RefreshHandler
     log.debug("cognito token res body: {}", res.body());
 
     // #1 Refresh 과정에서 Cogntio에서 발급 받는 { id_token : null }의 가능성이 확인
-    var json = new JSONObject(res.body());
+    ObjectNode json = (ObjectNode) OM.readTree(res.body());
+
     return new Tokens(
-        json.getString(AuthConstants.ACCESS_TOKEN),
-        // null로 덮어쓰는 것 수정
-        json.optString(AuthConstants.ID_TOKEN, null),
-        json.optString(AuthConstants.REFRESH_TOKEN, refreshToken),
-        json.optInt(AuthConstants.EXPIRES_IN, 600)
+        json.get(AuthConstants.ACCESS_TOKEN).asText(),
+        json.hasNonNull(AuthConstants.ID_TOKEN)
+            ? json.get(AuthConstants.ID_TOKEN).asText() : null,
+        json.hasNonNull(AuthConstants.REFRESH_TOKEN)
+            ? json.get(AuthConstants.REFRESH_TOKEN).asText() : refreshToken,
+        json.has(AuthConstants.EXPIRES_IN)
+            ? json.get(AuthConstants.EXPIRES_IN).asInt(600) : 600
     );
   }
 }
