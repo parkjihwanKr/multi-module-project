@@ -80,7 +80,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       try {
         if (DOMAIN != null && !DOMAIN.isBlank()) {
           String base = DOMAIN.endsWith("/") ? DOMAIN.substring(0, DOMAIN.length() - 1) : DOMAIN;
-          URI jwks = URI.create(base + "/ oauth2/jwks");
+          URI jwks = URI.create(base + "/oauth2/jwks");
           WarmupHttp.touch(jwks);
         }
       } catch (Throwable ignore) {}
