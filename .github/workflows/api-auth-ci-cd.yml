@@ -216,21 +216,19 @@ jobs:
           ALIAS: ${{ env.ALIAS }}
           SCHEDULER_ROLE_ARN: ${{ secrets.SCHEDULER_ROLE_ARN }}
         run: |
-          # 1시간 뒤(Asia/Seoul) 단발성 at() 스케줄 계산
-          # GitHub 호스트는 UTC라, KST(+9) 고려 없이 "지금 기준 +1h"를 at()에 넣고,
-          # timezone 파라미터로 Asia/Seoul을 지정해 로컬 시간대 의도를 맞춥니다.
           FUTURE=$(date -u -d '+1 hour' '+%Y-%m-%dT%H:%M:%SZ')
-
-          # 스케줄 이름은 충돌 방지를 위해 run id 포함
           NAME="pc-off-${FN}-${{ github.run_id }}"
 
-          # EventBridge Scheduler가 AWS SDK(Target)로 Lambda API를 직접 호출
           aws scheduler create-schedule \
             --name "$NAME" \
             --schedule-expression "at($FUTURE)" \
             --schedule-expression-timezone "Asia/Seoul" \
             --flexible-time-window "Mode=OFF" \
-            --target "RoleArn=$SCHEDULER_ROLE_ARN,Arn=arn:aws:scheduler:::aws-sdk:lambda:PutProvisionedConcurrencyConfig,Input={\"FunctionName\":\"$FN\",\"Qualifier\":\"$ALIAS\",\"ProvisionedConcurrentExecutions\":0}"
+            --target '{
+              "RoleArn": "'"$SCHEDULER_ROLE_ARN"'",
+              "Arn": "arn:aws:scheduler:::aws-sdk:lambda:PutProvisionedConcurrencyConfig",
+              "Input": "{\"FunctionName\":\"'"$FN"'\",\"Qualifier\":\"'"$ALIAS"'\",\"ProvisionedConcurrentExecutions\":0}"
+            }'
 
           echo "Scheduled to set PC=0 at (KST): $(TZ=Asia/Seoul date -d '+1 hour' '+%Y-%m-%d %H:%M:%S %Z')"
 
