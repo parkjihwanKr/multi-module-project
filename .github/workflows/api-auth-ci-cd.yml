@@ -9,13 +9,13 @@ on:
       - 'common/web/**'
       - 'common/session-store/**'
       - '.github/workflows/api-auth-ci-cd.yml'
-  # pull_request:
-    # branches: [ master ]
-    # paths:
-      # - 'user/triggers/api-auth/**'
-      # - 'common/web/**'
-      # - 'common/session-store/**'
-      # - '.github/workflows/api-auth-ci-cd.yml'
+#  pull_request:
+#    branches: [ master ]
+#    paths:
+#      - 'user/triggers/api-auth/**'
+#      - 'common/web/**'
+#      - 'common/session-store/**'
+#      - '.github/workflows/api-auth-ci-cd.yml'
   workflow_dispatch:
     inputs:
       stage:
@@ -184,11 +184,15 @@ jobs:
           VER=$(echo "$PUB" | jq -r '.Version')
 
           # 2) 별칭(스테이지) 생성/갱신 -> 이번 배포 버전으로 고정
-          if aws lambda get-alias --function-name "$FN" --name "$STAGE" >/dev/null 2>&1; then
-            aws lambda update-alias --function-name "$FN" --name "$STAGE" --function-version "$VER"
-          else
-            aws lambda create-alias --function-name "$FN" --name "$STAGE" --function-version "$VER"
-          fi
+          # 이미 별칭이 존재한다면 update, 없으면 create
+          aws lambda create-alias \
+            --function-name "$FN" \
+            --name "$STAGE" \
+            --function-version "$VER" \
+          || aws lambda update-alias \
+            --function-name "$FN" \
+            --name "$STAGE" \
+            --function-version "$VER"
 
           echo "ALIAS=$STAGE" >> $GITHUB_ENV
           echo "VERSION=$VER" >> $GITHUB_ENV
