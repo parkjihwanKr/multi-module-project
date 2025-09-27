@@ -173,6 +173,64 @@ jobs:
         run: |
           aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
 
+      - name: Publish version & point alias (stage)
+        if: ${{ matrix.target.function == 'api-auth-callback' }}
+        env:
+          FN: ${{ matrix.target.function }}
+          STAGE: ${{ inputs.stage || 'dev' }}  # dev/prod 중 선택
+        run: |
+          # 1) 새 버전 퍼블리시
+          PUB=$(aws lambda publish-version --function-name "$FN")
+          VER=$(echo "$PUB" | jq -r '.Version')
+
+          # 2) 별칭(스테이지) 생성/갱신 -> 이번 배포 버전으로 고정
+          if aws lambda get-alias --function-name "$FN" --name "$STAGE" >/dev/null 2>&1; then
+            aws lambda update-alias --function-name "$FN" --name "$STAGE" --function-version "$VER"
+          else
+            aws lambda create-alias --function-name "$FN" --name "$STAGE" --function-version "$VER"
+          fi
+
+          echo "ALIAS=$STAGE" >> $GITHUB_ENV
+          echo "VERSION=$VER" >> $GITHUB_ENV
+
+      - name: Turn PC=1 immediately (only callback)
+        if: ${{ matrix.target.function == 'api-auth-callback' }}
+        env:
+          FN: ${{ matrix.target.function }}
+          ALIAS: ${{ env.ALIAS }}
+        run: |
+          # 즉시 PC=1 (별칭 기준)
+          aws lambda put-provisioned-concurrency-config \
+            --function-name "$FN" \
+            --qualifier "$ALIAS" \
+            --provisioned-concurrent-executions 1
+
+      - name: Schedule PC=0 after 1 hour (EventBridge Scheduler)
+        if: ${{ matrix.target.function == 'api-auth-callback' && github.ref_name == 'master' }}
+        env:
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          FN: ${{ matrix.target.function }}
+          ALIAS: ${{ env.ALIAS }}
+          SCHEDULER_ROLE_ARN: ${{ secrets.SCHEDULER_ROLE_ARN }}
+        run: |
+          # 1시간 뒤(Asia/Seoul) 단발성 at() 스케줄 계산
+          # GitHub 호스트는 UTC라, KST(+9) 고려 없이 "지금 기준 +1h"를 at()에 넣고,
+          # timezone 파라미터로 Asia/Seoul을 지정해 로컬 시간대 의도를 맞춥니다.
+          FUTURE=$(date -u -d '+1 hour' '+%Y-%m-%dT%H:%M:%SZ')
+
+          # 스케줄 이름은 충돌 방지를 위해 run id 포함
+          NAME="pc-off-${FN}-${{ github.run_id }}"
+
+          # EventBridge Scheduler가 AWS SDK(Target)로 Lambda API를 직접 호출
+          aws scheduler create-schedule \
+            --name "$NAME" \
+            --schedule-expression "at($FUTURE)" \
+            --schedule-expression-timezone "Asia/Seoul" \
+            --flexible-time-window "Mode=OFF" \
+            --target "RoleArn=$SCHEDULER_ROLE_ARN,Arn=arn:aws:scheduler:::aws-sdk:lambda:PutProvisionedConcurrencyConfig,Input={\"FunctionName\":\"$FN\",\"Qualifier\":\"$ALIAS\",\"ProvisionedConcurrentExecutions\":0}"
+
+          echo "Scheduled to set PC=0 at (KST): $(TZ=Asia/Seoul date -d '+1 hour' '+%Y-%m-%d %H:%M:%S %Z')"
+
       - name: Update Lambda code (from S3)
         run: |
           aws lambda update-function-code \
