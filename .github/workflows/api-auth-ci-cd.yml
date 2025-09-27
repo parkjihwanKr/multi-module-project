@@ -191,16 +191,17 @@ jobs:
           PUB=$(aws lambda publish-version --function-name "$FN")
           VER=$(echo "$PUB" | jq -r '.Version')
           echo "VERSION=$VER" >> $GITHUB_ENV
-
-      # 2) 별칭을 새 버전으로 고정 + 가중치 완전 제거 (idempotent)
-      - name: Point alias to single version (no weights)
+      # 2) 별칭을 새 버전으로 고정 + 가중치 완전 제거 (강제 루틴)
+      - name: Point alias to single version (force-clear weights)
         if: ${{ matrix.target.function == 'api-auth-callback' }}
         env:
           FN: ${{ matrix.target.function }}
           STAGE: ${{ inputs.stage || 'dev' }}
           VER: ${{ env.VERSION }}
         run: |
-          # create-alias 시도 -> 있으면 update-alias로
+          set -euo pipefail
+          
+          # 2-1) create 시도 -> 있으면 update (우선 새 버전으로 고정)
           aws lambda create-alias \
             --function-name "$FN" \
             --name "$STAGE" \
@@ -208,16 +209,28 @@ jobs:
           || aws lambda update-alias \
             --function-name "$FN" \
             --name "$STAGE" \
-            --function-version "$VER" \
-            --routing-config 'AdditionalVersionWeights={}'
-
-          # 가중치가 남아있다면(배포도구/이전 설정 잔재) 다시 한번 제거
+            --function-version "$VER"
+          
+          # 2-2) 현재 가중치 목록을 읽어서, 존재하는 모든 키를 0.0으로 먼저 초기화
+          OUT=$(aws lambda get-alias --function-name "$FN" --name "$STAGE")
+          KEYS=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | keys[]?' || true)
+          if [ -n "$KEYS" ]; then
+            # 쉼표로 합친 "vA=0.0,vB=0.0" 형태 만들기
+            ZERO_WEIGHTS=$(echo "$KEYS" | awk '{printf "%s=0.0,", $0}' | sed 's/,$//')
+            aws lambda update-alias \
+              --function-name "$FN" \
+              --name "$STAGE" \
+              --function-version "$VER" \
+              --routing-config "AdditionalVersionWeights={$ZERO_WEIGHTS}"
+          fi
+          
+          # 2-3) 이제 빈 맵으로 최종 제거
           aws lambda update-alias \
             --function-name "$FN" \
             --name "$STAGE" \
             --function-version "$VER" \
             --routing-config 'AdditionalVersionWeights={}'
-
+          
           echo "ALIAS=$STAGE" >> $GITHUB_ENV
 
       # 3) 별칭이 단일 버전인지 최종 검증(필수): 가중치가 비었는지 체크
