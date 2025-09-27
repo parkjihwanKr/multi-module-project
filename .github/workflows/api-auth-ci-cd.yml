@@ -177,21 +177,21 @@ jobs:
         if: ${{ matrix.target.function == 'api-auth-callback' }}
         env:
           FN: ${{ matrix.target.function }}
-          STAGE: ${{ inputs.stage || 'dev' }}  # dev/prod 중 선택
+          STAGE: ${{ inputs.stage || 'dev' }}
         run: |
-          # 1) 새 버전 퍼블리시
           PUB=$(aws lambda publish-version --function-name "$FN")
           VER=$(echo "$PUB" | jq -r '.Version')
 
-          # 2) 별칭(스테이지) 생성/갱신 -> 이번 배포 버전으로 고정
-          #    항상 단일 버전만 가리키도록 가중치 제거
+          # 별칭 생성 or 업데이트 (항상 단일 버전만 바라보도록)
           if aws lambda get-alias --function-name "$FN" --name "$STAGE" >/dev/null 2>&1; then
+            echo "Alias $STAGE already exists -> updating"
             aws lambda update-alias \
               --function-name "$FN" \
               --name "$STAGE" \
               --function-version "$VER" \
               --routing-config 'AdditionalVersionWeights={}'
           else
+            echo "Alias $STAGE does not exist -> creating"
             aws lambda create-alias \
               --function-name "$FN" \
               --name "$STAGE" \
