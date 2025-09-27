@@ -168,21 +168,39 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
 
-      # 이전 업데이트가 남아있다면 먼저 대기
       - name: Wait if a previous update is in progress
-        run: |
-          aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
+        run: aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
 
-      - name: Publish version & point alias (stage)
+      # 0) 코드 먼저 반영 -> 대기 (이후에 버전 퍼블리시)
+      - name: Update Lambda code (from S3)
+        run: |
+          aws lambda update-function-code \
+            --function-name "${{ matrix.target.function }}" \
+            --s3-bucket "${S3_BUCKET}" \
+            --s3-key "${S3_KEY}"
+
+      - name: Wait for code update to complete
+        run: aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
+
+      # 1) 콜백 함수만: 새 버전 퍼블리시
+      - name: Publish version (only callback)
+        if: ${{ matrix.target.function == 'api-auth-callback' }}
+        env:
+          FN: ${{ matrix.target.function }}
+        run: |
+          PUB=$(aws lambda publish-version --function-name "$FN")
+          VER=$(echo "$PUB" | jq -r '.Version')
+          echo "VERSION=$VER" >> $GITHUB_ENV
+
+      # 2) 별칭을 새 버전으로 고정 + 가중치 완전 제거 (idempotent)
+      - name: Point alias to single version (no weights)
         if: ${{ matrix.target.function == 'api-auth-callback' }}
         env:
           FN: ${{ matrix.target.function }}
           STAGE: ${{ inputs.stage || 'dev' }}
+          VER: ${{ env.VERSION }}
         run: |
-          PUB=$(aws lambda publish-version --function-name "$FN")
-          VER=$(echo "$PUB" | jq -r '.Version')
-
-          # 별칭 생성 or 업데이트 (항상 단일 버전만 바라보도록)
+          # create-alias 시도 -> 있으면 update-alias로
           aws lambda create-alias \
             --function-name "$FN" \
             --name "$STAGE" \
@@ -193,27 +211,50 @@ jobs:
             --function-version "$VER" \
             --routing-config 'AdditionalVersionWeights={}'
 
-          echo "ALIAS=$STAGE" >> $GITHUB_ENV
-          echo "VERSION=$VER" >> $GITHUB_ENV
+          # 가중치가 남아있다면(배포도구/이전 설정 잔재) 다시 한번 제거
+          aws lambda update-alias \
+            --function-name "$FN" \
+            --name "$STAGE" \
+            --function-version "$VER" \
+            --routing-config 'AdditionalVersionWeights={}'
 
-      - name: Turn PC=1 immediately (only callback)
+          echo "ALIAS=$STAGE" >> $GITHUB_ENV
+
+      # 3) 별칭이 단일 버전인지 최종 검증(필수): 가중치가 비었는지 체크
+      - name: Verify alias has no weights
         if: ${{ matrix.target.function == 'api-auth-callback' }}
         env:
           FN: ${{ matrix.target.function }}
           ALIAS: ${{ env.ALIAS }}
         run: |
-          # 즉시 PC=1 (별칭 기준)
+          OUT=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS")
+          # RoutingConfig가 없거나, AdditionalVersionWeights가 비어있어야 통과
+          HAS_WEIGHT=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | length // 0')
+          if [ "$HAS_WEIGHT" != "0" ]; then
+            echo "Alias still has weighted routing -> cannot apply Provisioned Concurrency"
+            echo "$OUT"
+            exit 1
+          fi
+
+      # 4) 이제야 PC=1 적용 (별칭 기준)
+      - name: Turn PC=1 (only callback)
+        if: ${{ matrix.target.function == 'api-auth-callback' }}
+        env:
+          FN: ${{ matrix.target.function }}
+          ALIAS: ${{ env.ALIAS }}
+        run: |
           aws lambda put-provisioned-concurrency-config \
             --function-name "$FN" \
             --qualifier "$ALIAS" \
             --provisioned-concurrent-executions 1
 
+      # 5) 1시간 뒤 PC=0 (원하면 남겨두고, 원치 않으면 제거)
       - name: Schedule PC=0 after 1 hour (EventBridge Scheduler)
         if: ${{ matrix.target.function == 'api-auth-callback' && github.ref_name == 'master' }}
         env:
           FN: ${{ matrix.target.function }}
           ALIAS: ${{ env.ALIAS }}
-          SCHEDULER_ROLE_ARN: ${{ env.AWS_ROLE }}
+          SCHEDULER_ROLE_ARN: ${{ env.AWS_ROLE }}   # 요청대로 AWS_ROLE 재사용
         run: |
           FUTURE=$(date -u -d '+1 hour' '+%Y-%m-%dT%H:%M:%SZ')
           NAME="pc-off-${FN}-${{ github.run_id }}"
@@ -228,16 +269,3 @@ jobs:
               "Arn": "arn:aws:scheduler:::aws-sdk:lambda:PutProvisionedConcurrencyConfig",
               "Input": "{\"FunctionName\":\"'"$FN"'\",\"Qualifier\":\"'"$ALIAS"'\",\"ProvisionedConcurrentExecutions\":0}"
             }'
-
-          echo "Scheduled to set PC=0 at (KST): $(TZ=Asia/Seoul date -d '+1 hour' '+%Y-%m-%d %H:%M:%S %Z')"
-
-      - name: Update Lambda code (from S3)
-        run: |
-          aws lambda update-function-code \
-            --function-name "${{ matrix.target.function }}" \
-            --s3-bucket "${S3_BUCKET}" \
-            --s3-key "${S3_KEY}"
-
-      - name: Wait for code update to complete
-        run: |
-          aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
