@@ -184,15 +184,19 @@ jobs:
           VER=$(echo "$PUB" | jq -r '.Version')
 
           # 2) 별칭(스테이지) 생성/갱신 -> 이번 배포 버전으로 고정
-          # 이미 별칭이 존재한다면 update, 없으면 create
-          aws lambda create-alias \
-            --function-name "$FN" \
-            --name "$STAGE" \
-            --function-version "$VER" \
-          || aws lambda update-alias \
-            --function-name "$FN" \
-            --name "$STAGE" \
-            --function-version "$VER"
+          #    항상 단일 버전만 가리키도록 가중치 제거
+          if aws lambda get-alias --function-name "$FN" --name "$STAGE" >/dev/null 2>&1; then
+            aws lambda update-alias \
+              --function-name "$FN" \
+              --name "$STAGE" \
+              --function-version "$VER" \
+              --routing-config 'AdditionalVersionWeights={}'
+          else
+            aws lambda create-alias \
+              --function-name "$FN" \
+              --name "$STAGE" \
+              --function-version "$VER"
+          fi
 
           echo "ALIAS=$STAGE" >> $GITHUB_ENV
           echo "VERSION=$VER" >> $GITHUB_ENV
