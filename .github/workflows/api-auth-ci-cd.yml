@@ -9,13 +9,13 @@ on:
       - 'common/web/**'
       - 'common/session-store/**'
       - '.github/workflows/api-auth-ci-cd.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'user/triggers/api-auth/**'
-      - 'common/web/**'
-      - 'common/session-store/**'
-      - '.github/workflows/api-auth-ci-cd.yml'
+#  pull_request:
+#    branches: [ master ]
+#    paths:
+#      - 'user/triggers/api-auth/**'
+#      - 'common/web/**'
+#      - 'common/session-store/**'
+#      - '.github/workflows/api-auth-ci-cd.yml'
   workflow_dispatch:
     inputs:
       stage:
