@@ -9,13 +9,13 @@ on:
       - 'common/web/**'
       - 'common/session-store/**'
       - '.github/workflows/api-auth-ci-cd.yml'
-#  pull_request:
-#    branches: [ master ]
-#    paths:
-#      - 'user/triggers/api-auth/**'
-#      - 'common/web/**'
-#      - 'common/session-store/**'
-#      - '.github/workflows/api-auth-ci-cd.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'user/triggers/api-auth/**'
+      - 'common/web/**'
+      - 'common/session-store/**'
+      - '.github/workflows/api-auth-ci-cd.yml'
   workflow_dispatch:
     inputs:
       stage:
@@ -211,10 +211,9 @@ jobs:
       - name: Schedule PC=0 after 1 hour (EventBridge Scheduler)
         if: ${{ matrix.target.function == 'api-auth-callback' && github.ref_name == 'master' }}
         env:
-          AWS_REGION: ${{ secrets.AWS_REGION }}
           FN: ${{ matrix.target.function }}
           ALIAS: ${{ env.ALIAS }}
-          SCHEDULER_ROLE_ARN: ${{ secrets.SCHEDULER_ROLE_ARN }}
+          SCHEDULER_ROLE_ARN: ${{ env.AWS_ROLE }}
         run: |
           FUTURE=$(date -u -d '+1 hour' '+%Y-%m-%dT%H:%M:%SZ')
           NAME="pc-off-${FN}-${{ github.run_id }}"
