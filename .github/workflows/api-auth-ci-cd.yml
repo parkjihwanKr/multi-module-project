@@ -149,9 +149,6 @@ jobs:
           VER=${{ env.VERSION }}
           ALIAS=dev
           
-          OLD_ALIAS=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS" 2>/dev/null || true)
-          OLD_VER=$(echo "$OLD_ALIAS" | jq -r '.FunctionVersion // empty')
-
           aws lambda create-alias \
             --function-name "$FN" \
             --name "$ALIAS" \
@@ -162,10 +159,8 @@ jobs:
             --name "$ALIAS" \
             --function-version "$VER" \
             --routing-config 'AdditionalVersionWeights={}'
-
-          echo "VERSION=$VER" >> $GITHUB_ENV
-          echo "OLD_VERSION=$OLD_VER" >> $GITHUB_ENV
-          echo "Alias $ALIAS now points to version $VER (was $OLD_VER)."
+          
+          echo "Alias $ALIAS now points to version $VER (no weights)."
 
       - name: Verify alias has no weights
         if: ${{ matrix.function == 'api-auth-callback' }}
@@ -179,24 +174,12 @@ jobs:
             exit 1
           fi
 
-      - name: Apply Provisioned Concurrency (new version only)
+      - name: Apply Provisioned Concurrency (only callback)
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
           FN=${{ matrix.function }}
           ALIAS=dev
-          VER=${{ env.VERSION }}
           aws lambda put-provisioned-concurrency-config \
             --function-name "$FN" \
             --qualifier "$ALIAS" \
             --provisioned-concurrent-executions 1
-          echo "Applied PC=1 to $FN:$ALIAS ($VER)."
-
-      - name: Remove Provisioned Concurrency from old version
-        if: ${{ matrix.function == 'api-auth-callback' && env.OLD_VERSION != '' && env.OLD_VERSION != env.VERSION }}
-        run: |
-          FN=${{ matrix.function }}
-          OLD_VER=${{ env.OLD_VERSION }}
-          echo "Removing PC from old version $OLD_VER..."
-          aws lambda delete-provisioned-concurrency-config \
-            --function-name "$FN" \
-            --qualifier "$OLD_VER" || echo "No PC config on old version"
