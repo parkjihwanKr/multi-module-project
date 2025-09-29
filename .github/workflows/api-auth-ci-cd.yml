@@ -104,7 +104,7 @@ jobs:
           - function: api-auth-logout
             handler: com.memecommerce.api.auth.LogoutHandler::handleRequest
             s3_key: ${{ needs.build.outputs.api_auth_s3_key }}
-          - function: pc-manager
+          - function: api-auth-callback-hepler
             handler: com.memecommerce.ops.ProvisionedConcurrencySetter::handleRequest
             s3_key: ${{ needs.build.outputs.ops_s3_key }}
     env:
