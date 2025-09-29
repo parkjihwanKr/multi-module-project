@@ -268,11 +268,13 @@ jobs:
         env:
           FN: ${{ matrix.target.function }}
           ALIAS: ${{ env.ALIAS }}
-          SCHEDULER_ROLE_ARN: ${{ env.AWS_ROLE }}
+          SCHEDULER_ROLE_ARN: ${{ secrets.SCHEDULER_EXEC_ROLE_ARN }}
         run: |
           FUTURE=$(date -u -d '+1 hour' '+%Y-%m-%dT%H:%M:%SZ')
           NAME="pc-off-${FN}-${{ github.run_id }}"
-
+          # 역할이 잘 들어갔는지 테스트
+          echo "Using RoleArn=$SCHEDULER_ROLE_ARN"
+          
           aws scheduler create-schedule \
             --name "$NAME" \
             --schedule-expression "at($FUTURE)" \
