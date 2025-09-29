@@ -1,6 +1,5 @@
 name: Deploy api-auth-lambda
 
-#1 전체 배포 테스트
 on:
   push:
     branches: [ master ]
@@ -8,30 +7,13 @@ on:
       - 'user/triggers/api-auth/**'
       - 'common/web/**'
       - 'common/session-store/**'
-      - '.github/workflows/api-auth-ci-cd.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'user/triggers/api-auth/**'
-      - 'common/web/**'
-      - 'common/session-store/**'
+      - 'platform/ops/**'
       - '.github/workflows/api-auth-ci-cd.yml'
   workflow_dispatch:
-    inputs:
-      stage:
-        description: "Deployment stage"
-        required: true
-        default: dev  # 차후 수정
-        type: choice
-        options: [ dev, prod ]
-      module_dir: # ← 수동 실행 시 모듈 디렉토리 주입 가능
-        description: "Module directory (e.g. user/triggers/api-auth)"
-        required: false
-        default: user/triggers/api-auth
 
 jobs:
   build:
-    name: Build & Upload JAR to S3
+    name: Build & Upload JARs to S3
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -41,25 +23,13 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
       S3_BUCKET: maven-meme-commerce-apne2
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-      MODULE_DIR: ${{ inputs.module_dir || 'user/triggers/api-auth' }}
 
     outputs:
-      s3_bucket: ${{ steps.s3meta.outputs.s3_bucket }}
-      s3_key: ${{ steps.s3meta.outputs.s3_key }}
+      api_auth_s3_key: ${{ steps.upload_api_auth.outputs.s3_key }}
+      ops_s3_key: ${{ steps.upload_ops.outputs.s3_key }}
+
     steps:
       - uses: actions/checkout@v4
-
-      - name: Derive Gradle project path & artifact name
-        id: derive
-        shell: bash
-        run: |
-          # user/triggers/api-auth  ->  :user:triggers:api-auth
-          GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
-          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
-
-          # api-auth
-          ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
-          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -78,63 +48,30 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
 
-      - name: Compute meta (branch/sha/version)
-        id: meta
+      - name: Build api-auth shadow jar
+        run: ./gradlew :user:triggers:api-auth:shadowJar -x javadoc
+
+      - name: Upload api-auth jar to S3
+        id: upload_api_auth
         run: |
-          echo "SHORT_SHA=${GITHUB_SHA::7}" >> $GITHUB_ENV
-          echo "BRANCH=${GITHUB_REF_NAME}" >> $GITHUB_ENV
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "IS_RELEASE=1" >> $GITHUB_ENV
-            echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
-          else
-            echo "IS_RELEASE=0" >> $GITHUB_ENV
-          fi
+          JAR_PATH=$(ls user/triggers/api-auth/build/libs/*.jar | head -n1)
+          KEY="snapshots/lambda/api-auth/${GITHUB_REF_NAME}/${GITHUB_SHA::7}/api-auth.jar"
+          aws s3 cp "$JAR_PATH" "s3://${S3_BUCKET}/${KEY}"
+          echo "s3_key=${KEY}" >> $GITHUB_OUTPUT
 
-      - name: Build :api-auth shadow jar
-        shell: bash
+      - name: Build ops shadow jar
+        run: ./gradlew :platform:ops:shadowJar -x javadoc
+
+      - name: Upload ops jar to S3
+        id: upload_ops
         run: |
-          if [[ "${IS_RELEASE}" == "1" ]]; then
-            ./gradlew "${GRADLE_PROJECT}:shadowJar" -Pversion="${VERSION}" -x javadoc
-          else
-            ./gradlew "${GRADLE_PROJECT}:shadowJar" -Pversion="1.0.0-SNAPSHOT-${SHORT_SHA}" -x javadoc
-          fi
-
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ env.AWS_ROLE }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      # 테스트
-      # 연관 모듈의 패키지 경로 수정으로 인하여, API-AUTH와 관련된 모듈이 인식할 수 있도록 리스트 확인
-      - name: Inspect built jar (class presence)
-        shell: bash
-        run: |
-          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
-          jar tf "$JAR_PATH" | grep -E \
-            'com/memecommerce/(api|user/api)/auth/(AuthCallbackHandler|RefreshHandler|LogoutHandler)\.class' \
-            || { echo "Expected handler classes not found"; exit 1; }
-
-      - name: Upload to S3 (aligned path)
-        id: s3meta
-        run: |
-          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
-
-          if [[ "${IS_RELEASE}" == "1" ]]; then
-            KEY_PREFIX="releases/lambda/${ARTIFACT_NAME}/${VERSION}/"
-          else
-            KEY_PREFIX="snapshots/lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/"
-          fi
-
-          S3_KEY="${KEY_PREFIX}${ARTIFACT_NAME}.jar"
-
-          aws s3 cp "$JAR_PATH" "s3://${S3_BUCKET}/${S3_KEY}"
-
-          echo "s3_bucket=${S3_BUCKET}" >> $GITHUB_OUTPUT
-          echo "s3_key=${S3_KEY}" >> $GITHUB_OUTPUT
+          JAR_PATH=$(ls platform/ops/build/libs/*.jar | head -n1)
+          KEY="snapshots/lambda/ops/${GITHUB_REF_NAME}/${GITHUB_SHA::7}/.jar"
+          aws s3 cp "$JAR_PATH" "s3://${S3_BUCKET}/${KEY}"
+          echo "s3_key=${KEY}" >> $GITHUB_OUTPUT
 
   deploy:
-    name: Deploy (${{ matrix.target.function }})
+    name: Deploy Lambdas
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -143,24 +80,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target:
+        include:
           - function: api-auth-callback
             handler: com.memecommerce.api.auth.AuthCallbackHandler::handleRequest
+            s3_key: ${{ needs.build.outputs.api_auth_s3_key }}
           - function: api-auth-refresh
             handler: com.memecommerce.api.auth.RefreshHandler::handleRequest
+            s3_key: ${{ needs.build.outputs.api_auth_s3_key }}
           - function: api-auth-logout
             handler: com.memecommerce.api.auth.LogoutHandler::handleRequest
+            s3_key: ${{ needs.build.outputs.api_auth_s3_key }}
+          - function: pc-manager
+            handler: com.memecommerce.ops.ProvisionedConcurrencySetter::handleRequest
+            s3_key: ${{ needs.build.outputs.ops_s3_key }}
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
-      S3_BUCKET: ${{ needs.build.outputs.s3_bucket }}
-      S3_KEY:    ${{ needs.build.outputs.s3_key }}
-    concurrency:
-      group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ matrix.target.function }}-${{ github.ref_name }}
-      cancel-in-progress: true
+      S3_BUCKET: maven-meme-commerce-apne2
+
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
@@ -168,120 +107,53 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Wait if a previous update is in progress
-        run: aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
+      - name: Wait if previous update in progress
+        run: aws lambda wait function-updated --function-name "${{ matrix.function }}"
 
-      # 0) 코드 먼저 반영 -> 대기 (이후에 버전 퍼블리시)
       - name: Update Lambda code (from S3)
         run: |
           aws lambda update-function-code \
-            --function-name "${{ matrix.target.function }}" \
+            --function-name "${{ matrix.function }}" \
             --s3-bucket "${S3_BUCKET}" \
-            --s3-key "${S3_KEY}"
+            --s3-key "${{ matrix.s3_key }}"
 
-      - name: Wait for code update to complete
-        run: aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
+      - name: Wait for code update
+        run: aws lambda wait function-updated --function-name "${{ matrix.function }}"
 
-      # 1) 콜백 함수만: 새 버전 퍼블리시
+      # 아래 퍼블리시/별칭 고정/PC=1 적용은 api-auth-callback 전용
       - name: Publish version (only callback)
-        if: ${{ matrix.target.function == 'api-auth-callback' }}
-        env:
-          FN: ${{ matrix.target.function }}
+        if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
-          PUB=$(aws lambda publish-version --function-name "$FN")
+          PUB=$(aws lambda publish-version --function-name "${{ matrix.function }}")
           VER=$(echo "$PUB" | jq -r '.Version')
           echo "VERSION=$VER" >> $GITHUB_ENV
 
-      # 2) 별칭을 새 버전으로 고정 + 가중치 완전 제거 (강제 루틴)
-      - name: Point alias to single version (force-clear weights)
-        if: ${{ matrix.target.function == 'api-auth-callback' }}
-        env:
-          FN: ${{ matrix.target.function }}
-          STAGE: ${{ inputs.stage || 'dev' }}
-          VER: ${{ env.VERSION }}
+      - name: Point alias to single version (callback)
+        if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
-          set -euo pipefail
-          
-          # 2-1) create 시도 -> 있으면 update (우선 새 버전으로 고정)
-          aws lambda create-alias \
-            --function-name "$FN" \
-            --name "$STAGE" \
-            --function-version "$VER" \
-          || aws lambda update-alias \
-            --function-name "$FN" \
-            --name "$STAGE" \
-            --function-version "$VER"
-          
-          # 2-2) 현재 가중치 목록을 읽어서, 존재하는 모든 키를 0.0으로 먼저 초기화
-          OUT=$(aws lambda get-alias --function-name "$FN" --name "$STAGE")
-          KEYS=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | keys[]?' || true)
-          if [ -n "$KEYS" ]; then
-            # 쉼표로 합친 "vA=0.0,vB=0.0" 형태 만들기
-            ZERO_WEIGHTS=$(echo "$KEYS" | awk '{printf "%s=0.0,", $0}' | sed 's/,$//')
-            aws lambda update-alias \
-              --function-name "$FN" \
-              --name "$STAGE" \
-              --function-version "$VER" \
-              --routing-config "AdditionalVersionWeights={$ZERO_WEIGHTS}"
-          fi
-          
-          # 2-3) 이제 빈 맵으로 최종 제거
+          STAGE=dev
+          VER=${{ env.VERSION }}
+          FN=${{ matrix.function }}
+
+          aws lambda create-alias --function-name "$FN" --name "$STAGE" --function-version "$VER" \
+          || aws lambda update-alias --function-name "$FN" --name "$STAGE" --function-version "$VER"
+
           aws lambda update-alias \
             --function-name "$FN" \
             --name "$STAGE" \
             --function-version "$VER" \
             --routing-config 'AdditionalVersionWeights={}'
-          
+
           echo "ALIAS=$STAGE" >> $GITHUB_ENV
 
-      # 3) 별칭이 단일 버전인지 최종 검증(필수): 가중치가 비었는지 체크
       - name: Verify alias has no weights
-        if: ${{ matrix.target.function == 'api-auth-callback' }}
-        env:
-          FN: ${{ matrix.target.function }}
-          ALIAS: ${{ env.ALIAS }}
+        if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
+          FN=${{ matrix.function }}
+          ALIAS=${{ env.ALIAS }}
           OUT=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS")
-          # RoutingConfig가 없거나, AdditionalVersionWeights가 비어있어야 통과
           HAS_WEIGHT=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | length // 0')
           if [ "$HAS_WEIGHT" != "0" ]; then
-            echo "Alias still has weighted routing -> cannot apply Provisioned Concurrency"
-            echo "$OUT"
+            echo "Alias still has weights!"
             exit 1
           fi
-
-      # 4) 이제야 PC=1 적용 (별칭 기준)
-      - name: Turn PC=1 (only callback)
-        if: ${{ matrix.target.function == 'api-auth-callback' }}
-        env:
-          FN: ${{ matrix.target.function }}
-          ALIAS: ${{ env.ALIAS }}
-        run: |
-          aws lambda put-provisioned-concurrency-config \
-            --function-name "$FN" \
-            --qualifier "$ALIAS" \
-            --provisioned-concurrent-executions 1
-
-      # 5) 1시간 뒤 PC=0 (원하면 남겨두고, 원치 않으면 제거)
-      - name: Schedule PC=0 after 1 hour (EventBridge Scheduler)
-        if: ${{ matrix.target.function == 'api-auth-callback' && github.ref_name == 'master' }}
-        env:
-          FN: ${{ matrix.target.function }}
-          ALIAS: ${{ env.ALIAS }}
-          SCHEDULER_ROLE_ARN: ${{ secrets.SCHEDULER_EXEC_ROLE_ARN }}
-        run: |
-          FUTURE=$(date -u -d '+1 hour' '+%Y-%m-%dT%H:%M:%SZ')
-          NAME="pc-off-${FN}-${{ github.run_id }}"
-          # 역할이 잘 들어갔는지 테스트
-          echo "Using RoleArn=$SCHEDULER_ROLE_ARN"
-          
-          aws scheduler create-schedule \
-            --name "$NAME" \
-            --schedule-expression "at($FUTURE)" \
-            --schedule-expression-timezone "Asia/Seoul" \
-            --flexible-time-window "Mode=OFF" \
-            --target '{
-              "RoleArn": "'"$SCHEDULER_ROLE_ARN"'",
-              "Arn": "arn:aws:scheduler:::aws-sdk:lambda:PutProvisionedConcurrencyConfig",
-              "Input": "{\"FunctionName\":\"'"$FN"'\",\"Qualifier\":\"'"$ALIAS"'\",\"ProvisionedConcurrentExecutions\":0}"
-            }'
