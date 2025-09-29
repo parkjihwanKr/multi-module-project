@@ -173,3 +173,13 @@ jobs:
             echo "Alias still has weights!"
             exit 1
           fi
+
+      - name: Apply Provisioned Concurrency (only callback)
+        if: ${{ matrix.function == 'api-auth-callback' }}
+        run: |
+          FN=${{ matrix.function }}
+          ALIAS=dev
+          aws lambda put-provisioned-concurrency-config \
+            --function-name "$FN" \
+            --qualifier "$ALIAS" \
+            --provisioned-concurrent-executions 1
