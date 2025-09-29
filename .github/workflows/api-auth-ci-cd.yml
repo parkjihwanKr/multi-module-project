@@ -191,6 +191,7 @@ jobs:
           PUB=$(aws lambda publish-version --function-name "$FN")
           VER=$(echo "$PUB" | jq -r '.Version')
           echo "VERSION=$VER" >> $GITHUB_ENV
+
       # 2) 별칭을 새 버전으로 고정 + 가중치 완전 제거 (강제 루틴)
       - name: Point alias to single version (force-clear weights)
         if: ${{ matrix.target.function == 'api-auth-callback' }}
@@ -267,7 +268,7 @@ jobs:
         env:
           FN: ${{ matrix.target.function }}
           ALIAS: ${{ env.ALIAS }}
-          SCHEDULER_ROLE_ARN: ${{ env.AWS_ROLE }}   # 요청대로 AWS_ROLE 재사용
+          SCHEDULER_ROLE_ARN: ${{ env.AWS_ROLE }}
         run: |
           FUTURE=$(date -u -d '+1 hour' '+%Y-%m-%dT%H:%M:%SZ')
           NAME="pc-off-${FN}-${{ github.run_id }}"
