@@ -280,6 +280,7 @@ jobs:
 
           echo "API Gateway integration updated to use alias $ALIAS"
 
+      # 테스트
       - name: Add permission for API Gateway to invoke Lambda alias
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
