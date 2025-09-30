@@ -183,3 +183,44 @@ jobs:
             --function-name "$FN" \
             --qualifier "$ALIAS" \
             --provisioned-concurrent-executions 1
+
+      # API Gateway와 Lambda alias 연결
+      - name: Update API Gateway integration to Lambda alias
+        if: ${{ matrix.function == 'api-auth-callback' }}
+        run: |
+          API_ID=${{ secrets.API_ID }}     # API Gateway HTTP API ID
+          INTEG_ID=${{ secrets.INTEGRATION_ID }} # Integration ID (사전에 확인 필요)
+          FN=${{ matrix.function }}
+          ALIAS=dev
+          REGION=${{ env.AWS_REGION }}
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+
+          # Lambda alias ARN
+          LAMBDA_ALIAS_ARN="arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}"
+
+          # API Gateway integration-uri를 alias 포함 ARN으로 업데이트
+          aws apigatewayv2 update-integration \
+            --api-id "$API_ID" \
+            --integration-id "$INTEG_ID" \
+            --integration-uri "arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/${LAMBDA_ALIAS_ARN}/invocations"
+
+          echo "API Gateway integration updated to use alias $ALIAS"
+
+      - name: Add permission for API Gateway to invoke Lambda alias
+        if: ${{ matrix.function == 'api-auth-callback' }}
+        run: |
+          API_ID=${{ secrets.API_ID }}
+          REGION=${{ env.AWS_REGION }}
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          FN=${{ matrix.function }}
+          ALIAS=dev
+
+          LAMBDA_ALIAS_ARN="arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}"
+          SOURCE_ARN="arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/*/*/v1/auth/callback"
+
+          aws lambda add-permission \
+            --function-name "$LAMBDA_ALIAS_ARN" \
+            --statement-id apigw-${ALIAS}-$(date +%s) \
+            --action lambda:InvokeFunction \
+            --principal apigateway.amazonaws.com \
+            --source-arn "$SOURCE_ARN" || true
