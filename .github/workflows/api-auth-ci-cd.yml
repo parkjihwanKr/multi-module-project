@@ -182,25 +182,44 @@ jobs:
             echo "[alias:$ALIAS] no weights (clean)."
           fi
 
-      - name: Delete previous Lambda version (only callback)
+      - name: Publish version (only callback)
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
-          set -euo pipefail
           FN=${{ matrix.function }}
+          PUB=$(aws lambda publish-version --function-name "$FN")
+          VER=$(echo "$PUB" | jq -r '.Version')
+          echo "VERSION=$VER" >> $GITHUB_ENV
+  
+          # alias가 현재 가리키는 이전 버전 번호 기록
+          if aws lambda get-alias --function-name "$FN" --name dev >/dev/null 2>&1; then
+            OLD_VER=$(aws lambda get-alias --function-name "$FN" --name dev | jq -r '.FunctionVersion')
+            echo "OLD_VERSION=$OLD_VER" >> $GITHUB_ENV
+          fi
+
+      - name: Update alias to new version
+        if: ${{ matrix.function == 'api-auth-callback' }}
+        run: |
+          FN=${{ matrix.function }}
+          VER=${{ env.VERSION }}
           ALIAS=dev
-          # 현재 alias가 어떤 버전을 가리키는지 확인
-          OUT=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS")
-          CUR_VER=$(echo "$OUT" | jq -r '.FunctionVersion')
+          aws lambda update-alias \
+            --function-name "$FN" \
+            --name "$ALIAS" \
+            --function-version "$VER" \
+            --routing-config 'AdditionalVersionWeights={}'
+          echo "Alias $ALIAS now points to version $VER"
+
+      - name: Delete old version after alias switch
+        if: ${{ matrix.function == 'api-auth-callback' && env.OLD_VERSION }}
+        run: |
+          FN=${{ matrix.function }}
+          OLD_VER=${{ env.OLD_VERSION }}
           NEW_VER=${{ env.VERSION }}
-          if [ "$CUR_VER" = "$NEW_VER" ]; then
-            echo "Alias $ALIAS is now on version $NEW_VER"
-            PREV_VER=$((NEW_VER - 1))
-            if [ "$PREV_VER" -gt 0 ]; then
-              echo "Trying to delete previous version $PREV_VER ..."
-              aws lambda delete-function --function-name "$FN" --qualifier "$PREV_VER" || true
-            fi
+          if [ "$OLD_VER" != "$NEW_VER" ] && [ "$OLD_VER" -gt 0 ]; then
+          echo "Deleting old version $OLD_VER ..."
+          aws lambda delete-function --function-name "$FN" --qualifier "$OLD_VER" || true
           else
-            echo "Alias $ALIAS is NOT on expected version $NEW_VER (got $CUR_VER), skipping deletion."
+          echo "No old version to delete."
           fi
 
       - name: Apply Provisioned Concurrency (only callback)
