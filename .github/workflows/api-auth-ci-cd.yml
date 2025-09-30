@@ -163,26 +163,39 @@ jobs:
           echo "Published VERSION=$VER"
 
       # (3) 별칭을 새 버전으로 스위치 + 가중치 제거
-      - name: Point alias to new version (no weights)
+      - name: Ensure alias points cleanly to new version
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
           set -euo pipefail
           FN=${{ matrix.function }}
           VER=${{ env.VERSION }}
           ALIAS=dev
-
+          
+          echo "Updating alias $ALIAS -> version $VER (weights cleared)"
           aws lambda create-alias \
-            --function-name "$FN" \
-            --name "$ALIAS" \
-            --function-version "$VER" \
-            --routing-config 'AdditionalVersionWeights={}' \
+          --function-name "$FN" \
+          --name "$ALIAS" \
+          --function-version "$VER" \
+          --routing-config 'AdditionalVersionWeights={}' \
           || aws lambda update-alias \
-            --function-name "$FN" \
-            --name "$ALIAS" \
-            --function-version "$VER" \
-            --routing-config 'AdditionalVersionWeights={}'
-
-          echo "Alias $ALIAS -> version $VER (weights cleared)"
+          --function-name "$FN" \
+          --name "$ALIAS" \
+          --function-version "$VER" \
+          --routing-config 'AdditionalVersionWeights={}'
+          
+          # 검증: 아직도 weights가 있으면 delete+create로 강제 리셋
+          OUT=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS")
+          CNT=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | length // 0')
+          if [ "$CNT" != "0" ]; then
+          echo "Alias $ALIAS still has weights ($CNT). Forcing recreate..."
+          aws lambda delete-alias --function-name "$FN" --name "$ALIAS" || true
+          aws lambda create-alias \
+           --function-name "$FN" \
+           --name "$ALIAS" \
+           --function-version "$VER"
+          fi
+          
+          echo "Alias $ALIAS now points to version $VER with no weights."
 
       # (4) 가중치가 정말 0개인지 검증 + 짧은 재시도(전파 지연 대비)
       - name: Verify alias has no weights (and retry)
