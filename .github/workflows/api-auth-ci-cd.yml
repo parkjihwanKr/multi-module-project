@@ -9,6 +9,14 @@ on:
       - 'common/session-store/**'
       - 'platform/ops/**'
       - '.github/workflows/api-auth-ci-cd.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'user/triggers/api-auth/**'
+      - 'common/web/**'
+      - 'common/session-store/**'
+      - 'platform/ops/**'
+      - '.github/workflows/api-auth-ci-cd.yml'
   workflow_dispatch:
 
 jobs:
@@ -45,6 +53,12 @@ jobs:
             ~/.gradle/wrapper
           key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*','**/gradle-wrapper.properties') }}
 
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
 
@@ -66,7 +80,7 @@ jobs:
         id: upload_ops
         run: |
           JAR_PATH=$(ls platform/ops/build/libs/*.jar | head -n1)
-          KEY="snapshots/lambda/ops/${GITHUB_REF_NAME}/${GITHUB_SHA::7}/.jar"
+          KEY="snapshots/lambda/ops/${GITHUB_REF_NAME}/${GITHUB_SHA::7}/ops.jar"
           aws s3 cp "$JAR_PATH" "s3://${S3_BUCKET}/${KEY}"
           echo "s3_key=${KEY}" >> $GITHUB_OUTPUT
 
@@ -90,9 +104,10 @@ jobs:
           - function: api-auth-logout
             handler: com.memecommerce.api.auth.LogoutHandler::handleRequest
             s3_key: ${{ needs.build.outputs.api_auth_s3_key }}
-          - function: pc-manager
+          - function: api-auth-callback-helper
             handler: com.memecommerce.ops.ProvisionedConcurrencySetter::handleRequest
             s3_key: ${{ needs.build.outputs.ops_s3_key }}
+
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
@@ -120,7 +135,6 @@ jobs:
       - name: Wait for code update
         run: aws lambda wait function-updated --function-name "${{ matrix.function }}"
 
-      # 아래 퍼블리시/별칭 고정/PC=1 적용은 api-auth-callback 전용
       - name: Publish version (only callback)
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
@@ -128,32 +142,44 @@ jobs:
           VER=$(echo "$PUB" | jq -r '.Version')
           echo "VERSION=$VER" >> $GITHUB_ENV
 
-      - name: Point alias to single version (callback)
+      - name: Ensure alias points to single version (callback)
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
-          STAGE=dev
-          VER=${{ env.VERSION }}
           FN=${{ matrix.function }}
-
-          aws lambda create-alias --function-name "$FN" --name "$STAGE" --function-version "$VER" \
-          || aws lambda update-alias --function-name "$FN" --name "$STAGE" --function-version "$VER"
-
-          aws lambda update-alias \
+          VER=${{ env.VERSION }}
+          ALIAS=dev
+          
+          aws lambda create-alias \
             --function-name "$FN" \
-            --name "$STAGE" \
+            --name "$ALIAS" \
+            --function-version "$VER" \
+            --routing-config 'AdditionalVersionWeights={}' \
+          || aws lambda update-alias \
+            --function-name "$FN" \
+            --name "$ALIAS" \
             --function-version "$VER" \
             --routing-config 'AdditionalVersionWeights={}'
-
-          echo "ALIAS=$STAGE" >> $GITHUB_ENV
+          
+          echo "Alias $ALIAS now points to version $VER (no weights)."
 
       - name: Verify alias has no weights
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
           FN=${{ matrix.function }}
-          ALIAS=${{ env.ALIAS }}
+          ALIAS=dev
           OUT=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS")
           HAS_WEIGHT=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | length // 0')
           if [ "$HAS_WEIGHT" != "0" ]; then
             echo "Alias still has weights!"
             exit 1
           fi
+
+      - name: Apply Provisioned Concurrency (only callback)
+        if: ${{ matrix.function == 'api-auth-callback' }}
+        run: |
+          FN=${{ matrix.function }}
+          ALIAS=dev
+          aws lambda put-provisioned-concurrency-config \
+            --function-name "$FN" \
+            --qualifier "$ALIAS" \
+            --provisioned-concurrent-executions 1

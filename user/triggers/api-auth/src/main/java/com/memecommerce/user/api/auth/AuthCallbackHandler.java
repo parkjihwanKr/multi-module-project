@@ -154,6 +154,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       }
 
       // 1) 토큰 교환
+      // #1 처리 속도 테스트
       long t0 = System.nanoTime();
       Tokens tokens;
       try {
