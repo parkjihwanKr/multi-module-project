@@ -148,7 +148,7 @@ jobs:
           FN=${{ matrix.function }}
           VER=${{ env.VERSION }}
           ALIAS=dev
-          
+  
           aws lambda create-alias \
             --function-name "$FN" \
             --name "$ALIAS" \
@@ -159,19 +159,48 @@ jobs:
             --name "$ALIAS" \
             --function-version "$VER" \
             --routing-config 'AdditionalVersionWeights={}'
-          
+  
           echo "Alias $ALIAS now points to version $VER (no weights)."
 
-      - name: Verify alias has no weights
+      - name: Clear weighted versions on alias (if any)
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
           FN=${{ matrix.function }}
           ALIAS=dev
           OUT=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS")
-          HAS_WEIGHT=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | length // 0')
-          if [ "$HAS_WEIGHT" != "0" ]; then
-            echo "Alias still has weights!"
-            exit 1
+          CUR_VER=$(echo "$OUT" | jq -r '.FunctionVersion')
+          COUNT=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | length // 0')
+          if [ "$COUNT" != "0" ]; then
+            echo "[alias:$ALIAS] weighted versions detected. Clearing weights…"
+            aws lambda update-alias \
+              --function-name "$FN" \
+              --name "$ALIAS" \
+              --function-version "$CUR_VER" \
+              --routing-config 'AdditionalVersionWeights={}'
+            echo "[alias:$ALIAS] weights cleared."
+          else
+            echo "[alias:$ALIAS] no weights (clean)."
+          fi
+
+      - name: Delete previous Lambda version (only callback)
+        if: ${{ matrix.function == 'api-auth-callback' }}
+        run: |
+          set -euo pipefail
+          FN=${{ matrix.function }}
+          ALIAS=dev
+          # 현재 alias가 어떤 버전을 가리키는지 확인
+          OUT=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS")
+          CUR_VER=$(echo "$OUT" | jq -r '.FunctionVersion')
+          NEW_VER=${{ env.VERSION }}
+          if [ "$CUR_VER" = "$NEW_VER" ]; then
+            echo "Alias $ALIAS is now on version $NEW_VER"
+            PREV_VER=$((NEW_VER - 1))
+            if [ "$PREV_VER" -gt 0 ]; then
+              echo "Trying to delete previous version $PREV_VER ..."
+              aws lambda delete-function --function-name "$FN" --qualifier "$PREV_VER" || true
+            fi
+          else
+            echo "Alias $ALIAS is NOT on expected version $NEW_VER (got $CUR_VER), skipping deletion."
           fi
 
       - name: Apply Provisioned Concurrency (only callback)
@@ -180,9 +209,9 @@ jobs:
           FN=${{ matrix.function }}
           ALIAS=dev
           aws lambda put-provisioned-concurrency-config \
-            --function-name "$FN" \
-            --qualifier "$ALIAS" \
-            --provisioned-concurrent-executions 1
+          --function-name "$FN" \
+          --qualifier "$ALIAS" \
+          --provisioned-concurrent-executions 1
 
       # API Gateway와 Lambda alias 연결
       - name: Update API Gateway integration to Lambda alias
