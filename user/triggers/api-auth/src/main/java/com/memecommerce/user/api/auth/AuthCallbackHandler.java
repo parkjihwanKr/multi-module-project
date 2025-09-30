@@ -121,6 +121,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     long entire_time_0 = System.nanoTime();
+    // check lambda alias
+    log.info("lambda qualifier version={}", context.getFunctionVersion());
     try {
       Map<String, String> qp = Optional.ofNullable(event.getQueryStringParameters()).orElse(Map.of());
       // Hosted UI 에러 바운스
