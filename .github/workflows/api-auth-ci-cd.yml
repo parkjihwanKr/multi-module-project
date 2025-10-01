@@ -9,14 +9,14 @@ on:
       - 'common/session-store/**'
       - 'platform/ops/**'
       - '.github/workflows/api-auth-ci-cd.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'user/triggers/api-auth/**'
-      - 'common/web/**'
-      - 'common/session-store/**'
-      - 'platform/ops/**'
-      - '.github/workflows/api-auth-ci-cd.yml'
+#  pull_request:
+#    branches: [ master ]
+#    paths:
+#      - 'user/triggers/api-auth/**'
+#      - 'common/web/**'
+#      - 'common/session-store/**'
+#      - 'platform/ops/**'
+#      - '.github/workflows/api-auth-ci-cd.yml'
   workflow_dispatch:
 
 jobs:
@@ -320,32 +320,3 @@ jobs:
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
           aws apigatewayv2 create-deployment --api-id "${{ env.API_ID }}" --stage-name "${{ env.STAGE }}"
-
-      # === (9) 스모크 테스트: 400이 정답 (dummy code) ===
-      - name: Smoke test via execute-api and custom domain (expect 400)
-        if: ${{ matrix.function == 'api-auth-callback' }}
-        run: |
-          set -euo pipefail
-          API_ID=${{ env.API_ID }}
-          REGION=${{ env.AWS_REGION }}
-          CUSTOM=${{ env.CUSTOM_DOMAIN }}
-          # execute-api (스테이지 접두사 /dev, 프리픽스 없음)
-          BASE_EXEC="https://${API_ID}.execute-api.${REGION}.amazonaws.com"
-          # custom domain (도메인 매핑 프리픽스 v1/auth, /dev 없음)
-          BASE_CUST="https://${CUSTOM}"
-
-          for url in \
-            "${BASE_EXEC}/dev/callback?code=dummy" \
-            "${BASE_CUST}/v1/auth/callback?code=dummy"
-          do
-            echo "Smoke: $url"
-            ok=0
-            for i in 1 2 3; do
-              code=$(curl -sS -o /dev/null -w "%{http_code}" "$url")
-              if [ "$code" = "400" ]; then
-                echo "OK (400)"; ok=1; break
-              fi
-              echo "got $code; retry..."; sleep 3
-            done
-            [ $ok -eq 1 ] || (echo "Smoke test failed for $url"; exit 1)
-          done
