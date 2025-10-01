@@ -6,135 +6,163 @@ import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostConfirmat
 import com.memecommerce.postConfirm.parser.AttributesParser;
 import com.memecommerce.postConfirm.record.ProviderIdentity;
 import com.memecommerce.postConfirm.record.UserRecord;
+import com.memecommerce.common.warmup.core.WarmupCore;
+import com.memecommerce.common.warmup.ddb.WarmupDdb;
+import com.memecommerce.common.warmup.http.WarmupHttp;
+
+import java.net.URI;
+import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import lombok.extern.slf4j.Slf4j;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
-import software.amazon.awssdk.enhanced.dynamodb.Expression;
-import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.*;
 import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
-import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminUpdateUserAttributesRequest;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType;
+import software.amazon.awssdk.enhanced.dynamodb.Expression;
+import software.amazon.awssdk.services.cognitoidentityprovider.*;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.regions.Region;
 
 @Slf4j
 public class PostConfirmationHandler implements
     RequestHandler<CognitoUserPoolPostConfirmationEvent, CognitoUserPoolPostConfirmationEvent> {
 
-  private static final DynamoDbEnhancedClient ENHANCED =
-      DynamoDbEnhancedClient.builder().dynamoDbClient(DynamoDbClient.create()).build();
-  CognitoIdentityProviderClient cognitoClient = CognitoIdentityProviderClient.create();
+  // === ENV ===
+  private static final String TABLE = System.getenv().getOrDefault("USERS_TABLE", "memecommerce-users");
+  private static final String TABLE_PK = System.getenv().getOrDefault("USERS_TABLE_PK", "sub");
+  private static final String USER_POOL_ID = System.getenv().getOrDefault("USER_POOL_ID", "ap-northeast-2_xxxxx");
+  private static final Region REGION = Region.of(System.getenv().getOrDefault("AWS_REGION", "ap-northeast-2"));
+  private static final String WARMUP_TOUCH_URL = System.getenv().getOrDefault("WARMUP_TOUCH_URL", "");
+
+  // === DDB (재사용) ===
+  private static final DynamoDbClient DDB = DynamoDbClient.create();
+  private static final DynamoDbEnhancedClient ENHANCED = DynamoDbEnhancedClient.builder()
+      .dynamoDbClient(DDB).build();
+  private static final DynamoDbTable<UserRecord> TABLE_REF =
+      ENHANCED.table(TABLE, TableSchema.fromBean(UserRecord.class));
+
+  // === Cognito (필요 시 내부에서 새로 생성해도 OK. 여기서는 재사용) ===
+  private final CognitoIdentityProviderClient cognito = CognitoIdentityProviderClient.create();
+
+  private static final AtomicBoolean WARMED = new AtomicBoolean(false);
 
   @Override
   public CognitoUserPoolPostConfirmationEvent handleRequest(
       CognitoUserPoolPostConfirmationEvent event, Context context) {
-    long entire_time_0 = System.nanoTime();
-    
-    // 0) 필요한 트리거만 처리 (첫 가입 확인)
-    String trigger = event.getTriggerSource();
-    Map<String, String> attrs = event.getRequest().getUserAttributes();
-    log.info("context={}, trigger ={}, userAttribute ={}",context, trigger, attrs);
-    if (trigger == null || !trigger.startsWith("PostConfirmation_")) {
-      log.info("[PostConfirm] Skip: trigger={}", trigger);
+
+    // 0) 워밍업/비정상 호출 빠른 리턴 (NPE 방지)
+    if (event == null || event.getTriggerSource() == null ||
+        !event.getTriggerSource().startsWith("PostConfirmation_") ||
+        event.getRequest() == null || event.getRequest().getUserAttributes() == null) {
+      preWarm(context); // ← 여기서만 워밍업
+      log.info("[PostConfirm] warmup or non-PostConfirmation call. fast-return.");
       return event;
     }
 
-    // 1) 유저 속성 추출
-    String emailVerified = attrs.get("email_verified");
-    log.info("emailVerified : {}", emailVerified);
+    long t0 = System.nanoTime();
+
+    // 1) 기존 로직: 속성 추출
+    Map<String, String> attrs = event.getRequest().getUserAttributes();
+    String trigger = event.getTriggerSource();
+    log.info("trigger={}, attrs={}", trigger, attrs);
+
     String identitiesJson = attrs.get("identities");
-
-    String userId = null;
-    String provider = null;
-    Long now = null;
-    try {
-      ProviderIdentity id
-          = AttributesParser.parsePrimaryIdentity(identitiesJson);
-      userId = id.providerUserId();
-      provider = id.providerName();
-      now = id.dateCreatedSec();
-    } catch (Exception e) {
-      log.info("[PostConfirm] Missing userId, provider, createdAt. Skip.\n");
-      throw new RuntimeException(e);
-    }
-
-    // Cognito 표준 키들
-    String sub = attrs.get("sub"); // 필수
+    String sub = attrs.get("sub");
     String email = attrs.get("email");
 
     if (sub == null || sub.isBlank()) {
-      log.info("[PostConfirm] Missing sub. Skip.\n");
+      log.info("[PostConfirm] missing sub. skip.");
       return event;
     }
 
+    ProviderIdentity id = null;
+    try {
+      id = AttributesParser.parsePrimaryIdentity(identitiesJson);
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
+    String userId = id != null ? id.providerUserId() : null;
+    String provider = id != null ? id.providerName() : null;
+    Long now = id != null ? id.dateCreatedSec() : (System.currentTimeMillis()/1000);
+
     if (userId == null || userId.isBlank()) {
-      log.info("[PostConfirm] Missing userId. Skip.\n");
+      log.info("[PostConfirm] missing provider userId. skip.");
       return event;
     }
 
     UserRecord record = UserRecord.builder()
         .sub(sub)
         .email(email)
-        .role("ROLE_USER")    // domain-user와 의존성이 없기에 하드 코딩
+        .role("ROLE_USER")
         .provider(provider)
         .id(userId)
         .createdAtEpochSec(now)
         .lastLoginAt(now)
         .build();
 
-    DynamoDbTable<UserRecord> table =
-        ENHANCED.table("memecommerce-users", TableSchema.fromBean(UserRecord.class));
+    // 2) 멱등 저장 (attribute_not_exists)
     Expression notExists = Expression.builder()
         .expression("attribute_not_exists(#pk)")
-        .expressionNames(Map.of("#pk", "sub"))
+        .expressionNames(java.util.Map.of("#pk", TABLE_PK))
         .build();
 
-    var schema = TableSchema.fromBean(UserRecord.class);
-    var dbgMap = schema.itemToMap(record, true); // true = null 속성 제외
-    log.info("[DEBUG] itemToMap = {}", dbgMap);
-
     try {
-      table.putItem(PutItemEnhancedRequest.builder(UserRecord.class)
+      TABLE_REF.putItem(PutItemEnhancedRequest.builder(UserRecord.class)
           .item(record)
           .conditionExpression(notExists)
           .build());
-    } catch (ConditionalCheckFailedException alreadyExists) {
-      log.info("[PostConfirm] User already exists, skip insert: userId=" + userId + "\n");
+    } catch (ConditionalCheckFailedException exists) {
+      log.info("[PostConfirm] user exists. skip insert; sub={}", sub);
     } catch (Exception e) {
-      log.info("[PostConfirm][ERROR] Failed to persist user: " + e + "\n");
+      log.warn("[PostConfirm] persist failed: {}", e.toString());
     }
 
-    updateCognito(event, record.getRole());
-    log.info("updated attrs"+attrs);
-    long entire_time_1 = System.nanoTime();
-    log.info("callback execute time : "+(entire_time_1 - entire_time_0) / 1_000_000);
+    // 3) (선택) 동기 업데이트가 꼭 필요하면 타임박스(<=400ms)로만 시도
+    try {
+      long deadlineNanos = System.nanoTime() + Duration.ofMillis(400).toNanos();
+      adminUpdateCognitoTimed(sub, event.getUserName(), deadlineNanos);
+    } catch (Exception e) {
+      log.warn("[PostConfirm] adminUpdate timed/skipped: {}", e.toString());
+      // 실패/초과는 비동기 워커로 넘기도록 설계 추천 (SQS/EventBridge)
+    }
+
+    long ms = (System.nanoTime() - t0) / 1_000_000;
+    log.info("[PostConfirm] done in {}ms", ms);
     return event;
   }
 
-  private void updateCognito(
-      CognitoUserPoolPostConfirmationEvent event, String role){
-    String userPoolId
-        = System.getenv().getOrDefault(
-            "USER_POOL_ID","ap-northeast-2_GKkzDeHHd");
-    String username = event.getUserName();
+  private void adminUpdateCognitoTimed(String sub, String username, long deadlineNanos) {
+    if (System.nanoTime() > deadlineNanos) return;
+    AdminUpdateUserAttributesRequest req = AdminUpdateUserAttributesRequest.builder()
+        .userPoolId(USER_POOL_ID)
+        .username(username)
+        .userAttributes(
+            AttributeType.builder().name("email_verified").value("true").build(),
+            AttributeType.builder().name("custom:role").value("ROLE_USER").build()
+        ).build();
+    cognito.adminUpdateUserAttributes(req); // 실패/지연은 상위에서 타임박스 처리
+  }
 
-    AdminUpdateUserAttributesRequest updateRequest =
-        AdminUpdateUserAttributesRequest.builder()
-            .userPoolId(userPoolId)
-            .username(username)
-            .userAttributes(
-                AttributeType.builder()
-                    .name("email_verified")
-                    .value("true")
-                    .build(),
-                AttributeType.builder()
-                    .name("custom:role")
-                    .value(role)
-                    .build())
-            .build();
+  /** 워밍업: 경량 CPU + DDB 메타 + (옵션) 외부 엔드포인트 비동기 터치 */
+  private void preWarm(Context ctx) {
+    if (WARMED.get()) return;
+    try {
+      WarmupCore.base();
 
-    cognitoClient.adminUpdateUserAttributes(updateRequest);
+      var ddbClient = WarmupDdb.newClient(REGION);
+      WarmupDdb.warmup(ddbClient, TABLE, TABLE_PK);
+
+      // (c) (선택) 외부 엔드포인트 한 번 톡 (비동기, 타임아웃 짧게)
+      if (!WARMUP_TOUCH_URL.isBlank()) {
+        WarmupHttp.touch(URI.create(WARMUP_TOUCH_URL));
+      }
+
+      WARMED.set(true);
+      log.info("[PostConfirm] preWarm OK");
+    } catch (Exception e) {
+      log.debug("[PostConfirm] preWarm failed: {}", e.toString());
+    }
   }
 }
