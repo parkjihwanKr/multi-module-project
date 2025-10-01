@@ -280,7 +280,7 @@ jobs:
 
           echo "API Gateway integration updated to use alias $ALIAS"
 
-      # 테스트
+      # 권한 부여
       - name: Add permission for API Gateway to invoke Lambda alias
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
@@ -289,13 +289,16 @@ jobs:
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
           FN=${{ matrix.function }}
           ALIAS=dev
-
-          LAMBDA_ALIAS_ARN="arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}"
-          SOURCE_ARN="arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/*/*/v1/auth/callback"
-
+          
+          # 잘못된 권한 부여가 존재하면, 이를 통해 삭제하기 
+          # aws lambda remove-permission \
+          #  --function-name arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS} \
+          #  --statement-id
+          
+          # stage dev에 대한 권한 부여 위치 변경     
           aws lambda add-permission \
-            --function-name "$LAMBDA_ALIAS_ARN" \
-            --statement-id apigw-${ALIAS}-$(date +%s) \
+            --function-name arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS} \
+            --statement-id apigw-dev-$(date +%s) \
             --action lambda:InvokeFunction \
             --principal apigateway.amazonaws.com \
-            --source-arn "$SOURCE_ARN" || true
+            --source-arn arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/dev/GET/callback
