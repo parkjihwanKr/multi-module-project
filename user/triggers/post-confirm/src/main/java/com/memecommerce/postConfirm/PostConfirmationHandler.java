@@ -3,27 +3,27 @@ package com.memecommerce.postConfirm;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostConfirmationEvent;
-import com.memecommerce.postConfirm.parser.AttributesParser;
-import com.memecommerce.postConfirm.record.ProviderIdentity;
-import com.memecommerce.postConfirm.record.UserRecord;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.warmup.http.WarmupHttp;
-
+import com.memecommerce.postConfirm.parser.AttributesParser;
+import com.memecommerce.postConfirm.record.ProviderIdentity;
+import com.memecommerce.postConfirm.record.UserRecord;
 import java.net.URI;
-import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
-
 import lombok.extern.slf4j.Slf4j;
-import software.amazon.awssdk.enhanced.dynamodb.*;
-import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
-import software.amazon.awssdk.services.cognitoidentityprovider.*;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
+import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminUpdateUserAttributesRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
-import software.amazon.awssdk.regions.Region;
 
 @Slf4j
 public class PostConfirmationHandler implements
@@ -43,7 +43,6 @@ public class PostConfirmationHandler implements
   private static final DynamoDbTable<UserRecord> TABLE_REF =
       ENHANCED.table(TABLE, TableSchema.fromBean(UserRecord.class));
 
-  // === Cognito (필요 시 내부에서 새로 생성해도 OK. 여기서는 재사용) ===
   private final CognitoIdentityProviderClient cognito = CognitoIdentityProviderClient.create();
 
   private static final AtomicBoolean WARMED = new AtomicBoolean(false);
@@ -56,7 +55,7 @@ public class PostConfirmationHandler implements
     if (event == null || event.getTriggerSource() == null ||
         !event.getTriggerSource().startsWith("PostConfirmation_") ||
         event.getRequest() == null || event.getRequest().getUserAttributes() == null) {
-      preWarm(context); // ← 여기서만 워밍업
+      preWarm(context);
       log.info("[PostConfirm] warmup or non-PostConfirmation call. fast-return.");
       return event;
     }
@@ -119,22 +118,18 @@ public class PostConfirmationHandler implements
       log.warn("[PostConfirm] persist failed: {}", e.toString());
     }
 
-    // 3) (선택) 동기 업데이트가 꼭 필요하면 타임박스(<=400ms)로만 시도
-    try {
-      long deadlineNanos = System.nanoTime() + Duration.ofMillis(400).toNanos();
-      adminUpdateCognitoTimed(sub, event.getUserName(), deadlineNanos);
-    } catch (Exception e) {
-      log.warn("[PostConfirm] adminUpdate timed/skipped: {}", e.toString());
-      // 실패/초과는 비동기 워커로 넘기도록 설계 추천 (SQS/EventBridge)
-    }
+    long c_ms_0 = (System.nanoTime() - t0) / 1_000_000;
+    adminUpdateCognitoTimed(sub, event.getUserName());
+    long c_ms_1 = (System.nanoTime() - t0) / 1_000_000;
+    log.info("adminUpdateCognitoTimed done in {}ms", c_ms_1 - c_ms_0);
 
     long ms = (System.nanoTime() - t0) / 1_000_000;
     log.info("[PostConfirm] done in {}ms", ms);
     return event;
   }
 
-  private void adminUpdateCognitoTimed(String sub, String username, long deadlineNanos) {
-    if (System.nanoTime() > deadlineNanos) return;
+  private void adminUpdateCognitoTimed(String sub, String username) {
+
     AdminUpdateUserAttributesRequest req = AdminUpdateUserAttributesRequest.builder()
         .userPoolId(USER_POOL_ID)
         .username(username)
