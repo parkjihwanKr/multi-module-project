@@ -7,6 +7,7 @@ import com.memecommerce.postConfirm.parser.AttributesParser;
 import com.memecommerce.postConfirm.record.ProviderIdentity;
 import com.memecommerce.postConfirm.record.UserRecord;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
@@ -18,6 +19,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeTy
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
+@Slf4j
 public class PostConfirmationHandler implements
     RequestHandler<CognitoUserPoolPostConfirmationEvent, CognitoUserPoolPostConfirmationEvent> {
 
@@ -28,20 +30,20 @@ public class PostConfirmationHandler implements
   @Override
   public CognitoUserPoolPostConfirmationEvent handleRequest(
       CognitoUserPoolPostConfirmationEvent event, Context context) {
-
+    long entire_time_0 = System.nanoTime();
+    
     // 0) 필요한 트리거만 처리 (첫 가입 확인)
     String trigger = event.getTriggerSource();
     Map<String, String> attrs = event.getRequest().getUserAttributes();
-    getLogger(context, trigger);
-    getLogger(context,"userAttributes : "+attrs);
+    log.info("context={}, trigger ={}, userAttribute ={}",context, trigger, attrs);
     if (trigger == null || !trigger.startsWith("PostConfirmation_")) {
-      getLogger(context, "[PostConfirm] Skip: trigger=" + trigger + "\n");
+      log.info("[PostConfirm] Skip: trigger={}", trigger);
       return event;
     }
 
     // 1) 유저 속성 추출
     String emailVerified = attrs.get("email_verified");
-    context.getLogger().log("emailVerified : "+emailVerified);
+    log.info("emailVerified : {}", emailVerified);
     String identitiesJson = attrs.get("identities");
 
     String userId = null;
@@ -54,7 +56,7 @@ public class PostConfirmationHandler implements
       provider = id.providerName();
       now = id.dateCreatedSec();
     } catch (Exception e) {
-      getLogger(context, "[PostConfirm] Missing userId, provider, createdAt. Skip.\n");
+      log.info("[PostConfirm] Missing userId, provider, createdAt. Skip.\n");
       throw new RuntimeException(e);
     }
 
@@ -63,12 +65,12 @@ public class PostConfirmationHandler implements
     String email = attrs.get("email");
 
     if (sub == null || sub.isBlank()) {
-      getLogger(context, "[PostConfirm] Missing sub. Skip.\n");
+      log.info("[PostConfirm] Missing sub. Skip.\n");
       return event;
     }
 
     if (userId == null || userId.isBlank()) {
-      getLogger(context, "[PostConfirm] Missing userId. Skip.\n");
+      log.info("[PostConfirm] Missing userId. Skip.\n");
       return event;
     }
 
@@ -91,7 +93,7 @@ public class PostConfirmationHandler implements
 
     var schema = TableSchema.fromBean(UserRecord.class);
     var dbgMap = schema.itemToMap(record, true); // true = null 속성 제외
-    getLogger(context, "[DEBUG] itemToMap = " + dbgMap + "\n");
+    log.info("[DEBUG] itemToMap = {}", dbgMap);
 
     try {
       table.putItem(PutItemEnhancedRequest.builder(UserRecord.class)
@@ -99,18 +101,16 @@ public class PostConfirmationHandler implements
           .conditionExpression(notExists)
           .build());
     } catch (ConditionalCheckFailedException alreadyExists) {
-      getLogger(context, "[PostConfirm] User already exists, skip insert: userId=" + userId + "\n");
+      log.info("[PostConfirm] User already exists, skip insert: userId=" + userId + "\n");
     } catch (Exception e) {
-      getLogger(context, "[PostConfirm][ERROR] Failed to persist user: " + e + "\n");
+      log.info("[PostConfirm][ERROR] Failed to persist user: " + e + "\n");
     }
 
     updateCognito(event, record.getRole());
-    context.getLogger().log("updated attrs"+attrs);
+    log.info("updated attrs"+attrs);
+    long entire_time_1 = System.nanoTime();
+    log.info("callback execute time : "+(entire_time_1 - entire_time_0) / 1_000_000);
     return event;
-  }
-
-  private void getLogger(Context context, String message){
-    context.getLogger().log(message);
   }
 
   private void updateCognito(

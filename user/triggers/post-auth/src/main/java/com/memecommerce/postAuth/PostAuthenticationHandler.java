@@ -8,7 +8,7 @@ import com.memecommerce.user.infra.factory.UserServiceFactory;
 
 public class PostAuthenticationHandler
     implements RequestHandler<CognitoUserPoolPostAuthenticationEvent, CognitoUserPoolPostAuthenticationEvent> {
-
+  
   // 콜드스타트 최적화: 한번 조립한 Service 재사용
   private static volatile UserServiceV1 userService;
 
