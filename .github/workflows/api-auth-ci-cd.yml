@@ -112,6 +112,12 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
       S3_BUCKET: maven-meme-commerce-apne2
+      # === 추가: API/도메인 상수 ===
+      API_ID: ${{ secrets.API_ID }}                # pnql8ejfy3
+      CUSTOM_DOMAIN: api.dev.baegobiseu.com
+      STAGE: dev
+      ROUTE_KEY: "GET /callback"                  # 내부 라우트(프리픽스 금지)
+      # 필요 시 users-api용 값도 별도 워크플로에서 처리
 
     steps:
       - uses: actions/checkout@v4
@@ -135,13 +141,13 @@ jobs:
       - name: Wait for code update
         run: aws lambda wait function-updated --function-name "${{ matrix.function }}"
 
-      # (1) alias가 현재 가리키는 버전을 '업데이트 전에' 백업
+      # (1) alias 현재 버전 백업
       - name: Capture current alias version (before switch)
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
           set -euo pipefail
           FN=${{ matrix.function }}
-          ALIAS=dev
+          ALIAS=${{ env.STAGE }}
           if aws lambda get-alias --function-name "$FN" --name "$ALIAS" >/dev/null 2>&1; then
             OLD_VER=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS" | jq -r '.FunctionVersion')
             echo "OLD_VERSION=$OLD_VER" >> $GITHUB_ENV
@@ -151,7 +157,7 @@ jobs:
             echo "No existing alias; skipping capture."
           fi
 
-      # (2) 새 버전 1회 발행
+      # (2) 새 버전 발행
       - name: Publish new version (only callback)
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
@@ -162,79 +168,46 @@ jobs:
           echo "VERSION=$VER" >> $GITHUB_ENV
           echo "Published VERSION=$VER"
 
-      # (3) 별칭을 새 버전으로 스위치 + 가중치 제거
+      # (3) 별칭을 새 버전으로 스위치 + weight 제거
       - name: Ensure alias points cleanly to new version
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
           set -euo pipefail
           FN=${{ matrix.function }}
           VER=${{ env.VERSION }}
-          ALIAS=dev
-          
-          echo "Updating alias $ALIAS -> version $VER (weights cleared)"
+          ALIAS=${{ env.STAGE }}
           aws lambda create-alias \
-          --function-name "$FN" \
-          --name "$ALIAS" \
-          --function-version "$VER" \
-          --routing-config 'AdditionalVersionWeights={}' \
-          || aws lambda update-alias \
-          --function-name "$FN" \
-          --name "$ALIAS" \
-          --function-version "$VER" \
-          --routing-config 'AdditionalVersionWeights={}'
-          
-          # 검증: 아직도 weights가 있으면 delete+create로 강제 리셋
+            --function-name "$FN" \
+            --name "$ALIAS" \
+            --function-version "$VER" \
+            --routing-config 'AdditionalVersionWeights={}' \
+            || aws lambda update-alias \
+            --function-name "$FN" \
+            --name "$ALIAS" \
+            --function-version "$VER" \
+            --routing-config 'AdditionalVersionWeights={}'
+          # 강제 리셋 체크
           OUT=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS")
           CNT=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | length // 0')
           if [ "$CNT" != "0" ]; then
-          echo "Alias $ALIAS still has weights ($CNT). Forcing recreate..."
-          aws lambda delete-alias --function-name "$FN" --name "$ALIAS" || true
-          aws lambda create-alias \
-           --function-name "$FN" \
-           --name "$ALIAS" \
-           --function-version "$VER"
+            aws lambda delete-alias --function-name "$FN" --name "$ALIAS" || true
+            aws lambda create-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
           fi
-          
-          echo "Alias $ALIAS now points to version $VER with no weights."
+          echo "Alias $ALIAS -> $VER"
 
-      # (4) 가중치가 정말 0개인지 검증 + 짧은 재시도(전파 지연 대비)
-      - name: Verify alias has no weights (and retry)
-        if: ${{ matrix.function == 'api-auth-callback' }}
-        run: |
-          set -euo pipefail
-          FN=${{ matrix.function }}
-          ALIAS=dev
-          for i in $(seq 1 5); do
-            OUT=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS")
-            CNT=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | length // 0')
-            VER=$(echo "$OUT" | jq -r '.FunctionVersion')
-            echo "Check#$i: version=$VER, weights=$CNT"
-            if [ "$CNT" = "0" ]; then
-              exit 0
-            fi
-            sleep 3
-            aws lambda update-alias \
-              --function-name "$FN" \
-              --name "$ALIAS" \
-              --function-version "$VER" \
-              --routing-config 'AdditionalVersionWeights={}'
-          done
-          echo "Alias still has weights after retries"; exit 1
-
-      # (5) Provisioned Concurrency 적용 (가중치 0개 확인 후)
+      # (4) Provisioned Concurrency (선택)
       - name: Apply Provisioned Concurrency (only callback)
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
           set -euo pipefail
           FN=${{ matrix.function }}
-          ALIAS=dev
+          ALIAS=${{ env.STAGE }}
           aws lambda put-provisioned-concurrency-config \
             --function-name "$FN" \
             --qualifier "$ALIAS" \
             --provisioned-concurrent-executions 1
-          echo "PC applied to $FN:$ALIAS"
 
-      # (6) OLD_VERSION 삭제 (다른 별칭이 참조 중이면 건너뜀)
+      # (5) OLD_VERSION 정리(안 쓰일 때만)
       - name: Delete old version after alias switch (safe)
         if: ${{ matrix.function == 'api-auth-callback' && env.OLD_VERSION }}
         run: |
@@ -242,60 +215,137 @@ jobs:
           FN=${{ matrix.function }}
           OLD_VER=${{ env.OLD_VERSION }}
           NEW_VER=${{ env.VERSION }}
-
           if [ -z "$OLD_VER" ] || [ "$OLD_VER" = "null" ] || [ "$OLD_VER" = "$NEW_VER" ]; then
             echo "No old version to delete."; exit 0
           fi
-
-          # 다른 별칭이 OLD_VER를 참조하는지 검사
           ALIASES=$(aws lambda list-aliases --function-name "$FN" | jq -r '.Aliases[] | select(.FunctionVersion=="'"$OLD_VER"'") | .Name')
           if [ -n "$ALIASES" ]; then
-            echo "OLD_VER $OLD_VER is still referenced by aliases: $ALIASES"
-            echo "Skip deletion."; exit 0
+            echo "OLD_VER $OLD_VER still used by aliases: $ALIASES"
+            exit 0
           fi
-
-          echo "Deleting old version $OLD_VER ..."
           aws lambda delete-function --function-name "$FN" --qualifier "$OLD_VER" || true
           echo "Deleted old version $OLD_VER"
 
-      # API Gateway와 Lambda alias 연결
-      - name: Update API Gateway integration to Lambda alias
+      # === (6) API → :dev 통합을 보장 (INTEG_ID 자동 탐색/생성) ===
+      - name: Ensure API → :dev integration is used for GET /callback
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
-          API_ID=${{ secrets.API_ID }}     # API Gateway HTTP API ID
-          INTEG_ID=${{ secrets.INTEGRATION_ID }} # Integration ID (사전에 확인 필요)
+          set -euo pipefail
+          API_ID=${{ env.API_ID }}
           FN=${{ matrix.function }}
-          ALIAS=dev
+          ALIAS=${{ env.STAGE }}
           REGION=${{ env.AWS_REGION }}
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 
-          # Lambda alias ARN
-          LAMBDA_ALIAS_ARN="arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}"
+          # :dev 별칭을 가리키는 통합 ID 탐색
+          INTEG_ID=$(aws apigatewayv2 get-integrations --api-id "${API_ID}" \
+            --query "Items[?contains(IntegrationUri, ':function:${FN}:${ALIAS}/')].IntegrationId | [0]" \
+            --output text)
 
-          # API Gateway integration-uri를 alias 포함 ARN으로 업데이트
-          aws apigatewayv2 update-integration \
-            --api-id "$API_ID" \
-            --integration-id "$INTEG_ID" \
-            --integration-uri "arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/${LAMBDA_ALIAS_ARN}/invocations"
+          if [ -z "${INTEG_ID}" ] || [ "${INTEG_ID}" = "None" ]; then
+            INTEG_ID=$(aws apigatewayv2 create-integration --api-id "${API_ID}" \
+              --integration-type AWS_PROXY \
+              --integration-uri "arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations" \
+              --payload-format-version "2.0" \
+              --query 'IntegrationId' --output text)
+          fi
+          echo "INTEG_ID=${INTEG_ID}"
 
-          echo "API Gateway integration updated to use alias $ALIAS"
+          # GET /callback 라우트가 이 통합을 가리키도록 보장
+          ROUTE_ID=$(aws apigatewayv2 get-routes --api-id "${API_ID}" \
+            --query "Items[?RouteKey=='${{ env.ROUTE_KEY }}'].RouteId | [0]" \
+            --output text)
 
-      # 테스트
-      - name: Add permission for API Gateway to invoke Lambda alias
+          if [ -z "$ROUTE_ID" ] || [ "$ROUTE_ID" = "None" ]; then
+            aws apigatewayv2 create-route \
+              --api-id "${API_ID}" \
+              --route-key "${{ env.ROUTE_KEY }}" \
+              --target "integrations/${INTEG_ID}"
+          else
+            aws apigatewayv2 update-route \
+              --api-id "${API_ID}" \
+              --route-id "$ROUTE_ID" \
+              --target "integrations/${INTEG_ID}"
+          fi
+
+      # === (7) 잘못된 permission 정리 (/v1/auth 프리픽스 등) + 정확한 source-arn 재부여 ===
+      - name: Clean wrong Lambda permissions and re-add precise one
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
-          API_ID=${{ secrets.API_ID }}
+          set -euo pipefail
+          FN=${{ matrix.function }}
           REGION=${{ env.AWS_REGION }}
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-          FN=${{ matrix.function }}
-          ALIAS=dev
+          API_ID=${{ env.API_ID }}
+          ALIAS=${{ env.STAGE }}
 
-          LAMBDA_ALIAS_ARN="arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}"
-          SOURCE_ARN="arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/*/*/v1/auth/callback"
+          POLICY=$(aws lambda get-policy --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+                   --query 'Policy' --output text 2>/dev/null || echo "")
+          if [ -n "$POLICY" ] && [ "$POLICY" != "None" ]; then
+            echo "$POLICY" | jq -r '.Statement[] | select(.Principal.Service=="apigateway.amazonaws.com") | .Sid' \
+            | while read -r SID; do
+                SRC=$(echo "$POLICY" | jq -r ".Statement[] | select(.Sid==\"$SID\") | .Condition.\"ArnLike\".\"AWS:SourceArn\"")
+                if echo "$SRC" | grep -q "/v1/auth/"; then
+                  echo "Remove wrong permission (has /v1/auth/): $SID -> $SRC"
+                  aws lambda remove-permission \
+                    --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+                    --statement-id "$SID" || true
+                elif ! echo "$SRC" | grep -q ":${API_ID}/"; then
+                  echo "Remove permission of other API: $SID -> $SRC"
+                  aws lambda remove-permission \
+                    --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+                    --statement-id "$SID" || true
+                fi
+              done
+          fi
 
+          # 정밀 권한 (스테이지/메서드/경로)
           aws lambda add-permission \
-            --function-name "$LAMBDA_ALIAS_ARN" \
+            --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
             --statement-id apigw-${ALIAS}-$(date +%s) \
             --action lambda:InvokeFunction \
             --principal apigateway.amazonaws.com \
-            --source-arn "$SOURCE_ARN" || true
+            --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/${ALIAS}/GET/callback"
+
+          # (옵션) dev 스테이지 전체 와일드카드도 허용하고 싶으면 주석 해제
+          # aws lambda add-permission \
+          #   --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+          #   --statement-id apigw-${ALIAS}-any-$(date +%s) \
+          #   --action lambda:InvokeFunction \
+          #   --principal apigateway.amazonaws.com \
+          #   --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/${ALIAS}/*/*"
+
+      # === (8) dev 스테이지 재배포 (AutoDeploy=false) ===
+      - name: Redeploy API stage (dev)
+        if: ${{ matrix.function == 'api-auth-callback' }}
+        run: |
+          aws apigatewayv2 create-deployment --api-id "${{ env.API_ID }}" --stage-name "${{ env.STAGE }}"
+
+      # === (9) 스모크 테스트: 400이 정답 (dummy code) ===
+      - name: Smoke test via execute-api and custom domain (expect 400)
+        if: ${{ matrix.function == 'api-auth-callback' }}
+        run: |
+          set -euo pipefail
+          API_ID=${{ env.API_ID }}
+          REGION=${{ env.AWS_REGION }}
+          CUSTOM=${{ env.CUSTOM_DOMAIN }}
+          # execute-api (스테이지 접두사 /dev, 프리픽스 없음)
+          BASE_EXEC="https://${API_ID}.execute-api.${REGION}.amazonaws.com"
+          # custom domain (도메인 매핑 프리픽스 v1/auth, /dev 없음)
+          BASE_CUST="https://${CUSTOM}"
+
+          for url in \
+            "${BASE_EXEC}/dev/callback?code=dummy" \
+            "${BASE_CUST}/v1/auth/callback?code=dummy"
+          do
+            echo "Smoke: $url"
+            ok=0
+            for i in 1 2 3; do
+              code=$(curl -sS -o /dev/null -w "%{http_code}" "$url")
+              if [ "$code" = "400" ]; then
+                echo "OK (400)"; ok=1; break
+              fi
+              echo "got $code; retry..."; sleep 3
+            done
+            [ $ok -eq 1 ] || (echo "Smoke test failed for $url"; exit 1)
+          done
