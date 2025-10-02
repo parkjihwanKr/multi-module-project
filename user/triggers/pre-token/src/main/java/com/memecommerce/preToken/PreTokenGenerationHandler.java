@@ -10,6 +10,7 @@ public class PreTokenGenerationHandler implements
 
   @Override
   public Map<String, Object> handleRequest(Map<String, Object> event, Context context) {
+    long entire_t0 = System.nanoTime();
     Map<String, Object> request
         = (Map<String, Object>) event.get("request");
     Map<String, String> userAttributes
@@ -49,6 +50,9 @@ public class PreTokenGenerationHandler implements
       throw new RuntimeException("서버 에러");
     }
 
+    long entire_t1 = System.nanoTime();
+    context.getLogger().log(
+        "[PostAuth] entire time : "+(entire_t1 - entire_t0) / 1_000_000);
     // 수정된 event 반환
     return event;
   }
