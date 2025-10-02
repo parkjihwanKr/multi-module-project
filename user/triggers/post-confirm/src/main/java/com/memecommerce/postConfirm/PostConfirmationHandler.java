@@ -32,7 +32,8 @@ public class PostConfirmationHandler implements
   // === ENV ===
   private static final String TABLE = System.getenv().getOrDefault("USERS_TABLE", "memecommerce-users");
   private static final String TABLE_PK = System.getenv().getOrDefault("USERS_TABLE_PK", "sub");
-  private static final String USER_POOL_ID = System.getenv().getOrDefault("USER_POOL_ID", "ap-northeast-2_xxxxx");
+  private static final String USER_POOL_ID = System.getenv()
+      .getOrDefault("USER_POOL_ID", "ap-northeast-2_xxxxx");
   private static final Region REGION = Region.of(System.getenv().getOrDefault("AWS_REGION", "ap-northeast-2"));
   private static final String WARMUP_TOUCH_URL = System.getenv().getOrDefault("WARMUP_TOUCH_URL", "");
 
