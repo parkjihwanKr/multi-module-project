@@ -48,6 +48,7 @@ public class PostConfirmationHandler implements
 
   private static final AtomicBoolean WARMED = new AtomicBoolean(false);
 
+  // 테스트
   @Override
   public CognitoUserPoolPostConfirmationEvent handleRequest(
       CognitoUserPoolPostConfirmationEvent event, Context context) {

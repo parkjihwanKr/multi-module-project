@@ -35,7 +35,7 @@ public class PostAuthenticationHandler
       = System.getenv().get("TOKEN_URL");
   private static final String WARM_TOUCH
       = System.getenv().getOrDefault("WARMUP_TOUCH_URL", "");
-
+  // 테스트
   private static final UserServiceV1 userService
       = UserServiceFactory.fromEnv();
   static {
