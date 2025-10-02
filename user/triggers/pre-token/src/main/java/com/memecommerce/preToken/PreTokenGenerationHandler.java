@@ -51,8 +51,9 @@ public class PreTokenGenerationHandler implements
     }
 
     long entire_t1 = System.nanoTime();
+    // [PostAuth] entire time : 53
     context.getLogger().log(
-        "[PostAuth] entire time : "+(entire_t1 - entire_t0) / 1_000_000);
+        "[PreToken] entire time : "+(entire_t1 - entire_t0) / 1_000_000);
     // 수정된 event 반환
     return event;
   }

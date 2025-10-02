@@ -38,8 +38,9 @@ public class PreSignupHandler implements
     context.getLogger().log("resp : "+resp);
     context.getLogger().log("event : "+event);
     long entire_t1 = System.nanoTime();
+    // [PreSign] entire time : 2
     context.getLogger().log(
-        "[PostAuth] entire time : "+(entire_t1 - entire_t0) / 1_000_000);
+        "[PreSign] entire time : "+(entire_t1 - entire_t0) / 1_000_000);
     return event;
   }
 }
