@@ -122,8 +122,10 @@ public class PostConfirmationHandler implements
     long c_ms_0 = (System.nanoTime() - t0) / 1_000_000;
     adminUpdateCognitoTimed(sub, event.getUserName());
     long c_ms_1 = (System.nanoTime() - t0) / 1_000_000;
+    // adminUpdateCognitoTimed done in 404ms
     log.info("adminUpdateCognitoTimed done in {}ms", c_ms_1 - c_ms_0);
 
+    // [PostConfirm] done in 4264ms
     long ms = (System.nanoTime() - t0) / 1_000_000;
     log.info("[PostConfirm] done in {}ms", ms);
     return event;
