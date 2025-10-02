@@ -13,10 +13,7 @@ import java.net.URI;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
-import software.amazon.awssdk.enhanced.dynamodb.Expression;
-import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.*;
 import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
@@ -30,34 +27,74 @@ public class PostConfirmationHandler implements
     RequestHandler<CognitoUserPoolPostConfirmationEvent, CognitoUserPoolPostConfirmationEvent> {
 
   // === ENV ===
-  private static final String TABLE = System.getenv().getOrDefault("USERS_TABLE", "memecommerce-users");
-  private static final String TABLE_PK = System.getenv().getOrDefault("USERS_TABLE_PK", "sub");
-  private static final String USER_POOL_ID = System.getenv()
-      .getOrDefault("USER_POOL_ID", "ap-northeast-2_xxxxx");
-  private static final Region REGION = Region.of(System.getenv().getOrDefault("AWS_REGION", "ap-northeast-2"));
-  private static final String WARMUP_TOUCH_URL = System.getenv().getOrDefault("WARMUP_TOUCH_URL", "");
+  private static final String TABLE
+      = System.getenv().getOrDefault("USERS_TABLE", "memecommerce-users");
+  private static final String TABLE_PK
+      = System.getenv().getOrDefault("USERS_TABLE_PK", "sub");
+  private static final String USER_POOL_ID
+      = System.getenv().getOrDefault("USER_POOL_ID", "ap-northeast-2_xxxxx");
+  private static final Region REGION
+      = Region.of(System.getenv().getOrDefault(
+          "AWS_REGION", "ap-northeast-2"));
+  private static final String COGNITO_ISSUER
+      = System.getenv().get("COGNITO_ISSUER");
+  private static final String COGNITO_DOMAIN
+      = System.getenv().get("COGNITO_DOMAIN");
+  private static final String TOKEN_URL
+      = System.getenv().get("TOKEN_URL");
+  private static final String WARMUP_TOUCH_URL
+      = System.getenv().getOrDefault("WARMUP_TOUCH_URL", "");
 
-  // === DDB (재사용) ===
-  private static final DynamoDbClient DDB = DynamoDbClient.create();
+  private static final DynamoDbClient DDB = WarmupDdb.newClient(REGION); // ← 변경
   private static final DynamoDbEnhancedClient ENHANCED = DynamoDbEnhancedClient.builder()
       .dynamoDbClient(DDB).build();
   private static final DynamoDbTable<UserRecord> TABLE_REF =
       ENHANCED.table(TABLE, TableSchema.fromBean(UserRecord.class));
 
-  private final CognitoIdentityProviderClient cognito = CognitoIdentityProviderClient.create();
+  private final CognitoIdentityProviderClient cognito =
+      CognitoIdentityProviderClient.builder().region(REGION).build();
 
   private static final AtomicBoolean WARMED = new AtomicBoolean(false);
 
-  // 테스트
+  static {
+    try {
+      WarmupCore.base();
+
+      // (1) OIDC discovery
+      if (COGNITO_ISSUER != null && !COGNITO_ISSUER.isBlank()) {
+        String base = COGNITO_ISSUER.endsWith("/") ? COGNITO_ISSUER : COGNITO_ISSUER + "/";
+        WarmupHttp.touch(URI.create(base + ".well-known/openid-configuration"));
+      }
+      // (2) JWKS (Hosted UI 커스텀 도메인 기준)
+      if (COGNITO_DOMAIN != null && !COGNITO_DOMAIN.isBlank()) {
+        String dom = COGNITO_DOMAIN.endsWith("/") ? COGNITO_DOMAIN.substring(0, COGNITO_DOMAIN.length()-1) : COGNITO_DOMAIN;
+        WarmupHttp.touch(URI.create(dom + "/oauth2/jwks"));
+      }
+      // (3) Token endpoint
+      if (TOKEN_URL != null && !TOKEN_URL.isBlank()) {
+        WarmupHttp.touch(URI.create(TOKEN_URL));
+      }
+      // (4) DDB 경로 예열
+      WarmupDdb.warmup(DDB, TABLE, TABLE_PK);
+      // (5) (옵션) 커스텀 터치
+      if (!WARMUP_TOUCH_URL.isBlank()) {
+        WarmupHttp.touch(URI.create(WARMUP_TOUCH_URL));
+      }
+      WARMED.set(true);
+      log.info("[PostConfirm] static warmup OK");
+    } catch (Throwable t) {
+      log.debug("[PostConfirm] static warmup skipped: {}", t.toString());
+    }
+  }
+
   @Override
   public CognitoUserPoolPostConfirmationEvent handleRequest(
       CognitoUserPoolPostConfirmationEvent event, Context context) {
 
-    // 0) 워밍업/비정상 호출 빠른 리턴 (NPE 방지)
+    // 0) 비정상 호출 빠른 리턴 (NPE 방지)
     if (event == null || event.getTriggerSource() == null ||
         !event.getTriggerSource().startsWith("PostConfirmation_") ||
         event.getRequest() == null || event.getRequest().getUserAttributes() == null) {
-      preWarm(context);
       log.info("[PostConfirm] warmup or non-PostConfirmation call. fast-return.");
       return event;
     }
@@ -78,7 +115,7 @@ public class PostConfirmationHandler implements
       return event;
     }
 
-    ProviderIdentity id = null;
+    ProviderIdentity id;
     try {
       id = AttributesParser.parsePrimaryIdentity(identitiesJson);
     } catch (Exception e) {
@@ -123,17 +160,14 @@ public class PostConfirmationHandler implements
     long c_ms_0 = (System.nanoTime() - t0) / 1_000_000;
     adminUpdateCognitoTimed(sub, event.getUserName());
     long c_ms_1 = (System.nanoTime() - t0) / 1_000_000;
-    // adminUpdateCognitoTimed done in 404ms
     log.info("adminUpdateCognitoTimed done in {}ms", c_ms_1 - c_ms_0);
 
-    // [PostConfirm] done in 4264ms
     long ms = (System.nanoTime() - t0) / 1_000_000;
     log.info("[PostConfirm] done in {}ms", ms);
     return event;
   }
 
   private void adminUpdateCognitoTimed(String sub, String username) {
-
     AdminUpdateUserAttributesRequest req = AdminUpdateUserAttributesRequest.builder()
         .userPoolId(USER_POOL_ID)
         .username(username)
@@ -141,27 +175,6 @@ public class PostConfirmationHandler implements
             AttributeType.builder().name("email_verified").value("true").build(),
             AttributeType.builder().name("custom:role").value("ROLE_USER").build()
         ).build();
-    cognito.adminUpdateUserAttributes(req); // 실패/지연은 상위에서 타임박스 처리
-  }
-
-  /** 워밍업: 경량 CPU + DDB 메타 + (옵션) 외부 엔드포인트 비동기 터치 */
-  private void preWarm(Context ctx) {
-    if (WARMED.get()) return;
-    try {
-      WarmupCore.base();
-
-      var ddbClient = WarmupDdb.newClient(REGION);
-      WarmupDdb.warmup(ddbClient, TABLE, TABLE_PK);
-
-      // (c) (선택) 외부 엔드포인트 한 번 톡 (비동기, 타임아웃 짧게)
-      if (!WARMUP_TOUCH_URL.isBlank()) {
-        WarmupHttp.touch(URI.create(WARMUP_TOUCH_URL));
-      }
-
-      WARMED.set(true);
-      log.info("[PostConfirm] preWarm OK");
-    } catch (Exception e) {
-      log.debug("[PostConfirm] preWarm failed: {}", e.toString());
-    }
+    cognito.adminUpdateUserAttributes(req);
   }
 }
