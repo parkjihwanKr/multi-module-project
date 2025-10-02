@@ -35,9 +35,10 @@ public class UserItem {
   public void setAgeGroup(String ageGroup) { this.ageGroup = ageGroup; }
 
   @DynamoDbAttribute("role")
-  public String getRole() { return role.getAuthority(); }
-  public void setRole(String role) { this.role = Role.fromAuthority(role); }
-
+  public String getRole() { return role != null ? role.getAuthority() : null; }
+  public void setRole(String role) {
+    this.role = (role == null || role.isBlank()) ? null : Role.fromAuthority(role);
+  }
   @DynamoDbAttribute("createdAt")
   public Long getCreatedAt() { return createdAt; }
   public void setCreatedAt(Long createdAt) { this.createdAt = createdAt; }
