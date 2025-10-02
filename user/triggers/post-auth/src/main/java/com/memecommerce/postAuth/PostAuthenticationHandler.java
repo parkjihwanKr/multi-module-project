@@ -16,7 +16,7 @@ public class PostAuthenticationHandler
   public CognitoUserPoolPostAuthenticationEvent handleRequest(
       CognitoUserPoolPostAuthenticationEvent event, Context context) {
     context.getLogger().log("Post Authentication handler start...");
-    
+    long entire_t0 = System.nanoTime();
     if (userService == null) {
       synchronized (PostAuthenticationHandler.class) {
         if (userService == null) {
@@ -39,6 +39,9 @@ public class PostAuthenticationHandler
               + " msg=" + e.getMessage());
     }
     // 반드시 원본 이벤트 반환하여 Cognito 플로우 계속
+    long entire_t1 = System.nanoTime();
+    context.getLogger().log(
+        "[PostAuth] entire time : "+(entire_t1 - entire_t0) / 1_000_000);
     return event;
   }
 }

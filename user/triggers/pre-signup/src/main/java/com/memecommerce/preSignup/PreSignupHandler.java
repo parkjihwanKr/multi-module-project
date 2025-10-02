@@ -14,6 +14,7 @@ public class PreSignupHandler implements
 
   @Override
   public CognitoUserPoolPreSignUpEvent handleRequest(CognitoUserPoolPreSignUpEvent event, Context context) {
+    long entire_t0 = System.nanoTime();
     if (!TRIGGER_EXTERNAL.equals(event.getTriggerSource())) return event;
 
     var attrs = Optional.ofNullable(
@@ -36,6 +37,9 @@ public class PreSignupHandler implements
 
     context.getLogger().log("resp : "+resp);
     context.getLogger().log("event : "+event);
+    long entire_t1 = System.nanoTime();
+    context.getLogger().log(
+        "[PostAuth] entire time : "+(entire_t1 - entire_t0) / 1_000_000);
     return event;
   }
 }

@@ -11,6 +11,11 @@ dependencies {
 
     implementation 'software.amazon.awssdk:cognitoidentityprovider'
 
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    runtimeOnly   'org.slf4j:slf4j-simple:2.0.13'
+
+    api project(':common:warmup')
+
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.1'
 }
 

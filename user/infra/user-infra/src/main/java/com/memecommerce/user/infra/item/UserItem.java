@@ -14,10 +14,10 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 @AllArgsConstructor
 public class UserItem {
   private String sub;         // PK
-  private String email;       // GSI EmailIndex PK
-  private String ageGroup;    // GSI EmailIndex SK
-  private Role role;          // GSI RoleIndex PK
-  private Long createdAt;     // GSI RoleIndex SK (epoch ms 권장)
+  private String email;
+  private String ageGroup;
+  private Role role;
+  private Long createdAt;
   private String name;
   private String phone;
   private Long lastLoginAt;
