@@ -9,7 +9,9 @@ import com.memecommerce.common.warmup.http.WarmupHttp;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.net.URI;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class PostAuthenticationHandler
     implements RequestHandler<CognitoUserPoolPostAuthenticationEvent, CognitoUserPoolPostAuthenticationEvent> {
 
@@ -71,35 +73,34 @@ public class PostAuthenticationHandler
       WarmupDdb.warmup(ddb, SESS_TABLE, "userSub");
 
     } catch (Throwable t) {
-      // 예열 실패는 치명 아님 — 핸들링 최소화(로그만 남기고 넘어감)
-      System.out.println("warmup skipped: " + t);
+      log.info("warmup skipped: {}" + t.getMessage());
     }
   }
 
   @Override
   public CognitoUserPoolPostAuthenticationEvent handleRequest(
       CognitoUserPoolPostAuthenticationEvent event, Context context) {
-    context.getLogger().log("Post Authentication handler start...");
+    log.info("Post Authentication handler start...");
     long entire_t0 = System.nanoTime();
 
     // 비동기로 처리하는게 좋을듯?
     try {
       var attrs = event.getRequest().getUserAttributes();
-      context.getLogger().log("userAttributes : "+ attrs.toString());
+      log.info("userAttributes : "+ attrs.toString());
       String sub = attrs.get("sub");
       userService.touchLastLogin(sub);
 
-      context.getLogger().log(
+      log.info(
           "[PostAuth] ok requestId=" + context.getAwsRequestId()+ " sub : " + sub);
     } catch (Exception e) {
-      context.getLogger().log(
+      log.error(
           "[PostAuth] error requestId=" + context.getAwsRequestId()
               + " msg=" + e.getMessage());
     }
     // 반드시 원본 이벤트 반환하여 Cognito 플로우 계속
     long entire_t1 = System.nanoTime();
     // [PostAuth] entire time : 5305
-    context.getLogger().log(
+    log.info(
         "[PostAuth] entire time : "+(entire_t1 - entire_t0) / 1_000_000);
     return event;
   }
