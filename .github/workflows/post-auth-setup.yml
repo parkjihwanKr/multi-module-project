@@ -139,7 +139,6 @@ jobs:
           for i in 1 2 3 4 5; do
             if aws lambda update-function-configuration \
               --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
-              --environment "Variables={STAGE=${{ steps.repo.outputs.stage }},CONFIG_BASE=${{ steps.repo.outputs.lambda_base }}}"; then
               break
             fi
             echo "busy... retry #$i"; sleep $((i*5))
