@@ -47,9 +47,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
         .build();
 
     Expression cond = Expression.builder()
-        .expression("attribute_exists(#pk) AND "
-            + "(attribute_not_exists(#ts) OR :v > #ts)")
-        .putExpressionName("#pk", "sub")
+        .expression("(attribute_not_exists(#ts) OR :v > #ts)")
         .putExpressionName("#ts", "lastLoginAt")
         .putExpressionValue(":v", AttributeValue.builder()
             .n(Long.toString(atMs)).build())

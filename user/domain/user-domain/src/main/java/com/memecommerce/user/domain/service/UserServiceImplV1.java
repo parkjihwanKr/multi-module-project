@@ -40,25 +40,12 @@ public class UserServiceImplV1 implements UserServiceV1{
 
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        var userOpt = userRepository.findBySub(sub);            // GSI "sub" 조회
-        if (userOpt.isPresent()) {
-          var u = userOpt.get();
-          userRepository.updateLastLoginAt(u.getSub(), Instant.now(clock));
-          return;
-        }
-
-        // 전파 지연 가능성 → 재시도
-        if (attempt < maxAttempts) {
-          Thread.sleep(backoffMs[Math.min(attempt - 1, backoffMs.length - 1)]);
-          continue;
-        }
-        throw new IllegalStateException("User not found by sub (after retries): " + sub);
+        userRepository.updateLastLoginAt(sub, Instant.now(clock));
+        return;
       } catch (SdkException e) {
-        // GSI 미정의/메타 누락 등 인프라/스키마 오류 힌트 로깅
-        // (예: "requires a secondary index without defining the index attributes..." 등)
         if (attempt == maxAttempts) {
           throw new IllegalStateException(
-              "Failed to touch lastLoginAt; check GSI 'sub' mapping on UserItem", e);
+              "Failed to touch lastLoginAt; check table name/PK('sub') and IAM permissions", e);
         }
         try {
           Thread.sleep(backoffMs[Math.min(attempt - 1, backoffMs.length - 1)]);
@@ -66,9 +53,6 @@ public class UserServiceImplV1 implements UserServiceV1{
           Thread.currentThread().interrupt();
           throw new RuntimeException(ie);
         }
-      } catch (InterruptedException ie) {
-        Thread.currentThread().interrupt();
-        throw new RuntimeException(ie);
       }
     }
   }
