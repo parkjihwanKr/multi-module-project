@@ -146,6 +146,7 @@ public class PostConfirmationHandler implements
         .expressionNames(java.util.Map.of("#pk", TABLE_PK))
         .build();
 
+    long d_ms_0 = (System.nanoTime() - t0) / 1_000_000;
     try {
       TABLE_REF.putItem(PutItemEnhancedRequest.builder(UserRecord.class)
           .item(record)
@@ -156,6 +157,8 @@ public class PostConfirmationHandler implements
     } catch (Exception e) {
       log.warn("[PostConfirm] persist failed: {}", e.toString());
     }
+    long d_ms_1 = (System.nanoTime() - t0) / 1_000_000;
+    log.info("ddb putItem done in {}ms", d_ms_1 - d_ms_0);
 
     long c_ms_0 = (System.nanoTime() - t0) / 1_000_000;
     adminUpdateCognitoTimed(sub, event.getUserName());
