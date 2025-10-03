@@ -3,7 +3,6 @@ package com.memecommerce.user.infra.repository;
 
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.repository.UserRepositoryV1;
-import com.memecommerce.user.infra.item.UserItem;
 import com.memecommerce.user.infra.mapper.UserDynamoMapper;
 import java.time.Instant;
 import java.util.Optional;
@@ -17,12 +16,12 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 
 public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
-  private final DynamoDbTable<UserItem> table;
+  private final DynamoDbTable<User> table;
 
   public UserRepositoryImplV1(
       DynamoDbEnhancedClient enhanced, String tableName) {
     this.table = enhanced.table(
-        tableName, TableSchema.fromBean(UserItem.class));
+        tableName, TableSchema.fromImmutableClass(User.class));
   }
 
   private static void assertKeys(User u) {
@@ -32,41 +31,40 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   @Override
   public Optional<User> findBySub(String sub) {
-    var item = table.getItem(
+    User user = table.getItem(
         r -> r.key(k -> k.partitionValue(sub)));
-    return Optional.ofNullable(item).map(UserDynamoMapper::toDomain);
+    return Optional.ofNullable(user);
   }
 
   @Override
   public void updateLastLoginAt(String sub, Instant at){
-    long atMs = at.toEpochMilli();
-
-    UserItem item = UserItem.builder()
+    User user = User.builder()
         .sub(sub)
-        .lastLoginAt(atMs)
+        .lastLoginAt(at)
         .build();
 
+    long atMs = at.toEpochMilli();
     Expression cond = Expression.builder()
-        .expression("(attribute_not_exists(#ts) OR :v > #ts)")
+        .expression("(attribute_not_exists(#ts) OR :v >= #ts)") // >= 로 완화
         .putExpressionName("#ts", "lastLoginAt")
-        .putExpressionValue(":v", AttributeValue.builder()
-            .n(Long.toString(atMs)).build())
+        .putExpressionValue(":v",
+            software.amazon.awssdk.services.dynamodb.model.AttributeValue
+                .builder().n(Long.toString(atMs)).build())
         .build();
 
     table.updateItem(
-        UpdateItemEnhancedRequest.builder(UserItem.class)
-            .item(item)                 // 여기 필수
-            .ignoreNulls(true)          // 해당 부분 때문에 '덮어쓰는 것'이 아닌 '부분 수정'
+        UpdateItemEnhancedRequest.builder(User.class)
+            .item(user)
+            .ignoreNulls(true)          // 부분 업데이트
             .conditionExpression(cond)
-            .build()
-    );
+            .build());
   }
 
   @Override
   public void saveOne(User user) {
     assertKeys(user);
     long now = Instant.now().toEpochMilli();
-    UserItem item = UserDynamoMapper.toItem(user, now);
+    User item = UserDynamoMapper.toDomain(user, now);
     table.putItem(item);
   }
 
@@ -74,7 +72,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   public boolean insertOnly(User user) {
     assertKeys(user);
     var now = Instant.now().toEpochMilli();
-    var item = UserDynamoMapper.toItem(user, now);
+    var item = UserDynamoMapper.toDomain(user, now);
 
     var cond = Expression.builder()
         .expression("attribute_not_exists(#pk)")

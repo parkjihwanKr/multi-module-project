@@ -19,8 +19,8 @@ public class UserRecord {
   private String id;
 
   // 여기 에러 여지 있음.
-  private long createdAtEpochSec;
-  private long lastLoginAt;
+  private Long createdAtEpochSec;
+  private Long lastLoginAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("sub")
@@ -55,6 +55,6 @@ public class UserRecord {
   public void setId(String id) { this.id = id; }
 
   @DynamoDbAttribute("lastLoginAt")
-  public long getLastLoginAt() { return lastLoginAt; }
-  public void setLastLoginAt(long lastLoginAt) { this.lastLoginAt = lastLoginAt; }
+  public Long getLastLoginAt() { return lastLoginAt; }
+  public void setLastLoginAt(Long lastLoginAt) { this.lastLoginAt = lastLoginAt; }
 }

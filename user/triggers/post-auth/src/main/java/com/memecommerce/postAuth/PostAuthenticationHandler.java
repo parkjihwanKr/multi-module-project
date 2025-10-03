@@ -57,13 +57,13 @@ public class PostAuthenticationHandler
       if (COGNITO_DOMAIN != null && !COGNITO_DOMAIN.isBlank()) {
         String base = COGNITO_DOMAIN.endsWith("/") ? COGNITO_DOMAIN
             .substring(0, COGNITO_DOMAIN.length()-1) : COGNITO_DOMAIN;
-        WarmupHttp.touch(java.net.URI.create(base + "/oauth2/jwks")); // JWKS touch :contentReference[oaicite:6]{index=6}
+        WarmupHttp.touch(URI.create(base + "/oauth2/jwks")); // JWKS touch :contentReference[oaicite:6]{index=6}
       }
       if (TOKEN_URL != null && !TOKEN_URL.isBlank()) {
-        WarmupHttp.touch(java.net.URI.create(TOKEN_URL)); // Token endpoint touch :contentReference[oaicite:7]{index=7}
+        WarmupHttp.touch(URI.create(TOKEN_URL)); // Token endpoint touch :contentReference[oaicite:7]{index=7}
       }
       if (!WARM_TOUCH.isBlank()) {
-        WarmupHttp.touch(java.net.URI.create(WARM_TOUCH)); // 필요시 커스텀 터치(옵션) :contentReference[oaicite:8]{index=8}
+        WarmupHttp.touch(URI.create(WARM_TOUCH)); // 필요시 커스텀 터치(옵션) :contentReference[oaicite:8]{index=8}
       }
 
       // 2) DDB 경로 예열: describeTable 실패 시 key 읽기
@@ -84,18 +84,19 @@ public class PostAuthenticationHandler
     long entire_t0 = System.nanoTime();
 
     // 비동기로 처리하는게 좋을듯?
+    var attrs = event.getRequest().getUserAttributes();
+    String sub = attrs.get("sub");
+
     try {
-      var attrs = event.getRequest().getUserAttributes();
-      log.info("userAttributes : "+ attrs.toString());
-      String sub = attrs.get("sub");
+      log.info("userAttributes : {}", attrs);
       userService.touchLastLogin(sub);
 
       log.info(
           "[PostAuth] ok requestId=" + context.getAwsRequestId()+ " sub : " + sub);
     } catch (Exception e) {
       log.error(
-          "[PostAuth] error requestId=" + context.getAwsRequestId()
-              + " msg=" + e.getMessage());
+          "[PostAuth] error requestId= {}, msg = {}, error sub = {}"
+          ,context.getAwsRequestId(),e.getMessage(), sub);
     }
     // 반드시 원본 이벤트 반환하여 Cognito 플로우 계속
     long entire_t1 = System.nanoTime();
