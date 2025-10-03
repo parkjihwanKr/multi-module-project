@@ -227,7 +227,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       long entire_time_1 = System.nanoTime();
       log.info("callback execute time : "+(entire_time_1 - entire_time_0) / 1_000_000);
       return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonOkWithCreds(body)
+          GatewayHttpResponse
+              .jsonOkWithCreds(body)
               .withHeader(header)
               .withCookies(setCookies));
     } catch (Exception e) {
@@ -269,7 +270,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       String body = res.getBody();
       log.warn("token exchange failed: status={}, body={}", sc,
           body != null ? body.substring(0, Math.min(300, body.length())) : "null");
-      throw new IOException("cognito returned " + sc);
+      throw new IOException("cognito returned " + sc + " :: " +
+          (body != null ? body.substring(0, Math.min(300, body.length())) : "null"));
     }
 
     String body = res.getBody();

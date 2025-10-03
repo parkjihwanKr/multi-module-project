@@ -66,6 +66,19 @@ public record GatewayHttpResponse(int status, Map<String,String> headers, String
     return json(200, defaultCorsJsonWithCreds(), body);
   }
 
+  public static GatewayHttpResponse jsonRedirectWithCreds(String location, int status) {
+    return jsonRedirectWithCreds(
+        location, status, Map.of("ok", true, "redirect", location));
+  }
+
+  public static GatewayHttpResponse jsonRedirectWithCreds(
+      String location, int status, Object payload) {
+    Map<String, String> h = new HashMap<>(defaultCorsJsonWithCreds());
+    h.put("Location", location);
+    h.put("Cache-Control", "no-store");
+    return json(status, h, toJson(payload));
+  }
+
   public static GatewayHttpResponse redirect(String location, int status) {
     Map<String, String> h = new HashMap<>(defaultCors());
     h.put("Location", location);
