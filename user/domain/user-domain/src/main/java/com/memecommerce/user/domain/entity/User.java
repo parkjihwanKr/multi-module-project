@@ -44,6 +44,7 @@ public final class User {
   public Role getRole() { return role; }
 
   @DynamoDbAttribute("createdAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   @DynamoDbSecondarySortKey(indexNames = "RoleIndex")
   public Instant getCreatedAt() {
     return createdAt;
@@ -52,7 +53,15 @@ public final class User {
   // GSI partitionKey : email / sortKey : ageGroup
   @DynamoDbAttribute("email")
   @DynamoDbSecondaryPartitionKey(indexNames = "EmailIndex")
-  public String getEmail() { return email; }
+  public String getEmail() {
+    return email;
+  }
+
+  @DynamoDbAttribute("lastLoginAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getLastLoginAt() {
+    return lastLoginAt;
+  }
 
   @DynamoDbAttribute("ageGroup")
   @DynamoDbSecondarySortKey(indexNames = "EmailIndex")
@@ -63,8 +72,12 @@ public final class User {
   // Getter 설정
   // #1 루트 셋업 테스트
   @DynamoDbAttribute("name")
-  public String getName() { return name; }
+  public String getName() {
+    return name;
+  }
 
   @DynamoDbAttribute("phoneNumber")
-  public String getPhoneNumber() { return phoneNumber; }
+  public String getPhoneNumber() {
+    return phoneNumber;
+  }
 }
