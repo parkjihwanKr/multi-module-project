@@ -240,6 +240,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
   /** Cognito Authorization Code → Tokens */
   private Tokens exchangeAuthCode(String clientId, String clientSecret, String redirectUri, String code) throws Exception {
+    log.info("TOKEN_URI : {}, DOMAIN : {}", TOKEN_URI, DOMAIN);
     if (TOKEN_URI == null) {
       throw new IllegalStateException("TOKEN_URI not initialized (check COGNITO_DOMAIN)");
     }
