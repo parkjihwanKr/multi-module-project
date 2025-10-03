@@ -9,7 +9,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.jwt.CookieUtils;
 import com.memecommerce.common.jwt.JwtUtils;
@@ -210,24 +209,20 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       long tokenMs = (t1 - t0) / 1_000_000;
       long ddbMs   = (t3 - t2) / 1_000_000;
 
+      String redirect = Optional.ofNullable(REDIRECT_AFTER_LOGIN)
+          .filter(s -> !s.isBlank())
+          .orElse("https://dev.baegobiseu.com/");
+
       Map<String, String> header = new HashMap<>();
-      header.put("Content-Type", "application/json; charset=UTF-8");
-      header.put("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
-      header.put("Pragma", "no-cache");
       header.put("Server-Timing", "token;dur=" + tokenMs + ", ddb;dur=" + ddbMs);
       header.put("Timing-Allow-Origin", "https://dev.baegobiseu.com");
 
-      // 7-2) 성공 바디 응답 (민감 토큰 로그 금지 / 캐시 금지)
-      ObjectNode bodyNode = OM.createObjectNode();
-      bodyNode.put("accessToken", tokens.accessToken());
-      bodyNode.put("idToken", tokens.idToken());
-      bodyNode.put("expiresIn", tokens.expiresInSec());
-      String body = OM.writeValueAsString(bodyNode);
-
       long entire_time_1 = System.nanoTime();
       log.info("callback execute time : "+(entire_time_1 - entire_time_0) / 1_000_000);
+
       return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonOkWithCreds(body)
+          GatewayHttpResponse
+              .jsonRedirectWithCreds(redirect, 302)
               .withHeader(header)
               .withCookies(setCookies));
     } catch (Exception e) {
@@ -269,7 +264,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       String body = res.getBody();
       log.warn("token exchange failed: status={}, body={}", sc,
           body != null ? body.substring(0, Math.min(300, body.length())) : "null");
-      throw new IOException("cognito returned " + sc);
+      throw new IOException("cognito returned " + sc + " :: " +
+          (body != null ? body.substring(0, Math.min(300, body.length())) : "null"));
     }
 
     String body = res.getBody();
