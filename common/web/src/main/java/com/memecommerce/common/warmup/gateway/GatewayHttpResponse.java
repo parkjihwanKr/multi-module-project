@@ -107,15 +107,15 @@ public record GatewayHttpResponse(int status, Map<String,String> headers, String
   }
 
   public GatewayHttpResponse withHeader(String headerName, String headerValue) {
-    Map<String, String> headers = this.headers;
-    headers.put(headerName, headerValue);
-    return new GatewayHttpResponse(this.status, headers, this.body, this.cookies);
+    Map<String,String> merged = new HashMap<>(this.headers == null ? Map.of() : this.headers);
+    if (headerName != null && headerValue != null) merged.put(headerName, headerValue);
+    return new GatewayHttpResponse(this.status, merged, this.body, this.cookies);
   }
 
-  public GatewayHttpResponse withHeader(Map<String, String> headers) {
-    Map<String, String> originalHeaders = this.headers;
-    originalHeaders.putAll(headers);
-    return new GatewayHttpResponse(this.status, headers, this.body, this.cookies);
+  public GatewayHttpResponse withHeader(Map<String,String> headers) {
+    Map<String,String> merged = new HashMap<>(this.headers == null ? Map.of() : this.headers);
+    if (headers != null) merged.putAll(headers);
+    return new GatewayHttpResponse(this.status, merged, this.body, this.cookies);
   }
 
   // JSON 직렬화
