@@ -14,6 +14,7 @@ import com.memecommerce.common.sessions.entity.Session;
 import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
+import com.memecommerce.common.warmup.cognito.CognitoHttpClients;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
@@ -64,6 +65,11 @@ public class RefreshHandler
           ? com.memecommerce.common.warmup.cognito.CognitoHttpClients.tokenUri(DOMAIN)
           : null;
 
+  private static final URI OIDC_CONFIG =
+      (DOMAIN != null && !DOMAIN.isBlank())
+          ? URI.create(DOMAIN + AuthConstants.WELL_KNOWN_OPENID_CONFIGURATION)
+          : null;
+
   private static final ObjectMapper OM = JsonMapper.builder()
       .serializationInclusion(JsonInclude.Include.NON_NULL)
       .build();
@@ -75,30 +81,49 @@ public class RefreshHandler
     this.sessionStore = sessionStore;
   }
 
+  // ===== static warmup =====
   static {
     try {
-      WarmupCore.base(); // B64/URLEncoder 등 JIT warmup
+      WarmupCore.base();
+      if (OIDC_CONFIG != null) CognitoHttpClients.warmupTouch(OIDC_CONFIG);
+      if (TOKEN_URI != null)   CognitoHttpClients.warmupTouch(TOKEN_URI);
 
-      // Cognito 토큰 엔드포인트 예열 (네트워크 경로/SSL)
-      if (TOKEN_URI != null) WarmupHttp.touch(TOKEN_URI);
+      // JWKS
+      try {
+        if (DOMAIN != null && !DOMAIN.isBlank()) {
+          String base = DOMAIN.endsWith("/") ? DOMAIN.substring(0, DOMAIN.length() - 1) : DOMAIN;
+          URI jwks = URI.create(base + "/oauth2/jwks");
+          WarmupHttp.touch(jwks);
+        }
+      } catch (Throwable ignore) {}
 
-      // DNS 프리리졸브
-      try { if (TOKEN_URI != null && TOKEN_URI.getHost() != null)
-        InetAddress.getByName(TOKEN_URI.getHost()); }
-      catch (Throwable ignore) {}
+      // DNS pre-resolve
+      try { if (TOKEN_URI != null && TOKEN_URI.getHost() != null) InetAddress.getByName(TOKEN_URI.getHost()); } catch (Throwable ignore) {}
+      try { if (OIDC_CONFIG != null && OIDC_CONFIG.getHost() != null) InetAddress.getByName(OIDC_CONFIG.getHost()); } catch (Throwable ignore) {}
+      try {
+        if (DOMAIN != null && !DOMAIN.isBlank()) {
+          var d = URI.create(DOMAIN);
+          if (d.getHost() != null) InetAddress.getByName(d.getHost());
+        }
+      } catch (Throwable ignore) {}
 
-      // 세션 테이블 DDB 예열
+      // Json
+      var ping = OM.createObjectNode().put("ok", true).put("ts", System.currentTimeMillis());
+      String s = OM.writeValueAsString(ping);
+      OM.readTree(s);
+
+      // DDB warmup (sessions)
       String sessionsTable = System.getenv().getOrDefault("SESSIONS_TABLE", "memecommerce-sessions");
       if (sessionsTable != null && !sessionsTable.isBlank()) {
-        var ddb = AwsClients.DDB;
-        WarmupDdb.warmup(ddb, sessionsTable, "userSub");
+        WarmupDdb.warmup(AwsClients.DDB, sessionsTable, "userSub");
       }
 
-      log.info("RefreshHandler primed: domain={}, tokenUri={}", DOMAIN, TOKEN_URI);
-    } catch (Throwable t) {
-      log.warn("RefreshHandler priming failed: {}", t.toString());
+      log.info("RefreshHandler static primed: domain={}, tokenUri={}, oidc={}", DOMAIN, TOKEN_URI, OIDC_CONFIG);
+    } catch (Throwable e) {
+      log.warn("RefreshHandler static priming failed: {}", e.toString());
     }
   }
+
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     try {
