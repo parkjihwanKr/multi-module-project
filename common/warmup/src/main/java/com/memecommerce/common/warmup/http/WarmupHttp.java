@@ -13,7 +13,7 @@ public final class WarmupHttp {
   private static final HttpClient CLIENT = HttpClient.newBuilder()
       .version(HttpClient.Version.HTTP_2)
       .followRedirects(HttpClient.Redirect.NEVER)
-      .connectTimeout(Duration.ofMillis(300))
+      //.connectTimeout(Duration.ofMillis(300))
       .build();
 
   // 항상 같은 HttpClient (재사용)
