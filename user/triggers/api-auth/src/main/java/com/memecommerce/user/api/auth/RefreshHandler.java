@@ -30,6 +30,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -130,7 +131,6 @@ public class RefreshHandler
       long entire_t0 = System.nanoTime();
       var cookies
           = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
-      log.info(GatewayHttpResponse.toJson(cookies));
 
       String sessionId = cookies.get(AuthConstants.SESSION_ID);
       if (sessionId == null || sessionId.isBlank()) {
@@ -141,7 +141,13 @@ public class RefreshHandler
 
       // 1) 세션 조회 → refresh_token 확보
       Session sessionRecord = sessionStore.findById(sessionId);
-      log.info(GatewayHttpResponse.toJson(sessionRecord));
+      // NPE 방지
+      if (sessionRecord == null || sessionRecord.getRefreshToken() == null
+          || sessionRecord.getRefreshToken().isBlank()) {
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED,
+                "UNAUTHORIZED", "invalid session"));
+      }
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
@@ -157,7 +163,7 @@ public class RefreshHandler
       // log.info(GatewayHttpResponse.toJson(rotatedTokenDto));
 
       long rotate_token_t1 = System.nanoTime();
-      log.info("[refreshWithAuthCognito] entire time : {}",
+      log.info("[session rotate] entire time : {}",
           (rotate_token_t1 - rotate_token_t0) / 1_000_000 );
 
       // 4) 쿠키 재설정
@@ -188,7 +194,10 @@ public class RefreshHandler
       log.info(
           "[RefreshHandler] entire time : {}", (entire_t1 - entire_t0) / 1_000_000);
       return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonOkWithCreds(body).withCookies(setCookies));
+          GatewayHttpResponse
+              .jsonOkWithCreds(body)
+              .withHeader("Cache-Control", "no-store")
+              .withCookies(setCookies));
     } catch (Exception e) {
       log.error("error details : "+ e.getMessage());
       return GatewayResponsesV2.toGateway(
@@ -207,25 +216,34 @@ public class RefreshHandler
         .append("&client_id=").append(CookieUtils.urlEnc(clientId))
         .append("&refresh_token=").append(CookieUtils.urlEnc(refreshToken));
 
-    var reqBuilder = HttpRequest.newBuilder(URI.create(tokenUrl))
-        .header(AuthConstants.CONTENT_TYPE,
-            AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
-        .header("Accept", "application/json")
-        .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8));
-
+    // 예열된 HttpClient를 재사용
+    HttpClient client = WarmupHttp.getClient();
+    HttpRequest req = null;
     if (clientSecret != null && !clientSecret.isBlank()) {
-      String basic = Base64.getEncoder().encodeToString((clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
-      reqBuilder.header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic);
+      String basic = Base64.getEncoder()
+          .encodeToString((clientId + ":" + clientSecret)
+              .getBytes(StandardCharsets.UTF_8));
+      req = HttpRequest.newBuilder(URI.create(tokenUrl))
+          .timeout(Duration.ofMillis(600))
+          .header(AuthConstants.CONTENT_TYPE,
+              AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
+          .header("Accept", "application/json")
+          .header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic)
+          .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8))
+          .build();
+    }else{
+      req = HttpRequest.newBuilder(URI.create(tokenUrl))
+          .timeout(Duration.ofMillis(600))
+          .header(AuthConstants.CONTENT_TYPE,
+              AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
+          .header("Accept", "application/json")
+          .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8))
+          .build();
     }
-
-    var res = HttpClient.newHttpClient().send(
-        reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+    HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
     if (res.statusCode() != 200){
       throw new RuntimeException("refresh failed: " + res.body());
     }
-
-    log.info("cognito token res: status={}, headers={}", res.statusCode(), res.headers().map());
-    log.debug("cognito token res body: {}", res.body());
 
     // #1 Refresh 과정에서 Cogntio에서 발급 받는 { id_token : null }의 가능성이 확인
     ObjectNode json = (ObjectNode) OM.readTree(res.body());
