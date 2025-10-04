@@ -5,6 +5,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -34,11 +35,11 @@ public final class WarmupHttp {
     if (uri == null) return;
     try {
       HttpRequest req = HttpRequest.newBuilder(uri)
-          .timeout(Duration.ofMillis(400))
+          //.timeout(Duration.ofMillis(400))
           .GET()
           .build();
       CLIENT.sendAsync(req, HttpResponse.BodyHandlers.discarding())
-          .orTimeout(800, java.util.concurrent.TimeUnit.MILLISECONDS)
+          //.orTimeout(800, TimeUnit.MILLISECONDS)
           .exceptionally(ex -> {
             log.debug("WarmupHttp.touch failed: {}", ex.toString());
             return null;
@@ -59,11 +60,11 @@ public final class WarmupHttp {
     if (uri == null) return;
     try {
       HttpRequest req = HttpRequest.newBuilder(uri)
-          .timeout(Duration.ofMillis(400))
+          //.timeout(Duration.ofMillis(400))
           .GET()
           .build();
       CLIENT.sendAsync(req, HttpResponse.BodyHandlers.discarding())
-          .orTimeout(800, java.util.concurrent.TimeUnit.MILLISECONDS)
+          //.orTimeout(800, TimeUnit.MILLISECONDS)
           .exceptionally(ex -> { log.debug("WarmupHttp.touchAsync failed: {}", ex.toString()); return null; });
       log.debug("WarmupHttp.touchAsync {}", uri);
     } catch (Exception e) {
