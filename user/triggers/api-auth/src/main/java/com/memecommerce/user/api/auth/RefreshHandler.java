@@ -127,6 +127,7 @@ public class RefreshHandler
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     try {
+      long entire_t0 = System.nanoTime();
       var cookies
           = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
       log.info(GatewayHttpResponse.toJson(cookies));
@@ -150,9 +151,14 @@ public class RefreshHandler
           SecretUtils.mask(newTokens.idToken()));
 
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
+      long rotate_token_t0 = System.nanoTime();
       SessionDto rotatedTokenDto = sessionStore.rotate(
           sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
       // log.info(GatewayHttpResponse.toJson(rotatedTokenDto));
+
+      long rotate_token_t1 = System.nanoTime();
+      log.info("[refreshWithAuthCognito] entire time : {}",
+          (rotate_token_t1 - rotate_token_t0) / 1_000_000 );
 
       // 4) 쿠키 재설정
       List<String> setCookies = new ArrayList<>();
@@ -177,10 +183,14 @@ public class RefreshHandler
         bodyNode.put("accessToken", newTokens.accessToken());
         body = OM.writeValueAsString(bodyNode);
       }
+      long entire_t1 = System.nanoTime();
+      // [PostAuth] entire time : 53
+      log.info(
+          "[RefreshHandler] entire time : {}", (entire_t1 - entire_t0) / 1_000_000);
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonOkWithCreds(body).withCookies(setCookies));
     } catch (Exception e) {
-      context.getLogger().log("error details : "+ e.getMessage());
+      log.error("error details : "+ e.getMessage());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
               HttpStatusCode.INTERNAL_SERVER_ERROR,
@@ -189,6 +199,7 @@ public class RefreshHandler
   }
 
   private Tokens refreshWithCognito(String refreshToken) throws Exception {
+    long refresh_t0 = System.nanoTime();
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
 
     var form = new StringBuilder()
@@ -219,6 +230,9 @@ public class RefreshHandler
     // #1 Refresh 과정에서 Cogntio에서 발급 받는 { id_token : null }의 가능성이 확인
     ObjectNode json = (ObjectNode) OM.readTree(res.body());
 
+    long refresh_t1 = System.nanoTime();
+    log.info("[refreshWithAuthCognito] entire time : {}",
+        (refresh_t1 - refresh_t0) / 1_000_000 );
     return new Tokens(
         json.get(AuthConstants.ACCESS_TOKEN).asText(),
         json.hasNonNull(AuthConstants.ID_TOKEN)
