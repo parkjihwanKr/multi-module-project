@@ -11,6 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 public final class WarmupHttp {
   private WarmupHttp() {}
   private static final HttpClient CLIENT = HttpClient.newBuilder()
+      .version(HttpClient.Version.HTTP_2)
+      .followRedirects(HttpClient.Redirect.NEVER)
       .connectTimeout(Duration.ofMillis(300))
       .build();
 
@@ -50,6 +52,23 @@ public final class WarmupHttp {
     return HttpClient.newBuilder()
         .connectTimeout(connectTimeout != null ? connectTimeout : Duration.ofMillis(300))
         .build();
+  }
+
+  // 비동기 터치(빠르게 트리거만)
+  public static void touchAsync(URI uri) {
+    if (uri == null) return;
+    try {
+      HttpRequest req = HttpRequest.newBuilder(uri)
+          .timeout(Duration.ofMillis(400))
+          .GET()
+          .build();
+      CLIENT.sendAsync(req, HttpResponse.BodyHandlers.discarding())
+          .orTimeout(800, java.util.concurrent.TimeUnit.MILLISECONDS)
+          .exceptionally(ex -> { log.debug("WarmupHttp.touchAsync failed: {}", ex.toString()); return null; });
+      log.debug("WarmupHttp.touchAsync {}", uri);
+    } catch (Exception e) {
+      log.debug("WarmupHttp.touchAsync error: {}", e.toString());
+    }
   }
 }
 
