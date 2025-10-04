@@ -176,21 +176,15 @@ public class RefreshHandler
       log.info("accessToken : {}", SecretUtils.mask(newTokens.accessToken()));
       // 응답 바디를 처리를 해야할지?
       String body = null;
-      ObjectNode bodyNode = OM.createObjectNode().put("ok", true);
+      ObjectNode bodyNode = OM.createObjectNode()
+          .put(AuthConstants.OK, true)
+          .put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec())
+          .put("accessToken", newTokens.accessToken());
       if (newTokens.idToken() != null && !newTokens.idToken().isBlank()) {
-        bodyNode.put(AuthConstants.OK, true);
-        bodyNode.put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec());
-        bodyNode.put("accessToken", newTokens.accessToken());
         bodyNode.put("idToken", newTokens.idToken());
-        body = OM.writeValueAsString(bodyNode);
-      }else{
-        bodyNode.put(AuthConstants.OK, true);
-        bodyNode.put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec());
-        bodyNode.put("accessToken", newTokens.accessToken());
-        body = OM.writeValueAsString(bodyNode);
       }
+
       long entire_t1 = System.nanoTime();
-      // [PostAuth] entire time : 53
       log.info(
           "[RefreshHandler] entire time : {}", (entire_t1 - entire_t0) / 1_000_000);
       return GatewayResponsesV2.toGateway(
