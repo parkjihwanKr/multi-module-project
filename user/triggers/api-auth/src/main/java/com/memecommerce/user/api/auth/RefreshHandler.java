@@ -30,7 +30,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -218,7 +217,6 @@ public class RefreshHandler
           .encodeToString((clientId + ":" + clientSecret)
               .getBytes(StandardCharsets.UTF_8));
       req = HttpRequest.newBuilder(URI.create(tokenUrl))
-          .timeout(Duration.ofMillis(600))
           .header(AuthConstants.CONTENT_TYPE,
               AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
           .header("Accept", "application/json")
@@ -227,7 +225,6 @@ public class RefreshHandler
           .build();
     }else{
       req = HttpRequest.newBuilder(URI.create(tokenUrl))
-          .timeout(Duration.ofMillis(600))
           .header(AuthConstants.CONTENT_TYPE,
               AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
           .header("Accept", "application/json")
