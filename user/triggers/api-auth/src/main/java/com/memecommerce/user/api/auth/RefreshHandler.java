@@ -167,7 +167,6 @@ public class RefreshHandler
 
       // 첫 로그인 마커 쿠키(s_new) 또는 충분한 TTL이면 fast-path로 스킵
       String newMark = cookies.get("s_new");
-      boolean brandNew = "1".equals(newMark);
 
       Map<String, String> qps = event.getQueryStringParameters();
       boolean force = qps != null
@@ -179,12 +178,9 @@ public class RefreshHandler
       log.info("refresh cookies: s_new={}, session_id={}",
           cookies.get("s_new"), cookies.get(AuthConstants.SESSION_ID));
       log.info("remainingMs={}, force={}", remainingMs, force);
-      if (!force && (brandNew || plentyLeft)) {
+      if (!force &&  plentyLeft) {
         List<String> setCookies = new ArrayList<>();
-        if (brandNew) {
-        // s_new 일회성 제거
-          setCookies.add(CookieUtils.buildCookie("s_new", "", 0, cookieDomain, secureCookie));
-        }
+        deleteMarkCookie(setCookies);
         var headers = new HashMap<String, String>();
         headers.put("Cache-Control", "no-store");
         headers.put("Server-Timing", "refresh;desc=skipped;dur=0");
@@ -238,7 +234,7 @@ public class RefreshHandler
         bodyNode.put("idToken", newTokens.idToken());
       }
       String body = OM.writeValueAsString(bodyNode);
-
+      deleteMarkCookie(setCookies);
       long entire_t1 = System.nanoTime();
       log.info(
           "[RefreshHandler] entire time : {}", (entire_t1 - entire_t0) / 1_000_000);
@@ -304,5 +300,11 @@ public class RefreshHandler
         json.has(AuthConstants.EXPIRES_IN)
             ? json.get(AuthConstants.EXPIRES_IN).asInt(600) : 600
     );
+  }
+
+  private void deleteMarkCookie(List<String> setCookies){
+    setCookies.add(
+        CookieUtils.buildCookie(
+            "s_new", "", 0, cookieDomain, secureCookie));
   }
 }
