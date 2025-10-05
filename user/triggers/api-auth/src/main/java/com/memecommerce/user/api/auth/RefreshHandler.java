@@ -67,8 +67,8 @@ public class RefreshHandler
                   .getBytes(StandardCharsets.UTF_8));
   private final boolean secureCookie = true;
 
-  private static final String DOMAIN
-      = NetSanitizers.sanitizeDomain(AuthConstants.COGNITO_DOMAIN);
+  private static final String DOMAIN =
+      NetSanitizers.sanitizeDomain(System.getenv(AuthConstants.COGNITO_DOMAIN));
 
   private static final URI TOKEN_URI =
       (DOMAIN != null && !DOMAIN.isBlank()) ? CognitoHttpClients.tokenUri(DOMAIN) : null;
