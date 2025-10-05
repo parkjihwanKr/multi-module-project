@@ -42,8 +42,8 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
   public Optional<Session> getById(String sessionId) {
     var index = table.index("sessionId-index");
     var req = QueryEnhancedRequest.builder()
-        .queryConditional(QueryConditional.keyEqualTo(
-            Key.builder().partitionValue(sessionId).build()))
+        .queryConditional(QueryConditional.keyEqualTo(initGsiKey(sessionId)))
+        .attributesToProject("userSub", "refreshToken", "expiresAt")
         .limit(1)
         .build();
 
@@ -94,5 +94,9 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
         .partitionValue(partitionKey)
         .sortValue(sortKey)
         .build();
+  }
+
+  private Key initGsiKey(String partitionKey){
+    return Key.builder().partitionValue(partitionKey).build();
   }
 }
