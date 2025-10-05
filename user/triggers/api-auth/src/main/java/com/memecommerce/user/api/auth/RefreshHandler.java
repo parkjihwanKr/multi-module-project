@@ -55,6 +55,14 @@ public class RefreshHandler
       = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
   private final String cookieDomain
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
+  private static final String BASIC_AUTH =
+      (System.getenv(AuthConstants.COGNITO_CLIENT_SECRET) == null
+          || System.getenv(AuthConstants.COGNITO_CLIENT_SECRET).isBlank())
+          ? null
+          : AuthConstants.BASIC + Base64.getEncoder().encodeToString(
+              (System.getenv(AuthConstants.COGNITO_CLIENT_ID) + ":" +
+                  System.getenv(AuthConstants.COGNITO_CLIENT_SECRET))
+                  .getBytes(StandardCharsets.UTF_8));
   private final boolean secureCookie = true;
 
   private static final String DOMAIN
@@ -150,10 +158,10 @@ public class RefreshHandler
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
-      log.info("accessToken : {}, refreshToken : {}, idToken {}",
-          SecretUtils.mask(newTokens.accessToken()),
-          SecretUtils.mask(newTokens.refreshToken()),
-          SecretUtils.mask(newTokens.idToken()));
+      // log.info("accessToken : {}, refreshToken : {}, idToken {}",
+      //     SecretUtils.mask(newTokens.accessToken()),
+      //     SecretUtils.mask(newTokens.refreshToken()),
+      //    SecretUtils.mask(newTokens.idToken()));
 
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
       long rotate_token_t0 = System.nanoTime();
@@ -172,7 +180,7 @@ public class RefreshHandler
           AuthConstants.SESSION_ID, rotatedTokenDto.getSessionId(),
           rotatedTokenDto.sessionTtlSec(), cookieDomain, secureCookie));
 
-      log.info("accessToken : {}", SecretUtils.mask(newTokens.accessToken()));
+      // log.info("accessToken : {}", SecretUtils.mask(newTokens.accessToken()));
 
       ObjectNode bodyNode = OM.createObjectNode()
           .put(AuthConstants.OK, true)
@@ -212,15 +220,12 @@ public class RefreshHandler
     // 예열된 HttpClient를 재사용
     HttpClient client = WarmupHttp.getClient();
     HttpRequest req = null;
-    if (clientSecret != null && !clientSecret.isBlank()) {
-      String basic = Base64.getEncoder()
-          .encodeToString((clientId + ":" + clientSecret)
-              .getBytes(StandardCharsets.UTF_8));
+    if (BASIC_AUTH != null && !BASIC_AUTH.isBlank()) {
       req = HttpRequest.newBuilder(URI.create(tokenUrl))
           .header(AuthConstants.CONTENT_TYPE,
               AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
           .header("Accept", "application/json")
-          .header(AuthConstants.AUTHORIZATION, AuthConstants.BASIC + basic)
+          .header(AuthConstants.AUTHORIZATION, BASIC_AUTH)
           .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8))
           .build();
     }else{
