@@ -209,52 +209,59 @@ public class RefreshHandler
   }
 
   private Tokens refreshWithCognito(String refreshToken) throws Exception {
-    long refresh_t0 = System.nanoTime();
+    long t0 = System.nanoTime();
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
 
-    var form = new StringBuilder()
-        .append("grant_type=").append(AuthConstants.REFRESH_TOKEN)
-        .append("&client_id=").append(CookieUtils.urlEnc(clientId))
-        .append("&refresh_token=").append(CookieUtils.urlEnc(refreshToken));
+    var client = WarmupHttp.getClient();
 
-    // 예열된 HttpClient를 재사용
-    HttpClient client = WarmupHttp.getClient();
-    HttpRequest req = null;
-    if (BASIC_AUTH != null && !BASIC_AUTH.isBlank()) {
-      req = HttpRequest.newBuilder(URI.create(tokenUrl))
-          .header(AuthConstants.CONTENT_TYPE,
-              AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
-          .header("Accept", "application/json")
-          .header(AuthConstants.AUTHORIZATION, BASIC_AUTH)
-          .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8))
-          .build();
-    }else{
-      req = HttpRequest.newBuilder(URI.create(tokenUrl))
-          .header(AuthConstants.CONTENT_TYPE,
-              AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED)
-          .header("Accept", "application/json")
-          .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8))
-          .build();
-    }
-    HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
-    if (res.statusCode() != 200){
-      throw new RuntimeException("refresh failed: " + res.body());
+    // ----- 폼 바디: Basic 사용 여부에 따라 분기 -----
+    final boolean useBasic = BASIC_AUTH != null && !BASIC_AUTH.isBlank();
+    final String encTok = CookieUtils.urlEnc(refreshToken);
+    final byte[] bodyBytes;
+    if (useBasic) {
+      // Confidential: Authorization: Basic ... 만 사용, 바디는 최소
+      bodyBytes = ("grant_type=refresh_token&refresh_token=" + encTok)
+          .getBytes(StandardCharsets.UTF_8);
+    } else {
+      // Public: client_id를 바디에 포함
+      final String encCid = CookieUtils.urlEnc(clientId);
+      bodyBytes = ("grant_type=refresh_token&client_id=" + encCid + "&refresh_token=" + encTok)
+          .getBytes(StandardCharsets.UTF_8);
     }
 
-    // #1 Refresh 과정에서 Cogntio에서 발급 받는 { id_token : null }의 가능성이 확인
-    ObjectNode json = (ObjectNode) OM.readTree(res.body());
+    var builder = java.net.http.HttpRequest.newBuilder(URI.create(tokenUrl))
+        .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED + "; charset=UTF-8")
+        .header("Accept", "application/json")
+        .header("Accept-Encoding", "gzip")
+        .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(bodyBytes));
 
-    long refresh_t1 = System.nanoTime();
-    log.info("[refreshWithAuthCognito] entire time : {}",
-        (refresh_t1 - refresh_t0) / 1000000 );
+    if (useBasic) {
+      builder.header(AuthConstants.AUTHORIZATION, BASIC_AUTH);
+    }
+
+    var req = builder.build();
+    var res = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+    int sc = res.statusCode();
+
+    if (sc != 200) {
+      String body = res.body();
+      // 4xx는 클라이언트 오류로 매핑 (401 기본, 필요시 400 분기)
+      int mapped = (sc >= 400 && sc < 500) ? HttpStatusCode.UNAUTHORIZED
+          : HttpStatusCode.INTERNAL_SERVER_ERROR;
+      log.warn("refresh failed: status={} body={}", sc, body != null ? body.substring(0, Math.min(512, body.length())) : "null");
+      throw new RuntimeException("cognito : " + mapped);
+    }
+
+    var json = (com.fasterxml.jackson.databind.node.ObjectNode) OM.readTree(res.body());
+    long t1 = System.nanoTime();
+    log.info("[refreshWithCognito] {} ms", (t1 - t0) / 1_000_000);
+
     return new Tokens(
         json.get(AuthConstants.ACCESS_TOKEN).asText(),
-        json.hasNonNull(AuthConstants.ID_TOKEN)
-            ? json.get(AuthConstants.ID_TOKEN).asText() : null,
-        json.hasNonNull(AuthConstants.REFRESH_TOKEN)
-            ? json.get(AuthConstants.REFRESH_TOKEN).asText() : refreshToken,
-        json.has(AuthConstants.EXPIRES_IN)
-            ? json.get(AuthConstants.EXPIRES_IN).asInt(600) : 600
+        json.hasNonNull(AuthConstants.ID_TOKEN) ? json.get(AuthConstants.ID_TOKEN).asText() : null,
+        json.hasNonNull(AuthConstants.REFRESH_TOKEN) ? json.get(AuthConstants.REFRESH_TOKEN).asText() : refreshToken,
+        json.has(AuthConstants.EXPIRES_IN) ? json.get(AuthConstants.EXPIRES_IN).asInt(600) : 600
     );
   }
+
 }
