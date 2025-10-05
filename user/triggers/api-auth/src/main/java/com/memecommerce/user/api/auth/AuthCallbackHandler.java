@@ -205,6 +205,8 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       setCookies.add(CookieUtils.buildCookie(
           AuthConstants.SESSION_ID, session.getSessionId(),
           session.sessionTtlSec(), COOKIE_DOMAIN, true));
+      setCookies.add(CookieUtils.buildCookie(
+          "s_new", "1", 60, COOKIE_DOMAIN, true));
 
       // 7-1) 성공 헤더 응답
       long tokenMs = (t1 - t0) / 1_000_000;

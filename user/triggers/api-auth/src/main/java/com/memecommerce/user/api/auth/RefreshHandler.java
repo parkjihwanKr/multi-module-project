@@ -32,7 +32,9 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.http.HttpStatusCode;
 
@@ -69,9 +71,7 @@ public class RefreshHandler
       = NetSanitizers.sanitizeDomain(AuthConstants.COGNITO_DOMAIN);
 
   private static final URI TOKEN_URI =
-      (DOMAIN != null && !DOMAIN.isBlank())
-          ? com.memecommerce.common.warmup.cognito.CognitoHttpClients.tokenUri(DOMAIN)
-          : null;
+      (DOMAIN != null && !DOMAIN.isBlank()) ? CognitoHttpClients.tokenUri(DOMAIN) : null;
 
   private static final URI OIDC_CONFIG =
       (DOMAIN != null && !DOMAIN.isBlank())
@@ -154,6 +154,47 @@ public class RefreshHandler
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED,
                 "UNAUTHORIZED", "invalid session"));
+      }
+
+      long now = System.currentTimeMillis();
+      long expiresAt = sessionRecord.getExpiresAt();
+      long remainingMs = expiresAt - now - 5000L;
+
+      // 첫 로그인 마커 쿠키(s_new) 또는 충분한 TTL이면 fast-path로 스킵
+      String newMark = cookies.get("s_new");
+      boolean brandNew = "1".equals(newMark);
+
+      Map<String, String> qps = event.getQueryStringParameters();
+      boolean force = qps != null
+          && "true".equalsIgnoreCase(qps.getOrDefault("force", "false"));
+
+      final long MIN_REMAINING_OK_MS = 10 * 60000L; // 10m
+      boolean plentyLeft = remainingMs >= MIN_REMAINING_OK_MS;
+
+      if (!force && (brandNew || plentyLeft)) {
+        List<String> setCookies = new ArrayList<>();
+        if (brandNew) {
+        // s_new 일회성 제거
+          setCookies.add(CookieUtils.buildCookie("s_new", "", 0, cookieDomain, secureCookie));
+        }
+        var headers = new HashMap<String, String>();
+        headers.put("Cache-Control", "no-store");
+        headers.put("Server-Timing", "refresh;desc=skipped;dur=0");
+
+        ObjectNode fast = OM.createObjectNode()
+            .put(AuthConstants.OK, true)
+            .put("skipped", true)
+            .put(AuthConstants.EXPIRES_IN, Math.max(0, (int) (remainingMs / 1000)));
+
+
+        long entire_t1a = System.nanoTime();
+        log.info("[RefreshHandler fast-path] {} ms", (entire_t1a - entire_t0) / 1000000);
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse
+                .jsonOkWithCreds(OM.writeValueAsString(fast))
+                .withHeader("Cache-Control", "no-store")
+                .withHeader("Server-Timing", "refresh;desc=skipped;dur=0")
+                .withCookies(setCookies));
       }
 
       // 2) Cognito에 refresh grant
