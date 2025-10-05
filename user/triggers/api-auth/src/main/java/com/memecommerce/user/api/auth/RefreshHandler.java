@@ -158,6 +158,11 @@ public class RefreshHandler
 
       long now = System.currentTimeMillis();
       long expiresAt = sessionRecord.getExpiresAt();
+
+      if (expiresAt > 0 && expiresAt < 3_000_000_000L) {
+        expiresAt *= 1000L; // sec → ms
+      }
+
       long remainingMs = expiresAt - now - 5000L;
 
       // 첫 로그인 마커 쿠키(s_new) 또는 충분한 TTL이면 fast-path로 스킵
