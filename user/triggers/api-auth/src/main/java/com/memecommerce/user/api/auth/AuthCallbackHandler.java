@@ -197,7 +197,7 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       long t2 = System.nanoTime();
       SessionDto session
           = sessionStore.create(
-              sub, sessionType, tokens.refreshToken(), refreshTtlSec);
+          sub, sessionType, tokens.refreshToken(), refreshTtlSec);
       long t3 = System.nanoTime();
 
       // 6) 쿠키
@@ -205,8 +205,6 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       setCookies.add(CookieUtils.buildCookie(
           AuthConstants.SESSION_ID, session.getSessionId(),
           session.sessionTtlSec(), COOKIE_DOMAIN, true));
-      setCookies.add(CookieUtils.buildCookie(
-          "s_new", "1", 60, COOKIE_DOMAIN, true));
 
       // 7-1) 성공 헤더 응답
       long tokenMs = (t1 - t0) / 1_000_000;
@@ -223,11 +221,9 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
       long entire_time_1 = System.nanoTime();
       log.info("callback execute time : "+(entire_time_1 - entire_time_0) / 1_000_000);
 
-      // '뒤로 가기'를 누를 시, 삭제된 url code로 리디렉션을 진행하여, 많은 DNS 요청을 하여,
-      // 과금을 발생시킬 여지가 존재함.
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse
-              .jsonRedirectWithCreds(redirect, 303)
+              .jsonRedirectWithCreds(redirect, 302)
               .withHeader(header)
               .withCookies(setCookies));
     } catch (Exception e) {

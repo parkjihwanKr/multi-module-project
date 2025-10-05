@@ -32,9 +32,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.http.HttpStatusCode;
 
@@ -57,6 +55,7 @@ public class RefreshHandler
       = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
   private final String cookieDomain
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
+  private final boolean secureCookie = true;
   private static final String BASIC_AUTH =
       (System.getenv(AuthConstants.COGNITO_CLIENT_SECRET) == null
           || System.getenv(AuthConstants.COGNITO_CLIENT_SECRET).isBlank())
@@ -65,7 +64,6 @@ public class RefreshHandler
               (System.getenv(AuthConstants.COGNITO_CLIENT_ID) + ":" +
                   System.getenv(AuthConstants.COGNITO_CLIENT_SECRET))
                   .getBytes(StandardCharsets.UTF_8));
-  private final boolean secureCookie = true;
 
   private static final String DOMAIN =
       NetSanitizers.sanitizeDomain(System.getenv(AuthConstants.COGNITO_DOMAIN));
@@ -116,7 +114,10 @@ public class RefreshHandler
       } catch (Throwable ignore) {}
 
       // Json
-      var ping = OM.createObjectNode().put("ok", true).put("ts", System.currentTimeMillis());
+      var ping =
+          OM.createObjectNode()
+              .put("ok", true)
+              .put("ts", System.currentTimeMillis());
       String s = OM.writeValueAsString(ping);
       OM.readTree(s);
 
@@ -156,55 +157,12 @@ public class RefreshHandler
                 "UNAUTHORIZED", "invalid session"));
       }
 
-      long now = System.currentTimeMillis();
-      long expiresAt = sessionRecord.getExpiresAt();
-      long remainingMs = expiresAt - now - 5000L;
-
-      // 첫 로그인 마커 쿠키(s_new) 또는 충분한 TTL이면 fast-path로 스킵
-      String newMark = cookies.get("s_new");
-      boolean brandNew = "1".equals(newMark);
-
-      Map<String, String> qps = event.getQueryStringParameters();
-      boolean force = qps != null
-          && "true".equalsIgnoreCase(qps.getOrDefault("force", "false"));
-
-      final long MIN_REMAINING_OK_MS = 10 * 60000L; // 10m
-      boolean plentyLeft = remainingMs >= MIN_REMAINING_OK_MS;
-
-      log.info("refresh cookies: s_new={}, session_id={}",
-          cookies.get("s_new"), cookies.get(AuthConstants.SESSION_ID));
-      log.info("remainingMs={}, force={}", remainingMs, force);
-      if (!force && (brandNew || plentyLeft)) {
-        List<String> setCookies = new ArrayList<>();
-        if (brandNew) {
-        // s_new 일회성 제거
-          setCookies.add(CookieUtils.buildCookie("s_new", "", 0, cookieDomain, secureCookie));
-        }
-        var headers = new HashMap<String, String>();
-        headers.put("Cache-Control", "no-store");
-        headers.put("Server-Timing", "refresh;desc=skipped;dur=0");
-
-        ObjectNode fast = OM.createObjectNode()
-            .put(AuthConstants.OK, true)
-            .put("skipped", true)
-            .put(AuthConstants.EXPIRES_IN, Math.max(0, (int) (remainingMs / 1000)));
-
-        long entire_t1a = System.nanoTime();
-        log.info("[RefreshHandler fast-path] {} ms", (entire_t1a - entire_t0) / 1000000);
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse
-                .jsonOkWithCreds(OM.writeValueAsString(fast))
-                .withHeader("Cache-Control", "no-store")
-                .withHeader("Server-Timing", "refresh;desc=skipped;dur=0")
-                .withCookies(setCookies));
-      }
-
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
-      // log.info("accessToken : {}, refreshToken : {}, idToken {}",
-      //     SecretUtils.mask(newTokens.accessToken()),
-      //     SecretUtils.mask(newTokens.refreshToken()),
-      //    SecretUtils.mask(newTokens.idToken()));
+      log.info("accessToken : {}, refreshToken : {}, idToken {}",
+          SecretUtils.mask(newTokens.accessToken()),
+          SecretUtils.mask(newTokens.refreshToken()),
+          SecretUtils.mask(newTokens.idToken()));
 
       // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
       long rotate_token_t0 = System.nanoTime();
@@ -223,7 +181,7 @@ public class RefreshHandler
           AuthConstants.SESSION_ID, rotatedTokenDto.getSessionId(),
           rotatedTokenDto.sessionTtlSec(), cookieDomain, secureCookie));
 
-      // log.info("accessToken : {}", SecretUtils.mask(newTokens.accessToken()));
+      log.info("accessToken : {}", SecretUtils.mask(newTokens.accessToken()));
 
       ObjectNode bodyNode = OM.createObjectNode()
           .put(AuthConstants.OK, true)
@@ -233,7 +191,6 @@ public class RefreshHandler
         bodyNode.put("idToken", newTokens.idToken());
       }
       String body = OM.writeValueAsString(bodyNode);
-
       long entire_t1 = System.nanoTime();
       log.info(
           "[RefreshHandler] entire time : {}", (entire_t1 - entire_t0) / 1_000_000);
@@ -289,7 +246,7 @@ public class RefreshHandler
 
     long refresh_t1 = System.nanoTime();
     log.info("[refreshWithAuthCognito] entire time : {}",
-        (refresh_t1 - refresh_t0) / 1_000_000 );
+        (refresh_t1 - refresh_t0) / 1000000 );
     return new Tokens(
         json.get(AuthConstants.ACCESS_TOKEN).asText(),
         json.hasNonNull(AuthConstants.ID_TOKEN)
