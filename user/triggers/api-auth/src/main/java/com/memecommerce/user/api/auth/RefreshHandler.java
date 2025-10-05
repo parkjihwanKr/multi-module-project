@@ -67,8 +67,8 @@ public class RefreshHandler
                   .getBytes(StandardCharsets.UTF_8));
   private final boolean secureCookie = true;
 
-  private static final String DOMAIN
-      = NetSanitizers.sanitizeDomain(AuthConstants.COGNITO_DOMAIN);
+  private static final String DOMAIN =
+      NetSanitizers.sanitizeDomain(System.getenv(AuthConstants.COGNITO_DOMAIN));
 
   private static final URI TOKEN_URI =
       (DOMAIN != null && !DOMAIN.isBlank()) ? CognitoHttpClients.tokenUri(DOMAIN) : null;
@@ -171,6 +171,9 @@ public class RefreshHandler
       final long MIN_REMAINING_OK_MS = 10 * 60000L; // 10m
       boolean plentyLeft = remainingMs >= MIN_REMAINING_OK_MS;
 
+      log.info("refresh cookies: s_new={}, session_id={}",
+          cookies.get("s_new"), cookies.get(AuthConstants.SESSION_ID));
+      log.info("remainingMs={}, force={}", remainingMs, force);
       if (!force && (brandNew || plentyLeft)) {
         List<String> setCookies = new ArrayList<>();
         if (brandNew) {
@@ -185,7 +188,6 @@ public class RefreshHandler
             .put(AuthConstants.OK, true)
             .put("skipped", true)
             .put(AuthConstants.EXPIRES_IN, Math.max(0, (int) (remainingMs / 1000)));
-
 
         long entire_t1a = System.nanoTime();
         log.info("[RefreshHandler fast-path] {} ms", (entire_t1a - entire_t0) / 1000000);
