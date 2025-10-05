@@ -114,7 +114,10 @@ public class RefreshHandler
       } catch (Throwable ignore) {}
 
       // Json
-      var ping = OM.createObjectNode().put("ok", true).put("ts", System.currentTimeMillis());
+      var ping =
+          OM.createObjectNode()
+              .put("ok", true)
+              .put("ts", System.currentTimeMillis());
       String s = OM.writeValueAsString(ping);
       OM.readTree(s);
 
