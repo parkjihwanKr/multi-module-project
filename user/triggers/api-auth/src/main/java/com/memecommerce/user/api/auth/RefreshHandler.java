@@ -136,87 +136,68 @@ public class RefreshHandler
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     try {
-      long entire_t0 = System.nanoTime();
-      var cookies
-          = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
-
+      var cookies = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
       String sessionId = cookies.get(AuthConstants.SESSION_ID);
       if (sessionId == null || sessionId.isBlank()) {
         return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED,
-                "UNAUTHORIZED", "missing cookie sessionId"));
+            GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED, "UNAUTHORIZED", "missing cookie session_id"));
       }
 
-      // 1) 세션 조회 → refresh_token 확보
+      // 1) 세션 조회
       Session sessionRecord = sessionStore.findById(sessionId);
-      // NPE 방지
-      if (sessionRecord == null || sessionRecord.getRefreshToken() == null
-          || sessionRecord.getRefreshToken().isBlank()) {
+      if (sessionRecord == null || sessionRecord.getRefreshToken() == null || sessionRecord.getRefreshToken().isBlank()) {
         return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED,
-                "UNAUTHORIZED", "invalid session"));
+            GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED, "UNAUTHORIZED", "invalid session"));
       }
 
       // 2) Cognito에 refresh grant
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
-      log.info("accessToken : {}, refreshToken : {}, idToken {}",
-          SecretUtils.mask(newTokens.accessToken()),
-          SecretUtils.mask(newTokens.refreshToken()),
-          SecretUtils.mask(newTokens.idToken()));
 
-      // 3) 세션 회전(단일 세션: userSub 기준 Upsert)
-      long rotate_token_t0 = System.nanoTime();
-      SessionDto rotatedTokenDto = sessionStore.rotate(
-          sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
-      // log.info(GatewayHttpResponse.toJson(rotatedTokenDto));
-
-      long rotate_token_t1 = System.nanoTime();
-      log.info("[session rotate] entire time : {}",
-          (rotate_token_t1 - rotate_token_t0) / 1_000_000 );
+      // 3) 세션 회전 (userSub 단일 세션 가정)
+      SessionDto rotated = sessionStore.rotate(sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
 
       // 4) 쿠키 재설정
       List<String> setCookies = new ArrayList<>();
-      // 단일 세션 정책에서는 SESSION_ID 값을 userSub로 두면 findByUserSub 흐름이 일관됩니다.
       setCookies.add(CookieUtils.buildCookie(
-          AuthConstants.SESSION_ID, rotatedTokenDto.getSessionId(),
-          rotatedTokenDto.sessionTtlSec(), cookieDomain, secureCookie));
-
-      log.info("accessToken : {}", SecretUtils.mask(newTokens.accessToken()));
+          AuthConstants.SESSION_ID, rotated.getSessionId(),
+          rotated.sessionTtlSec(), cookieDomain, secureCookie));
+      // 정책상 항상 s_new 제거하고 싶으면 다음 줄 활성화
+      // setCookies.add(CookieUtils.buildCookie("s_new", "", 0, cookieDomain, secureCookie));
 
       ObjectNode bodyNode = OM.createObjectNode()
           .put(AuthConstants.OK, true)
-          .put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec())
+          .put(AuthConstants.EXPIRES_IN, rotated.sessionTtlSec())
           .put("accessToken", newTokens.accessToken());
       if (newTokens.idToken() != null && !newTokens.idToken().isBlank()) {
         bodyNode.put("idToken", newTokens.idToken());
       }
-      String body = OM.writeValueAsString(bodyNode);
-      long entire_t1 = System.nanoTime();
-      log.info(
-          "[RefreshHandler] entire time : {}", (entire_t1 - entire_t0) / 1_000_000);
+
       return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse
-              .jsonOkWithCreds(body)
+          GatewayHttpResponse.jsonOkWithCreds(OM.writeValueAsString(bodyNode))
               .withHeader("Cache-Control", "no-store")
               .withCookies(setCookies));
-    } catch (Exception e) {
-      log.error("error details : "+ e.getMessage());
+
+    } catch (RefreshException e) {
+      // Cognito 4xx 등은 여기로 들어옴 → 401/400 등으로 그대로 내려줌
       return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(
-              HttpStatusCode.INTERNAL_SERVER_ERROR,
-              "SERVER-ERROR", e.getMessage()));
+          GatewayHttpResponse.jsonError(e.httpStatus(), "REFRESH-ERROR", e.getMessage()));
+    } catch (Exception e) {
+      log.error("refresh error", e);
+      return GatewayResponsesV2.toGateway(
+          GatewayHttpResponse.jsonError(HttpStatusCode.INTERNAL_SERVER_ERROR, "SERVER-ERROR", e.getMessage()));
     }
   }
 
   private Tokens refreshWithCognito(String refreshToken) throws Exception {
     long t0 = System.nanoTime();
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
+    HttpClient client = HttpClient.newHttpClient();
 
-    var client = WarmupHttp.getClient();
-
-    // ----- 폼 바디: Basic 사용 여부에 따라 분기 -----
     final boolean useBasic = BASIC_AUTH != null && !BASIC_AUTH.isBlank();
     final String encTok = CookieUtils.urlEnc(refreshToken);
+
+    // Basic 사용 시 폼 바디 최소화 (client_id/secret 넣지 않음)
+    // Public(Secret 없음)일 때만 client_id를 바디에 포함
     final byte[] bodyBytes;
     if (useBasic) {
       // Confidential: Authorization: Basic ... 만 사용, 바디는 최소
@@ -224,38 +205,34 @@ public class RefreshHandler
           .getBytes(StandardCharsets.UTF_8);
     } else {
       // Public: client_id를 바디에 포함
-      final String encCid = CookieUtils.urlEnc(clientId);
+      String encCid = CookieUtils.urlEnc(clientId);
       bodyBytes = ("grant_type=refresh_token&client_id=" + encCid + "&refresh_token=" + encTok)
           .getBytes(StandardCharsets.UTF_8);
     }
 
-    var builder = java.net.http.HttpRequest.newBuilder(URI.create(tokenUrl))
+    HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(tokenUrl))
         .header(AuthConstants.CONTENT_TYPE, AuthConstants.APPLICATION_X_WWW_FORM_URLENCODED + "; charset=UTF-8")
         .header("Accept", "application/json")
         .header("Accept-Encoding", "gzip")
-        .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(bodyBytes));
+        .POST(HttpRequest.BodyPublishers.ofByteArray(bodyBytes));
 
-    if (useBasic) {
-      builder.header(AuthConstants.AUTHORIZATION, BASIC_AUTH);
-    }
+    if (useBasic) builder.header(AuthConstants.AUTHORIZATION, BASIC_AUTH);
 
-    var req = builder.build();
-    var res = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+    HttpResponse<String> res
+        = client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     int sc = res.statusCode();
-
     if (sc != 200) {
       String body = res.body();
-      // 4xx는 클라이언트 오류로 매핑 (401 기본, 필요시 400 분기)
-      int mapped = (sc >= 400 && sc < 500) ? HttpStatusCode.UNAUTHORIZED
+      log.warn("refresh failed: status={} body={}", sc,
+          body != null ? body.substring(0, Math.min(512, body.length())) : "null");
+      // 4xx는 클라이언트 오류(401/400)로 매핑, 그 외는 500
+      int mapped = (sc >= 400 && sc < 500)
+          ? HttpStatusCode.UNAUTHORIZED
           : HttpStatusCode.INTERNAL_SERVER_ERROR;
-      log.warn("refresh failed: status={} body={}", sc, body != null ? body.substring(0, Math.min(512, body.length())) : "null");
-      throw new RuntimeException("cognito : " + mapped);
+      throw new RefreshException(mapped, "cognito " + sc);
     }
 
-    var json = (com.fasterxml.jackson.databind.node.ObjectNode) OM.readTree(res.body());
-    long t1 = System.nanoTime();
-    log.info("[refreshWithCognito] {} ms", (t1 - t0) / 1_000_000);
-
+    ObjectNode json = (ObjectNode) OM.readTree(res.body());
     return new Tokens(
         json.get(AuthConstants.ACCESS_TOKEN).asText(),
         json.hasNonNull(AuthConstants.ID_TOKEN) ? json.get(AuthConstants.ID_TOKEN).asText() : null,
@@ -264,4 +241,12 @@ public class RefreshHandler
     );
   }
 
+  static final class RefreshException extends RuntimeException {
+    private final int httpStatus;
+    RefreshException(int httpStatus, String message) {
+      super(message);
+      this.httpStatus = httpStatus;
+    }
+    int httpStatus() { return httpStatus; }
+  }
 }
