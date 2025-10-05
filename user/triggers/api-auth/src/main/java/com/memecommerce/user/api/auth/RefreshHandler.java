@@ -182,8 +182,7 @@ public class RefreshHandler
           rotatedTokenDto.sessionTtlSec(), cookieDomain, secureCookie));
 
       log.info("accessToken : {}", SecretUtils.mask(newTokens.accessToken()));
-      // 응답 바디를 처리를 해야할지?
-      String body = null;
+
       ObjectNode bodyNode = OM.createObjectNode()
           .put(AuthConstants.OK, true)
           .put(AuthConstants.EXPIRES_IN, rotatedTokenDto.sessionTtlSec())
@@ -191,7 +190,7 @@ public class RefreshHandler
       if (newTokens.idToken() != null && !newTokens.idToken().isBlank()) {
         bodyNode.put("idToken", newTokens.idToken());
       }
-      body = OM.writeValueAsString(bodyNode);
+      String body = OM.writeValueAsString(bodyNode);
       long entire_t1 = System.nanoTime();
       log.info(
           "[RefreshHandler] entire time : {}", (entire_t1 - entire_t0) / 1_000_000);
