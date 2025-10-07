@@ -170,13 +170,13 @@ public class RefreshHandler
       // 3) 세션 회전 (userSub 단일 세션 가정)
       long r_t_time_0 = System.nanoTime();
       SessionDto rotated;
-      if (newTokens.hasNewRefreshToken()) {
-        rotated = sessionStore.rotate(
-            sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
+      if (newTokens.hasNewRefreshToken(sessionRecord.getRefreshToken())) {
+        // 회전(새 session_id 생성)
+        rotated = sessionStore.rotate(sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
       } else {
-        // 회전하지 않고 TTL만 연장 (같은 session_id 유지)
         rotated = sessionStore.extendTtl(
-            sessionRecord.getUserSub(), sessionRecord.getSessionId(), newTokens.expiresInSec());
+            sessionRecord.getUserSub(), sessionRecord.getSessionType(),
+            sessionRecord.getSessionId(), newTokens.expiresInSec());
       }
       long r_t_time_1 = System.nanoTime();
       // rotate_token = r_t
