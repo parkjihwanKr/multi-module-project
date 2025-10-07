@@ -30,6 +30,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -79,6 +80,9 @@ public class RefreshHandler
   private static final ObjectMapper OM = JsonMapper.builder()
       .serializationInclusion(JsonInclude.Include.NON_NULL)
       .build();
+
+  private static final HttpClient HTTP_CLIENT
+      = WarmupHttp.getClient();
 
   private final SessionServiceV1 sessionStore;
 
@@ -165,7 +169,15 @@ public class RefreshHandler
 
       // 3) 세션 회전 (userSub 단일 세션 가정)
       long r_t_time_0 = System.nanoTime();
-      SessionDto rotated = sessionStore.rotate(sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
+      SessionDto rotated;
+      if (newTokens.hasNewRefreshToken()) {
+        rotated = sessionStore.rotate(
+            sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
+      } else {
+        // 회전하지 않고 TTL만 연장 (같은 session_id 유지)
+        rotated = sessionStore.extendTtl(
+            sessionRecord.getUserSub(), sessionRecord.getSessionId(), newTokens.expiresInSec());
+      }
       long r_t_time_1 = System.nanoTime();
       // rotate_token = r_t
       long endTime_r_t = (r_t_time_1-r_t_time_0) / 1000000;
@@ -206,9 +218,7 @@ public class RefreshHandler
   }
 
   private Tokens refreshWithCognito(String refreshToken) throws Exception {
-    long t0 = System.nanoTime();
     String tokenUrl = domain + AuthConstants.OAUTH2_TOKEN_URL;
-    HttpClient client = HttpClient.newHttpClient();
 
     final boolean useBasic = BASIC_AUTH != null && !BASIC_AUTH.isBlank();
     final String encTok = CookieUtils.urlEnc(refreshToken);
@@ -236,7 +246,7 @@ public class RefreshHandler
     if (useBasic) builder.header(AuthConstants.AUTHORIZATION, BASIC_AUTH);
 
     HttpResponse<String> res
-        = client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        = HTTP_CLIENT.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     int sc = res.statusCode();
     if (sc != 200) {
       String body = res.body();

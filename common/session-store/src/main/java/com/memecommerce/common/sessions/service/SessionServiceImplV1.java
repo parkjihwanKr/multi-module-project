@@ -48,6 +48,32 @@ public class SessionServiceImplV1 implements SessionServiceV1 {
         updatedSession.getSessionType(), newRefreshToken, now, exp);
   }
 
+  public SessionDto extendTtl(
+      String userSub, String sessionType, String sessionId, int ttlSec) {
+    int effectiveTtl = (ttlSec > 0 ? ttlSec : defaultTtlSec);
+    Instant now = Instant.now();
+    Instant exp = now.plusSeconds(effectiveTtl);
+
+    // 현재 세션 조회(리프레시 토큰 보존을 위해)
+    Session current = sessionRepository.get(userSub, sessionType)
+        .orElseThrow(() -> new IllegalStateException("session not found for userSub/sessionType"));
+
+    // 세션ID가 기대값과 다르면(직전 요청에서 rotate 된 경우) 호출측에서 다시 갱신 필요
+    if (!sessionId.equals(current.getSessionId())) {
+      throw new IllegalStateException("sessionId has changed (rotated concurrently)");
+    }
+
+    Session updated = sessionRepository.updateTtl(userSub, sessionType, sessionId, exp, now);
+    return SessionConverter.toSession(
+        updated.getSessionId(),
+        updated.getSessionType(),
+        updated.getUserSub(),
+        updated.getRefreshToken(),
+        now,
+        exp
+    );
+  }
+  
   public void revoke(String userSub, String sessionType) {
     sessionRepository.delete(userSub, sessionType);
   }
