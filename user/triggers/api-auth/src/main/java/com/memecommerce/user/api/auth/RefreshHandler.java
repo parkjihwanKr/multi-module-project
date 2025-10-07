@@ -187,6 +187,8 @@ public class RefreshHandler
         bodyNode.put("idToken", newTokens.idToken());
       }
 
+      log.info("generate bodyNode : {}", bodyNode);
+      log.info("generate setCookies : {}", setCookies);
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonOkWithCreds(OM.writeValueAsString(bodyNode))
               .withHeader("Cache-Control", "no-store")
