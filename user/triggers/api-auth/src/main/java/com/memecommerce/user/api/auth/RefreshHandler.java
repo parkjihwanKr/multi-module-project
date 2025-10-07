@@ -23,14 +23,12 @@ import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.api.auth.dto.Tokens;
 import com.memecommerce.user.api.auth.utils.AuthConstants;
 import com.memecommerce.user.api.auth.utils.NetSanitizers;
-import com.memecommerce.user.api.auth.utils.SecretUtils;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -175,7 +173,7 @@ public class RefreshHandler
         rotated = sessionStore.rotate(sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
       } else {
         rotated = sessionStore.extendTtl(
-            sessionRecord.getUserSub(), sessionRecord.getSessionType(),
+            sessionRecord.getUserSub(), "web",
             sessionRecord.getSessionId(), newTokens.expiresInSec());
       }
       long r_t_time_1 = System.nanoTime();

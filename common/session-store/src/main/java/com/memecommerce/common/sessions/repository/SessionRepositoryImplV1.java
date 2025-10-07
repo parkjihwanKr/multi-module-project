@@ -83,6 +83,7 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
       String userSub, String sessionType, String expectedSessionId,
       Instant newExpiresAt, Instant now) {
     requireNonBlank(userSub, SessionConstants.A_USER_SUB);
+    // 여기서 터짐
     requireNonBlank(sessionType, SessionConstants.WEB_PREFIX_SESSION_ID);
 
     long exp = newExpiresAt.getEpochSecond();

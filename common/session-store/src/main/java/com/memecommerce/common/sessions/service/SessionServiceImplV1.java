@@ -63,7 +63,11 @@ public class SessionServiceImplV1 implements SessionServiceV1 {
       throw new IllegalStateException("sessionId has changed (rotated concurrently)");
     }
 
-    Session updated = sessionRepository.updateTtl(userSub, sessionType, sessionId, exp, now);
+    if(sessionType == null || sessionType.isBlank()){
+      throw new IllegalStateException("sessionType is null or blank");
+    }
+    Session updated
+        = sessionRepository.updateTtl(userSub, sessionType, sessionId, exp, now);
     return SessionConverter.toSession(
         updated.getSessionId(),
         updated.getSessionType(),
@@ -73,7 +77,7 @@ public class SessionServiceImplV1 implements SessionServiceV1 {
         exp
     );
   }
-  
+
   public void revoke(String userSub, String sessionType) {
     sessionRepository.delete(userSub, sessionType);
   }
