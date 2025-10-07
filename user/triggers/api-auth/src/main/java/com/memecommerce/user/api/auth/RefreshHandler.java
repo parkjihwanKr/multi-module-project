@@ -136,6 +136,7 @@ public class RefreshHandler
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     try {
+      log.info("[RefreshHandler] handleRequest start");
       var cookies = CookieUtils.parseCookies(event.getCookies(), CookieUtils.headerCookie(event));
       String sessionId = cookies.get(AuthConstants.SESSION_ID);
       if (sessionId == null || sessionId.isBlank()) {
@@ -144,17 +145,31 @@ public class RefreshHandler
       }
 
       // 1) 세션 조회
+      long f_t_time_0 = System.nanoTime();
+      log.info("[RefreshHandler] sessionRecord find token start");
       Session sessionRecord = sessionStore.findById(sessionId);
       if (sessionRecord == null || sessionRecord.getRefreshToken() == null || sessionRecord.getRefreshToken().isBlank()) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(HttpStatusCode.UNAUTHORIZED, "UNAUTHORIZED", "invalid session"));
       }
+      long f_t_time_1 = System.nanoTime();
+      long endTime_f_t = (f_t_time_1-f_t_time_0) / 1000000;
+      log.info("[RefreshHandler] sessionRecord find token end time : {}ms", endTime_f_t);
 
       // 2) Cognito에 refresh grant
+      long g_t_time_0 = System.nanoTime();
       Tokens newTokens = refreshWithCognito(sessionRecord.getRefreshToken());
+      long g_t_time_1 = System.nanoTime();
+      long endTime_t = (g_t_time_1-g_t_time_0) / 1000000;
+      log.info("[RefreshHandler] sessionRecord generate token end time : {}ms", endTime_t);
 
       // 3) 세션 회전 (userSub 단일 세션 가정)
+      long r_t_time_0 = System.nanoTime();
       SessionDto rotated = sessionStore.rotate(sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
+      long r_t_time_1 = System.nanoTime();
+      // rotate_token = r_t
+      long endTime_r_t = (r_t_time_1-r_t_time_0) / 1000000;
+      log.info("[RefreshHandler] sessionRecord generate token end time : {}ms", endTime_r_t);
 
       // 4) 쿠키 재설정
       List<String> setCookies = new ArrayList<>();
