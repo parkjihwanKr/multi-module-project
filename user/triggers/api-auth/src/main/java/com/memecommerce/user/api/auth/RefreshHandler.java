@@ -169,12 +169,15 @@ public class RefreshHandler
       long r_t_time_0 = System.nanoTime();
       SessionDto rotated;
       if (newTokens.hasNewRefreshToken(sessionRecord.getRefreshToken())) {
+        log.info("[RefreshHandler] hasNewRefreshToken start");
         // 회전(새 session_id 생성)
-        rotated = sessionStore.rotate(sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
+        rotated = sessionStore.rotate(
+            sessionRecord.getUserSub(), newTokens.refreshToken(), newTokens.expiresInSec());
       } else {
+        log.info("[RefreshHandler] extendTtl start");
         rotated = sessionStore.extendTtl(
             sessionRecord.getUserSub(), "web",
-            sessionRecord.getSessionId(), newTokens.expiresInSec());
+            sessionId, newTokens.expiresInSec());
       }
       long r_t_time_1 = System.nanoTime();
       // rotate_token = r_t
