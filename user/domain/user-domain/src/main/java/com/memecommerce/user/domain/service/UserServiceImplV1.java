@@ -29,6 +29,11 @@ public class UserServiceImplV1 implements UserServiceV1{
   }
 
   @Override
+  public boolean exist(String sub) {
+    return userRepository.findBySub(sub).isPresent();
+  }
+
+  @Override
   public void touchLastLogin(String sub) {
     if (sub == null || sub.isBlank()) {
       throw new IllegalArgumentException("sub is required");
@@ -55,5 +60,10 @@ public class UserServiceImplV1 implements UserServiceV1{
         }
       }
     }
+  }
+
+  @Override
+  public User patchMyInfo(String sub, UserView userView) {
+    return userRepository.patchMyInfo(sub, userView);
   }
 }

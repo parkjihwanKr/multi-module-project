@@ -17,7 +17,8 @@ public class UserView {
   private final String email;
   private final String name;
   private final String phone;
-
+  private final String id;
+  private final String address;
   // 필요하면 선택 필드에 기본값
   // @Builder.Default private final String name = "Anonymous";
 }
