@@ -24,8 +24,8 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
         tableName, TableSchema.fromImmutableClass(User.class));
   }
 
-  private static void assertKeys(User u) {
-    if (u.getSub() == null)
+  private static void assertKeys(String sub) {
+    if (sub == null)
       throw new IllegalArgumentException("sub is required");
   }
 
@@ -61,8 +61,15 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
+  public User updateOne(User user){
+    assertKeys(user.getSub());
+
+    return null;
+  }
+
+  @Override
   public void saveOne(User user) {
-    assertKeys(user);
+    assertKeys(user.getSub());
     long now = Instant.now().toEpochMilli();
     User item = UserDynamoMapper.toDomain(user, now);
     table.putItem(item);
@@ -70,7 +77,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   @Override
   public boolean insertOnly(User user) {
-    assertKeys(user);
+    assertKeys(user.getSub());
     var now = Instant.now().toEpochMilli();
     var item = UserDynamoMapper.toDomain(user, now);
 

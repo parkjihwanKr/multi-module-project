@@ -5,6 +5,7 @@ import com.memecommerce.user.domain.entity.UserView;
 
 public interface UserServiceV1 {
   void saveOne(User user);
+  boolean exist(String sub);
   UserView getUserInfo(String sub);
   void touchLastLogin(String sub);
 }

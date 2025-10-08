@@ -29,6 +29,13 @@ public class UserServiceImplV1 implements UserServiceV1{
   }
 
   @Override
+  public boolean exist(String sub) {
+    User user = userRepository.findBySub(sub).orElseThrow(
+        ()-> new IllegalArgumentException("not found user"));
+    return user != null;
+  }
+
+  @Override
   public void touchLastLogin(String sub) {
     if (sub == null || sub.isBlank()) {
       throw new IllegalArgumentException("sub is required");
