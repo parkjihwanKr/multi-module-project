@@ -30,9 +30,7 @@ public class UserServiceImplV1 implements UserServiceV1{
 
   @Override
   public boolean exist(String sub) {
-    User user = userRepository.findBySub(sub).orElseThrow(
-        ()-> new IllegalArgumentException("not found user"));
-    return user != null;
+    return userRepository.findBySub(sub).isPresent();
   }
 
   @Override
@@ -62,5 +60,10 @@ public class UserServiceImplV1 implements UserServiceV1{
         }
       }
     }
+  }
+
+  @Override
+  public User patchMyInfo(String sub, UserView userView) {
+    return userRepository.patchMyInfo(sub, userView);
   }
 }

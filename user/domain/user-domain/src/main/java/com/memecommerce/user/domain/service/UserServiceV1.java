@@ -8,4 +8,5 @@ public interface UserServiceV1 {
   boolean exist(String sub);
   UserView getUserInfo(String sub);
   void touchLastLogin(String sub);
+  User patchMyInfo(String sub, UserView userView);
 }
