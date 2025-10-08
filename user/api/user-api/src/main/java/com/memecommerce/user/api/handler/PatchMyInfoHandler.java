@@ -92,9 +92,13 @@ public class PatchMyInfoHandler
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "No updatable fields"));
       }
-      if (patchMyInfo.name != null && patchMyInfo.name.isBlank()) {
+      if (patchMyInfo.id != null && patchMyInfo.id.isBlank()) {
         return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "name must not be blank"));
+            GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "id must not be blank"));
+      }
+      if (patchMyInfo.address != null && patchMyInfo.address.isBlank()) {
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "address must not be blank"));
       }
 
       // 6) 업데이트
@@ -106,8 +110,8 @@ public class PatchMyInfoHandler
           "user", Map.of(
               "sub", updated.getSub(),
               "email", updated.getEmail(),
-              "name", updated.getName(),
-              "id", getMaskInfo(updated.getId()),
+              "name", updated.getName(),                      // 실명
+              "id", getMaskInfo(updated.getId()),                 // 닉네임
               "address", getMaskInfo(updated.getAddress()),
               "role", updated.getRole()));
 

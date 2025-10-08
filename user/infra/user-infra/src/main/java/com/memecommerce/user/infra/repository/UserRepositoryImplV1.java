@@ -32,8 +32,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   @Override
   public Optional<User> findBySub(String sub) {
-    User user = table.getItem(
-        r -> r.key(k -> k.partitionValue(sub)));
+    User user = getItem(sub);
     return Optional.ofNullable(user);
   }
 
@@ -64,34 +63,29 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   @Override
   public User patchMyInfo(String sub, UserView userView) {
     assertKeys(sub); // sub null 방지
+    User current = getItem(sub);
 
-    // 1) 현재 아이템 로드 (존재 보장 및 ETag/경쟁조건 대비를 원하면 여기서 attrs 활용)
-    User current = table.getItem(r -> r.key(k -> k.partitionValue(sub)));
     if (current == null) {
       throw new IllegalArgumentException("User not found: " + sub);
     }
 
     // 2) 화이트리스트 필드만 세팅 (null 은 무시되도록)
     User toUpdate = User.builder()
-        .sub(sub)
-        .name(userView.getName())     // updatable
-        .phoneNumber(userView.getPhone())   // updatable
+        .phoneNumber(userView.getPhone())
+        .id(userView.getId())
+        .address(userView.getAddress())
         .build();
 
     // 3) 존재 조건: PK가 반드시 있어야만 업데이트 (신규 생성 방지)
-    Expression mustExist = Expression.builder()
-        .expression("attribute_exists(#pk)")
-        .putExpressionName("#pk", "sub")
-        .build();
+    Expression mustExist = initExpression();
 
     // 4) 부분 업데이트 실행 (null 은 무시)
-    User updated = table.updateItem(
+    return table.updateItem(
         UpdateItemEnhancedRequest.builder(User.class)
             .item(toUpdate)
             .ignoreNulls(true)
             .conditionExpression(mustExist)
             .build());
-    return updated;
   }
 
 
@@ -109,15 +103,24 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     var now = Instant.now().toEpochMilli();
     var item = UserDynamoMapper.toDomain(user, now);
 
-    var cond = Expression.builder()
-        .expression("attribute_not_exists(#pk)")
-        .putExpressionName("#pk", "sub")
-        .build();
+    var cond = initExpression();
+
     try {
       table.putItem(r -> r.item(item).conditionExpression(cond));
       return true;
     } catch (ConditionalCheckFailedException e) {
       return false;
     }
+  }
+
+  public Expression initExpression(){
+    return Expression.builder()
+        .expression("attribute_exists(#pk)")
+        .putExpressionName("#pk", "sub")
+        .build();
+  }
+
+  public User getItem(String sub){
+    return table.getItem(r -> r.key(k -> k.partitionValue(sub)));
   }
 }
