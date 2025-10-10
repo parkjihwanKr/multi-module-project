@@ -61,7 +61,8 @@ public class GetMyInfoHandler
     try {
       // 1) CORS Preflight
       if ("OPTIONS".equalsIgnoreCase(req.method())) {
-        return GatewayResponsesV2.toGateway(GatewayHttpResponse.noContentWithCreds());
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.noContentWithCreds());
       }
 
       // 2) 사용자 식별자 추출 (JWT authorizer claims)

@@ -62,9 +62,15 @@ public class PatchMyInfoHandler
       // 2) 메서드/헤더 검증(선택)
       String method = event.getRequestContext() != null
           ? event.getRequestContext().getHttp().getMethod() : null;
+      // 2-1) Preflight 처리
+      if ("OPTIONS".equalsIgnoreCase(req.method())) {
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.noContentWithCreds());
+      }
       if (method != null && !method.equalsIgnoreCase("PATCH")) {
         return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(405, "METHOD_NOT_ALLOWED", "Use PUT or PATCH"));
+            GatewayHttpResponse.jsonError(
+                405, "METHOD_NOT_ALLOWED", "Use PUT or PATCH"));
       }
 
       // 3) 대상 유저 존재 확인
@@ -129,7 +135,7 @@ public class PatchMyInfoHandler
       return GatewayResponsesV2.toGateway(ok);
 
     } catch (Exception e) {
-      log.error("UpdateMyInfoHandler error: {}", e.toString());
+      log.error("PatchMyInfoHandler error: {}", e.toString());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(500, "SERVER_ERROR", e.getMessage()));
     }
