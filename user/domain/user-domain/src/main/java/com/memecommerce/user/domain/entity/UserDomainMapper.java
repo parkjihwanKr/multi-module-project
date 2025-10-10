@@ -6,7 +6,7 @@ public class UserDomainMapper {
         .name(user.getName())
         .email(user.getEmail())
         .sub(user.getSub())
-        .phone(user.getPhoneNumber())
+        .phoneNumber(user.getPhoneNumber())
         .build();
   }
 }
