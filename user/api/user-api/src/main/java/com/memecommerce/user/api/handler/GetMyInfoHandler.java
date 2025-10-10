@@ -90,7 +90,7 @@ public class GetMyInfoHandler
       ObjectNode bodyNode = OM.createObjectNode();
       bodyNode.put("ok", true);
       bodyNode.put("name", myInfo.getName());
-      bodyNode.put("phone", myInfo.getPhone());
+      bodyNode.put("phoneNumber", myInfo.getPhoneNumber());
       bodyNode.put("email", myInfo.getEmail());
       String body = OM.writeValueAsString(bodyNode);
 
