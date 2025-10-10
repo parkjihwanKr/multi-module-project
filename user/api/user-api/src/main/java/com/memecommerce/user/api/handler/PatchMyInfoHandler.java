@@ -111,27 +111,32 @@ public class PatchMyInfoHandler
 
       // 6) 업데이트
       User updated = userService.patchMyInfo(sub, patchMyInfo.toUserView());
-      // 테스트용 로깅
-      if(updated != null && !updated.getEmail().isBlank()) log.info("updated User Info exist");
+      String currentPhoneNumber;
+      if (updated.getPhoneNumber() == null || updated.getPhoneNumber().isBlank()) {
+        log.info("초기 개인 정보 수정 시에는 전화 번호를 설정해야합니다.");
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(
+                400, "BAD_REQUEST", "phoneNumber must not be blank"));
+      }
+      currentPhoneNumber = updated.getPhoneNumber();
 
       // 7) 응답(민감정보 최소화)
       String address = updated.getAddress();
       Instant updatedAt = updated.getUpdatedAt();
-      String phoneNumber = updated.getPhoneNumber();
       log.info("address : {}, updatedAt : {}, phoneNumber : {}",
-          getMaskInfo(address), updatedAt, getMaskInfo(phoneNumber));
+          maskGeneric(address), updatedAt, maskPhone(currentPhoneNumber));
 
       Map<String, Object> resp = Map.of(
           "ok", true,
           "user", Map.of(
               "sub", updated.getSub(),
-              "email", getMaskInfo(updated.getEmail()),
+              "email", maskEmail(updated.getEmail()),
               "name", updated.getName(),                      // 실명
-              "id", getMaskInfo(updated.getId()),                 // 닉네임
-              "address", getMaskInfo(address),
+              "id", maskGeneric(updated.getId()),                 // 닉네임
+              "address", maskGeneric(address),
               "role", updated.getRole(),
               "updatedAt", updatedAt,
-              "phoneNumber", getMaskInfo(phoneNumber)));
+              "phoneNumber", maskPhone(currentPhoneNumber)));
       log.info("resp : {}", resp);
 
       String json = OM.writeValueAsString(resp);
@@ -157,7 +162,31 @@ public class PatchMyInfoHandler
     return v == null ? null : v.toString();
   }
 
-  private static String getMaskInfo(String field){
-    return field.substring(0, 7) + "***";
+  private static String maskPhone(String p) {
+    if (p == null || p.isBlank()) throw new IllegalStateException("phoneNumber : "+p+ "masking error");
+    // 010-1234-5678, 01012345678 모두 대응
+    String digits = p.replaceAll("\\D", "");
+    if (digits.length() < 7) return "***";                    // 너무 짧으면 통합 마스킹
+    return digits.replaceAll("^(\\d{3})(\\d+)(\\d{4})$", "$1****$3");
   }
+
+  private static String maskEmail(String e) {
+    if (e == null || e.isBlank()) throw new IllegalStateException("email : "+e+ "masking error");
+    int at = e.indexOf('@');
+    if (at <= 1) return "***";
+    String local = e.substring(0, at);
+    String domain = e.substring(at);
+    String head = local.substring(0, Math.min(2, local.length()));
+    return head + "***" + domain;
+  }
+
+  private static String maskGeneric(String s) {  // 닉네임/주소 등
+    if (s == null) throw new IllegalStateException("s : "+s+ "masking error");
+    if (s.isBlank()) return "***";
+    int len = s.length();
+    int keep = Math.min(3, Math.max(1, len / 3));
+    if (len <= keep) return "***";
+    return s.substring(0, keep) + "*".repeat(Math.max(3, len - keep));
+  }
+
 }
