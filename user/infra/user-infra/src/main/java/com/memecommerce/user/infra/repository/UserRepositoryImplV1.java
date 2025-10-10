@@ -12,8 +12,6 @@ import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
-import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
-import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
@@ -75,6 +73,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
         .phoneNumber(userView.getPhone())
         .id(userView.getId())
         .address(userView.getAddress())
+        .updatedAt(Instant.now())
         .build();
 
     // 3) 존재 조건: PK가 반드시 있어야만 업데이트 (신규 생성 방지)
@@ -93,25 +92,8 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   @Override
   public void saveOne(User user) {
     assertKeys(user.getSub());
-    long now = Instant.now().toEpochMilli();
-    User item = UserDynamoMapper.toDomain(user, now);
+    User item = UserDynamoMapper.toDomain(user);
     table.putItem(item);
-  }
-
-  @Override
-  public boolean insertOnly(User user) {
-    assertKeys(user.getSub());
-    var now = Instant.now().toEpochMilli();
-    var item = UserDynamoMapper.toDomain(user, now);
-
-    var cond = initExpression();
-
-    try {
-      table.putItem(r -> r.item(item).conditionExpression(cond));
-      return true;
-    } catch (ConditionalCheckFailedException e) {
-      return false;
-    }
   }
 
   public Expression initExpression(){

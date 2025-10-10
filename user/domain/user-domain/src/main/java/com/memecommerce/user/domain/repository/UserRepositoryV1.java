@@ -10,5 +10,4 @@ public interface UserRepositoryV1{
   Optional<User> findBySub(String sub);
   void updateLastLoginAt(String sub, Instant at);
   User patchMyInfo(String sub, UserView userView);
-  boolean insertOnly(User user);
 }

@@ -138,6 +138,8 @@ public class PostConfirmationHandler implements
         .id(userId)
         .createdAtEpochSec(now)
         .lastLoginAt(now)
+        .updatedAt(now)
+        .phoneNumber(null)
         .build();
 
     // 2) 멱등 저장 (attribute_not_exists)

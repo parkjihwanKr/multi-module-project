@@ -17,10 +17,11 @@ public class UserRecord {
   private String email;
   private String provider;
   private String id;
+  private String phoneNumber;
 
-  // 여기 에러 여지 있음.
   private Long createdAtEpochSec;
   private Long lastLoginAt;
+  private Long updatedAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("sub")

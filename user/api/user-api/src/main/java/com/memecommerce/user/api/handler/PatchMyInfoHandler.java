@@ -18,6 +18,7 @@ import com.memecommerce.user.api.dto.UserRequestDto.UpdateOneDto;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
+import java.time.Instant;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
@@ -114,15 +115,21 @@ public class PatchMyInfoHandler
       if(updated != null && !updated.getEmail().isBlank()) log.info("updated User Info exist");
 
       // 7) 응답(민감정보 최소화)
+      String address = updated.getAddress();
+      Instant updatedAt = updated.getUpdatedAt();
+      String phoneNumber = updated.getPhoneNumber();
+
       Map<String, Object> resp = Map.of(
           "ok", true,
           "user", Map.of(
               "sub", updated.getSub(),
-              "email", updated.getEmail(),
+              "email", getMaskInfo(updated.getEmail()),
               "name", updated.getName(),                      // 실명
               "id", getMaskInfo(updated.getId()),                 // 닉네임
-              "address", getMaskInfo(updated.getAddress()),
-              "role", updated.getRole()));
+              "address", getMaskInfo(address),
+              "role", updated.getRole(),
+              "updatedAt", updatedAt,
+              "phoneNumber", getMaskInfo(phoneNumber)));
       log.info("resp : {}", resp);
 
       String json = OM.writeValueAsString(resp);
