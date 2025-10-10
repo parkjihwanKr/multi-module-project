@@ -71,6 +71,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
     // 2) 화이트리스트 필드만 세팅 (null 은 무시되도록)
     User toUpdate = User.builder()
+        .sub(sub)
         .phoneNumber(userView.getPhone())
         .id(userView.getId())
         .address(userView.getAddress())
