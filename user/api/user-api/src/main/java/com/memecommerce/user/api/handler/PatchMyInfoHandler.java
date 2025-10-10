@@ -111,6 +111,9 @@ public class PatchMyInfoHandler
 
       // 6) 업데이트
       User updated = userService.patchMyInfo(sub, patchMyInfo.toUserView());
+      if(updated.getEmail() == null || updated.getEmail().isBlank()){
+        log.error("email은 현재 바뀌지 않아 빈값입니다.");
+      }
       log.info("updatedUser : {}", updated);
       String currentPhoneNumber;
       if (updated.getPhoneNumber() == null || updated.getPhoneNumber().isBlank()) {
@@ -120,7 +123,14 @@ public class PatchMyInfoHandler
                 400, "BAD_REQUEST", "phoneNumber must not be blank"));
       }
       currentPhoneNumber = updated.getPhoneNumber();
-
+      String jwtEmail = extractEmail(req);
+      if(jwtEmail == null || jwtEmail.isBlank()){
+        log.error("jwtEmail is not exist");
+      }
+      log.info("jwtEmail : {}", maskEmail(jwtEmail));
+      if(updated.getEmail() == null || updated.getEmail().isBlank()){
+        log.error("updatedUsetEmail is not exist");
+      }
       // 7) 응답(민감정보 최소화)
       // address == null
       String address = updated.getAddress();
@@ -128,11 +138,24 @@ public class PatchMyInfoHandler
       log.info("address : {}, updatedAt : {}, phoneNumber : {}",
           maskGeneric(address), updatedAt, maskPhone(currentPhoneNumber));
 
-      Map<String, Object> resp = Map.of(
+      Map<String, Object> resp = null;
+      if(jwtEmail != null){
+        resp = Map.of(
+            "ok", true,
+            "user", Map.of(
+                "sub", updated.getSub(),
+                "email", maskEmail(jwtEmail),
+                "name", updated.getName(),                      // 실명
+                "id", maskGeneric(updated.getId()),                 // 닉네임
+                "address", maskGeneric(address),
+                "role", updated.getRole(),
+                "updatedAt", updatedAt,
+                "phoneNumber", maskPhone(currentPhoneNumber)));
+      }
+      resp = Map.of(
           "ok", true,
           "user", Map.of(
               "sub", updated.getSub(),
-              "email", maskEmail(updated.getEmail()),
               "name", updated.getName(),                      // 실명
               "id", maskGeneric(updated.getId()),                 // 닉네임
               "address", maskGeneric(address),
@@ -161,6 +184,13 @@ public class PatchMyInfoHandler
     Map<String, Object> claims = req.claims();
     if (claims == null) return null;
     Object v = claims.get("sub");
+    return v == null ? null : v.toString();
+  }
+
+  private static String extractEmail(GatewayHttpRequest req) {
+    Map<String, Object> claims = req.claims();
+    if (claims == null) return null;
+    Object v = claims.get("email");
     return v == null ? null : v.toString();
   }
 
