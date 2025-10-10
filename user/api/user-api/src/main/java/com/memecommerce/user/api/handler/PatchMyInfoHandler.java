@@ -74,15 +74,13 @@ public class PatchMyInfoHandler
       }
 
       // 3) 대상 유저 존재 확인
-      log.info("여기 오류 확률 높음");
       if (!userService.exist(sub)) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(404, "NOT_FOUND", "User not found"));
       }
-      log.info("3번 주석 안되면 추출 및 ddb 권한/sub partition key error");
 
       // 4) 요청 바디 파싱
-      final String bodyStr = event.getBody();
+      String bodyStr = event.getBody();
       if (bodyStr == null || bodyStr.isBlank()) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "Empty body"));
@@ -112,6 +110,8 @@ public class PatchMyInfoHandler
 
       // 6) 업데이트
       User updated = userService.patchMyInfo(sub, patchMyInfo.toUserView());
+      // 테스트용 로깅
+      if(updated != null && !updated.getEmail().isBlank()) log.info("updated User Info exist");
 
       // 7) 응답(민감정보 최소화)
       Map<String, Object> resp = Map.of(
@@ -123,6 +123,7 @@ public class PatchMyInfoHandler
               "id", getMaskInfo(updated.getId()),                 // 닉네임
               "address", getMaskInfo(updated.getAddress()),
               "role", updated.getRole()));
+      log.info("resp : {}", resp);
 
       String json = OM.writeValueAsString(resp);
       GatewayHttpResponse ok = GatewayHttpResponse.jsonOk(json);
@@ -133,9 +134,9 @@ public class PatchMyInfoHandler
       ok.headers().put("Timing-Allow-Origin", "*");
 
       return GatewayResponsesV2.toGateway(ok);
-
     } catch (Exception e) {
-      log.error("PatchMyInfoHandler error: {}", e.toString());
+      log.error("PatchMyInfoHandler error : {}, cause : {}, message : {}",
+          e, e.getCause().toString(), e.getMessage());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(500, "SERVER_ERROR", e.getMessage()));
     }
