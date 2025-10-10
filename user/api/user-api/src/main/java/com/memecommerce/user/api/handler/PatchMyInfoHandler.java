@@ -47,19 +47,20 @@ public class PatchMyInfoHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    final long t0 = System.nanoTime();
+    long t0 = System.nanoTime();
     try {
       GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
       // 1) 인증/클레임
-      final String sub = extractSub(req);
+      String sub = extractSub(req);
+      log.info("sub : {}", sub);
       if (sub == null || sub.isBlank()) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(401, "UNAUTHORIZED", "Missing or invalid token"));
       }
 
       // 2) 메서드/헤더 검증(선택)
-      final String method = event.getRequestContext() != null
+      String method = event.getRequestContext() != null
           ? event.getRequestContext().getHttp().getMethod() : null;
       if (method != null && !method.equalsIgnoreCase("PATCH")) {
         return GatewayResponsesV2.toGateway(
@@ -67,10 +68,12 @@ public class PatchMyInfoHandler
       }
 
       // 3) 대상 유저 존재 확인
+      log.info("여기 오류 확률 높음");
       if (!userService.exist(sub)) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(404, "NOT_FOUND", "User not found"));
       }
+      log.info("3번 주석 안되면 추출 및 ddb 권한/sub partition key error");
 
       // 4) 요청 바디 파싱
       final String bodyStr = event.getBody();
@@ -128,7 +131,7 @@ public class PatchMyInfoHandler
     } catch (Exception e) {
       log.error("UpdateMyInfoHandler error: {}", e.toString());
       return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(500, "SERVER_ERROR", "Server error"));
+          GatewayHttpResponse.jsonError(500, "SERVER_ERROR", e.getMessage()));
     }
   }
 
