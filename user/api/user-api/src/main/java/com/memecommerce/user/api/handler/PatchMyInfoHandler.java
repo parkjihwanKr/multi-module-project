@@ -111,6 +111,7 @@ public class PatchMyInfoHandler
 
       // 6) 업데이트
       User updated = userService.patchMyInfo(sub, patchMyInfo.toUserView());
+      log.info("updatedUser : {}", updated);
       String currentPhoneNumber;
       if (updated.getPhoneNumber() == null || updated.getPhoneNumber().isBlank()) {
         log.info("초기 개인 정보 수정 시에는 전화 번호를 설정해야합니다.");
@@ -121,6 +122,7 @@ public class PatchMyInfoHandler
       currentPhoneNumber = updated.getPhoneNumber();
 
       // 7) 응답(민감정보 최소화)
+      // address == null
       String address = updated.getAddress();
       Instant updatedAt = updated.getUpdatedAt();
       log.info("address : {}, updatedAt : {}, phoneNumber : {}",
@@ -163,7 +165,7 @@ public class PatchMyInfoHandler
   }
 
   private static String maskPhone(String p) {
-    if (p == null || p.isBlank()) throw new IllegalStateException("phoneNumber : "+p+ "masking error");
+    if (p == null || p.isBlank()) return null;
     // 010-1234-5678, 01012345678 모두 대응
     String digits = p.replaceAll("\\D", "");
     if (digits.length() < 7) return "***";                    // 너무 짧으면 통합 마스킹
@@ -171,7 +173,7 @@ public class PatchMyInfoHandler
   }
 
   private static String maskEmail(String e) {
-    if (e == null || e.isBlank()) throw new IllegalStateException("email : "+e+ "masking error");
+    if (e == null || e.isBlank()) return null;
     int at = e.indexOf('@');
     if (at <= 1) return "***";
     String local = e.substring(0, at);
@@ -181,7 +183,7 @@ public class PatchMyInfoHandler
   }
 
   private static String maskGeneric(String s) {  // 닉네임/주소 등
-    if (s == null) throw new IllegalStateException("s : "+s+ "masking error");
+    if (s == null) return null;
     if (s.isBlank()) return "***";
     int len = s.length();
     int keep = Math.min(3, Math.max(1, len / 3));
