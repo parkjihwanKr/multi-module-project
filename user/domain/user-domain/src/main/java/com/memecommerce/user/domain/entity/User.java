@@ -32,6 +32,7 @@ public final class User {
   private Integer age;
   private Instant lastLoginAt;
   private String status;
+  private Instant updatedAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("sub")
@@ -61,6 +62,12 @@ public final class User {
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getLastLoginAt() {
     return lastLoginAt;
+  }
+
+  @DynamoDbAttribute("updatedAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getUpdatedAt() {
+    return updatedAt;
   }
 
   @DynamoDbAttribute("ageGroup")

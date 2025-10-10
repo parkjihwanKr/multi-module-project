@@ -5,7 +5,7 @@ import com.memecommerce.user.domain.entity.User;
 public final class UserDynamoMapper {
   private UserDynamoMapper() {}
 
-  public static User toDomain(User user, long nowMillis){
+  public static User toDomain(User user){
     if (user == null) return null;
 
     return User.builder()

@@ -17,7 +17,6 @@ public class UserServiceImplV1 implements UserServiceV1{
 
   @Override
   public UserView getUserInfo(String sub){
-    // 해당 정렬 키는 아직 미구현 상태라 상수로 저장
     User user = userRepository.findBySub(sub)
         .orElseThrow(()-> new RuntimeException("유저를 찾을 수 없습니다."));
     return UserDomainMapper.toResponseDto(user);
