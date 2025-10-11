@@ -61,44 +61,22 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   public User patchMyInfo(String sub, UserView userView) {
     assertKeys(sub); // sub null/blank 방지
 
-    // 1) 화이트리스트 + 부분 업데이트: non-null만 반영
-    User.UserBuilder builder = User.builder()
-        .sub(sub)
-        .updatedAt(Instant.now());
+    User current = getItem(sub);
+    if (current == null) throw new IllegalArgumentException("User not found");
 
-    if (userView.getId() != null && !userView.getId().isBlank()) {
-      builder.id(userView.getId());
-    }
-    if (userView.getAddress() != null) {
-      builder.address(userView.getAddress());
-    }
-    if (userView.getPhoneNumber() != null) {
-      builder.phoneNumber(userView.getPhoneNumber());
-    }
-
-    User toUpdate = builder.build();
-
-    Expression mustExist = initExpression();
-    if (userView.getVer() == null) {
-      Expression noVersionYet = Expression.builder()
-          .expression("attribute_not_exists(#ver)")
-          .putExpressionName("#ver", "ver")
-          .build();
-      // static join이기에 반환 값을 mustExist에 대입해야함.
-      mustExist = Expression.join(mustExist, noVersionYet, "AND");
-      // ver는 세팅하지 않음(null) → @DynamoDbVersionAttribute가 1로 초기화
-    } else {
-      // 일반 경로: 기대 버전으로 Enhanced가 자동으로 ver 증가
-      builder.ver(userView.getVer());
-    }
+    User merged = current.toBuilder()
+        .id(userView.getId() != null ? userView.getId() : current.getId())
+        .address(userView.getAddress() != null ? userView.getAddress() : current.getAddress())
+        .phoneNumber(userView.getPhoneNumber() != null ? userView.getPhoneNumber() : current.getPhoneNumber())
+        .updatedAt(Instant.now())
+        .build();
 
     return table.updateItem(
         UpdateItemEnhancedRequest.builder(User.class)
-            .item(toUpdate)                   // non-null만 SET
-            .conditionExpression(mustExist)
+            .item(merged)                         // 누락 필드가 더 이상 null이 아님 → 삭제 안 됨
+            .conditionExpression(initExpression())// attribute_exists(sub)
             .returnValues(ReturnValue.ALL_NEW)
-            .build()
-    );
+            .build());
   }
 
   @Override
