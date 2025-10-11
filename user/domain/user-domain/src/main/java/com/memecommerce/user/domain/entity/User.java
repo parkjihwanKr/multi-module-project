@@ -3,6 +3,7 @@ package com.memecommerce.user.domain.entity;
 import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
+import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
@@ -33,6 +34,9 @@ public final class User {
   private Instant lastLoginAt;
   private String status;
   private Instant updatedAt;
+
+  // optimistic lock
+  private Long ver;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("sub")
@@ -86,5 +90,10 @@ public final class User {
   @DynamoDbAttribute("phoneNumber")
   public String getPhoneNumber() {
     return phoneNumber;
+  }
+
+  @DynamoDbVersionAttribute
+  public Long getVer(){
+    return this.ver;
   }
 }

@@ -63,29 +63,38 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   public User patchMyInfo(String sub, UserView userView) {
     assertKeys(sub); // sub null/blank 방지
 
-    // 1) 업데이트할 필드만 화이트리스트로 세팅 (null은 ignoreNulls(true)로 미반영)
-    User toUpdate = User.builder()
+    // 0) 기대 버전 검증 (낙관적 락)
+    if (userView.getVer() == null) {
+      throw new IllegalArgumentException("version(ver) is required for optimistic locking");
+    }
+
+    // 1) 화이트리스트 + 부분 업데이트: non-null만 반영
+    User.UserBuilder builder = User.builder()
         .sub(sub)
-        .id(userView.getId())
-        .address(userView.getAddress())
-        .phoneNumber(userView.getPhoneNumber())
-        .updatedAt(Instant.now())
-        .build();
+        .ver(userView.getVer())
+        .updatedAt(Instant.now());
+
+    if (userView.getId() != null && !userView.getId().isBlank()) {
+      builder.id(userView.getId());
+    }
+    if (userView.getAddress() != null) {
+      builder.address(userView.getAddress());
+    }
+    if (userView.getPhoneNumber() != null) {
+      builder.phoneNumber(userView.getPhoneNumber());
+    }
+
+    User toUpdate = builder.build();
 
     Expression mustExist = initExpression();
 
-    try {
-      // 3) 부분 업데이트 실행 + ALL_NEW로 갱신 후 전체 아이템 반환
-      return table.updateItem(
-          UpdateItemEnhancedRequest.builder(User.class)
-              .item(toUpdate)
-              // .ignoreNulls(true) -> @Deprecated
-              .conditionExpression(mustExist)
-              .returnValues(ReturnValue.ALL_NEW)
-              .build());
-    } catch (ConditionalCheckFailedException e) {
-      throw new IllegalArgumentException("User not found: " + sub, e);
-    }
+    return table.updateItem(
+        UpdateItemEnhancedRequest.builder(User.class)
+            .item(toUpdate)                   // non-null만 SET
+            .conditionExpression(mustExist)
+            .returnValues(ReturnValue.ALL_NEW)
+            .build()
+    );
   }
 
   @Override

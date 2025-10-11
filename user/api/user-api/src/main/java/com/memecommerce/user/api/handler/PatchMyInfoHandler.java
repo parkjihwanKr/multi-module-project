@@ -135,8 +135,8 @@ public class PatchMyInfoHandler
       // address == null
       String address = updated.getAddress();
       Instant updatedAt = updated.getUpdatedAt();
-      log.info("address : {}, updatedAt : {}, phoneNumber : {}",
-          maskGeneric(address), updatedAt, maskPhone(currentPhoneNumber));
+      log.info("address : {}, updatedAt : {}, phoneNumber : {}, ver : {}",
+          maskGeneric(address), updatedAt, maskPhone(currentPhoneNumber), updated.getVer());
 
       Map<String, Object> resp = Map.of(
           "ok", true,
@@ -160,7 +160,7 @@ public class PatchMyInfoHandler
 
       return GatewayResponsesV2.toGateway(ok);
     } catch (Exception e) {
-      log.error("PatchMyInfoHandler error : {}, message : {}", e, e.getMessage());
+      log.error("PatchMyInfoHandler error : {}", e.toString());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(500, "SERVER_ERROR", e.getMessage()));
     }

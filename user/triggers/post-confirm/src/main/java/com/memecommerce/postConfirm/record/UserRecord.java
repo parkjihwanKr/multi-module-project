@@ -3,6 +3,7 @@ package com.memecommerce.postConfirm.record;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.NoArgsConstructor;
+import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
@@ -22,6 +23,7 @@ public class UserRecord {
   private Long createdAtEpochSec;
   private Long lastLoginAt;
   private Long updatedAt;
+  private Long ver;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("sub")
@@ -58,4 +60,13 @@ public class UserRecord {
   @DynamoDbAttribute("lastLoginAt")
   public Long getLastLoginAt() { return lastLoginAt; }
   public void setLastLoginAt(Long lastLoginAt) { this.lastLoginAt = lastLoginAt; }
+
+  @DynamoDbVersionAttribute
+  public Long getVer(){
+    return this.ver;
+  }
+
+  public void setVer(Long ver){
+    this.ver = ver;
+  }
 }
