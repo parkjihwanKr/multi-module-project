@@ -13,7 +13,6 @@ import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
-import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 
 public class UserRepositoryImplV1 implements UserRepositoryV1 {
@@ -54,7 +53,6 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     table.updateItem(
         UpdateItemEnhancedRequest.builder(User.class)
             .item(user)
-            .ignoreNulls(true)          // 부분 업데이트
             .conditionExpression(cond)
             .build());
   }
@@ -63,15 +61,9 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   public User patchMyInfo(String sub, UserView userView) {
     assertKeys(sub); // sub null/blank 방지
 
-    // 0) 기대 버전 검증 (낙관적 락)
-    if (userView.getVer() == null) {
-      throw new IllegalArgumentException("version(ver) is required for optimistic locking");
-    }
-
     // 1) 화이트리스트 + 부분 업데이트: non-null만 반영
     User.UserBuilder builder = User.builder()
         .sub(sub)
-        .ver(userView.getVer())
         .updatedAt(Instant.now());
 
     if (userView.getId() != null && !userView.getId().isBlank()) {
@@ -87,6 +79,18 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     User toUpdate = builder.build();
 
     Expression mustExist = initExpression();
+    if (userView.getVer() == null) {
+      Expression noVersionYet = Expression.builder()
+          .expression("attribute_not_exists(#ver)")
+          .putExpressionName("#ver", "ver")
+          .build();
+      // static join이기에 반환 값을 mustExist에 대입해야함.
+      mustExist = Expression.join(mustExist, noVersionYet, "AND");
+      // ver는 세팅하지 않음(null) → @DynamoDbVersionAttribute가 1로 초기화
+    } else {
+      // 일반 경로: 기대 버전으로 Enhanced가 자동으로 ver 증가
+      builder.ver(userView.getVer());
+    }
 
     return table.updateItem(
         UpdateItemEnhancedRequest.builder(User.class)
