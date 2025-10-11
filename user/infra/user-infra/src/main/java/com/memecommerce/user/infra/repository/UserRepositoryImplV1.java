@@ -12,6 +12,9 @@ import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 
 public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
@@ -45,10 +48,8 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     Expression cond = Expression.builder()
         .expression("(attribute_not_exists(#ts) OR :v >= #ts)") // >= 로 완화
         .putExpressionName("#ts", "lastLoginAt")
-        .putExpressionValue(":v",
-            software.amazon.awssdk.services.dynamodb.model.AttributeValue
-                .builder().n(Long.toString(atMs)).build())
-        .build();
+        .putExpressionValue(
+            ":v", AttributeValue.builder().n(Long.toString(atMs)).build()).build();
 
     table.updateItem(
         UpdateItemEnhancedRequest.builder(User.class)
@@ -60,34 +61,32 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   @Override
   public User patchMyInfo(String sub, UserView userView) {
-    assertKeys(sub); // sub null 방지
-    User current = getItem(sub);
+    assertKeys(sub); // sub null/blank 방지
 
-    if (current == null) {
-      throw new IllegalArgumentException("User not found: " + sub);
-    }
-
-    // 2) 화이트리스트 필드만 세팅 (null 은 무시되도록)
+    // 1) 업데이트할 필드만 화이트리스트로 세팅 (null은 ignoreNulls(true)로 미반영)
     User toUpdate = User.builder()
         .sub(sub)
-        .phoneNumber(userView.getPhoneNumber())
         .id(userView.getId())
         .address(userView.getAddress())
+        .phoneNumber(userView.getPhoneNumber())
         .updatedAt(Instant.now())
         .build();
 
-    // 3) 존재 조건: PK가 반드시 있어야만 업데이트 (신규 생성 방지)
     Expression mustExist = initExpression();
 
-    // 4) 부분 업데이트 실행 (null 은 무시)
-    return table.updateItem(
-        UpdateItemEnhancedRequest.builder(User.class)
-            .item(toUpdate)
-            .ignoreNulls(true)
-            .conditionExpression(mustExist)
-            .build());
+    try {
+      // 3) 부분 업데이트 실행 + ALL_NEW로 갱신 후 전체 아이템 반환
+      return table.updateItem(
+          UpdateItemEnhancedRequest.builder(User.class)
+              .item(toUpdate)
+              // .ignoreNulls(true) -> @Deprecated
+              .conditionExpression(mustExist)
+              .returnValues(ReturnValue.ALL_NEW)
+              .build());
+    } catch (ConditionalCheckFailedException e) {
+      throw new IllegalArgumentException("User not found: " + sub, e);
+    }
   }
-
 
   @Override
   public void saveOne(User user) {
