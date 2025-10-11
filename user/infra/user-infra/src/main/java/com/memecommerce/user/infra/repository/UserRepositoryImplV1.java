@@ -64,17 +64,28 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     User current = getItem(sub);
     if (current == null) throw new IllegalArgumentException("User not found");
 
-    User merged = current.toBuilder()
+    User.UserBuilder merged = current.toBuilder()
         .id(userView.getId() != null ? userView.getId() : current.getId())
         .address(userView.getAddress() != null ? userView.getAddress() : current.getAddress())
         .phoneNumber(userView.getPhoneNumber() != null ? userView.getPhoneNumber() : current.getPhoneNumber())
-        .updatedAt(Instant.now())
-        .build();
+        .updatedAt(Instant.now());
+
+    Expression cond = initExpression(); // attribute_exists(sub)
+    if (current.getVer() == null) {
+      // 최초 갱신만 허용하고 경합 방지
+      Expression noVersionYet = Expression.builder()
+          .expression("attribute_not_exists(#ver)")
+          .putExpressionName("#ver", "ver")
+          .build();
+      cond = Expression.join(cond, noVersionYet, "AND");
+    } else {
+      merged.ver(current.getVer());
+    }
 
     return table.updateItem(
         UpdateItemEnhancedRequest.builder(User.class)
-            .item(merged)                         // 누락 필드가 더 이상 null이 아님 → 삭제 안 됨
-            .conditionExpression(initExpression())// attribute_exists(sub)
+            .item(merged.build())                         // 누락 필드가 더 이상 null이 아님 → 삭제 안 됨
+            .conditionExpression(cond)                    // attribute_exists(sub)
             .returnValues(ReturnValue.ALL_NEW)
             .build());
   }
