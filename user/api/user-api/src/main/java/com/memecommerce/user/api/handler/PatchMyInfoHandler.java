@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.warmup.core.WarmupCore;
@@ -20,6 +21,7 @@ import com.memecommerce.user.api.dto.UserRequestDto.UpdateOneDto;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -121,20 +123,20 @@ public class PatchMyInfoHandler
 
       // 6) 응답(민감정보 최소화)
       // Map 자료구조는 fields마다의 null을 허용하지 않음 -> 이에 따른 null 확인 또한 디버깅도 힘듦.
-      Map<String, Object> resp = Map.of(
-          "ok", true,
-          "user", Map.of(
-              "sub",       nn(updated.getSub(), "user.sub"),
-              "id",        maskGenericSafe(updated.getId()),
-              "address",   maskGenericSafe(updated.getAddress()),
-              "role",      nn(updated.getRole(), "user.role"),
-              "updatedAt", nn(updated.getUpdatedAt(), "updatedAt"),
-              "phoneNumber", maskPhoneSafe(currentPhoneNumber)
-          )
-      );
-      log.info("resp : {}",resp);
-
+      Instant updatedAt = updated.getUpdatedAt();
+      ObjectNode user = OM.createObjectNode()
+          .put("sub", updated.getSub())
+          .put("id", maskGeneric(updated.getId()))
+          .put("ver", updated.getVer())
+          .put("role", updated.getRole().name())
+          .put("updatedAt", updatedAt != null ? updatedAt.toString() : null)
+          .put("phoneNumber", maskPhone(currentPhoneNumber));
+      ObjectNode resp = OM.createObjectNode()
+          .put("ok", true)
+          .set("user", user);
       String json = OM.writeValueAsString(resp);
+
+      log.info("resp : {}",resp);
       GatewayHttpResponse ok = GatewayHttpResponse.jsonOk(json);
 
       // 7) 타이밍 헤더
@@ -172,15 +174,5 @@ public class PatchMyInfoHandler
     int keep = Math.min(3, Math.max(1, len / 3));
     if (len <= keep) return "***";
     return s.substring(0, keep) + "*".repeat(Math.max(3, len - keep));
-  }
-
-  static String maskGenericSafe(String s){
-    return s == null ? null : maskGeneric(s);
-  }
-  static String maskPhoneSafe(String s){
-    return s == null ? null : maskPhone(s);
-  }
-  static <T> T nn(T v, String name){
-    return Objects.requireNonNull(v, name + " is null");
   }
 }

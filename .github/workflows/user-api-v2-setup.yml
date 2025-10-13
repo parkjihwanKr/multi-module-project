@@ -295,9 +295,11 @@ jobs:
           
           LAMBDA_ARN="arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}"
           
+          QUALIFIED_URI="arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations"
           aws apigatewayv2 update-integration \
             --api-id "$API" --integration-id "$INTEG_ID" \
-            --integration-uri "$LAMBDA_ARN"
+            --integration-uri "$QUALIFIED_URI" \
+            --payload-format-version "2.0"
           
           echo "Updated route '$ROUTE_KEY' integration to $LAMBDA_ARN"
 
@@ -321,7 +323,7 @@ jobs:
           SID="apigw-${ALIAS}-$(date +%s)"
           aws lambda add-permission \
             --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-            --statement-id "${SID}" \
+            --statement-id "apigw-${ALIAS}-$(date +%s)" \
             --action lambda:InvokeFunction \
             --principal apigateway.amazonaws.com \
             --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API}/*/*/*" \
