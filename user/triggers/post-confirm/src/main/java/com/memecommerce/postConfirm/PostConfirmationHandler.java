@@ -132,6 +132,7 @@ public class PostConfirmationHandler implements
 
     UserRecord record = UserRecord.builder()
         .sub(sub)
+        .id("아무개")
         .email(email)
         .role("ROLE_USER")
         .provider(provider)

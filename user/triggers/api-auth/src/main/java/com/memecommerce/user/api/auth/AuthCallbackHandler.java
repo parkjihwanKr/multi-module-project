@@ -214,9 +214,12 @@ public class AuthCallbackHandler implements RequestHandler<APIGatewayV2HTTPEvent
           .filter(s -> !s.isBlank())
           .orElse("https://dev.baegobiseu.com/");
 
+      // 리디렉션 방지
       Map<String, String> header = new HashMap<>();
       header.put("Server-Timing", "token;dur=" + tokenMs + ", ddb;dur=" + ddbMs);
       header.put("Timing-Allow-Origin", "https://dev.baegobiseu.com");
+      header.put("Pragma", "no-cache");
+      header.put("Cache-Control", "no-store");
 
       long entire_time_1 = System.nanoTime();
       log.info("callback execute time : "+(entire_time_1 - entire_time_0) / 1_000_000);

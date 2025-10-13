@@ -12,6 +12,8 @@ import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 
 public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
@@ -45,49 +47,48 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     Expression cond = Expression.builder()
         .expression("(attribute_not_exists(#ts) OR :v >= #ts)") // >= 로 완화
         .putExpressionName("#ts", "lastLoginAt")
-        .putExpressionValue(":v",
-            software.amazon.awssdk.services.dynamodb.model.AttributeValue
-                .builder().n(Long.toString(atMs)).build())
-        .build();
+        .putExpressionValue(
+            ":v", AttributeValue.builder().n(Long.toString(atMs)).build()).build();
 
     table.updateItem(
         UpdateItemEnhancedRequest.builder(User.class)
             .item(user)
-            .ignoreNulls(true)          // 부분 업데이트
             .conditionExpression(cond)
             .build());
   }
 
   @Override
   public User patchMyInfo(String sub, UserView userView) {
-    assertKeys(sub); // sub null 방지
-    User current = getItem(sub);
+    assertKeys(sub); // sub null/blank 방지
 
-    if (current == null) {
-      throw new IllegalArgumentException("User not found: " + sub);
+    User current = getItem(sub);
+    if (current == null) throw new IllegalArgumentException("User not found");
+
+    User.UserBuilder merged = current.toBuilder()
+        .id(userView.getId() != null ? userView.getId() : current.getId())
+        .address(userView.getAddress() != null ? userView.getAddress() : current.getAddress())
+        .phoneNumber(userView.getPhoneNumber() != null ? userView.getPhoneNumber() : current.getPhoneNumber())
+        .updatedAt(Instant.now());
+
+    Expression cond = initExpression(); // attribute_exists(sub)
+    if (current.getVer() == null) {
+      // 최초 갱신만 허용하고 경합 방지
+      Expression noVersionYet = Expression.builder()
+          .expression("attribute_not_exists(#ver)")
+          .putExpressionName("#ver", "ver")
+          .build();
+      cond = Expression.join(cond, noVersionYet, "AND");
+    } else {
+      merged.ver(current.getVer());
     }
 
-    // 2) 화이트리스트 필드만 세팅 (null 은 무시되도록)
-    User toUpdate = User.builder()
-        .sub(sub)
-        .phoneNumber(userView.getPhoneNumber())
-        .id(userView.getId())
-        .address(userView.getAddress())
-        .updatedAt(Instant.now())
-        .build();
-
-    // 3) 존재 조건: PK가 반드시 있어야만 업데이트 (신규 생성 방지)
-    Expression mustExist = initExpression();
-
-    // 4) 부분 업데이트 실행 (null 은 무시)
     return table.updateItem(
         UpdateItemEnhancedRequest.builder(User.class)
-            .item(toUpdate)
-            .ignoreNulls(true)
-            .conditionExpression(mustExist)
+            .item(merged.build())                         // 누락 필드가 더 이상 null이 아님 → 삭제 안 됨
+            .conditionExpression(cond)                    // attribute_exists(sub)
+            .returnValues(ReturnValue.ALL_NEW)
             .build());
   }
-
 
   @Override
   public void saveOne(User user) {

@@ -92,6 +92,7 @@ public class GetMyInfoHandler
       bodyNode.put("name", myInfo.getName());
       bodyNode.put("phoneNumber", myInfo.getPhoneNumber());
       bodyNode.put("email", myInfo.getEmail());
+      bodyNode.put("ver", myInfo.getVer());
       String body = OM.writeValueAsString(bodyNode);
 
       long entire_t1 = System.nanoTime();
