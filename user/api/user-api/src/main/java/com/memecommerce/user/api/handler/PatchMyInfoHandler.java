@@ -6,7 +6,9 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
@@ -18,7 +20,6 @@ import com.memecommerce.user.api.dto.UserRequestDto.UpdateOneDto;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
-import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +34,8 @@ public class PatchMyInfoHandler
   // JavaTimeModule 확인
   private static final ObjectMapper OM = JsonMapper.builder()
       .serializationInclusion(JsonInclude.Include.NON_NULL)
-      .build().findAndRegisterModules();
+      .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+      .build().registerModule(new JavaTimeModule());
 
   static {
     try {
@@ -126,6 +128,8 @@ public class PatchMyInfoHandler
       currentPhoneNumber = updated.getPhoneNumber();
 
       // 6) 응답(민감정보 최소화)
+      // Map 자료구조는 fields마다의 null을 허용하지 않음
+      // -> 이에 따른 null 확인 또한 디버깅도 힘듦.
       Map<String, Object> resp = Map.of(
           "ok", true,
           "user", Map.of(
