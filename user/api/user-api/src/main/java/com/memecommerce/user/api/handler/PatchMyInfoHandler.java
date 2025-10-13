@@ -20,6 +20,7 @@ import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
@@ -106,10 +107,13 @@ public class PatchMyInfoHandler
             GatewayHttpResponse.jsonError(
                 400, "BAD_REQUEST", e.getMessage()));
       }
-      log.info("updated (safe) sub={}, id(닉네임)={}, address?={}, phone?={}, ver=?{}",
+      log.info(
+          "updated (safe) sub={}, id(닉네임)={}, address?={}, phone?={}, ver=?{},"
+              + " role={}, name={}",
           updated.getSub(), updated.getId(),
           updated.getAddress() != null, updated.getPhoneNumber() != null,
-          updated.getVer() != null);
+          updated.getVer() != null, updated.getRole().getAuthority(),
+          updated.getName() != null);
 
       String currentPhoneNumber;
       if (updated.getPhoneNumber() == null || updated.getPhoneNumber().isBlank()) {
@@ -122,23 +126,18 @@ public class PatchMyInfoHandler
       currentPhoneNumber = updated.getPhoneNumber();
 
       // 6) 응답(민감정보 최소화)
-      // address == null
-      String address = updated.getAddress();
-      Instant updatedAt = updated.getUpdatedAt();
-      log.info("address : {}, updatedAt : {}, phoneNumber : {}, ver : {}",
-          maskGeneric(address), updatedAt, maskPhone(currentPhoneNumber), updated.getVer());
-
       Map<String, Object> resp = Map.of(
           "ok", true,
           "user", Map.of(
-              "sub", updated.getSub(),
-              "name", updated.getName(),
-              "id", maskGeneric(updated.getId()),
-              "address", maskGeneric(address),
-              "role", updated.getRole(),
-              "updatedAt", updatedAt,
-              "phoneNumber", maskPhone(currentPhoneNumber)));
-      log.info("resp : {}", resp);
+              "sub",       nn(updated.getSub(), "user.sub"),
+              "id",        maskGenericSafe(updated.getId()),
+              "address",   maskGenericSafe(updated.getAddress()),
+              "role",      nn(updated.getRole(), "user.role"),
+              "updatedAt", nn(updated.getUpdatedAt(), "updatedAt"),
+              "phoneNumber", maskPhoneSafe(currentPhoneNumber)
+          )
+      );
+      log.info("resp : {}",resp);
 
       String json = OM.writeValueAsString(resp);
       GatewayHttpResponse ok = GatewayHttpResponse.jsonOk(json);
@@ -190,4 +189,13 @@ public class PatchMyInfoHandler
     return s.substring(0, keep) + "*".repeat(Math.max(3, len - keep));
   }
 
+  static String maskGenericSafe(String s){
+    return s == null ? null : maskGeneric(s);
+  }
+  static String maskPhoneSafe(String s){
+    return s == null ? null : maskPhone(s);
+  }
+  static <T> T nn(T v, String name){
+    return Objects.requireNonNull(v, name + " is null");
+  }
 }
