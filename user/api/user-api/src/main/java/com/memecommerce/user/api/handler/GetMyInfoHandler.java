@@ -89,6 +89,7 @@ public class GetMyInfoHandler
       // 4) 성공
       ObjectNode bodyNode = OM.createObjectNode();
       bodyNode.put("ok", true);
+      bodyNode.put("id", myInfo.getId());
       bodyNode.put("name", myInfo.getName());
       bodyNode.put("phoneNumber", myInfo.getPhoneNumber());
       bodyNode.put("email", myInfo.getEmail());
