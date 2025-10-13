@@ -274,9 +274,9 @@ jobs:
           
           # 라우트 키 유도 (함수명으로 분기; 필요 시 매핑 테이블 사용)
           if [[ "$FN" == "users-api-get-my-info" ]]; then
-            ROUTE_KEY="GET /v1/users/me"
+            ROUTE_KEY="GET /me"
           elif [[ "$FN" == "users-api-patch-my-info" ]]; then
-            ROUTE_KEY="PATCH /v1/users/me"
+            ROUTE_KEY="PATCH /me"
           else
             echo "Unknown function: $FN"; exit 1
           fi
