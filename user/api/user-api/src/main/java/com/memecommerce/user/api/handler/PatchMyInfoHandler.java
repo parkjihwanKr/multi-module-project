@@ -29,9 +29,10 @@ public class PatchMyInfoHandler
 
   private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
 
+  // JavaTimeModule 확인
   private static final ObjectMapper OM = JsonMapper.builder()
       .serializationInclusion(JsonInclude.Include.NON_NULL)
-      .build();
+      .build().findAndRegisterModules();
 
   static {
     try {
@@ -105,7 +106,10 @@ public class PatchMyInfoHandler
             GatewayHttpResponse.jsonError(
                 400, "BAD_REQUEST", e.getMessage()));
       }
-      log.info("updated User : {}", GatewayHttpResponse.toJson(updated));
+      log.info("updated (safe) sub={}, id(닉네임)={}, address?={}, phone?={}, ver=?{}",
+          updated.getSub(), updated.getId(),
+          updated.getAddress() != null, updated.getPhoneNumber() != null,
+          updated.getVer() != null);
 
       String currentPhoneNumber;
       if (updated.getPhoneNumber() == null || updated.getPhoneNumber().isBlank()) {
@@ -128,8 +132,8 @@ public class PatchMyInfoHandler
           "ok", true,
           "user", Map.of(
               "sub", updated.getSub(),
-              "name", updated.getName(),                      // 실명
-              "id", maskGeneric(updated.getId()),                 // 닉네임
+              "name", updated.getName(),
+              "id", maskGeneric(updated.getId()),
               "address", maskGeneric(address),
               "role", updated.getRole(),
               "updatedAt", updatedAt,
