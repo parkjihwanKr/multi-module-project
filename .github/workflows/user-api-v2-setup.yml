@@ -208,11 +208,16 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
 
+      # 마스킹 추가
       - name: Resolve AWS Account ID
         shell: bash
-        run: |
+        run: | 
+          set -euo pipefail
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-          echo "ACCOUNT_ID=$ACCOUNT_ID" >> "$GITHUB_ENV"
+          echo "::add-mask::${ACCOUNT_ID}"           
+          echo "ACCOUNT_ID=${ACCOUNT_ID}" >> "$GITHUB_ENV"
+          # 원하면 아래처럼 길이만 로깅
+          echo "Resolved ACCOUNT_ID: ****(masked)"
 
       - name: Wait if a previous update is in progress
         run: |
@@ -322,9 +327,26 @@ jobs:
             --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API}/*/*/*" \
             || echo "permission may already exist"
 
-      - name: show apigateway integration to deploy alias
+      - name: Show USER API(GET) integration (verify alias)
+        shell: bash
         run: |
-          aws apigatewayv2 get-integration --api-id "$API" --integration-id "$INTEG_ID" \
+          set -euo pipefail
+          [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
+          ROUTE_KEY="GET /me"
+          INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
+            --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
+          aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
+            --query '{id:IntegrationId,uri:IntegrationUri}'
+
+      - name: Show USER API(PATCH) integration (verify alias)
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
+          ROUTE_KEY="PATCH /me" 
+          INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
+            --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
+          aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
             --query '{id:IntegrationId,uri:IntegrationUri}'
 
       - name: Show final config (verify SnapStart & alias)
