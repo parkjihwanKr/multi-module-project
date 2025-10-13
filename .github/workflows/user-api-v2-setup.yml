@@ -9,7 +9,7 @@ on:
       - 'common/api/**'
       - 'common/domain/**'
       - 'user/domain/domain-user/**'
-      - '.github/workflows/user-api-setup.yml'
+      - '.github/workflows/user-api-v2-setup.yml'
     tags: [ 'v*' ]
   pull_request:
     branches: [ master ]
@@ -138,9 +138,10 @@ jobs:
           JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
           echo "JAR_PATH=${JAR_PATH}" >> $GITHUB_ENV
           echo ">> Checking handlers in: ${JAR_PATH}"
-          jar tf "$JAR_PATH" | grep -E \
-            'com/memecommerce/user/api/handler/(GetMyInfoHandler|PatchMyInfoHandler)\.class'
-            || { echo "Expected handler classes not found"; exit 1; }
+          if ! jar tf "$JAR_PATH" | grep -Eq 'com/memecommerce/user/api/handler/(GetMyInfoHandler|PatchMyInfoHandler)\.class'; then
+            echo "Expected handler classes not found"
+            exit 1
+          fi
 
       - name: Derive S3 bucket & key for deploy
         id: s3
