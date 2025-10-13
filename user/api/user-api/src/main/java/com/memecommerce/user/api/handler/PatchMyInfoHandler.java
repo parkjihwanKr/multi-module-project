@@ -75,13 +75,7 @@ public class PatchMyInfoHandler
                 405, "METHOD_NOT_ALLOWED", "Use PUT or PATCH"));
       }
 
-      // 3) 대상 유저 존재 확인
-      if (!userService.exist(sub)) {
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(404, "NOT_FOUND", "User not found"));
-      }
-
-      // 4) 요청 바디 파싱
+      // 3) 요청 바디 파싱
       String bodyStr = event.getBody();
       if (bodyStr == null || bodyStr.isBlank()) {
         return GatewayResponsesV2.toGateway(
@@ -96,21 +90,13 @@ public class PatchMyInfoHandler
             GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "Invalid JSON body"));
       }
 
-      // 5) 필드 화이트리스트/검증
+      // 4) 필드 화이트리스트/검증
       if (patchMyInfo.isNoOp()) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "No updatable fields"));
       }
-      if (patchMyInfo.id != null && patchMyInfo.id.isBlank()) {
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "id must not be blank"));
-      }
-      if (patchMyInfo.address != null && patchMyInfo.address.isBlank()) {
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "address must not be blank"));
-      }
 
-      // 6) 업데이트
+      // 5) 업데이트 -> 해당 부분에 Fields 검증 & exist 관련 로직 존재
       User updated = null;
       try{
         updated = userService.patchMyInfo(sub, patchMyInfo.toUserView());
@@ -119,8 +105,8 @@ public class PatchMyInfoHandler
             GatewayHttpResponse.jsonError(
                 400, "BAD_REQUEST", e.getMessage()));
       }
+      log.info("updated User : {}", GatewayHttpResponse.toJson(updated));
 
-      log.info("updatedUser : {}", updated);
       String currentPhoneNumber;
       if (updated.getPhoneNumber() == null || updated.getPhoneNumber().isBlank()) {
         log.info("초기 개인 정보 수정 시에는 전화 번호를 설정해야합니다.");
@@ -131,7 +117,7 @@ public class PatchMyInfoHandler
 
       currentPhoneNumber = updated.getPhoneNumber();
 
-      // 7) 응답(민감정보 최소화)
+      // 6) 응답(민감정보 최소화)
       // address == null
       String address = updated.getAddress();
       Instant updatedAt = updated.getUpdatedAt();
@@ -153,7 +139,7 @@ public class PatchMyInfoHandler
       String json = OM.writeValueAsString(resp);
       GatewayHttpResponse ok = GatewayHttpResponse.jsonOk(json);
 
-      // 8) 타이밍 헤더
+      // 7) 타이밍 헤더
       long ms = (System.nanoTime() - t0) / 1_000_000;
       ok.headers().put("Server-Timing", "total;dur=" + ms);
       ok.headers().put("Timing-Allow-Origin", "*");
