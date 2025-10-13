@@ -165,16 +165,6 @@ public class PatchMyInfoHandler
     return digits.replaceAll("^(\\d{3})(\\d+)(\\d{4})$", "$1****$3");
   }
 
-  private static String maskEmail(String e) {
-    if (e == null || e.isBlank()) return null;
-    int at = e.indexOf('@');
-    if (at <= 1) return "***";
-    String local = e.substring(0, at);
-    String domain = e.substring(at);
-    String head = local.substring(0, Math.min(2, local.length()));
-    return head + "***" + domain;
-  }
-
   private static String maskGeneric(String s) {  // 닉네임/주소 등
     if (s == null) return null;
     if (s.isBlank()) return "***";
