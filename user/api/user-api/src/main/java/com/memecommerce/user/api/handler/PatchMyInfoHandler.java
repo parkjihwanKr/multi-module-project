@@ -109,13 +109,6 @@ public class PatchMyInfoHandler
             GatewayHttpResponse.jsonError(
                 400, "BAD_REQUEST", e.getMessage()));
       }
-      log.info(
-          "updated (safe) sub={}, id(닉네임)={}, address?={}, phone?={}, ver=?{},"
-              + " role={}, name={}",
-          updated.getSub(), updated.getId(),
-          updated.getAddress() != null, updated.getPhoneNumber() != null,
-          updated.getVer() != null, updated.getRole().getAuthority(),
-          updated.getName() != null);
 
       String currentPhoneNumber;
       if (updated.getPhoneNumber() == null || updated.getPhoneNumber().isBlank()) {
@@ -124,12 +117,10 @@ public class PatchMyInfoHandler
             GatewayHttpResponse.jsonError(
                 400, "BAD_REQUEST", "phoneNumber must not be blank"));
       }
-
       currentPhoneNumber = updated.getPhoneNumber();
 
       // 6) 응답(민감정보 최소화)
-      // Map 자료구조는 fields마다의 null을 허용하지 않음
-      // -> 이에 따른 null 확인 또한 디버깅도 힘듦.
+      // Map 자료구조는 fields마다의 null을 허용하지 않음 -> 이에 따른 null 확인 또한 디버깅도 힘듦.
       Map<String, Object> resp = Map.of(
           "ok", true,
           "user", Map.of(
