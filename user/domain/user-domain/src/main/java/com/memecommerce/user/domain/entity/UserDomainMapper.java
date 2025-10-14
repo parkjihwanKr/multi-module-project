@@ -7,6 +7,7 @@ public class UserDomainMapper {
         .nickname(user.getNickname())
         .name(user.getName())
         .email(user.getEmail())
+        .role(user.getRole())
         .sub(user.getSub())
         .phoneNumber(user.getPhoneNumber())
         .ver(user.getVer())
