@@ -88,11 +88,12 @@ public class GetMyInfoHandler
 
       // 4) 성공
       ObjectNode user = OM.createObjectNode();
-      user.put("nickname", myInfo.getNickname());
       user.put("name", myInfo.getName());
+      user.put("nickname", myInfo.getNickname());
       user.put("phoneNumber", myInfo.getPhoneNumber());
       user.put("email", myInfo.getEmail());
-      user.put("ver", myInfo.getVer());
+      user.put("address", myInfo.getAddress());
+      user.put("role", myInfo.getRole().getAuthority());
       ObjectNode resp = OM.createObjectNode();
       resp.put("ok", true);
       resp.set("user", user);

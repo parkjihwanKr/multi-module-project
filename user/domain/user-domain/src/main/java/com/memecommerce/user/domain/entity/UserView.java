@@ -25,5 +25,6 @@ public class UserView {
   private final String address;
   @Builder.Default
   private final Long ver = 1L;
+  private final Role role;
 }
 
