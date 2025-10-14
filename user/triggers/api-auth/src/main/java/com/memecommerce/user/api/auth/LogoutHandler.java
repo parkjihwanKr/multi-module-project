@@ -22,6 +22,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -83,18 +84,23 @@ public class LogoutHandler
       // 1-1. 조건에 따른 분기
       if (sessionId != null && !sessionId.isBlank()) {
         Session sessionRecord = sessionStore.findById(sessionId);
-        log.info("sessionRecord : {}", sessionRecord);
+        if(Objects.isNull(sessionRecord)){
+          return GatewayResponsesV2.toGateway(
+              GatewayHttpResponse.jsonError(
+                  400, "JSON-ERROR", "sessionId로 찾을 수 없습니다."));
+        }
+        log.info("sessionRecord : {}", GatewayHttpResponse.toJson(sessionRecord));
         // 1-2. Cognito revoke (refresh 우선 폐기) — 세션 저장소 or 쿠키에서 확보
         String refreshToken = sessionRecord.getRefreshToken();
-
         String sessionType = sessionRecord.getSessionType();
+        log.info("sessionRecord.getRefreshToken() : {}", refreshToken);
         log.info("sessionRecord.getSessionType() : {}", sessionType);
 
         if (refreshToken != null && !refreshToken.isBlank()) {
           revokeCognitoToken(refreshToken);
         }
         sessionStore.revoke(
-            sessionRecord.getUserSub(), sessionRecord.getSessionType());
+            sessionRecord.getUserSub(), "web");
       }
 
       // 2 쿠키가 존재했고 , Clients에 존재하는 쿠키 만료 (Max-Age=0)
