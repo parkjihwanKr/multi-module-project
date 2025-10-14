@@ -42,9 +42,6 @@ public class LogoutHandler
       = System.getenv(AuthConstants.COGNITO_CLIENT_SECRET);
   private final String COOKIE_DOMAIN
       = System.getenv(AuthConstants.COOKIE_DOMAIN);
-
-  // private static final String COOKIE_DOMAIN
-  // = System.getenv(AuthConstants.COOKIE_DOMAIN);
   private static final String COGNITO_DOMAIN
       = System.getenv(AuthConstants.COGNITO_DOMAIN);
   private static final String DOMAIN
@@ -82,13 +79,17 @@ public class LogoutHandler
               event.getCookies(), CookieUtils.headerCookie(event));
       String sessionId = cookies.get(AuthConstants.SESSION_ID);
 
+      log.info("sessionId : {}", sessionId);
       // 1-1. 조건에 따른 분기
       if (sessionId != null && !sessionId.isBlank()) {
         Session sessionRecord = sessionStore.findById(sessionId);
+        log.info("sessionRecord : {}", sessionRecord);
         // 1-2. Cognito revoke (refresh 우선 폐기) — 세션 저장소 or 쿠키에서 확보
         String refreshToken = sessionRecord.getRefreshToken();
 
-        String userSub = sessionRecord.getUserSub();
+        String sessionType = sessionRecord.getSessionType();
+        log.info("sessionRecord.getSessionType() : {}", sessionType);
+
         if (refreshToken != null && !refreshToken.isBlank()) {
           revokeCognitoToken(refreshToken);
         }
