@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.warmup.core.WarmupCore;
@@ -16,12 +17,13 @@ import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
-import com.memecommerce.user.api.dto.UserRequestDto.UpdateOneDto;
+import com.memecommerce.user.api.dto.UserRequestDto;
+import com.memecommerce.user.api.utils.MaskingUtils;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
+import java.time.Instant;
 import java.util.Map;
-import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
@@ -86,9 +88,9 @@ public class PatchMyInfoHandler
             GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "Empty body"));
       }
 
-      UpdateOneDto patchMyInfo;
+      UserRequestDto.PatchOneDto patchMyInfo;
       try {
-        patchMyInfo = OM.readValue(bodyStr, UpdateOneDto.class);
+        patchMyInfo = OM.readValue(bodyStr, UserRequestDto.PatchOneDto.class);
       } catch (Exception parseEx) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "Invalid JSON body"));
@@ -121,20 +123,21 @@ public class PatchMyInfoHandler
 
       // 6) 응답(민감정보 최소화)
       // Map 자료구조는 fields마다의 null을 허용하지 않음 -> 이에 따른 null 확인 또한 디버깅도 힘듦.
-      Map<String, Object> resp = Map.of(
-          "ok", true,
-          "user", Map.of(
-              "sub",       nn(updated.getSub(), "user.sub"),
-              "id",        maskGenericSafe(updated.getId()),
-              "address",   maskGenericSafe(updated.getAddress()),
-              "role",      nn(updated.getRole(), "user.role"),
-              "updatedAt", nn(updated.getUpdatedAt(), "updatedAt"),
-              "phoneNumber", maskPhoneSafe(currentPhoneNumber)
-          )
-      );
-      log.info("resp : {}",resp);
-
+      Instant updatedAt = updated.getUpdatedAt();
+      ObjectNode user = OM.createObjectNode()
+          .put("sub", updated.getSub())
+          .put("name", MaskingUtils.maskGeneric(updated.getName()))
+          .put("nickname", MaskingUtils.maskGeneric(updated.getNickname()))
+          .put("address", MaskingUtils.maskGeneric(updated.getAddress()))
+          .put("role", updated.getRole().getAuthority())
+          .put("updatedAt", updatedAt != null ? updatedAt.toString() : null)
+          .put("phoneNumber", MaskingUtils.maskPhone(currentPhoneNumber));
+      ObjectNode resp = OM.createObjectNode()
+          .put("ok", true)
+          .set("user", user);
       String json = OM.writeValueAsString(resp);
+
+      log.info("resp : {}",resp);
       GatewayHttpResponse ok = GatewayHttpResponse.jsonOk(json);
 
       // 7) 타이밍 헤더
@@ -155,32 +158,5 @@ public class PatchMyInfoHandler
     if (claims == null) return null;
     Object v = claims.get("sub");
     return v == null ? null : v.toString();
-  }
-
-  private static String maskPhone(String p) {
-    if (p == null || p.isBlank()) return null;
-    // 010-1234-5678, 01012345678 모두 대응
-    String digits = p.replaceAll("\\D", "");
-    if (digits.length() < 7) return "***";                    // 너무 짧으면 통합 마스킹
-    return digits.replaceAll("^(\\d{3})(\\d+)(\\d{4})$", "$1****$3");
-  }
-
-  private static String maskGeneric(String s) {  // 닉네임/주소 등
-    if (s == null) return null;
-    if (s.isBlank()) return "***";
-    int len = s.length();
-    int keep = Math.min(3, Math.max(1, len / 3));
-    if (len <= keep) return "***";
-    return s.substring(0, keep) + "*".repeat(Math.max(3, len - keep));
-  }
-
-  static String maskGenericSafe(String s){
-    return s == null ? null : maskGeneric(s);
-  }
-  static String maskPhoneSafe(String s){
-    return s == null ? null : maskPhone(s);
-  }
-  static <T> T nn(T v, String name){
-    return Objects.requireNonNull(v, name + " is null");
   }
 }

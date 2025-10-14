@@ -87,13 +87,17 @@ public class GetMyInfoHandler
       log.info("timings: ddb read time={}ms", (t1 - t0) / 1_000_000);
 
       // 4) 성공
-      ObjectNode bodyNode = OM.createObjectNode();
-      bodyNode.put("ok", true);
-      bodyNode.put("name", myInfo.getName());
-      bodyNode.put("phoneNumber", myInfo.getPhoneNumber());
-      bodyNode.put("email", myInfo.getEmail());
-      bodyNode.put("ver", myInfo.getVer());
-      String body = OM.writeValueAsString(bodyNode);
+      ObjectNode user = OM.createObjectNode();
+      user.put("name", myInfo.getName());
+      user.put("nickname", myInfo.getNickname());
+      user.put("phoneNumber", myInfo.getPhoneNumber());
+      user.put("email", myInfo.getEmail());
+      user.put("address", myInfo.getAddress());
+      user.put("role", myInfo.getRole().getAuthority());
+      ObjectNode resp = OM.createObjectNode();
+      resp.put("ok", true);
+      resp.set("user", user);
+      String body = OM.writeValueAsString(resp);
 
       long entire_t1 = System.nanoTime();
       log.info("timings: entire time={}ms", (entire_t1 - entire_t0) / 1_000_000);

@@ -13,20 +13,22 @@ public class UserRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public static class UpdateOneDto {
-    public String phoneNumber;         // updatable(예시)
-    public String id;            // nickname
-    public String address;       // address
+  public static class PatchOneDto {
+    private String name;
+    private String phoneNumber;         // updatable(예시)
+    private String nickname;            // nickname
+    private String address;       // address
     // 불가 항목들(클라이언트가 보내도 서버에서 무시): email, role, sub 등
 
     public boolean isNoOp() {
-      return phoneNumber == null && id == null && address == null;
+      return name == null && phoneNumber == null && nickname == null && address == null;
     }
 
     public UserView toUserView(){
       return UserView.builder()
+          .name(name)
           .phoneNumber(phoneNumber)
-          .id(id)
+          .nickname(nickname)
           .address(address)
           .build();
     }

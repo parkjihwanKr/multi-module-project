@@ -26,7 +26,8 @@ public final class User {
 
   private String address;
   private String id;
-  private String name;
+  private String nickname;   // 닉네임
+  private String name;       // 실명
   private String provider;
   private String birthDate;
   private String phoneNumber;
