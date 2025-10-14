@@ -4,6 +4,7 @@ public class UserDomainMapper {
   public static UserView toResponseDto(User user){
     return UserView.builder()
         .id(user.getId())
+        .nickname(user.getNickname())
         .name(user.getName())
         .email(user.getEmail())
         .sub(user.getSub())

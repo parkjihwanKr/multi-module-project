@@ -14,6 +14,7 @@ import lombok.ToString;
 @Builder(toBuilder = true)
 public class UserView {
   private final String sub;
+  private final String id;
   private final String email;
   private final String name;
   private final String phoneNumber;
