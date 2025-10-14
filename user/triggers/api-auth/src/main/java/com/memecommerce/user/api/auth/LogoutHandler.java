@@ -92,15 +92,12 @@ public class LogoutHandler
         log.info("sessionRecord : {}", GatewayHttpResponse.toJson(sessionRecord));
         // 1-2. Cognito revoke (refresh 우선 폐기) — 세션 저장소 or 쿠키에서 확보
         String refreshToken = sessionRecord.getRefreshToken();
-        String sessionType = sessionRecord.getSessionType();
-        log.info("sessionRecord.getRefreshToken() : {}", refreshToken);
-        log.info("sessionRecord.getSessionType() : {}", sessionType);
 
         if (refreshToken != null && !refreshToken.isBlank()) {
           revokeCognitoToken(refreshToken);
         }
         sessionStore.revoke(
-            sessionRecord.getUserSub(), "web");
+            sessionRecord.getUserSub(), sessionRecord.getSessionType());
       }
 
       // 2 쿠키가 존재했고 , Clients에 존재하는 쿠키 만료 (Max-Age=0)

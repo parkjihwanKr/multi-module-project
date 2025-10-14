@@ -45,7 +45,7 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
     var index = table.index("sessionId-index");
     var req = QueryEnhancedRequest.builder()
         .queryConditional(QueryConditional.keyEqualTo(initGsiKey(sessionId)))
-        .attributesToProject("userSub", "refreshToken", "expiresAt")
+        .attributesToProject("userSub", "sessionType","refreshToken", "expiresAt")
         .limit(1)
         .build();
 
