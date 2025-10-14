@@ -18,6 +18,7 @@ import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.api.dto.UserRequestDto;
+import com.memecommerce.user.api.utils.MaskingUtils;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
@@ -125,11 +126,12 @@ public class PatchMyInfoHandler
       Instant updatedAt = updated.getUpdatedAt();
       ObjectNode user = OM.createObjectNode()
           .put("sub", updated.getSub())
-          .put("nickname", maskGeneric(updated.getNickname()))
-          .put("ver", updated.getVer())
-          .put("role", updated.getRole().name())
+          .put("name", MaskingUtils.maskGeneric(updated.getName()))
+          .put("nickname", MaskingUtils.maskGeneric(updated.getNickname()))
+          .put("address", MaskingUtils.maskGeneric(updated.getAddress()))
+          .put("role", updated.getRole().getAuthority())
           .put("updatedAt", updatedAt != null ? updatedAt.toString() : null)
-          .put("phoneNumber", maskPhone(currentPhoneNumber));
+          .put("phoneNumber", MaskingUtils.maskPhone(currentPhoneNumber));
       ObjectNode resp = OM.createObjectNode()
           .put("ok", true)
           .set("user", user);
@@ -156,22 +158,5 @@ public class PatchMyInfoHandler
     if (claims == null) return null;
     Object v = claims.get("sub");
     return v == null ? null : v.toString();
-  }
-
-  private static String maskPhone(String p) {
-    if (p == null || p.isBlank()) return null;
-    // 010-1234-5678, 01012345678 모두 대응
-    String digits = p.replaceAll("\\D", "");
-    if (digits.length() < 7) return "***";                    // 너무 짧으면 통합 마스킹
-    return digits.replaceAll("^(\\d{3})(\\d+)(\\d{4})$", "$1****$3");
-  }
-
-  private static String maskGeneric(String s) {  // 닉네임/주소 등
-    if (s == null) return null;
-    if (s.isBlank()) return "***";
-    int len = s.length();
-    int keep = Math.min(3, Math.max(1, len / 3));
-    if (len <= keep) return "***";
-    return s.substring(0, keep) + "*".repeat(Math.max(3, len - keep));
   }
 }
