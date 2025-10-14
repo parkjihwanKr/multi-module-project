@@ -17,7 +17,7 @@ import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
-import com.memecommerce.user.api.dto.UserRequestDto.PatchOneDto;
+import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
@@ -87,9 +87,9 @@ public class PatchMyInfoHandler
             GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "Empty body"));
       }
 
-      PatchOneDto patchMyInfo;
+      UserRequestDto.PatchOneDto patchMyInfo;
       try {
-        patchMyInfo = OM.readValue(bodyStr, PatchOneDto.class);
+        patchMyInfo = OM.readValue(bodyStr, UserRequestDto.PatchOneDto.class);
       } catch (Exception parseEx) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "Invalid JSON body"));
