@@ -17,7 +17,7 @@ public class UserView {
   private final String email;
   private final String name;
   private final String phoneNumber;
-  private final String id;
+  private final String nickname;
   private final String address;
   private final Long ver;
   // 필요하면 선택 필드에 기본값

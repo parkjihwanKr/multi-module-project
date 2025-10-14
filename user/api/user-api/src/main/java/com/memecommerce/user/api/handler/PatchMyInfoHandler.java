@@ -17,13 +17,12 @@ import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
-import com.memecommerce.user.api.dto.UserRequestDto.UpdateOneDto;
+import com.memecommerce.user.api.dto.UserRequestDto.PatchOneDto;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.time.Instant;
 import java.util.Map;
-import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
@@ -88,9 +87,9 @@ public class PatchMyInfoHandler
             GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "Empty body"));
       }
 
-      UpdateOneDto patchMyInfo;
+      PatchOneDto patchMyInfo;
       try {
-        patchMyInfo = OM.readValue(bodyStr, UpdateOneDto.class);
+        patchMyInfo = OM.readValue(bodyStr, PatchOneDto.class);
       } catch (Exception parseEx) {
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "Invalid JSON body"));
@@ -126,7 +125,7 @@ public class PatchMyInfoHandler
       Instant updatedAt = updated.getUpdatedAt();
       ObjectNode user = OM.createObjectNode()
           .put("sub", updated.getSub())
-          .put("id", maskGeneric(updated.getId()))
+          .put("nickname", maskGeneric(updated.getNickname()))
           .put("ver", updated.getVer())
           .put("role", updated.getRole().name())
           .put("updatedAt", updatedAt != null ? updatedAt.toString() : null)
