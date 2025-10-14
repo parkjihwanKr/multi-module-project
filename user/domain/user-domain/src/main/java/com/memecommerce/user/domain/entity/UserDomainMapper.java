@@ -10,6 +10,7 @@ public class UserDomainMapper {
         .role(user.getRole())
         .sub(user.getSub())
         .phoneNumber(user.getPhoneNumber())
+        .address(user.getAddress())
         .ver(user.getVer())
         .build();
   }

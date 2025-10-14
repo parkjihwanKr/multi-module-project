@@ -65,6 +65,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     if (current == null) throw new IllegalArgumentException("User not found");
 
     User.UserBuilder merged = current.toBuilder()
+        .name(userView.getName() != null ? userView.getName() : current.getName())
         .nickname(userView.getNickname() != null ? userView.getNickname() : current.getId())
         .address(userView.getAddress() != null ? userView.getAddress() : current.getAddress())
         .phoneNumber(userView.getPhoneNumber() != null ? userView.getPhoneNumber() : current.getPhoneNumber())
