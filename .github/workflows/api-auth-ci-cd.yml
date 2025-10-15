@@ -9,14 +9,14 @@ on:
       - 'common/session-store/**'
       - 'platform/ops/**'
       - '.github/workflows/api-auth-ci-cd.yml'
-#  pull_request:
-#    branches: [ master ]
-#    paths:
-#      - 'user/triggers/api-auth/**'
-#      - 'common/web/**'
-#      - 'common/session-store/**'
-#      - 'platform/ops/**'
-#      - '.github/workflows/api-auth-ci-cd.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'user/triggers/api-auth/**'
+      - 'common/web/**'
+      - 'common/session-store/**'
+      - 'platform/ops/**'
+      - '.github/workflows/api-auth-ci-cd.yml'
   workflow_dispatch:
 
 jobs:
@@ -112,12 +112,12 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
       S3_BUCKET: maven-meme-commerce-apne2
-      # === 추가: API/도메인 상수 ===
-      API_ID: ${{ secrets.API_ID }}                # pnql8ejfy3
+      API_ID: ${{ secrets.API_ID }}
       CUSTOM_DOMAIN: api.dev.baegobiseu.com
       STAGE: dev
-      ROUTE_KEY: "GET /callback"                  # 내부 라우트(프리픽스 금지)
-      # 필요 시 users-api용 값도 별도 워크플로에서 처리
+      # 라우트 키(내부 경로; API GW stage prefix 금지)
+      ROUTE_KEY_CALLBACK: "GET /callback"
+      ROUTE_KEY_REFRESH:  "POST /refresh"
 
     steps:
       - uses: actions/checkout@v4
@@ -141,11 +141,8 @@ jobs:
       - name: Wait for code update
         run: aws lambda wait function-updated --function-name "${{ matrix.function }}"
 
-# pc 정상 작동으로 인한 임시 제거
-
-      # (1) alias 현재 버전 백업
       - name: Capture current alias version (before switch)
-        if: ${{ matrix.function == 'api-auth-callback' }}
+        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' }}
         run: |
           set -euo pipefail
           FN=${{ matrix.function }}
@@ -153,26 +150,21 @@ jobs:
           if aws lambda get-alias --function-name "$FN" --name "$ALIAS" >/dev/null 2>&1; then
             OLD_VER=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS" | jq -r '.FunctionVersion')
             echo "OLD_VERSION=$OLD_VER" >> $GITHUB_ENV
-            echo "Captured OLD_VERSION=$OLD_VER"
           else
             echo "OLD_VERSION=" >> $GITHUB_ENV
-            echo "No existing alias; skipping capture."
           fi
 
-      # (2) 새 버전 발행
-      - name: Publish new version (only callback)
-        if: ${{ matrix.function == 'api-auth-callback' }}
+      - name: Publish new version
+        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' }}
         run: |
           set -euo pipefail
           FN=${{ matrix.function }}
           PUB=$(aws lambda publish-version --function-name "$FN")
           VER=$(echo "$PUB" | jq -r '.Version')
           echo "VERSION=$VER" >> $GITHUB_ENV
-          echo "Published VERSION=$VER"
 
-      # (3) 별칭을 새 버전으로 스위치 + weight 제거
       - name: Ensure alias points cleanly to new version
-        if: ${{ matrix.function == 'api-auth-callback' }}
+        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' }}
         run: |
           set -euo pipefail
           FN=${{ matrix.function }}
@@ -188,30 +180,30 @@ jobs:
             --name "$ALIAS" \
             --function-version "$VER" \
             --routing-config 'AdditionalVersionWeights={}'
-          # 강제 리셋 체크
           OUT=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS")
           CNT=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | length // 0')
           if [ "$CNT" != "0" ]; then
             aws lambda delete-alias --function-name "$FN" --name "$ALIAS" || true
             aws lambda create-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
           fi
-          echo "Alias $ALIAS -> $VER"
 
-      # (4) Provisioned Concurrency (선택)
-      - name: Apply Provisioned Concurrency (only callback)
-        if: ${{ matrix.function == 'api-auth-callback' }}
+      - name: Apply Provisioned Concurrency
+        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' }}
         run: |
           set -euo pipefail
           FN=${{ matrix.function }}
           ALIAS=${{ env.STAGE }}
+          PC=1
+          if [ "$FN" = "api-auth-refresh" ]; then
+            PC=1
+          fi
           aws lambda put-provisioned-concurrency-config \
             --function-name "$FN" \
             --qualifier "$ALIAS" \
-            --provisioned-concurrent-executions 1
+            --provisioned-concurrent-executions $PC
 
-      # (5) OLD_VERSION 정리(안 쓰일 때만)
       - name: Delete old version after alias switch (safe)
-        if: ${{ matrix.function == 'api-auth-callback' && env.OLD_VERSION }}
+        if: ${{ (matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh') && env.OLD_VERSION }}
         run: |
           set -euo pipefail
           FN=${{ matrix.function }}
@@ -226,10 +218,8 @@ jobs:
             exit 0
           fi
           aws lambda delete-function --function-name "$FN" --qualifier "$OLD_VER" || true
-          echo "Deleted old version $OLD_VER"
 
-      # === (6) API → :dev 통합을 보장 (INTEG_ID 자동 탐색/생성) ===
-      - name: Ensure API → :dev integration is used for GET /callback
+      - name: Ensure API dev integration is used for GET /callback
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
           set -euo pipefail
@@ -239,7 +229,6 @@ jobs:
           REGION=${{ env.AWS_REGION }}
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 
-          # :dev 별칭을 가리키는 통합 ID 탐색
           INTEG_ID=$(aws apigatewayv2 get-integrations --api-id "${API_ID}" \
             --query "Items[?contains(IntegrationUri, ':function:${FN}:${ALIAS}/')].IntegrationId | [0]" \
             --output text)
@@ -253,15 +242,14 @@ jobs:
           fi
           echo "INTEG_ID=${INTEG_ID}"
 
-          # GET /callback 라우트가 이 통합을 가리키도록 보장
           ROUTE_ID=$(aws apigatewayv2 get-routes --api-id "${API_ID}" \
-            --query "Items[?RouteKey=='${{ env.ROUTE_KEY }}'].RouteId | [0]" \
+            --query "Items[?RouteKey=='${{ env.ROUTE_KEY_CALLBACK }}'].RouteId | [0]" \
             --output text)
 
           if [ -z "$ROUTE_ID" ] || [ "$ROUTE_ID" = "None" ]; then
             aws apigatewayv2 create-route \
               --api-id "${API_ID}" \
-              --route-key "${{ env.ROUTE_KEY }}" \
+              --route-key "${{ env.ROUTE_KEY_CALLBACK }}" \
               --target "integrations/${INTEG_ID}"
           else
             aws apigatewayv2 update-route \
@@ -270,8 +258,7 @@ jobs:
               --target "integrations/${INTEG_ID}"
           fi
 
-      # === (7) 잘못된 permission 정리 (/v1/auth 프리픽스 등) + 정확한 source-arn 재부여 ===
-      - name: Clean wrong Lambda permissions and re-add precise one
+      - name: Clean wrong Lambda permissions and re-add precise one (callback)
         if: ${{ matrix.function == 'api-auth-callback' }}
         run: |
           set -euo pipefail
@@ -287,13 +274,7 @@ jobs:
             echo "$POLICY" | jq -r '.Statement[] | select(.Principal.Service=="apigateway.amazonaws.com") | .Sid' \
             | while read -r SID; do
                 SRC=$(echo "$POLICY" | jq -r ".Statement[] | select(.Sid==\"$SID\") | .Condition.\"ArnLike\".\"AWS:SourceArn\"")
-                if echo "$SRC" | grep -q "/v1/auth/"; then
-                  echo "Remove wrong permission (has /v1/auth/): $SID -> $SRC"
-                  aws lambda remove-permission \
-                    --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-                    --statement-id "$SID" || true
-                elif ! echo "$SRC" | grep -q ":${API_ID}/"; then
-                  echo "Remove permission of other API: $SID -> $SRC"
+                if ! echo "$SRC" | grep -q ":${API_ID}/"; then
                   aws lambda remove-permission \
                     --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
                     --statement-id "$SID" || true
@@ -301,7 +282,6 @@ jobs:
               done
           fi
 
-          # 정밀 권한 (스테이지/메서드/경로)
           aws lambda add-permission \
             --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
             --statement-id apigw-${ALIAS}-$(date +%s) \
@@ -309,16 +289,82 @@ jobs:
             --principal apigateway.amazonaws.com \
             --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/${ALIAS}/GET/callback"
 
-          # (옵션) dev 스테이지 전체 와일드카드도 허용하고 싶으면 주석 해제
-          # aws lambda add-permission \
-          #   --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-          #   --statement-id apigw-${ALIAS}-any-$(date +%s) \
-          #   --action lambda:InvokeFunction \
-          #   --principal apigateway.amazonaws.com \
-          #   --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/${ALIAS}/*/*"
-
-      # === (8) dev 스테이지 재배포 (AutoDeploy=false) ===
-      - name: Redeploy API stage (dev)
+      - name: Redeploy API stage (dev) [callback]
         if: ${{ matrix.function == 'api-auth-callback' }}
+        run: |
+          aws apigatewayv2 create-deployment --api-id "${{ env.API_ID }}" --stage-name "${{ env.STAGE }}"
+
+      - name: Ensure API dev integration is used for POST /refresh
+        if: ${{ matrix.function == 'api-auth-refresh' }}
+        run: |
+          set -euo pipefail
+          API_ID=${{ env.API_ID }}
+          FN=${{ matrix.function }}
+          ALIAS=${{ env.STAGE }}
+          REGION=${{ env.AWS_REGION }}
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+
+          INTEG_ID=$(aws apigatewayv2 get-integrations --api-id "${API_ID}" \
+            --query "Items[?contains(IntegrationUri, ':function:${FN}:${ALIAS}/')].IntegrationId | [0]" \
+            --output text)
+
+          if [ -z "${INTEG_ID}" ] || [ "${INTEG_ID}" = "None" ]; then
+            INTEG_ID=$(aws apigatewayv2 create-integration --api-id "${API_ID}" \
+              --integration-type AWS_PROXY \
+              --integration-uri "arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations" \
+              --payload-format-version "2.0" \
+              --query 'IntegrationId' --output text)
+          fi
+          echo "INTEG_ID=${INTEG_ID}"
+
+          ROUTE_ID=$(aws apigatewayv2 get-routes --api-id "${API_ID}" \
+            --query "Items[?RouteKey=='${{ env.ROUTE_KEY_REFRESH }}'].RouteId | [0]" \
+            --output text)
+
+          if [ -z "$ROUTE_ID" ] || [ "$ROUTE_ID" = "None" ]; then
+            aws apigatewayv2 create-route \
+              --api-id "${API_ID}" \
+              --route-key "${{ env.ROUTE_KEY_REFRESH }}" \
+              --target "integrations/${INTEG_ID}"
+          else
+            aws apigatewayv2 update-route \
+              --api-id "${API_ID}" \
+              --route-id "$ROUTE_ID" \
+              --target "integrations/${INTEG_ID}"
+          fi
+
+      - name: Clean wrong Lambda permissions and re-add precise one (refresh)
+        if: ${{ matrix.function == 'api-auth-refresh' }}
+        run: |
+          set -euo pipefail
+          FN=${{ matrix.function }}
+          REGION=${{ env.AWS_REGION }}
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          API_ID=${{ env.API_ID }}
+          ALIAS=${{ env.STAGE }}
+
+          POLICY=$(aws lambda get-policy --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+                   --query 'Policy' --output text 2>/dev/null || echo "")
+          if [ -n "$POLICY" ] && [ "$POLICY" != "None" ]; then
+            echo "$POLICY" | jq -r '.Statement[] | select(.Principal.Service=="apigateway.amazonaws.com") | .Sid' \
+            | while read -r SID; do
+                SRC=$(echo "$POLICY" | jq -r ".Statement[] | select(.Sid==\"$SID\") | .Condition.\"ArnLike\".\"AWS:SourceArn\"")
+                if ! echo "$SRC" | grep -q ":${API_ID}/"; then
+                  aws lambda remove-permission \
+                    --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+                    --statement-id "$SID" || true
+                fi
+              done
+          fi
+
+          aws lambda add-permission \
+            --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+            --statement-id apigw-${ALIAS}-$(date +%s) \
+            --action lambda:InvokeFunction \
+            --principal apigateway.amazonaws.com \
+            --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/${ALIAS}/POST/refresh"
+
+      - name: Redeploy API stage (dev) [refresh]
+        if: ${{ matrix.function == 'api-auth-refresh' }}
         run: |
           aws apigatewayv2 create-deployment --api-id "${{ env.API_ID }}" --stage-name "${{ env.STAGE }}"
