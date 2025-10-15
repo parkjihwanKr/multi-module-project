@@ -9,14 +9,14 @@ on:
       - 'common/session-store/**'
       - 'platform/ops/**'
       - '.github/workflows/api-auth-ci-cd.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'user/triggers/api-auth/**'
-      - 'common/web/**'
-      - 'common/session-store/**'
-      - 'platform/ops/**'
-      - '.github/workflows/api-auth-ci-cd.yml'
+#  pull_request:
+#    branches: [ master ]
+#    paths:
+#      - 'user/triggers/api-auth/**'
+#      - 'common/web/**'
+#      - 'common/session-store/**'
+#      - 'platform/ops/**'
+#      - '.github/workflows/api-auth-ci-cd.yml'
   workflow_dispatch:
 
 jobs:
@@ -222,23 +222,24 @@ jobs:
             aws lambda create-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
           fi
 
-      # 프로비저닝 동시성 설정 단계
-      - name: Apply Provisioned Concurrency
-        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' || matrix.function == 'api-auth-logout' }}
-        run: |
-          # 조건 목적
-          # 인증 세 함수에만 프로비저닝 동시성 적용
-          # 함수별 기본 동시성 수는 스크립트 내부 분기에서 관리
-          set -euo pipefail
-          FN=${{ matrix.function }}
-          ALIAS=${{ env.STAGE }}
-          PC=1
-          if [ "$FN" = "api-auth-refresh" ]; then PC=1; fi
-          if [ "$FN" = "api-auth-logout"  ]; then PC=1; fi
-          aws lambda put-provisioned-concurrency-config \
-            --function-name "$FN" \
-            --qualifier "$ALIAS" \
-            --provisioned-concurrent-executions $PC
+# dev 단계에서는 프로비저닝 동시성 테스트를 마쳤기에, 요금 문제로 임시 주석
+#      # 프로비저닝 동시성 설정 단계
+#      - name: Apply Provisioned Concurrency
+#        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' || matrix.function == 'api-auth-logout' }}
+#        run: |
+#          # 조건 목적
+#          # 인증 세 함수에만 프로비저닝 동시성 적용
+#          # 함수별 기본 동시성 수는 스크립트 내부 분기에서 관리
+#          set -euo pipefail
+#          FN=${{ matrix.function }}
+#          ALIAS=${{ env.STAGE }}
+#          PC=1
+#          if [ "$FN" = "api-auth-refresh" ]; then PC=1; fi
+#          if [ "$FN" = "api-auth-logout"  ]; then PC=1; fi
+#          aws lambda put-provisioned-concurrency-config \
+#            --function-name "$FN" \
+#            --qualifier "$ALIAS" \
+#            --provisioned-concurrent-executions $PC
 
       # 별칭 전환 후 이전 버전을 안전하게 제거하는 단계
       - name: Delete old version after switch
