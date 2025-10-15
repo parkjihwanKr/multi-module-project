@@ -303,6 +303,7 @@ jobs:
               --api-id "${API_ID}" \
               --route-id "$ROUTE_ID" \
               --target "integrations/${INTEG_ID}"
+          fi
 
       # 콜백 함수에 정확한 권한을 부여하는 단계
       - name: Add permission for callback route
@@ -385,6 +386,7 @@ jobs:
               --api-id "${API_ID}" \
               --route-id "$ROUTE_ID" \
               --target "integrations/${INTEG_ID}"
+          fi
 
       # 리프레시 함수에 정확한 권한을 부여하는 단계
       - name: Add permission for refresh route
@@ -464,6 +466,7 @@ jobs:
               --api-id "${API_ID}" \
               --route-id "$ROUTE_ID" \
               --target "integrations/${INTEG_ID}"
+          fi
 
       # 로그아웃 함수에 정확한 권한을 부여하는 단계
       - name: Add permission for logout route
