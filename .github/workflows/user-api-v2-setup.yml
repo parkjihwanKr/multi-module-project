@@ -271,7 +271,7 @@ jobs:
           elif [[ "$FN" == "users-api-patch-my-info" ]]; then
             ROUTE_KEY="PATCH /me"
           elif [[ "$FN" == "users-api-patch-role" ]]; then              
-            ROUTE_KEY="POST /me/role"
+            ROUTE_KEY="PATCH /me/role"
           else
             echo "Unknown function: $FN"; exit 1
           fi
@@ -336,7 +336,7 @@ jobs:
           aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
             --query '{id:IntegrationId,uri:IntegrationUri}'
 
-      - name: Show USER API(Role request) integration (verify alias)
+      - name: Show USER ROLE API(PATCH) integration (verify alias)
         shell: bash
         run: |
           set -euo pipefail
