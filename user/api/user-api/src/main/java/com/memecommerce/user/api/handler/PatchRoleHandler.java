@@ -1,0 +1,186 @@
+package com.memecommerce.user.api.handler;
+
+import com.amazonaws.services.lambda.runtime.Context;
+import com.amazonaws.services.lambda.runtime.RequestHandler;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.memecommerce.common.aws.AwsClients;
+import com.memecommerce.common.warmup.core.WarmupCore;
+import com.memecommerce.common.warmup.ddb.WarmupDdb;
+import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
+import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
+import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
+import com.memecommerce.user.api.utils.ExtractUtils;
+import com.memecommerce.user.api.utils.FileUtils;
+import com.memecommerce.user.api.utils.FileUtils.UploadedFile;
+import com.memecommerce.user.domain.entity.UserView;
+import com.memecommerce.user.domain.service.UserServiceV1;
+import com.memecommerce.user.infra.factory.UserServiceFactory;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+public class PatchRoleHandler implements
+    RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+  private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
+
+  // JavaTimeModule 확인
+  private static final ObjectMapper OM = JsonMapper.builder()
+      .serializationInclusion(JsonInclude.Include.NON_NULL)
+      .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+      .build().registerModule(new JavaTimeModule());
+
+  // 역할 요청 파일 보관 버킷 (없으면 기본값)
+  private static final String ROLE_FILES_BUCKET =
+      System.getenv().getOrDefault("ROLE_FILES_BUCKET", "meme-commerce-bucket");
+
+  static {
+    try {
+      WarmupCore.base();
+      String usersTable = System.getenv().getOrDefault("USERS_TABLE", "memecommerce-users");
+      if (usersTable != null && !usersTable.isBlank()) {
+        WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
+      }
+      OM.writeValueAsString(Map.of("ok", true)); // JIT 예열
+      log.info("PatchRoleHandler primed: usersTable={}", usersTable);
+    } catch (Throwable t) {
+      log.warn("PatchRoleHandler priming failed: {}", t.toString());
+    }
+  }
+
+  /** TODO
+  // S3 버킷 이름 : meme-commerce-bucket
+  // 저장 프리픽스 users/{your_nickname}/certificates/*으로 저장
+  // UUID로 저장할 것
+  // 해당 부분을 위한 File Entity 추가할 것
+   */
+  @Override
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+    long t0 = System.nanoTime();
+    try {
+      // 1. 인증된 사용자인지?
+      GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
+
+      // 2. 서버 DTO 역직렬화
+      PatchRoleDto requestRoleInfo = null;
+      try{
+        requestRoleInfo = OM.readValue(req.body(), PatchRoleDto.class);
+      }catch (JsonProcessingException jpe){
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(
+                    400, "BAD_REQUEST", jpe.getMessage())
+                .withHeader("Server-Timing", "total;dur=" + ms)
+                .withHeader("Timing-Allow-Origin", "*"));
+      }
+
+      // 3. DTO 검증
+      // 3-1. 바꾸려는 역할, 이유 존재하는지
+      if (!requestRoleInfo.isNotNull(requestRoleInfo.getRole())
+          && !requestRoleInfo.isNotNull(requestRoleInfo.getMessage())) {
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(
+                    400, "BAD_REQUEST", "role/message required")
+                .withHeader("Server-Timing", "total;dur=" + ms)
+                .withHeader("Timing-Allow-Origin", "*"));
+      }
+      // 3-2. 역할을 바꾸기 위한 파일들이 존재하는지
+      List<String> fileKeys = Optional.ofNullable(
+          requestRoleInfo.getFileKeys()).orElseGet(List::of);
+      if (!FileUtils.isNotEmptyAndSizeGreaterThanInput(fileKeys, 3)) {
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(
+                    400, "BAD_REQUEST", "1~3 files required")
+                .withHeader("Server-Timing", "total;dur=" + ms)
+                .withHeader("Timing-Allow-Origin", "*"));
+      }
+
+      // 4. File 검증
+      String sub = ExtractUtils.extractSub(req);
+      List<UploadedFile> files;
+      try {
+        files = FileUtils.validateAndTagFiles(
+            fileKeys, ROLE_FILES_BUCKET, sub);
+      } catch (IllegalArgumentException iae) {
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(
+                400, "BAD_REQUEST", iae.getMessage())
+                .withHeader("Server-Timing", "total;dur=" + ms)
+                .withHeader("Timing-Allow-Origin", "*"));
+      }
+
+      // 5. 유저 조회 및 식별자 발급
+      UserView current = userService.getUserInfo(sub);
+      String requestId = UUID.randomUUID().toString();
+
+      // 5) 응답 구성
+      ObjectNode userNode = OM.createObjectNode();
+      if (current != null && current.getRole() != null) {
+        userNode.put("currentRole", current.getRole().getAuthority());
+      }
+      userNode.put("requestedRole", requestRoleInfo.getRole());
+      userNode.put("message", requestRoleInfo.getMessage());
+
+      ArrayNode filesNode = OM.createArrayNode();
+      for (UploadedFile f : files) {
+        filesNode.add(OM.createObjectNode()
+            .put("key", f.key())
+            .put("contentType", f.contentType())
+            .put("size", f.size()));
+      }
+
+      ObjectNode resp = OM.createObjectNode();
+      resp.put("sub", sub);
+      resp.put("ok", true);
+      resp.put("requestId", requestId);
+      resp.set("user", userNode);
+      resp.set("files", filesNode);
+      resp.put("notice", getDefaultSuccessMessage());
+
+      String json = OM.writeValueAsString(resp);
+      GatewayHttpResponse ok = GatewayHttpResponse.jsonOk(json);
+
+      long ms = (System.nanoTime() - t0) / 1_000_000;
+      ok.headers().put("Server-Timing", "total;dur=" + ms);
+      ok.headers().put("Timing-Allow-Origin", "*");
+
+      // TODO 알림 생성을 Queue를 통해 비동기적으로 관리자에게 보내줄 것
+      return GatewayResponsesV2.toGateway(ok);
+    }catch (IllegalArgumentException iae) {
+      long ms = (System.nanoTime() - t0) / 1_000_000;
+      return GatewayResponsesV2.toGateway(
+          GatewayHttpResponse.jsonError(
+                  400, "BAD_REQUEST", iae.getMessage())
+              .withHeader("Server-Timing", "total;dur=" + ms)
+              .withHeader("Timing-Allow-Origin", "*"));
+    } catch (Exception e) {
+      log.warn("PatchRoleHandler error", e);
+      long ms = (System.nanoTime() - t0) / 1_000_000;
+      return GatewayResponsesV2.toGateway(
+          GatewayHttpResponse.jsonError(
+                  500, "SERVER", e.getMessage())
+              .withHeader("Server-Timing", "total;dur=" + ms)
+              .withHeader("Timing-Allow-Origin", "*"));
+    }
+  }
+
+  private String getDefaultSuccessMessage(){
+    return "권한 심사 이후, 알림을 발송해드릴 예정입니다.";
+  }
+}

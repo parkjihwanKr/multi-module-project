@@ -18,6 +18,7 @@ import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.api.dto.UserRequestDto;
+import com.memecommerce.user.api.utils.ExtractUtils;
 import com.memecommerce.user.api.utils.MaskingUtils;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.service.UserServiceV1;
@@ -60,7 +61,7 @@ public class PatchMyInfoHandler
       GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
       // 1) 인증/클레임
-      String sub = extractSub(req);
+      String sub = ExtractUtils.extractSub(req);
       log.info("sub : {}", sub);
       if (sub == null || sub.isBlank()) {
         return GatewayResponsesV2.toGateway(
@@ -151,12 +152,5 @@ public class PatchMyInfoHandler
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(500, "SERVER_ERROR", e.getMessage()));
     }
-  }
-
-  private static String extractSub(GatewayHttpRequest req) {
-    Map<String, Object> claims = req.claims();
-    if (claims == null) return null;
-    Object v = claims.get("sub");
-    return v == null ? null : v.toString();
   }
 }
