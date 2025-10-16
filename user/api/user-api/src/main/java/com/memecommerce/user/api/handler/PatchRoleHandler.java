@@ -80,6 +80,12 @@ public class PatchRoleHandler implements
         requestRoleInfo = OM.readValue(req.body(), PatchRoleDto.class);
       }catch (JsonProcessingException jpe){
         long ms = (System.nanoTime() - t0) / 1_000_000;
+        var loc = jpe.getLocation();
+        log.warn("json-parse error: msg={}, line={}, col={}",
+            jpe.getOriginalMessage(),
+            loc == null ? -1 : loc.getLineNr(),
+            loc == null ? -1 : loc.getColumnNr(),
+            jpe);
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
                     400, "BAD_REQUEST", jpe.getMessage())
@@ -92,6 +98,7 @@ public class PatchRoleHandler implements
       if (!requestRoleInfo.isNotNull(requestRoleInfo.getRole())
           && !requestRoleInfo.isNotNull(requestRoleInfo.getMessage())) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
+        log.warn("role/message required");
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
                     400, "BAD_REQUEST", "role/message required")
@@ -103,6 +110,7 @@ public class PatchRoleHandler implements
           requestRoleInfo.getFileKeys()).orElseGet(List::of);
       if (!FileUtils.isNotEmptyAndSizeGreaterThanInput(fileKeys, 3)) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
+        log.warn("1~3 files required");
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
                     400, "BAD_REQUEST", "1~3 files required")
@@ -118,6 +126,7 @@ public class PatchRoleHandler implements
             fileKeys, ROLE_FILES_BUCKET, sub);
       } catch (IllegalArgumentException iae) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
+        log.warn("iae : {}", iae.toString());
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
                 400, "BAD_REQUEST", iae.getMessage())
@@ -164,6 +173,7 @@ public class PatchRoleHandler implements
       return GatewayResponsesV2.toGateway(ok);
     }catch (IllegalArgumentException iae) {
       long ms = (System.nanoTime() - t0) / 1_000_000;
+      log.warn("iae : {}", iae.toString());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
                   400, "BAD_REQUEST", iae.getMessage())
