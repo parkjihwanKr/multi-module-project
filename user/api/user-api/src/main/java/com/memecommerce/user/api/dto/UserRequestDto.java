@@ -2,6 +2,7 @@ package com.memecommerce.user.api.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.memecommerce.user.domain.entity.UserView;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -31,6 +32,22 @@ public class UserRequestDto {
           .nickname(nickname)
           .address(address)
           .build();
+    }
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public static class PatchRoleDto {
+    private String role;
+    private String message;
+    private List<String> fileKeys;
+
+    public boolean isNotNull(String field){
+      if(field == null) return false;
+      return true;
     }
   }
 }
