@@ -21,8 +21,8 @@ on:
       - '.github/workflows/user-api-v2-setup.yml'
   workflow_dispatch:
     inputs:
-      module_dir: # ← 수동 실행 시 모듈 디렉토리 주입 가능
-        description: "Module directory (e.g. user/triggers/api-auth)"
+      module_dir:
+        description: "Module directory (e.g. user/api/user-api)"
         required: false
         default: user/api/user-api
 
@@ -33,12 +33,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # 람다의 동시성 업데이트 예외 (ResourceConflictException) 방지를 위한 동시성 처리
     concurrency:
       group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ github.ref_name }}
       cancel-in-progress: true
 
-    # 다른 잡에서도 사용할 수 있는 공용 변수로 수정
     outputs:
       s3_bucket: ${{ steps.s3.outputs.bucket }}
       s3_key: ${{ steps.s3.outputs.key }}
@@ -111,17 +109,16 @@ jobs:
       - name: Setup Gradle (build cache + config cache)
         uses: gradle/actions/setup-gradle@v3
 
-      # 도메인/코어 퍼블리시
+      # 도메인/코어 퍼블리시 (변경 감지시)
       - name: Publish platform & domains
         if: steps.changed.outputs.libs == 'true'
         run: |
           ./gradlew :api-common:publish :domain-common:publish :domain-user:publish \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlibVersion='${{ steps.repo.outputs.ver }}' \
-            --configuration-cache --parallel -Dorg.gradle.workers.max=2 \ 
+            --configuration-cache --parallel -Dorg.gradle.workers.max=2 \
             -x javadoc -x test
 
-      # clean 캐시 무효화 하지 않고 fat jar 빌드
       - name: Build user-api fat jar (shadow) [fast]
         run: |
           ./gradlew ${GRADLE_PROJECT}:shadowJar \
@@ -131,14 +128,13 @@ jobs:
             -PdomainUserVersion='${{ env.DOMAIN_USER_VERSION }}' \
             --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
-      # 연관 모듈의 패키지 경로 수정으로 인하여, API-AUTH와 관련된 모듈이 인식할 수 있도록 리스트 확인
       - name: Inspect built jar (class presence)
         shell: bash
         run: |
           JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
           echo "JAR_PATH=${JAR_PATH}" >> $GITHUB_ENV
           echo ">> Checking handlers in: ${JAR_PATH}"
-          if ! jar tf "$JAR_PATH" | grep -Eq 'com/memecommerce/user/api/handler/(GetMyInfoHandler|PatchMyInfoHandler)\.class'; then
+          if ! jar tf "$JAR_PATH" | grep -Eq 'com/memecommerce/user/api/handler/(GetMyInfoHandler|PatchMyInfoHandler|PatchRoleHandler)\.class'; then
             echo "Expected handler classes not found"
             exit 1
           fi
@@ -147,19 +143,12 @@ jobs:
         id: s3
         shell: bash
         run: |
-          LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"   # e.g. s3://maven-meme-commerce-apne2/snapshots
-          LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"     # e.g. lambda/user-api/<branch>/<sha>/user-api.jar
-          
-          # s3://bucket/ 접두 제거 → BUCKET
-          BUCKET="${LAMBDA_BASE#s3://}"
-          BUCKET="${BUCKET%%/*}"
-          
-          # snapshots 또는 releases 접두 추출
+          LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
+          LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
+          BUCKET="${LAMBDA_BASE#s3://}"; BUCKET="${BUCKET%%/*}"
           PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
-          
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
-
 
       - name: Upload api-user.jar to S3
         shell: bash
@@ -185,6 +174,8 @@ jobs:
             handler: com.memecommerce.user.api.handler.GetMyInfoHandler::handleRequest
           - function: users-api-patch-my-info
             handler: com.memecommerce.user.api.handler.PatchMyInfoHandler::handleRequest
+          - function: users-api-patch-role
+            handler: com.memecommerce.user.api.handler.PatchRoleHandler::handleRequest
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -208,15 +199,13 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
 
-      # 마스킹 추가
-      - name: Resolve AWS Account ID
+      - name: Resolve AWS Account ID (masked)
         shell: bash
-        run: | 
+        run: |
           set -euo pipefail
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-          echo "::add-mask::${ACCOUNT_ID}"           
+          echo "::add-mask::${ACCOUNT_ID}"
           echo "ACCOUNT_ID=${ACCOUNT_ID}" >> "$GITHUB_ENV"
-          # 원하면 아래처럼 길이만 로깅
           echo "Resolved ACCOUNT_ID: ****(masked)"
 
       - name: Wait if a previous update is in progress
@@ -234,7 +223,6 @@ jobs:
         run: |
           aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
 
-      # SnapStart 적용 & 퍼블리시 & 별칭 갱신
       - name: Enable SnapStart on Published Versions (idempotent)
         run: |
           aws lambda update-function-configuration \
@@ -272,45 +260,43 @@ jobs:
           set -euo pipefail
           REGION="${AWS_REGION}"
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-          
+
           FN="${{ matrix.target.function }}"
           ALIAS="${ALIAS_NAME}"
           API="${API_ID}"
-          
-          # 라우트 키 유도 (함수명으로 분기; 필요 시 매핑 테이블 사용)
+
+          # 함수명 → 라우트 키 매핑
           if [[ "$FN" == "users-api-get-my-info" ]]; then
             ROUTE_KEY="GET /me"
           elif [[ "$FN" == "users-api-patch-my-info" ]]; then
             ROUTE_KEY="PATCH /me"
+          elif [[ "$FN" == "users-api-patch-role" ]]; then              
+            ROUTE_KEY="PATCH /me/role"
           else
             echo "Unknown function: $FN"; exit 1
           fi
-          
+
           INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API" \
             --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
-          
-          if [[ -z "$INTEG_ID" ]]; then
+
+          if [[ -z "$INTEG_ID" || "$INTEG_ID" == "None" ]]; then
             echo "Integration not found for route '$ROUTE_KEY'"; exit 1
           fi
-          
-          LAMBDA_ARN="arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}"
-          
+
           QUALIFIED_URI="arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations"
           aws apigatewayv2 update-integration \
             --api-id "$API" --integration-id "$INTEG_ID" \
             --integration-uri "$QUALIFIED_URI" \
             --payload-format-version "2.0"
-          
-          echo "Updated route '$ROUTE_KEY' integration to $LAMBDA_ARN"
 
-      # auth-deploy 비활성화로 인한 배포 시작
+          echo "Updated route '$ROUTE_KEY' integration to alias $ALIAS"
+
       - name: Deploy API stage if needed
         if: ${{ env.API_ID != '' }}
         run: |
           STAGE="${ALIAS_NAME}"
           aws apigatewayv2 create-deployment --api-id "${API_ID}" --stage-name "${STAGE}" || true
 
-      # (옵션) API Gateway가 별칭 ARN을 호출하도록 권한 보장
       - name: Grant API Gateway invoke permission for alias (optional)
         if: ${{ env.API_ID != '' }}
         shell: bash
@@ -320,7 +306,6 @@ jobs:
           ALIAS="${ALIAS_NAME}"
           REGION="${AWS_REGION}"
           API="${API_ID}"
-          SID="apigw-${ALIAS}-$(date +%s)"
           aws lambda add-permission \
             --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
             --statement-id "apigw-${ALIAS}-$(date +%s)" \
@@ -345,7 +330,18 @@ jobs:
         run: |
           set -euo pipefail
           [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
-          ROUTE_KEY="PATCH /me" 
+          ROUTE_KEY="PATCH /me"
+          INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
+            --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
+          aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
+            --query '{id:IntegrationId,uri:IntegrationUri}'
+
+      - name: Show USER ROLE API(PATCH) integration (verify alias)
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
+          ROUTE_KEY="POST /v1/role-change"
           INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
             --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
           aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
