@@ -74,6 +74,7 @@ public class PatchRoleHandler implements
       // 1. 인증된 사용자인지?
       GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
+      log.info("req : {}", GatewayHttpResponse.toJson(req));
       // 2. 서버 DTO 역직렬화
       PatchRoleDto requestRoleInfo = null;
       try{
