@@ -243,6 +243,7 @@ jobs:
           fi
           echo "Alias '$ALIAS' -> $VER"
 
+      # presign 엔드포인트(예: 권한 증빙용)
       - name: Point API routes to Lambda alias ARNs (HTTP API)
         if: ${{ env.API_ID != '' }}
         shell: bash
@@ -250,29 +251,31 @@ jobs:
           set -euo pipefail
           REGION="${AWS_REGION}"
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-
-          FN="${{ matrix.target.function }}"
+      
+          FN="upload-presigned-file"
           ALIAS="${ALIAS_NAME}"
           API="${API_ID}"
-
-          # 함수명 → 라우트 키 매핑
-          if [[ "$FN" == "users-api-get-my-info" ]]; then
-            ROUTE_KEY="POST /me/role/proof/presign"
-          
-          INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API" \
-            --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
-
-          if [[ -z "$INTEG_ID" || "$INTEG_ID" == "None" ]]; then
-            echo "Integration not found for route '$ROUTE_KEY'"; exit 1
+      
+          ROUTE_KEY="POST /me/role/proof/presign"
+      
+          INTEG_ID=$(
+            aws apigatewayv2 get-routes --api-id "$API" \
+              --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text \
+            | awk -F/ '{print $2}'
+          )
+          if [[ -z "${INTEG_ID:-}" || "$INTEG_ID" == "None" ]]; then
+            echo "Integration not found for route '$ROUTE_KEY'" >&2
+            exit 1
           fi
-
+      
           QUALIFIED_URI="arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations"
+      
           aws apigatewayv2 update-integration \
             --api-id "$API" --integration-id "$INTEG_ID" \
             --integration-uri "$QUALIFIED_URI" \
             --payload-format-version "2.0"
-
-          echo "Updated route '$ROUTE_KEY' integration to alias $ALIAS"
+      
+          echo "Updated route '$ROUTE_KEY' -> $FN:$ALIAS"
 
       - name: Deploy API stage if needed
         if: ${{ env.API_ID != '' }}
