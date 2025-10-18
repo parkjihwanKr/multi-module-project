@@ -6,6 +6,10 @@ group = 'com.memecommerce'
 version = '1.0.0'
 
 dependencies {
+
+    api "software.amazon.awssdk:regions"
+    api "software.amazon.awssdk:s3"
+
     api 'com.amazonaws:aws-lambda-java-core:1.2.3'
     api 'com.amazonaws:aws-lambda-java-events:3.11.0'
 
