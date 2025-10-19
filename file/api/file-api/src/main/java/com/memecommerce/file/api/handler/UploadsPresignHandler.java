@@ -106,12 +106,12 @@ public class UploadsPresignHandler implements
                   403, "UNAUTHORIZED", re.getMessage())
               .withHeader("Server-Timing", "total;dur=" + ms)
               .withHeader("Timing-Allow-Origin", "*"));
-    } catch (Throwable t) {
+    } catch (Exception e) {
       long ms = (System.nanoTime() - t0) / 1_000_000;
-      log.warn("presign error: {}", t.toString());
+      log.warn("presign error: {}", e.toString());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
-                  500, "SERVER-ERROR", "내부 서버 에러")
+                  500, "SERVER-ERROR", e.getMessage())
               .withHeader("Server-Timing", "total;dur=" + ms)
               .withHeader("Timing-Allow-Origin", "*"));
     }
