@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.common.aws.AwsClients;
+import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
@@ -17,11 +18,9 @@ import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
-import java.net.InetAddress;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.http.HttpStatusCode;
-import com.memecommerce.common.warmup.core.WarmupCore;
 
 @Slf4j
 public class GetMyInfoHandler

@@ -17,6 +17,9 @@ include(
         "user:triggers:pre-token",
         "user:triggers:api-auth")
 
+// 파일 모듈
+include("file:api:file-api", "file:domain:file-domain")
+
 // 주문 모듈
 include("order")
 
