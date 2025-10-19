@@ -299,11 +299,6 @@ jobs:
             --principal apigateway.amazonaws.com \
             --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API}/dev/POST/v1/users/me/role/proof/presign" \
             || echo "permission may already exist"
-      
-      - name: Check Presigned File Lambda Policy
-        run: |
-          aws lambda get-policy --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-            | jq -r '.Policy' | jq '.Statement[] | select(.Principal.Service=="apigateway.amazonaws.com")'
 
       - name: Show final config (verify SnapStart & alias)
         run: |
