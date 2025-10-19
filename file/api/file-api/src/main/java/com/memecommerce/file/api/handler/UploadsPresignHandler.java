@@ -23,7 +23,9 @@ import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 
 /*PreSigned Url Post 요청 Handler*/
@@ -60,13 +62,21 @@ public class UploadsPresignHandler implements
     try {
       var req = new ApiGwV2RequestAdapter(event);
       String sub = extractSub(req);
+      if(sub == null || sub.isBlank()){
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(401, "UNAUTHORIZED", "no sub"));
+      }
 
       var presignDto = OM.readValue(
           event.getBody(), FileRequestDto.PresignDto.class);
       FileUtils.validate(presignDto);
 
-      String key = KeyStrategy.defaultFor(presignDto.getType())
-          .keyFor(sub, presignDto.getFilename());
+      String filename = presignDto.getFilename();
+      String ext = FileUtils.extOf(filename);
+
+      String key = String.format(
+          "users/%s/roles/credentials/%tY/%<tm/%s.%s",
+          sub, Instant.now(), UUID.randomUUID(), ext);
 
       PresignResponseDto presignResponseDto
           = presignService.presignPutObject(
@@ -105,7 +115,7 @@ public class UploadsPresignHandler implements
       long ms = (System.nanoTime() - t0) / 1_000_000;
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
-                  403, "UNAUTHORIZED", re.getMessage())
+                  401, "UNAUTHORIZED", re.getMessage())
               .withHeader("Server-Timing", "total;dur=" + ms)
               .withHeader("Timing-Allow-Origin", "*"));
     } catch (JsonProcessingException jpe) {
