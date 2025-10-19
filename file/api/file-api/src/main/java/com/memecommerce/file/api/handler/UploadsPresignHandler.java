@@ -75,6 +75,7 @@ public class UploadsPresignHandler implements
       // 응답 (이제 url은 실제 presigned URL)
       ObjectNode body = OM.createObjectNode();
       body.put("ok", true);
+      body.put("sub", sub);
       body.put("url", presignResponseDto.getUrl());
       body.put("key", presignResponseDto.getKey());
       body.set("headers", OM.valueToTree(presignResponseDto.getHeaders()));
