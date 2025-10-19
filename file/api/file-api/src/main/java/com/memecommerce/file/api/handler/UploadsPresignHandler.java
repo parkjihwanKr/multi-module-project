@@ -23,9 +23,7 @@ import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 
 /*PreSigned Url Post 요청 Handler*/
@@ -41,11 +39,6 @@ public class UploadsPresignHandler implements
       .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
       .build().registerModule(new JavaTimeModule());
 
-  // 역할 요청 파일 보관 버킷 (없으면 기본값)
-  private static final String ROLE_FILES_BUCKET =
-      System.getenv().getOrDefault(
-          "ROLE_FILES_BUCKET", "meme-commerce-bucket");
-
   static {
     try {
       WarmupCore.base();
@@ -60,10 +53,11 @@ public class UploadsPresignHandler implements
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context ctx) {
     long t0 = System.nanoTime();
     GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
-    log.info("req : {}", req);
+    log.info("req : {}", GatewayHttpResponse.toJson(req));
     try {
       String sub = extractSub(req);
       if(sub == null || sub.isBlank()){
+        log.error("no sub");
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(401, "UNAUTHORIZED", "no sub"));
       }
