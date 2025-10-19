@@ -1,5 +1,6 @@
 package com.memecommerce.common.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.memecommerce.common.api.utils.FileUtils;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -14,6 +15,7 @@ public class FileRequestDto {
   public static class PresignDto {
     private String type;      // role-doc | post-asset | profile-image ...
     private String filename;  // 원본 파일명
+    @JsonAlias({"contentType", "mimeType"})
     private String mimeType;  // image/png | application/pdf ...
     private long size;
   }

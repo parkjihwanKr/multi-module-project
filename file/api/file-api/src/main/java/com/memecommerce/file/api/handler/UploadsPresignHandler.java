@@ -5,6 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
@@ -104,6 +105,13 @@ public class UploadsPresignHandler implements
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
                   403, "UNAUTHORIZED", re.getMessage())
+              .withHeader("Server-Timing", "total;dur=" + ms)
+              .withHeader("Timing-Allow-Origin", "*"));
+    } catch (JsonProcessingException jpe) {
+      long ms = (System.nanoTime() - t0) / 1_000_000;
+      log.warn("bad request (json): {}", jpe.toString());
+      return GatewayResponsesV2.toGateway(
+          GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "invalid json or fields")
               .withHeader("Server-Timing", "total;dur=" + ms)
               .withHeader("Timing-Allow-Origin", "*"));
     } catch (Exception e) {
