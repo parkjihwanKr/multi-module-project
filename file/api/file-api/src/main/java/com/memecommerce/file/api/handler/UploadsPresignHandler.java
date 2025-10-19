@@ -59,8 +59,9 @@ public class UploadsPresignHandler implements
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context ctx) {
     long t0 = System.nanoTime();
+    GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
+    log.info("req : {}", req);
     try {
-      var req = new ApiGwV2RequestAdapter(event);
       String sub = extractSub(req);
       if(sub == null || sub.isBlank()){
         return GatewayResponsesV2.toGateway(
