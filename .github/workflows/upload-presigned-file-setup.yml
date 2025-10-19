@@ -297,7 +297,7 @@ jobs:
             --statement-id "apigw-${ALIAS}-$(date +%s)" \
             --action lambda:InvokeFunction \
             --principal apigateway.amazonaws.com \
-            --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API}/dev/POST/v1/users/me/role/proof/presign" \
+            --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API}/*/*/*" \
             || echo "permission may already exist"
 
       - name: Show final config (verify SnapStart & alias)
