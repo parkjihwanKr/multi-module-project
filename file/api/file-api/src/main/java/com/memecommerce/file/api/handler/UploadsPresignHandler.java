@@ -140,6 +140,8 @@ public class UploadsPresignHandler implements
     Map<String, Object> claims = req.claims();
     if (claims == null) return null;
     Object v = claims.get("sub");
+    if(v != null) log.info("v : {}",v.toString());
+    log.error("sub is null");
     return v == null ? null : v.toString();
   }
 }
