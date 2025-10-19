@@ -72,11 +72,9 @@ public class UploadsPresignHandler implements
       FileUtils.validate(presignDto);
 
       String filename = presignDto.getFilename();
-      String ext = FileUtils.extOf(filename);
-
-      String key = String.format(
-          "users/%s/roles/credentials/%tY/%<tm/%s.%s",
-          sub, Instant.now(), UUID.randomUUID(), ext);
+      var strategy
+          = KeyStrategy.defaultFor(presignDto.getType());
+      String key = strategy.keyFor(sub, filename);
 
       PresignResponseDto presignResponseDto
           = presignService.presignPutObject(
@@ -138,9 +136,11 @@ public class UploadsPresignHandler implements
 
   private static String extractSub(GatewayHttpRequest req) {
     Map<String, Object> claims = req.claims();
-    if (claims == null) return null;
+    if (claims == null) {
+      log.info("claims is null");
+      return null;
+    }
     Object v = claims.get("sub");
-    if(v != null) log.info("v : {}",v.toString());
     log.error("sub is null");
     return v == null ? null : v.toString();
   }

@@ -44,14 +44,14 @@ public interface KeyStrategy {
 
   // ----- 타입별 기본 전략 -----
 
-  /** 권한 증빙 문서: files/roles/{sub}/credentials/{YYYY}/{MM}/{UUID}.{ext} */
+  /** 권한 증빙 문서: users/{sub}/roles/credentials/{YYYY}/{MM}/{UUID}.{ext} */
   final class RoleDocKeyStrategy implements KeyStrategy {
     @Override public String keyFor(String sub, String filename) {
       String ext = KeyStrategy.extOf(filename);
-      return "files/roles/%s/credentials/%s/%s".formatted(sub, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+      return "users/%s/roles/credentials/%s/%s"
+          .formatted(sub, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
     }
   }
-
   /** 게시글 첨부(이미지·파일): images/posts/{sub}/{YYYY}/{MM}/{UUID}.{ext} */
   final class PostAssetKeyStrategy implements KeyStrategy {
     @Override public String keyFor(String sub, String filename) {
