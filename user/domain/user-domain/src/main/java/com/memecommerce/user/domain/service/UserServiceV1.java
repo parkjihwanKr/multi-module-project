@@ -10,4 +10,5 @@ public interface UserServiceV1 {
   void touchLastLogin(String sub);
   User patchMyInfo(String sub, UserView userView);
   String getNickname(String sub);
+  String patchRoleAndReturnOldRole(String sub, String requestRole);
 }

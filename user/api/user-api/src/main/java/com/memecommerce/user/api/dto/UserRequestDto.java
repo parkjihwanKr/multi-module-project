@@ -1,6 +1,7 @@
 package com.memecommerce.user.api.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.UserView;
 import java.util.List;
 import lombok.AllArgsConstructor;
