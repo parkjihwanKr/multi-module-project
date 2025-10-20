@@ -9,4 +9,5 @@ public interface UserServiceV1 {
   UserView getUserInfo(String sub);
   void touchLastLogin(String sub);
   User patchMyInfo(String sub, UserView userView);
+  String getNickname(String sub);
 }

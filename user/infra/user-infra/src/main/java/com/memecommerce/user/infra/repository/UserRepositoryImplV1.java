@@ -6,6 +6,7 @@ import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.repository.UserRepositoryV1;
 import com.memecommerce.user.infra.mapper.UserDynamoMapper;
 import java.time.Instant;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
@@ -89,6 +90,16 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
             .conditionExpression(cond)                    // attribute_exists(sub)
             .returnValues(ReturnValue.ALL_NEW)
             .build());
+  }
+
+  @Override
+  public String getNicknameBySubOrThrow(String sub) {
+    assertKeys(sub);
+    User user = Optional.ofNullable(getItem(sub))
+        .orElseThrow(() -> new NoSuchElementException("User not found: " + sub));
+    String nick = user.getNickname();
+    if (nick == null) throw new IllegalStateException("Nickname not set for sub=" + sub);
+    return nick;
   }
 
   @Override
