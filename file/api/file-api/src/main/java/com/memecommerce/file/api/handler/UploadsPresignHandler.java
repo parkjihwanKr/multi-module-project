@@ -17,7 +17,9 @@ import com.memecommerce.common.api.factory.PresignServiceFactory;
 import com.memecommerce.common.api.service.PresignServiceV1;
 import com.memecommerce.common.api.strategy.KeyStrategy;
 import com.memecommerce.common.api.utils.FileUtils;
+import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.warmup.core.WarmupCore;
+import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
@@ -46,10 +48,14 @@ public class UploadsPresignHandler implements
   static {
     try {
       WarmupCore.base();
+      String usersTable = System.getenv().getOrDefault("USERS_TABLE", "memecommerce-users");
+      if (usersTable != null && !usersTable.isBlank()) {
+        WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
+      }
       OM.writeValueAsString(Map.of("ok", true)); // JIT 예열
-      log.info("UploadsPresignHandler primed: usersTable={}", "null");
+      log.info("PatchRoleHandler primed: usersTable={}", usersTable);
     } catch (Throwable t) {
-      log.warn("UploadsPresignHandler priming failed: {}", t.toString());
+      log.warn("PatchRoleHandler priming failed: {}", t.toString());
     }
   }
 
