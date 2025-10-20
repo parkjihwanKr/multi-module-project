@@ -70,4 +70,9 @@ public class UserServiceImplV1 implements UserServiceV1{
   public String getNickname(String sub) {
     return userRepository.getNicknameBySubOrThrow(sub);
   }
+
+  @Override
+  public String patchRoleAndReturnOldRole(String sub, String requestRole) {
+    return userRepository.patchRoleAndReturnOldRole(sub, requestRole);
+  }
 }

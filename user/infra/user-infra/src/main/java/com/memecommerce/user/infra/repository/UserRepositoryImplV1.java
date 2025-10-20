@@ -1,6 +1,7 @@
 // user-infra
 package com.memecommerce.user.infra.repository;
 
+import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.repository.UserRepositoryV1;
@@ -100,6 +101,25 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     String nick = user.getNickname();
     if (nick == null) throw new IllegalStateException("Nickname not set for sub=" + sub);
     return nick;
+  }
+
+  @Override
+  public String patchRoleAndReturnOldRole(String sub, String requestRole) {
+    UpdateItemEnhancedRequest<User> req = UpdateItemEnhancedRequest.builder(User.class)
+        .item(User.builder()
+            .sub(sub)
+            .role(Role.fromAuthority(requestRole))
+            .updatedAt(Instant.now())
+            .build())
+        .conditionExpression(Expression.builder()
+            .expression("attribute_exists(#sub)")
+            .putExpressionName("#sub", "sub")
+            .build())
+        .returnValues(ReturnValue.ALL_OLD)
+        .build();
+
+    User old = table.updateItem(req);
+    return old.getRole().getAuthority();
   }
 
   @Override

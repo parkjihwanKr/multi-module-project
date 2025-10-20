@@ -139,16 +139,18 @@ public class PatchRoleHandler implements
       }
 
       // 5. 유저 조회 및 식별자 발급
-      UserView current = userService.getUserInfo(sub);
+      String oldRole
+          = userService.patchRoleAndReturnOldRole(sub, requestRoleInfo.getRole());
       String requestId = UUID.randomUUID().toString();
 
       // 5) 응답 구성
+      String requestRole = requestRoleInfo.getRole();
       ObjectNode userNode = OM.createObjectNode();
-      if (current != null && current.getRole() != null) {
-        userNode.put("currentRole", current.getRole().getAuthority());
+      if (oldRole != null && requestRole != null) {
+        userNode.put("currentRole", oldRole);
       }
       userNode.put("requestedRole", requestRoleInfo.getRole());
-      userNode.put("message", requestRoleInfo.getMessage());
+      userNode.put("requestedMessage", requestRoleInfo.getMessage());
 
       ArrayNode filesNode = OM.createArrayNode();
       for (UploadedFile f : files) {

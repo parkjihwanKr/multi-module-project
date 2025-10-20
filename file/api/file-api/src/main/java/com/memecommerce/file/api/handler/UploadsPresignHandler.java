@@ -53,9 +53,9 @@ public class UploadsPresignHandler implements
         WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
       }
       OM.writeValueAsString(Map.of("ok", true)); // JIT 예열
-      log.info("PatchRoleHandler primed: usersTable={}", usersTable);
+      log.info("UploadsPresignHandler primed: usersTable={}", usersTable);
     } catch (Throwable t) {
-      log.warn("PatchRoleHandler priming failed: {}", t.toString());
+      log.warn("UploadsPresignHandler priming failed: {}", t.toString());
     }
   }
 
@@ -79,7 +79,7 @@ public class UploadsPresignHandler implements
       String filename = presignDto.getFilename();
       var strategy
           = KeyStrategy.defaultFor(presignDto.getType());
-      String nickname = userService.getUserInfo(sub).getNickname();
+      String nickname = userService.getNickname(sub);
       String key = strategy.keyFor(nickname, filename);
 
       PresignResponseDto presignResponseDto

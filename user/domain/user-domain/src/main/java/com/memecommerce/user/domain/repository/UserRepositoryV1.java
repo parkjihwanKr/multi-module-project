@@ -11,4 +11,5 @@ public interface UserRepositoryV1{
   void updateLastLoginAt(String sub, Instant at);
   User patchMyInfo(String sub, UserView userView);
   String getNicknameBySubOrThrow(String sub);
+  String patchRoleAndReturnOldRole(String sub, String requestRole);
 }
