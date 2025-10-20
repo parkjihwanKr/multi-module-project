@@ -22,6 +22,8 @@ import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.user.domain.service.UserServiceV1;
+import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.time.Duration;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +33,8 @@ import lombok.extern.slf4j.Slf4j;
 public class UploadsPresignHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
+  private static final UserServiceV1 userService
+      = UserServiceFactory.fromEnv();
   private static final PresignServiceV1 presignService
       = PresignServiceFactory.fromEnv();
   // JavaTimeModule 확인
@@ -69,7 +73,8 @@ public class UploadsPresignHandler implements
       String filename = presignDto.getFilename();
       var strategy
           = KeyStrategy.defaultFor(presignDto.getType());
-      String key = strategy.keyFor(sub, filename);
+      String nickname = userService.getUserInfo(sub).getNickname();
+      String key = strategy.keyFor(nickname, filename);
 
       PresignResponseDto presignResponseDto
           = presignService.presignPutObject(
@@ -79,6 +84,7 @@ public class UploadsPresignHandler implements
       ObjectNode body = OM.createObjectNode();
       body.put("ok", true);
       body.put("sub", sub);
+      body.put("nickname", nickname);
       body.put("url", presignResponseDto.getUrl());
       body.put("key", presignResponseDto.getKey());
       body.set("headers", OM.valueToTree(presignResponseDto.getHeaders()));

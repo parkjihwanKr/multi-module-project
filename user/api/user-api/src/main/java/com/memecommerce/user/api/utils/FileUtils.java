@@ -38,7 +38,6 @@ public final class FileUtils {
           .key(key)
           .tagging(Tagging.builder()
               .tagSet(
-                  Tag.builder().key("userSub").value(userSub).build(),
                   Tag.builder().key("purpose").value("role-change").build()
               ).build()
           ));

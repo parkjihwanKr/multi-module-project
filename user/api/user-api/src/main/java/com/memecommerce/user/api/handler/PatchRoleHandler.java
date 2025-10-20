@@ -74,11 +74,12 @@ public class PatchRoleHandler implements
       // 1. 인증된 사용자인지?
       GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
-      log.info("req : {}", GatewayHttpResponse.toJson(req));
       // 2. 서버 DTO 역직렬화
       PatchRoleDto requestRoleInfo = null;
       try{
         requestRoleInfo = OM.readValue(req.body(), PatchRoleDto.class);
+        log.info("requestRoleInfo : {}",
+            GatewayHttpResponse.toJson(requestRoleInfo));
       }catch (JsonProcessingException jpe){
         long ms = (System.nanoTime() - t0) / 1_000_000;
         var loc = jpe.getLocation();
@@ -109,6 +110,8 @@ public class PatchRoleHandler implements
       // 3-2. 역할을 바꾸기 위한 파일들이 존재하는지
       List<String> fileKeys = Optional.ofNullable(
           requestRoleInfo.getFileKeys()).orElseGet(List::of);
+      log.info("requestRoleInfo : {}",
+          GatewayHttpResponse.toJson(fileKeys));
       if (!FileUtils.isNotEmptyAndSizeGreaterThanInput(fileKeys, 3)) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
         log.warn("1~3 files required");

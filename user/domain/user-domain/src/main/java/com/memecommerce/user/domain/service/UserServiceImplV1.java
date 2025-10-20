@@ -65,4 +65,9 @@ public class UserServiceImplV1 implements UserServiceV1{
   public User patchMyInfo(String sub, UserView userView) {
     return userRepository.patchMyInfo(sub, userView);
   }
+
+  @Override
+  public String getNickname(String sub) {
+    return userRepository.getNicknameBySubOrThrow(sub);
+  }
 }
