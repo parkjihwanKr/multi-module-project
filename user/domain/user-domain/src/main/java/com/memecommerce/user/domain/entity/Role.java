@@ -11,7 +11,7 @@ public enum Role {
   ;
 
   private final String authority;
-
+  private static final String ROLE_PREFIX = "ROLE_";
   Role(String authority) {
     this.authority = authority;
   }
@@ -24,11 +24,15 @@ public enum Role {
   }
 
   public static Role fromAuthority(String authority) {
-    for (Role role : Role.values()) {
-      if (role.getAuthority().equals(authority)) {
-        return role;
-      }
+    // 공란 체크
+    if (authority == null || authority.isBlank()) {
+      throw new IllegalArgumentException("권한이 공란입니다.");
     }
-    throw new RuntimeException("해당 권한이 존재하지 않음.");
+
+    String norm = authority.startsWith(ROLE_PREFIX) ? authority : ROLE_PREFIX + authority;
+    for (Role r : Role.values()) {
+      if (r.getAuthority().equals(norm)) return r;
+    }
+    throw new IllegalArgumentException("알 수 없는 권한입니다. : " + authority);
   }
 }

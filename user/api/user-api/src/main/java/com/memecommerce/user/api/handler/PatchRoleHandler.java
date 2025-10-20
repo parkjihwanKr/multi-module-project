@@ -23,6 +23,7 @@ import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
 import com.memecommerce.user.api.utils.ExtractUtils;
 import com.memecommerce.user.api.utils.FileUtils;
 import com.memecommerce.user.api.utils.FileUtils.UploadedFile;
+import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
@@ -144,6 +145,7 @@ public class PatchRoleHandler implements
       String requestId = UUID.randomUUID().toString();
 
       // 5) 응답 구성
+      // ADMIN, SELLER, USER
       String requestRole = requestRoleInfo.getRole();
       ObjectNode userNode = OM.createObjectNode();
       if (oldRole != null && requestRole != null) {
@@ -190,7 +192,7 @@ public class PatchRoleHandler implements
       long ms = (System.nanoTime() - t0) / 1_000_000;
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
-                  500, "SERVER", e.getMessage())
+                  500, "SERVER-ERROR", e.getMessage())
               .withHeader("Server-Timing", "total;dur=" + ms)
               .withHeader("Timing-Allow-Origin", "*"));
     }
