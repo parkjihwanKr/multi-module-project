@@ -63,7 +63,6 @@ public class UploadsPresignHandler implements
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context ctx) {
     long t0 = System.nanoTime();
     GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
-    log.info("req : {}", GatewayHttpResponse.toJson(req));
     try {
       String sub = extractSub(req);
       if(sub == null || sub.isBlank()){
@@ -74,22 +73,23 @@ public class UploadsPresignHandler implements
 
       JsonNode root = OM.readTree(event.getBody());
       JsonNode filesNode = root.path("files");
+      log.info("filesNode : {}", GatewayHttpResponse.toJson(filesNode));
       if (!filesNode.isArray() || filesNode.isEmpty()) {
         return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "files required"));
       }
       if (filesNode.size() > 3) {
         return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "max 3 files"));
       }
-      String fileType = root.path("type").toString();
+
       String nickname = userService.getNickname(sub);
       KeyStrategy strategy
-          = KeyStrategy.defaultFor(fileType);
+          = KeyStrategy.defaultFor("role-doc");
 
       ArrayNode presignedArr = OM.createArrayNode();
       for (int i = 0; i < filesNode.size(); i++) {
-        var node = filesNode.get(i);
-        var filename = node.path("filename").asText("");
-        var mime = node.path("mimeType").asText("application/octet-stream");
+        JsonNode node = filesNode.get(i);
+        String filename = node.path("filename").asText("");
+        String mime = node.path("mimeType").asText("application/octet-stream");
         long size = node.path("size").asLong(0L);
         if (filename.isBlank() || size <= 0) {
           return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "invalid file meta"));
@@ -161,8 +161,8 @@ public class UploadsPresignHandler implements
 
   private static String extractSub(GatewayHttpRequest req) {
     Map<String, Object> claims = req.claims();
-    if (claims == null) {
-      log.info("claims is null");
+    if (claims == null || claims.isEmpty()) {
+      log.info("claims is null or isEmpty");
       return null;
     }
     Object v = claims.get("sub");
