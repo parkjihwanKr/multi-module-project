@@ -1,5 +1,8 @@
 package com.memecommerce.file.domain.repository;
 
-public interface FileRepositoryV1 {
+import java.util.List;
 
+public interface FileRepositoryV1 {
+  void createOneByUserRole(
+      String userSub, List<String> fileKeyList);
 }

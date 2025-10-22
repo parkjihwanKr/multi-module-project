@@ -17,14 +17,15 @@ import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
+import com.memecommerce.file.domain.service.FileServiceV1;
+import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
 import com.memecommerce.user.api.utils.ExtractUtils;
 import com.memecommerce.user.api.utils.FileUtils;
 import com.memecommerce.user.api.utils.FileUtils.UploadedFile;
-import com.memecommerce.user.domain.entity.Role;
-import com.memecommerce.user.domain.entity.UserView;
+import com.memecommerce.user.domain.dto.PatchRoleResult;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.util.List;
@@ -37,8 +38,10 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 @Slf4j
 public class PatchRoleHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
-
+  private static final UserServiceV1 userService
+      = UserServiceFactory.fromEnv();
+  private static final FileServiceV1 fileService
+      = FileServiceFactory.fromEnv();
   // JavaTimeModule 확인
   private static final ObjectMapper OM = JsonMapper.builder()
       .serializationInclusion(JsonInclude.Include.NON_NULL)
@@ -52,12 +55,21 @@ public class PatchRoleHandler implements
   static {
     try {
       WarmupCore.base();
-      String usersTable = System.getenv().getOrDefault("USERS_TABLE", "memecommerce-users");
+      String usersTable
+          = System.getenv().getOrDefault(
+              "USERS_TABLE", "memecommerce-users");
+      String fileTable
+          = System.getenv().getOrDefault(
+              "FILES_TABLE", "memecommerce-files");
       if (usersTable != null && !usersTable.isBlank()) {
         WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
       }
+      if (fileTable != null && !fileTable.isBlank()) {
+        WarmupDdb.warmup(AwsClients.DDB, fileTable, "userSub", "fileId");
+      }
       OM.writeValueAsString(Map.of("ok", true)); // JIT 예열
       log.info("PatchRoleHandler primed: usersTable={}", usersTable);
+      log.info("PatchRoleHandler primed: fileTable={}", fileTable);
     } catch (Throwable t) {
       log.warn("PatchRoleHandler priming failed: {}", t.toString());
     }
@@ -100,7 +112,7 @@ public class PatchRoleHandler implements
       // 3. DTO 검증
       // 3-1. 바꾸려는 역할, 이유 존재하는지
       if (!requestRoleInfo.isNotNull(requestRoleInfo.getRole())
-          && !requestRoleInfo.isNotNull(requestRoleInfo.getMessage())) {
+          || !requestRoleInfo.isNotNull(requestRoleInfo.getMessage())) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
         log.warn("role/message required");
         return GatewayResponsesV2.toGateway(
@@ -124,26 +136,27 @@ public class PatchRoleHandler implements
                 .withHeader("Timing-Allow-Origin", "*"));
       }
 
-      // 4. File 검증
+      // 5. File 검증
       String sub = ExtractUtils.extractSub(req);
       List<UploadedFile> files;
       try {
         files = FileUtils.validateAndTagFiles(
             fileKeys, ROLE_FILES_BUCKET, sub);
+        fileService.replaceRoleProof(sub, fileKeys, "테스트1");
       } catch (IllegalArgumentException iae) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
         log.warn("iae : {}", iae.toString());
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
-                400, "BAD_REQUEST", iae.getMessage())
+                    400, "BAD_REQUEST", iae.getMessage())
                 .withHeader("Server-Timing", "total;dur=" + ms)
                 .withHeader("Timing-Allow-Origin", "*"));
       }
 
       // 5. 유저 조회 및 식별자 발급
-      String oldRole
-          = userService.patchRoleAndReturnOldRole(sub, requestRoleInfo.getRole());
-      if(oldRole.equals(requestRoleInfo.getRole())){
+      PatchRoleResult patchRoleResult
+          = userService.patchRoleAndReturn(sub, requestRoleInfo.getRole());
+      if(patchRoleResult.getOldRole().equals(requestRoleInfo.getRole())){
         long ms = (System.nanoTime() - t0) / 1_000_000;
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
@@ -157,11 +170,12 @@ public class PatchRoleHandler implements
       // ADMIN, SELLER, USER
       String requestRole = requestRoleInfo.getRole();
       ObjectNode userNode = OM.createObjectNode();
-      if (oldRole != null && requestRole != null) {
-        userNode.put("currentRole", oldRole);
+      userNode.put("nickname", patchRoleResult.getNickname());
+      if (patchRoleResult.getOldRole() != null && requestRole != null) {
+        userNode.put("oldRole", patchRoleResult.getOldRole());
       }
-      userNode.put("requestedRole", requestRoleInfo.getRole());
-      userNode.put("requestedMessage", requestRoleInfo.getMessage());
+      userNode.put("newRole", patchRoleResult.getNewRole());
+      userNode.put("message", requestRoleInfo.getMessage());
 
       ArrayNode filesNode = OM.createArrayNode();
       for (UploadedFile f : files) {

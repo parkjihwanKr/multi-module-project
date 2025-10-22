@@ -5,6 +5,8 @@ plugins {
 dependencies {
     api project(':user:domain:user-domain')
     api project(':user:infra:user-infra')
+    api project(':file:domain:file-domain')
+    api project(':file:infra:file-infra')
     api project(':platform:adapters:lambda')
     implementation project(':common:warmup')
     api project(':common:infra')

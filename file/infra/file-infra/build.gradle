@@ -1,0 +1,10 @@
+dependencies {
+    api project(':file:domain:file-domain')
+
+    // AWS SDK v2 (DynamoDB)
+    implementation(platform("software.amazon.awssdk:bom:2.35.0"))
+    implementation 'software.amazon.awssdk:dynamodb'
+    implementation 'software.amazon.awssdk:dynamodb-enhanced'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
+}

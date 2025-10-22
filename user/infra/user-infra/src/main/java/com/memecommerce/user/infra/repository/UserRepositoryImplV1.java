@@ -1,6 +1,7 @@
 // user-infra
 package com.memecommerce.user.infra.repository;
 
+import com.memecommerce.user.domain.dto.PatchRoleResult;
 import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.entity.UserView;
@@ -104,7 +105,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
-  public String patchRoleAndReturnOldRole(String sub, String requestRole) {
+  public PatchRoleResult patchRoleAndReturn(String sub, String requestRole) {
     assertKeys(sub);
 
     User current = getItem(sub);
@@ -138,13 +139,16 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
           "AND");
     }
 
-    table.updateItem(UpdateItemEnhancedRequest.builder(User.class)
+    User updated = table.updateItem(UpdateItemEnhancedRequest.builder(User.class)
         .item(merged)
         .conditionExpression(cond)
         .returnValues(ReturnValue.ALL_NEW)
         .build());
 
-    return oldRole;
+    String newRole = updated.getRole() != null ? updated.getRole().getAuthority() : null;
+    String nickname = updated.getNickname();
+
+    return PatchRoleResult.toPatchRoleResult(oldRole, newRole, nickname);
   }
 
   @Override

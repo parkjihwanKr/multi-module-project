@@ -18,7 +18,10 @@ include(
         "user:triggers:api-auth")
 
 // 파일 모듈
-include("file:api:file-api", "file:domain:file-domain")
+include(
+        "file:api:file-api",
+        "file:domain:file-domain",
+        "file:infra:file-infra")
 
 // 주문 모듈
 include("order")
