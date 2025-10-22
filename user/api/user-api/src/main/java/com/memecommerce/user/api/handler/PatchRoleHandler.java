@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 @Slf4j
 public class PatchRoleHandler implements
@@ -142,9 +143,17 @@ public class PatchRoleHandler implements
       // 5. 유저 조회 및 식별자 발급
       String oldRole
           = userService.patchRoleAndReturnOldRole(sub, requestRoleInfo.getRole());
+      if(oldRole.equals(requestRoleInfo.getRole())){
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(
+                    400, "BAD_REQUEST", "동일한 권한 요청, 다른 권한으로 다시 시도해주시길 바랍니다.")
+                .withHeader("Server-Timing", "total;dur=" + ms)
+                .withHeader("Timing-Allow-Origin", "*"));
+      }
       String requestId = UUID.randomUUID().toString();
 
-      // 5) 응답 구성
+      // 6. 응답 구성
       // ADMIN, SELLER, USER
       String requestRole = requestRoleInfo.getRole();
       ObjectNode userNode = OM.createObjectNode();
@@ -187,7 +196,15 @@ public class PatchRoleHandler implements
                   400, "BAD_REQUEST", iae.getMessage())
               .withHeader("Server-Timing", "total;dur=" + ms)
               .withHeader("Timing-Allow-Origin", "*"));
-    } catch (Exception e) {
+    } catch (ConditionalCheckFailedException ccfe) {
+      long ms = (System.nanoTime() - t0) / 1_000_000;
+      log.warn("ddb condition failed: {}", ccfe.getMessage());
+      return GatewayResponsesV2.toGateway(
+          GatewayHttpResponse.jsonError(
+                  409, "CONDITION-FAILED", "User not found or version mismatch")
+              .withHeader("Server-Timing", "total;dur=" + ms)
+              .withHeader("Timing-Allow-Origin", "*"));
+    }catch (Exception e) {
       log.warn("PatchRoleHandler error", e);
       long ms = (System.nanoTime() - t0) / 1_000_000;
       return GatewayResponsesV2.toGateway(

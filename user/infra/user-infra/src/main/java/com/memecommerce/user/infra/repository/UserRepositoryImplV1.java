@@ -105,18 +105,46 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   @Override
   public String patchRoleAndReturnOldRole(String sub, String requestRole) {
-    UpdateItemEnhancedRequest<User> req = UpdateItemEnhancedRequest.builder(User.class)
-        .item(User.builder()
-            .sub(sub)
-            .role(Role.fromAuthority(requestRole))
-            .updatedAt(Instant.now())
-            .build())
-        .conditionExpression(initExpression())
-        .returnValues(ReturnValue.ALL_OLD)
+    assertKeys(sub);
+
+    User current = getItem(sub);
+    if (current == null) {
+      throw new IllegalArgumentException("User not found: " + sub);
+    }
+
+    String oldRole = current.getRole().getAuthority();
+
+    User merged = current.toBuilder()
+        .role(Role.fromAuthority(requestRole))
+        .updatedAt(Instant.now())
         .build();
 
-    User old = table.updateItem(req);
-    return old.getRole().getAuthority();
+    Expression cond = initExpression();
+    if (current.getVer() == null) {
+      cond = Expression.join(cond,
+          Expression.builder()
+              .expression("attribute_not_exists(#ver)")
+              .putExpressionName("#ver", "ver")
+              .build(),
+          "AND");
+    } else {
+      cond = Expression.join(cond,
+          Expression.builder()
+              .expression("#ver = :v")
+              .putExpressionName("#ver", "ver")
+              .putExpressionValue(":v",
+                  AttributeValue.builder().n(Long.toString(current.getVer())).build())
+              .build(),
+          "AND");
+    }
+
+    table.updateItem(UpdateItemEnhancedRequest.builder(User.class)
+        .item(merged)
+        .conditionExpression(cond)
+        .returnValues(ReturnValue.ALL_NEW)
+        .build());
+
+    return oldRole;
   }
 
   @Override
