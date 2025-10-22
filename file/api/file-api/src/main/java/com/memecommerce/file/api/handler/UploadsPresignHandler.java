@@ -6,17 +6,17 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.memecommerce.common.api.dto.FileRequestDto;
 import com.memecommerce.common.api.dto.PresignResponseDto;
 import com.memecommerce.common.api.factory.PresignServiceFactory;
 import com.memecommerce.common.api.service.PresignServiceV1;
 import com.memecommerce.common.api.strategy.KeyStrategy;
-import com.memecommerce.common.api.utils.FileUtils;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
@@ -72,32 +72,50 @@ public class UploadsPresignHandler implements
             GatewayHttpResponse.jsonError(401, "UNAUTHORIZED", "no sub"));
       }
 
-      var presignDto = OM.readValue(
-          event.getBody(), FileRequestDto.PresignDto.class);
-      FileUtils.validate(presignDto);
-
-      String filename = presignDto.getFilename();
-      var strategy
-          = KeyStrategy.defaultFor(presignDto.getType());
+      JsonNode root = OM.readTree(event.getBody());
+      JsonNode filesNode = root.path("files");
+      if (!filesNode.isArray() || filesNode.isEmpty()) {
+        return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "files required"));
+      }
+      if (filesNode.size() > 3) {
+        return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "max 3 files"));
+      }
+      String fileType = root.path("type").toString();
       String nickname = userService.getNickname(sub);
-      String key = strategy.keyFor(nickname, filename);
+      KeyStrategy strategy
+          = KeyStrategy.defaultFor(fileType);
 
-      PresignResponseDto presignResponseDto
-          = presignService.presignPutObject(
-              key, presignDto.getMimeType(), Duration.ofMinutes(3));
+      ArrayNode presignedArr = OM.createArrayNode();
+      for (int i = 0; i < filesNode.size(); i++) {
+        var node = filesNode.get(i);
+        var filename = node.path("filename").asText("");
+        var mime = node.path("mimeType").asText("application/octet-stream");
+        long size = node.path("size").asLong(0L);
+        if (filename.isBlank() || size <= 0) {
+          return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "invalid file meta"));
+        }
+
+        String key = strategy.keyFor(nickname, filename);
+
+        PresignResponseDto presignResponse
+            = presignService.presignPutObject(
+                key, mime, Duration.ofMinutes(3));
+
+        ObjectNode j = OM.createObjectNode();
+        j.put("key", presignResponse.getKey());
+        j.put("url", presignResponse.getUrl());
+        j.set("headers", OM.valueToTree(presignResponse.getHeaders()));
+        presignedArr.add(j);
+      }
 
       // 응답 (이제 url은 실제 presigned URL)
       ObjectNode body = OM.createObjectNode();
       body.put("ok", true);
       body.put("sub", sub);
       body.put("nickname", nickname);
-      body.put("url", presignResponseDto.getUrl());
-      body.put("key", presignResponseDto.getKey());
-      body.set("headers", OM.valueToTree(presignResponseDto.getHeaders()));
+      body.put("presigned", presignedArr);
 
-      String json = OM.writeValueAsString(body);
       long ms = (System.nanoTime() - t0) / 1_000_000;
-
       return GatewayResponsesV2.toGateway(
           new GatewayHttpResponse(200, Map.of(
               "Content-Type", "application/json; charset=utf-8",
@@ -106,7 +124,7 @@ public class UploadsPresignHandler implements
               "Access-Control-Allow-Headers", "Content-Type, Authorization",
               "Server-Timing", "total;dur=" + ms,
               "Timing-Allow-Origin", "*"
-          ), json));
+          ), OM.writeValueAsString(body)));
     } catch (IllegalArgumentException | NullPointerException e) {
       long ms = (System.nanoTime() - t0) / 1_000_000;
       log.warn("exception log : {}", e.toString());

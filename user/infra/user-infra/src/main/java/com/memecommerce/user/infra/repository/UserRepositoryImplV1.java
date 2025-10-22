@@ -111,10 +111,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
             .role(Role.fromAuthority(requestRole))
             .updatedAt(Instant.now())
             .build())
-        .conditionExpression(Expression.builder()
-            .expression("attribute_exists(#sub)")
-            .putExpressionName("#sub", "sub")
-            .build())
+        .conditionExpression(initExpression())
         .returnValues(ReturnValue.ALL_OLD)
         .build();
 
