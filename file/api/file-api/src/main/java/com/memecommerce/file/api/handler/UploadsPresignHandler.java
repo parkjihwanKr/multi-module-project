@@ -113,7 +113,7 @@ public class UploadsPresignHandler implements
       body.put("ok", true);
       body.put("sub", sub);
       body.put("nickname", nickname);
-      body.put("presigned", presignedArr);
+      body.set("presigned", presignedArr);
 
       long ms = (System.nanoTime() - t0) / 1_000_000;
       return GatewayResponsesV2.toGateway(
