@@ -166,7 +166,7 @@ public class UploadsPresignHandler implements
       return null;
     }
     Object v = claims.get("sub");
-    log.error("sub is null");
+    log.info("claims : {}", GatewayHttpResponse.toJson(claims));
     return v == null ? null : v.toString();
   }
 }
