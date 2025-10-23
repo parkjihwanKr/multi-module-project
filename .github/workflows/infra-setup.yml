@@ -103,7 +103,7 @@ jobs:
 
       - name: Create DynamoDB table for upload-files
         run: |
-          TABLE_NAME="memecommerce-upload-files"
+          TABLE_NAME="memecommerce-files"
           echo "Creating DynamoDB table: $TABLE_NAME"
 
           aws dynamodb create-table \
