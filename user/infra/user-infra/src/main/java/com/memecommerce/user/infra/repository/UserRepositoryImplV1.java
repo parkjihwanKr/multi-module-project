@@ -114,10 +114,14 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     }
 
     String oldRole = current.getRole().getAuthority();
+    long nextVer =
+        current.getVer() == null ? 0L : current.getVer() + 1L;
 
+    String status = requestRole+"_PENDING";
     User merged = current.toBuilder()
-        .role(Role.fromAuthority(requestRole))
+        .status(status)
         .updatedAt(Instant.now())
+        .ver(nextVer)
         .build();
 
     Expression cond = initExpression();
@@ -148,7 +152,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     String newRole = updated.getRole() != null ? updated.getRole().getAuthority() : null;
     String nickname = updated.getNickname();
 
-    return PatchRoleResult.toPatchRoleResult(oldRole, newRole, nickname);
+    return PatchRoleResult.toPatchRoleResult(oldRole, newRole, status, nickname);
   }
 
   @Override

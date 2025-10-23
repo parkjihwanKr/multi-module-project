@@ -12,13 +12,15 @@ import lombok.NoArgsConstructor;
 public class PatchRoleResult {
   private String oldRole;
   private String newRole;
+  private String status;
   private String nickname;
 
   public static PatchRoleResult toPatchRoleResult(
-      String oldRole, String newRole, String nickname){
+      String oldRole, String newRole, String status, String nickname){
     return PatchRoleResult.builder()
         .oldRole(oldRole)
         .newRole(newRole)
+        .status(status)
         .nickname(nickname)
         .build();
   }

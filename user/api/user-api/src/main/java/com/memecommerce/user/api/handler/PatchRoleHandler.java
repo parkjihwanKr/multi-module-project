@@ -57,10 +57,10 @@ public class PatchRoleHandler implements
       WarmupCore.base();
       String usersTable
           = System.getenv().getOrDefault(
-              "USERS_TABLE", "memecommerce-users");
+          "USERS_TABLE", "memecommerce-users");
       String fileTable
           = System.getenv().getOrDefault(
-              "FILES_TABLE", "memecommerce-files");
+          "FILES_TABLE", "memecommerce-files");
       if (usersTable != null && !usersTable.isBlank()) {
         WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
       }
@@ -76,10 +76,10 @@ public class PatchRoleHandler implements
   }
 
   /** TODO
-  // S3 버킷 이름 : meme-commerce-bucket
-  // 저장 프리픽스 users/{your_nickname}/certificates/*으로 저장
-  // UUID로 저장할 것
-  // 해당 부분을 위한 File Entity 추가할 것
+   // S3 버킷 이름 : meme-commerce-bucket
+   // 저장 프리픽스 users/{your_nickname}/certificates/*으로 저장
+   // UUID로 저장할 것
+   // 해당 부분을 위한 File Entity 추가할 것
    */
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
@@ -136,13 +136,12 @@ public class PatchRoleHandler implements
                 .withHeader("Timing-Allow-Origin", "*"));
       }
 
-      // 5. File 검증
+      // 4. 파일 키 유효성/태깅만 먼저 확인 (실제 교체는 역할 변경 확인 후)
       String sub = ExtractUtils.extractSub(req);
       List<UploadedFile> files;
       try {
         files = FileUtils.validateAndTagFiles(
             fileKeys, ROLE_FILES_BUCKET, sub);
-        fileService.replaceRoleProof(sub, fileKeys, "테스트1");
       } catch (IllegalArgumentException iae) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
         log.warn("iae : {}", iae.toString());
@@ -153,7 +152,7 @@ public class PatchRoleHandler implements
                 .withHeader("Timing-Allow-Origin", "*"));
       }
 
-      // 5. 유저 조회 및 식별자 발급
+      // 5. 유저 역할 변경 시도
       PatchRoleResult patchRoleResult
           = userService.patchRoleAndReturn(sub, requestRoleInfo.getRole());
       if(patchRoleResult.getOldRole().equals(requestRoleInfo.getRole())){
@@ -164,10 +163,24 @@ public class PatchRoleHandler implements
                 .withHeader("Server-Timing", "total;dur=" + ms)
                 .withHeader("Timing-Allow-Origin", "*"));
       }
+
+      // 6. 역할 변경 성공이 확정된 뒤 파일 메타 교체
+      try {
+        fileService.replaceRoleProof(
+            sub, fileKeys, patchRoleResult.getNickname());
+      } catch (IllegalArgumentException iae) {
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        log.warn("replaceRoleProof iae : {}", iae.toString());
+        return GatewayResponsesV2.toGateway(
+            GatewayHttpResponse.jsonError(
+                    400, "BAD_REQUEST", iae.getMessage())
+                .withHeader("Server-Timing", "total;dur=" + ms)
+                .withHeader("Timing-Allow-Origin", "*"));
+      }
+
       String requestId = UUID.randomUUID().toString();
 
-      // 6. 응답 구성
-      // ADMIN, SELLER, USER
+      // 7. 응답 구성
       String requestRole = requestRoleInfo.getRole();
       ObjectNode userNode = OM.createObjectNode();
       userNode.put("nickname", patchRoleResult.getNickname());
@@ -175,6 +188,7 @@ public class PatchRoleHandler implements
         userNode.put("oldRole", patchRoleResult.getOldRole());
       }
       userNode.put("newRole", patchRoleResult.getNewRole());
+      userNode.put("status", patchRoleResult.getStatus());
       userNode.put("message", requestRoleInfo.getMessage());
 
       ArrayNode filesNode = OM.createArrayNode();
