@@ -12,6 +12,10 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 
+/** DDB 유일성을 보장하는 키 등록이 불가능
+ * nickname은 유일성을 보장 받아야하지만, 이를 uk 지정할 수 있는 어노테이션이 존재하지 않음.
+ *
+ * */
 @Getter
 @Builder(toBuilder = true)
 @DynamoDbBean

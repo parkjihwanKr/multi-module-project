@@ -1,6 +1,7 @@
 // user-infra
 package com.memecommerce.user.infra.repository;
 
+import com.memecommerce.user.domain.dto.PatchRoleResult;
 import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.entity.UserView;
@@ -104,22 +105,50 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
-  public String patchRoleAndReturnOldRole(String sub, String requestRole) {
-    UpdateItemEnhancedRequest<User> req = UpdateItemEnhancedRequest.builder(User.class)
-        .item(User.builder()
-            .sub(sub)
-            .role(Role.fromAuthority(requestRole))
-            .updatedAt(Instant.now())
-            .build())
-        .conditionExpression(Expression.builder()
-            .expression("attribute_exists(#sub)")
-            .putExpressionName("#sub", "sub")
-            .build())
-        .returnValues(ReturnValue.ALL_OLD)
+  public PatchRoleResult patchRoleAndReturn(String sub, String requestRole) {
+    assertKeys(sub);
+
+    User current = getItem(sub);
+    if (current == null) {
+      throw new IllegalArgumentException("User not found: " + sub);
+    }
+
+    String oldRole = current.getRole().getAuthority();
+
+    User merged = current.toBuilder()
+        .role(Role.fromAuthority(requestRole))
+        .updatedAt(Instant.now())
         .build();
 
-    User old = table.updateItem(req);
-    return old.getRole().getAuthority();
+    Expression cond = initExpression();
+    if (current.getVer() == null) {
+      cond = Expression.join(cond,
+          Expression.builder()
+              .expression("attribute_not_exists(#ver)")
+              .putExpressionName("#ver", "ver")
+              .build(),
+          "AND");
+    } else {
+      cond = Expression.join(cond,
+          Expression.builder()
+              .expression("#ver = :v")
+              .putExpressionName("#ver", "ver")
+              .putExpressionValue(":v",
+                  AttributeValue.builder().n(Long.toString(current.getVer())).build())
+              .build(),
+          "AND");
+    }
+
+    User updated = table.updateItem(UpdateItemEnhancedRequest.builder(User.class)
+        .item(merged)
+        .conditionExpression(cond)
+        .returnValues(ReturnValue.ALL_NEW)
+        .build());
+
+    String newRole = updated.getRole() != null ? updated.getRole().getAuthority() : null;
+    String nickname = updated.getNickname();
+
+    return PatchRoleResult.toPatchRoleResult(oldRole, newRole, nickname);
   }
 
   @Override

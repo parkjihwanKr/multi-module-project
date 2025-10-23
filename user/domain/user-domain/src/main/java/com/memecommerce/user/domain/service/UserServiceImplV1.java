@@ -1,5 +1,6 @@
 package com.memecommerce.user.domain.service;
 
+import com.memecommerce.user.domain.dto.PatchRoleResult;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.entity.UserDomainMapper;
 import com.memecommerce.user.domain.entity.UserView;
@@ -72,7 +73,11 @@ public class UserServiceImplV1 implements UserServiceV1{
   }
 
   @Override
-  public String patchRoleAndReturnOldRole(String sub, String requestRole) {
-    return userRepository.patchRoleAndReturnOldRole(sub, requestRole);
+  public PatchRoleResult patchRoleAndReturn(String sub, String requestRole) {
+    if(sub == null || sub.isEmpty())
+      throw new IllegalArgumentException("sub is required");
+    if(requestRole == null || requestRole.isEmpty())
+      throw new IllegalArgumentException("requestRole is required");
+    return userRepository.patchRoleAndReturn(sub, requestRole);
   }
 }
