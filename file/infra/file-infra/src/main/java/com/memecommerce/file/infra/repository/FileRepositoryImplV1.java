@@ -3,18 +3,14 @@ package com.memecommerce.file.infra.repository;
 
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.repository.FileRepositoryV1;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.regex.Pattern;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
+import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.model.DeleteItemEnhancedRequest;
 import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import software.amazon.awssdk.enhanced.dynamodb.model.PageIterable;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
@@ -22,74 +18,61 @@ import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 public class FileRepositoryImplV1 implements FileRepositoryV1 {
   private final DynamoDbTable<UploadFile> table;
 
-  // 핸들러와 동일한 버킷 사용(없으면 기본값)
-  private static final String ROLE_FILES_BUCKET =
-      Optional.ofNullable(System.getenv("ROLE_FILES_BUCKET"))
-          .orElse("meme-commerce-bucket");
-
-  private static final Pattern UUID_RE = Pattern.compile(
-      "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
-
   public FileRepositoryImplV1(DynamoDbEnhancedClient enhanced, String tableName) {
     this.table = enhanced.table(tableName, TableSchema.fromImmutableClass(UploadFile.class));
   }
 
   @Override
-  public void createOneByUserRole(String userSub, List<String> fileKeyList) {
-    // 0) 입력 검증
+  public List<UploadFile> listByUserAndType(String userSub, String fileType) {
     if (userSub == null || userSub.isBlank())
-      throw new IllegalArgumentException("sub is required");
-    if (fileKeyList == null || fileKeyList.isEmpty() || fileKeyList.size() > 3)
-      throw new IllegalArgumentException("1~3 fileKeys required");
-
-    // 1) 기존(해당 userSub) 파일들 조회 → 모두 삭제(하드 교체)
-    List<UploadFile> old = listByUserSub(userSub);
-    if (!old.isEmpty()) {
-      // 건수가 적으므로 간단 루프 삭제(원하면 TransactWrite로 묶어도 됨)
-      for (UploadFile f : old) {
-        table.deleteItem(Key.builder()
-            .partitionValue(f.getUserSub())
-            .sortValue(f.getFileId())
-            .build());
-      }
+      throw new IllegalArgumentException("userSub required");
+    if (fileType == null || fileType.isBlank()) {
+      return listByUserSub(userSub);
     }
 
-    // 2) 신규 파일 upsert
-    long now = Instant.now().toEpochMilli();
-    String ymd = LocalDate.now(ZoneOffset.UTC).toString(); // ex) 2025-10-22
-    String fileType = "role-doc"; // 기본값(키 경로로 매핑 가능)
+    String prefix = fileType + "#";
+    List<UploadFile> out = new ArrayList<>();
 
-    for (String key : fileKeyList) {
-      if (key == null || key.isBlank())
-        throw new IllegalArgumentException("empty fileKey");
+    PageIterable<UploadFile> pages = table.query(r -> r
+        .queryConditional(
+            QueryConditional.sortBeginsWith(
+                Key.builder()
+                    .partitionValue(userSub)
+                    .sortValue(prefix)
+                    .build()))
+        .scanIndexForward(false)
+        .consistentRead(false));
 
-      // fileType 추론(필요 시 규칙 보강)
-      String inferred = inferTypeFromKey(key);
-      if (inferred != null) fileType = inferred;
+    for (Page<UploadFile> p : pages) out.addAll(p.items());
+    return out;
+  }
 
-      // 파일명에서 uuid 추출 시도
-      String filename = key.substring(key.lastIndexOf('/') + 1); // "uuid.png"
-      String nameNoExt = filename.replaceFirst("\\.[^.]+$", "");
-      String uuid = UUID_RE.matcher(nameNoExt).matches()
-          ? nameNoExt
-          : UUID.randomUUID().toString();
+  @Override
+  public void putAll(List<UploadFile> newItems) {
+    if (newItems == null || newItems.isEmpty()) return;
+    for (UploadFile item : newItems) {
+      if (item == null) continue;
+      if (item.getUserSub() == null || item.getUserSub().isBlank())
+        throw new IllegalArgumentException("userSub required");
+      if (item.getFileId() == null || item.getFileId().isBlank())
+        throw new IllegalArgumentException("fileId required");
+      table.putItem(item);
+    }
+  }
+  @Override
+  public void deleteAll(String sub, List<String> oldIds) {
+    if (sub == null || sub.isBlank())
+      throw new IllegalArgumentException("userSub required");
+    if (oldIds == null || oldIds.isEmpty()) return;
 
-      String fileId = fileType + "#" + ymd + "#" + uuid;
+    for (String fileId : oldIds) {
+      if (fileId == null || fileId.isBlank()) continue;
 
-      UploadFile item = UploadFile.builder()
-          .userSub(userSub)
-          .fileId(fileId)            // SK
-          .fileType(fileType)
-          .bucket(ROLE_FILES_BUCKET)
-          .key(key)
-          .contentType(null)         // 필요 시 HeadObject나 presign 메타로 채우기
-          .size(null)                // 필요 시 HeadObject나 presign 메타로 채우기
-          .createdAt(now)
-          .isDeleted(false)
-          .deletedAt(null)
-          .build();
-
-      table.putItem(item);          // upsert
+      // 존재할 때만 삭제(안전) — 조건 불필요하면 DeleteItemEnhancedRequest 대신 table.deleteItem(Key...) 사용
+      table.deleteItem(DeleteItemEnhancedRequest.builder()
+          .key(initKey(sub, fileId))
+          .conditionExpression(mustExistPkSk())
+          .build());
     }
   }
 
@@ -108,5 +91,20 @@ public class FileRepositoryImplV1 implements FileRepositoryV1 {
   private static String inferTypeFromKey(String key) {
     if (key.contains("/roles/credentials/")) return "role-doc";
     return null;
+  }
+
+  private Key initKey(String partitionKeyValue, String sortKeyValue){
+    return Key.builder()
+        .partitionValue(partitionKeyValue)
+        .sortValue(sortKeyValue)
+        .build();
+  }
+
+  private static Expression mustExistPkSk() {
+    return Expression.builder()
+        .expression("attribute_exists(#pk) AND attribute_exists(#sk)")
+        .putExpressionName("#pk", "userSub")
+        .putExpressionName("#sk", "fileId")
+        .build();
   }
 }

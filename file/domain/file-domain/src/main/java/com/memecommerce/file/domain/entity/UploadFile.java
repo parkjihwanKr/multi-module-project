@@ -21,6 +21,7 @@ public class UploadFile {
   private String contentType; // "application/pdf"
   private Long   size;        // bytes
   private Long   createdAt;   // epoch millis
+  private String nickname;    // GSI 관련 활용 가능성 존재하여 추가
   private Boolean isDeleted;  // soft delete, S3 lifecycle 처리
   private Long deletedAt;     // epoct millis
 
@@ -55,4 +56,16 @@ public class UploadFile {
 
   @DynamoDbAttribute("deletedAt")
   public Long getDeletedAt() { return deletedAt; }
+
+  public UploadFile of(
+      String sub, String fileId, String key,
+      Long now, String ownerNickname){
+    return UploadFile.builder()
+        .userSub(sub)
+        .fileId(fileId)
+        .key(key)
+        .createdAt(now)
+        .nickname(ownerNickname)
+        .build();
+  }
 }

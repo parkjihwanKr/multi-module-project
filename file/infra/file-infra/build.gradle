@@ -1,5 +1,7 @@
 dependencies {
     api project(':file:domain:file-domain')
+    implementation project(':common:infra')
+    implementation project(':platform:adapters:s3')
 
     // AWS SDK v2 (DynamoDB)
     implementation(platform("software.amazon.awssdk:bom:2.35.0"))
