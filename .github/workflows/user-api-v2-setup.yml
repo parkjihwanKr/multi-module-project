@@ -341,7 +341,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
-          ROUTE_KEY="POST /v1/role-change"
+          ROUTE_KEY="PATCH /me/role"
           INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
             --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
           aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \

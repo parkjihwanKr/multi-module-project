@@ -56,16 +56,4 @@ public class UploadFile {
 
   @DynamoDbAttribute("deletedAt")
   public Long getDeletedAt() { return deletedAt; }
-
-  public UploadFile of(
-      String sub, String fileId, String key,
-      Long now, String ownerNickname){
-    return UploadFile.builder()
-        .userSub(sub)
-        .fileId(fileId)
-        .key(key)
-        .createdAt(now)
-        .nickname(ownerNickname)
-        .build();
-  }
 }
