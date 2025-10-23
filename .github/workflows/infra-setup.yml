@@ -7,6 +7,7 @@ on:
       - 'build.gradle*'
       - 'settings.gradle*'
       - 'user/infra/user-infra/**'
+      - 'file/infra/file-infra/**'
       - '.github/workflows/infra-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
@@ -98,4 +99,42 @@ jobs:
           aws dynamodb update-time-to-live \
             --table-name "$TABLE_NAME" \
             --time-to-live-specification "Enabled=true, AttributeName=expiresAt" \
-            --region "$AWS_REGION" || echo "TTL already enabled."
+          --region "$AWS_REGION" || echo "TTL already enabled."
+
+      - name: Create DynamoDB table for upload-files
+        run: |
+          TABLE_NAME="memecommerce-upload-files"
+          echo "Creating DynamoDB table: $TABLE_NAME"
+
+          aws dynamodb create-table \
+            --table-name "$TABLE_NAME" \
+            --attribute-definitions \
+              AttributeName=userSub,AttributeType=S \
+              AttributeName=fileId,AttributeType=S \
+              AttributeName=createdAt,AttributeType=N \
+              AttributeName=key,AttributeType=S \
+            --key-schema \
+              AttributeName=userSub,KeyType=HASH \
+              AttributeName=fileId,KeyType=RANGE \
+            --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
+            --local-secondary-indexes '[
+              {
+                "IndexName": "CreatedAtIndex",
+                "KeySchema": [
+                  {"AttributeName":"userSub","KeyType":"HASH"},
+                  {"AttributeName":"createdAt","KeyType":"RANGE"}
+                ],
+                "Projection": {"ProjectionType":"ALL"}
+              }
+            ]' \
+            --global-secondary-indexes '[
+              {
+                "IndexName": "KeyIndex",
+                "KeySchema": [
+                  {"AttributeName":"key","KeyType":"HASH"}
+                ],
+                "Projection": {"ProjectionType":"ALL"},
+                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+              }
+            ]' \
+            --region "$AWS_REGION" || echo "Table already exists, skipping."

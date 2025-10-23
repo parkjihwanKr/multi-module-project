@@ -23,17 +23,6 @@ public class FileServiceImplV1 implements FileServiceV1{
         .filter(k -> k != null && !k.isBlank())
         .distinct().toList();
     if (cleaned.isEmpty()) throw new IllegalArgumentException("empty fileKeys");
-
-    for (String k : cleaned) {
-      if (!ownsKey(k, sub, ownerNickname))
-        throw new IllegalArgumentException("invalid key ownership: " + k);
-    }
     fileRepository.createOneByUserRole(sub, cleaned);
-  }
-
-  private boolean ownsKey(String key, String sub, String nickname) {
-    // 필요 시 더 엄격하게 패턴 체크
-    return key.startsWith("users/" + sub + "/roles/")
-        || (nickname != null && key.startsWith("users/" + nickname + "/roles/"));
   }
 }
