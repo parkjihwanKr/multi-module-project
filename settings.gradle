@@ -33,4 +33,5 @@ include("product")
 include("payment")
 
 // 플랫폼 모듈
-include("platform:adapters:lambda", "platform:ops")
+include(
+        "platform:adapters:lambda", "platform:adapters:s3", "platform:ops")

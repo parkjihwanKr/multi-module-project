@@ -1,0 +1,4 @@
+dependencies {
+    implementation project(":common:domain")
+    implementation "software.amazon.awssdk:s3:2.28.18"
+}

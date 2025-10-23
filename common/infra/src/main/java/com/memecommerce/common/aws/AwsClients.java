@@ -9,7 +9,6 @@ import software.amazon.awssdk.http.apache.ApacheHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.s3.S3Client;
-// ⬇️ 추가
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 public final class AwsClients {

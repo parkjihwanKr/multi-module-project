@@ -113,7 +113,7 @@ jobs:
       - name: Publish platform & domains
         if: steps.changed.outputs.libs == 'true'
         run: |
-          ./gradlew :api-common:publish :domain-common:publish :domain-user:publish \
+          ./gradlew :api-common:publish :domain-common:publish :domain-user:publish :domain-file:publish \
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlibVersion='${{ steps.repo.outputs.ver }}' \
             --configuration-cache --parallel -Dorg.gradle.workers.max=2 \
