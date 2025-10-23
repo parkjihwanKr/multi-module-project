@@ -11,6 +11,8 @@ on:
       - 'common/domain/**'
       - 'user/domain/user-domain/**'
       - 'user/infra/user-infra/**'
+      - 'file/domain/file-domain/**'
+      - 'file/infra/file-infra/**'
       - 'common/web/**'
       - 'common/session-store/**'
       - 'common/api/**'
@@ -38,6 +40,12 @@ jobs:
           - id: user-infra
             gradlePath: ':user:infra:user-infra'
             dir: 'user/infra/user-infra'
+          - id: file-domain
+            gradlePath: ':file:domain:file-domain'
+            dir: 'file/domain/file-domain'
+          - id: file-infra
+            gradlePath: ':file:infra:file-infra'
+            dir: 'file/infra/file-infra'
           - id: api
             gradlePath: ':common:api'
             dir: 'common/api'
