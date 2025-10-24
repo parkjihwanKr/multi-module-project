@@ -153,6 +153,7 @@ public class PatchRoleHandler implements
       }
 
       // 5. 유저 역할 변경 시도
+      // 테스트
       PatchRoleResult patchRoleResult
           = userService.patchRoleAndReturn(sub, requestRoleInfo.getRole());
       if(patchRoleResult.getOldRole().equals(requestRoleInfo.getRole())){
