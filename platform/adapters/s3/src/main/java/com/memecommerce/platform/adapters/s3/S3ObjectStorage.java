@@ -4,6 +4,7 @@ import com.memecommerce.common.port.ObjectStoragePort;
 import java.util.List;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.DeleteObjectResponse;
 
 public final class S3ObjectStorage implements ObjectStoragePort {
   private final S3Client s3;
@@ -15,10 +16,15 @@ public final class S3ObjectStorage implements ObjectStoragePort {
 
     for (String key : keys) {
       if (key == null || key.isBlank()) continue;
-      s3.deleteObject(DeleteObjectRequest.builder()
-          .bucket(bucket)
-          .key(key)
-          .build());
+      DeleteObjectResponse resp = null;
+      try {
+        s3.deleteObject(DeleteObjectRequest.builder()
+            .bucket(bucket)
+            .key(key)
+            .build());
+      }catch (Exception e) {
+        throw new IllegalArgumentException("S3 Object 삭제 실패 사유 : "+e.getMessage());
+      }
     }
   }
 }
