@@ -23,10 +23,6 @@ public class UserServiceImplV1 implements UserServiceV1{
     return UserDomainMapper.toResponseDto(user);
   }
 
-  @Override
-  public void saveOne(User user){
-    userRepository.saveOne(user);
-  }
 
   @Override
   public boolean exist(String sub) {

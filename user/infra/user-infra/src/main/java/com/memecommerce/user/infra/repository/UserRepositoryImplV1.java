@@ -2,11 +2,10 @@
 package com.memecommerce.user.infra.repository;
 
 import com.memecommerce.user.domain.dto.PatchRoleResult;
-import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.repository.UserRepositoryV1;
-import com.memecommerce.user.infra.mapper.UserDynamoMapper;
+import com.memecommerce.user.infra.converter.UserConverter;
 import java.time.Instant;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -41,10 +40,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   @Override
   public void updateLastLoginAt(String sub, Instant at){
-    User user = User.builder()
-        .sub(sub)
-        .lastLoginAt(at)
-        .build();
+    User user = UserConverter.touchLoginBuilder(sub, at);
 
     long atMs = at.toEpochMilli();
     Expression cond = Expression.builder()
@@ -67,12 +63,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     User current = getItem(sub);
     if (current == null) throw new IllegalArgumentException("User not found");
 
-    User.UserBuilder merged = current.toBuilder()
-        .name(userView.getName() != null ? userView.getName() : current.getName())
-        .nickname(userView.getNickname() != null ? userView.getNickname() : current.getId())
-        .address(userView.getAddress() != null ? userView.getAddress() : current.getAddress())
-        .phoneNumber(userView.getPhoneNumber() != null ? userView.getPhoneNumber() : current.getPhoneNumber())
-        .updatedAt(Instant.now());
+    User.UserBuilder merged = UserConverter.merged(current, userView);
 
     Expression cond = initExpression(); // attribute_exists(sub)
     if (current.getVer() == null) {
@@ -114,34 +105,19 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     }
 
     String oldRole = current.getRole().getAuthority();
-    long nextVer =
-        current.getVer() == null ? 0L : current.getVer() + 1L;
+    long nextVer = (current.getVer() == null ? 0L : current.getVer() + 1L);
 
-    String status = requestRole+"_PENDING";
-    User merged = current.toBuilder()
-        .status(status)
-        .updatedAt(Instant.now())
-        .ver(nextVer)
+    String status = requestRole + "_PENDING";
+    Expression cond = Expression.builder()
+        .expression("(attribute_not_exists(#ver) OR #ver = :v) AND attribute_exists(#pk)")
+        .putExpressionName("#ver", "ver")
+        .putExpressionName("#pk", "sub")
+        .putExpressionValue(":v", AttributeValue.builder()
+            .n(Long.toString(current.getVer() == null ? -1L : current.getVer()))
+            .build())
         .build();
 
-    Expression cond = initExpression();
-    if (current.getVer() == null) {
-      cond = Expression.join(cond,
-          Expression.builder()
-              .expression("attribute_not_exists(#ver)")
-              .putExpressionName("#ver", "ver")
-              .build(),
-          "AND");
-    } else {
-      cond = Expression.join(cond,
-          Expression.builder()
-              .expression("#ver = :v")
-              .putExpressionName("#ver", "ver")
-              .putExpressionValue(":v",
-                  AttributeValue.builder().n(Long.toString(current.getVer())).build())
-              .build(),
-          "AND");
-    }
+    User merged = UserConverter.merged(current, status, nextVer);
 
     User updated = table.updateItem(UpdateItemEnhancedRequest.builder(User.class)
         .item(merged)
@@ -152,14 +128,8 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     String newRole = updated.getRole() != null ? updated.getRole().getAuthority() : null;
     String nickname = updated.getNickname();
 
-    return PatchRoleResult.toPatchRoleResult(oldRole, newRole, status, nickname);
-  }
-
-  @Override
-  public void saveOne(User user) {
-    assertKeys(user.getSub());
-    User item = UserDynamoMapper.toDomain(user);
-    table.putItem(item);
+    return PatchRoleResult.toPatchRoleResult(
+        oldRole, newRole, status, nickname);
   }
 
   public Expression initExpression(){
