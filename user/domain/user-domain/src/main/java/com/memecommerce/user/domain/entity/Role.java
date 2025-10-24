@@ -23,6 +23,7 @@ public enum Role {
     public static final String SELLER = "ROLE_SELLER";
   }
 
+  // 여기 안바뀜.
   public static Role fromAuthority(String authority) {
     // 공란 체크
     if (authority == null || authority.isBlank()) {

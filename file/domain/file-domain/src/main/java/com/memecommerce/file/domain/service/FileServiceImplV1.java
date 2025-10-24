@@ -28,7 +28,9 @@ public class FileServiceImplV1 implements FileServiceV1 {
     if (fileKeyList.size() > 3)
       throw new IllegalArgumentException("fileKey is greater than 3");
 
-    var cleaned = fileKeyList.stream().filter(k -> k != null && !k.isBlank()).distinct().toList();
+    var cleaned
+        = fileKeyList.stream().filter(k -> k != null && !k.isBlank())
+        .map(String::trim).distinct().toList();
     if (cleaned.isEmpty())
       throw new IllegalArgumentException("empty fileKeys");
 
