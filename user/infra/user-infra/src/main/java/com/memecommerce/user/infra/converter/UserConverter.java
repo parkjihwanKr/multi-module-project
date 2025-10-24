@@ -22,11 +22,10 @@ public class UserConverter {
         .updatedAt(Instant.now());
   }
 
-  public static User merged(User current, String status, Long nextVer){
+  public static User merged(User current, String status){
     return current.toBuilder()
         .status(status)
         .updatedAt(Instant.now())
-        .ver(nextVer)
         .build();
   }
 }

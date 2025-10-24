@@ -170,6 +170,7 @@ public class PatchRoleHandler implements
       }
 
       // 6. 역할 변경 성공이 확정된 뒤 파일 메타 교체
+      log.info("fileService.replaceRoleProof start.. ");
       try {
         fileService.replaceRoleProof(
             sub, fileKeys, patchRoleResult.getNickname());
@@ -183,6 +184,7 @@ public class PatchRoleHandler implements
                 .withHeader("Timing-Allow-Origin", "*"));
       }
 
+      log.info("fileService.replaceRoleProof end.. ");
       String requestId = UUID.randomUUID().toString();
 
       // 7. 응답 구성
