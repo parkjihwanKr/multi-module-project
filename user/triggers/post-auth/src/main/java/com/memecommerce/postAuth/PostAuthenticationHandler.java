@@ -100,7 +100,6 @@ public class PostAuthenticationHandler
     }
     // 반드시 원본 이벤트 반환하여 Cognito 플로우 계속
     long entire_t1 = System.nanoTime();
-    // [PostAuth] entire time : 5305
     log.info(
         "[PostAuth] entire time : "+(entire_t1 - entire_t0) / 1_000_000);
     return event;
