@@ -151,11 +151,15 @@ public class PatchRoleHandler implements
                 .withHeader("Server-Timing", "total;dur=" + ms)
                 .withHeader("Timing-Allow-Origin", "*"));
       }
+      log.info("uploaded my files : {}", GatewayHttpResponse.toJson(files));
 
       // 5. 유저 역할 변경 시도
       // 테스트
+      log.info("patchRoleResult start.. ");
       PatchRoleResult patchRoleResult
           = userService.patchRoleAndReturn(sub, requestRoleInfo.getRole());
+      log.info("patchRoleResult end : {}",
+          GatewayHttpResponse.toJson(patchRoleResult));
       if(patchRoleResult.getOldRole().equals(requestRoleInfo.getRole())){
         long ms = (System.nanoTime() - t0) / 1_000_000;
         return GatewayResponsesV2.toGateway(
@@ -166,6 +170,7 @@ public class PatchRoleHandler implements
       }
 
       // 6. 역할 변경 성공이 확정된 뒤 파일 메타 교체
+      log.info("fileService.replaceRoleProof start.. ");
       try {
         fileService.replaceRoleProof(
             sub, fileKeys, patchRoleResult.getNickname());
@@ -179,6 +184,7 @@ public class PatchRoleHandler implements
                 .withHeader("Timing-Allow-Origin", "*"));
       }
 
+      log.info("fileService.replaceRoleProof end.. ");
       String requestId = UUID.randomUUID().toString();
 
       // 7. 응답 구성

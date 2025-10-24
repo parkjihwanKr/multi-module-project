@@ -104,41 +104,29 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
       throw new IllegalArgumentException("User not found: " + sub);
     }
 
-    String oldRole = current.getRole().getAuthority();
     if(current.getVer() == null){
       throw new IllegalArgumentException("current Ver is null");
     }
-    long nextVer;
-    if(current.getVer() >= 0L){
-      nextVer = (current.getVer() == null ? 0L : current.getVer() + 1L);
-      throw new IllegalArgumentException(
-          "일부러 Ver iae excpetion 처리, currentVer : "+current.getVer() + "nextVer : "+nextVer);
-    }
-    nextVer = (current.getVer() == null ? 0L : current.getVer() + 1L);
 
+    // 요청만 하는 것이기에 권한은 안바뀜.
     String status = requestRole + "_PENDING";
-    Expression cond = Expression.builder()
-        .expression("(attribute_not_exists(#ver) OR #ver = :v) AND attribute_exists(#pk)")
-        .putExpressionName("#ver", "ver")
-        .putExpressionName("#pk", "sub")
-        .putExpressionValue(":v", AttributeValue.builder()
-            .n(Long.toString(current.getVer() == null ? -1L : current.getVer()))
-            .build())
-        .build();
-
-    User merged = UserConverter.merged(current, status, nextVer);
+    User merged = UserConverter.merged(current, status);
 
     User updated = table.updateItem(UpdateItemEnhancedRequest.builder(User.class)
         .item(merged)
-        .conditionExpression(cond)
         .returnValues(ReturnValue.ALL_NEW)
         .build());
 
-    String newRole = updated.getRole() != null ? updated.getRole().getAuthority() : null;
     String nickname = updated.getNickname();
-
+    if(requestRole.equals(current.getRole().getAuthority())){
+      throw new IllegalArgumentException("요청하신 권한은 현재 권한과 동일합니다.");
+    }
+    if(nickname == null){
+      throw new IllegalStateException(
+          "해당 유저는 닉네임이 설정을 한 뒤, 다시 시도해주시길 바랍니다.");
+    }
     return PatchRoleResult.toPatchRoleResult(
-        oldRole, newRole, status, nickname);
+        current.getRole().getAuthority(), requestRole, status, nickname);
   }
 
   public Expression initExpression(){
