@@ -120,7 +120,8 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
     String nickname = updated.getNickname();
     Role requested = Role.fromAuthority(requestRole);
-    if (requested == current.getRole()) {
+    Role currentRole = current.getRole();
+    if (requested == currentRole) {
       throw new IllegalArgumentException("요청하신 권한은 현재 권한과 동일합니다.");
     }
     if(nickname == null){
