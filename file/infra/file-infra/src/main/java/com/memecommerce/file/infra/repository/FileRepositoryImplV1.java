@@ -1,4 +1,3 @@
-// FileRepositoryImplV1.java
 package com.memecommerce.file.infra.repository;
 
 import com.memecommerce.file.domain.entity.UploadFile;

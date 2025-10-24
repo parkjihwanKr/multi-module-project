@@ -124,7 +124,7 @@ public class PatchRoleHandler implements
       // 3-2. 역할을 바꾸기 위한 파일들이 존재하는지
       List<String> fileKeys = Optional.ofNullable(
           requestRoleInfo.getFileKeys()).orElseGet(List::of);
-      log.info("requestRoleInfo : {}",
+      log.info("fileKeys : {}",
           GatewayHttpResponse.toJson(fileKeys));
       if (!FileUtils.isNotEmptyAndSizeGreaterThanInput(fileKeys, 3)) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
