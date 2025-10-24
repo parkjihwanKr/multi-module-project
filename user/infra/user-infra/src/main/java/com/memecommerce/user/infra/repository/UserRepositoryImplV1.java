@@ -129,7 +129,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
           "해당 유저는 닉네임이 설정을 한 뒤, 다시 시도해주시길 바랍니다.");
     }
     return PatchRoleResult.toPatchRoleResult(
-        current.getRole().getAuthority(), requestRole, status, nickname);
+        current.getRole().getAuthority(), requested.getAuthority(), status, nickname);
   }
 
   public Expression initExpression(){
