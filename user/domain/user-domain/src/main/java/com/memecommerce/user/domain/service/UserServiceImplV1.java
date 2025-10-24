@@ -23,12 +23,6 @@ public class UserServiceImplV1 implements UserServiceV1{
     return UserDomainMapper.toResponseDto(user);
   }
 
-
-  @Override
-  public boolean exist(String sub) {
-    return userRepository.findBySub(sub).isPresent();
-  }
-
   @Override
   public void touchLastLogin(String sub) {
     if (sub == null || sub.isBlank()) {
