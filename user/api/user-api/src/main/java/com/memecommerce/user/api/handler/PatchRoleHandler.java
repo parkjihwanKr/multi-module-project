@@ -160,7 +160,7 @@ public class PatchRoleHandler implements
           = userService.patchRoleAndReturn(sub, requestRoleInfo.getRole());
       log.info("patchRoleResult end : {}",
           GatewayHttpResponse.toJson(patchRoleResult));
-      if(patchRoleResult.getOldRole().equals(requestRoleInfo.getRole())){
+      if (patchRoleResult.getOldRole().equals(patchRoleResult.getNewRole())){
         long ms = (System.nanoTime() - t0) / 1_000_000;
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(

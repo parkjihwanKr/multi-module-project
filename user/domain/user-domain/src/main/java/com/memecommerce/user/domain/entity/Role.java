@@ -36,4 +36,18 @@ public enum Role {
     }
     throw new IllegalArgumentException("알 수 없는 권한입니다. : " + authority);
   }
+
+  public static String toAuthority(String role) {
+    if (role == null) throw new IllegalArgumentException("권한이 공란입니다.");
+    String norm = role.trim();
+    if (norm.isEmpty()) throw new IllegalArgumentException("권한이 공란입니다.");
+    norm = norm.toUpperCase(Locale.ROOT);
+    if (!norm.startsWith(ROLE_PREFIX)) norm = ROLE_PREFIX + norm;
+
+    // 존재하는 Role인지 검증 (오타 방지)
+    for (Role r : Role.values()) {
+      if (r.getAuthority().equals(norm)) return norm;
+    }
+    throw new IllegalArgumentException("알 수 없는 권한입니다. : " + role);
+  }
 }
