@@ -2,6 +2,7 @@
 package com.memecommerce.user.infra.repository;
 
 import com.memecommerce.user.domain.dto.PatchRoleResult;
+import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.repository.UserRepositoryV1;
@@ -118,7 +119,8 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
         .build());
 
     String nickname = updated.getNickname();
-    if(requestRole.equals(current.getRole().getAuthority())){
+    Role requested = Role.fromAuthority(requestRole);
+    if (requested == current.getRole()) {
       throw new IllegalArgumentException("요청하신 권한은 현재 권한과 동일합니다.");
     }
     if(nickname == null){
