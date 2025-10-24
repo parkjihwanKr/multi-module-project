@@ -223,12 +223,12 @@ public class PatchRoleHandler implements
 
       // TODO 알림 생성을 Queue를 통해 비동기적으로 관리자에게 보내줄 것
       return GatewayResponsesV2.toGateway(ok);
-    }catch (IllegalArgumentException iae) {
+    } catch (IllegalArgumentException | IllegalStateException ie) {
       long ms = (System.nanoTime() - t0) / 1_000_000;
-      log.warn("iae : {}", iae.toString());
+      log.warn("iae : {}", ie.toString());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
-                  400, "BAD_REQUEST", iae.getMessage())
+                  400, "BAD_REQUEST", ie.getMessage())
               .withHeader("Server-Timing", "total;dur=" + ms)
               .withHeader("Timing-Allow-Origin", "*"));
     } catch (ConditionalCheckFailedException ccfe) {
@@ -239,7 +239,7 @@ public class PatchRoleHandler implements
                   409, "CONDITION-FAILED", "User not found or version mismatch")
               .withHeader("Server-Timing", "total;dur=" + ms)
               .withHeader("Timing-Allow-Origin", "*"));
-    }catch (Exception e) {
+    } catch (Exception e) {
       log.warn("PatchRoleHandler error", e);
       long ms = (System.nanoTime() - t0) / 1_000_000;
       return GatewayResponsesV2.toGateway(
