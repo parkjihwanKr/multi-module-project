@@ -99,13 +99,22 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   public PatchRoleResult patchRoleAndReturn(String sub, String requestRole) {
     assertKeys(sub);
 
-    User current = getItem(sub);
+    User current = getItemConsistentReadTrue(sub);
     if (current == null) {
       throw new IllegalArgumentException("User not found: " + sub);
     }
 
     String oldRole = current.getRole().getAuthority();
-    long nextVer = (current.getVer() == null ? 0L : current.getVer() + 1L);
+    if(current.getVer() == null){
+      throw new IllegalArgumentException("current Ver is null");
+    }
+    long nextVer;
+    if(current.getVer() >= 0L){
+      nextVer = (current.getVer() == null ? 0L : current.getVer() + 1L);
+      throw new IllegalArgumentException(
+          "일부러 Ver iae excpetion 처리, currentVer : "+current.getVer() + "nextVer : "+nextVer);
+    }
+    nextVer = (current.getVer() == null ? 0L : current.getVer() + 1L);
 
     String status = requestRole + "_PENDING";
     Expression cond = Expression.builder()
@@ -141,5 +150,10 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   public User getItem(String sub){
     return table.getItem(r -> r.key(k -> k.partitionValue(sub)));
+  }
+
+  public User getItemConsistentReadTrue(String sub) {
+    return table.getItem(r -> r.key(k -> k.partitionValue(sub))
+        .consistentRead(true));
   }
 }
