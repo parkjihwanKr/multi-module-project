@@ -1,5 +1,6 @@
 package com.memecommerce.user.domain.entity;
 
+import java.util.Locale;
 import lombok.Getter;
 
 @Getter
@@ -23,14 +24,13 @@ public enum Role {
     public static final String SELLER = "ROLE_SELLER";
   }
 
-  // 여기 안바뀜.
   public static Role fromAuthority(String authority) {
-    // 공란 체크
-    if (authority == null || authority.isBlank()) {
-      throw new IllegalArgumentException("권한이 공란입니다.");
-    }
+    if (authority == null) throw new IllegalArgumentException("권한이 공란입니다.");
+    String norm = authority.trim();                  // 앞뒤 공백 제거
+    if (norm.isEmpty()) throw new IllegalArgumentException("권한이 공란입니다.");
+    norm = norm.toUpperCase(Locale.ROOT);            // 대문자 통일
+    if (!norm.startsWith("ROLE_")) norm = "ROLE_" + norm;
 
-    String norm = authority.startsWith(ROLE_PREFIX) ? authority : ROLE_PREFIX + authority;
     for (Role r : Role.values()) {
       if (r.getAuthority().equals(norm)) return r;
     }
