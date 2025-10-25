@@ -21,6 +21,7 @@ import com.memecommerce.file.domain.service.FileServiceV1;
 import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
 import com.memecommerce.user.api.utils.ExtractUtils;
 import com.memecommerce.user.api.utils.FileUtils;
@@ -67,6 +68,19 @@ public class PatchRoleHandler implements
       if (fileTable != null && !fileTable.isBlank()) {
         WarmupDdb.warmup(AwsClients.DDB, fileTable, "userSub", "fileId");
       }
+      // 역직렬화용 Deserializer 생성 캐시
+      OM.readerFor(UserRequestDto.PatchRoleDto.class);
+      // 직렬화용 Serializer 생성 캐시
+      OM.writerFor(PatchRoleResult.class);
+      String _sampleReq = "{\"role\":\"ADMIN\",\"message\":\"x\",\"fileKeys\":[\"a.png\",\"b.png\"]}";
+
+      // PatchRoleDto 예열
+      OM.readValue(_sampleReq, UserRequestDto.PatchRoleDto.class);
+      // PatchRoleResult 예열
+      PatchRoleResult _resp =
+          new PatchRoleResult("ROLE_USER","ROLE_ADMIN","ADMIN_PENDING","닉");
+      OM.writeValueAsString(_resp);
+
       OM.writeValueAsString(Map.of("ok", true)); // JIT 예열
       log.info("PatchRoleHandler primed: usersTable={}", usersTable);
       log.info("PatchRoleHandler primed: fileTable={}", fileTable);
