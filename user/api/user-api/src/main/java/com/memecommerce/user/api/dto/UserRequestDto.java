@@ -48,6 +48,9 @@ public class UserRequestDto {
 
     @Getter
     @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class FileMeta {
       private String key;
       private String contentType;
