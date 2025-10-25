@@ -56,34 +56,37 @@ public class PatchRoleHandler implements
   static {
     try {
       WarmupCore.base();
-      String usersTable
-          = System.getenv().getOrDefault(
-          "USERS_TABLE", "memecommerce-users");
-      String fileTable
-          = System.getenv().getOrDefault(
-          "FILES_TABLE", "memecommerce-files");
-      if (usersTable != null && !usersTable.isBlank()) {
-        WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
+
+      // AwsClients 클래스 로딩(네트워크 I/O 없음)
+      var _ddb = AwsClients.DDB;
+      var _enh = AwsClients.ENH;
+      var _s3  = AwsClients.S3;
+      var _ps  = AwsClients.s3Presigner();
+
+      // 환경변수로 DDB 워밍 온/오프 (복원 후엔 재연결 필요하므로 기본 off 권장)
+      boolean warmDdb = Boolean.parseBoolean(
+          System.getenv().getOrDefault("WARMUP_DDB", "false"));
+      if (warmDdb) {
+        String usersTable = System.getenv().getOrDefault("USERS_TABLE", "memecommerce-users");
+        String fileTable  = System.getenv().getOrDefault("FILES_TABLE", "memecommerce-files");
+        if (!usersTable.isBlank()) WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
+        if (!fileTable.isBlank())  WarmupDdb.warmup(AwsClients.DDB, fileTable, "userSub", "fileId");
+        log.info("PatchRoleHandler DDB warmup done: usersTable={}, fileTable={}", usersTable, fileTable);
       }
-      if (fileTable != null && !fileTable.isBlank()) {
-        WarmupDdb.warmup(AwsClients.DDB, fileTable, "userSub", "fileId");
-      }
-      // 역직렬화용 Deserializer 생성 캐시
+
+      // Jackson 예열: 실제 사용하는 DTO로 Serializer/Deserializer 생성
       OM.readerFor(UserRequestDto.PatchRoleDto.class);
-      // 직렬화용 Serializer 생성 캐시
       OM.writerFor(PatchRoleResult.class);
+
+      // 샘플 직/역직렬화(리플렉션 경로까지 태워서 SnapStart 스냅샷에 포함)
       String _sampleReq = "{\"role\":\"ADMIN\",\"message\":\"x\",\"fileKeys\":[\"a.png\",\"b.png\"]}";
-
-      // PatchRoleDto 예열
       OM.readValue(_sampleReq, UserRequestDto.PatchRoleDto.class);
-      // PatchRoleResult 예열
-      PatchRoleResult _resp =
-          new PatchRoleResult("ROLE_USER","ROLE_ADMIN","ADMIN_PENDING","닉");
-      OM.writeValueAsString(_resp);
+      OM.writeValueAsString(new PatchRoleResult("ROLE_USER","ROLE_ADMIN","ADMIN_PENDING","닉"));
 
-      OM.writeValueAsString(Map.of("ok", true)); // JIT 예열
-      log.info("PatchRoleHandler primed: usersTable={}", usersTable);
-      log.info("PatchRoleHandler primed: fileTable={}", fileTable);
+      // 기본 경로 가열
+      OM.writeValueAsString(Map.of("ok", true));
+
+      log.info("PatchRoleHandler primed (warmDdb={})", warmDdb);
     } catch (Throwable t) {
       log.warn("PatchRoleHandler priming failed: {}", t.toString());
     }

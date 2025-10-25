@@ -30,8 +30,7 @@ public final class FileServiceFactory {
       = System.getenv("DYNAMO_ENDPOINT");
   private static volatile FileServiceV1 SINGLETON;
 
-  private FileServiceFactory() {
-  }
+  private FileServiceFactory() {}
 
   /**
    * 프로덕션/람다에서 주로 사용
