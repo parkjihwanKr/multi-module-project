@@ -89,6 +89,7 @@ public class PatchRoleHandler implements
       GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
       // 2. 서버 DTO 역직렬화
+      long rqi_t0 = System.nanoTime();
       PatchRoleDto requestRoleInfo = null;
       try{
         requestRoleInfo = OM.readValue(req.body(), PatchRoleDto.class);
@@ -108,6 +109,8 @@ public class PatchRoleHandler implements
                 .withHeader("Server-Timing", "total;dur=" + ms)
                 .withHeader("Timing-Allow-Origin", "*"));
       }
+      long rqi_t1 = System.nanoTime();
+      log.info("timings: objectMapper init time={}ms", (rqi_t1 - rqi_t0) / 1_000_000);
 
       // 3. DTO 검증
       // 3-1. 바꾸려는 역할, 이유 존재하는지
@@ -121,6 +124,7 @@ public class PatchRoleHandler implements
                 .withHeader("Server-Timing", "total;dur=" + ms)
                 .withHeader("Timing-Allow-Origin", "*"));
       }
+
       // 3-2. 역할을 바꾸기 위한 파일들이 존재하는지
       List<String> fileKeys = Optional.ofNullable(
           requestRoleInfo.getFileKeys()).orElseGet(List::of);
@@ -137,7 +141,11 @@ public class PatchRoleHandler implements
       }
 
       // 4. 파일 키 유효성/태깅만 먼저 확인 (실제 교체는 역할 변경 확인 후)
+      long ex_s_t0 = System.nanoTime();
       String sub = ExtractUtils.extractSub(req);
+      long ex_s_t1 = System.nanoTime();
+      log.info("timings: extract sub time={}ms", (ex_s_t1 - ex_s_t0) / 1_000_000);
+
       List<UploadedFile> files;
       try {
         files = FileUtils.validateAndTagFiles(
@@ -156,6 +164,7 @@ public class PatchRoleHandler implements
       // 5. 유저 역할 변경 시도
       // 테스트
       log.info("patchRoleResult start.. ");
+      long p_r_t0 = System.nanoTime();
       PatchRoleResult patchRoleResult
           = userService.patchRoleAndReturn(sub, requestRoleInfo.getRole());
       log.info("patchRoleResult end : {}",
@@ -168,9 +177,12 @@ public class PatchRoleHandler implements
                 .withHeader("Server-Timing", "total;dur=" + ms)
                 .withHeader("Timing-Allow-Origin", "*"));
       }
+      long p_r_t1 = System.nanoTime();
+      log.info("timings: patchRole time={}ms", (p_r_t1 - p_r_t0) / 1_000_000);
 
       // 6. 역할 변경 성공이 확정된 뒤 파일 메타 교체
       log.info("fileService.replaceRoleProof start.. ");
+      long u_s3_t0 = System.nanoTime();
       try {
         fileService.replaceRoleProof(
             sub, fileKeys, patchRoleResult.getNickname());
@@ -185,6 +197,9 @@ public class PatchRoleHandler implements
       }
 
       log.info("fileService.replaceRoleProof end.. ");
+      long u_s3_t1 = System.nanoTime();
+      log.info("timings: upload S3 and file init time={}ms", (u_s3_t1 - u_s3_t0) / 1_000_000);
+
       String requestId = UUID.randomUUID().toString();
 
       // 7. 응답 구성
