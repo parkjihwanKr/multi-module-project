@@ -44,7 +44,18 @@ public class UserRequestDto {
   public static class PatchRoleDto {
     private String role;
     private String message;
-    private List<String> fileKeys;
+    private List<FileMeta> fileMetas;
+
+    @Getter
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class FileMeta {
+      private String key;
+      private String contentType;
+      private long size;
+    }
 
     public boolean isNotNull(String field){
       if(field == null) return false;

@@ -21,7 +21,9 @@ import com.memecommerce.file.domain.service.FileServiceV1;
 import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
+import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto.FileMeta;
 import com.memecommerce.user.api.utils.ExtractUtils;
 import com.memecommerce.user.api.utils.FileUtils;
 import com.memecommerce.user.api.utils.FileUtils.UploadedFile;
@@ -67,6 +69,29 @@ public class PatchRoleHandler implements
       if (fileTable != null && !fileTable.isBlank()) {
         WarmupDdb.warmup(AwsClients.DDB, fileTable, "userSub", "fileId");
       }
+      // 역직렬화용 Deserializer 생성 캐시
+      OM.readerFor(UserRequestDto.PatchRoleDto.class);
+      // 직렬화용 Serializer 생성 캐시
+      OM.writerFor(PatchRoleResult.class);
+      final String _sampleReq =
+          """
+          {
+            "role":"ADMIN",
+            "message":"x",
+            "fileMetas":[
+              {"key":"a.png","contentType":"image/png","size":12345},
+              {"key":"b.png","contentType":"image/png","size":67890}
+            ]
+          }
+          """;
+
+      // PatchRoleDto 예열
+      OM.readValue(_sampleReq, UserRequestDto.PatchRoleDto.class);
+      // PatchRoleResult 예열
+      PatchRoleResult _resp =
+          new PatchRoleResult("ROLE_USER","ROLE_ADMIN","ADMIN_PENDING","닉");
+      OM.writeValueAsString(_resp);
+
       OM.writeValueAsString(Map.of("ok", true)); // JIT 예열
       log.info("PatchRoleHandler primed: usersTable={}", usersTable);
       log.info("PatchRoleHandler primed: fileTable={}", fileTable);
@@ -89,6 +114,7 @@ public class PatchRoleHandler implements
       GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
       // 2. 서버 DTO 역직렬화
+      long rqi_t0 = System.nanoTime();
       PatchRoleDto requestRoleInfo = null;
       try{
         requestRoleInfo = OM.readValue(req.body(), PatchRoleDto.class);
@@ -108,9 +134,10 @@ public class PatchRoleHandler implements
                 .withHeader("Server-Timing", "total;dur=" + ms)
                 .withHeader("Timing-Allow-Origin", "*"));
       }
+      long rqi_t1 = System.nanoTime();
+      log.info("timings: objectMapper init time={}ms", (rqi_t1 - rqi_t0) / 1_000_000);
 
       // 3. DTO 검증
-      // 3-1. 바꾸려는 역할, 이유 존재하는지
       if (!requestRoleInfo.isNotNull(requestRoleInfo.getRole())
           || !requestRoleInfo.isNotNull(requestRoleInfo.getMessage())) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
@@ -121,12 +148,12 @@ public class PatchRoleHandler implements
                 .withHeader("Server-Timing", "total;dur=" + ms)
                 .withHeader("Timing-Allow-Origin", "*"));
       }
-      // 3-2. 역할을 바꾸기 위한 파일들이 존재하는지
-      List<String> fileKeys = Optional.ofNullable(
-          requestRoleInfo.getFileKeys()).orElseGet(List::of);
-      log.info("fileKeys : {}",
-          GatewayHttpResponse.toJson(fileKeys));
-      if (!FileUtils.isNotEmptyAndSizeGreaterThanInput(fileKeys, 3)) {
+
+      // 3-2. 파일 메타 존재 여부
+      List<FileMeta> fileMetas
+          = Optional.ofNullable(requestRoleInfo.getFileMetas())
+          .orElseGet(List::of);
+      if (fileMetas.isEmpty() || fileMetas.size() > 3) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
         log.warn("1~3 files required");
         return GatewayResponsesV2.toGateway(
@@ -136,15 +163,18 @@ public class PatchRoleHandler implements
                 .withHeader("Timing-Allow-Origin", "*"));
       }
 
-      // 4. 파일 키 유효성/태깅만 먼저 확인 (실제 교체는 역할 변경 확인 후)
+      // 4. 파일 검증 — HEAD 없이 정책 검증만 수행
+      long ex_s_t0 = System.nanoTime();
       String sub = ExtractUtils.extractSub(req);
+      long ex_s_t1 = System.nanoTime();
+      log.info("timings: extract sub time={}ms", (ex_s_t1 - ex_s_t0) / 1_000_000);
+
       List<UploadedFile> files;
       try {
-        files = FileUtils.validateAndTagFiles(
-            fileKeys, ROLE_FILES_BUCKET, sub);
+        files = FileUtils.validateFilesNoHead(fileMetas);
       } catch (IllegalArgumentException iae) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
-        log.warn("iae : {}", iae.toString());
+        log.warn("file validation iae : {}", iae.toString());
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
                     400, "BAD_REQUEST", iae.getMessage())
@@ -154,8 +184,8 @@ public class PatchRoleHandler implements
       log.info("uploaded my files : {}", GatewayHttpResponse.toJson(files));
 
       // 5. 유저 역할 변경 시도
-      // 테스트
       log.info("patchRoleResult start.. ");
+      long p_r_t0 = System.nanoTime();
       PatchRoleResult patchRoleResult
           = userService.patchRoleAndReturn(sub, requestRoleInfo.getRole());
       log.info("patchRoleResult end : {}",
@@ -168,10 +198,16 @@ public class PatchRoleHandler implements
                 .withHeader("Server-Timing", "total;dur=" + ms)
                 .withHeader("Timing-Allow-Origin", "*"));
       }
+      long p_r_t1 = System.nanoTime();
+      log.info("timings: patchRole time={}ms", (p_r_t1 - p_r_t0) / 1_000_000);
 
       // 6. 역할 변경 성공이 확정된 뒤 파일 메타 교체
       log.info("fileService.replaceRoleProof start.. ");
+      long u_s3_t0 = System.nanoTime();
       try {
+        // 서비스는 내부에서 S3/DDB 싱글턴 클라이언트를 재사용
+        List<String> fileKeys
+            = fileMetas.stream().map(FileMeta::getKey).toList();
         fileService.replaceRoleProof(
             sub, fileKeys, patchRoleResult.getNickname());
       } catch (IllegalArgumentException iae) {
@@ -185,13 +221,15 @@ public class PatchRoleHandler implements
       }
 
       log.info("fileService.replaceRoleProof end.. ");
+      long u_s3_t1 = System.nanoTime();
+      log.info("timings: upload S3 and file init time={}ms", (u_s3_t1 - u_s3_t0) / 1_000_000);
+
       String requestId = UUID.randomUUID().toString();
 
       // 7. 응답 구성
-      String requestRole = requestRoleInfo.getRole();
       ObjectNode userNode = OM.createObjectNode();
       userNode.put("nickname", patchRoleResult.getNickname());
-      if (patchRoleResult.getOldRole() != null && requestRole != null) {
+      if (patchRoleResult.getOldRole() != null && requestRoleInfo.getRole() != null) {
         userNode.put("oldRole", patchRoleResult.getOldRole());
       }
       userNode.put("newRole", patchRoleResult.getNewRole());
@@ -231,7 +269,7 @@ public class PatchRoleHandler implements
                   400, "BAD_REQUEST", ie.getMessage())
               .withHeader("Server-Timing", "total;dur=" + ms)
               .withHeader("Timing-Allow-Origin", "*"));
-    } catch (ConditionalCheckFailedException ccfe) {
+    } catch (software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException ccfe) {
       long ms = (System.nanoTime() - t0) / 1_000_000;
       log.warn("ddb condition failed: {}", ccfe.getMessage());
       return GatewayResponsesV2.toGateway(
