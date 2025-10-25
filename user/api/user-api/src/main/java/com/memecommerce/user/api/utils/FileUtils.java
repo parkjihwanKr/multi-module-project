@@ -1,49 +1,64 @@
 package com.memecommerce.user.api.utils;
 
-import com.memecommerce.common.aws.AwsClients;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
-import software.amazon.awssdk.services.s3.model.Tag;
-import software.amazon.awssdk.services.s3.model.Tagging;
 
+/**
+ * 파일 검증 유틸.
+ * - HEAD/GetObject 없이, 클라이언트가 전달한 메타(key, contentType, size)만으로 정책 검증
+ * - 태깅/실제 S3 I/O는 서비스 단계(예: replaceRoleProof)에서 수행
+ */
 public final class FileUtils {
 
   // 정책은 필요 시 외부에서 주입 가능하게 바꿔도 됨
-  private static final Set<String> ALLOWED_CT = Set.of("image/png", "image/jpeg", "application/pdf");
-  private static final long MAX_BYTES = 10 * 1024 * 1024L; // 10MB (정책에 맞춰 조정)
+  private static final Set<String> ALLOWED_CT =
+      Set.of("image/png", "image/jpeg", "application/pdf");
+  private static final long MAX_BYTES = 10 * 1024 * 1024L; // 10MB
 
-  /** 업로드된 파일을 검증하고(존재/타입/크기), 태깅 후 메타를 반환한다. (1~3개 제한) */
-  public static List<UploadedFile> validateAndTagFiles(
-      List<String> fileKeys, String bucket, String userSub) {
+  private FileUtils() {}
 
-    if (fileKeys == null || fileKeys.isEmpty() || fileKeys.size() > 3) {
+  /** 클라이언트가 보낸 메타로만 1~3개 파일을 검증한다. (네트워크 I/O 없음) */
+  public static List<UploadedFile> validateFilesNoHead(
+      List<com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto.FileMeta> metas) {
+
+    if (metas == null || metas.isEmpty() || metas.size() > 3) {
       throw new IllegalArgumentException("1~3 files required");
     }
 
-    List<UploadedFile> out = new ArrayList<>(fileKeys.size());
-    for (String key : fileKeys) {
-      HeadObjectResponse head = AwsClients.S3.headObject(b -> b.bucket(bucket).key(key));
-      String ct = head.contentType();
-      long size = head.contentLength();
+    List<UploadedFile> out = new ArrayList<>(metas.size());
+    for (var m : metas) {
+      String key = m.getKey();
+      String ct  = m.getContentType();
+      long   sz  = m.getSize();
 
-      if (!isAllowed(ct, size)) {
-        throw new IllegalArgumentException("Invalid file: " + key + " (ct=" + ct + ", size=" + size + ")");
+      // 1) key 기본 유효성
+      if (key == null || key.isBlank() || key.contains("..")) {
+        throw new IllegalArgumentException("Invalid key");
       }
 
-      // (옵션) 태깅
-      AwsClients.S3.putObjectTagging(b -> b
-          .bucket(bucket)
-          .key(key)
-          .tagging(Tagging.builder()
-              .tagSet(
-                  Tag.builder().key("purpose").value("role-change").build()
-              ).build()
-          ));
+      // 2) 파일명(leaf) 간단 패턴 체크(선택): UUID.ext (확장자 1~8자)
+      String leaf = key.substring(key.lastIndexOf('/') + 1);
+      if (!leaf.matches("^[A-Za-z0-9._\\-]{3,200}$")) {
+        throw new IllegalArgumentException("Invalid filename: " + leaf);
+      }
 
-      out.add(new UploadedFile(key, ct, size));
+      // 3) 타입/크기 정책 체크
+      if (!isAllowed(ct, sz)) {
+        throw new IllegalArgumentException("Invalid file: ct=" + ct + ", size=" + sz);
+      }
+
+      // 통과 → 그대로 반환(네트워크 I/O 없음)
+      out.add(new UploadedFile(key, ct, sz));
     }
+
+    // 4) 중복 키 방지
+    var set = new HashSet<>(out.stream().map(UploadedFile::key).toList());
+    if (set.size() != out.size()) {
+      throw new IllegalArgumentException("Duplicate file keys");
+    }
+
     return out;
   }
 
@@ -56,6 +71,6 @@ public final class FileUtils {
 
   public static boolean isNotEmptyAndSizeGreaterThanInput(
       List<String> fileKeys, int input){
-    return !fileKeys.isEmpty() && fileKeys.size() <= input;
+    return fileKeys != null && !fileKeys.isEmpty() && fileKeys.size() <= input;
   }
 }

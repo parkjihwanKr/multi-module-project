@@ -23,6 +23,7 @@ import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
+import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto.FileMeta;
 import com.memecommerce.user.api.utils.ExtractUtils;
 import com.memecommerce.user.api.utils.FileUtils;
 import com.memecommerce.user.api.utils.FileUtils.UploadedFile;
@@ -56,37 +57,44 @@ public class PatchRoleHandler implements
   static {
     try {
       WarmupCore.base();
-
-      // AwsClients 클래스 로딩(네트워크 I/O 없음)
-      var _ddb = AwsClients.DDB;
-      var _enh = AwsClients.ENH;
-      var _s3  = AwsClients.S3;
-      var _ps  = AwsClients.s3Presigner();
-
-      // 환경변수로 DDB 워밍 온/오프 (복원 후엔 재연결 필요하므로 기본 off 권장)
-      boolean warmDdb = Boolean.parseBoolean(
-          System.getenv().getOrDefault("WARMUP_DDB", "false"));
-      if (warmDdb) {
-        String usersTable = System.getenv().getOrDefault("USERS_TABLE", "memecommerce-users");
-        String fileTable  = System.getenv().getOrDefault("FILES_TABLE", "memecommerce-files");
-        if (!usersTable.isBlank()) WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
-        if (!fileTable.isBlank())  WarmupDdb.warmup(AwsClients.DDB, fileTable, "userSub", "fileId");
-        log.info("PatchRoleHandler DDB warmup done: usersTable={}, fileTable={}", usersTable, fileTable);
+      String usersTable
+          = System.getenv().getOrDefault(
+          "USERS_TABLE", "memecommerce-users");
+      String fileTable
+          = System.getenv().getOrDefault(
+          "FILES_TABLE", "memecommerce-files");
+      if (usersTable != null && !usersTable.isBlank()) {
+        WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
       }
-
-      // Jackson 예열: 실제 사용하는 DTO로 Serializer/Deserializer 생성
+      if (fileTable != null && !fileTable.isBlank()) {
+        WarmupDdb.warmup(AwsClients.DDB, fileTable, "userSub", "fileId");
+      }
+      // 역직렬화용 Deserializer 생성 캐시
       OM.readerFor(UserRequestDto.PatchRoleDto.class);
+      // 직렬화용 Serializer 생성 캐시
       OM.writerFor(PatchRoleResult.class);
+      final String _sampleReq =
+          """
+          {
+            "role":"ADMIN",
+            "message":"x",
+            "fileMetas":[
+              {"key":"a.png","contentType":"image/png","size":12345},
+              {"key":"b.png","contentType":"image/png","size":67890}
+            ]
+          }
+          """;
 
-      // 샘플 직/역직렬화(리플렉션 경로까지 태워서 SnapStart 스냅샷에 포함)
-      String _sampleReq = "{\"role\":\"ADMIN\",\"message\":\"x\",\"fileKeys\":[\"a.png\",\"b.png\"]}";
+      // PatchRoleDto 예열
       OM.readValue(_sampleReq, UserRequestDto.PatchRoleDto.class);
-      OM.writeValueAsString(new PatchRoleResult("ROLE_USER","ROLE_ADMIN","ADMIN_PENDING","닉"));
+      // PatchRoleResult 예열
+      PatchRoleResult _resp =
+          new PatchRoleResult("ROLE_USER","ROLE_ADMIN","ADMIN_PENDING","닉");
+      OM.writeValueAsString(_resp);
 
-      // 기본 경로 가열
-      OM.writeValueAsString(Map.of("ok", true));
-
-      log.info("PatchRoleHandler primed (warmDdb={})", warmDdb);
+      OM.writeValueAsString(Map.of("ok", true)); // JIT 예열
+      log.info("PatchRoleHandler primed: usersTable={}", usersTable);
+      log.info("PatchRoleHandler primed: fileTable={}", fileTable);
     } catch (Throwable t) {
       log.warn("PatchRoleHandler priming failed: {}", t.toString());
     }
@@ -130,7 +138,6 @@ public class PatchRoleHandler implements
       log.info("timings: objectMapper init time={}ms", (rqi_t1 - rqi_t0) / 1_000_000);
 
       // 3. DTO 검증
-      // 3-1. 바꾸려는 역할, 이유 존재하는지
       if (!requestRoleInfo.isNotNull(requestRoleInfo.getRole())
           || !requestRoleInfo.isNotNull(requestRoleInfo.getMessage())) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
@@ -142,12 +149,11 @@ public class PatchRoleHandler implements
                 .withHeader("Timing-Allow-Origin", "*"));
       }
 
-      // 3-2. 역할을 바꾸기 위한 파일들이 존재하는지
-      List<String> fileKeys = Optional.ofNullable(
-          requestRoleInfo.getFileKeys()).orElseGet(List::of);
-      log.info("fileKeys : {}",
-          GatewayHttpResponse.toJson(fileKeys));
-      if (!FileUtils.isNotEmptyAndSizeGreaterThanInput(fileKeys, 3)) {
+      // 3-2. 파일 메타 존재 여부
+      List<FileMeta> fileMetas
+          = Optional.ofNullable(requestRoleInfo.getFileMetas())
+          .orElseGet(List::of);
+      if (fileMetas.isEmpty() || fileMetas.size() > 3) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
         log.warn("1~3 files required");
         return GatewayResponsesV2.toGateway(
@@ -157,7 +163,7 @@ public class PatchRoleHandler implements
                 .withHeader("Timing-Allow-Origin", "*"));
       }
 
-      // 4. 파일 키 유효성/태깅만 먼저 확인 (실제 교체는 역할 변경 확인 후)
+      // 4. 파일 검증 — HEAD 없이 정책 검증만 수행
       long ex_s_t0 = System.nanoTime();
       String sub = ExtractUtils.extractSub(req);
       long ex_s_t1 = System.nanoTime();
@@ -165,11 +171,10 @@ public class PatchRoleHandler implements
 
       List<UploadedFile> files;
       try {
-        files = FileUtils.validateAndTagFiles(
-            fileKeys, ROLE_FILES_BUCKET, sub);
+        files = FileUtils.validateFilesNoHead(fileMetas);
       } catch (IllegalArgumentException iae) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
-        log.warn("iae : {}", iae.toString());
+        log.warn("file validation iae : {}", iae.toString());
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(
                     400, "BAD_REQUEST", iae.getMessage())
@@ -179,7 +184,6 @@ public class PatchRoleHandler implements
       log.info("uploaded my files : {}", GatewayHttpResponse.toJson(files));
 
       // 5. 유저 역할 변경 시도
-      // 테스트
       log.info("patchRoleResult start.. ");
       long p_r_t0 = System.nanoTime();
       PatchRoleResult patchRoleResult
@@ -201,6 +205,9 @@ public class PatchRoleHandler implements
       log.info("fileService.replaceRoleProof start.. ");
       long u_s3_t0 = System.nanoTime();
       try {
+        // 서비스는 내부에서 S3/DDB 싱글턴 클라이언트를 재사용
+        List<String> fileKeys
+            = fileMetas.stream().map(FileMeta::getKey).toList();
         fileService.replaceRoleProof(
             sub, fileKeys, patchRoleResult.getNickname());
       } catch (IllegalArgumentException iae) {
@@ -220,10 +227,9 @@ public class PatchRoleHandler implements
       String requestId = UUID.randomUUID().toString();
 
       // 7. 응답 구성
-      String requestRole = requestRoleInfo.getRole();
       ObjectNode userNode = OM.createObjectNode();
       userNode.put("nickname", patchRoleResult.getNickname());
-      if (patchRoleResult.getOldRole() != null && requestRole != null) {
+      if (patchRoleResult.getOldRole() != null && requestRoleInfo.getRole() != null) {
         userNode.put("oldRole", patchRoleResult.getOldRole());
       }
       userNode.put("newRole", patchRoleResult.getNewRole());
@@ -263,7 +269,7 @@ public class PatchRoleHandler implements
                   400, "BAD_REQUEST", ie.getMessage())
               .withHeader("Server-Timing", "total;dur=" + ms)
               .withHeader("Timing-Allow-Origin", "*"));
-    } catch (ConditionalCheckFailedException ccfe) {
+    } catch (software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException ccfe) {
       long ms = (System.nanoTime() - t0) / 1_000_000;
       log.warn("ddb condition failed: {}", ccfe.getMessage());
       return GatewayResponsesV2.toGateway(
