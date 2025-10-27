@@ -11,14 +11,14 @@ on:
       - 'user/domain/domain-user/**'
       - '.github/workflows/user-api-v2-setup.yml'
     tags: [ 'v*' ]
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'user/api/user-api/**'
-      - 'common/api/**'
-      - 'common/domain/**'
-      - 'user/domain/domain-user/**'
-      - '.github/workflows/user-api-v2-setup.yml'
+#  pull_request:
+#    branches: [ master ]
+#    paths:
+#      - 'user/api/user-api/**'
+#      - 'common/api/**'
+#      - 'common/domain/**'
+#      - 'user/domain/domain-user/**'
+#      - '.github/workflows/user-api-v2-setup.yml'
   workflow_dispatch:
     inputs:
       module_dir:
