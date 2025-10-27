@@ -8,119 +8,119 @@ on:
       - 'user/triggers/pre-signup/**'
       - '.github/workflows/pre-signup-setup.yml'
 
-# OIDC 권한 추가
-permissions:
-  contents: read
-  id-token: write
+  # OIDC 권한 추가
+  permissions:
+    contents: read
+    id-token: write
 
-jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    env:
-      AWS_REGION: ${{ secrets.AWS_REGION }}
-      AWS_ROLE: ${{ secrets.AWS_ROLE }}
-      BUCKET_BASE: s3://maven-meme-commerce-apne2
-      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
-      LAMBDA_FUNCTION_NAME: pre-signup
-      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-      MODULE_DIR: ${{ inputs.module_dir || 'user/triggers/pre-signup' }}
+  jobs:
+    build-and-deploy:
+      runs-on: ubuntu-latest
+      env:
+        AWS_REGION: ${{ secrets.AWS_REGION }}
+        AWS_ROLE: ${{ secrets.AWS_ROLE }}
+        BUCKET_BASE: s3://maven-meme-commerce-apne2
+        SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
+        LAMBDA_FUNCTION_NAME: pre-signup
+        JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+        MODULE_DIR: ${{ inputs.module_dir || 'user/triggers/pre-signup' }}
 
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
+      steps:
+        - name: Checkout source code
+          uses: actions/checkout@v4
 
-      - name: Derive Gradle project path & artifact name
-        id: derive
-        shell: bash
-        run: |
-          GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
-          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
+        - name: Derive Gradle project path & artifact name
+          id: derive
+          shell: bash
+          run: |
+            GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
+            echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
+  
+            ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
+            echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
 
-          ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
-          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
+        - name: Set up JDK 17
+          uses: actions/setup-java@v4
+          with:
+            distribution: 'temurin'
+            java-version: '17'
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
+        # 실행 권한 추가
+        - name: Grant execute permission for gradlew
+          run: chmod +x ./gradlew
 
-      # 실행 권한 추가
-      - name: Grant execute permission for gradlew
-        run: chmod +x ./gradlew
+        - name: Cache Gradle dependencies
+          uses: actions/cache@v4
+          with:
+            path: |
+              ~/.gradle/caches
+              ~/.gradle/wrapper
+            key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
 
-      - name: Cache Gradle dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+        - name: Configure AWS credentials (OIDC)
+          uses: aws-actions/configure-aws-credentials@v4
+          with:
+            role-to-assume: ${{ env.AWS_ROLE }}
+            role-session-name: github-actions-ci
+            aws-region: ${{ env.AWS_REGION }}
 
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: github-actions-ci
-          aws-region: ${{ env.AWS_REGION }}
+        - name: Build pre-signup shadow jar
+          run: ./gradlew ${GRADLE_PROJECT}:shadowJar
 
-      - name: Build pre-signup shadow jar
-        run: ./gradlew ${GRADLE_PROJECT}:shadowJar
-
-      - name: Select repo bases & stage (pre-signup)
-        id: repo
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-          VER="${GITHUB_REF_NAME#v}"
-          {
-            echo "stage=prod"
-            echo "ver=${VER}"
-            echo "lambda_base=${{ env.BUCKET_BASE }}/releases"
-            echo "lambda_key=${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar"
-          } >> "$GITHUB_OUTPUT"
-          else
-            SHORT_SHA="$(git rev-parse --short HEAD)"
-            BRANCH="${GITHUB_REF_NAME//\//-}"
+        - name: Select repo bases & stage (pre-signup)
+          id: repo
+          shell: bash
+          run: |
+            set -euo pipefail
+            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
             {
-              echo "stage=dev"
-              echo "ver=${SNAPSHOT_VERSION}"
-              echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots"
-              echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar"
+              echo "stage=prod"
+              echo "ver=${VER}"
+              echo "lambda_base=${{ env.BUCKET_BASE }}/releases"
+              echo "lambda_key=${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar"
             } >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Upload pre-signup.jar to S3
-        run: |
-          aws s3 cp "${MODULE_DIR}/build/libs/${ARTIFACT_NAME}.jar" \
-            "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
-
-      - name: Deploy code and wait
-        shell: bash
-        run: |
-          set -euo pipefail
-          S3_BUCKET="$(echo "${{ env.BUCKET_BASE }}" | sed 's#^s3://##')"
-          S3_KEY="$(echo "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}" | sed 's#^s3://[^/]*/##')"
-
-          aws lambda update-function-code \
-            --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
-            --s3-bucket "${S3_BUCKET}" \
-            --s3-key "${S3_KEY}" \
-            --publish
-          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
-
-      - name: Update env and wait
-        shell: bash
-        run: |
-          set -euo pipefail
-          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
-          for i in 1 2 3 4 5; do
-            if aws lambda update-function-configuration \
-              --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
-              --environment "Variables={STAGE=${{ steps.repo.outputs.stage }},CONFIG_BASE=${{ steps.repo.outputs.lambda_base }}}"; then
-              break
+            else
+              SHORT_SHA="$(git rev-parse --short HEAD)"
+              BRANCH="${GITHUB_REF_NAME//\//-}"
+              {
+                echo "stage=dev"
+                echo "ver=${SNAPSHOT_VERSION}"
+                echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots"
+                echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar"
+              } >> "$GITHUB_OUTPUT"
             fi
-            echo "busy... retry #$i"; sleep $((i*5))
-          done
-          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
+
+        - name: Upload pre-signup.jar to S3
+          run: |
+            aws s3 cp "${MODULE_DIR}/build/libs/${ARTIFACT_NAME}.jar" \
+              "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+
+        - name: Deploy code and wait
+          shell: bash
+          run: |
+            set -euo pipefail
+            S3_BUCKET="$(echo "${{ env.BUCKET_BASE }}" | sed 's#^s3://##')"
+            S3_KEY="$(echo "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}" | sed 's#^s3://[^/]*/##')"
+  
+            aws lambda update-function-code \
+              --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
+              --s3-bucket "${S3_BUCKET}" \
+              --s3-key "${S3_KEY}" \
+              --publish
+            aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
+
+        - name: Update env and wait
+          shell: bash
+          run: |
+            set -euo pipefail
+            aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
+            for i in 1 2 3 4 5; do
+              if aws lambda update-function-configuration \
+                --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
+                --environment "Variables={STAGE=${{ steps.repo.outputs.stage }},CONFIG_BASE=${{ steps.repo.outputs.lambda_base }}}"; then
+                break
+              fi
+              echo "busy... retry #$i"; sleep $((i*5))
+            done
+            aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"

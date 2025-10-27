@@ -23,125 +23,125 @@ on:
     tags: [ 'v*' ]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  id-token: write
+  permissions:
+    contents: read
+    id-token: write
 
-jobs:
-  build-and-publish:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - id: user-domain
-            gradlePath: ':user:domain:user-domain'
-            dir: 'user/domain/user-domain'
-          - id: user-infra
-            gradlePath: ':user:infra:user-infra'
-            dir: 'user/infra/user-infra'
-          - id: file-domain
-            gradlePath: ':file:domain:file-domain'
-            dir: 'file/domain/file-domain'
-          - id: file-infra
-            gradlePath: ':file:infra:file-infra'
-            dir: 'file/infra/file-infra'
-          - id: api
-            gradlePath: ':common:api'
-            dir: 'common/api'
-          - id: domain
-            gradlePath: ':common:domain'
-            dir: 'common/domain'
-          - id: web
-            gradlePath: ':common:web'
-            dir: 'common/web'
-          - id: session-store
-            gradlePath: ':common:session-store'
-            dir: 'common/session-store'
-          - id: infra
-            gradlePath: ':common:infra'
-            dir: 'common/infra'
-          - id: warmup
-            gradlePath: ':common:warmup'
-            dir: 'common/warmup'
-          - id: platform
-            gradlePath: ':platform:adapters:lambda'
-            dir: 'platform/adapters/lambda'
-    env:
-      AWS_REGION: ${{ secrets.AWS_REGION }}
-      AWS_ROLE: ${{ secrets.AWS_ROLE }}
-      BUCKET_BASE: s3://maven-meme-commerce-apne2
-      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
-      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+  jobs:
+    build-and-publish:
+      runs-on: ubuntu-latest
+      strategy:
+        fail-fast: false
+        matrix:
+          include:
+            - id: user-domain
+              gradlePath: ':user:domain:user-domain'
+              dir: 'user/domain/user-domain'
+            - id: user-infra
+              gradlePath: ':user:infra:user-infra'
+              dir: 'user/infra/user-infra'
+            - id: file-domain
+              gradlePath: ':file:domain:file-domain'
+              dir: 'file/domain/file-domain'
+            - id: file-infra
+              gradlePath: ':file:infra:file-infra'
+              dir: 'file/infra/file-infra'
+            - id: api
+              gradlePath: ':common:api'
+              dir: 'common/api'
+            - id: domain
+              gradlePath: ':common:domain'
+              dir: 'common/domain'
+            - id: web
+              gradlePath: ':common:web'
+              dir: 'common/web'
+            - id: session-store
+              gradlePath: ':common:session-store'
+              dir: 'common/session-store'
+            - id: infra
+              gradlePath: ':common:infra'
+              dir: 'common/infra'
+            - id: warmup
+              gradlePath: ':common:warmup'
+              dir: 'common/warmup'
+            - id: platform
+              gradlePath: ':platform:adapters:lambda'
+              dir: 'platform/adapters/lambda'
+      env:
+        AWS_REGION: ${{ secrets.AWS_REGION }}
+        AWS_ROLE: ${{ secrets.AWS_ROLE }}
+        BUCKET_BASE: s3://maven-meme-commerce-apne2
+        SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
+        JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      steps:
+        - name: Checkout
+          uses: actions/checkout@v4
+          with:
+            fetch-depth: 0
 
-      - name: Init submodules (use PAT)
-        run: |
-          git submodule sync --recursive
-          AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
-          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+        - name: Init submodules (use PAT)
+          run: |
+            git submodule sync --recursive
+            AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
+            git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
-      - name: Set up JDK 17 (Gradle cache)
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: gradle
+        - name: Set up JDK 17 (Gradle cache)
+          uses: actions/setup-java@v4
+          with:
+            distribution: temurin
+            java-version: 17
+            cache: gradle
 
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: github-actions-ci
-          aws-region: ${{ env.AWS_REGION }}
+        - name: Configure AWS credentials (OIDC)
+          uses: aws-actions/configure-aws-credentials@v4
+          with:
+            role-to-assume: ${{ env.AWS_ROLE }}
+            role-session-name: github-actions-ci
+            aws-region: ${{ env.AWS_REGION }}
 
-      - name: Verify AWS identity
-        run: aws sts get-caller-identity
+        - name: Verify AWS identity
+          run: aws sts get-caller-identity
 
-      - name: Make gradlew executable
-        run: chmod +x ./gradlew
+        - name: Make gradlew executable
+          run: chmod +x ./gradlew
 
-      - name: Verify multi-project & module
-        run: |
-          ./gradlew projects
-          ./gradlew ${{ matrix.gradlePath }}:help
+        - name: Verify multi-project & module
+          run: |
+            ./gradlew projects
+            ./gradlew ${{ matrix.gradlePath }}:help
 
-      - name: Compile & Test
-        run: |
-          ./gradlew ${{ matrix.gradlePath }}:clean ${{ matrix.gradlePath }}:test -x javadoc --no-daemon --info
+        - name: Compile & Test
+          run: |
+            ./gradlew ${{ matrix.gradlePath }}:clean ${{ matrix.gradlePath }}:test -x javadoc --no-daemon --info
 
-      - name: Upload test reports (always)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.id }}-test-reports
-          path: |
-            ${{ matrix.dir }}/build/test-results/test/**
-            ${{ matrix.dir }}/build/reports/tests/test/**
-          if-no-files-found: ignore
+        - name: Upload test reports (always)
+          if: always()
+          uses: actions/upload-artifact@v4
+          with:
+            name: ${{ matrix.id }}-test-reports
+            path: |
+              ${{ matrix.dir }}/build/test-results/test/**
+              ${{ matrix.dir }}/build/reports/tests/test/**
+            if-no-files-found: ignore
 
-      - name: Show plugins & tasks
-        run: |
-          ./gradlew ${{ matrix.gradlePath }}:properties
-          ./gradlew ${{ matrix.gradlePath }}:tasks --all
+        - name: Show plugins & tasks
+          run: |
+            ./gradlew ${{ matrix.gradlePath }}:properties
+            ./gradlew ${{ matrix.gradlePath }}:tasks --all
 
-      - name: Publish to S3 Maven repository
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-            REPO="s3://maven-meme-commerce-apne2/releases/maven"
-          else
-            VERSION="${SNAPSHOT_VERSION}"
-            REPO="s3://maven-meme-commerce-apne2/snapshots/maven"
-          fi
-          ./gradlew ${{ matrix.gradlePath }}:publish -PmavenRepoUrl="${REPO}" -PlibVersion="${VERSION}" -x javadoc
+        - name: Publish to S3 Maven repository
+          run: |
+            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+              VERSION="${GITHUB_REF_NAME#v}"
+              REPO="s3://maven-meme-commerce-apne2/releases/maven"
+            else
+              VERSION="${SNAPSHOT_VERSION}"
+              REPO="s3://maven-meme-commerce-apne2/snapshots/maven"
+            fi
+            ./gradlew ${{ matrix.gradlePath }}:publish -PmavenRepoUrl="${REPO}" -PlibVersion="${VERSION}" -x javadoc
 
-      # 모든 아티팩트가 배포가 되는지 확인
-      - name: Verify uploaded artifact
-        run: |
-          aws s3 ls "${BUCKET_BASE}/snapshots/maven" --recursive | grep "${{ matrix.id }}" || true
+        # 모든 아티팩트가 배포가 되는지 확인
+        - name: Verify uploaded artifact
+          run: |
+            aws s3 ls "${BUCKET_BASE}/snapshots/maven" --recursive | grep "${{ matrix.id }}" || true

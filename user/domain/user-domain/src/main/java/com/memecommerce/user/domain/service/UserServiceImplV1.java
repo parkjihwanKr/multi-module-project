@@ -1,7 +1,6 @@
 package com.memecommerce.user.domain.service;
 
 import com.memecommerce.user.domain.dto.PatchRoleResult;
-import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.entity.UserDomainMapper;
 import com.memecommerce.user.domain.entity.UserView;
