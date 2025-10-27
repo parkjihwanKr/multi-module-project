@@ -70,4 +70,10 @@ public class UserServiceImplV1 implements UserServiceV1{
       throw new IllegalArgumentException("requestRole is required");
     return userRepository.patchRoleAndReturn(sub, requestRole);
   }
+
+  @Override
+  public boolean isAllowedRole(String sub) {
+    User user = userRepository.findBySub(sub).orElseGet(null);
+    return user != null;
+  }
 }

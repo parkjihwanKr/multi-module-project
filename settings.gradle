@@ -3,7 +3,8 @@ rootProject.name = 'multi-module-project'
 // 공통 모듈
 include(
         "common:domain", "common:web", "common:api",
-        "common:session-store", "common:infra", "common:warmup")
+        "common:session-store", "common:infra", "common:warmup",
+        "common:utils")
 
 // 유저 모듈
 include(

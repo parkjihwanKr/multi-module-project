@@ -1,0 +1,21 @@
+package com.memecommerce.product.domain.entity;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Getter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class ProductResponseView {
+  private String userSub;
+  private String name;
+  private String description;
+  private String status;
+  private Long price;
+  private Long quantity;
+  private Long createdAt;
+  private Long updatedAt;
+}
