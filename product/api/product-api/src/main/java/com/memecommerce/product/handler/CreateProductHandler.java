@@ -143,6 +143,7 @@ public class CreateProductHandler implements
       ok.headers().put("Timing-Allow-Origin", "*");
 
       return GatewayResponsesV2.toGateway(ok);
+      // 확인
     }catch (IllegalStateException | IllegalArgumentException ie) {
       long ms = (System.nanoTime() - t0) / 1_000_000;
       log.warn("iae : {}", ie.toString());
