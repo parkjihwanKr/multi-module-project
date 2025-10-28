@@ -1,6 +1,6 @@
 package com.memecommerce.product.dto;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.memecommerce.common.types.FileMeta;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -20,17 +20,6 @@ public class ProductRequestDto {
     private Long price;                   // 원화만 가능
     private List<FileMeta> images;        // 상품 이미지
     private List<FileMeta> certificates;  // 상품 증명 파일
-
-    @Getter
-    @Builder
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class FileMeta {
-      private String key;
-      private String contentType;     // mimeType : application/pdf
-      private long size;
-    }
 
   }
 }

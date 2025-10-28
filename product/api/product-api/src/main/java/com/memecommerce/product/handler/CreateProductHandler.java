@@ -10,6 +10,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.memecommerce.common.types.FileMeta;
+import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.common.utils.FileExts;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
@@ -22,7 +24,6 @@ import com.memecommerce.product.domain.entity.Product.FileRef;
 import com.memecommerce.product.domain.entity.ProductView;
 import com.memecommerce.product.domain.service.ProductServiceV1;
 import com.memecommerce.product.dto.ProductRequestDto;
-import com.memecommerce.product.dto.ProductRequestDto.CreateDto.FileMeta;
 import com.memecommerce.product.infra.converter.ProductConverter;
 import com.memecommerce.product.infra.factory.ProductServiceFactory;
 import com.memecommerce.user.domain.service.UserServiceV1;
@@ -58,10 +59,7 @@ public class CreateProductHandler implements
       if(userSub == null)
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.jsonError(401, "UNAUTHORIZED", "no sub"));
-      boolean isAllowedUser = userService.isAllowedRole(userSub);
-      if(!isAllowedUser){
-        throw new IllegalStateException("해당 사용자는 상품을 생성할 권한이 없습니다.");
-      }
+      String allowedUserNickname = userService.isAllowedRoleAndGetNickname(userSub);
 
       // 3. 올바른 RequestDto 처리를 했는지?
       // 3-1. 파일 사이즈 규칙
@@ -108,27 +106,32 @@ public class CreateProductHandler implements
       if(ProfanityFilter.defaultFilter().contains(requestProductDto.getDescription()))
         throw new IllegalArgumentException("상품 설명에 비속어가 들어가있습니다.");
 
-      // 4. User (FileId : your_profileImage_id)
-      //    File (userSub : userSub, fileType : profileImage)
-      //    File (userSub : userSub, fileType : role-doc)
-      //    File (userSub : userSub, fileType : product)
-      //    Product (userSub : userSub, fileId : fileId)
+      // 4. 파일 추가
       List<FileRef> fileRefs = new ArrayList<>();
-      fileRefs.addAll(null);
-      /*ProductConverter.toFileRefList(
-          fileService.createProductCert(
-              requestProductDto.getCertificates(), userSub))*/
-      fileRefs.addAll(null);
-      /*ProductConverter.toFileRefList(
-          fileService.createProductImage(
-              requestProductDto.getImages(), userSub))*/
+      String certificateType = "product-certificates";
+      String imageType = "product-images";
+      List<StoredFileRef> storedFileRefsByCert
+          = fileService.createProductCert(
+              requestProductDto.getCertificates(), userSub,
+          certificateType, allowedUserNickname);
+      fileRefs.addAll(
+          ProductConverter.toFileRefList(
+              storedFileRefsByCert, userSub, certificateType));
+      List<StoredFileRef> storedFileRefsByImage
+          = fileService.createProductImage(
+          requestProductDto.getImages(), userSub,
+          imageType, allowedUserNickname);
+      fileRefs.addAll(
+          ProductConverter.toFileRefList(
+              storedFileRefsByImage, userSub, imageType));
       ProductView productView
           = ProductConverter.toProductView(
           requestProductDto.getName(), requestProductDto.getDescription(),
           requestProductDto.getQuantity(), requestProductDto.getPrice()
       );
-      productService.create(productView, userSub, fileRefs);
+      productService.create(productView, userSub);
 
+      // 5. 응답 구성
       var resp = OM.createObjectNode();
       var respFileRefs = OM.createArrayNode();
       var respProduct = OM.createArrayNode();
@@ -143,7 +146,6 @@ public class CreateProductHandler implements
       ok.headers().put("Timing-Allow-Origin", "*");
 
       return GatewayResponsesV2.toGateway(ok);
-      // 확인
     }catch (IllegalStateException | IllegalArgumentException ie) {
       long ms = (System.nanoTime() - t0) / 1_000_000;
       log.warn("iae : {}", ie.toString());
