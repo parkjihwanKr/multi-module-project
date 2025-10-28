@@ -135,7 +135,7 @@ jobs:
           JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
           echo "JAR_PATH=${JAR_PATH}" >> $GITHUB_ENV
           echo ">> Checking handlers in: ${JAR_PATH}"
-          if ! jar tf "$JAR_PATH" | grep -Eq 'com/memecommerce/product/api/handler/CreateProductHandler.class'; then
+          if ! jar tf "$JAR_PATH" | grep -Eq 'com/memecommerce/product/api/handler/CreateProductHandler\.class'; then
             echo "Expected handler classes not found"
             exit 1
           fi
