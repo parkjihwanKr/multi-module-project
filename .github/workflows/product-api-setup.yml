@@ -124,7 +124,9 @@ jobs:
             -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
             -PlambdaCoreVersion='${{ env.LAMBDA_CORE_VERSION }}' \
             -PdomainCommonVersion='${{ env.DOMAIN_COMMON_VERSION }}' \
-            -PdomainUserVersion='${{ env.DOMAIN_PRODUCT_VERSION }}' \
+            -PdomainUserVersion='${{ env.DOMAIN_USER_VERSION }}' \
+            -PdomainProductVersion='${{ env.DOMAIN_PRODUCT_VERSION }}' \
+            -PdomainFileVersion='${{ env.DOMAIN_FILE_VERSION }}' \
             --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
       - name: Inspect built jar (class presence)
