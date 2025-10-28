@@ -1,4 +1,4 @@
-package com.memecommerce.product.dto;
+package com.memecommerce.product.api.dto;
 
 import com.memecommerce.common.types.FileMeta;
 import java.util.List;

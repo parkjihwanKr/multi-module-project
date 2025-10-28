@@ -1,4 +1,4 @@
-package com.memecommerce.product.query;
+package com.memecommerce.product.api.query;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

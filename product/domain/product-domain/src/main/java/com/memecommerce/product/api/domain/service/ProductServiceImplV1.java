@@ -1,7 +1,7 @@
-package com.memecommerce.product.domain.service;
+package com.memecommerce.product.api.domain.service;
 
-import com.memecommerce.product.domain.entity.ProductView;
-import com.memecommerce.product.domain.repository.ProductRepositoryV1;
+import com.memecommerce.product.api.domain.entity.ProductView;
+import com.memecommerce.product.api.domain.repository.ProductRepositoryV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

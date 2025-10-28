@@ -1,8 +1,8 @@
-package com.memecommerce.product.infra.converter;
+package com.memecommerce.product.api.infra.converter;
 
 import com.memecommerce.common.types.StoredFileRef;
-import com.memecommerce.product.domain.entity.Product.FileRef;
-import com.memecommerce.product.domain.entity.ProductView;
+import com.memecommerce.product.api.domain.entity.Product.FileRef;
+import com.memecommerce.product.api.domain.entity.ProductView;
 
 import java.util.List;
 import java.util.Objects;

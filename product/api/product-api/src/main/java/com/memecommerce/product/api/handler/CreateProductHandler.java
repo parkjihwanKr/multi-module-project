@@ -1,4 +1,4 @@
-package com.memecommerce.product.handler;
+package com.memecommerce.product.api.handler;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
@@ -20,12 +20,12 @@ import com.memecommerce.file.domain.service.FileServiceV1;
 import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
-import com.memecommerce.product.domain.entity.Product.FileRef;
-import com.memecommerce.product.domain.entity.ProductView;
-import com.memecommerce.product.domain.service.ProductServiceV1;
-import com.memecommerce.product.dto.ProductRequestDto;
-import com.memecommerce.product.infra.converter.ProductConverter;
-import com.memecommerce.product.infra.factory.ProductServiceFactory;
+import com.memecommerce.product.api.domain.entity.Product.FileRef;
+import com.memecommerce.product.api.domain.service.ProductServiceV1;
+import com.memecommerce.product.api.dto.ProductRequestDto.CreateDto;
+import com.memecommerce.product.api.domain.entity.ProductView;
+import com.memecommerce.product.api.infra.converter.ProductConverter;
+import com.memecommerce.product.api.infra.factory.ProductServiceFactory;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.util.ArrayList;
@@ -65,10 +65,10 @@ public class CreateProductHandler implements
       // 3-1. 파일 사이즈 규칙
       // 3-2. 비속어 있는지?
       // 3-3. 유저의 권한이 올바른지? (Seller, Admin 권한만 가능)
-      ProductRequestDto.CreateDto requestProductDto = null;
+      CreateDto requestProductDto = null;
       try {
         requestProductDto
-            = OM.readValue(req.body(), ProductRequestDto.CreateDto.class);
+            = OM.readValue(req.body(), CreateDto.class);
       }catch (JsonProcessingException jpe) {
         throw new IllegalArgumentException("json parsing error");
       }

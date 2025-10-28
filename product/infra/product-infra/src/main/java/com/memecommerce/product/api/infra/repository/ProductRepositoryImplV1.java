@@ -1,6 +1,6 @@
-package com.memecommerce.product.infra.repository;
+package com.memecommerce.product.api.infra.repository;
 
-import com.memecommerce.product.domain.repository.ProductRepositoryV1;
+import com.memecommerce.product.api.domain.repository.ProductRepositoryV1;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 
 public class ProductRepositoryImplV1 implements ProductRepositoryV1 {

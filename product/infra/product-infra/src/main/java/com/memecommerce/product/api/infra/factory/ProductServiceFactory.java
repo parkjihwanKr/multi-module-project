@@ -1,9 +1,9 @@
-package com.memecommerce.product.infra.factory;
+package com.memecommerce.product.api.infra.factory;
 
-import com.memecommerce.product.domain.repository.ProductRepositoryV1;
-import com.memecommerce.product.domain.service.ProductServiceImplV1;
-import com.memecommerce.product.domain.service.ProductServiceV1;
-import com.memecommerce.product.infra.repository.ProductRepositoryImplV1;
+import com.memecommerce.product.api.domain.service.ProductServiceImplV1;
+import com.memecommerce.product.api.domain.service.ProductServiceV1;
+import com.memecommerce.product.api.domain.repository.ProductRepositoryV1;
+import com.memecommerce.product.api.infra.repository.ProductRepositoryImplV1;
 import java.net.URI;
 import java.util.Optional;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
