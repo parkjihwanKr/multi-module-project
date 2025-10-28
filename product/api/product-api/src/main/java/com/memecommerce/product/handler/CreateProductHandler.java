@@ -119,8 +119,7 @@ public class CreateProductHandler implements
               storedFileRefsByCert, userSub, certificateType));
       List<StoredFileRef> storedFileRefsByImage
           = fileService.createProductImage(
-          requestProductDto.getImages(), userSub,
-          imageType, allowedUserNickname);
+          requestProductDto.getImages(), userSub, allowedUserNickname);
       fileRefs.addAll(
           ProductConverter.toFileRefList(
               storedFileRefsByImage, userSub, imageType));

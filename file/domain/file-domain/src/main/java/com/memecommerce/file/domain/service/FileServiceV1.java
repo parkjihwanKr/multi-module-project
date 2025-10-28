@@ -12,5 +12,5 @@ public interface FileServiceV1 {
       String type, String ownerNickname);
   List<StoredFileRef> createProductImage(
       List<FileMeta> fileMetaList, String userSub,
-      String type, String ownerNickname);
+      String ownerNickname);
 }
