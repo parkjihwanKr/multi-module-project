@@ -1,5 +1,6 @@
 name: Deploy api-auth-lambda
 
+# 변경 감지 안된.
 on:
   push:
     branches: [ master ]
