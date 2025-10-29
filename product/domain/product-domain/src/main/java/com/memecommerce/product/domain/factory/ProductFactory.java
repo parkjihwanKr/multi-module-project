@@ -26,7 +26,7 @@ public final class ProductFactory {
         .filter(fr -> "product-certificates".equalsIgnoreCase(fr.getType()))
         .toList();
 
-    return Product.builder()
+    return Product.Builder.builder()
         .id(UUID.randomUUID().toString())
         .userSub(spec.getUserSub())
         .name(spec.getName())

@@ -33,9 +33,11 @@ import com.memecommerce.product.domain.service.ProductServiceV1;
 import com.memecommerce.product.infra.factory.ProductServiceFactory;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -104,7 +106,10 @@ public class CreateProductHandler implements
 
       // 4) Converter/Service 경로의 초기 JIT
       //    - 정적 메서드/클래스 로딩 비용 선행
-      ProductApiConverter.toView("a","b",10L,1000L);
+      ProductView.toView(
+          UUID.randomUUID().toString(),"b","d",
+          1L, 1L, "PENDING",
+          Instant.now(), List.of(), List.of());
       //    - 가벼운 JSON 직렬화 한 번 (ObjectWriter 경로 고정)
       OM.writeValueAsString(Map.of("ok", true));
 
