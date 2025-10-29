@@ -26,327 +26,327 @@ on:
         required: false
         default: user/api/user-api
 
-  permissions:
-    contents: read
-    id-token: write
+permissions:
+  contents: read
+  id-token: write
 
-  jobs:
-    build:
-      runs-on: ubuntu-latest
-      concurrency:
-        group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ github.ref_name }}
-        cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ github.ref_name }}
+      cancel-in-progress: true
 
-      outputs:
-        s3_bucket: ${{ steps.s3.outputs.bucket }}
-        s3_key: ${{ steps.s3.outputs.key }}
+    outputs:
+      s3_bucket: ${{ steps.s3.outputs.bucket }}
+      s3_key: ${{ steps.s3.outputs.key }}
 
-      env:
-        AWS_REGION: ${{ secrets.AWS_REGION }}
-        AWS_ROLE: ${{ secrets.AWS_ROLE }}
-        BUCKET_BASE: s3://maven-meme-commerce-apne2
-        SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
-        DOMAIN_COMMON_VERSION: 1.0.0-SNAPSHOT
-        DOMAIN_USER_VERSION: 1.0.0-SNAPSHOT
-        LAMBDA_CORE_VERSION: 1.0.0-SNAPSHOT
-        GET_MY_INFO_LAMBDA_FUNCTION_NAME: users-api-get-my-info
-        PATCH_MY_INFO_LAMBDA_FUNCTION_NAME: users-api-patch-my-info
-        JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-        MODULE_DIR: ${{ inputs.module_dir || 'user/api/user-api' }}
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      BUCKET_BASE: s3://maven-meme-commerce-apne2
+      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
+      DOMAIN_COMMON_VERSION: 1.0.0-SNAPSHOT
+      DOMAIN_USER_VERSION: 1.0.0-SNAPSHOT
+      LAMBDA_CORE_VERSION: 1.0.0-SNAPSHOT
+      GET_MY_INFO_LAMBDA_FUNCTION_NAME: users-api-get-my-info
+      PATCH_MY_INFO_LAMBDA_FUNCTION_NAME: users-api-patch-my-info
+      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+      MODULE_DIR: ${{ inputs.module_dir || 'user/api/user-api' }}
 
-      steps:
-        - name: Checkout
-          uses: actions/checkout@v4
-          with: { fetch-depth: 0 }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
 
-        - name: Derive Gradle project path & artifact name
-          id: derive
-          shell: bash
-          run: |
-            GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
-            echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
-  
-            ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
-            echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
+      - name: Derive Gradle project path & artifact name
+        id: derive
+        shell: bash
+        run: |
+          GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
+          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
 
-        - name: Set up JDK 17 (Gradle cache)
-          uses: actions/setup-java@v4
-          with:
-            distribution: temurin
-            java-version: 17
-            cache: gradle
+          ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
+          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
 
-        - uses: aws-actions/configure-aws-credentials@v4
-          with:
-            aws-region: ${{ env.AWS_REGION }}
-            role-to-assume: ${{ env.AWS_ROLE }}
-            role-session-name: publishAndDeploy
+      - name: Set up JDK 17 (Gradle cache)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
 
-        - name: Select repo bases & stage
-          id: repo
-          shell: bash
-          run: |
-            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-              VER="${GITHUB_REF_NAME#v}"
-              echo "stage=prod" >> $GITHUB_OUTPUT
-              echo "ver=${VER}" >> $GITHUB_OUTPUT
-              echo "maven_base=${{ env.BUCKET_BASE }}/releases/maven" >> $GITHUB_OUTPUT
-              echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> $GITHUB_OUTPUT
-              echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
-            else
-              SHORT_SHA="$(git rev-parse --short HEAD)"
-              BRANCH="${GITHUB_REF_NAME//\//-}"
-              echo "stage=dev" >> $GITHUB_OUTPUT
-              echo "ver=${{ env.SNAPSHOT_VERSION }}" >> $GITHUB_OUTPUT
-              echo "maven_base=${{ env.BUCKET_BASE }}/snapshots/maven" >> $GITHUB_OUTPUT
-              echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> $GITHUB_OUTPUT
-              echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
-            fi
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: publishAndDeploy
 
-        - name: Grant gradlew executable
-          run: chmod +x ./gradlew
+      - name: Select repo bases & stage
+        id: repo
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+            echo "stage=prod" >> $GITHUB_OUTPUT
+            echo "ver=${VER}" >> $GITHUB_OUTPUT
+            echo "maven_base=${{ env.BUCKET_BASE }}/releases/maven" >> $GITHUB_OUTPUT
+            echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> $GITHUB_OUTPUT
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
+          else
+            SHORT_SHA="$(git rev-parse --short HEAD)"
+            BRANCH="${GITHUB_REF_NAME//\//-}"
+            echo "stage=dev" >> $GITHUB_OUTPUT
+            echo "ver=${{ env.SNAPSHOT_VERSION }}" >> $GITHUB_OUTPUT
+            echo "maven_base=${{ env.BUCKET_BASE }}/snapshots/maven" >> $GITHUB_OUTPUT
+            echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> $GITHUB_OUTPUT
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
+          fi
 
-        - name: Setup Gradle (build cache + config cache)
-          uses: gradle/actions/setup-gradle@v3
+      - name: Grant gradlew executable
+        run: chmod +x ./gradlew
 
-        # 도메인/코어 퍼블리시 (변경 감지시)
-        - name: Publish platform & domains
-          if: steps.changed.outputs.libs == 'true'
-          run: |
-            ./gradlew :api-common:publish :domain-common:publish :domain-user:publish :domain-file:publish \
-              -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
-              -PlibVersion='${{ steps.repo.outputs.ver }}' \
-              --configuration-cache --parallel -Dorg.gradle.workers.max=2 \
-              -x javadoc -x test
+      - name: Setup Gradle (build cache + config cache)
+        uses: gradle/actions/setup-gradle@v3
 
-        - name: Build user-api fat jar (shadow) [fast]
-          run: |
-            ./gradlew ${GRADLE_PROJECT}:shadowJar \
-              -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
-              -PlambdaCoreVersion='${{ env.LAMBDA_CORE_VERSION }}' \
-              -PdomainCommonVersion='${{ env.DOMAIN_COMMON_VERSION }}' \
-              -PdomainUserVersion='${{ env.DOMAIN_USER_VERSION }}' \
-              --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+      # 도메인/코어 퍼블리시 (변경 감지시)
+      - name: Publish platform & domains
+        if: steps.changed.outputs.libs == 'true'
+        run: |
+          ./gradlew :api-common:publish :domain-common:publish :domain-user:publish :domain-file:publish \
+            -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
+            -PlibVersion='${{ steps.repo.outputs.ver }}' \
+            --configuration-cache --parallel -Dorg.gradle.workers.max=2 \
+            -x javadoc -x test
 
-        - name: Inspect built jar (class presence)
-          shell: bash
-          run: |
-            JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
-            echo "JAR_PATH=${JAR_PATH}" >> $GITHUB_ENV
-            echo ">> Checking handlers in: ${JAR_PATH}"
-            if ! jar tf "$JAR_PATH" | grep -Eq 'com/memecommerce/user/api/handler/(GetMyInfoHandler|PatchMyInfoHandler|PatchRoleHandler)\.class'; then
-              echo "Expected handler classes not found"
-              exit 1
-            fi
+      - name: Build user-api fat jar (shadow) [fast]
+        run: |
+          ./gradlew ${GRADLE_PROJECT}:shadowJar \
+            -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
+            -PlambdaCoreVersion='${{ env.LAMBDA_CORE_VERSION }}' \
+            -PdomainCommonVersion='${{ env.DOMAIN_COMMON_VERSION }}' \
+            -PdomainUserVersion='${{ env.DOMAIN_USER_VERSION }}' \
+            --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
-        - name: Derive S3 bucket & key for deploy
-          id: s3
-          shell: bash
-          run: |
-            LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
-            LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
-            BUCKET="${LAMBDA_BASE#s3://}"; BUCKET="${BUCKET%%/*}"
-            PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
-            echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
-            echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+      - name: Inspect built jar (class presence)
+        shell: bash
+        run: |
+          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
+          echo "JAR_PATH=${JAR_PATH}" >> $GITHUB_ENV
+          echo ">> Checking handlers in: ${JAR_PATH}"
+          if ! jar tf "$JAR_PATH" | grep -Eq 'com/memecommerce/user/api/handler/(GetMyInfoHandler|PatchMyInfoHandler|PatchRoleHandler)\.class'; then
+            echo "Expected handler classes not found"
+            exit 1
+          fi
 
-        - name: Upload api-user.jar to S3
-          shell: bash
-          run: |
-            JAR_PATH="${JAR_PATH:-$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)}"
-            echo "Uploading ${JAR_PATH} to ${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
-            aws s3 cp "${JAR_PATH}" \
-              "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+      - name: Derive S3 bucket & key for deploy
+        id: s3
+        shell: bash
+        run: |
+          LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
+          LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
+          BUCKET="${LAMBDA_BASE#s3://}"; BUCKET="${BUCKET%%/*}"
+          PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
+          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
+          echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
-    deploy:
-      name: Deploy (${{ matrix.target.function }})
-      needs: build
-      runs-on: ubuntu-latest
-      permissions:
-        id-token: write
-        contents: read
+      - name: Upload api-user.jar to S3
+        shell: bash
+        run: |
+          JAR_PATH="${JAR_PATH:-$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)}"
+          echo "Uploading ${JAR_PATH} to ${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+          aws s3 cp "${JAR_PATH}" \
+            "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
-      strategy:
-        fail-fast: false
-        matrix:
-          target:
-            - function: users-api-get-my-info
-              handler: com.memecommerce.user.api.handler.GetMyInfoHandler::handleRequest
-            - function: users-api-patch-my-info
-              handler: com.memecommerce.user.api.handler.PatchMyInfoHandler::handleRequest
-            - function: users-api-patch-role
-              handler: com.memecommerce.user.api.handler.PatchRoleHandler::handleRequest
+  deploy:
+    name: Deploy (${{ matrix.target.function }})
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
 
-      env:
-        AWS_REGION: ${{ secrets.AWS_REGION }}
-        AWS_ROLE:   ${{ secrets.AWS_ROLE }}
-        S3_BUCKET:  ${{ needs.build.outputs.s3_bucket }}
-        S3_KEY:     ${{ needs.build.outputs.s3_key }}
-        ALIAS_NAME: dev
-        API_ID: ${{ secrets.USER_API_ID }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - function: users-api-get-my-info
+            handler: com.memecommerce.user.api.handler.GetMyInfoHandler::handleRequest
+          - function: users-api-patch-my-info
+            handler: com.memecommerce.user.api.handler.PatchMyInfoHandler::handleRequest
+          - function: users-api-patch-role
+            handler: com.memecommerce.user.api.handler.PatchRoleHandler::handleRequest
 
-      concurrency:
-        group: lambda-${{ github.workflow }}-${{ matrix.target.function }}-${{ github.ref_name }}
-        cancel-in-progress: true
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE:   ${{ secrets.AWS_ROLE }}
+      S3_BUCKET:  ${{ needs.build.outputs.s3_bucket }}
+      S3_KEY:     ${{ needs.build.outputs.s3_key }}
+      ALIAS_NAME: dev
+      API_ID: ${{ secrets.USER_API_ID }}
 
-      steps:
-        - name: Checkout
-          uses: actions/checkout@v4
+    concurrency:
+      group: lambda-${{ github.workflow }}-${{ matrix.target.function }}-${{ github.ref_name }}
+      cancel-in-progress: true
 
-        - name: Configure AWS credentials (OIDC)
-          uses: aws-actions/configure-aws-credentials@v4
-          with:
-            role-to-assume: ${{ env.AWS_ROLE }}
-            aws-region: ${{ env.AWS_REGION }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-        - name: Resolve AWS Account ID (masked)
-          shell: bash
-          run: |
-            set -euo pipefail
-            ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-            echo "::add-mask::${ACCOUNT_ID}"
-            echo "ACCOUNT_ID=${ACCOUNT_ID}" >> "$GITHUB_ENV"
-            echo "Resolved ACCOUNT_ID: ****(masked)"
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
 
-        - name: Wait if a previous update is in progress
-          run: |
-            aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
+      - name: Resolve AWS Account ID (masked)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::${ACCOUNT_ID}"
+          echo "ACCOUNT_ID=${ACCOUNT_ID}" >> "$GITHUB_ENV"
+          echo "Resolved ACCOUNT_ID: ****(masked)"
 
-        - name: Update Lambda code (from S3)
-          run: |
-            aws lambda update-function-code \
-              --function-name "${{ matrix.target.function }}" \
-              --s3-bucket "${S3_BUCKET}" \
-              --s3-key "${S3_KEY}"
+      - name: Wait if a previous update is in progress
+        run: |
+          aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
 
-        - name: Wait for code update to complete
-          run: |
-            aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
+      - name: Update Lambda code (from S3)
+        run: |
+          aws lambda update-function-code \
+            --function-name "${{ matrix.target.function }}" \
+            --s3-bucket "${S3_BUCKET}" \
+            --s3-key "${S3_KEY}"
 
-        - name: Enable SnapStart on Published Versions (idempotent)
-          run: |
-            aws lambda update-function-configuration \
-              --function-name "${{ matrix.target.function }}" \
-              --snap-start ApplyOn=PublishedVersions
-            aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
+      - name: Wait for code update to complete
+        run: |
+          aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
 
-        - name: Publish new version
-          id: publish
-          shell: bash
-          run: |
-            VER_JSON=$(aws lambda publish-version --function-name "${{ matrix.target.function }}")
-            VER=$(echo "$VER_JSON" | jq -r '.Version')
-            echo "version=$VER" >> "$GITHUB_OUTPUT"
-            echo "Published version: $VER"
+      - name: Enable SnapStart on Published Versions (idempotent)
+        run: |
+          aws lambda update-function-configuration \
+            --function-name "${{ matrix.target.function }}" \
+            --snap-start ApplyOn=PublishedVersions
+          aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
 
-        - name: Create or update alias to new version
-          shell: bash
-          run: |
-            set -euo pipefail
-            FN="${{ matrix.target.function }}"
-            ALIAS="${ALIAS_NAME}"
-            VER="${{ steps.publish.outputs.version }}"
-            if aws lambda get-alias --function-name "$FN" --name "$ALIAS" >/dev/null 2>&1; then
-              aws lambda update-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
-            else
-              aws lambda create-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
-            fi
-            echo "Alias '$ALIAS' -> $VER"
+      - name: Publish new version
+        id: publish
+        shell: bash
+        run: |
+          VER_JSON=$(aws lambda publish-version --function-name "${{ matrix.target.function }}")
+          VER=$(echo "$VER_JSON" | jq -r '.Version')
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Published version: $VER"
 
-        - name: Point API routes to Lambda alias ARNs (HTTP API)
-          if: ${{ env.API_ID != '' }}
-          shell: bash
-          run: |
-            set -euo pipefail
-            REGION="${AWS_REGION}"
-            ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-  
-            FN="${{ matrix.target.function }}"
-            ALIAS="${ALIAS_NAME}"
-            API="${API_ID}"
-  
-            # 함수명 → 라우트 키 매핑
-            if [[ "$FN" == "users-api-get-my-info" ]]; then
-              ROUTE_KEY="GET /me"
-            elif [[ "$FN" == "users-api-patch-my-info" ]]; then
-              ROUTE_KEY="PATCH /me"
-            elif [[ "$FN" == "users-api-patch-role" ]]; then              
-              ROUTE_KEY="PATCH /me/role"
-            else
-              echo "Unknown function: $FN"; exit 1
-            fi
-  
-            INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API" \
-              --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
-  
-            if [[ -z "$INTEG_ID" || "$INTEG_ID" == "None" ]]; then
-              echo "Integration not found for route '$ROUTE_KEY'"; exit 1
-            fi
-  
-            QUALIFIED_URI="arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations"
-            aws apigatewayv2 update-integration \
-              --api-id "$API" --integration-id "$INTEG_ID" \
-              --integration-uri "$QUALIFIED_URI" \
-              --payload-format-version "2.0"
-  
-            echo "Updated route '$ROUTE_KEY' integration to alias $ALIAS"
+      - name: Create or update alias to new version
+        shell: bash
+        run: |
+          set -euo pipefail
+          FN="${{ matrix.target.function }}"
+          ALIAS="${ALIAS_NAME}"
+          VER="${{ steps.publish.outputs.version }}"
+          if aws lambda get-alias --function-name "$FN" --name "$ALIAS" >/dev/null 2>&1; then
+            aws lambda update-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
+          else
+            aws lambda create-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
+          fi
+          echo "Alias '$ALIAS' -> $VER"
 
-        - name: Deploy API stage if needed
-          if: ${{ env.API_ID != '' }}
-          run: |
-            STAGE="${ALIAS_NAME}"
-            aws apigatewayv2 create-deployment --api-id "${API_ID}" --stage-name "${STAGE}" || true
+      - name: Point API routes to Lambda alias ARNs (HTTP API)
+        if: ${{ env.API_ID != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          REGION="${AWS_REGION}"
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 
-        - name: Grant API Gateway invoke permission for alias (optional)
-          if: ${{ env.API_ID != '' }}
-          shell: bash
-          run: |
-            set -euo pipefail
-            FN="${{ matrix.target.function }}"
-            ALIAS="${ALIAS_NAME}"
-            REGION="${AWS_REGION}"
-            API="${API_ID}"
-            aws lambda add-permission \
-              --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-              --statement-id "apigw-${ALIAS}-$(date +%s)" \
-              --action lambda:InvokeFunction \
-              --principal apigateway.amazonaws.com \
-              --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API}/*/*/*" \
-              || echo "permission may already exist"
+          FN="${{ matrix.target.function }}"
+          ALIAS="${ALIAS_NAME}"
+          API="${API_ID}"
 
-        - name: Show USER API(GET) integration (verify alias)
-          shell: bash
-          run: |
-            set -euo pipefail
-            [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
+          # 함수명 → 라우트 키 매핑
+          if [[ "$FN" == "users-api-get-my-info" ]]; then
             ROUTE_KEY="GET /me"
-            INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
-              --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
-            aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
-              --query '{id:IntegrationId,uri:IntegrationUri}'
-
-        - name: Show USER API(PATCH) integration (verify alias)
-          shell: bash
-          run: |
-            set -euo pipefail
-            [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
+          elif [[ "$FN" == "users-api-patch-my-info" ]]; then
             ROUTE_KEY="PATCH /me"
-            INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
-              --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
-            aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
-              --query '{id:IntegrationId,uri:IntegrationUri}'
+          elif [[ "$FN" == "users-api-patch-role" ]]; then              
+            ROUTE_KEY="PATCH /me/role"
+          else
+            echo "Unknown function: $FN"; exit 1
+          fi
 
-        - name: Show USER ROLE API(PATCH) integration (verify alias)
-          shell: bash
-          run: |
-            set -euo pipefail
-            [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
-            ROUTE_KEY="POST "
-            INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
-              --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
-            aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
-              --query '{id:IntegrationId,uri:IntegrationUri}'
+          INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API" \
+            --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
 
-        - name: Show final config (verify SnapStart & alias)
-          run: |
-            aws lambda get-function-configuration --function-name "${{ matrix.target.function }}"
+          if [[ -z "$INTEG_ID" || "$INTEG_ID" == "None" ]]; then
+            echo "Integration not found for route '$ROUTE_KEY'"; exit 1
+          fi
+
+          QUALIFIED_URI="arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations"
+          aws apigatewayv2 update-integration \
+            --api-id "$API" --integration-id "$INTEG_ID" \
+            --integration-uri "$QUALIFIED_URI" \
+            --payload-format-version "2.0"
+
+          echo "Updated route '$ROUTE_KEY' integration to alias $ALIAS"
+
+      - name: Deploy API stage if needed
+        if: ${{ env.API_ID != '' }}
+        run: |
+          STAGE="${ALIAS_NAME}"
+          aws apigatewayv2 create-deployment --api-id "${API_ID}" --stage-name "${STAGE}" || true
+
+      - name: Grant API Gateway invoke permission for alias (optional)
+        if: ${{ env.API_ID != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          FN="${{ matrix.target.function }}"
+          ALIAS="${ALIAS_NAME}"
+          REGION="${AWS_REGION}"
+          API="${API_ID}"
+          aws lambda add-permission \
+            --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+            --statement-id "apigw-${ALIAS}-$(date +%s)" \
+            --action lambda:InvokeFunction \
+            --principal apigateway.amazonaws.com \
+            --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API}/*/*/*" \
+            || echo "permission may already exist"
+
+      - name: Show USER API(GET) integration (verify alias)
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
+          ROUTE_KEY="GET /me"
+          INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
+            --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
+          aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
+            --query '{id:IntegrationId,uri:IntegrationUri}'
+
+      - name: Show USER API(PATCH) integration (verify alias)
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
+          ROUTE_KEY="PATCH /me"
+          INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
+            --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
+          aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
+            --query '{id:IntegrationId,uri:IntegrationUri}'
+
+      - name: Show USER ROLE API(PATCH) integration (verify alias)
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
+          ROUTE_KEY="POST "
+          INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
+            --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
+          aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
+            --query '{id:IntegrationId,uri:IntegrationUri}'
+
+      - name: Show final config (verify SnapStart & alias)
+        run: |
+          aws lambda get-function-configuration --function-name "${{ matrix.target.function }}"

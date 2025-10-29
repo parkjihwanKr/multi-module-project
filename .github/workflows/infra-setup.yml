@@ -1,5 +1,6 @@
 name: Infra Setup (root setup)
 
+# 변경 감지 왜 안되는지?
 on:
   push:
     branches: [ master ]
