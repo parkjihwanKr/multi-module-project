@@ -1,10 +1,10 @@
-package com.memecommerce.user.domain.entity;
+package com.memecommerce.common.entity;
 
+import java.time.Instant;
 import software.amazon.awssdk.enhanced.dynamodb.AttributeConverter;
 import software.amazon.awssdk.enhanced.dynamodb.AttributeValueType;
 import software.amazon.awssdk.enhanced.dynamodb.EnhancedType;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
-import java.time.Instant;
 
 public final class InstantEpochMillisConverter
     implements AttributeConverter<Instant> {
@@ -27,3 +27,4 @@ public final class InstantEpochMillisConverter
     return AttributeValueType.N;
   }
 }
+

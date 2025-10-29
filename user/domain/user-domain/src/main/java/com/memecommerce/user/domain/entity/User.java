@@ -1,5 +1,6 @@
 package com.memecommerce.user.domain.entity;
 
+import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
