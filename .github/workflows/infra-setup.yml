@@ -1,5 +1,6 @@
 name: Infra Setup (root setup)
 
+# 변경 감지 왜 안되는지?
 on:
   push:
     branches: [ master ]
@@ -132,6 +133,65 @@ jobs:
                 "IndexName": "KeyIndex",
                 "KeySchema": [
                   {"AttributeName":"key","KeyType":"HASH"}
+                ],
+                "Projection": {"ProjectionType":"ALL"},
+                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+              }
+            ]' \
+            --region "$AWS_REGION" || echo "Table already exists, skipping."
+
+      - name: Create DynamoDB table for products
+        run: |
+          TABLE_NAME="memecommerce-products"
+          echo "Creating DynamoDB table: $TABLE_NAME"
+          
+          aws dynamodb create-table \
+            --table-name "$TABLE_NAME" \
+            --attribute-definitions \
+              AttributeName=id,AttributeType=S \
+              AttributeName=userSub,AttributeType=S \
+              AttributeName=name,AttributeType=S \
+              AttributeName=price,AttributeType=N \
+              AttributeName=status,AttributeType=S \
+              AttributeName=createdAt,AttributeType=N \
+              AttributeName=updatedAt,AttributeType=N \
+            --key-schema \
+              AttributeName=id,KeyType=HASH \
+              AttributeName=userSub,KeyType=RANGE \
+            --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
+            --global-secondary-indexes '[
+              {
+                "IndexName": "NameIndex",
+                "KeySchema": [
+                  {"AttributeName":"name","KeyType":"HASH"},
+                  {"AttributeName":"createdAt","KeyType":"RANGE"}
+                ],
+                "Projection": {"ProjectionType":"ALL"},
+                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+              },
+              {
+                "IndexName": "StatusCreatedAtIndex",
+                "KeySchema": [
+                  {"AttributeName":"status","KeyType":"HASH"},
+                  {"AttributeName":"createdAt","KeyType":"RANGE"}
+                ],
+                "Projection": {"ProjectionType":"ALL"},
+                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+              },
+              {
+                "IndexName": "StatusPriceIndex",
+                "KeySchema": [
+                  {"AttributeName":"status","KeyType":"HASH"},
+                  {"AttributeName":"price","KeyType":"RANGE"}
+                ],
+                "Projection": {"ProjectionType":"ALL"},
+                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+              },
+              {
+                "IndexName": "UpdatedAtIndex",
+                "KeySchema": [
+                  {"AttributeName":"status","KeyType":"HASH"},
+                  {"AttributeName":"updatedAt","KeyType":"RANGE"}
                 ],
                 "Projection": {"ProjectionType":"ALL"},
                 "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}

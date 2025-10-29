@@ -12,4 +12,5 @@ public interface UserRepositoryV1{
   User patchMyInfo(String sub, UserView userView);
   String getNicknameBySubOrThrow(String sub);
   PatchRoleResult patchRoleAndReturn(String sub, String requestRole);
+  User getUser(String sub);
 }

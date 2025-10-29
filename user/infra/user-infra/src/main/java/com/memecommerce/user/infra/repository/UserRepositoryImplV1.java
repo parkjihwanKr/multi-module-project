@@ -97,6 +97,13 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
+  public User getUser(String sub){
+    assertKeys(sub);
+    return Optional.ofNullable(getItem(sub))
+        .orElseThrow(() -> new NoSuchElementException("User not found: " + sub));
+  }
+
+  @Override
   public PatchRoleResult patchRoleAndReturn(String sub, String requestRole) {
     assertKeys(sub);
 

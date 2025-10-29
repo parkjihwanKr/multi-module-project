@@ -1,7 +1,6 @@
 package com.memecommerce.user.domain.service;
 
 import com.memecommerce.user.domain.dto.PatchRoleResult;
-import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.entity.UserDomainMapper;
 import com.memecommerce.user.domain.entity.UserView;
@@ -70,5 +69,13 @@ public class UserServiceImplV1 implements UserServiceV1{
     if(requestRole == null || requestRole.isEmpty())
       throw new IllegalArgumentException("requestRole is required");
     return userRepository.patchRoleAndReturn(sub, requestRole);
+  }
+
+  @Override
+  public String isAllowedRoleAndGetNickname(String sub) {
+    User allowedUser = userRepository.getUser(sub);
+    if(allowedUser.getRole().getAuthority().equals("ROLE_USER"))
+      throw new IllegalStateException("해당 유저는 권한이 없습니다.");
+    return allowedUser.getNickname();
   }
 }

@@ -11,14 +11,14 @@ on:
       - 'user/domain/domain-user/**'
       - '.github/workflows/user-api-v2-setup.yml'
     tags: [ 'v*' ]
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'user/api/user-api/**'
-      - 'common/api/**'
-      - 'common/domain/**'
-      - 'user/domain/domain-user/**'
-      - '.github/workflows/user-api-v2-setup.yml'
+#  pull_request:
+#    branches: [ master ]
+#    paths:
+#      - 'user/api/user-api/**'
+#      - 'common/api/**'
+#      - 'common/domain/**'
+#      - 'user/domain/domain-user/**'
+#      - '.github/workflows/user-api-v2-setup.yml'
   workflow_dispatch:
     inputs:
       module_dir:
@@ -341,7 +341,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
-          ROUTE_KEY="PATCH /me/role"
+          ROUTE_KEY="POST "
           INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
             --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
           aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \

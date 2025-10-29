@@ -1,0 +1,4 @@
+dependencies {
+    api project(':product:domain:product-domain');
+    api project(':common:utils')
+}

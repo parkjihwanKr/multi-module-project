@@ -21,6 +21,7 @@ public final class FileUtils {
   /** 업로드 허용 용도(type) 화이트리스트 */
   public static final Set<String> ALLOWED_TYPES = Set.of(
       "role-doc",       // 권한 증빙 문서
+      "product-asset",  // 관리자 상품 등록
       "post-asset",     // 게시글 첨부(이미지/파일)
       "profile-image"   // 프로필 이미지
   );

@@ -3,7 +3,8 @@ rootProject.name = 'multi-module-project'
 // 공통 모듈
 include(
         "common:domain", "common:web", "common:api",
-        "common:session-store", "common:infra", "common:warmup")
+        "common:session-store", "common:infra", "common:warmup",
+        "common:utils", "common:types")
 
 // 유저 모듈
 include(
@@ -19,15 +20,19 @@ include(
 
 // 파일 모듈
 include(
-        "file:api:file-api",
         "file:domain:file-domain",
-        "file:infra:file-infra")
+        "file:infra:file-infra",
+        "file:api:file-api")
 
 // 주문 모듈
 include("order")
 
 // 상품 모듈
-include("product")
+include(
+        "product:domain:product-domain",
+        "product:infra:product-infra",
+        "product:query:product-query",
+        "product:api:product-api")
 
 // 결제 모듈
 include("payment")

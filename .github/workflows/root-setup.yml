@@ -18,6 +18,7 @@ on:
       - 'common/api/**'
       - 'common/infra/**'
       - 'common/warmup/**'
+      - 'common/utils/**'
       - 'platform/adapters/lambda/**'
       - '.github/workflows/root-setup.yml'
     tags: [ 'v*' ]
@@ -64,6 +65,9 @@ jobs:
           - id: warmup
             gradlePath: ':common:warmup'
             dir: 'common/warmup'
+          - id: utils
+            gradlePath: ':common:utils'
+            dir: 'common/utils'
           - id: platform
             gradlePath: ':platform:adapters:lambda'
             dir: 'platform/adapters/lambda'
