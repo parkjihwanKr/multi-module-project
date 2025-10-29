@@ -5,7 +5,6 @@ import com.memecommerce.product.api.dto.ProductRequestDto.CreateDto;
 import com.memecommerce.product.domain.converter.ProductCreateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
-import com.memecommerce.product.domain.entity.ProductView;
 import java.util.List;
 
 public class ProductApiConverter {
