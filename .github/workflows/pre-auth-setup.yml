@@ -1,5 +1,6 @@
 name: Deploy pre-auth-lambda
 
+# 변경 감지 안됨.
 #1 전체 배포 테스트
 on:
   push:
