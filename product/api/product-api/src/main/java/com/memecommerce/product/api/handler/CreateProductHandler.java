@@ -23,12 +23,14 @@ import com.memecommerce.file.domain.service.FileServiceV1;
 import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
-import com.memecommerce.product.api.domain.entity.Product.FileRef;
-import com.memecommerce.product.api.domain.entity.ProductView;
-import com.memecommerce.product.api.domain.service.ProductServiceV1;
+import com.memecommerce.product.api.converter.ProductApiConverter;
+import com.memecommerce.product.api.converter.ProductView;
 import com.memecommerce.product.api.dto.ProductRequestDto;
-import com.memecommerce.product.api.infra.converter.ProductConverter;
-import com.memecommerce.product.api.infra.factory.ProductServiceFactory;
+import com.memecommerce.product.domain.converter.ProductCreateSpec;
+import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.Product.FileRef;
+import com.memecommerce.product.domain.service.ProductServiceV1;
+import com.memecommerce.product.infra.factory.ProductServiceFactory;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.util.ArrayList;
@@ -102,7 +104,7 @@ public class CreateProductHandler implements
 
       // 4) Converter/Service 경로의 초기 JIT
       //    - 정적 메서드/클래스 로딩 비용 선행
-      ProductConverter.toProductView("a","b",10L,1000L);
+      ProductApiConverter.toView("a","b",10L,1000L);
       //    - 가벼운 JSON 직렬화 한 번 (ObjectWriter 경로 고정)
       OM.writeValueAsString(Map.of("ok", true));
 
@@ -184,27 +186,35 @@ public class CreateProductHandler implements
               requestProductDto.getCertificates(), userSub,
           certificateType, allowedUserNickname);
       fileRefs.addAll(
-          ProductConverter.toFileRefList(
+          ProductApiConverter.toFileRefList(
               storedFileRefsByCert, userSub, certificateType));
       List<StoredFileRef> storedFileRefsByImage
           = fileService.createProductImage(
           requestProductDto.getImages(), userSub, allowedUserNickname);
       fileRefs.addAll(
-          ProductConverter.toFileRefList(
+          ProductApiConverter.toFileRefList(
               storedFileRefsByImage, userSub, imageType));
-      ProductView productView
-          = ProductConverter.toProductView(
-          requestProductDto.getName(), requestProductDto.getDescription(),
-          requestProductDto.getQuantity(), requestProductDto.getPrice()
-      );
-      productService.create(productView, userSub);
 
-      // 5. 응답 구성
+      ProductCreateSpec productCreateSpec
+          = ProductApiConverter.toCreateSpec(userSub, requestProductDto.getName(),
+          requestProductDto.getDescription(), requestProductDto.getQuantity(),
+          requestProductDto.getPrice(), fileRefs);
+
+      Product product
+          = productService.create(productCreateSpec);
+
+      ProductView productView = ProductView.toView(
+          product.getId(), product.getName(), product.getDescription(),
+          product.getQuantity() == null ? null : product.getQuantity().longValue(),
+          product.getPrice()    == null ? null : product.getPrice().longValue(),
+          product.getStatus(), product.getCreatedAt(),
+          product.getCertificates(), product.getImageList()
+      );
+
+      // 최종 응답: ok + product(ProductView)
       var resp = OM.createObjectNode();
-      var respFileRefs = OM.createArrayNode();
-      var respProduct = OM.createArrayNode();
-      resp.set("respFileRefs", respFileRefs);
-      resp.set("respProduct", respProduct);
+      resp.put("ok", true);
+      resp.set("product", OM.valueToTree(productView));
 
       String json = OM.writeValueAsString(resp);
       GatewayHttpResponse ok = GatewayHttpResponse.jsonOk(json);
@@ -212,8 +222,8 @@ public class CreateProductHandler implements
       long ms = (System.nanoTime() - t0) / 1_000_000;
       ok.headers().put("Server-Timing", "total;dur=" + ms);
       ok.headers().put("Timing-Allow-Origin", "*");
-
       return GatewayResponsesV2.toGateway(ok);
+
     }catch (IllegalStateException | IllegalArgumentException ie) {
       long ms = (System.nanoTime() - t0) / 1_000_000;
       log.warn("iae : {}", ie.toString());
