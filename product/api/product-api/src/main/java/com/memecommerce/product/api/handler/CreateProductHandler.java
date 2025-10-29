@@ -24,13 +24,11 @@ import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.product.api.domain.entity.Product.FileRef;
+import com.memecommerce.product.api.domain.entity.ProductView;
 import com.memecommerce.product.api.domain.service.ProductServiceV1;
 import com.memecommerce.product.api.dto.ProductRequestDto;
-import com.memecommerce.product.api.dto.ProductRequestDto.CreateDto;
-import com.memecommerce.product.api.domain.entity.ProductView;
 import com.memecommerce.product.api.infra.converter.ProductConverter;
 import com.memecommerce.product.api.infra.factory.ProductServiceFactory;
-import com.memecommerce.user.domain.dto.PatchRoleResult;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.util.ArrayList;
@@ -48,6 +46,9 @@ public class CreateProductHandler implements
       .serializationInclusion(JsonInclude.Include.NON_NULL)
       .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
       .build().registerModule(new JavaTimeModule());
+
+  // 10MB
+  private static final long MAX_FILE_SIZE_BYTES = 10L * 1024 * 1024;
 
   static {
     try {
@@ -142,14 +143,14 @@ public class CreateProductHandler implements
       }
 
       for(FileMeta certificate :requestProductDto.getCertificates()){
-        if (certificate.getSize() > 400)
+        if (certificate.getSize() > MAX_FILE_SIZE_BYTES)
           throw new IllegalStateException("파일 사이즈 규정에 맞지 않습니다.");
         if (!FileExts.isAllowedDocMime(certificate.getContentType()))
           throw new IllegalArgumentException("허용되지 않는 파일 확장자입니다.");
       }
 
       for(FileMeta image :requestProductDto.getImages()){
-        if (image.getSize() > 400)
+        if (image.getSize() > MAX_FILE_SIZE_BYTES)
           throw new IllegalStateException("파일 사이즈 규정에 맞지 않습니다.");
         if (!FileExts.isAllowedImageMime(image.getContentType()))
           throw new IllegalArgumentException("허용되지 않는 이미지 확장자입니다.");
