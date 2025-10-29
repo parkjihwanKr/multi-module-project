@@ -1,0 +1,46 @@
+package com.memecommerce.product.api.converter;
+
+import com.memecommerce.product.domain.entity.Product.FileRef;
+import java.time.Instant;
+import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Getter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class ProductView {
+
+  private String id;
+  private String name;
+  private String description;
+  private Number quantity;
+  private Number price;
+  private String status;
+  private Long createdAt;
+  private List<FileRef> certificates;
+  private List<FileRef> imageList;
+
+  /**
+   * 도메인 필드들을 얕은 매핑으로 옮겨 담는 정적 팩토리.
+   */
+  public static ProductView toView(
+      String id, String name, String description,
+      Long quantity, Long price, String status,
+      Instant createdAt, List<FileRef> certificates, List<FileRef> imageList) {
+    return ProductView.builder()
+        .id(id)
+        .name(name)
+        .description(description)
+        .quantity(quantity)
+        .price(price)
+        .status(status)
+        .createdAt(createdAt.toEpochMilli())
+        .certificates(certificates)
+        .imageList(imageList)
+        .build();
+  }
+}

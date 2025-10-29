@@ -24,10 +24,11 @@ import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.product.api.converter.ProductApiConverter;
+import com.memecommerce.product.api.converter.ProductView;
 import com.memecommerce.product.api.dto.ProductRequestDto;
 import com.memecommerce.product.domain.converter.ProductCreateSpec;
+import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
-import com.memecommerce.product.domain.entity.ProductView;
 import com.memecommerce.product.domain.service.ProductServiceV1;
 import com.memecommerce.product.infra.factory.ProductServiceFactory;
 import com.memecommerce.user.domain.service.UserServiceV1;
@@ -199,31 +200,21 @@ public class CreateProductHandler implements
           requestProductDto.getDescription(), requestProductDto.getQuantity(),
           requestProductDto.getPrice(), fileRefs);
 
-      productService.create(productCreateSpec, userSub, fileRefs);
+      Product product
+          = productService.create(productCreateSpec);
 
-      ProductView productView
-          = ProductApiConverter.toView(
-          requestProductDto.getName(), requestProductDto.getDescription(),
-          requestProductDto.getQuantity(), requestProductDto.getPrice()
+      ProductView productView = ProductView.toView(
+          product.getId(), product.getName(), product.getDescription(),
+          product.getQuantity() == null ? null : product.getQuantity().longValue(),
+          product.getPrice()    == null ? null : product.getPrice().longValue(),
+          product.getStatus(), product.getCreatedAt(),
+          product.getCertificates(), product.getImageList()
       );
-      // 5. 응답 구성  (기존 respFileRefs/respProduct 빈 배열 작성부를 아래로 교체)
+
+      // 최종 응답: ok + product(ProductView)
       var resp = OM.createObjectNode();
       resp.put("ok", true);
-
-      // 요청으로부터 만들어진 productView 요약(핵심 필드만 회신)
-      var product = OM.createObjectNode();
-      product.put("name", productView.getName());
-      product.put("description", productView.getDescription());
-      product.put("quantity", productView.getQuantity());
-      product.put("price", productView.getPrice());
-      resp.set("product", product);
-
-      // 파일 결과 회신
-      // - storedFileRefsByImage / storedFileRefsByCert: S3 저장 메타(서버가 소유) -> 그대로 직렬화
-      // - fileRefs: 최종 Product 엔티티에 연결된 레퍼런스(도메인 레벨) -> 클라가 후속 뷰 구성 시 참고용
-      resp.set("images", OM.valueToTree(storedFileRefsByImage));
-      resp.set("certificates", OM.valueToTree(storedFileRefsByCert));
-      resp.set("fileRefs", OM.valueToTree(fileRefs));
+      resp.set("product", OM.valueToTree(productView));
 
       String json = OM.writeValueAsString(resp);
       GatewayHttpResponse ok = GatewayHttpResponse.jsonOk(json);
@@ -231,8 +222,8 @@ public class CreateProductHandler implements
       long ms = (System.nanoTime() - t0) / 1_000_000;
       ok.headers().put("Server-Timing", "total;dur=" + ms);
       ok.headers().put("Timing-Allow-Origin", "*");
-
       return GatewayResponsesV2.toGateway(ok);
+
     }catch (IllegalStateException | IllegalArgumentException ie) {
       long ms = (System.nanoTime() - t0) / 1_000_000;
       log.warn("iae : {}", ie.toString());

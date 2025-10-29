@@ -17,8 +17,8 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
   }
 
   @Override
-  public void createOne(Product product, String userSub) {
-    assertKeys(product.getId(), userSub);
+  public void createOne(Product product) {
+    assertKeys(product.getId(), product.getUserSub());
     table.putItem(product);
   }
 

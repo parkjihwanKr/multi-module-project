@@ -1,6 +1,5 @@
 package com.memecommerce.product.domain.converter;
 
-import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
 import java.util.List;
 import lombok.Builder;
@@ -22,18 +21,14 @@ public class ProductCreateSpec {
   private ProductCreateSpec(
       String userSub, String name, String description,
       long quantity, long price, List<FileRef> fileRefs){
-    if (userSub == null || userSub.isBlank()) {
+    if (userSub == null || userSub.isBlank())
       throw new IllegalArgumentException("userSub must not be blank");
-    }
-    if (name == null || name.isBlank()) {
+    if (name == null || name.isBlank())
       throw new IllegalArgumentException("name must not be blank");
-    }
-    if (quantity < 0) {
+    if (quantity < 0)
       throw new IllegalArgumentException("quantity must be >= 0");
-    }
-    if (price < 0) {
+    if (price < 0)
       throw new IllegalArgumentException("price must be >= 0");
-    }
 
     this.userSub = userSub;
     this.name = name;
