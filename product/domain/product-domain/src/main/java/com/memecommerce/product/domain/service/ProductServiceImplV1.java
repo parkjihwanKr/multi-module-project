@@ -3,13 +3,9 @@ package com.memecommerce.product.domain.service;
 import com.memecommerce.product.domain.converter.ProductCreateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
-import com.memecommerce.product.domain.entity.ProductView;
 import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.domain.repository.ProductRepositoryV1;
-import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

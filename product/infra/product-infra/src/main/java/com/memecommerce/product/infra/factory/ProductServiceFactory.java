@@ -1,10 +1,12 @@
 package com.memecommerce.product.infra.factory;
 
+import com.memecommerce.product.domain.factory.ProductFactory;
+import com.memecommerce.product.domain.repository.ProductRepositoryV1;
 import com.memecommerce.product.domain.service.ProductServiceImplV1;
 import com.memecommerce.product.domain.service.ProductServiceV1;
-import com.memecommerce.product.domain.repository.ProductRepositoryV1;
 import com.memecommerce.product.infra.repository.ProductRepositoryImplV1;
 import java.net.URI;
+import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -20,33 +22,40 @@ public class ProductServiceFactory {
       .orElse("ap-northeast-2");
   private static final String ENV_ENDPOINT
       = System.getenv("DYNAMO_ENDPOINT");
+
   private static volatile ProductServiceV1 SINGLETON;
 
   private ProductServiceFactory() {}
 
-  /** 프로덕션/람다에서 주로 사용 */
+  /** 프로덕션/람다 기본 조립 */
   public static ProductServiceV1 fromEnv() {
     if (SINGLETON == null) {
       synchronized (ProductServiceFactory.class) {
         if (SINGLETON == null) {
-          SINGLETON = build(defaultEnhanced(), ENV_TABLE);
+          SINGLETON = build(defaultEnhanced(), ENV_TABLE, Clock.systemUTC()); // ← Clock 주입
         }
       }
     }
     return SINGLETON;
   }
 
-  /** 테스트/커스텀 조립용 */
+  public static ProductServiceV1 from(
+      DynamoDbEnhancedClient enhanced, String tableName, Clock clock) {
+    return build(enhanced, tableName, clock);
+  }
+
   public static ProductServiceV1 from(
       DynamoDbEnhancedClient enhanced, String tableName) {
-    return build(enhanced, tableName);
+    return build(enhanced, tableName, Clock.systemUTC());
   }
 
   private static ProductServiceV1 build(
-      DynamoDbEnhancedClient enhanced, String tableName) {
+      DynamoDbEnhancedClient enhanced, String tableName, Clock clock) {
     ProductRepositoryV1 repo
         = new ProductRepositoryImplV1(enhanced, tableName);
-    return new ProductServiceImplV1(repo);
+    ProductFactory factory
+        = new ProductFactory(clock);
+    return new ProductServiceImplV1(factory, repo);
   }
 
   private static DynamoDbEnhancedClient defaultEnhanced() {
@@ -55,11 +64,8 @@ public class ProductServiceFactory {
         .credentialsProvider(DefaultCredentialsProvider.create());
 
     if (ENV_ENDPOINT != null && !ENV_ENDPOINT.isBlank()) {
-      ddbBuilder.endpointOverride(URI.create(ENV_ENDPOINT)); // localstack/dynamodb-local
+      ddbBuilder.endpointOverride(URI.create(ENV_ENDPOINT));
     }
-
-    return DynamoDbEnhancedClient.builder()
-        .dynamoDbClient(ddbBuilder.build())
-        .build();
+    return DynamoDbEnhancedClient.builder().dynamoDbClient(ddbBuilder.build()).build();
   }
 }
