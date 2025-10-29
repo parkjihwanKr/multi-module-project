@@ -1,9 +1,11 @@
 package com.memecommerce.product.domain.entity;
 
+import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
 import java.util.List;
 
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
@@ -79,6 +81,7 @@ public final class Product {
     return createdAt;
   }
   @DynamoDbAttribute("updatedAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
   }

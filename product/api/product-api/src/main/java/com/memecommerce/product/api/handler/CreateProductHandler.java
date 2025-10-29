@@ -239,7 +239,7 @@ public class CreateProductHandler implements
               .withHeader("Timing-Allow-Origin", "*"));
     } catch (Exception e) {
       long ms = (System.nanoTime() - t0) / 1_000_000;
-      log.warn("iae : {}", e.toString());
+      log.warn("e : {}", e.toString());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(
                   500, "BAD_REQUEST", e.getMessage())
