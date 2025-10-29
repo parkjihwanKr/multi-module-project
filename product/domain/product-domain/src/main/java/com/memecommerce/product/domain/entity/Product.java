@@ -77,6 +77,7 @@ public final class Product {
     return status;
   }
   @DynamoDbAttribute("createdAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() {
     return createdAt;
   }
