@@ -74,7 +74,7 @@ public class UserServiceImplV1 implements UserServiceV1{
   @Override
   public String isAllowedRoleAndGetNickname(String sub) {
     User allowedUser = userRepository.getUser(sub);
-    if(!allowedUser.getRole().getAuthority().equals("ROLE_USER"))
+    if(allowedUser.getRole().getAuthority().equals("ROLE_USER"))
       throw new IllegalStateException("해당 유저는 권한이 없습니다.");
     return allowedUser.getNickname();
   }
