@@ -31,7 +31,6 @@ include("order")
 include(
         "product:domain:product-domain",
         "product:infra:product-infra",
-        "product:query:product-query",
         "product:api:product-api")
 
 // 결제 모듈

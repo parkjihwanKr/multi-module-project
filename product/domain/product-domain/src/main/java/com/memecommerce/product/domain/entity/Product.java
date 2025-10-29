@@ -1,4 +1,4 @@
-package com.memecommerce.product.api.domain.entity;
+package com.memecommerce.product.domain.entity;
 
 import java.time.Instant;
 import java.util.List;

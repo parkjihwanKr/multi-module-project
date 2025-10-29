@@ -23,12 +23,13 @@ import com.memecommerce.file.domain.service.FileServiceV1;
 import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
-import com.memecommerce.product.api.domain.entity.Product.FileRef;
-import com.memecommerce.product.api.domain.entity.ProductView;
-import com.memecommerce.product.api.domain.service.ProductServiceV1;
+import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.dto.ProductRequestDto;
-import com.memecommerce.product.api.infra.converter.ProductConverter;
-import com.memecommerce.product.api.infra.factory.ProductServiceFactory;
+import com.memecommerce.product.domain.converter.ProductCreateSpec;
+import com.memecommerce.product.domain.entity.Product.FileRef;
+import com.memecommerce.product.domain.entity.ProductView;
+import com.memecommerce.product.domain.service.ProductServiceV1;
+import com.memecommerce.product.infra.factory.ProductServiceFactory;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.util.ArrayList;
@@ -102,7 +103,7 @@ public class CreateProductHandler implements
 
       // 4) Converter/Service 경로의 초기 JIT
       //    - 정적 메서드/클래스 로딩 비용 선행
-      ProductConverter.toProductView("a","b",10L,1000L);
+      ProductApiConverter.toView("a","b",10L,1000L);
       //    - 가벼운 JSON 직렬화 한 번 (ObjectWriter 경로 고정)
       OM.writeValueAsString(Map.of("ok", true));
 
@@ -184,27 +185,45 @@ public class CreateProductHandler implements
               requestProductDto.getCertificates(), userSub,
           certificateType, allowedUserNickname);
       fileRefs.addAll(
-          ProductConverter.toFileRefList(
+          ProductApiConverter.toFileRefList(
               storedFileRefsByCert, userSub, certificateType));
       List<StoredFileRef> storedFileRefsByImage
           = fileService.createProductImage(
           requestProductDto.getImages(), userSub, allowedUserNickname);
       fileRefs.addAll(
-          ProductConverter.toFileRefList(
+          ProductApiConverter.toFileRefList(
               storedFileRefsByImage, userSub, imageType));
+
+      ProductCreateSpec productCreateSpec
+          = ProductApiConverter.toCreateSpec(userSub, requestProductDto.getName(),
+          requestProductDto.getDescription(), requestProductDto.getQuantity(),
+          requestProductDto.getPrice(), fileRefs);
+
+      productService.create(productCreateSpec, userSub, fileRefs);
+
       ProductView productView
-          = ProductConverter.toProductView(
+          = ProductApiConverter.toView(
           requestProductDto.getName(), requestProductDto.getDescription(),
           requestProductDto.getQuantity(), requestProductDto.getPrice()
       );
-      productService.create(productView, userSub);
-
-      // 5. 응답 구성
+      // 5. 응답 구성  (기존 respFileRefs/respProduct 빈 배열 작성부를 아래로 교체)
       var resp = OM.createObjectNode();
-      var respFileRefs = OM.createArrayNode();
-      var respProduct = OM.createArrayNode();
-      resp.set("respFileRefs", respFileRefs);
-      resp.set("respProduct", respProduct);
+      resp.put("ok", true);
+
+      // 요청으로부터 만들어진 productView 요약(핵심 필드만 회신)
+      var product = OM.createObjectNode();
+      product.put("name", productView.getName());
+      product.put("description", productView.getDescription());
+      product.put("quantity", productView.getQuantity());
+      product.put("price", productView.getPrice());
+      resp.set("product", product);
+
+      // 파일 결과 회신
+      // - storedFileRefsByImage / storedFileRefsByCert: S3 저장 메타(서버가 소유) -> 그대로 직렬화
+      // - fileRefs: 최종 Product 엔티티에 연결된 레퍼런스(도메인 레벨) -> 클라가 후속 뷰 구성 시 참고용
+      resp.set("images", OM.valueToTree(storedFileRefsByImage));
+      resp.set("certificates", OM.valueToTree(storedFileRefsByCert));
+      resp.set("fileRefs", OM.valueToTree(fileRefs));
 
       String json = OM.writeValueAsString(resp);
       GatewayHttpResponse ok = GatewayHttpResponse.jsonOk(json);
