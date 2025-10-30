@@ -17,6 +17,7 @@ import com.memecommerce.common.api.dto.PresignResponseDto;
 import com.memecommerce.common.api.factory.PresignServiceFactory;
 import com.memecommerce.common.api.service.PresignServiceV1;
 import com.memecommerce.common.api.strategy.KeyStrategy;
+import com.memecommerce.common.api.utils.ProductKeyUtil;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
@@ -82,20 +83,42 @@ public class UploadsPresignHandler implements
       }
 
       String nickname = userService.getNickname(sub);
-      KeyStrategy strategy
-          = KeyStrategy.defaultFor("role-doc");
 
       ArrayNode presignedArr = OM.createArrayNode();
       for (int i = 0; i < filesNode.size(); i++) {
         JsonNode node = filesNode.get(i);
-        String filename = node.path("filename").asText("");
-        String mime = node.path("mimeType").asText("application/octet-stream");
+        String filename = node.path("filename")
+            .asText("");
+        String mime = node.path("mimeType")
+            .asText("application/octet-stream");
         long size = node.path("size").asLong(0L);
+        // input string -> 그대로 반환
+        // input number -> "role-doc" 반환
+        String type = node.path("type")
+            .asText("role-doc");
+        String productName = node.path("productName")
+            .asText("");
+
         if (filename.isBlank() || size <= 0) {
           return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "invalid file meta"));
         }
 
-        String key = strategy.keyFor(nickname, filename);
+        String key;
+        switch (type) {
+          case "product-image" -> {
+            // images/ 폴더 분리 원하면 "images" 세그먼트 추가
+            key = ProductKeyUtil.productKey(nickname, productName, filename, "images");
+          }
+          case "product-cert" -> {
+            key = ProductKeyUtil.productKey(nickname, productName, filename, "certs");
+          }
+          case "role-doc" -> {
+            KeyStrategy keyStrategy
+                = KeyStrategy.defaultFor("role-doc", null);
+            key = keyStrategy.keyFor(nickname, filename);
+          }
+          default -> throw new IllegalArgumentException("Unsupported upload type: " + type);
+        }
 
         PresignResponseDto presignResponse
             = presignService.presignPutObject(

@@ -219,6 +219,7 @@ public class CreateProductHandler implements
       // 최종 응답: ok + product(ProductView)
       var resp = OM.createObjectNode();
       resp.put("ok", true);
+      resp.put("message", getDefaultMessage());
       resp.set("product", OM.valueToTree(productView));
 
       String json = OM.writeValueAsString(resp);
@@ -253,5 +254,9 @@ public class CreateProductHandler implements
     if (claims == null) return null;
     Object v = claims.get("sub");
     return v == null ? null : v.toString();
+  }
+
+  private static String getDefaultMessage(){
+    return "차후 알림을 통해, 상품 등록 절차 및 상황을 알려드리겠습니다.";
   }
 }
