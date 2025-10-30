@@ -1,6 +1,6 @@
 name: Deploy product-api-lambda
 
-#1 전체 배포 테스트
+#1 테스트
 on:
   push:
     branches: [ master ]
