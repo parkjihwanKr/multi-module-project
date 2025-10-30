@@ -256,7 +256,7 @@ jobs:
           ALIAS="${ALIAS_NAME}"
           API="${API_ID}"
       
-          ROUTE_KEY="POST /me/proof/presign"
+          ROUTE_KEY="POST /proof/presign"
       
           INTEG_ID=$(
             aws apigatewayv2 get-routes --api-id "$API" \
