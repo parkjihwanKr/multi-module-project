@@ -8,6 +8,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttri
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbImmutable(builder = Product.Builder.class)
@@ -77,11 +78,16 @@ public final class Product {
     return status;
   }
   @DynamoDbAttribute("createdAt")
+  @DynamoDbSecondarySortKey(
+      indexNames = { "NameIndex", "StatusCreatedAtIndex" })
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() {
     return createdAt;
   }
+
   @DynamoDbAttribute("updatedAt")
+  @DynamoDbSecondarySortKey(
+      indexNames = { "UpdatedAtIndex" })
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
