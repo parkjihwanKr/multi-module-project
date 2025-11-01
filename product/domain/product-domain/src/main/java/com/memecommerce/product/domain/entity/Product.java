@@ -31,7 +31,6 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
 @DynamoDbImmutable(builder = Product.Builder.class)
 public final class Product {
 
-  // ── 기본 속성 ──────────────────────────────────────────────────────────────
   private final String id;            // 테이블 PK (HASH)
   private final String userSub;       // GSI: UserSubIndex의 PK
   private final String name;          // GSI: NameIndex의 PK
