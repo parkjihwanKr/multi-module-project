@@ -21,7 +21,7 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class GetProductsHandler implements
+public class GetMyProductsHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final UserServiceV1 userService = UserServiceFactory.fromEnv();
