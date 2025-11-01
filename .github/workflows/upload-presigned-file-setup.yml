@@ -8,11 +8,11 @@ on:
       - 'file/api/file-api/src/main/java/com/memecommerce/file/api/handler/UploadsPresignHandler.java'
       - '.github/workflows/upload-presigned-file-setup.yml'
     tags: [ 'v*' ]
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'file/api/file-api/src/main/java/com/memecommerce/file/api/handler/UploadsPresignHandler.java'
-      - '.github/workflows/upload-presigned-file-setup.yml'
+#  pull_request:
+#    branches: [ master ]
+#    paths:
+#      - 'file/api/file-api/src/main/java/com/memecommerce/file/api/handler/UploadsPresignHandler.java'
+#      - '.github/workflows/upload-presigned-file-setup.yml'
   workflow_dispatch:
     inputs:
       module_dir:
