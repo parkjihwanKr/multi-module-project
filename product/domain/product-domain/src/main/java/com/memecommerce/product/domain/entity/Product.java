@@ -141,9 +141,11 @@ public final class Product {
     public Builder certVisibility(boolean v) { this.certVisibility = v; return this; }
     public Builder imageList(List<FileRef> v) { this.imageList = v; return this; }
     public Builder certificates(List<FileRef> v) { this.certificates = v; return this; }
+    public Builder statusCreatedAt(String v) { this.statusCreatedAt = v; return this; }
 
     private String buildStatusCreatedAt() {
-      if (status == null || createdAt == null) return statusCreatedAt; // 수동 세팅 우선
+      if (status == null || createdAt == null)
+        return statusCreatedAt; // 수동 세팅 우선
       String ts = DateTimeFormatter.ISO_INSTANT.format(createdAt); // 예: 2025-10-31T07:20:00Z
       return status + "#" + ts;
     }
