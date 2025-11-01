@@ -11,14 +11,14 @@ on:
       - 'product/domain/product-domain/**'
       - '.github/workflows/product-api-setup.yml'
     tags: [ 'v*' ]
-#  pull_request:
-#    branches: [ master ]
-#    paths:
-#      - 'product/api/product-api/**'
-#      - 'common/api/**'
-#      - 'common/domain/**'
-#      - 'product/domain/product-domain/**'
-#      - '.github/workflows/product-api-setup.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'product/api/product-api/**'
+      - 'common/api/**'
+      - 'common/domain/**'
+      - 'product/domain/product-domain/**'
+      - '.github/workflows/product-api-setup.yml'
   workflow_dispatch:
     inputs:
       module_dir:
