@@ -269,7 +269,7 @@ jobs:
           if [[ "$FN" == "products-api-create" ]]; then
             ROUTE_KEY="POST /one"
           elif [[ "$FN" == "products-api-get-summarized-page" ]]; then
-            ROUTE_KEY="GET /summarized/"
+            ROUTE_KEY="GET /summarized"
           else
             echo "Unknown function: $FN"; exit 1
           fi
