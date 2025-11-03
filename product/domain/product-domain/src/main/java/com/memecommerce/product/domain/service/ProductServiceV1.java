@@ -7,5 +7,5 @@ import com.memecommerce.product.domain.query.ProductPageQuery;
 
 public interface ProductServiceV1 {
   Product create(ProductCreateSpec createSpec);
-  PageResult<Product> getMyProducts(ProductPageQuery query);
+  PageResult<Product> getProductsPage(ProductPageQuery query);
 }

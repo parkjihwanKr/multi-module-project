@@ -24,7 +24,7 @@ import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.product.api.converter.ProductApiConverter;
-import com.memecommerce.product.api.converter.ProductView;
+import com.memecommerce.product.api.dto.ProductView;
 import com.memecommerce.product.api.dto.ProductRequestDto;
 import com.memecommerce.product.domain.converter.ProductCreateSpec;
 import com.memecommerce.product.domain.entity.Product;
