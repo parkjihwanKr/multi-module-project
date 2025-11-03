@@ -50,6 +50,7 @@ jobs:
       DOMAIN_USER_VERSION: 1.0.0-SNAPSHOT
       LAMBDA_CORE_VERSION: 1.0.0-SNAPSHOT
       CREATE_PRODUCT_LAMBDA_FUNCTION_NAME: product-api-create
+      GET_SUMMARIZED_PRODUCTS_PAGE_LAMBDA_FUNCTION_NAME: products-api-get-summarized-page
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       MODULE_DIR: ${{ inputs.module_dir || 'product/api/product-api' }}
 
@@ -135,7 +136,7 @@ jobs:
           JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
           echo "JAR_PATH=${JAR_PATH}" >> $GITHUB_ENV
           echo ">> Checking handlers in: ${JAR_PATH}"
-          if ! jar tf "$JAR_PATH" | grep -Eq 'com/memecommerce/product/api/handler/CreateProductHandler\.class'; then
+          if ! jar tf "$JAR_PATH" | grep -Eq 'com/memecommerce/user/api/handler/(CreateProductHandler|GetSummarizedProductsHandler)\.class'; then
             echo "Expected handler classes not found"
             exit 1
           fi
@@ -173,6 +174,8 @@ jobs:
         target:
           - function: products-api-create
             handler: com.memecommerce.product.api.handler.CreateProductHandler::handleRequest
+          - function: products-api-get-summarized-page
+            handler: com.memecommerce.product.api.handler.GetSummarizedProductsHandler::handleRequest
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -265,6 +268,8 @@ jobs:
           # 함수명 → 라우트 키 매핑
           if [[ "$FN" == "products-api-create" ]]; then
             ROUTE_KEY="POST /one"
+          elif [[ "$FN" == "products-api-get-summarized-page" ]]; then
+            ROUTE_KEY="GET /summarized/"
           else
             echo "Unknown function: $FN"; exit 1
           fi
