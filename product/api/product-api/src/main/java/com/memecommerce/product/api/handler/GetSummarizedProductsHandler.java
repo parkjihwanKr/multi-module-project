@@ -69,7 +69,9 @@ public class GetSummarizedProductsHandler implements
             var m = p.getClass().getMethod("getThumbnailUrl");
             Object v = m.invoke(p);
             if (v != null) it.put("thumbnailUrl", v.toString());
-          } catch (Exception ignore) {}
+          } catch (Exception ignore) {
+            log.warn("ignore test");
+          }
         }
       }
 

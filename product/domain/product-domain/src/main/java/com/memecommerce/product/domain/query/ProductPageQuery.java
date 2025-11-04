@@ -120,9 +120,7 @@ public final class ProductPageQuery {
     } else {
       // 공개 리스트: 인덱스 강제 STATUS_CREATED_AT, status 기본 ON_SALE
       b.index(ProductIndexHint.STATUS_CREATED_AT);
-      if (isBlank(b.status)) {
-        b.status("ON_SALE");
-      }
+      if (isBlank(b.status)) b.status("ON_SALE");
     }
   }
 
@@ -136,7 +134,7 @@ public final class ProductPageQuery {
         throw new IllegalArgumentException("status filters are not allowed for USER_SUB index.");
       }
     }
-    if (b.index == ProductIndexHint.STATUS_CREATED_AT) {
+    if (b.index == ProductIndexHint.STATUS_CREATED_AT && isBlank(b.status)) {
       if (isBlank(b.status)) {
         throw new IllegalArgumentException("status is required when index=STATUS_CREATED_AT (public list).");
       }
