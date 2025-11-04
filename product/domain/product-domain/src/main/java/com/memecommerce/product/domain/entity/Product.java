@@ -15,10 +15,12 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
  *   1) UserSubIndex
  *      - PK: userSub
  *      - SK: statusCreatedAt   // status + "#" + createdAt(정렬가능 문자열) 파생 컬럼
- *   2) NameIndex
- *      - PK: name
+ *   2) UserSubCreatedAtIndex
+ *      - 용도 : '판매자의 상품 리스트 페이지 조회(size = 20)'
+ *      - PK: userSub
  *      - SK: createdAt (N; epoch millis)
  *   3) StatusCreatedAtIndex
+ *      - 용도 : '모든 사용자가 상품 리스트 전체 페이지 조회(size = 20)'
  *      - PK: status
  *      - SK: createdAt (N; epoch millis)
  *   4) StatusPriceIndex
@@ -74,7 +76,7 @@ public final class Product {
   public String getId() { return id; }
 
   @DynamoDbAttribute("userSub")
-  @DynamoDbSecondaryPartitionKey(indexNames = { "UserSubIndex" })
+  @DynamoDbSecondaryPartitionKey(indexNames = { "UserSubCreatedAtIndex" })
   public String getUserSub() { return userSub; }
 
   @DynamoDbAttribute("statusCreatedAt")
@@ -82,11 +84,11 @@ public final class Product {
   public String getStatusCreatedAt() { return statusCreatedAt; }
 
   @DynamoDbAttribute("name")
-  @DynamoDbSecondaryPartitionKey(indexNames = { "NameIndex" })
   public String getName() { return name; }
 
   @DynamoDbAttribute("createdAt")
-  @DynamoDbSecondarySortKey(indexNames = { "NameIndex", "StatusCreatedAtIndex" })
+  @DynamoDbSecondarySortKey(
+      indexNames = { "UserSubCreatedAtIndex", "StatusCreatedAtIndex" })
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() { return createdAt; }
 

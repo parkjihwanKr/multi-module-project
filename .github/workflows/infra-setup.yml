@@ -169,9 +169,9 @@ jobs:
                 "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
               },
               {
-                "IndexName": "NameIndex",
+                "IndexName": "UserSubCreatedAtIndex",
                 "KeySchema": [
-                  {"AttributeName":"name","KeyType":"HASH"},
+                  {"AttributeName":"userSub","KeyType":"HASH"},
                   {"AttributeName":"createdAt","KeyType":"RANGE"}
                 ],
                 "Projection": {"ProjectionType":"ALL"},
