@@ -49,84 +49,52 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
   }
 
   @Override
-  public PageResult<Product> getMyProducts(
-      @NonNull ProductPageQuery q) {
-    int size = q.getPage().clampSize(1, 100);
-    boolean asc = q.getAsc() != null ? q.getAsc() : false; // 기본 최신순(내림차순=false)
+  public PageResult<Product> getProducts(@NonNull ProductPageQuery q) {
+    final int size = q.getPage().clampSize(1, 100);
+    final boolean asc = q.isAsc();
 
-    if (q.getUserSub() == null || q.getUserSub().isBlank()) {
-      throw new IllegalArgumentException("userSub is required for 'my products' query");
-    }
-
-    // 1) 인덱스 분기 (현재 STATUS_CREATED_AT만 구현, 추후 확장)
     DynamoDbIndex<Product> idx;
     QueryConditional keyCond;
-    switch (q.getIndex() != null ? q.getIndex() : ProductIndexHint.STATUS_CREATED_AT) {
+
+    switch (q.getIndex()) {
+      case USER_SUB -> {
+        idx = table.index("UserSubCreatedAtIndex"); // PK=userSub, SK=createdAt
+        keyCond = buildUserSubCreatedAtKeyCond(q);   // 상태 필터 없음 = 모든 상태 허용
+      }
       case STATUS_CREATED_AT -> {
-        idx = table.index("StatusCreatedAtIndex");
-        if (q.getStatus() == null || q.getStatus().isBlank()) {
-          throw new IllegalArgumentException("status is required for StatusCreatedAtIndex");
-        }
-        keyCond = buildStatusCreatedAtKeyCond(q);
+        idx = table.index("StatusCreatedAtIndex");   // PK=status, SK=createdAt
+        keyCond = buildStatusCreatedAtKeyCond(q);    // status는 필수 (ON_SALE 기본)
       }
-      // case STATUS_PRICE -> { idx = table.index("StatusPriceIndex"); keyCond = ... }
-      // case STATUS_UPDATED_AT -> { idx = table.index("UpdatedAtIndex"); keyCond = ... }
-      default -> {
-        // 안전망: 현재 정책 외 힌트가 들어오면 명확한 에러
-        throw new IllegalArgumentException("Unsupported index hint: " + q.getIndex());
-      }
+      default -> throw new IllegalArgumentException("Unsupported index hint: " + q.getIndex());
     }
 
-    // 2) 커서 디코드 (안전)
-    Map<String, AttributeValue> eks = Map.of();
-    try {
-      eks = CursorCodec.decode(q.getPage().getCursor());
-    } catch (Exception badCursor) {
-      throw new IllegalArgumentException("Invalid cursor", badCursor);
-    }
+    Map<String, AttributeValue> lastKey = decodeCursorSafe(q.getPage().getCursor());
 
-    // 3) (선택) Projection — 목록에 필요한 필드만
     String[] projection = new String[] {
         "id", "name", "price", "status", "createdAt", "userSub", "thumbnailUrl"
     };
 
-    // 4) FilterExpression (userSub)
-    Expression filter = Expression.builder()
-        .expression("#userSub = :v")
-        .putExpressionName("#userSub", "userSub")
-        .putExpressionValue(":v", AttributeValue.builder().s(q.getUserSub()).build())
-        .build();
-
-    // 5) 필터 기반 페이징: 요청 수만큼 채울 때까지 루프
     List<Product> items = new ArrayList<>(size);
-    Map<String, AttributeValue> lastKey = eks;
-
     while (items.size() < size) {
       QueryEnhancedRequest.Builder qb = QueryEnhancedRequest.builder()
-          .limit(size) // 필터로 줄어들 수 있어 2~3배로 읽는 전략도 가능
+          .limit(size)
           .queryConditional(keyCond)
           .scanIndexForward(asc)
-          .attributesToProject(projection)
-          .filterExpression(filter);
+          .attributesToProject(projection);
 
       if (lastKey != null && !lastKey.isEmpty()) qb.exclusiveStartKey(lastKey);
 
-      PageIterable<Product> pit
-          = (PageIterable<Product>) idx.query(qb.build());
+      PageIterable<Product> pit = (PageIterable<Product>) idx.query(qb.build());
       Iterator<Page<Product>> it = pit.iterator();
-      if (!it.hasNext()) {
-        lastKey = null; // 더 없음
-        break;
-      }
+      if (!it.hasNext()) { lastKey = null; break; }
 
       Page<Product> page = it.next();
       for (Product p : page.items()) {
         if (items.size() >= size) break;
         items.add(p);
       }
-
       lastKey = page.lastEvaluatedKey();
-      if (lastKey == null || lastKey.isEmpty()) break; // no more
+      if (lastKey == null || lastKey.isEmpty()) break;
     }
 
     String next = (lastKey == null || lastKey.isEmpty()) ? null : CursorCodec.encode(lastKey);
@@ -137,10 +105,30 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
         .build();
   }
 
-  // ────────────────────────── 내부 헬퍼들 ──────────────────────────
+  private static QueryConditional buildUserSubCreatedAtKeyCond(ProductPageQuery q) {
+    // PK=userSub, SK=createdAt
+    if (q.getCreatedFrom() != null && q.getCreatedTo() != null) {
+      return QueryConditional.sortBetween(
+          Key.builder().partitionValue(q.getUserSub()).sortValue(q.getCreatedFrom()).build(),
+          Key.builder().partitionValue(q.getUserSub()).sortValue(q.getCreatedTo()).build()
+      );
+    } else if (q.getCreatedFrom() != null) {
+      return QueryConditional.sortGreaterThanOrEqualTo(
+          Key.builder().partitionValue(q.getUserSub()).sortValue(q.getCreatedFrom()).build()
+      );
+    } else if (q.getCreatedTo() != null) {
+      return QueryConditional.sortLessThanOrEqualTo(
+          Key.builder().partitionValue(q.getUserSub()).sortValue(q.getCreatedTo()).build()
+      );
+    } else {
+      return QueryConditional.keyEqualTo(
+          Key.builder().partitionValue(q.getUserSub()).build()
+      );
+    }
+  }
 
   private static QueryConditional buildStatusCreatedAtKeyCond(ProductPageQuery q) {
-    // PK=status, SK=createdAt (N)
+    // PK=status, SK=createdAt
     if (q.getCreatedFrom() != null && q.getCreatedTo() != null) {
       return QueryConditional.sortBetween(
           Key.builder().partitionValue(q.getStatus()).sortValue(q.getCreatedFrom()).build(),
@@ -160,6 +148,12 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
       );
     }
   }
+
+  private static Map<String, AttributeValue> decodeCursorSafe(String cursor) {
+    try { return CursorCodec.decode(cursor); }
+    catch (Exception e) { throw new IllegalArgumentException("Invalid cursor", e); }
+  }
+
 
   private static void assertKeys(String productId) {
     if (productId == null || productId.isBlank())

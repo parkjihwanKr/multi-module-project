@@ -323,6 +323,17 @@ jobs:
           aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
             --query '{id:IntegrationId,uri:IntegrationUri}'
 
+      - name: Show SUMMARIZED PRODUCT PAGE API(GET) integration (verify alias)
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
+          ROUTE_KEY="GET /summarized"
+          INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
+            --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
+          aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
+            --query '{id:IntegrationId,uri:IntegrationUri}'
+
       - name: Show final config (verify SnapStart & alias)
         run: |
           aws lambda get-function-configuration --function-name "${{ matrix.target.function }}"

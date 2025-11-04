@@ -16,8 +16,6 @@ import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
-import com.memecommerce.product.api.converter.ProductApiConverter;
-import com.memecommerce.product.api.dto.ProductRequestDto;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.service.ProductServiceV1;
@@ -45,29 +43,18 @@ public class GetSummarizedProductsHandler implements
     String sub = extractSub(request);
 
     try {
-      String bodyStr = event.getBody();
-      if (bodyStr == null || bodyStr.isBlank()) {
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "Empty body"));
-      }
+      // 1. QueryStringParameter에 대한 검증
+      Map<String, String> qsp = event.getQueryStringParameters();
+      ProductPageQuery query = ProductPageQuery.from(qsp, sub);
 
-      // 1) DTO 파싱
-      ProductRequestDto.GetListDto dto =
-          OM.readValue(bodyStr, ProductRequestDto.GetListDto.class);
-
-      // 2) DTO -> 도메인 쿼리(VO) 매핑 (mine이면 sub 주입)
-      ProductPageQuery query = ProductApiConverter.toProductPageQuery(dto, sub);
-
-      // 3) Service 호출 (Service에서 정규화/인덱스 선택/크기 clamp)
       PageResult<Product> page = productService.getProductsPage(query);
 
-      // 4) 응답 JSON 구성 (문자열 직렬화로 jsonOk 오버로드 문제 방지)
+      // 응답 구성 (기존 로직 유지)
       ObjectNode resp = OM.createObjectNode();
       resp.put("ok", true);
       resp.put("hasMore", page.isHasMore());
       resp.put("nextCursor", page.getNextCursor());
       ArrayNode items = resp.putArray("items");
-
       List<Product> list = page.getItems();
       if (list != null) {
         for (Product p : list) {
@@ -76,16 +63,13 @@ public class GetSummarizedProductsHandler implements
           it.put("name", safeStr(p.getName()));
           it.put("price", p.getPrice() == null ? null : p.getPrice());
           it.put("status", safeStr(p.getStatus()));
-          // 목록용 핵심 필드 위주 (Repository에서 Projection으로 맞춰둠)
           it.put("createdAt", p.getCreatedAt() == null ? null : p.getCreatedAt().toString());
           it.put("userSub", safeStr(p.getUserSub()));
-          // 썸네일 같은 요약 필드가 있다면
           try {
-            // 게터 명은 실제 엔티티에 맞춰 조정
             var m = p.getClass().getMethod("getThumbnailUrl");
             Object v = m.invoke(p);
             if (v != null) it.put("thumbnailUrl", v.toString());
-          } catch (Exception ignore) { /* 필드 없으면 무시 */ }
+          } catch (Exception ignore) {}
         }
       }
 
@@ -95,6 +79,7 @@ public class GetSummarizedProductsHandler implements
           GatewayHttpResponse.jsonOk(json)
               .withHeader("Server-Timing", "total;dur=" + ms)
               .withHeader("Timing-Allow-Origin", "*"));
+
     } catch (IllegalStateException | IllegalArgumentException ie) {
       long ms = (System.nanoTime() - t0) / 1_000_000;
       log.warn("bad-request : {}", ie.toString());
