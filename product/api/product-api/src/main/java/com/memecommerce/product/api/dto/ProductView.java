@@ -1,4 +1,4 @@
-package com.memecommerce.product.api.converter;
+package com.memecommerce.product.api.dto;
 
 import com.memecommerce.product.domain.entity.Product.FileRef;
 import java.time.Instant;

@@ -13,4 +13,18 @@ public class PageRequest {
     int s = size <= 0 ? min : size;
     return Math.max(min, Math.min(s, max));
   }
+
+  public static int parseIntOrClamp(String s, int fallback, int min, int max) {
+    int v = parseIntOr(s, fallback);
+    return Math.max(min, Math.min(max, v));
+  }
+
+  public static int parseIntOr(String s, int fallback) {
+    if (s == null || s.isBlank()) return fallback;
+    try {
+      return Integer.parseInt(s.trim());
+    } catch (NumberFormatException ignored) {
+      return fallback;
+    }
+  }
 }

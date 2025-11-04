@@ -3,12 +3,14 @@ package com.memecommerce.product.infra.repository;
 import com.memecommerce.common.infra.CursorCodec;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.query.ProductIndexHint;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.repository.ProductRepositoryV1;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import lombok.NonNull;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbIndex;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
@@ -20,6 +22,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.PageIterable;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
 
@@ -30,86 +33,127 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
   }
 
   @Override
-  public void createOne(Product product) {
+  public void createOne(@NonNull Product product) {
     assertKeys(product.getId());
-    table.putItem(product);
+    // 조건부 Put — id 중복 방지
+    Expression notExists = Expression.builder()
+        .expression("attribute_not_exists(#id)")
+        .putExpressionName("#id", "id")
+        .build();
+    try {
+      table.putItem(r -> r.item(product).conditionExpression(notExists));
+    } catch (ConditionalCheckFailedException dup) {
+      // id 충돌 → 상위로 올려 409 매핑
+      throw new IllegalStateException("Duplicate product id", dup);
+    }
   }
 
   @Override
-  public PageResult<Product> getMyProducts(ProductPageQuery q) {
-    int size = q.getPage().clampSize(1, 100);
-    boolean asc = q.getAsc() != null ? q.getAsc() : false; // 기본 최신순(내림차순)
+  public PageResult<Product> getProducts(@NonNull ProductPageQuery q) {
+    final int size = q.getPage().clampSize(1, 100);
+    final boolean asc = q.isAsc();
 
-    // 1) 인덱스 핸들
-    DynamoDbIndex<Product> idx = table.index("StatusCreatedAtIndex");
-
-    // 2) Key 조건 구성 (PK=status, SK 범위: createdAt)
-    if (q.getStatus() == null || q.getStatus().isBlank()) {
-      throw new IllegalArgumentException(
-          "status is required for StatusCreatedAtIndex");
-    }
+    DynamoDbIndex<Product> idx;
     QueryConditional keyCond;
+
+    switch (q.getIndex()) {
+      case USER_SUB -> {
+        idx = table.index("UserSubCreatedAtIndex"); // PK=userSub, SK=createdAt
+        keyCond = buildUserSubCreatedAtKeyCond(q);   // 상태 필터 없음 = 모든 상태 허용
+      }
+      case STATUS_CREATED_AT -> {
+        idx = table.index("StatusCreatedAtIndex");   // PK=status, SK=createdAt
+        keyCond = buildStatusCreatedAtKeyCond(q);    // status는 필수 (ON_SALE 기본)
+      }
+      default -> throw new IllegalArgumentException("Unsupported index hint: " + q.getIndex());
+    }
+
+    Map<String, AttributeValue> lastKey = decodeCursorSafe(q.getPage().getCursor());
+
+    String[] projection = new String[] {
+        "id", "name", "price", "status", "createdAt", "userSub", "thumbnailUrl"
+    };
+
+    List<Product> items = new ArrayList<>(size);
+    while (items.size() < size) {
+      QueryEnhancedRequest.Builder qb = QueryEnhancedRequest.builder()
+          .limit(size)
+          .queryConditional(keyCond)
+          .scanIndexForward(asc)
+          .attributesToProject(projection);
+
+      if (lastKey != null && !lastKey.isEmpty()) qb.exclusiveStartKey(lastKey);
+
+      PageIterable<Product> pit = (PageIterable<Product>) idx.query(qb.build());
+      Iterator<Page<Product>> it = pit.iterator();
+      if (!it.hasNext()) { lastKey = null; break; }
+
+      Page<Product> page = it.next();
+      for (Product p : page.items()) {
+        if (items.size() >= size) break;
+        items.add(p);
+      }
+      lastKey = page.lastEvaluatedKey();
+      if (lastKey == null || lastKey.isEmpty()) break;
+    }
+
+    String next = (lastKey == null || lastKey.isEmpty()) ? null : CursorCodec.encode(lastKey);
+    return PageResult.<Product>builder()
+        .items(items)
+        .nextCursor(next)
+        .hasMore(next != null)
+        .build();
+  }
+
+  private static QueryConditional buildUserSubCreatedAtKeyCond(ProductPageQuery q) {
+    // PK=userSub, SK=createdAt
     if (q.getCreatedFrom() != null && q.getCreatedTo() != null) {
-      keyCond = QueryConditional.sortBetween(
-          Key.builder().partitionValue(
-              q.getStatus()).sortValue(q.getCreatedFrom()).build(),
-          Key.builder().partitionValue(
-              q.getStatus()).sortValue(q.getCreatedTo()).build()
+      return QueryConditional.sortBetween(
+          Key.builder().partitionValue(q.getUserSub()).sortValue(q.getCreatedFrom()).build(),
+          Key.builder().partitionValue(q.getUserSub()).sortValue(q.getCreatedTo()).build()
       );
     } else if (q.getCreatedFrom() != null) {
-      keyCond = QueryConditional.sortGreaterThanOrEqualTo(
+      return QueryConditional.sortGreaterThanOrEqualTo(
+          Key.builder().partitionValue(q.getUserSub()).sortValue(q.getCreatedFrom()).build()
+      );
+    } else if (q.getCreatedTo() != null) {
+      return QueryConditional.sortLessThanOrEqualTo(
+          Key.builder().partitionValue(q.getUserSub()).sortValue(q.getCreatedTo()).build()
+      );
+    } else {
+      return QueryConditional.keyEqualTo(
+          Key.builder().partitionValue(q.getUserSub()).build()
+      );
+    }
+  }
+
+  private static QueryConditional buildStatusCreatedAtKeyCond(ProductPageQuery q) {
+    // PK=status, SK=createdAt
+    if (q.getCreatedFrom() != null && q.getCreatedTo() != null) {
+      return QueryConditional.sortBetween(
+          Key.builder().partitionValue(q.getStatus()).sortValue(q.getCreatedFrom()).build(),
+          Key.builder().partitionValue(q.getStatus()).sortValue(q.getCreatedTo()).build()
+      );
+    } else if (q.getCreatedFrom() != null) {
+      return QueryConditional.sortGreaterThanOrEqualTo(
           Key.builder().partitionValue(q.getStatus()).sortValue(q.getCreatedFrom()).build()
       );
     } else if (q.getCreatedTo() != null) {
-      keyCond = QueryConditional.sortLessThanOrEqualTo(
+      return QueryConditional.sortLessThanOrEqualTo(
           Key.builder().partitionValue(q.getStatus()).sortValue(q.getCreatedTo()).build()
       );
     } else {
-      keyCond = QueryConditional.keyEqualTo(
+      return QueryConditional.keyEqualTo(
           Key.builder().partitionValue(q.getStatus()).build()
       );
     }
-
-    // 3) 커서 디코드
-    Map<String, AttributeValue> eks = CursorCodec.decode(q.getPage().getCursor());
-
-    // 4) (선택) userSub 후단 필터 — 인덱스 키가 아니므로 FilterExpression 필요
-    QueryEnhancedRequest.Builder qb = QueryEnhancedRequest.builder()
-        .limit(size)
-        .queryConditional(keyCond)
-        .scanIndexForward(asc);
-    if (!eks.isEmpty()) qb.exclusiveStartKey(eks);
-
-    if (q.getUserSub() != null && !q.getUserSub().isBlank()) {
-      Expression filter = Expression.builder()
-          .expression("#userSub = :v")
-          .putExpressionName("#userSub", "userSub")
-          .putExpressionValue(
-              ":v", AttributeValue.builder().s(q.getUserSub()).build())
-          .build();
-      qb.filterExpression(filter);
-    } else {
-      throw new IllegalArgumentException(
-          "userSub is required for 'my products' query");
-    }
-
-    // 5) 실행 & 1페이지 수집
-    PageIterable<Product> pit
-        = (PageIterable<Product>) idx.query(qb.build());
-    Iterator<Page<Product>> it = pit.iterator();
-    if (!it.hasNext()) {
-      return PageResult.<Product>builder()
-          .items(List.of()).nextCursor(null).hasMore(false).build();
-    }
-    Page<Product> first = it.next();
-    List<Product> items = new ArrayList<>();
-    first.items().forEach(items::add);
-
-    // 6) 커서 인코드
-    String next = CursorCodec.encode(first.lastEvaluatedKey());
-    return PageResult.<Product>builder()
-        .items(items).nextCursor(next).hasMore(next != null).build();
   }
+
+  private static Map<String, AttributeValue> decodeCursorSafe(String cursor) {
+    try { return CursorCodec.decode(cursor); }
+    catch (Exception e) { throw new IllegalArgumentException("Invalid cursor", e); }
+  }
+
 
   private static void assertKeys(String productId) {
     if (productId == null || productId.isBlank())

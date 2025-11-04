@@ -6,5 +6,5 @@ import com.memecommerce.product.domain.query.ProductPageQuery;
 
 public interface ProductRepositoryV1 {
   void createOne(Product product);
-  PageResult<Product> getMyProducts(ProductPageQuery ppq);
+  PageResult<Product> getProducts(ProductPageQuery ppq);
 }
