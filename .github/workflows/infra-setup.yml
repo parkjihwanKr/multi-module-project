@@ -155,6 +155,7 @@ jobs:
               AttributeName=status,AttributeType=S \
               AttributeName=createdAt,AttributeType=N \
               AttributeName=updatedAt,AttributeType=N \
+              AttributeName=statusCreatedAt,AttributeType=S \
             --key-schema \
               AttributeName=id,KeyType=HASH \
             --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
