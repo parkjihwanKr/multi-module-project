@@ -150,7 +150,6 @@ jobs:
             --attribute-definitions \
               AttributeName=id,AttributeType=S \
               AttributeName=userSub,AttributeType=S \
-              AttributeName=name,AttributeType=S \
               AttributeName=price,AttributeType=N \
               AttributeName=status,AttributeType=S \
               AttributeName=createdAt,AttributeType=N \
