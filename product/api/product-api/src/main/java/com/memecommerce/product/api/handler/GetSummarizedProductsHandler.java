@@ -39,7 +39,7 @@ public class GetSummarizedProductsHandler implements
       .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
       .build()
       .registerModule(new JavaTimeModule());
-  private static Method GET_THUMBNAIL_METHOD;
+  private static Method GET_COVER_IMAGE_KEY;
 
   static {
     long t0 = System.nanoTime();
@@ -61,8 +61,9 @@ public class GetSummarizedProductsHandler implements
 
       // 3) 썸네일 getter 리플렉션 캐시(매 아이템 getMethod 호출 방지)
       try {
-        GET_THUMBNAIL_METHOD = Product.class.getMethod("getThumbnailUrl");
-        GET_THUMBNAIL_METHOD.setAccessible(true);
+        GET_COVER_IMAGE_KEY
+            = Product.class.getMethod("getCoverImageKey");
+        GET_COVER_IMAGE_KEY.setAccessible(true);
       } catch (NoSuchMethodException ignore) {
         log.warn("해당 썸네일 필드는 아직 준비 중입니다.");
       }
@@ -114,9 +115,9 @@ public class GetSummarizedProductsHandler implements
               p.getCreatedAt() == null ? null : p.getCreatedAt().toString());
           it.put("userSub", safeStr(p.getUserSub()));
           try {
-            var m = p.getClass().getMethod("getThumbnailUrl");
+            var m = p.getClass().getMethod("getCoverImageKey");
             Object v = m.invoke(p);
-            if (v != null) it.put("thumbnailUrl", v.toString());
+            if (v != null) it.put("coverImageKey", v.toString());
           } catch (Exception ignore) {
             log.warn("ignore test");
           }

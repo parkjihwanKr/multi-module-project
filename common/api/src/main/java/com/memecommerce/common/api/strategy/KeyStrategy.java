@@ -78,6 +78,7 @@ public interface KeyStrategy {
 
   /** 공개: 상품 이미지(썸네일 등) → public/users/{nickname}/products/{slug}/images/{YYYY}/{MM}/{UUID}.{ext} */
   final class ProductImageKeyStrategy implements KeyStrategy {
+    // 슬러그로 인한 productName이 단순화 -> 문자열 띄어쓰기마다, '-'로 대체
     private final String slug;
     ProductImageKeyStrategy(String productName) { this.slug = ProductKeyUtil.slug(productName); }
     @Override
