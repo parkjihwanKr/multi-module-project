@@ -3,6 +3,7 @@ package com.memecommerce.product.domain.entity;
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.List;
 
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
@@ -46,6 +47,9 @@ public final class Product {
   private final Instant updatedAt;    // GSI: UpdatedAtIndex의 SK
 
   private final boolean certVisibility;
+  private final String coverImageKey;
+  private final String imageKeyList;
+  private final String certificateKeyList;
   private final List<FileRef> imageList;
   private final List<FileRef> certificates;
   private final String statusCreatedAt;
@@ -55,7 +59,9 @@ public final class Product {
       String description, Long price, Long quantity,
       String status, Instant createdAt, Instant updatedAt,
       boolean certVisibility, List<FileRef> imageList,
-      List<FileRef> certificates, String statusCreatedAt) {
+      List<FileRef> certificates, String coverImageKey,
+      List<String> imageKeyList, List<String> certificateKeyList,
+      String statusCreatedAt) {
     this.id = id;
     this.userSub = userSub;
     this.name = name;
@@ -68,6 +74,9 @@ public final class Product {
     this.certVisibility = certVisibility;
     this.imageList = imageList;
     this.certificates = certificates;
+    this.coverImageKey = coverImageKey;
+    this.imageKeyList = imageKeyList;
+    this.certificateKeyList = certificateKeyList;
     this.statusCreatedAt = statusCreatedAt;
   }
 
@@ -122,13 +131,28 @@ public final class Product {
   @DynamoDbAttribute("certificates")
   public List<FileRef> getCertificates() { return certificates; }
 
+  @DynamoDbAttribute("coverImageKey")
+  public String getCoverImageKey() { return coverImageKey; }
+
+  @DynamoDbAttribute("certificateKeyList")
+  public List<String> getCertificateKeyList() {
+    return Collections.singletonList(certificateKeyList);
+  }
+
+  @DynamoDbAttribute("imageKeyList")
+  public List<String> getImageKeyList() {
+    return Collections.singletonList(imageKeyList);
+  }
+
   public static final class Builder {
     private String id, userSub, name, description, status, statusCreatedAt;
     private Long price, quantity;
     private Instant createdAt, updatedAt;
     private boolean certVisibility;
     private List<FileRef> imageList, certificates;
-
+    private String coverImageKey;
+    private List<String> imageKeyList;
+    private List<String> certificateKeyList;
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
@@ -144,6 +168,9 @@ public final class Product {
     public Builder imageList(List<FileRef> v) { this.imageList = v; return this; }
     public Builder certificates(List<FileRef> v) { this.certificates = v; return this; }
     public Builder statusCreatedAt(String v) { this.statusCreatedAt = v; return this; }
+    public Builder coverImageKey(String v) {this.coverImageKey = v; return this;}
+    public Builder imageKeyList(List<String> v) {this.imageKeyList = v; return this;}
+    public Builder certificateKeyList(List<String> v) {this.certificateKeyList = v; return this;}
 
     private String buildStatusCreatedAt() {
       if (status == null || createdAt == null)
@@ -160,8 +187,8 @@ public final class Product {
       String derived = (this.statusCreatedAt != null) ? this.statusCreatedAt : buildStatusCreatedAt();
       return new Product(
           id, userSub, name, description, price, quantity, status,
-          createdAt, updatedAt, certVisibility, imageList, certificates, derived
-      );
+          createdAt, updatedAt, certVisibility, imageList, certificates,
+          coverImageKey, imageKeyList, certificateKeyList, derived);
     }
   }
 

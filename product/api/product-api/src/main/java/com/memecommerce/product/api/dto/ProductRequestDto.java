@@ -20,6 +20,10 @@ public class ProductRequestDto {
     private Long price;                   // 원화만 가능
     private List<FileMeta> images;        // 상품 이미지
     private List<FileMeta> certificates;  // 상품 증명 파일
+
+    private String coverImageKey;
+    private List<String> imageKeyList;
+    private List<String> certificateKeyList;
   }
 
   @Getter

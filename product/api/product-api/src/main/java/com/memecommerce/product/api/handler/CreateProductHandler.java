@@ -108,8 +108,8 @@ public class CreateProductHandler implements
       //    - 정적 메서드/클래스 로딩 비용 선행
       ProductView.toView(
           UUID.randomUUID().toString(),"b","d",
-          1L, 1L, "PENDING",
-          Instant.now(), List.of(), List.of());
+          1L, 1L, "PENDING", "cover-image.png",
+          List.of(), Instant.now(), List.of(), List.of());
       //    - 가벼운 JSON 직렬화 한 번 (ObjectWriter 경로 고정)
       OM.writeValueAsString(Map.of("ok", true));
 
@@ -212,8 +212,8 @@ public class CreateProductHandler implements
           product.getId(), product.getName(), product.getDescription(),
           product.getQuantity() == null ? null : product.getQuantity().longValue(),
           product.getPrice()    == null ? null : product.getPrice().longValue(),
-          product.getStatus(), product.getCreatedAt(),
-          product.getCertificates(), product.getImageList()
+          product.getStatus(), product.getCoverImageKey(), product.getImageKeyList(),
+          product.getCreatedAt(), product.getCertificates(), product.getImageList()
       );
 
       // 최종 응답: ok + product(ProductView)
