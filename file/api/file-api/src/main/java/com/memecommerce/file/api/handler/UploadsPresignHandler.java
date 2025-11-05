@@ -103,22 +103,13 @@ public class UploadsPresignHandler implements
           return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "invalid file meta"));
         }
 
-        String key;
-        switch (type) {
-          case "product-image" -> {
-            // images/ 폴더 분리 원하면 "images" 세그먼트 추가
-            key = ProductKeyUtil.productKey(nickname, productName, filename, "images");
-          }
-          case "product-cert" -> {
-            key = ProductKeyUtil.productKey(nickname, productName, filename, "certs");
-          }
-          case "role-doc" -> {
-            KeyStrategy keyStrategy
-                = KeyStrategy.defaultFor("role-doc", null);
-            key = keyStrategy.keyFor(nickname, filename);
-          }
+        KeyStrategy strategy = switch (type) {
+          case "product-image", "product-images" -> KeyStrategy.defaultFor("product-image", productName);
+          case "product-cert", "product-certificates" -> KeyStrategy.defaultFor("product-cert", productName);
+          case "role-doc" -> KeyStrategy.defaultFor("role-doc", null);
           default -> throw new IllegalArgumentException("Unsupported upload type: " + type);
-        }
+        };
+        String key = strategy.keyFor(nickname, filename);
 
         PresignResponseDto presignResponse
             = presignService.presignPutObject(
