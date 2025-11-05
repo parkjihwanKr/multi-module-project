@@ -104,9 +104,14 @@ public class GetSummarizedProductsHandler implements
           ObjectNode it = items.addObject();
           it.put("id", safeStr(p.getId()));
           it.put("name", safeStr(p.getName()));
-          it.put("price", p.getPrice() == null ? null : p.getPrice());
+          it.put("price",
+              p.getPrice() == null ? null : p.getPrice());
+          it.put("quantity",
+              p.getQuantity() == null ? null : p.getQuantity());
           it.put("status", safeStr(p.getStatus()));
-          it.put("createdAt", p.getCreatedAt() == null ? null : p.getCreatedAt().toString());
+          it.put("description", safeStr(p.getDescription()));
+          it.put("createdAt",
+              p.getCreatedAt() == null ? null : p.getCreatedAt().toString());
           it.put("userSub", safeStr(p.getUserSub()));
           try {
             var m = p.getClass().getMethod("getThumbnailUrl");

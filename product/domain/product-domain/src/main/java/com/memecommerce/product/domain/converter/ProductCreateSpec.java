@@ -13,18 +13,24 @@ public class ProductCreateSpec {
   private String description;
   private long quantity;
   private long price;
-
+  private String coverImageKey;
+  private List<String> imageKeyList;
+  private List<String> certificateKeyList;
   @Singular("fileRef")
   List<FileRef> fileRefs;
 
   @Builder(toBuilder = true)
   private ProductCreateSpec(
       String userSub, String name, String description,
-      long quantity, long price, List<FileRef> fileRefs){
+      long quantity, long price, String coverImageKey,
+      List<String> imageKeyList, List<String> certificateKeyList,
+      List<FileRef> fileRefs){
     if (userSub == null || userSub.isBlank())
       throw new IllegalArgumentException("userSub must not be blank");
     if (name == null || name.isBlank())
       throw new IllegalArgumentException("name must not be blank");
+    if (coverImageKey == null || coverImageKey.isBlank())
+      throw new IllegalArgumentException("coverImageKey must not be blank");
     if (quantity < 0)
       throw new IllegalArgumentException("quantity must be >= 0");
     if (price < 0)
@@ -35,7 +41,15 @@ public class ProductCreateSpec {
     this.description = (description == null ? "" : description);
     this.quantity = quantity;
     this.price = price;
+    this.coverImageKey = coverImageKey;
 
+    this.imageKeyList = (imageKeyList == null || imageKeyList.isEmpty())
+        ? List.of()
+        : List.copyOf(imageKeyList);
+    this.certificateKeyList
+        = (certificateKeyList == null || certificateKeyList.isEmpty())
+        ? List.of()
+        : List.copyOf(certificateKeyList);
     this.fileRefs = (fileRefs == null || fileRefs.isEmpty())
         ? List.of()
         : List.copyOf(fileRefs);

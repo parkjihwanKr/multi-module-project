@@ -15,7 +15,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortK
 public class UploadFile {
   private String userSub;     // PK
   private String fileId;      // SK: e.g. "role-doc#2025-10-22#uuid"
-  private String fileType;    // e.g. "role-doc"
+  private String fileType;    // e.g. "role-doc", "product-image", "product-certificates"
   private String bucket;      // "meme-commerce-bucket"
   private String key;         // "users/{nickname}/roles/credentials/..."
   private String contentType; // "application/pdf"
@@ -23,6 +23,8 @@ public class UploadFile {
   private Long   createdAt;   // epoch millis
   private String nickname;    // GSI 관련 활용 가능성 존재하여 추가
   private Boolean isDeleted;  // soft delete, S3 lifecycle 처리
+  private String userId;      // TODO : 추후, 프로필 이미지 확장 가능성
+  private String productId;   // productId
   private Long deletedAt;     // epoct millis
 
   @DynamoDbPartitionKey
