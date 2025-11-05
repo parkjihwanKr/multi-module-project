@@ -71,7 +71,7 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
 
     String[] projection = new String[] {
         "id", "name", "description", "price", "quantity",
-        "status", "createdAt", "userSub", "thumbnailUrl"
+        "status", "createdAt", "userSub", "coverImageKey"
     };
 
     List<Product> items = new ArrayList<>(size);
