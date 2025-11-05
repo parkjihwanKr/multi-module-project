@@ -24,8 +24,8 @@ import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.product.api.converter.ProductApiConverter;
-import com.memecommerce.product.api.dto.ProductView;
 import com.memecommerce.product.api.dto.ProductRequestDto;
+import com.memecommerce.product.api.dto.ProductView;
 import com.memecommerce.product.domain.converter.ProductCreateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
@@ -201,8 +201,10 @@ public class CreateProductHandler implements
               storedFileRefsByImage, userSub, imageType));
 
       ProductCreateSpec productCreateSpec
-          = ProductApiConverter.toCreateSpec(userSub, requestProductDto.getName(),
-          requestProductDto.getDescription(), requestProductDto.getQuantity(),
+          = ProductApiConverter.toCreateSpec(
+              userSub, requestProductDto.getName(), requestProductDto.getDescription(),
+          requestProductDto.getQuantity(), requestProductDto.getCoverImageKey(),
+          requestProductDto.getImageKeyList(), requestProductDto.getCertificateKeyList(),
           requestProductDto.getPrice(), fileRefs);
 
       Product product
@@ -210,8 +212,8 @@ public class CreateProductHandler implements
 
       ProductView productView = ProductView.toView(
           product.getId(), product.getName(), product.getDescription(),
-          product.getQuantity() == null ? null : product.getQuantity().longValue(),
-          product.getPrice()    == null ? null : product.getPrice().longValue(),
+          product.getQuantity() == null ? null : product.getQuantity(),
+          product.getPrice()    == null ? null : product.getPrice(),
           product.getStatus(), product.getCoverImageKey(), product.getImageKeyList(),
           product.getCreatedAt(), product.getCertificates(), product.getImageList()
       );

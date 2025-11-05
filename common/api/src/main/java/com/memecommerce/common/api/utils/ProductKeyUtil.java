@@ -12,12 +12,4 @@ public final class ProductKeyUtil {
         .replaceAll("[^a-z0-9-_]", "");
     return t.isBlank() ? "unknown" : t.substring(0, Math.min(t.length(), 60));
   }
-
-  public static String productKey(String nickname, String productName, String filename, String kind /* "images"|"certs" */) {
-    String ext   = KeyStrategy.extOf(filename);
-    String ym    = KeyStrategy.ymPath();           // "YYYY/MM"
-    String slug  = slug(productName);
-    String fname = KeyStrategy.randName(ext);
-    return "users/%s/products/%s/%s/%s/%s".formatted(nickname, slug, ym, kind, fname);
-  }
 }

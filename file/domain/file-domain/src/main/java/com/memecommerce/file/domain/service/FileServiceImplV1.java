@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -101,7 +102,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
       String ownerNickname,
       String fixedType,
       long maxBytes,
-      java.util.function.Predicate<String> mimeAllowed) {
+      Predicate<String> mimeAllowed) {
 
     // 0) 공통 입력 검증
     if (userSub == null || userSub.isBlank())

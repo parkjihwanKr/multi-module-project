@@ -9,27 +9,30 @@ import java.util.UUID;
 public interface KeyStrategy {
 
   /** 주어진 사용자와 파일명으로 S3 object key 생성 */
-  String keyFor(String sub, String filename);
+  String keyFor(String userOrNickname, String filename);
+  String PUBLIC_ROOT  = "public";
+  String PRIVATE_ROOT = "private";
 
   /** 업로드 type에 맞는 기본 KeyStrategy 제공 */
   static KeyStrategy defaultFor(String type, String productName) {
     String t = (type == null) ? "" : type.toLowerCase(Locale.ROOT).trim();
-    if((type.equals("profile-image") || type.equals("profile-cert"))
-        && (productName == null || productName.isBlank()))
-      throw new IllegalArgumentException(
-          "product type은 productName을 입력 받아야합니다.");
+
+    // 상품 연관 타입은 productName 필수
+    if ((t.equals("product-image") || t.equals("product-cert"))
+        && (productName == null || productName.isBlank())) {
+      throw new IllegalArgumentException("productName is required for type: " + type);
+    }
+
     return switch (t) {
       case "product-image" -> new ProductImageKeyStrategy(productName);
       case "product-cert"  -> new ProductCertKeyStrategy(productName);
       case "role-doc"      -> new RoleDocKeyStrategy();
       case "post-asset"    -> new PostAssetKeyStrategy();
       case "profile-image" -> new ProfileImageKeyStrategy();
-      default ->
-          throw new IllegalArgumentException("Unsupported upload type: " + type);
+      default -> throw new IllegalArgumentException("Unsupported upload type: " + type);
     };
   }
 
-  // ----- 공통 유틸 -----
   static String extOf(String filename) {
     if (filename == null) return null;
     String base = filename;
@@ -43,61 +46,68 @@ public interface KeyStrategy {
   }
 
   static String ymPath() {
-    return YearMonth.now(ZoneOffset.UTC).toString().replace("-", "/"); // "2025/10"
+    // "2025/11"
+    return YearMonth.now(ZoneOffset.UTC).toString().replace("-", "/");
   }
 
   static String randName(String ext) {
-    return ext == null ? UUID.randomUUID().toString() : UUID.randomUUID() + "." + ext;
+    return (ext == null || ext.isBlank())
+        ? UUID.randomUUID().toString()
+        : UUID.randomUUID() + "." + ext;
   }
 
-  // ----- 타입별 기본 전략 -----
-
-  /** 권한 증빙 문서: users/{your_nickname}/roles/credentials/{YYYY}/{MM}/{UUID}.{ext} */
-  final class RoleDocKeyStrategy implements KeyStrategy {
-    @Override
-    public String keyFor(String nickname, String filename) {
-      String ext = KeyStrategy.extOf(filename);
-      return "users/%s/roles/credentials/%s/%s"
-          .formatted(nickname, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
-    }
-  }
-  /** 게시글 첨부(이미지·파일): images/posts/{sub}/{YYYY}/{MM}/{UUID}.{ext} */
-  final class PostAssetKeyStrategy implements KeyStrategy {
-    @Override
-    public String keyFor(String sub, String filename) {
-      String ext = KeyStrategy.extOf(filename);
-      return "images/posts/%s/%s/%s".formatted(sub, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
-    }
-  }
-
-  /** 프로필 이미지: images/profiles/{sub}/{UUID}.{ext} */
+  /** 공개: 프로필 이미지 → public/images/profiles/{sub}/{UUID}.{ext} */
   final class ProfileImageKeyStrategy implements KeyStrategy {
     @Override
     public String keyFor(String sub, String filename) {
       String ext = KeyStrategy.extOf(filename);
-      return "images/profiles/%s/%s".formatted(sub, KeyStrategy.randName(ext));
+      return "%s/images/profiles/%s/%s"
+          .formatted(PUBLIC_ROOT, sub, KeyStrategy.randName(ext));
     }
   }
 
+  /** 공개: 포스트 첨부(이미지 등) → public/images/posts/{sub}/{YYYY}/{MM}/{UUID}.{ext} */
+  final class PostAssetKeyStrategy implements KeyStrategy {
+    @Override
+    public String keyFor(String sub, String filename) {
+      String ext = KeyStrategy.extOf(filename);
+      return "%s/images/posts/%s/%s/%s"
+          .formatted(PUBLIC_ROOT, sub, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+    }
+  }
+
+  /** 공개: 상품 이미지(썸네일 등) → public/users/{nickname}/products/{slug}/images/{YYYY}/{MM}/{UUID}.{ext} */
   final class ProductImageKeyStrategy implements KeyStrategy {
+    // 슬러그로 인한 productName이 단순화 -> 문자열 띄어쓰기마다, '-'로 대체
     private final String slug;
     ProductImageKeyStrategy(String productName) { this.slug = ProductKeyUtil.slug(productName); }
     @Override
     public String keyFor(String nickname, String filename) {
       String ext = KeyStrategy.extOf(filename);
-      return "users/%s/products/%s/%s/images/%s"
-          .formatted(nickname, slug, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+      return "%s/users/%s/products/%s/images/%s/%s"
+          .formatted(PUBLIC_ROOT, nickname, slug, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
     }
   }
 
+  /** 비공개: 상품 증명서 → private/certs/users/{nickname}/products/{slug}/{YYYY}/{MM}/{UUID}.{ext} */
   final class ProductCertKeyStrategy implements KeyStrategy {
     private final String slug;
     ProductCertKeyStrategy(String productName) { this.slug = ProductKeyUtil.slug(productName); }
     @Override
     public String keyFor(String nickname, String filename) {
       String ext = KeyStrategy.extOf(filename);
-      return "users/%s/products/%s/%s/certs/%s"
-          .formatted(nickname, slug, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+      return "%s/certs/users/%s/products/%s/%s/%s"
+          .formatted(PRIVATE_ROOT, nickname, slug, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+    }
+  }
+
+  /** 비공개: 역할 증빙 문서 → private/roles/users/{nickname}/credentials/{YYYY}/{MM}/{UUID}.{ext} */
+  final class RoleDocKeyStrategy implements KeyStrategy {
+    @Override
+    public String keyFor(String nickname, String filename) {
+      String ext = KeyStrategy.extOf(filename);
+      return "%s/roles/users/%s/credentials/%s/%s"
+          .formatted(PRIVATE_ROOT, nickname, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
     }
   }
 }
