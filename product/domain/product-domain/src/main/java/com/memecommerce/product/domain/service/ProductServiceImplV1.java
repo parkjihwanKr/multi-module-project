@@ -1,11 +1,9 @@
 package com.memecommerce.product.domain.service;
 
-import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.domain.converter.ProductCreateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.factory.ProductFactory;
-import com.memecommerce.product.domain.query.ProductIndexHint;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.repository.ProductRepositoryV1;
 import lombok.RequiredArgsConstructor;
