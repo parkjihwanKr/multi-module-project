@@ -201,8 +201,10 @@ public class CreateProductHandler implements
               storedFileRefsByImage, userSub, imageType));
 
       ProductCreateSpec productCreateSpec
-          = ProductApiConverter.toCreateSpec(userSub, requestProductDto.getName(),
-          requestProductDto.getDescription(), requestProductDto.getQuantity(),
+          = ProductApiConverter.toCreateSpec(
+              userSub, requestProductDto.getName(), requestProductDto.getDescription(),
+          requestProductDto.getQuantity(), requestProductDto.getCoverImageKey(),
+          requestProductDto.getImageKeyList(), requestProductDto.getCertificateKeyList(),
           requestProductDto.getPrice(), fileRefs);
 
       Product product

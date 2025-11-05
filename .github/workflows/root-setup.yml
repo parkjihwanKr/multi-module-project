@@ -13,6 +13,8 @@ on:
       - 'user/infra/user-infra/**'
       - 'file/domain/file-domain/**'
       - 'file/infra/file-infra/**'
+      - 'product/domain/product-domain/**'
+      - 'product/infra/product-infra/**'
       - 'common/web/**'
       - 'common/session-store/**'
       - 'common/api/**'
@@ -47,6 +49,12 @@ jobs:
           - id: file-infra
             gradlePath: ':file:infra:file-infra'
             dir: 'file/infra/file-infra'
+          - id: product-domain
+            gradlePath: ':product:domain:product-domain'
+            dir: 'product/domain/product-domain'
+          - id: product-infra
+            gradlePath: ':product:infra:product-infra'
+            dir: 'product/infra/product-infra'
           - id: api
             gradlePath: ':common:api'
             dir: 'common/api'
