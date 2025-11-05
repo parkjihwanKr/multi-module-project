@@ -3,10 +3,13 @@ package com.memecommerce.product.domain.entity;
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
-import java.util.Collections;
 import java.util.List;
-
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 
 /**
  * Product 엔티티 (DynamoDB Enhanced Client - Immutable)
@@ -48,8 +51,8 @@ public final class Product {
 
   private final boolean certVisibility;
   private final String coverImageKey;
-  private final String imageKeyList;
-  private final String certificateKeyList;
+  private final List<String> imageKeyList;
+  private final List<String> certificateKeyList;
   private final List<FileRef> imageList;
   private final List<FileRef> certificates;
   private final String statusCreatedAt;
@@ -136,12 +139,12 @@ public final class Product {
 
   @DynamoDbAttribute("certificateKeyList")
   public List<String> getCertificateKeyList() {
-    return Collections.singletonList(certificateKeyList);
+    return certificateKeyList;
   }
 
   @DynamoDbAttribute("imageKeyList")
   public List<String> getImageKeyList() {
-    return Collections.singletonList(imageKeyList);
+    return imageKeyList;
   }
 
   public static final class Builder {
