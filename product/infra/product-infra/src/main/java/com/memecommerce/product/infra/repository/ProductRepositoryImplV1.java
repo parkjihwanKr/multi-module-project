@@ -3,7 +3,6 @@ package com.memecommerce.product.infra.repository;
 import com.memecommerce.common.infra.CursorCodec;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.domain.query.ProductIndexHint;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.repository.ProductRepositoryV1;
 import java.util.ArrayList;
@@ -71,7 +70,8 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
     Map<String, AttributeValue> lastKey = decodeCursorSafe(q.getPage().getCursor());
 
     String[] projection = new String[] {
-        "id", "name", "price", "status", "createdAt", "userSub", "thumbnailUrl"
+        "id", "name", "description", "price", "quantity",
+        "status", "createdAt", "userSub", "thumbnailUrl"
     };
 
     List<Product> items = new ArrayList<>(size);

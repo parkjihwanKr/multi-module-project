@@ -86,13 +86,8 @@ public class GetSummarizedProductsHandler implements
       // 1. QueryStringParameter에 대한 검증
       Map<String, String> qsp = event.getQueryStringParameters();
       ProductPageQuery query = ProductPageQuery.from(qsp, sub);
-
-      log.info("qsp : {}", GatewayHttpResponse.toJson(qsp));
-      log.info("test sub");
       PageResult<Product> page = productService.getProductsPage(query);
 
-      log.info("product page query : {}", GatewayHttpResponse.toJson(query));
-      log.info("product page : {}", GatewayHttpResponse.toJson(page));
       // 응답 구성 (기존 로직 유지)
       ObjectNode resp = OM.createObjectNode();
       resp.put("ok", true);
