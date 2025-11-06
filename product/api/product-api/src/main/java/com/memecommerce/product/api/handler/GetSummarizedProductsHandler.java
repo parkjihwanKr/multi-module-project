@@ -81,7 +81,6 @@ public class GetSummarizedProductsHandler implements
     long t0 = System.nanoTime();
     var request = new ApiGwV2RequestAdapter(event);
     String sub = extractSub(request);
-    log.info("test sub");
     try {
       // 1. QueryStringParameter에 대한 검증
       Map<String, String> qsp = event.getQueryStringParameters();

@@ -8,4 +8,5 @@ import com.memecommerce.product.domain.query.ProductPageQuery;
 public interface ProductServiceV1 {
   Product create(ProductCreateSpec createSpec);
   PageResult<Product> getProductsPage(ProductPageQuery query);
+  Product findById(String productId);
 }

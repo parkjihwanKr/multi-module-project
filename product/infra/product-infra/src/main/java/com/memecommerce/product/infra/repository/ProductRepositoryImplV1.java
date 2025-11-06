@@ -9,7 +9,9 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import lombok.NonNull;
+import software.amazon.awssdk.annotations.NotNull;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbIndex;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
@@ -103,6 +105,13 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
         .nextCursor(next)
         .hasMore(next != null)
         .build();
+  }
+
+  @Override
+  public Optional<Product> getOne(@NotNull String productId) {
+    assertKeys(productId);
+    return Optional.of(
+        table.getItem(Key.builder().partitionValue(productId).build()));
   }
 
   private static QueryConditional buildUserSubCreatedAtKeyCond(ProductPageQuery q) {

@@ -47,4 +47,21 @@ public class ProductView {
         .imageList(imageList)
         .build();
   }
+
+  public static ProductView toViewByNotOwner(
+      String id, String name, String description,
+      Long quantity, Long price, String status, String coverImageKey,
+      List<String> imageKeyList, Instant createdAt) {
+    return ProductView.builder()
+        .id(id)
+        .name(name)
+        .description(description)
+        .quantity(quantity)
+        .price(price)
+        .status(status)
+        .coverImageKey(coverImageKey)
+        .imageKeyList(imageKeyList)
+        .createdAt(createdAt.toEpochMilli())
+        .build();
+  }
 }

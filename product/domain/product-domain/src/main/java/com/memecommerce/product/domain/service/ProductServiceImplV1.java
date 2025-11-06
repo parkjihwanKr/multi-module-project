@@ -6,6 +6,7 @@ import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.repository.ProductRepositoryV1;
+import java.util.NoSuchElementException;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -25,5 +26,12 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     if (query == null)
       throw new IllegalArgumentException("query is required");
     return productRepository.getProducts(query);
+  }
+
+  @Override
+  public Product findById(String productId) {
+    return productRepository.getOne(productId).orElseThrow(
+        ()-> new NoSuchElementException("해당 id에 맞는 Product가 없습니다.")
+    );
   }
 }
