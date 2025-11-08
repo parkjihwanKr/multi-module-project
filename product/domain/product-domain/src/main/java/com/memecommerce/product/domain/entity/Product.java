@@ -4,6 +4,7 @@ import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
@@ -56,7 +57,7 @@ public final class Product {
   private final List<FileRef> imageList;
   private final List<FileRef> certificates;
   private final String statusCreatedAt;
-
+  private final Long ver;
   public Product(
       String id, String userSub, String name,
       String description, Long price, Long quantity,
@@ -64,7 +65,7 @@ public final class Product {
       boolean certVisibility, List<FileRef> imageList,
       List<FileRef> certificates, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList,
-      String statusCreatedAt) {
+      String statusCreatedAt, Long ver) {
     this.id = id;
     this.userSub = userSub;
     this.name = name;
@@ -81,6 +82,7 @@ public final class Product {
     this.imageKeyList = imageKeyList;
     this.certificateKeyList = certificateKeyList;
     this.statusCreatedAt = statusCreatedAt;
+    this.ver = ver;
   }
 
   @DynamoDbPartitionKey
@@ -147,9 +149,14 @@ public final class Product {
     return imageKeyList;
   }
 
+  @DynamoDbVersionAttribute
+  public Long getVer(){
+    return this.ver;
+  }
+
   public static final class Builder {
     private String id, userSub, name, description, status, statusCreatedAt;
-    private Long price, quantity;
+    private Long price, quantity, ver;
     private Instant createdAt, updatedAt;
     private boolean certVisibility;
     private List<FileRef> imageList, certificates;
@@ -174,11 +181,11 @@ public final class Product {
     public Builder coverImageKey(String v) {this.coverImageKey = v; return this;}
     public Builder imageKeyList(List<String> v) {this.imageKeyList = v; return this;}
     public Builder certificateKeyList(List<String> v) {this.certificateKeyList = v; return this;}
-
+    public Builder ver(Long v) { this.ver = v; return this;}
     private String buildStatusCreatedAt() {
       if (status == null || createdAt == null)
-        return statusCreatedAt; // 수동 세팅 우선
-      String ts = DateTimeFormatter.ISO_INSTANT.format(createdAt); // 예: 2025-10-31T07:20:00Z
+        return statusCreatedAt;
+      long ts = createdAt.toEpochMilli();
       return status + "#" + ts;
     }
 
@@ -191,7 +198,7 @@ public final class Product {
       return new Product(
           id, userSub, name, description, price, quantity, status,
           createdAt, updatedAt, certVisibility, imageList, certificates,
-          coverImageKey, imageKeyList, certificateKeyList, derived);
+          coverImageKey, imageKeyList, certificateKeyList, derived, ver);
     }
   }
 
