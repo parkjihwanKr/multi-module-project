@@ -2,6 +2,7 @@ package com.memecommerce.product.domain.service;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.domain.converter.ProductCreateSpec;
+import com.memecommerce.product.domain.converter.ProductUpdateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 
@@ -9,4 +10,5 @@ public interface ProductServiceV1 {
   Product create(ProductCreateSpec createSpec);
   PageResult<Product> getProductsPage(ProductPageQuery query);
   Product findById(String productId);
+  Product update(ProductUpdateSpec updateSpec);
 }

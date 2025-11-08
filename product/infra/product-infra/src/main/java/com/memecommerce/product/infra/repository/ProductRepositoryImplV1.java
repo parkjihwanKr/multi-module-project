@@ -2,9 +2,11 @@ package com.memecommerce.product.infra.repository;
 
 import com.memecommerce.common.infra.CursorCodec;
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.product.domain.converter.ProductUpdateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.repository.ProductRepositoryV1;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -110,8 +112,20 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
   @Override
   public Optional<Product> getOne(@NotNull String productId) {
     assertKeys(productId);
-    return Optional.of(
+    return Optional.ofNullable(
         table.getItem(Key.builder().partitionValue(productId).build()));
+  }
+
+  @Override
+  public Product updateOne(@NonNull Product after) {
+    assertKeys(after.getId());
+    try {
+      return table.updateItem(r -> r.item(after).ignoreNulls(true));
+    } catch (ConditionalCheckFailedException e) {
+      // 버전 불일치 등 동시성 충돌
+      throw new IllegalStateException(
+          "Concurrent update detected for product " + after.getId(), e);
+    }
   }
 
   private static QueryConditional buildUserSubCreatedAtKeyCond(ProductPageQuery q) {

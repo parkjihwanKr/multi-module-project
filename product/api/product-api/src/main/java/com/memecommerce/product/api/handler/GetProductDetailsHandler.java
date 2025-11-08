@@ -8,13 +8,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
-import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
+import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.product.api.dto.ProductView;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.service.ProductServiceV1;
@@ -25,6 +25,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 
@@ -32,8 +33,8 @@ import lombok.extern.slf4j.Slf4j;
 public class GetProductDetailsHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final ProductServiceV1 productService = ProductServiceFactory.fromEnv();
-  private final UserServiceV1 userService = UserServiceFactory.fromEnv();
+  private static final ProductServiceV1 productService = ProductServiceFactory.fromEnv();
+  private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
 
   private static final ObjectMapper OM = JsonMapper.builder()
       .serializationInclusion(JsonInclude.Include.NON_NULL)
@@ -41,26 +42,41 @@ public class GetProductDetailsHandler implements
       .build()
       .registerModule(new JavaTimeModule());
 
+  // ---------- static warmup ----------
+  static {
+    long t0 = System.nanoTime();
+    try {
+      WarmupCore.base();
+      Objects.requireNonNull(productService);
+      Objects.requireNonNull(userService);
+
+      OM.writerFor(ProductView.class);
+      OM.writerFor(List.class);
+      OM.readTree("{\"ping\":\"pong\"}");
+      OM.writeValueAsString(Map.of("ok", true));
+
+      long ms = (System.nanoTime() - t0) / 1_000_000;
+      log.info("GetProductDetailsHandler static warmup OK ({} ms)", ms);
+    } catch (Throwable th) {
+      long ms = (System.nanoTime() - t0) / 1_000_000;
+      log.warn("GetProductDetailsHandler static warmup FAILED ({} ms): {}", ms, th.toString());
+    }
+  }
+
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+  public APIGatewayV2HTTPResponse handleRequest(
+      APIGatewayV2HTTPEvent event, Context context) {
     long t0 = System.nanoTime();
     var request = new ApiGwV2RequestAdapter(event);
     String sub = extractSub(request);
 
     try {
-      // 1) productId 추출 (GET /v1/products/{id})
       String productId = Optional.ofNullable(event.getPathParameters())
-          .map(m -> m.get("id"))
-          .map(String::trim)
-          .orElse("");
-      if (productId.isEmpty()) {
-        throw new IllegalArgumentException("productId를 전달 받지 못했습니다.");
-      }
+          .map(m -> m.get("id")).map(String::trim).orElse("");
+      if (productId.isEmpty()) throw new IllegalArgumentException("productId를 전달 받지 못했습니다.");
 
-      // 2) 조회
       Product product = productService.findById(productId);
 
-      // 3) 소유자 판정 + 닉네임
       boolean isOwner = sub != null && sub.equals(product.getUserSub());
       String ownerNickname = null;
       if (isOwner) {
@@ -69,93 +85,44 @@ public class GetProductDetailsHandler implements
             .orElse("미지정");
       }
 
-      // 4) ProductView로 1차 매핑
       ProductView view = isOwner
           ? ProductView.toView(
-          product.getId(),
-          product.getName(),
-          product.getDescription(),
-          toLong(product.getQuantity()),
-          toLong(product.getPrice()),
-          product.getStatus(),
-          product.getCoverImageKey(),
-          product.getImageKeyList(),
-          product.getCreatedAt(),            // Instant
-          product.getCertificates(),         // List<FileRef>
-          product.getImageList()             // List<FileRef>
-      )
+          product.getId(), product.getName(), product.getDescription(),
+          toLong(product.getQuantity()), toLong(product.getPrice()),
+          product.getStatus(), product.getCoverImageKey(), product.getImageKeyList(),
+          product.getCreatedAt(), product.getCertificates(), product.getImageList())
           : ProductView.toViewByNotOwner(
-              product.getId(),
-              product.getName(),
-              product.getDescription(),
-              toLong(product.getQuantity()),
-              toLong(product.getPrice()),
-              product.getStatus(),
-              product.getCoverImageKey(),
-              product.getImageKeyList(),
-              product.getCreatedAt()
-          );
+              product.getId(), product.getName(), product.getDescription(),
+              toLong(product.getQuantity()), toLong(product.getPrice()),
+              product.getStatus(), product.getCoverImageKey(), product.getImageKeyList(),
+              product.getCreatedAt());
 
-      // 5) 응답 JSON 구성 (FE 기대 스펙에 맞춰 보강)
-      ObjectNode root = OM.createObjectNode();
+      var root = OM.createObjectNode();
       root.put("ok", true);
+      ObjectNode item = OM.convertValue(view, ObjectNode.class);
 
-      // item = ProductView 직렬화
-      ObjectNode item = OM.valueToTree(view);
-
-      // (프런트 기대) updatedAt epochMillis 추가
-      Instant updatedAt
-          = Optional.ofNullable(product.getUpdatedAt()).orElse(product.getCreatedAt());
+      Instant updatedAt = Optional.ofNullable(product.getUpdatedAt()).orElse(product.getCreatedAt());
       item.put("updatedAt", updatedAt.toEpochMilli());
-
-      // (프런트 기대) certificateKeyList 추가: certificates(FileRef)에서 key만 뽑기
-      List<String> certKeyList = product.getCertificateKeyList();
-      if (certKeyList != null && !certKeyList.isEmpty()
-          || !product.getCertificates().isEmpty()) {
-        ArrayNode certKeys = OM.createArrayNode();
-        if (!certKeys.isEmpty()) item.set("certificateKeyList", certKeys);
+      // certificateKeyList는 엔티티 측에서 이미 보유: 필요 시 그대로 노출
+      if (product.getCertificateKeyList() != null && !product.getCertificateKeyList().isEmpty()) {
+        item.set("certificateKeyList", OM.valueToTree(product.getCertificateKeyList()));
       }
-
       root.set("item", item);
-
-      // (부가 정보) 소유자이면 아래 필드 동봉
       if (isOwner) {
         root.put("isOwner", true);
         root.put("ownerNickname", ownerNickname);
       }
-
-      long ms = (System.nanoTime() - t0) / 1_000_000;
-      return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonOk(root.toString())
-              .withHeader("Server-Timing", "total;dur=" + ms)
-              .withHeader("Timing-Allow-Origin", "*"));
-
-    } catch (IllegalStateException | IllegalArgumentException ie) {
-      long ms = (System.nanoTime() - t0) / 1_000_000;
-      log.warn("bad-request : {}", ie.toString());
-      return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(400, "BAD_REQUEST", ie.getMessage())
-              .withHeader("Server-Timing", "total;dur=" + ms)
-              .withHeader("Timing-Allow-Origin", "*"));
+      return ApiSuccessResponses.ok(root, t0);
+    } catch (IllegalArgumentException | IllegalStateException bad) {
+      return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
     } catch (NoSuchElementException nee) {
-      long ms = (System.nanoTime() - t0) / 1_000_000;
-      log.warn("not-found : {}", nee.toString());
-      return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(404, "NOT_FOUND", nee.getMessage())
-              .withHeader("Server-Timing", "total;dur=" + ms)
-              .withHeader("Timing-Allow-Origin", "*"));
+      return ApiErrorResponses.notFound("NOT_FOUND", nee.getMessage(), t0);
     } catch (Exception e) {
-      long ms = (System.nanoTime() - t0) / 1_000_000;
-      log.warn("server-error : {}", e.toString());
-      return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(500, "SERVER_ERROR", e.getMessage())
-              .withHeader("Server-Timing", "total;dur=" + ms)
-              .withHeader("Timing-Allow-Origin", "*"));
+      return ApiErrorResponses.serverError("SERVER_ERROR", e.getMessage(), t0);
     }
   }
 
   private static Long toLong(Number n) { return n == null ? null : n.longValue(); }
-
   public static String extractSub(GatewayHttpRequest req) {
     Map<String, Object> claims = req.claims();
     if (claims == null) return null;
