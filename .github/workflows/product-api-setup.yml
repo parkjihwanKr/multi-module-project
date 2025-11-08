@@ -52,6 +52,7 @@ jobs:
       CREATE_PRODUCT_LAMBDA_FUNCTION_NAME: product-api-create
       GET_SUMMARIZED_PRODUCTS_PAGE_LAMBDA_FUNCTION_NAME: products-api-get-summarized-page
       GET_PRODUCTS_DETAILS_LAMBDA_FUNCTION_NAME: products-api-get-one
+      UPDATE_PRODUCT_LAMBDA_FUNCTION_NAME: products-api-patch-one
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       MODULE_DIR: ${{ inputs.module_dir || 'product/api/product-api' }}
 
@@ -137,8 +138,8 @@ jobs:
           JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*".jar" | head -n1)
           echo "JAR_PATH=${JAR_PATH}" >> $GITHUB_ENV
           echo ">> Checking handlers in: ${JAR_PATH}"
-          if ! jar tf "$JAR_PATH" | grep -Eq 'com/memecommerce/product/api/handler/(CreateProductHandler|GetSummarizedProductsHandler|GetProductDetailsHandler)\.class'; then
-            echo "Expected hanler classes not found"
+          if ! jar tf "$JAR_PATH" | grep -Eq 'com/memecommerce/product/api/handler/(CreateProductHandler|GetSummarizedProductsHandler|GetProductDetailsHandler|PatchProductHandler)\.class'; then
+            echo "Expected handler classes not found"
             exit 1
           fi
 
@@ -179,6 +180,8 @@ jobs:
             handler: com.memecommerce.product.api.handler.GetSummarizedProductsHandler::handleRequest
           - function: products-api-get-one
             handler: com.memecommerce.product.api.handler.GetProductDetailsHandler::handleRequest
+          - function: products-api-patch-one
+            handler: com.memecommerce.product.api.handler.PatchProductHandler::handleRequest
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -275,6 +278,8 @@ jobs:
             ROUTE_KEY="GET /summarized"
           elif [[ "$FN" == "products-api-get-one" ]]; then
             ROUTE_KEY="GET /{id}"
+          elif [[ "$FN" == "products-api-update-one" ]]; then
+            ROUTE_KEY="PATCH /{id}"
           else
             echo "Unknown function: $FN"; exit 1
           fi
@@ -345,6 +350,17 @@ jobs:
           set -euo pipefail
           [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
           ROUTE_KEY="GET /{id}"
+          INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
+            --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
+          aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
+            --query '{id:IntegrationId,uri:IntegrationUri}'
+
+      - name: Show PATCH PRODUCT ONE API(PATCH) integration (verify alias)
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${API_ID:-}" =~ ^[a-z0-9]{10}$ ]] || { echo "Invalid API_ID"; exit 1; }
+          ROUTE_KEY="PATCH /{id}"
           INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API_ID" \
             --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
           aws apigatewayv2 get-integration --api-id "$API_ID" --integration-id "$INTEG_ID" \
