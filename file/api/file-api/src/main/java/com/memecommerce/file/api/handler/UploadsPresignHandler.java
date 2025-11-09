@@ -110,7 +110,7 @@ public class UploadsPresignHandler implements
           default -> throw new IllegalArgumentException("Unsupported upload type: " + type);
         };
         String key = strategy.keyFor(nickname, filename);
-
+        log.info("key : {}", key);
         PresignResponseDto presignResponse
             = presignService.presignPutObject(
                 key, mime, Duration.ofMinutes(3));

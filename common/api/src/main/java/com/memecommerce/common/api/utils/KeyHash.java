@@ -44,7 +44,6 @@ public final class KeyHash {
     return sb.toString();
   }
 
-  // ── 내부 구현 ────────────────────────────────────────────────────────────────
   private static String normalizeStable(String s) {
     // 한글/기호 정규화(NFKC), 앞뒤 공백 제거, 다중 공백 1칸, 소문자
     String n = Normalizer.normalize(s.trim(), Normalizer.Form.NFKC);
