@@ -22,11 +22,14 @@ import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
+import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
@@ -73,7 +76,6 @@ public class UploadsPresignHandler implements
 
       JsonNode root = OM.readTree(event.getBody());
       JsonNode filesNode = root.path("files");
-      log.info("filesNode : {}", GatewayHttpResponse.toJson(filesNode));
       if (!filesNode.isArray() || filesNode.isEmpty()) {
         return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "files required"));
       }
@@ -122,54 +124,23 @@ public class UploadsPresignHandler implements
         presignedArr.add(j);
       }
 
-      // 응답 (이제 url은 실제 presigned URL)
-      ObjectNode body = OM.createObjectNode();
-      body.put("ok", true);
-      body.put("sub", sub);
-      body.put("nickname", nickname);
-      body.set("presigned", presignedArr);
+      ObjectNode payload = OM.createObjectNode();
+      payload.put("ok", true);
+      payload.put("sub", sub);
+      payload.put("nickname", nickname);
+      payload.set("presigned", presignedArr);
 
-      long ms = (System.nanoTime() - t0) / 1_000_000;
-      return GatewayResponsesV2.toGateway(
-          new GatewayHttpResponse(200, Map.of(
-              "Content-Type", "application/json; charset=utf-8",
-              "Access-Control-Allow-Origin", System.getenv().getOrDefault("CORS_ORIGIN", "https://dev.baegobiseu.com"),
-              "Access-Control-Allow-Methods", "POST, OPTIONS",
-              "Access-Control-Allow-Headers", "Content-Type, Authorization",
-              "Server-Timing", "total;dur=" + ms,
-              "Timing-Allow-Origin", "*"
-          ), OM.writeValueAsString(body)));
+      return ApiSuccessResponses.ok(payload, t0, ctx.getAwsRequestId());
     } catch (IllegalArgumentException | NullPointerException e) {
-      long ms = (System.nanoTime() - t0) / 1_000_000;
-      log.warn("exception log : {}", e.toString());
-      return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(
-                  400, "BAD_REQUEST", e.getMessage())
-              .withHeader("Server-Timing", "total;dur=" + ms)
-              .withHeader("Timing-Allow-Origin", "*"));
+      log.warn("bad request: {}", e.toString());
+      return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
     } catch (RuntimeException re) {
-      log.warn("exception log : {}", re.toString());
-      long ms = (System.nanoTime() - t0) / 1_000_000;
-      return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(
-                  401, "UNAUTHORIZED", re.getMessage())
-              .withHeader("Server-Timing", "total;dur=" + ms)
-              .withHeader("Timing-Allow-Origin", "*"));
-    } catch (JsonProcessingException jpe) {
-      long ms = (System.nanoTime() - t0) / 1_000_000;
-      log.warn("bad request (json): {}", jpe.toString());
-      return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "invalid json or fields")
-              .withHeader("Server-Timing", "total;dur=" + ms)
-              .withHeader("Timing-Allow-Origin", "*"));
+      // 인증/권한성 오류가 여기로 들어오는 케이스 방지용
+      log.warn("runtime: {}", re.toString());
+      return ApiErrorResponses.forbidden("UNAUTHORIZED", re.getMessage(), t0);
     } catch (Exception e) {
-      long ms = (System.nanoTime() - t0) / 1_000_000;
       log.warn("presign error: {}", e.toString());
-      return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(
-                  500, "SERVER-ERROR", e.getMessage())
-              .withHeader("Server-Timing", "total;dur=" + ms)
-              .withHeader("Timing-Allow-Origin", "*"));
+      return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
   }
 

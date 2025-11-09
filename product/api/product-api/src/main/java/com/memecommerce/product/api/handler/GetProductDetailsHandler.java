@@ -112,7 +112,7 @@ public class GetProductDetailsHandler implements
         root.put("isOwner", true);
         root.put("ownerNickname", ownerNickname);
       }
-      return ApiSuccessResponses.ok(root, t0);
+      return ApiSuccessResponses.ok(root, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
     } catch (NoSuchElementException nee) {

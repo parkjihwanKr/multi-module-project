@@ -162,7 +162,7 @@ public class CreateProductHandler implements
       resp.put("message", "차후 알림을 통해, 상품 등록 절차 및 상황을 알려드리겠습니다.");
       resp.set("product", OM.valueToTree(view));
 
-      return ApiSuccessResponses.ok(resp, t0);
+      return ApiSuccessResponses.ok(resp, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
     } catch (Exception e) {

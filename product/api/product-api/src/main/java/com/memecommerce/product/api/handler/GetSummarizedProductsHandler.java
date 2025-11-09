@@ -112,7 +112,7 @@ public class GetSummarizedProductsHandler implements
           }
         }
       }
-      return ApiSuccessResponses.ok(resp, t0);
+      return ApiSuccessResponses.ok(resp, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
     } catch (NoSuchElementException nee) {

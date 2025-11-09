@@ -221,7 +221,7 @@ public class PatchProductHandler implements
       resp.put("ok", true);
       resp.put("message", "상품 수정이 접수되었습니다. 검토 후 반영됩니다.");
       resp.set("product", OM.valueToTree(view));
-      return ApiSuccessResponses.ok(resp, t0);
+      return ApiSuccessResponses.ok(resp, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
     } catch (NoSuchElementException nee) {
