@@ -17,7 +17,6 @@ import com.memecommerce.common.api.dto.PresignResponseDto;
 import com.memecommerce.common.api.factory.PresignServiceFactory;
 import com.memecommerce.common.api.service.PresignServiceV1;
 import com.memecommerce.common.api.strategy.KeyStrategy;
-import com.memecommerce.common.api.utils.ProductKeyUtil;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
@@ -104,7 +103,8 @@ public class UploadsPresignHandler implements
         }
 
         KeyStrategy strategy = switch (type) {
-          case "product-image", "product-images" -> KeyStrategy.defaultFor("product-image", productName);
+          case "product-image", "product-images"
+              -> KeyStrategy.defaultFor("product-image", productName);
           case "product-cert", "product-certificates" -> KeyStrategy.defaultFor("product-cert", productName);
           case "role-doc" -> KeyStrategy.defaultFor("role-doc", null);
           default -> throw new IllegalArgumentException("Unsupported upload type: " + type);

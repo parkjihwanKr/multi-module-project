@@ -1,6 +1,6 @@
 package com.memecommerce.common.api.strategy;
 
-import com.memecommerce.common.api.utils.ProductKeyUtil;
+import com.memecommerce.common.api.utils.KeyHash;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.Locale;
@@ -76,28 +76,44 @@ public interface KeyStrategy {
     }
   }
 
-  /** 공개: 상품 이미지(썸네일 등) → public/users/{nickname}/products/{slug}/images/{YYYY}/{MM}/{UUID}.{ext} */
+  /** 공개: 상품 이미지(썸네일 등)
+   *  public/users/{hashNickname}/products/{hashProductName}/images/{YYYY}/{MM}/{UUID}.{ext} */
   final class ProductImageKeyStrategy implements KeyStrategy {
-    // 슬러그로 인한 productName이 단순화 -> 문자열 띄어쓰기마다, '-'로 대체
-    private final String slug;
-    ProductImageKeyStrategy(String productName) { this.slug = ProductKeyUtil.slug(productName); }
+    private static final String PEPPER_ENV = "KEYHASH_PEPPER";
+    private final String productName;
+    public ProductImageKeyStrategy(String productName) {
+      this.productName = productName;
+    }
+
     @Override
     public String keyFor(String nickname, String filename) {
       String ext = KeyStrategy.extOf(filename);
+      String hashNickname     = KeyHash.hashId(nickname, PEPPER_ENV, 10);
+      String hashProductName  = KeyHash.hashId(productName, PEPPER_ENV, 10);
+
       return "%s/users/%s/products/%s/images/%s/%s"
-          .formatted(PUBLIC_ROOT, nickname, slug, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+          .formatted(PUBLIC_ROOT, hashNickname, hashProductName,
+              KeyStrategy.ymPath(), KeyStrategy.randName(ext));
     }
   }
 
-  /** 비공개: 상품 증명서 → private/certs/users/{nickname}/products/{slug}/{YYYY}/{MM}/{UUID}.{ext} */
+  /** 비공개: 상품 증명서
+   * private/certs/users/{hashNickname}/products/{hashProductName}/{YYYY}/{MM}/{UUID}.{ext} */
   final class ProductCertKeyStrategy implements KeyStrategy {
-    private final String slug;
-    ProductCertKeyStrategy(String productName) { this.slug = ProductKeyUtil.slug(productName); }
-    @Override
+    private static final String PEPPER_ENV = "KEYHASH_PEPPER";
+    private final String productName;
+    public ProductCertKeyStrategy(String productName) {
+      this.productName = productName;
+    }
+   @Override
     public String keyFor(String nickname, String filename) {
-      String ext = KeyStrategy.extOf(filename);
+     String ext = KeyStrategy.extOf(filename);
+     String hashNickname     = KeyHash.hashId(nickname, PEPPER_ENV, 10);
+     String hashProductName  = KeyHash.hashId(productName, PEPPER_ENV, 10);
+
       return "%s/certs/users/%s/products/%s/%s/%s"
-          .formatted(PRIVATE_ROOT, nickname, slug, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+          .formatted(PRIVATE_ROOT, hashNickname, hashProductName,
+              KeyStrategy.ymPath(), KeyStrategy.randName(ext));
     }
   }
 
