@@ -42,7 +42,6 @@ public class GetProductDetailsHandler implements
       .build()
       .registerModule(new JavaTimeModule());
 
-  // ---------- static warmup ----------
   static {
     long t0 = System.nanoTime();
     try {
@@ -73,7 +72,8 @@ public class GetProductDetailsHandler implements
     try {
       String productId = Optional.ofNullable(event.getPathParameters())
           .map(m -> m.get("id")).map(String::trim).orElse("");
-      if (productId.isEmpty()) throw new IllegalArgumentException("productId를 전달 받지 못했습니다.");
+      if (productId.isEmpty())
+        throw new IllegalArgumentException("productId를 전달 받지 못했습니다.");
 
       Product product = productService.findById(productId);
 
@@ -101,10 +101,12 @@ public class GetProductDetailsHandler implements
       root.put("ok", true);
       ObjectNode item = OM.convertValue(view, ObjectNode.class);
 
-      Instant updatedAt = Optional.ofNullable(product.getUpdatedAt()).orElse(product.getCreatedAt());
+      Instant updatedAt
+          = Optional.ofNullable(product.getUpdatedAt()).orElse(product.getCreatedAt());
       item.put("updatedAt", updatedAt.toEpochMilli());
       // certificateKeyList는 엔티티 측에서 이미 보유: 필요 시 그대로 노출
-      if (product.getCertificateKeyList() != null && !product.getCertificateKeyList().isEmpty()) {
+      if (product.getCertificateKeyList() != null
+          && !product.getCertificateKeyList().isEmpty()) {
         item.set("certificateKeyList", OM.valueToTree(product.getCertificateKeyList()));
       }
       root.set("item", item);
@@ -112,7 +114,7 @@ public class GetProductDetailsHandler implements
         root.put("isOwner", true);
         root.put("ownerNickname", ownerNickname);
       }
-      return ApiSuccessResponses.ok(root, t0);
+      return ApiSuccessResponses.ok(root, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
     } catch (NoSuchElementException nee) {

@@ -112,7 +112,7 @@ public class GetSummarizedProductsHandler implements
           }
         }
       }
-      return ApiSuccessResponses.ok(resp, t0);
+      return ApiSuccessResponses.ok(resp, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
     } catch (NoSuchElementException nee) {
@@ -122,7 +122,10 @@ public class GetSummarizedProductsHandler implements
     }
   }
 
-  private static String safeStr(Object v) { return v == null ? null : v.toString(); }
+  private static String safeStr(Object v) {
+    return v == null ? null : v.toString();
+  }
+
   public static String extractSub(GatewayHttpRequest req) {
     Map<String, Object> claims = req.claims();
     if (claims == null) return null;
