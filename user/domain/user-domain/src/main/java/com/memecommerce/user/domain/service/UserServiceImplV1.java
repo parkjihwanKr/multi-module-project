@@ -78,4 +78,9 @@ public class UserServiceImplV1 implements UserServiceV1{
       throw new IllegalStateException("해당 유저는 권한이 없습니다.");
     return allowedUser.getNickname();
   }
+
+  @Override
+  public String getPubId(String sub) {
+    return userRepository.getPubIdBySubOrThrow(sub);
+  }
 }

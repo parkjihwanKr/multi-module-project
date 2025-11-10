@@ -80,7 +80,7 @@ public class UploadsPresignHandler implements
         return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "max 3 files"));
       }
 
-      String nickname = userService.getNickname(sub);
+      String pubId = userService.getPubId(sub);
 
       ArrayNode presignedArr = OM.createArrayNode();
       for (int i = 0; i < filesNode.size(); i++) {
@@ -108,7 +108,7 @@ public class UploadsPresignHandler implements
           case "role-doc" -> KeyStrategy.defaultFor("role-doc", null);
           default -> throw new IllegalArgumentException("Unsupported upload type: " + type);
         };
-        String key = strategy.keyFor(nickname, filename);
+        String key = strategy.keyFor(pubId, filename);
         log.info("key : {}", key);
         PresignResponseDto presignResponse
             = presignService.presignPutObject(
@@ -124,7 +124,6 @@ public class UploadsPresignHandler implements
       ObjectNode payload = OM.createObjectNode();
       payload.put("ok", true);
       payload.put("sub", sub);
-      payload.put("nickname", nickname);
       payload.set("presigned", presignedArr);
 
       return ApiSuccessResponses.ok(payload, t0, ctx.getAwsRequestId());

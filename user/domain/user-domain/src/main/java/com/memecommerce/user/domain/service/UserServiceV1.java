@@ -11,4 +11,5 @@ public interface UserServiceV1 {
   String getNickname(String sub);
   PatchRoleResult patchRoleAndReturn(String sub, String requestRole);
   String isAllowedRoleAndGetNickname(String sub);
+  String getPubId(String sub);
 }

@@ -48,9 +48,9 @@ public class PatchMyInfoHandler
         WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
       }
       OM.writeValueAsString(Map.of("ok", true)); // JIT 예열
-      log.info("UpdateMyInfoHandler primed: usersTable={}", usersTable);
+      log.info("PatchMyInfoHandler primed: usersTable={}", usersTable);
     } catch (Throwable t) {
-      log.warn("UpdateMyInfoHandler priming failed: {}", t.toString());
+      log.warn("PatchMyInfoHandler priming failed: {}", t.toString());
     }
   }
 

@@ -13,4 +13,5 @@ public interface UserRepositoryV1{
   String getNicknameBySubOrThrow(String sub);
   PatchRoleResult patchRoleAndReturn(String sub, String requestRole);
   User getUser(String sub);
+  String getPubIdBySubOrThrow(String sub);
 }

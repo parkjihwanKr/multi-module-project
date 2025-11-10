@@ -3,6 +3,7 @@ package com.memecommerce.user.infra.converter;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.entity.UserView;
 import java.time.Instant;
+import java.util.UUID;
 
 /** Persistence와 Domain의 데이터 변환 */
 public class UserConverter {
