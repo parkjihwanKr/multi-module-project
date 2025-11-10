@@ -5,7 +5,6 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -29,11 +28,9 @@ import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
-/*PreSigned Url Post 요청 Handler*/
 @Slf4j
 public class UploadsPresignHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -151,7 +148,6 @@ public class UploadsPresignHandler implements
       return null;
     }
     Object v = claims.get("sub");
-    log.info("claims : {}", GatewayHttpResponse.toJson(claims));
     return v == null ? null : v.toString();
   }
 }

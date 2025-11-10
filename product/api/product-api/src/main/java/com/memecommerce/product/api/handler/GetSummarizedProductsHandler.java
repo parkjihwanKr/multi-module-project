@@ -122,7 +122,10 @@ public class GetSummarizedProductsHandler implements
     }
   }
 
-  private static String safeStr(Object v) { return v == null ? null : v.toString(); }
+  private static String safeStr(Object v) {
+    return v == null ? null : v.toString();
+  }
+
   public static String extractSub(GatewayHttpRequest req) {
     Map<String, Object> claims = req.claims();
     if (claims == null) return null;

@@ -58,14 +58,12 @@ public class PatchProductHandler implements
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
 
-  // OM은 인스턴스 → static final 로 승격
   private static final ObjectMapper OM = JsonMapper.builder()
       .serializationInclusion(JsonInclude.Include.NON_NULL)
       .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
       .build()
       .registerModule(new JavaTimeModule());
 
-  // ---------- static warmup ----------
   static {
     long t0 = System.nanoTime();
     try {
@@ -123,7 +121,7 @@ public class PatchProductHandler implements
     """;
       OM.readValue(_sampleUpdateJson, ProductRequestDto.UpdateOneDto.class);
 
-      // 6) 도메인 → 뷰 변환 경량 워밍
+      // 6) 도메인 뷰 변환 경량 워밍
       ProductView.toView(
           UUID.randomUUID().toString(), "name", "desc",
           1L, 1L, "REVIEW_PENDING", "cover.png",
@@ -195,7 +193,7 @@ public class PatchProductHandler implements
         fileRefs.addAll(ProductApiConverter.toFileRefList(imgs, userSub, "product-images"));
       }
 
-      // 5) UpdateSpec 생성 → Service → Factory(정책/파생키/정합성)
+      // 5) UpdateSpec 생성
       ProductUpdateSpec spec = ProductApiConverter.toUpdateSpec(
           userSub,
           dto.getName(),

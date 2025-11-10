@@ -88,8 +88,10 @@ public interface KeyStrategy {
     @Override
     public String keyFor(String nickname, String filename) {
       String ext = KeyStrategy.extOf(filename);
-      String hashNickname     = KeyHash.hashId(nickname, PEPPER_ENV, 10);
-      String hashProductName  = KeyHash.hashId(productName, PEPPER_ENV, 10);
+      String hashNickname
+          = KeyHash.hashId(nickname, PEPPER_ENV, 10);
+      String hashProductName
+          = KeyHash.hashId(productName, PEPPER_ENV, 10);
 
       return "%s/users/%s/products/%s/images/%s/%s"
           .formatted(PUBLIC_ROOT, hashNickname, hashProductName,
@@ -108,8 +110,10 @@ public interface KeyStrategy {
    @Override
     public String keyFor(String nickname, String filename) {
      String ext = KeyStrategy.extOf(filename);
-     String hashNickname     = KeyHash.hashId(nickname, PEPPER_ENV, 10);
-     String hashProductName  = KeyHash.hashId(productName, PEPPER_ENV, 10);
+     String hashNickname
+         = KeyHash.hashId(nickname, PEPPER_ENV, 10);
+     String hashProductName
+         = KeyHash.hashId(productName, PEPPER_ENV, 10);
 
       return "%s/certs/users/%s/products/%s/%s/%s"
           .formatted(PRIVATE_ROOT, hashNickname, hashProductName,
