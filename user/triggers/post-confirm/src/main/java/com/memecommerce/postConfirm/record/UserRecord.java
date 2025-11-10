@@ -72,11 +72,6 @@ public class UserRecord {
   }
 
   @DynamoDbAttribute("pubId")
-  public String getPubId(){
-    return this.pubId;
-  }
-
-  public void sePubId(String pubId){
-    this.pubId = pubId;
-  }
+  public String getPubId() { return pubId; }
+  public void setPubId(String pubId) { this.pubId = pubId; }
 }

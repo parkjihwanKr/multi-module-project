@@ -156,10 +156,15 @@ public class PostConfirmationHandler implements
     try {
       TABLE_REF.putItem(PutItemEnhancedRequest.builder(UserRecord.class)
           .item(record)
-          .conditionExpression(notExists)
+          .conditionExpression(notExists)  // attribute_not_exists(#pk)
           .build());
     } catch (ConditionalCheckFailedException exists) {
+      // 기존 레코드가 있을 때만 pubId 백필
       log.info("[PostConfirm] user exists. skip insert; sub={}", sub);
+      Expression setIfMissingPubId = Expression.builder()
+          .expression("attribute_not_exists(#p)")
+          .expressionNames(Map.of("#p", "pubId"))
+          .build();
     } catch (Exception e) {
       log.warn("[PostConfirm] persist failed: {}", e.toString());
     }
