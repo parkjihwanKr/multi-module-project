@@ -97,6 +97,16 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
+  public String getPubIdBySubOrThrow(String sub) {
+    assertKeys(sub);
+    User user = Optional.ofNullable(getItem(sub))
+        .orElseThrow(() -> new NoSuchElementException("User not found: " + sub));
+    String pubId = user.getPubId();
+    if (pubId == null) throw new IllegalStateException("Nickname not set for sub=" + sub);
+    return pubId;
+  }
+
+  @Override
   public User getUser(String sub){
     assertKeys(sub);
     return Optional.ofNullable(getItem(sub))

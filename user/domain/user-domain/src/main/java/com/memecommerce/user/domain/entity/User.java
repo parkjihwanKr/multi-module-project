@@ -40,6 +40,7 @@ public final class User {
   private Instant lastLoginAt;
   private String status;
   private Instant updatedAt;
+  private String pubId;
 
   // optimistic lock
   private Long ver;
@@ -102,4 +103,10 @@ public final class User {
   public Long getVer(){
     return this.ver;
   }
+
+  @DynamoDbAttribute("pubId")
+  public String getPubId() {
+    return pubId;
+  }
+
 }

@@ -6,6 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostConfirmat
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.warmup.http.WarmupHttp;
+import com.memecommerce.postConfirm.generate.PubIdGenerator;
 import com.memecommerce.postConfirm.parser.AttributesParser;
 import com.memecommerce.postConfirm.record.ProviderIdentity;
 import com.memecommerce.postConfirm.record.UserRecord;
@@ -55,6 +56,8 @@ public class PostConfirmationHandler implements
       CognitoIdentityProviderClient.builder().region(REGION).build();
 
   private static final AtomicBoolean WARMED = new AtomicBoolean(false);
+
+  private final PubIdGenerator pubIdGen = new PubIdGenerator.RandomPubIdGenerator();
 
   static {
     try {
@@ -130,17 +133,17 @@ public class PostConfirmationHandler implements
       return event;
     }
 
+    // User domain에서 하지 않는 이유 -> 얇은 구성의 핸들러의 목적
     UserRecord record = UserRecord.builder()
         .sub(sub)
-        .id("아무개")
+        .id(userId)
         .email(email)
         .role("ROLE_USER")
         .provider(provider)
-        .id(userId)
         .createdAtEpochSec(now)
         .lastLoginAt(now)
         .updatedAt(now)
-        .phoneNumber(null)
+        .pubId(pubIdGen.generate())
         .build();
 
     // 2) 멱등 저장 (attribute_not_exists)

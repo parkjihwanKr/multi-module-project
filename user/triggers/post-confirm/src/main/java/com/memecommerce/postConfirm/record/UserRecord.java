@@ -23,6 +23,7 @@ public class UserRecord {
   private Long createdAtEpochSec;
   private Long lastLoginAt;
   private Long updatedAt;
+  private String pubId;
   private Long ver;
 
   @DynamoDbPartitionKey
@@ -68,5 +69,14 @@ public class UserRecord {
 
   public void setVer(Long ver){
     this.ver = ver;
+  }
+
+  @DynamoDbAttribute("pubId")
+  public String getPubId(){
+    return this.pubId;
+  }
+
+  public void sePubId(String pubId){
+    this.pubId = pubId;
   }
 }
