@@ -30,6 +30,7 @@ public final class ProductFactory {
     return Product.Builder.builder()
         .id(UUID.randomUUID().toString())
         .userSub(spec.getUserSub())
+        .ownerNickname(spec.getOwnerNickname())
         .name(spec.getName())
         .description(spec.getDescription())
         .price(spec.getPrice())

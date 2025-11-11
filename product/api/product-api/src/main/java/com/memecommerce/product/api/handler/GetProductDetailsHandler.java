@@ -88,8 +88,8 @@ public class GetProductDetailsHandler implements
       ProductView view = isOwner
           ? ProductView.toView(
           product.getId(), product.getName(), product.getDescription(),
-          toLong(product.getQuantity()), toLong(product.getPrice()),
-          product.getStatus(), product.getUserSub(), product.getCoverImageKey(),
+          product.getOwnerNickname(), toLong(product.getQuantity()),
+          toLong(product.getPrice()), product.getStatus(), product.getCoverImageKey(),
           product.getImageKeyList(), product.getCreatedAt(),
           product.getCertificates(), product.getImageList())
           : ProductView.toViewByNotOwner(
