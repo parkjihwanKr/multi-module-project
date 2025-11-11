@@ -89,8 +89,9 @@ public class GetProductDetailsHandler implements
           ? ProductView.toView(
           product.getId(), product.getName(), product.getDescription(),
           toLong(product.getQuantity()), toLong(product.getPrice()),
-          product.getStatus(), product.getCoverImageKey(), product.getImageKeyList(),
-          product.getCreatedAt(), product.getCertificates(), product.getImageList())
+          product.getStatus(), product.getUserSub(), product.getCoverImageKey(),
+          product.getImageKeyList(), product.getCreatedAt(),
+          product.getCertificates(), product.getImageList())
           : ProductView.toViewByNotOwner(
               product.getId(), product.getName(), product.getDescription(),
               toLong(product.getQuantity()), toLong(product.getPrice()),

@@ -93,6 +93,7 @@ public class GetMyInfoHandler
       user.put("email", myInfo.getEmail());
       user.put("address", myInfo.getAddress());
       user.put("role", myInfo.getRole().getAuthority());
+      user.put("sub", myInfo.getSub());
       ObjectNode resp = OM.createObjectNode();
       resp.put("ok", true);
       resp.set("user", user);

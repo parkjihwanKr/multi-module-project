@@ -20,6 +20,7 @@ public class ProductView {
   private Number quantity;
   private Number price;
   private String status;
+  private String ownerSub;
   private Long createdAt;
   private List<FileRef> certificates;
   private List<FileRef> imageList;
@@ -30,7 +31,8 @@ public class ProductView {
    */
   public static ProductView toView(
       String id, String name, String description,
-      Long quantity, Long price, String status, String coverImageKey,
+      Long quantity, Long price, String status,
+      String ownerSub, String coverImageKey,
       List<String> imageKeyList, Instant createdAt,
       List<FileRef> certificates, List<FileRef> imageList) {
     return ProductView.builder()
@@ -40,6 +42,7 @@ public class ProductView {
         .quantity(quantity)
         .price(price)
         .status(status)
+        .ownerSub(ownerSub)
         .coverImageKey(coverImageKey)
         .imageKeyList(imageKeyList)
         .createdAt(createdAt.toEpochMilli())
