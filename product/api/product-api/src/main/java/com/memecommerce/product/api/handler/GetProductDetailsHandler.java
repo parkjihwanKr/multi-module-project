@@ -98,8 +98,8 @@ public class GetProductDetailsHandler implements
               product.getStatus(), product.getCoverImageKey(), product.getImageKeyList(),
               product.getCreatedAt());
 
-      var root = OM.createObjectNode();
-      root.put("ok", true);
+      var resp = OM.createObjectNode();
+      resp.put("ok", true);
       ObjectNode item = OM.convertValue(view, ObjectNode.class);
 
       Instant updatedAt
@@ -110,12 +110,13 @@ public class GetProductDetailsHandler implements
           && !product.getCertificateKeyList().isEmpty()) {
         item.set("certificateKeyList", OM.valueToTree(product.getCertificateKeyList()));
       }
-      root.set("item", item);
+      resp.set("item", item);
       if (isOwner) {
-        root.put("isOwner", true);
-        root.put("ownerNickname", ownerNickname);
+        resp.put("isOwner", true);
+        resp.put("ownerNickname", ownerNickname);
       }
-      return ApiSuccessResponses.ok(root, t0, context.getAwsRequestId());
+      log.info("resp : {}",resp);
+      return ApiSuccessResponses.ok(resp, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
     } catch (NoSuchElementException nee) {
