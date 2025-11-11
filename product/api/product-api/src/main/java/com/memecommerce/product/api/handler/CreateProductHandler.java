@@ -42,8 +42,8 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class CreateProductHandler implements
-    RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+public class CreateProductHandler
+    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
   private static final FileServiceV1 fileService = FileServiceFactory.fromEnv();
@@ -144,7 +144,7 @@ public class CreateProductHandler implements
 
       // 4) CreateSpec → Service
       ProductCreateSpec spec = ProductApiConverter.toCreateSpec(
-          userSub, dto.getName(), dto.getDescription(), dto.getQuantity(),
+          userSub, nickname, dto.getName(), dto.getDescription(), dto.getQuantity(),
           dto.getCoverImageKey(), dto.getImageKeyList(), dto.getCertificateKeyList(),
           dto.getPrice(), fileRefs);
 
@@ -153,7 +153,7 @@ public class CreateProductHandler implements
       // 5) 응답
       ProductView view = ProductView.toView(
           product.getId(), product.getName(), product.getDescription(),
-          product.getQuantity(), product.getPrice(),
+          product.getOwnerNickname(), product.getQuantity(), product.getPrice(),
           product.getStatus(), product.getCoverImageKey(), product.getImageKeyList(),
           product.getCreatedAt(), product.getCertificates(), product.getImageList());
 

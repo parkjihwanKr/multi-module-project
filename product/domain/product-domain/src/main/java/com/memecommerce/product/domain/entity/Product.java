@@ -58,6 +58,7 @@ public final class Product {
   private final List<FileRef> certificates;
   private final String statusCreatedAt;
   private final Long ver;
+  private final String ownerNickname;
   public Product(
       String id, String userSub, String name,
       String description, Long price, Long quantity,
@@ -65,7 +66,7 @@ public final class Product {
       boolean certVisibility, List<FileRef> imageList,
       List<FileRef> certificates, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList,
-      String statusCreatedAt, Long ver) {
+      String statusCreatedAt, Long ver, String ownerNickname) {
     this.id = id;
     this.userSub = userSub;
     this.name = name;
@@ -83,6 +84,7 @@ public final class Product {
     this.certificateKeyList = certificateKeyList;
     this.statusCreatedAt = statusCreatedAt;
     this.ver = ver;
+    this.ownerNickname = ownerNickname;
   }
 
   @DynamoDbPartitionKey
@@ -154,6 +156,10 @@ public final class Product {
     return this.ver;
   }
 
+  @DynamoDbAttribute("ownerNickname")
+  public String getOwnerNickname(){
+    return ownerNickname;
+  }
   public static final class Builder {
     private String id, userSub, name, description, status, statusCreatedAt;
     private Long price, quantity, ver;
@@ -163,6 +169,7 @@ public final class Product {
     private String coverImageKey;
     private List<String> imageKeyList;
     private List<String> certificateKeyList;
+    private String ownerNickname;
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
@@ -182,6 +189,7 @@ public final class Product {
     public Builder imageKeyList(List<String> v) {this.imageKeyList = v; return this;}
     public Builder certificateKeyList(List<String> v) {this.certificateKeyList = v; return this;}
     public Builder ver(Long v) { this.ver = v; return this;}
+    public Builder ownerNickname(String v) { this.ownerNickname = v; return this;}
     private String buildStatusCreatedAt() {
       if (status == null || createdAt == null)
         return statusCreatedAt;
@@ -198,7 +206,7 @@ public final class Product {
       return new Product(
           id, userSub, name, description, price, quantity, status,
           createdAt, updatedAt, certVisibility, imageList, certificates,
-          coverImageKey, imageKeyList, certificateKeyList, derived, ver);
+          coverImageKey, imageKeyList, certificateKeyList, derived, ver, ownerNickname);
     }
   }
 

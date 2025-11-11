@@ -20,7 +20,7 @@ public class ProductView {
   private Number quantity;
   private Number price;
   private String status;
-  private String ownerSub;
+  private String ownerNickname;
   private Long createdAt;
   private List<FileRef> certificates;
   private List<FileRef> imageList;
@@ -30,19 +30,18 @@ public class ProductView {
    * 도메인 필드들을 얕은 매핑으로 옮겨 담는 정적 팩토리.
    */
   public static ProductView toView(
-      String id, String name, String description,
-      Long quantity, Long price, String status,
-      String ownerSub, String coverImageKey,
+      String id, String name, String description, String ownerNickname,
+      Long quantity, Long price, String status, String coverImageKey,
       List<String> imageKeyList, Instant createdAt,
       List<FileRef> certificates, List<FileRef> imageList) {
     return ProductView.builder()
         .id(id)
         .name(name)
         .description(description)
+        .ownerNickname(ownerNickname)
         .quantity(quantity)
         .price(price)
         .status(status)
-        .ownerSub(ownerSub)
         .coverImageKey(coverImageKey)
         .imageKeyList(imageKeyList)
         .createdAt(createdAt.toEpochMilli())

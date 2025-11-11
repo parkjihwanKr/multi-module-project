@@ -25,11 +25,12 @@ public class ProductApiConverter {
   }
 
   public static ProductCreateSpec toCreateSpec(
-      String userSub, String name, String description,
+      String userSub, String ownerNickname, String name, String description,
       long quantity, String coverImageKey, List<String> imageKeyList,
       List<String> certificateKeyList, long price, List<FileRef> fileRefs){
     return ProductCreateSpec.builder()
         .userSub(userSub)
+        .ownerNickname(ownerNickname)
         .name(name)
         .description(description)
         .quantity(quantity)

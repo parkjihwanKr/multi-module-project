@@ -9,6 +9,7 @@ import lombok.Singular;
 @Getter
 public class ProductCreateSpec {
   private String userSub;
+  private String ownerNickname;
   private String name;
   private String description;
   private long quantity;
@@ -21,10 +22,12 @@ public class ProductCreateSpec {
 
   @Builder(toBuilder = true)
   private ProductCreateSpec(
-      String userSub, String name, String description,
+      String userSub, String ownerNickname, String name, String description,
       long quantity, long price, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList,
       List<FileRef> fileRefs){
+    if (ownerNickname == null || ownerNickname.isBlank())
+      throw new IllegalArgumentException("ownerNickname must not be blank");
     if (userSub == null || userSub.isBlank())
       throw new IllegalArgumentException("userSub must not be blank");
     if (name == null || name.isBlank())
@@ -37,6 +40,7 @@ public class ProductCreateSpec {
       throw new IllegalArgumentException("price must be >= 0");
 
     this.userSub = userSub;
+    this.ownerNickname = ownerNickname;
     this.name = name;
     this.description = (description == null ? "" : description);
     this.quantity = quantity;
