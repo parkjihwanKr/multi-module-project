@@ -155,7 +155,8 @@ public class CreateProductHandler
           product.getId(), product.getName(), product.getDescription(),
           product.getOwnerNickname(), product.getQuantity(), product.getPrice(),
           product.getStatus(), product.getCoverImageKey(), product.getImageKeyList(),
-          product.getCreatedAt(), product.getCertificates(), product.getImageList());
+          product.getCreatedAt(), product.getCertificates(), product.getImageList(),
+          product.isCertVisibility());
 
       var resp = OM.createObjectNode();
       resp.put("ok", true);

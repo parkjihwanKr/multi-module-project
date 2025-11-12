@@ -126,7 +126,7 @@ public class PatchProductHandler implements
           UUID.randomUUID().toString(), "name", "desc",
           "ownerNickname",1L, 1L, "REVIEW_PENDING", "cover.png",
           List.of("public/users/demo/products/x/images/2025/11/abc.png"),
-          Instant.now(), List.of(), List.of());
+          Instant.now(), List.of(), List.of(), false);
 
       // 7) 직렬화 경로 고정(Writer 캐시)
       OM.writeValueAsString(Map.of("ok", true));
@@ -212,8 +212,8 @@ public class PatchProductHandler implements
           after.getId(), after.getName(), after.getDescription(), after.getOwnerNickname(),
           after.getQuantity(), after.getPrice(), after.getStatus(),
           after.getCoverImageKey(), after.getImageKeyList(),
-          after.getCreatedAt(), after.getCertificates(), after.getImageList()
-      );
+          after.getCreatedAt(), after.getCertificates(),
+          after.getImageList(), after.isCertVisibility());
 
       var resp = OM.createObjectNode();
       resp.put("ok", true);

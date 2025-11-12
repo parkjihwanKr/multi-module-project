@@ -91,7 +91,7 @@ public class GetProductDetailsHandler implements
           product.getOwnerNickname(), toLong(product.getQuantity()),
           toLong(product.getPrice()), product.getStatus(), product.getCoverImageKey(),
           product.getImageKeyList(), product.getCreatedAt(),
-          product.getCertificates(), product.getImageList())
+          product.getCertificates(), product.getImageList(), product.isCertVisibility())
           : ProductView.toViewByNotOwner(
               product.getId(), product.getName(), product.getDescription(),
               toLong(product.getQuantity()), toLong(product.getPrice()),
