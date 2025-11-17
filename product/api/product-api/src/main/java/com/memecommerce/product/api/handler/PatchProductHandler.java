@@ -124,9 +124,9 @@ public class PatchProductHandler implements
       // 6) 도메인 뷰 변환 경량 워밍
       ProductView.toView(
           UUID.randomUUID().toString(), "name", "desc",
-          1L, 1L, "REVIEW_PENDING", "cover.png",
+          "ownerNickname",1L, 1L, "REVIEW_PENDING", "cover.png",
           List.of("public/users/demo/products/x/images/2025/11/abc.png"),
-          Instant.now(), List.of(), List.of());
+          Instant.now(), List.of(), List.of(), false);
 
       // 7) 직렬화 경로 고정(Writer 캐시)
       OM.writeValueAsString(Map.of("ok", true));
@@ -209,11 +209,11 @@ public class PatchProductHandler implements
       Product after = productService.update(spec);
 
       ProductView view = ProductView.toView(
-          after.getId(), after.getName(), after.getDescription(),
+          after.getId(), after.getName(), after.getDescription(), after.getOwnerNickname(),
           after.getQuantity(), after.getPrice(), after.getStatus(),
           after.getCoverImageKey(), after.getImageKeyList(),
-          after.getCreatedAt(), after.getCertificates(), after.getImageList()
-      );
+          after.getCreatedAt(), after.getCertificates(),
+          after.getImageList(), after.isCertVisibility());
 
       var resp = OM.createObjectNode();
       resp.put("ok", true);

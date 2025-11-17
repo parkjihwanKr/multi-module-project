@@ -38,4 +38,32 @@ public final class ApiSuccessResponses {
     return GatewayResponsesV2.toGateway(r);
   }
 
+  public static APIGatewayV2HTTPResponse noContents(long t0, String requestId) {
+    long ms = (System.nanoTime() - t0) / 1_000_000;
+
+    final String origin = System.getenv().getOrDefault("CORS_ORIGIN", "*");
+    final String allowMethods = System.getenv().getOrDefault("CORS_ALLOW_METHODS", "GET,POST,OPTIONS");
+    final String allowHeaders = System.getenv().getOrDefault("CORS_ALLOW_HEADERS", "Content-Type, Authorization");
+
+    GatewayHttpResponse r = GatewayHttpResponse
+        .jsonOk(GatewayHttpResponse.toJson(null))
+        // Observability
+        .withHeader("Server-Timing", "total;dur=" + ms)
+        .withHeader("X-Request-Id", requestId)
+        // CORS
+        .withHeader("Access-Control-Allow-Origin", origin)
+        .withHeader("Access-Control-Allow-Methods", allowMethods)
+        .withHeader("Access-Control-Allow-Headers", allowHeaders)
+        .withHeader("Access-Control-Expose-Headers", "Server-Timing, X-Request-Id")
+        .withHeader("Timing-Allow-Origin", "*")
+        // Content
+        .withHeader("Content-Type", "application/json; charset=utf-8")
+        // No cache (presign/민감 응답 보호)
+        .withHeader("Cache-Control", "no-store, must-revalidate")
+        .withHeader("Pragma", "no-cache")
+        .withHeader("Expires", "0")
+        // Small hardening
+        .withHeader("X-Content-Type-Options", "nosniff");
+    return GatewayResponsesV2.toGateway(r);
+  }
 }

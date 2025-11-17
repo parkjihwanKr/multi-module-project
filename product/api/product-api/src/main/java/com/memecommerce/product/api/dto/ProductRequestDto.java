@@ -3,6 +3,7 @@ package com.memecommerce.product.api.dto;
 import com.memecommerce.common.types.FileMeta;
 import com.memecommerce.common.utils.FileExts;
 import com.memecommerce.common.utils.ProfanityFilter;
+import com.memecommerce.product.domain.entity.Product.FileRef;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
@@ -146,5 +147,14 @@ public class ProductRequestDto {
       }
       return true;
     }
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class toFileKeyDto {
+    private String fileRefPk;
+    private String fileRefSk;
   }
 }

@@ -128,6 +128,13 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
     }
   }
 
+  @Override
+  public void deleteById(String productId) {
+    assertKeys(productId);
+    table.deleteItem(
+        Key.builder().partitionValue(productId).build());
+  }
+
   private static QueryConditional buildUserSubCreatedAtKeyCond(ProductPageQuery q) {
     // PK=userSub, SK=createdAt
     if (q.getCreatedFrom() != null && q.getCreatedTo() != null) {

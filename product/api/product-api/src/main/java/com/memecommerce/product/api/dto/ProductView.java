@@ -26,6 +26,8 @@ public class ProductView {
   private List<FileRef> imageList;
   private String coverImageKey;
   private List<String> imageKeyList;
+  // Not Null
+  private boolean certVisibility;
   /**
    * 도메인 필드들을 얕은 매핑으로 옮겨 담는 정적 팩토리.
    */
@@ -33,7 +35,8 @@ public class ProductView {
       String id, String name, String description, String ownerNickname,
       Long quantity, Long price, String status, String coverImageKey,
       List<String> imageKeyList, Instant createdAt,
-      List<FileRef> certificates, List<FileRef> imageList) {
+      List<FileRef> certificates, List<FileRef> imageList,
+      boolean certVisibility) {
     return ProductView.builder()
         .id(id)
         .name(name)
@@ -47,6 +50,7 @@ public class ProductView {
         .createdAt(createdAt.toEpochMilli())
         .certificates(certificates)
         .imageList(imageList)
+        .certVisibility(certVisibility)
         .build();
   }
 
