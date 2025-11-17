@@ -53,7 +53,7 @@ jobs:
       GET_SUMMARIZED_PRODUCTS_PAGE_LAMBDA_FUNCTION_NAME: products-api-get-summarized-page
       GET_PRODUCTS_DETAILS_LAMBDA_FUNCTION_NAME: products-api-get-one
       PATCH_PRODUCT_LAMBDA_FUNCTION_NAME: products-api-patch-one
-      DELETE_PRODUCT_LAMBDA_FUNCTION_NAME: products-api-patch-one
+      DELETE_PRODUCT_LAMBDA_FUNCTION_NAME: products-api-delete
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       MODULE_DIR: ${{ inputs.module_dir || 'product/api/product-api' }}
 
