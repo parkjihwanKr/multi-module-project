@@ -48,7 +48,7 @@ jobs:
               AttributeName=createdAt,AttributeType=N \
             --key-schema \
               AttributeName=sub,KeyType=HASH \
-            --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
+            --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
             --global-secondary-indexes '[
               {
                 "IndexName": "EmailIndex",
@@ -57,7 +57,7 @@ jobs:
                   {"AttributeName":"ageGroup","KeyType":"RANGE"}
                 ],
                 "Projection": {"ProjectionType":"ALL"},
-                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+                "ProvisionedThroughput": {"ReadCapacityUnits":1,"WriteCapacityUnits":1}
               },
               {
                 "IndexName": "RoleIndex",
@@ -66,7 +66,7 @@ jobs:
                   {"AttributeName":"createdAt","KeyType":"RANGE"}
                 ],
                 "Projection": {"ProjectionType":"ALL"},
-                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+                "ProvisionedThroughput": {"ReadCapacityUnits":1,"WriteCapacityUnits":1}
               }
             ]' \
             --region "$AWS_REGION" || echo "Table already exists, skipping."
@@ -84,7 +84,7 @@ jobs:
             --key-schema \
               AttributeName=userSub,KeyType=HASH \
               AttributeName=sessionType,KeyType=RANGE \
-            --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
+            --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
             --global-secondary-indexes '[
               {
                 "IndexName": "sessionId-index",
@@ -92,7 +92,7 @@ jobs:
                   {"AttributeName":"sessionId","KeyType":"HASH"}
                 ],
                 "Projection": {"ProjectionType":"ALL"},
-                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+                "ProvisionedThroughput": {"ReadCapacityUnits":1,"WriteCapacityUnits":1}
               }
             ]' \
             --region "$AWS_REGION" || echo "Table already exists, skipping."
@@ -117,7 +117,7 @@ jobs:
             --key-schema \
               AttributeName=userSub,KeyType=HASH \
               AttributeName=fileId,KeyType=RANGE \
-            --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
+            --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
             --local-secondary-indexes '[
               {
                 "IndexName": "CreatedAtIndex",
@@ -135,7 +135,7 @@ jobs:
                   {"AttributeName":"key","KeyType":"HASH"}
                 ],
                 "Projection": {"ProjectionType":"ALL"},
-                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+                "ProvisionedThroughput": {"ReadCapacityUnits":1,"WriteCapacityUnits":1}
               }
             ]' \
             --region "$AWS_REGION" || echo "Table already exists, skipping."
@@ -157,7 +157,7 @@ jobs:
               AttributeName=statusCreatedAt,AttributeType=S \
             --key-schema \
               AttributeName=id,KeyType=HASH \
-            --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
+            --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
             --global-secondary-indexes '[
               {
                 "IndexName": "UserSubIndex",
@@ -166,7 +166,7 @@ jobs:
                   {"AttributeName":"statusCreatedAt","KeyType":"RANGE"}
                 ],
                 "Projection": {"ProjectionType":"ALL"},
-                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+                "ProvisionedThroughput": {"ReadCapacityUnits":1,"WriteCapacityUnits":1}
               },
               {
                 "IndexName": "UserSubCreatedAtIndex",
@@ -175,7 +175,7 @@ jobs:
                   {"AttributeName":"createdAt","KeyType":"RANGE"}
                 ],
                 "Projection": {"ProjectionType":"ALL"},
-                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+                "ProvisionedThroughput": {"ReadCapacityUnits":1,"WriteCapacityUnits":1}
               },
               {
                 "IndexName": "StatusCreatedAtIndex",
@@ -184,7 +184,7 @@ jobs:
                   {"AttributeName":"createdAt","KeyType":"RANGE"}
                 ],
                 "Projection": {"ProjectionType":"ALL"},
-                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+                "ProvisionedThroughput": {"ReadCapacityUnits":1,"WriteCapacityUnits":1}
               },
               {
                 "IndexName": "StatusPriceIndex",
@@ -193,7 +193,7 @@ jobs:
                   {"AttributeName":"price","KeyType":"RANGE"}
                 ],
                 "Projection": {"ProjectionType":"ALL"},
-                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+                "ProvisionedThroughput": {"ReadCapacityUnits":1,"WriteCapacityUnits":1}
               },
               {
                 "IndexName": "UpdatedAtIndex",
@@ -202,7 +202,7 @@ jobs:
                   {"AttributeName":"updatedAt","KeyType":"RANGE"}
                 ],
                 "Projection": {"ProjectionType":"ALL"},
-                "ProvisionedThroughput": {"ReadCapacityUnits":5,"WriteCapacityUnits":5}
+                "ProvisionedThroughput": {"ReadCapacityUnits":1,"WriteCapacityUnits":1}
               }
             ]' \
             --region "$AWS_REGION" || echo "Table already exists, skipping."

@@ -58,7 +58,6 @@ public class CreateProductHandler
       .build()
       .registerModule(new JavaTimeModule());
 
-  // ---------- static warmup ----------
   static {
     long t0 = System.nanoTime();
     try {

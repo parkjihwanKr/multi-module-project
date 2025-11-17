@@ -24,7 +24,8 @@ public class FileServiceImplV1 implements FileServiceV1 {
   private final String bucket;
 
   @Override
-  public void replaceRoleProof(String sub, List<String> fileKeyList, String ownerNickname) {
+  public void replaceRoleProof(
+      String sub, List<String> fileKeyList, String ownerNickname) {
     if (sub == null || sub.isBlank())
       throw new IllegalArgumentException("sub is required");
     if (fileKeyList == null || fileKeyList.isEmpty())
@@ -93,6 +94,25 @@ public class FileServiceImplV1 implements FileServiceV1 {
         TYPE_IMG,
         5L * 1024 * 1024,
         FileExts::isAllowedImageMime);
+  }
+
+  @Override
+  public void deleteProductFiles(
+      String sub, List<String> pkList, List<String> skList) {
+    if (sub == null || sub.isBlank())
+      throw new IllegalArgumentException("sub is required");
+    if(pkList.size() != skList.size())
+      throw new IllegalArgumentException("요청하신 pk, sk의 개수가 맞지 않습니다.");
+    if(pkList.isEmpty() || skList.isEmpty())
+      throw new IllegalArgumentException("요청하신 pk, sk가 없습니다");
+
+    List<String> productFilesKeyList
+        = fileRepository.findAllByPkAndSk(pkList, skList).stream()
+        .map(UploadFile::getKey)
+        .toList();
+
+    objectStorage.deleteAllBatch(bucket, productFilesKeyList);
+    fileRepository.deleteAllByPkAndPk(pkList, skList);
   }
 
   /** 타입/용량/MIME 정책을 주입받아 공통 업로드 처리 */

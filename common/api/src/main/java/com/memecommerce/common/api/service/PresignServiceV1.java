@@ -14,4 +14,7 @@ public interface PresignServiceV1 {
    */
   PresignResponseDto presignPutObject(
       String key, String contentType, Duration ttl);
+
+  PresignResponseDto presignDeleteObject(
+      String key, Duration ttl);
 }

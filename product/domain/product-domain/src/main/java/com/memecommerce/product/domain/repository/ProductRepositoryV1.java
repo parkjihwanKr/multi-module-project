@@ -11,4 +11,5 @@ public interface ProductRepositoryV1 {
   PageResult<Product> getProducts(ProductPageQuery ppq);
   Optional<Product> getOne(String productId);
   Product updateOne(Product product);
+  void deleteById(String productId);
 }
