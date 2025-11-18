@@ -12,8 +12,8 @@ public class ProductCreateSpec {
   private String ownerNickname;
   private String name;
   private String description;
-  private long quantity;
-  private long price;
+  private Long quantity;
+  private Long price;
   private String coverImageKey;
   private List<String> imageKeyList;
   private List<String> certificateKeyList;

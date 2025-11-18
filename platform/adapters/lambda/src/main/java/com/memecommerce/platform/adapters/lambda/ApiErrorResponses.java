@@ -22,6 +22,11 @@ public final class ApiErrorResponses {
         GatewayHttpResponse.jsonError(404, code, msg), startedAtNanos);
   }
 
+  public static APIGatewayV2HTTPResponse conflict(String code, String msg, long startedAtNanos){
+    return toGatewayWithTiming(
+        GatewayHttpResponse.jsonError(409, code, msg), startedAtNanos);
+  }
+
   public static APIGatewayV2HTTPResponse serverError(String code, String msg, long startedAtNanos) {
     return toGatewayWithTiming(
         GatewayHttpResponse.jsonError(500, code, msg), startedAtNanos);

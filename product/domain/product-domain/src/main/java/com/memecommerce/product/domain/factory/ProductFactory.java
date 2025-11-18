@@ -129,6 +129,7 @@ public final class ProductFactory {
         .certificateKeyList(safeList(certKeys))      // S3 경로 목록
         .createdAt(before.getCreatedAt())
         .updatedAt(now)
+        .ver(before.getVer())
         .certVisibility(certVisibility)
         .imageList(safeList(images))                 // DDB 참조 목록 (PK/SK)
         .certificates(safeList(certs))               // DDB 참조 목록 (PK/SK)
