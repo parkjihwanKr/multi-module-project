@@ -3,7 +3,6 @@ package com.memecommerce.product.api.dto;
 import com.memecommerce.common.types.FileMeta;
 import com.memecommerce.common.utils.FileExts;
 import com.memecommerce.common.utils.ProfanityFilter;
-import com.memecommerce.product.domain.entity.Product.FileRef;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
@@ -40,7 +39,6 @@ public class ProductRequestDto {
     @Valid private List<FileMeta> images;        // 업로드 메타(선택)
     @Valid private List<FileMeta> certificates;  // 업로드 메타(선택)
 
-    // ---- 교차 검증 ----
     @AssertTrue(message = "상품명에 비속어가 포함되어 있습니다.")
     public boolean noProfanityInName() {
       return name == null || !ProfanityFilter.defaultFilter().contains(name);
@@ -109,6 +107,8 @@ public class ProductRequestDto {
 
     @Valid private List<FileMeta> images;
     @Valid private List<FileMeta> certificates;
+
+    private Boolean isCertVisibility;
 
     @AssertTrue(message = "상품명에 비속어가 포함되어 있습니다.")
     public boolean noProfanityInName() {
