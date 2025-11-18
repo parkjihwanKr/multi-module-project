@@ -2,11 +2,9 @@ package com.memecommerce.product.infra.repository;
 
 import com.memecommerce.common.infra.CursorCodec;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.product.domain.converter.ProductUpdateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.repository.ProductRepositoryV1;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;

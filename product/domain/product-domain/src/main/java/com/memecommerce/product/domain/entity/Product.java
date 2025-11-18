@@ -2,7 +2,6 @@ package com.memecommerce.product.domain.entity;
 
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;

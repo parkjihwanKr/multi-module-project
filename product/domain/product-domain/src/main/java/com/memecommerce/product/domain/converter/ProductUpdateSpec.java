@@ -26,7 +26,7 @@ public class ProductUpdateSpec {
       String id, String userSub, String name, String description,
       long quantity, long price, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList,
-      List<FileRef> fileRefs){
+      List<FileRef> fileRefs, Boolean isCertVisibility){
     // update이기에 null 허용
     if(id == null || id.isBlank())
       throw new IllegalArgumentException("id must not be blank");
@@ -48,7 +48,7 @@ public class ProductUpdateSpec {
     this.quantity = quantity;
     this.price = price;
     this.coverImageKey = coverImageKey;
-
+    this.isCertVisibility = isCertVisibility;
     this.imageKeyList = (imageKeyList == null || imageKeyList.isEmpty())
         ? List.of()
         : List.copyOf(imageKeyList);
