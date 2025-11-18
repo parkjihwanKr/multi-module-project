@@ -35,6 +35,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 @Slf4j
 public class PatchProductHandler
@@ -174,6 +175,9 @@ public class PatchProductHandler
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
     } catch (NoSuchElementException e) {
       return ApiErrorResponses.notFound("NOT_FOUND", e.getMessage(), t0);
+    } catch (ConditionalCheckFailedException ccfe) {
+      return ApiErrorResponses.conflict(
+          "VERSION_CONFLICT", "다른 수정이 먼저 저장되었습니다. 화면을 새로고침 후 다시 시도하세요.", t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError("INTERNAL_ERROR", e.getMessage(), t0);
     }
