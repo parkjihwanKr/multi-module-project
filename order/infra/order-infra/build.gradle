@@ -1,0 +1,5 @@
+dependencies {
+    api project(':order:domain:order-domain');
+    api project(':common:infra')
+    api project(':common:utils')
+}
