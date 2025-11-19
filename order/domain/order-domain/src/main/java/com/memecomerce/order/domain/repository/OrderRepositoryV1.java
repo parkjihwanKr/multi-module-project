@@ -1,5 +1,7 @@
 package com.memecomerce.order.domain.repository;
 
-public interface OrderRepositoryV1 {
+import com.memecomerce.order.domain.entity.Order;
 
+public interface OrderRepositoryV1 {
+  void createOne(Order order);
 }

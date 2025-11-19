@@ -1,5 +1,59 @@
 package com.memecommerce.infra.order.factory;
 
-public class OrderServiceFactory {
+import com.memecomerce.order.domain.factory.OrderFactory;
+import com.memecomerce.order.domain.repository.OrderRepositoryV1;
+import com.memecomerce.order.domain.service.OrderServiceImplV1;
+import com.memecomerce.order.domain.service.OrderServiceV1;
+import com.memecommerce.infra.order.repository.OrderRepositoryImplV1;
+import java.net.URI;
+import java.time.Clock;
+import java.util.Optional;
+import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
+public class OrderServiceFactory {
+  private static final String ENV_TABLE
+      = Optional.ofNullable(System.getenv("OrderS_TABLE"))
+      .orElse("memecommerce-Orders");
+  private static final String ENV_REGION
+      = Optional.ofNullable(System.getenv("AWS_REGION"))
+      .orElse("ap-northeast-2");
+  private static final String ENV_ENDPOINT
+      = System.getenv("DYNAMO_ENDPOINT");
+
+  private static volatile OrderServiceV1 SINGLETON;
+
+  private OrderServiceFactory() {}
+  public static OrderServiceV1 fromEnv() {
+    if (SINGLETON == null) {
+      synchronized (OrderServiceFactory.class) {
+        if (SINGLETON == null) {
+          SINGLETON = build(defaultEnhanced(), ENV_TABLE, Clock.systemUTC()); // ← Clock 주입
+        }
+      }
+    }
+    return SINGLETON;
+  }
+
+  private static OrderServiceV1 build(
+      DynamoDbEnhancedClient enhanced, String tableName, Clock clock) {
+    OrderRepositoryV1 repo
+        = new OrderRepositoryImplV1(enhanced, tableName);
+    OrderFactory factory
+        = new OrderFactory(clock);
+    return new OrderServiceImplV1(factory, repo);
+  }
+
+  private static DynamoDbEnhancedClient defaultEnhanced() {
+    var ddbBuilder = DynamoDbClient.builder()
+        .region(Region.of(ENV_REGION))
+        .credentialsProvider(DefaultCredentialsProvider.create());
+
+    if (ENV_ENDPOINT != null && !ENV_ENDPOINT.isBlank()) {
+      ddbBuilder.endpointOverride(URI.create(ENV_ENDPOINT));
+    }
+    return DynamoDbEnhancedClient.builder().dynamoDbClient(ddbBuilder.build()).build();
+  }
 }
