@@ -25,7 +25,10 @@ include(
         "file:api:file-api")
 
 // 주문 모듈
-include("order")
+include(
+        "order:domain:order-domain",
+        "order:infra:order-infra",
+        "order:api:order-api")
 
 // 상품 모듈
 include(

@@ -133,7 +133,8 @@ public class PatchProductHandler
 
       Product after = productService.update(updateSpec);
 
-      // 7) 실제로 제거된 파일만 정리
+      // 7) 실제로 제거된 파일만 정리 (이미지/증명서)
+      // 이미지
       Set<String> keepImagePairs = toPairSet(after.getImageList());
       List<FileRef> removedImages = optionalList(before.getImageList()).stream()
           .filter(fr -> !keepImagePairs.contains(pairOf(fr)))
