@@ -12,11 +12,11 @@ on:
   pull_request:
     branches: [ master ]
     paths:
-      - 'product/api/product-api/**'
+      - 'order/api/order-api/**'
       - 'common/api/**'
       - 'common/domain/**'
-      - 'product/domain/product-domain/**'
-      - '.github/workflows/product-api-setup.yml'
+      - 'order/domain/order-domain/**'
+      - '.github/workflows/order-api-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
     inputs:
