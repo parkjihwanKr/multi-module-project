@@ -45,21 +45,23 @@ jobs:
           sudo apt-get install -y jq
 
       # 먼저 Lambda 존재 & Handler 확인 (CreateProductHandler)
-      - name: Check Lambda exists and handler is CreateOrderHandler
-        id: check-lambda
+      - name: Check Lambda exists and handler is expected
         shell: bash
         run: |
           set -euo pipefail
+          : "${LAMBDA_FN:?LAMBDA_FN is required}"
+          EXPECT_HANDLER_SUFFIX="${EXPECT_HANDLER_SUFFIX:-CreateOrderHandler}"
+          
           CFG=$(aws lambda get-function-configuration --function-name "${LAMBDA_FN}")
-          HANDLER=$(echo "$CFG" | jq -r '.Handler // ""')
+          HANDLER=$(echo "$CFG" | jq -r '.Handler // ""' | tr -d '\r')
           if [[ -z "$HANDLER" ]]; then
             echo "Lambda not found or no handler: ${LAMBDA_FN}" >&2
             exit 1
           fi
+          
           echo "Lambda handler: $HANDLER"
-          # 자바 런타임 예: com.memecommerce.product.api.handler.CreateOrderHandler
-          if [[ "$HANDLER" != *"CreateOrderHandler" ]]; then
-            echo "Handler is not CreateOrderHandler. Abort to avoid misconfiguration." >&2
+          if [[ "$HANDLER" != *${EXPECT_HANDLER_SUFFIX}* ]]; then
+            echo "Handler does not contain '${EXPECT_HANDLER_SUFFIX}'. Abort." >&2
             exit 1
           fi
 
