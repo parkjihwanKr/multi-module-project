@@ -35,6 +35,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import software.amazon.awssdk.services.sqs.SqsClient;
+import software.amazon.awssdk.services.sqs.model.SendMessageRequest;
+import software.amazon.awssdk.services.sqs.model.SqsException;
 
 @Slf4j
 public class CreateOrderHandler
@@ -49,6 +52,11 @@ public class CreateOrderHandler
       .serializationInclusion(JsonInclude.Include.NON_NULL)
       .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
       .build().registerModule(new JavaTimeModule());
+
+  private static final SqsClient SQS = SqsClient.create();
+  private static final String ORDER_QUEUE_URL = Optional
+      .ofNullable(System.getenv("ORDER_QUEUE_URL"))
+      .orElse("");
 
   // path parameter : product/{productId}/order
   static  {
@@ -91,6 +99,45 @@ public class CreateOrderHandler
       OrderView view = OrderView.toView(
           order.getId(), order.getProductId(), order.getQuantity(),
           order.getProductOwnerNickname(), order.getOrderedNickname());
+
+      if (ORDER_QUEUE_URL != null && !ORDER_QUEUE_URL.isBlank()) {
+        String clientToken = java.util.UUID.randomUUID().toString();
+
+        // 전송 메시지(이벤트) 스키마 예시
+        ObjectNode msg = OM.createObjectNode();
+        msg.put("v", 1);
+        msg.put("type", "ORDER_CREATED");   // 이벤트 타입(선택)
+        msg.put("clientToken", clientToken);
+
+        ObjectNode body = msg.putObject("body");
+        body.put("orderId", order.getId());
+        body.put("productId", order.getProductId());
+        body.put("quantity", order.getQuantity());
+        body.put("orderedNickname", order.getOrderedNickname());
+        body.put("productOwnerNickname", order.getProductOwnerNickname());
+        // 필요 시 금액/통화 스냅샷 등 추가
+        // body.put("unitPrice", orderedProduct.getPrice());
+        // body.put("currency", "KRW");
+
+        ObjectNode trace = msg.putObject("trace");
+        trace.put("requestId", context.getAwsRequestId());
+        trace.put("ts", System.currentTimeMillis());
+
+        SendMessageRequest.Builder sb = SendMessageRequest.builder()
+            .queueUrl(ORDER_QUEUE_URL)
+            .messageBody(msg.toString());
+
+        // FIFO 큐면 그룹/중복키 설정
+        if (ORDER_QUEUE_URL.endsWith(".fifo")) {
+          sb = sb.messageGroupId(order.getProductId())   // 같은 상품 직렬화
+              .messageDeduplicationId(clientToken);   // 멱등
+        }
+
+        SQS.sendMessage(sb.build());
+      } else {
+        log.warn("ORDER_QUEUE_URL is blank; skip SQS publish");
+      }
+
       ObjectNode payload = OM.createObjectNode();
       payload.put("ok", true);
       payload.put("sub", sub);
@@ -100,6 +147,12 @@ public class CreateOrderHandler
     } catch (IllegalArgumentException | NullPointerException e) {
       log.warn("bad request: {}", e.toString());
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
+    } catch (SqsException se) {
+      log.warn("Sqs exception: {}", se.toString());
+      return ApiErrorResponses.badRequest(
+          se.awsErrorDetails() != null
+              ? se.awsErrorDetails().errorCode() : "SQS-ERROR",
+          se.getMessage(), t0);
     } catch (RuntimeException re) {
       // 인증/권한성 오류가 여기로 들어오는 케이스 방지용
       log.warn("runtime: {}", re.toString());
