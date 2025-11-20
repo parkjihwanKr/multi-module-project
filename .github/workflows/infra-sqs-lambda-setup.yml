@@ -1,0 +1,235 @@
+name: infra-sqs-and-lambda
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - '.github/workflows/infra-sqs-lambda-setup.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - '.github/workflows/infra-sqs-and-lambda-setup.yml'
+  workflow_dispatch:
+    inputs:
+      aws-region:
+        description: AWS region
+        required: true
+        default: ap-northeast-2
+      lambda-function-name:
+        description: api-order-create-one
+        required: true
+      lambda-alias:
+        description: Lambda alias to attach PC (e.g., dev)
+        required: true
+        default: dev
+      queue-name:
+        description: SQS FIFO queue name (must end with .fifo)
+        required: true
+        default: orders.fifo
+      dlq-name:
+        description: DLQ FIFO queue name (must end with .fifo)
+        required: true
+        default: orders-dlq.fifo
+      visibility-timeout:
+        description: Visibility timeout (seconds)
+        required: true
+        default: '60'
+      message-retention:
+        description: Message retention (seconds)
+        required: true
+        default: '345600'
+      max-receive-count:
+        description: Redrive max receive count before DLQ
+        required: true
+        default: '5'
+      use-kms:
+        description: Use customer-managed KMS for SQS (true/false)
+        required: true
+        default: 'false'
+      kms-key-id:
+        description: KMS KeyId/ARN (required if use-kms=true)
+        required: false
+        default: ''
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ github.event.inputs['aws-region'] }}
+      LAMBDA_FN: ${{ github.event.inputs['lambda-function-name'] }}
+      LAMBDA_ALIAS: ${{ github.event.inputs['lambda-alias'] }}
+      QUEUE_NAME: ${{ github.event.inputs['queue-name'] }}
+      DLQ_NAME: ${{ github.event.inputs['dlq-name'] }}
+      VISIBILITY: ${{ github.event.inputs['visibility-timeout'] }}
+      RETENTION: ${{ github.event.inputs['message-retention'] }}
+      MAX_RC: ${{ github.event.inputs['max-receive-count'] }}
+      USE_KMS: ${{ github.event.inputs['use-kms'] }}
+      KMS_KEY_ID: ${{ github.event.inputs['kms-key-id'] }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Install deps
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y jq
+
+      # 먼저 Lambda 존재 & Handler 확인 (CreateProductHandler)
+      - name: Check Lambda exists and handler is CreateProductHandler
+        id: check-lambda
+        shell: bash
+        run: |
+          set -euo pipefail
+          CFG=$(aws lambda get-function-configuration --function-name "${LAMBDA_FN}")
+          HANDLER=$(echo "$CFG" | jq -r '.Handler // ""')
+          if [[ -z "$HANDLER" ]]; then
+            echo "Lambda not found or no handler: ${LAMBDA_FN}" >&2
+            exit 1
+          fi
+          echo "Lambda handler: $HANDLER"
+          # 자바 런타임 예: com.memecommerce.product.api.handler.CreateProductHandler
+          if [[ "$HANDLER" != *"CreateProductHandler" ]]; then
+            echo "Handler is not CreateProductHandler. Abort to avoid misconfiguration." >&2
+            exit 1
+          fi
+
+      # DLQ 생성/보장
+      - name: Create or ensure DLQ (FIFO)
+        id: dlq
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ATTRS=$(jq -nc --arg vis "$VISIBILITY" --arg ret "$RETENTION" '{
+            FifoQueue: "true",
+            ContentBasedDeduplication: "false",
+            VisibilityTimeout: $vis,
+            MessageRetentionPeriod: $ret
+          }')
+          if [[ "${USE_KMS}" == "true" ]]; then
+            if [[ -z "${KMS_KEY_ID}" ]]; then
+              echo "KMS enabled but KMS_KEY_ID is empty" >&2
+              exit 1
+            fi
+            ATTRS=$(jq -nc --argjson base "$ATTRS" --arg key "$KMS_KEY_ID" '$base + {KmsMasterKeyId: $key}')
+          fi
+
+          set +e
+          EXIST_URL=$(aws sqs get-queue-url --queue-name "${DLQ_NAME}" --output text --query 'QueueUrl' 2>/dev/null)
+          RC=$?
+          set -e
+
+          if [[ $RC -ne 0 || -z "${EXIST_URL}" ]]; then
+            echo "Creating DLQ ${DLQ_NAME}"
+            aws sqs create-queue --queue-name "${DLQ_NAME}" --attributes "${ATTRS}" >/dev/null
+            EXIST_URL=$(aws sqs get-queue-url --queue-name "${DLQ_NAME}" --output text --query 'QueueUrl')
+          else
+            echo "DLQ exists: ${EXIST_URL}"
+            aws sqs set-queue-attributes --queue-url "${EXIST_URL}" --attributes "${ATTRS}"
+          fi
+
+          DLQ_URL="${EXIST_URL}"
+          DLQ_ARN=$(aws sqs get-queue-attributes --queue-url "${DLQ_URL}" --attribute-names QueueArn --query 'Attributes.QueueArn' --output text)
+          echo "dlq_url=${DLQ_URL}" >> $GITHUB_OUTPUT
+          echo "dlq_arn=${DLQ_ARN}" >> $GITHUB_OUTPUT
+
+      # Main FIFO Queue 생성/보장 + DLQ 연결
+      - name: Create or ensure main FIFO queue
+        id: mainq
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ATTRS=$(jq -nc --arg vis "$VISIBILITY" --arg ret "$RETENTION" '{
+            FifoQueue: "true",
+            ContentBasedDeduplication: "false",
+            VisibilityTimeout: $vis,
+            MessageRetentionPeriod: $ret
+          }')
+          if [[ "${USE_KMS}" == "true" ]]; then
+            ATTRS=$(jq -nc --argjson base "$ATTRS" --arg key "${KMS_KEY_ID}" '$base + {KmsMasterKeyId: $key}')
+          fi
+
+          DLQ_ARN="${{ steps.dlq.outputs.dlq_arn }}"
+          REDRIVE=$(jq -nc --arg arn "$DLQ_ARN" --arg rc "${MAX_RC}" \
+            '. + { RedrivePolicy: ("{\"deadLetterTargetArn\":\""+$arn+"\",\"maxReceiveCount\":"+ $rc + "}") }')
+          ATTRS=$(jq -nc --argjson a "$ATTRS" --argjson b "$REDRIVE" '$a + $b')
+
+          set +e
+          EXIST_URL=$(aws sqs get-queue-url --queue-name "${QUEUE_NAME}" --output text --query 'QueueUrl' 2>/dev/null)
+          RC=$?
+          set -e
+
+          if [[ $RC -ne 0 || -z "${EXIST_URL}" ]]; then
+            echo "Creating main queue ${QUEUE_NAME}"
+            aws sqs create-queue --queue-name "${QUEUE_NAME}" --attributes "${ATTRS}" >/dev/null
+            EXIST_URL=$(aws sqs get-queue-url --queue-name "${QUEUE_NAME}" --output text --query 'QueueUrl')
+          else
+            echo "Main queue exists: ${EXIST_URL}"
+            aws sqs set-queue-attributes --queue-url "${EXIST_URL}" --attributes "${ATTRS}"
+          fi
+
+          echo "queue_url=${EXIST_URL}" >> $GITHUB_OUTPUT
+
+      # Lambda 환경변수 ORDER_QUEUE_URL 업데이트(머지)
+      - name: Update Lambda environment (ORDER_QUEUE_URL)
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          QURL="${{ steps.mainq.outputs.queue_url }}"
+          RAW=$(aws lambda get-function-configuration --function-name "${LAMBDA_FN}")
+          VARS=$(echo "$RAW" | jq -r '.Environment.Variables // {}')
+          NEW=$(echo "$VARS" | jq --arg q "$QURL" '. + {ORDER_QUEUE_URL: $q}')
+          aws lambda update-function-configuration \
+            --function-name "${LAMBDA_FN}" \
+            --environment "Variables=$(echo $NEW | jq -c '.')"
+          echo "ORDER_QUEUE_URL set to $QURL"
+
+      # 버전 publish & alias 연결
+      - name: Ensure alias exists & publish a version
+        id: alias
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER=$(aws lambda publish-version --function-name "${LAMBDA_FN}" --query 'Version' --output text)
+          echo "Published version: $VER"
+
+          set +e
+          CUR=$(aws lambda get-alias --function-name "${LAMBDA_FN}" --name "${LAMBDA_ALIAS}" --query 'FunctionVersion' --output text 2>/dev/null)
+          RC=$?
+          set -e
+
+          if [[ $RC -ne 0 || -z "$CUR" || "$CUR" == "None" ]]; then
+            aws lambda create-alias --function-name "${LAMBDA_FN}" --name "${LAMBDA_ALIAS}" --function-version "$VER" >/dev/null
+          else
+            aws lambda update-alias --function-name "${LAMBDA_FN}" --name "${LAMBDA_ALIAS}" --function-version "$VER" >/dev/null
+          fi
+          echo "ver=${VER}" >> $GITHUB_OUTPUT
+
+      # Provisioned Concurrency ≥ 1 보장
+      - name: Ensure provisioned concurrency >= 1
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws lambda put-provisioned-concurrency-config \
+            --function-name "${LAMBDA_FN}" \
+            --qualifier "${LAMBDA_ALIAS}" \
+            --provisioned-concurrent-executions 1
+          aws lambda get-provisioned-concurrency-config \
+            --function-name "${LAMBDA_FN}" \
+            --qualifier "${LAMBDA_ALIAS}" \
+            --query '[Status,AllocatedProvisionedConcurrentExecutions]'

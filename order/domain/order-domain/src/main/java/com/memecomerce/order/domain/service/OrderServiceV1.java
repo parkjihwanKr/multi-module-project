@@ -1,5 +1,8 @@
 package com.memecomerce.order.domain.service;
 
-public interface OrderServiceV1 {
+import com.memecomerce.order.domain.converter.OrderCreateSpec;
+import com.memecomerce.order.domain.entity.Order;
 
+public interface OrderServiceV1 {
+  Order createOne(OrderCreateSpec spec);
 }
