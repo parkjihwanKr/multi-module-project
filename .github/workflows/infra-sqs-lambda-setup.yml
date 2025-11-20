@@ -8,7 +8,7 @@ on:
   pull_request:
     branches: [ master ]
     paths:
-      - '.github/workflows/infra-sqs-and-lambda-setup.yml'
+      - '.github/workflows/infra-sqs-lambda-setup.yml'
   workflow_dispatch:
     inputs:
       aws-region:
