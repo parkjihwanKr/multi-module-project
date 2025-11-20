@@ -16,7 +16,7 @@ on:
         required: true
         default: ap-northeast-2
       lambda-function-name:
-        description: api-order-create-one
+        description: orders-api-create-one
         required: true
       lambda-alias:
         description: Lambda alias to attach PC (e.g., dev)
