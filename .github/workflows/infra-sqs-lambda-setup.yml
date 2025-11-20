@@ -45,7 +45,7 @@ jobs:
           sudo apt-get install -y jq
 
       # 먼저 Lambda 존재 & Handler 확인 (CreateProductHandler)
-      - name: Check Lambda exists and handler is CreateProductHandler
+      - name: Check Lambda exists and handler is CreateOrderHandler
         id: check-lambda
         shell: bash
         run: |
@@ -57,9 +57,9 @@ jobs:
             exit 1
           fi
           echo "Lambda handler: $HANDLER"
-          # 자바 런타임 예: com.memecommerce.product.api.handler.CreateProductHandler
-          if [[ "$HANDLER" != *"CreateProductHandler" ]]; then
-            echo "Handler is not CreateProductHandler. Abort to avoid misconfiguration." >&2
+          # 자바 런타임 예: com.memecommerce.product.api.handler.CreateOrderHandler
+          if [[ "$HANDLER" != *"CreateOrderHandler" ]]; then
+            echo "Handler is not CreateOrderHandler. Abort to avoid misconfiguration." >&2
             exit 1
           fi
 
