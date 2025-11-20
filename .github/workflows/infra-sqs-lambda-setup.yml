@@ -59,7 +59,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      AWS_REGION: ${{ github.event.inputs['aws-region'] }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
       LAMBDA_FN: ${{ github.event.inputs['lambda-function-name'] }}
       LAMBDA_ALIAS: ${{ github.event.inputs['lambda-alias'] }}
       QUEUE_NAME: ${{ github.event.inputs['queue-name'] }}
@@ -74,11 +75,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
 
       - name: Install deps
         run: |
