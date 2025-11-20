@@ -9,47 +9,6 @@ on:
     branches: [ master ]
     paths:
       - '.github/workflows/infra-sqs-lambda-setup.yml'
-  workflow_dispatch:
-    inputs:
-      aws-region:
-        description: AWS region
-        required: true
-        default: ap-northeast-2
-      lambda-function-name:
-        description: orders-api-create-one
-        required: true
-      lambda-alias:
-        description: Lambda alias to attach PC (e.g., dev)
-        required: true
-        default: dev
-      queue-name:
-        description: SQS FIFO queue name (must end with .fifo)
-        required: true
-        default: orders.fifo
-      dlq-name:
-        description: DLQ FIFO queue name (must end with .fifo)
-        required: true
-        default: orders-dlq.fifo
-      visibility-timeout:
-        description: Visibility timeout (seconds)
-        required: true
-        default: '60'
-      message-retention:
-        description: Message retention (seconds)
-        required: true
-        default: '345600'
-      max-receive-count:
-        description: Redrive max receive count before DLQ
-        required: true
-        default: '5'
-      use-kms:
-        description: Use customer-managed KMS for SQS (true/false)
-        required: true
-        default: 'false'
-      kms-key-id:
-        description: KMS KeyId/ARN (required if use-kms=true)
-        required: false
-        default: ''
 
 permissions:
   id-token: write
@@ -61,15 +20,15 @@ jobs:
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
-      LAMBDA_FN: ${{ github.event.inputs['lambda-function-name'] }}
-      LAMBDA_ALIAS: ${{ github.event.inputs['lambda-alias'] }}
-      QUEUE_NAME: ${{ github.event.inputs['queue-name'] }}
-      DLQ_NAME: ${{ github.event.inputs['dlq-name'] }}
-      VISIBILITY: ${{ github.event.inputs['visibility-timeout'] }}
-      RETENTION: ${{ github.event.inputs['message-retention'] }}
-      MAX_RC: ${{ github.event.inputs['max-receive-count'] }}
-      USE_KMS: ${{ github.event.inputs['use-kms'] }}
-      KMS_KEY_ID: ${{ github.event.inputs['kms-key-id'] }}
+      LAMBDA_FN: orders-api-create-one
+      LAMBDA_ALIAS: dev
+      QUEUE_NAME: orders.fifo
+      DLQ_NAME: orders-dlq.fifo
+      VISIBILITY: '60'
+      RETENTION: '345600'
+      MAX_RC: '5'
+      USE_KMS: 'false'
+      KMS_KEY_ID: ''
 
     steps:
       - name: Checkout
