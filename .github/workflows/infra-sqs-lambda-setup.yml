@@ -5,10 +5,10 @@ on:
     branches: [ master ]
     paths:
       - '.github/workflows/infra-sqs-lambda-setup.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - '.github/workflows/infra-sqs-lambda-setup.yml'
+#  pull_request:
+#    branches: [ master ]
+#    paths:
+#      - '.github/workflows/infra-sqs-lambda-setup.yml'
 
 permissions:
   id-token: write
@@ -27,7 +27,7 @@ jobs:
       VISIBILITY: '60'        # seconds
       RETENTION: '345600'     # 4 days
       MAX_RC: '5'             # SQS redrive maxReceiveCount
-      USE_KMS: 'false'
+      USE_KMS: 'false'        # KMS 암호화 확장성을 위해 추가
       KMS_KEY_ID: ''
 
     steps:
