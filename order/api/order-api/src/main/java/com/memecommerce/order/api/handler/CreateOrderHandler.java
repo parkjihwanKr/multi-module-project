@@ -94,6 +94,9 @@ public class CreateOrderHandler
         return ApiErrorResponses.badRequest(
             "VALIDATION_ERROR", joinMessages(violations), t0);
       }
+      if(orderedProduct.getQuantity() < orderedProduct.getQuantity())
+        throw new IllegalArgumentException("요청하신 상품의 수량은 현재 재고량보다 많습니다.");
+
       Order order = orderService.createOne(
           OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct));
       OrderView view = OrderView.toView(

@@ -15,11 +15,11 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 public final class Order {
   private final String id;            // 테이블 PK (HASH)
   private final String productId;     // 상품 ID
-  private final BigDecimal price;           // GSI: StatusPriceIndex의 SK
+  private final BigDecimal price;     // GSI: StatusPriceIndex의 SK
   private final BigDecimal totalPrice;
   private final Long quantity;
 
-  private final String status;        // 여러 GSI의 PK (Status* 계열, UpdatedAtIndex 등)
+  private final String status;        // PAYMENT_PENDING, ORDER_REJECTED, ORDER_SUCCEED
   private final Instant createdAt;    // 여러 GSI의 SK (NameIndex, StatusCreatedAtIndex)
   private final Instant updatedAt;    // GSI: UpdatedAtIndex의 SK
   private final Long ver;
