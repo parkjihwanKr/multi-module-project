@@ -1,4 +1,4 @@
-package com.memecomerce.order.domain.converter;
+package com.memecommerce.order.domain.converter;
 
 import java.math.BigDecimal;
 import java.util.List;

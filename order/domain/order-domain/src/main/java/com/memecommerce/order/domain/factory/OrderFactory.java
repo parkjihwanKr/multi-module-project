@@ -1,10 +1,9 @@
-package com.memecomerce.order.domain.factory;
+package com.memecommerce.order.domain.factory;
 
-import com.memecomerce.order.domain.converter.OrderCreateSpec;
-import com.memecomerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.converter.OrderCreateSpec;
+import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.entity.OrderStatus;
 import java.time.Clock;
-import java.time.Instant;
-import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -22,7 +21,7 @@ public class OrderFactory {
         .id(UUID.randomUUID().toString())
         .price(spec.getPrice())
         .totalPrice(spec.getTotalPrice())
-        .status("PENDING")              // 주문 접수
+        .status(OrderStatus.PAYMENT_PENDING)              // 주문 접수
         .build();
   }
 }

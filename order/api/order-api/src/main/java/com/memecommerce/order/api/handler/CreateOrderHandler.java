@@ -11,8 +11,8 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.memecomerce.order.domain.entity.Order;
-import com.memecomerce.order.domain.service.OrderServiceV1;
+import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.service.OrderServiceV1;
 import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
 import com.memecommerce.infra.order.factory.OrderServiceFactory;
 import com.memecommerce.order.api.converter.OrderApiConverter;
@@ -94,6 +94,9 @@ public class CreateOrderHandler
         return ApiErrorResponses.badRequest(
             "VALIDATION_ERROR", joinMessages(violations), t0);
       }
+      if(orderedProduct.getQuantity() < orderedProduct.getQuantity())
+        throw new IllegalArgumentException("요청하신 상품의 수량은 현재 재고량보다 많습니다.");
+
       Order order = orderService.createOne(
           OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct));
       OrderView view = OrderView.toView(

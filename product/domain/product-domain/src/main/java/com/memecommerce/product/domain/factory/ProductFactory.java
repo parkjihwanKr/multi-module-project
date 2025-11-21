@@ -4,6 +4,7 @@ import com.memecommerce.product.domain.converter.ProductCreateSpec;
 import com.memecommerce.product.domain.converter.ProductUpdateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
+import com.memecommerce.product.domain.entity.ProductStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -35,7 +36,7 @@ public final class ProductFactory {
         .description(spec.getDescription())
         .price(spec.getPrice())
         .quantity(spec.getQuantity())
-        .status("REVIEW_PENDING")
+        .status(ProductStatus.REVIEW_PENDING)
         .coverImageKey(spec.getCoverImageKey())
         .imageKeyList(spec.getImageKeyList())
         .certificateKeyList(spec.getCertificateKeyList())
@@ -106,9 +107,9 @@ public final class ProductFactory {
     }
 
     // 6) 상태 고정 + 파생키 재계산 (GSI 정렬키: "REVIEW_PENDING#<createdAtEpochMillis>")
-    final String status = "REVIEW_PENDING";
+    final ProductStatus status = ProductStatus.REVIEW_PENDING;
     final long createdAtMs = before.getCreatedAt().toEpochMilli();
-    final String statusCreatedAt = status + "#" + createdAtMs;
+    final String statusCreatedAt = status.getCode() + "#" + createdAtMs;
 
     // 7) 유효성 (필요 시 세부 규칙 추가)
     validateBasics(name, description, price, quantity);
