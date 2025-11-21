@@ -37,7 +37,10 @@ include(
         "product:api:product-api")
 
 // 결제 모듈
-include("payment")
+include(
+        "payment:domain:payment-domain",
+        "payment:infra:payment-infra",
+        "payment:api:payment-api")
 
 // 플랫폼 모듈
 include(
