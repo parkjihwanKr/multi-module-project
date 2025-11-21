@@ -1,4 +1,4 @@
-package com.memecomerce.order.domain.entity;
+package com.memecommerce.order.domain.entity;
 
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.math.BigDecimal;

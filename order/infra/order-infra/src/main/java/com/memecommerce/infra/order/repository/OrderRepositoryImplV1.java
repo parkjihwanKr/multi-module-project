@@ -1,7 +1,7 @@
 package com.memecommerce.infra.order.repository;
 
-import com.memecomerce.order.domain.entity.Order;
-import com.memecomerce.order.domain.repository.OrderRepositoryV1;
+import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.repository.OrderRepositoryV1;
 import software.amazon.awssdk.annotations.NotNull;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;

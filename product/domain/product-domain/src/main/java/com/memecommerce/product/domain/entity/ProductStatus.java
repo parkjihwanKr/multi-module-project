@@ -1,0 +1,60 @@
+package com.memecommerce.product.domain.entity;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import java.util.Locale;
+
+public enum ProductStatus {
+  // 판매 중
+  ON_SALE("ON_SALE"),
+  // 심사/검수 대기, 노출 불가, 판매자 자신한테만 보이는 페이지에서만 노출
+  REVIEW_PENDING("REVIEW_PENDING"),
+  // 반려됨(노출 불가)
+  REJECTED("REJECTED"),
+  // 판매 예정(사전 공개/오픈 전), 보이지만 필터링
+  COMING_SOON("COMING_SOON");
+
+  private final String code;
+  ProductStatus(String code) { this.code = code; }
+
+  @JsonValue
+  public String getCode() { return code; }
+
+  /** 문자열 → Enum 안전 변환(과거/대소문자/별칭 대응) */
+  @JsonCreator
+  public static ProductStatus from(String v) {
+    if (v == null) return REVIEW_PENDING;
+    String s = v.trim().toUpperCase(Locale.ROOT);
+
+    // 정식 코드와 일치하면 바로 반환
+    for (ProductStatus st : values()) {
+      if (st.code.equals(s)) return st;
+    }
+
+    if ("ONSALE".equals(s)) return ON_SALE;
+    if ("PENDING_REVIEW".equals(s)) return REVIEW_PENDING;
+    if ("COMINGSOON".equals(s)) return COMING_SOON;
+
+    // 알 수 없는 값은 검수 대기로 폴백
+    return REVIEW_PENDING;
+  }
+
+  /** 상태 전이 규칙 (상품 도메인 전용) */
+  public boolean canTransitTo(ProductStatus target) {
+    return switch (this) {
+      // 검수 대기 → 판매중 / 반려 / 판매예정
+      case REVIEW_PENDING
+          -> target == ON_SALE || target == REJECTED || target == COMING_SOON;
+      // 판매 예정 → 판매중 / 반려
+      case COMING_SOON -> target == ON_SALE || target == REJECTED;
+      // 판매 중 → 검수 대기(수정/재검), 반려(운영 중단)
+      case ON_SALE -> target == REVIEW_PENDING || target == REJECTED;
+      // 반려는 종단 상태
+      case REJECTED -> false;
+    };
+  }
+
+  public boolean isPublicVisible() {
+    return this == ON_SALE || this == COMING_SOON;
+  }
+}

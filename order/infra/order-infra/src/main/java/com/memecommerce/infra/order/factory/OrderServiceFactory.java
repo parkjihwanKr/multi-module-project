@@ -1,9 +1,9 @@
 package com.memecommerce.infra.order.factory;
 
-import com.memecomerce.order.domain.factory.OrderFactory;
-import com.memecomerce.order.domain.repository.OrderRepositoryV1;
-import com.memecomerce.order.domain.service.OrderServiceImplV1;
-import com.memecomerce.order.domain.service.OrderServiceV1;
+import com.memecommerce.order.domain.factory.OrderFactory;
+import com.memecommerce.order.domain.repository.OrderRepositoryV1;
+import com.memecommerce.order.domain.service.OrderServiceImplV1;
+import com.memecommerce.order.domain.service.OrderServiceV1;
 import com.memecommerce.infra.order.repository.OrderRepositoryImplV1;
 import java.net.URI;
 import java.time.Clock;

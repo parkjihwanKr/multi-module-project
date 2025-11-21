@@ -1,4 +1,4 @@
-package com.memecomerce.order.domain.entity; // 프로젝트 패키지에 맞춰 조정
+package com.memecommerce.order.domain.entity; // 프로젝트 패키지에 맞춰 조정
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;

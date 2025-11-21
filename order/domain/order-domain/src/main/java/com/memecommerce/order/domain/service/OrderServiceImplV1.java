@@ -1,9 +1,9 @@
-package com.memecomerce.order.domain.service;
+package com.memecommerce.order.domain.service;
 
-import com.memecomerce.order.domain.converter.OrderCreateSpec;
-import com.memecomerce.order.domain.entity.Order;
-import com.memecomerce.order.domain.factory.OrderFactory;
-import com.memecomerce.order.domain.repository.OrderRepositoryV1;
+import com.memecommerce.order.domain.converter.OrderCreateSpec;
+import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.factory.OrderFactory;
+import com.memecommerce.order.domain.repository.OrderRepositoryV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

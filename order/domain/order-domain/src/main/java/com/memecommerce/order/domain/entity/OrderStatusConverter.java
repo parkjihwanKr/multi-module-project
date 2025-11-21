@@ -1,4 +1,4 @@
-package com.memecomerce.order.domain.entity; // 프로젝트 패키지에 맞춰 조정
+package com.memecommerce.order.domain.entity; // 프로젝트 패키지에 맞춰 조정
 
 import software.amazon.awssdk.enhanced.dynamodb.AttributeConverter;
 import software.amazon.awssdk.enhanced.dynamodb.AttributeValueType;
