@@ -1,6 +1,7 @@
 package com.memecommerce.product.api.dto;
 
 import com.memecommerce.product.domain.entity.Product.FileRef;
+import com.memecommerce.product.domain.entity.ProductStatus;
 import java.time.Instant;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -33,7 +34,7 @@ public class ProductView {
    */
   public static ProductView toView(
       String id, String name, String description, String ownerNickname,
-      Long quantity, Long price, String status, String coverImageKey,
+      Long quantity, Long price, ProductStatus status, String coverImageKey,
       List<String> imageKeyList, Instant createdAt,
       List<FileRef> certificates, List<FileRef> imageList,
       boolean certVisibility) {
@@ -44,7 +45,7 @@ public class ProductView {
         .ownerNickname(ownerNickname)
         .quantity(quantity)
         .price(price)
-        .status(status)
+        .status(status.getCode())
         .coverImageKey(coverImageKey)
         .imageKeyList(imageKeyList)
         .createdAt(createdAt.toEpochMilli())
@@ -56,7 +57,7 @@ public class ProductView {
 
   public static ProductView toViewByNotOwner(
       String id, String name, String description,
-      Long quantity, Long price, String status, String coverImageKey,
+      Long quantity, Long price, ProductStatus status, String coverImageKey,
       List<String> imageKeyList, Instant createdAt) {
     return ProductView.builder()
         .id(id)
@@ -64,7 +65,7 @@ public class ProductView {
         .description(description)
         .quantity(quantity)
         .price(price)
-        .status(status)
+        .status(status.getCode())
         .coverImageKey(coverImageKey)
         .imageKeyList(imageKeyList)
         .createdAt(createdAt.toEpochMilli())
