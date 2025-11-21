@@ -24,9 +24,9 @@ jobs:
       LAMBDA_ALIAS: dev
       QUEUE_NAME: orders.fifo
       DLQ_NAME: orders-dlq.fifo
-      VISIBILITY: '60'
-      RETENTION: '345600'
-      MAX_RC: '5'
+      VISIBILITY: '60'        # seconds
+      RETENTION: '345600'     # 4 days
+      MAX_RC: '5'             # SQS redrive maxReceiveCount
       USE_KMS: 'false'
       KMS_KEY_ID: ''
 
@@ -44,31 +44,9 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y jq
 
-      # Lambda 존재 & 핸들러 확인
-      - name: Check Lambda exists and handler is expected
-        shell: bash
-        run: |
-          set -euo pipefail
-          : "${LAMBDA_FN:?LAMBDA_FN is required}"
-          EXPECT_HANDLER_SUFFIX="${EXPECT_HANDLER_SUFFIX:-CreateOrderHandler}"
-
-          CFG=$(aws lambda get-function-configuration --function-name "${LAMBDA_FN}")
-          HANDLER=$(echo "$CFG" | jq -r '.Handler // ""' | tr -d '\r')
-          if [[ -z "$HANDLER" ]]; then
-            echo "Lambda not found or no handler: ${LAMBDA_FN}" >&2
-            exit 1
-          fi
-
-          echo "Lambda handler: $HANDLER"
-          if [[ "$HANDLER" != *${EXPECT_HANDLER_SUFFIX}* ]]; then
-            echo "Handler does not contain '${EXPECT_HANDLER_SUFFIX}'. Abort." >&2
-            exit 1
-          fi
-
-      # DLQ 생성/보장
+      # --- DLQ 생성/보장 ---
       - name: Create or ensure DLQ (FIFO)
         id: dlq
-        if: ${{ success() }}
         shell: bash
         run: |
           set -euo pipefail
@@ -105,10 +83,9 @@ jobs:
           echo "dlq_url=${DLQ_URL}" >> $GITHUB_OUTPUT
           echo "dlq_arn=${DLQ_ARN}" >> $GITHUB_OUTPUT
 
-      # Main FIFO Queue 생성/보장 + DLQ 연결
+      # --- 메인 FIFO 큐 생성/보장 + DLQ 연결 ---
       - name: Create or ensure main FIFO queue
         id: mainq
-        if: ${{ success() }}
         shell: bash
         run: |
           set -euo pipefail
@@ -124,7 +101,7 @@ jobs:
 
           DLQ_ARN="${{ steps.dlq.outputs.dlq_arn }}"
           REDRIVE=$(jq -nc --arg arn "$DLQ_ARN" --arg rc "${MAX_RC}" \
-            '. + { RedrivePolicy: ("{\"deadLetterTargetArn\":\""+$arn+"\",\"maxReceiveCount\":"+ $rc + "}") }')
+            '. + { RedrivePolicy: ("{\\"deadLetterTargetArn\\":\\""+$arn+"\\",\\"maxReceiveCount\\":"+ $rc + "}") }')
           ATTRS=$(jq -nc --argjson a "$ATTRS" --argjson b "$REDRIVE" '$a + $b')
 
           set +e
@@ -143,26 +120,50 @@ jobs:
 
           echo "queue_url=${EXIST_URL}" >> $GITHUB_OUTPUT
 
-      # Lambda 환경변수 ORDER_QUEUE_URL 업데이트 (JSON 전체 형식으로 안전하게)
+      # --- Lambda 환경변수 ORDER_QUEUE_URL 업데이트 (JSON 전체 형식) ---
       - name: Update Lambda environment (ORDER_QUEUE_URL)
-        if: ${{ success() }}
         shell: bash
         run: |
           set -euo pipefail
           QURL="${{ steps.mainq.outputs.queue_url }}"
-
           RAW=$(aws lambda get-function-configuration --function-name "${LAMBDA_FN}")
           VARS=$(echo "$RAW" | jq -r '.Environment.Variables // {}')
           NEW=$(echo "$VARS" | jq --arg q "$QURL" '. + {ORDER_QUEUE_URL: $q}')
-
           aws lambda update-function-configuration \
             --function-name "${LAMBDA_FN}" \
             --environment "$(jq -nc --argjson m "$NEW" '{Variables:$m}')"
           echo "ORDER_QUEUE_URL set to ${QURL}"
 
-      # (핵심) SnapStart 끄기 → 업데이트 완료 대기
-      - name: Disable SnapStart (for Provisioned Concurrency)
-        if: ${{ success() }}
+      # --- (안전) 기존 PC 설정 제거: alias 및 가중치 버전들 ---
+      - name: Delete Provisioned Concurrency if exists (alias & weighted versions)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # alias의 PC 제거
+          set +e
+          aws lambda delete-provisioned-concurrency-config \
+            --function-name "${LAMBDA_FN}" \
+            --qualifier "${LAMBDA_ALIAS}"
+          set -e
+
+          # 가중치 버전들의 PC 제거
+          ALIAS_JSON=$(aws lambda get-alias \
+            --function-name "${LAMBDA_FN}" \
+            --name "${LAMBDA_ALIAS}")
+          WEIGHTS=$(echo "$ALIAS_JSON" | jq -c '.RoutingConfig.AdditionalVersionWeights // {}')
+          if [[ "$WEIGHTS" != "{}" ]]; then
+            for VER in $(echo "$WEIGHTS" | jq -r 'keys[]'); do
+              set +e
+              aws lambda delete-provisioned-concurrency-config \
+                --function-name "${LAMBDA_FN}" \
+                --qualifier "${VER}"
+              set -e
+            done
+          fi
+          echo "[info] All existing PC configs cleared (if any)."
+
+      # --- SnapStart 활성화 (PublishedVersions) ---
+      - name: Enable SnapStart (PublishedVersions)
         shell: bash
         run: |
           set -euo pipefail
@@ -170,75 +171,55 @@ jobs:
             --function-name "${LAMBDA_FN}" \
             --query 'SnapStart.ApplyOn' --output text)
 
-          if [[ "$CUR" != "None" ]]; then
-            echo "SnapStart is '$CUR' → turning OFF"
+          if [[ "$CUR" != "PublishedVersions" ]]; then
+            echo "[info] Enabling SnapStart=PublishedVersions"
             aws lambda update-function-configuration \
               --function-name "${LAMBDA_FN}" \
-              --snap-start ApplyOn=None
+              --snap-start ApplyOn=PublishedVersions
             aws lambda wait function-updated --function-name "${LAMBDA_FN}"
           else
-            echo "SnapStart already OFF"
+            echo "[info] SnapStart already ON (PublishedVersions)"
           fi
 
-      # 새 버전 publish & alias 연결(PC 적용 전제)
-      - name: Ensure alias exists & publish a version (PC-ready)
+      # --- 새 버전 publish & alias 갱신 (SnapStart는 '발행된 버전'에만 적용) ---
+      - name: Publish new version and update alias (SnapStart-active)
         id: alias
-        if: ${{ success() }}
         shell: bash
         run: |
           set -euo pipefail
-          VER=$(aws lambda publish-version --function-name "${LAMBDA_FN}" --query 'Version' --output text)
-          echo "Published version: $VER"
+          VER=$(aws lambda publish-version \
+            --function-name "${LAMBDA_FN}" \
+            --query 'Version' --output text)
+          echo "Published version with SnapStart: $VER"
 
           set +e
-          CUR=$(aws lambda get-alias --function-name "${LAMBDA_FN}" --name "${LAMBDA_ALIAS}" --query 'FunctionVersion' --output text 2>/dev/null)
+          CUR=$(aws lambda get-alias \
+            --function-name "${LAMBDA_FN}" \
+            --name "${LAMBDA_ALIAS}" \
+            --query 'FunctionVersion' --output text 2>/dev/null)
           RC=$?
           set -e
 
           if [[ $RC -ne 0 || -z "$CUR" || "$CUR" == "None" ]]; then
-            aws lambda create-alias --function-name "${LAMBDA_FN}" --name "${LAMBDA_ALIAS}" --function-version "$VER" >/dev/null
+            aws lambda create-alias \
+              --function-name "${LAMBDA_FN}" \
+              --name "${LAMBDA_ALIAS}" \
+              --function-version "$VER" >/dev/null
           else
-            aws lambda update-alias --function-name "${LAMBDA_FN}" --name "${LAMBDA_ALIAS}" --function-version "$VER" >/dev/null
-          fi
-          echo "ver=${VER}" >> $GITHUB_OUTPUT
-
-      # 별칭에 가중치 라우팅이 걸려 있으면 제거 → 별칭에 PC 적용 가능
-      - name: Clear alias routing weights for PC
-        if: ${{ success() }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          ALIAS_JSON=$(aws lambda get-alias \
-            --function-name "${LAMBDA_FN}" \
-            --name "${LAMBDA_ALIAS}")
-
-          PRIMARY_VER=$(echo "$ALIAS_JSON" | jq -r '.FunctionVersion')
-          WEIGHTS=$(echo "$ALIAS_JSON" | jq -c '.RoutingConfig.AdditionalVersionWeights // {}')
-
-          if [[ "$WEIGHTS" != "{}" ]]; then
-            echo "[info] Alias has routing weights -> clearing them before applying PC"
             aws lambda update-alias \
               --function-name "${LAMBDA_FN}" \
               --name "${LAMBDA_ALIAS}" \
-              --function-version "${PRIMARY_VER}" \
-              --routing-config '{}'
-          else
-            echo "[info] Alias has no routing weights"
+              --function-version "$VER" >/dev/null
           fi
 
-      # Provisioned Concurrency ≥ 1 (SnapStart OFF & alias 단일 버전)
-      - name: Ensure provisioned concurrency >= 1
-        if: ${{ success() }}
+          echo "ver=${VER}" >> $GITHUB_OUTPUT
+
+      # --- (옵션) 확인용 출력 ---
+      - name: Show alias target after SnapStart rollout
         shell: bash
         run: |
           set -euo pipefail
-
-          aws lambda put-provisioned-concurrency-config \
+          aws lambda get-alias \
             --function-name "${LAMBDA_FN}" \
-            --qualifier "${LAMBDA_ALIAS}" \
-            --provisioned-concurrent-executions 1
-
-          aws lambda get-provisioned-concurrency-config \
-            --function-name "${LAMBDA_FN}" \
-            --qualifier "${LAMBDA_ALIAS}" \
-            --query '[Status,AllocatedProvisionedConcurrentExecutions]'
+            --name "${LAMBDA_ALIAS}" \
+            --output json || true

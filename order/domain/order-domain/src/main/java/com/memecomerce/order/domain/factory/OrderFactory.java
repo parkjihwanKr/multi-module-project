@@ -2,6 +2,7 @@ package com.memecomerce.order.domain.factory;
 
 import com.memecomerce.order.domain.converter.OrderCreateSpec;
 import com.memecomerce.order.domain.entity.Order;
+import com.memecomerce.order.domain.entity.OrderStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -22,7 +23,7 @@ public class OrderFactory {
         .id(UUID.randomUUID().toString())
         .price(spec.getPrice())
         .totalPrice(spec.getTotalPrice())
-        .status("PENDING")              // 주문 접수
+        .status(OrderStatus.PAYMENT_PENDING)              // 주문 접수
         .build();
   }
 }

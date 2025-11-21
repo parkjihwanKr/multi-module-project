@@ -9,6 +9,9 @@ on:
       - 'settings.gradle*'
       - 'user/infra/user-infra/**'
       - 'file/infra/file-infra/**'
+      - 'product/infra/product-infra/**'
+      - 'order/infra/order-infra/**'
+      - 'payment/infra/payment-infra/**'
       - '.github/workflows/infra-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
@@ -206,3 +209,21 @@ jobs:
               }
             ]' \
             --region "$AWS_REGION" || echo "Table already exists, skipping."
+
+      # Order GSI는 Payment와 연계해서 고려 중
+      - name: Create DynamoDB table for orders (no GSI)
+        shell: bash
+        run: |
+          set -euo pipefail
+          TABLE_NAME="memecommerce-orders"
+          echo "Creating DynamoDB table: $TABLE_NAME (no GSIs)"
+          
+          aws dynamodb create-table \
+            --table-name "$TABLE_NAME" \
+            --attribute-definitions \
+              AttributeName=id,AttributeType=S \
+            --key-schema \
+              AttributeName=id,KeyType=HASH \
+            --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
+            --region "$AWS_REGION" || echo "Table already exists, skipping."
+

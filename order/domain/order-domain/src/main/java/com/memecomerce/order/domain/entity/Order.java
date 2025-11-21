@@ -19,7 +19,7 @@ public final class Order {
   private final BigDecimal totalPrice;
   private final Long quantity;
 
-  private final String status;        // PAYMENT_PENDING, ORDER_REJECTED, ORDER_SUCCEED
+  private final OrderStatus status;   // PAYMENT_PENDING, ORDER_REJECTED, ORDER_SUCCEED
   private final Instant createdAt;    // 여러 GSI의 SK (NameIndex, StatusCreatedAtIndex)
   private final Instant updatedAt;    // GSI: UpdatedAtIndex의 SK
   private final Long ver;
@@ -38,7 +38,8 @@ public final class Order {
   public Instant getCreatedAt() { return createdAt; }
 
   @DynamoDbAttribute("status")
-  public String getStatus() { return status; }
+  @DynamoDbConvertedBy(OrderStatusConverter.class)
+  public OrderStatus getStatus() { return status; }
 
   @DynamoDbAttribute("price")
   public BigDecimal getPrice() { return price; }
@@ -72,7 +73,7 @@ public final class Order {
     private BigDecimal price;           // GSI: StatusPriceIndex의 SK
     private BigDecimal totalPrice;
     private Long quantity;
-    private String status;        // 여러 GSI의 PK (Status* 계열, UpdatedAtIndex 등)
+    private OrderStatus status;        // 여러 GSI의 PK (Status* 계열, UpdatedAtIndex 등)
     private Instant createdAt;    // 여러 GSI의 SK (NameIndex, StatusCreatedAtIndex)
     private Instant updatedAt;    // GSI: UpdatedAtIndex의 SK
     private Long ver;
@@ -86,7 +87,7 @@ public final class Order {
     public Builder price(BigDecimal v) { this.price = v; return this; }
     public Builder totalPrice(BigDecimal v) { this.totalPrice = v; return this; }
     public Builder quantity(Long v) { this.quantity = v; return this; }
-    public Builder status(String v) { this.status = v; return this; }
+    public Builder status(OrderStatus v) { this.status = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this;}
