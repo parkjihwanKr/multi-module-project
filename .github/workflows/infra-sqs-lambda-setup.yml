@@ -44,21 +44,21 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y jq
 
-      # 먼저 Lambda 존재 & Handler 확인 (CreateProductHandler)
+      # Lambda 존재 & 핸들러 확인
       - name: Check Lambda exists and handler is expected
         shell: bash
         run: |
           set -euo pipefail
           : "${LAMBDA_FN:?LAMBDA_FN is required}"
           EXPECT_HANDLER_SUFFIX="${EXPECT_HANDLER_SUFFIX:-CreateOrderHandler}"
-          
+
           CFG=$(aws lambda get-function-configuration --function-name "${LAMBDA_FN}")
           HANDLER=$(echo "$CFG" | jq -r '.Handler // ""' | tr -d '\r')
           if [[ -z "$HANDLER" ]]; then
             echo "Lambda not found or no handler: ${LAMBDA_FN}" >&2
             exit 1
           fi
-          
+
           echo "Lambda handler: $HANDLER"
           if [[ "$HANDLER" != *${EXPECT_HANDLER_SUFFIX}* ]]; then
             echo "Handler does not contain '${EXPECT_HANDLER_SUFFIX}'. Abort." >&2
@@ -143,23 +143,48 @@ jobs:
 
           echo "queue_url=${EXIST_URL}" >> $GITHUB_OUTPUT
 
-      # Lambda 환경변수 ORDER_QUEUE_URL 업데이트(머지)
+      # Lambda 환경변수 ORDER_QUEUE_URL 업데이트(JSON 전체 형식)
       - name: Update Lambda environment (ORDER_QUEUE_URL)
         if: ${{ success() }}
         shell: bash
         run: |
           set -euo pipefail
           QURL="${{ steps.mainq.outputs.queue_url }}"
+
+          # 현재 Variables 병합
           RAW=$(aws lambda get-function-configuration --function-name "${LAMBDA_FN}")
           VARS=$(echo "$RAW" | jq -r '.Environment.Variables // {}')
           NEW=$(echo "$VARS" | jq --arg q "$QURL" '. + {ORDER_QUEUE_URL: $q}')
+
+          # --environment 에 전체 JSON 전달(따옴표 파싱 이슈 방지)
           aws lambda update-function-configuration \
             --function-name "${LAMBDA_FN}" \
             --environment "Variables={ORDER_QUEUE_URL=\"${QURL}\"}"
-          echo "ORDER_QUEUE_URL set to $QURL"
+          echo "ORDER_QUEUE_URL set to ${QURL}"
 
-      # 버전 publish & alias 연결
-      - name: Ensure alias exists & publish a version
+      # (핵심) SnapStart 끄기 → 업데이트 완료 대기
+      - name: Disable SnapStart (for Provisioned Concurrency)
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 현재 SnapStart 상태 확인
+          CUR=$(aws lambda get-function-configuration \
+            --function-name "${LAMBDA_FN}" \
+            --query 'SnapStart.ApplyOn' --output text)
+
+          if [[ "$CUR" != "None" ]]; then
+            echo "SnapStart is '$CUR' → turning OFF"
+            aws lambda update-function-configuration \
+              --function-name "${LAMBDA_FN}" \
+              --snap-start ApplyOn=None
+            aws lambda wait function-updated --function-name "${LAMBDA_FN}"
+          else
+            echo "SnapStart already OFF"
+          fi
+
+      # 새 버전 publish & alias 연결(PC 적용 전제)
+      - name: Ensure alias exists & publish a version (PC-ready)
         id: alias
         if: ${{ success() }}
         shell: bash
@@ -180,16 +205,18 @@ jobs:
           fi
           echo "ver=${VER}" >> $GITHUB_OUTPUT
 
-      # Provisioned Concurrency ≥ 1 보장
+      # Provisioned Concurrency ≥ 1 (SnapStart OFF & alias 고정 버전)
       - name: Ensure provisioned concurrency >= 1
         if: ${{ success() }}
         shell: bash
         run: |
           set -euo pipefail
+
           aws lambda put-provisioned-concurrency-config \
             --function-name "${LAMBDA_FN}" \
             --qualifier "${LAMBDA_ALIAS}" \
             --provisioned-concurrent-executions 1
+
           aws lambda get-provisioned-concurrency-config \
             --function-name "${LAMBDA_FN}" \
             --qualifier "${LAMBDA_ALIAS}" \
