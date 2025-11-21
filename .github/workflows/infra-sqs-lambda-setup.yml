@@ -155,7 +155,7 @@ jobs:
           NEW=$(echo "$VARS" | jq --arg q "$QURL" '. + {ORDER_QUEUE_URL: $q}')
           aws lambda update-function-configuration \
             --function-name "${LAMBDA_FN}" \
-            --environment "Variables=$(echo $NEW | jq -c '.')"
+            --environment "Variables={ORDER_QUEUE_URL=\"${QURL}\"}"
           echo "ORDER_QUEUE_URL set to $QURL"
 
       # 버전 publish & alias 연결
