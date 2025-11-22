@@ -1,4 +1,4 @@
-package com.memecommerce.common.warmup.utils;
+package com.memecommerce.common.web.utils;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 

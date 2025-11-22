@@ -1,8 +1,5 @@
 package com.memecommerce.user.api.utils;
 
-import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
-import java.util.Map;
-
 public class MaskingUtils {
 
   public static String maskPhone(String p) {

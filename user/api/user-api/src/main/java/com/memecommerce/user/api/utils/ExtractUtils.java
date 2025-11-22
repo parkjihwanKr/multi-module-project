@@ -1,6 +1,6 @@
 package com.memecommerce.user.api.utils;
 
-import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
+import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import java.util.Map;
 
 public class ExtractUtils {
