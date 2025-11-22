@@ -15,8 +15,8 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
-import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
-import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
+import com.memecommerce.common.web.gateway.GatewayHttpRequest;
+import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.file.domain.service.FileServiceV1;
 import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
@@ -35,7 +35,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
-import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 @Slf4j
 public class PatchRoleHandler implements

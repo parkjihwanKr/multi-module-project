@@ -14,7 +14,7 @@ public class OrderFactory {
     this.clock = Objects.requireNonNull(clock);
   }
 
-  public static Order from(OrderCreateSpec spec) {
+  public Order from(OrderCreateSpec spec) {
     // Instant now = Instant.now(clock);
 
     return Order.Builder.builder()

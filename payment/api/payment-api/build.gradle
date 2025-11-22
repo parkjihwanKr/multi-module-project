@@ -6,7 +6,7 @@ dependencies {
     api project(':payment:domain:payment-domain')
     api project(':payment:infra:payment-infra')
     api project(':user:infra:user-infra')
-    api project(':file:infra:file-infra')
+    api project(':order:infra:order-infra')
 
     api project(':platform:adapters:lambda')
     implementation project(':common:warmup')

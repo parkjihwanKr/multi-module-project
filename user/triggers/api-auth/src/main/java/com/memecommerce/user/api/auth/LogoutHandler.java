@@ -11,7 +11,7 @@ import com.memecommerce.common.sessions.factory.SessionFactory;
 import com.memecommerce.common.sessions.service.SessionServiceV1;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
-import com.memecommerce.common.warmup.gateway.GatewayHttpResponse;
+import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.warmup.http.WarmupHttp;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.user.api.auth.utils.AuthConstants;

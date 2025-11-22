@@ -1,4 +1,4 @@
-package com.memecommerce.common.warmup.gateway;
+package com.memecommerce.common.web.gateway;
 
 import java.util.Map;
 

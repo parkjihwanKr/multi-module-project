@@ -10,7 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
+import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.file.domain.service.FileServiceV1;
 import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;

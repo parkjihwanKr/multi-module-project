@@ -13,7 +13,7 @@ import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
-import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
+import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;

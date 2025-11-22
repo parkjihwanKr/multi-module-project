@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.service.OrderServiceV1;
-import com.memecommerce.common.warmup.gateway.GatewayHttpRequest;
+import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.infra.order.factory.OrderServiceFactory;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;

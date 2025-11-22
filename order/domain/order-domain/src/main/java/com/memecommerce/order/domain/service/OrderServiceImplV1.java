@@ -13,8 +13,15 @@ public class OrderServiceImplV1 implements OrderServiceV1{
 
   @Override
   public Order createOne(OrderCreateSpec spec) {
-    Order order = OrderFactory.from(spec);
+    Order order = orderFactory.from(spec);
     orderRepository.createOne(order);
     return order;
+  }
+
+  @Override
+  public Order findById(String id) {
+    return orderRepository.findById(id).orElseThrow(
+        ()-> new IllegalArgumentException("해당 아이디와 일치하는 주문이 없습니다.")
+    );
   }
 }

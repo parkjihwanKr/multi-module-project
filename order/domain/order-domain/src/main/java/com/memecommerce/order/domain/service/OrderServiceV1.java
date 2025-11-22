@@ -5,4 +5,5 @@ import com.memecommerce.order.domain.entity.Order;
 
 public interface OrderServiceV1 {
   Order createOne(OrderCreateSpec spec);
+  Order findById(String id);
 }

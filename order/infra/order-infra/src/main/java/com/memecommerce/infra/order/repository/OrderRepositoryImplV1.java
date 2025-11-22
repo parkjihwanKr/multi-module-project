@@ -2,6 +2,7 @@ package com.memecommerce.infra.order.repository;
 
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.repository.OrderRepositoryV1;
+import java.util.Optional;
 import software.amazon.awssdk.annotations.NotNull;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
@@ -27,6 +28,12 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
         .build();
     // 위쪽에 ConditionCheckFailException 처리 존재
     table.putItem(r -> r.item(order).conditionExpression(notExists));
+  }
+
+  @Override
+  public Optional<Order> findById(@NotNull String id) {
+    assertKeys(id);
+    return Optional.ofNullable(table.getItem(initKey(id)));
   }
 
   public Key initKey(String partitionKey){

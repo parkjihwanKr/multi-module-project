@@ -40,7 +40,9 @@ include(
 include(
         "payment:domain:payment-domain",
         "payment:infra:payment-infra",
-        "payment:api:payment-api")
+        "payment:api:payment-api",
+        "payment:api:toss-payment-api",
+        "payment:infra:toss")
 
 // 플랫폼 모듈
 include(

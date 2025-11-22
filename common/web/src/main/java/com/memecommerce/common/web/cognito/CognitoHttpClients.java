@@ -1,7 +1,7 @@
 // file: common/src/main/java/com/memecommerce/common/warmup/cognito/CognitoHttpClients.java
-package com.memecommerce.common.warmup.cognito;
+package com.memecommerce.common.web.cognito;
 
-import com.memecommerce.common.warmup.utils.HttpTextResponse;
+import com.memecommerce.common.web.utils.HttpTextResponse;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;

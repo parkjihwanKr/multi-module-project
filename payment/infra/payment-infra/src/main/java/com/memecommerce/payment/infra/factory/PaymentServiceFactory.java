@@ -3,7 +3,7 @@ package com.memecommerce.payment.infra.factory;
 import com.memecommerce.payment.domain.factory.PaymentFactory;
 import com.memecommerce.payment.domain.repository.PaymentRepositoryV1;
 import com.memecommerce.payment.domain.service.PaymentServiceImplV1;
-import com.memecommerce.payment.domain.service.PaymentServiceV1;
+import com.memecommerce.payment.domain.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.infra.repository.PaymentRepositoryImplV1;
 import java.net.URI;
 import java.time.Clock;
@@ -23,12 +23,12 @@ public class PaymentServiceFactory {
   private static final String ENV_ENDPOINT
       = System.getenv("DYNAMO_ENDPOINT");
 
-  private static volatile PaymentServiceV1 SINGLETON;
+  private static volatile PaymentCommandServiceV1 SINGLETON;
 
   private PaymentServiceFactory() {}
 
   /** 프로덕션/람다 기본 조립 */
-  public static PaymentServiceV1 fromEnv() {
+  public static PaymentCommandServiceV1 fromEnv() {
     if (SINGLETON == null) {
       synchronized (PaymentServiceFactory.class) {
         if (SINGLETON == null) {
@@ -39,17 +39,17 @@ public class PaymentServiceFactory {
     return SINGLETON;
   }
 
-  public static PaymentServiceV1 from(
+  public static PaymentCommandServiceV1 from(
       DynamoDbEnhancedClient enhanced, String tableName, Clock clock) {
     return build(enhanced, tableName, clock);
   }
 
-  public static PaymentServiceV1 from(
+  public static PaymentCommandServiceV1 from(
       DynamoDbEnhancedClient enhanced, String tableName) {
     return build(enhanced, tableName, Clock.systemUTC());
   }
 
-  private static PaymentServiceV1 build(
+  private static PaymentCommandServiceV1 build(
       DynamoDbEnhancedClient enhanced, String tableName, Clock clock) {
     PaymentRepositoryV1 repo
         = new PaymentRepositoryImplV1(enhanced, tableName);
