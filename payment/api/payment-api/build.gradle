@@ -5,6 +5,7 @@ plugins {
 dependencies {
     api project(':payment:domain:payment-domain')
     api project(':payment:infra:payment-infra')
+    api project(':payment:infra:toss')
     api project(':user:infra:user-infra')
     api project(':order:infra:order-infra')
 

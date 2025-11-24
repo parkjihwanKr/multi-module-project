@@ -1,10 +1,11 @@
 package com.memecommerce.infra.order.factory;
 
+import com.memecommerce.infra.order.repository.OrderRepositoryImplV1;
+import com.memecommerce.infra.order.service.OrderServiceImplV1;
 import com.memecommerce.order.domain.factory.OrderFactory;
 import com.memecommerce.order.domain.repository.OrderRepositoryV1;
-import com.memecommerce.order.domain.service.OrderServiceImplV1;
+import com.memecommerce.order.domain.service.OrderQueueServiceV1;
 import com.memecommerce.order.domain.service.OrderServiceV1;
-import com.memecommerce.infra.order.repository.OrderRepositoryImplV1;
 import java.net.URI;
 import java.time.Clock;
 import java.util.Optional;
@@ -15,8 +16,8 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class OrderServiceFactory {
   private static final String ENV_TABLE
-      = Optional.ofNullable(System.getenv("OrderS_TABLE"))
-      .orElse("memecommerce-Orders");
+      = Optional.ofNullable(System.getenv("ORDERS_TABLE"))
+      .orElse("memecommerce-orders");
   private static final String ENV_REGION
       = Optional.ofNullable(System.getenv("AWS_REGION"))
       .orElse("ap-northeast-2");
@@ -26,11 +27,12 @@ public class OrderServiceFactory {
   private static volatile OrderServiceV1 SINGLETON;
 
   private OrderServiceFactory() {}
+
   public static OrderServiceV1 fromEnv() {
     if (SINGLETON == null) {
       synchronized (OrderServiceFactory.class) {
         if (SINGLETON == null) {
-          SINGLETON = build(defaultEnhanced(), ENV_TABLE, Clock.systemUTC()); // ← Clock 주입
+          SINGLETON = build(defaultEnhanced(), ENV_TABLE, Clock.systemUTC());
         }
       }
     }
@@ -39,11 +41,11 @@ public class OrderServiceFactory {
 
   private static OrderServiceV1 build(
       DynamoDbEnhancedClient enhanced, String tableName, Clock clock) {
-    OrderRepositoryV1 repo
-        = new OrderRepositoryImplV1(enhanced, tableName);
-    OrderFactory factory
-        = new OrderFactory(clock);
-    return new OrderServiceImplV1(factory, repo);
+    OrderRepositoryV1 repo = new OrderRepositoryImplV1(enhanced, tableName);
+    OrderFactory factory = new OrderFactory(clock);
+    OrderQueueServiceV1 orderQueueService = OrderQueueServiceFactory.fromEnv();
+
+    return new OrderServiceImplV1(factory, orderQueueService, repo);
   }
 
   private static DynamoDbEnhancedClient defaultEnhanced() {
@@ -54,6 +56,8 @@ public class OrderServiceFactory {
     if (ENV_ENDPOINT != null && !ENV_ENDPOINT.isBlank()) {
       ddbBuilder.endpointOverride(URI.create(ENV_ENDPOINT));
     }
-    return DynamoDbEnhancedClient.builder().dynamoDbClient(ddbBuilder.build()).build();
+    return DynamoDbEnhancedClient.builder()
+        .dynamoDbClient(ddbBuilder.build())
+        .build();
   }
 }

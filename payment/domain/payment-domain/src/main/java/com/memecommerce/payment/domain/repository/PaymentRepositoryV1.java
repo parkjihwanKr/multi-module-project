@@ -1,5 +1,7 @@
 package com.memecommerce.payment.domain.repository;
 
-public interface PaymentRepositoryV1 {
+import com.memecommerce.payment.domain.entity.Payment;
 
+public interface PaymentRepositoryV1 {
+  void save(Payment payment);
 }

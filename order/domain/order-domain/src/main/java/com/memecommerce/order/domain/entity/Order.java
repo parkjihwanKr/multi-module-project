@@ -22,6 +22,7 @@ public final class Order {
   private final OrderStatus status;   // PAYMENT_PENDING, ORDER_REJECTED, ORDER_SUCCEED
   private final Instant createdAt;    // 여러 GSI의 SK (NameIndex, StatusCreatedAtIndex)
   private final Instant updatedAt;    // GSI: UpdatedAtIndex의 SK
+  private final Instant paidAt;
   private final Long ver;
   private final String orderedNickname;       // 주문한 사람의 닉네임
   private final String productOwnerNickname;  // 상품 소유자 닉네임
@@ -36,6 +37,10 @@ public final class Order {
   @DynamoDbAttribute("createdAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() { return createdAt; }
+
+  @DynamoDbAttribute("paidAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getPaidAt() { return paidAt; }
 
   @DynamoDbAttribute("status")
   @DynamoDbConvertedBy(OrderStatusConverter.class)
@@ -79,6 +84,7 @@ public final class Order {
     private Long ver;
     private String orderedNickname;       // 주문한 사람의 닉네임
     private String productOwnerNickname;  // 상품 소유자 닉네임
+    private Instant paidAt;
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
@@ -90,6 +96,7 @@ public final class Order {
     public Builder status(OrderStatus v) { this.status = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
+    public Builder paidAt(Instant v) { this.paidAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this;}
     public Builder orderedNickname(String v) { this.orderedNickname = v; return this;}
     public Builder productOwnerNickname(String v) { this.productOwnerNickname = v; return this;}
@@ -101,8 +108,9 @@ public final class Order {
     public Order build() {
       return new Order(
           id, productId, price, totalPrice, quantity,
-          status, createdAt, updatedAt, ver,
+          status, createdAt, updatedAt, paidAt, ver,
           orderedNickname, productOwnerNickname);
     }
   }
+
 }

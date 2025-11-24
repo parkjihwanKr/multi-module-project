@@ -3,8 +3,6 @@ package com.memecommerce.payment.domain.entity;
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.math.BigDecimal;
 import java.time.Instant;
-
-import lombok.Builder;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
@@ -33,7 +31,7 @@ public final class Payment {
   private final BigDecimal totalPrice;    // 합계 = price * qty
   private final String currency;          // ISO-4217 (e.g., "KRW")
 
-  private final String provider;          // e.g., "stripe", "toss"
+  private final PaymentProvider provider; // e.g., "stripe", "toss"
   private final String paymentIntentId;   // PG 고유 키(멱등/중복 처리에 사용)
   private final String receiptUrl;        // 영수증 링크 (선택)
   private final String paymentKeyId;
@@ -76,7 +74,8 @@ public final class Payment {
   public String getCurrency() { return currency; }
 
   @DynamoDbAttribute("provider")
-  public String getProvider() { return provider; }
+  @DynamoDbConvertedBy(PaymentProviderConverter.class)
+  public PaymentProvider getProvider() { return provider; }
 
   @DynamoDbAttribute("paymentIntentId")
   public String getPaymentIntentId() { return paymentIntentId; }
@@ -89,7 +88,7 @@ public final class Payment {
   public Payment(
       String id, PaymentStatus status, Instant createdAt, Instant updatedAt,
       Long ver, String orderId, String productId, BigDecimal productPrice,
-      Long productQuantity, BigDecimal totalPrice, String currency, String provider,
+      Long productQuantity, BigDecimal totalPrice, String currency, PaymentProvider provider,
       String paymentIntentId, String receiptUrl, String paymentKeyId) {
     this.id = id;
     this.status = status;
@@ -120,7 +119,7 @@ public final class Payment {
     private Long productQuantity;
     private BigDecimal totalPrice;
     private String currency;
-    private String provider;
+    private PaymentProvider provider;
     private String paymentIntentId;
     private String receiptUrl;
     private String paymentKeyId;
@@ -136,10 +135,14 @@ public final class Payment {
     public Builder productQuantity(Long v) { this.productQuantity = v; return this; }
     public Builder totalPrice(BigDecimal v) { this.totalPrice = v; return this; }
     public Builder currency(String v) { this.currency = v; return this; }
-    public Builder provider(String v) { this.provider = v; return this; }
+    public Builder provider(PaymentProvider v) { this.provider = v; return this; }
     public Builder paymentIntentId(String v) { this.paymentIntentId = v; return this; }
     public Builder receiptUrl(String v) { this.receiptUrl = v; return this; }
     public Builder paymentKeyId(String v) { this.paymentKeyId = v; return this; }
+
+    public static Builder builder() {
+      return new Builder();
+    }
 
     public Payment build() {
       return new Payment(

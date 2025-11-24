@@ -1,23 +1,26 @@
-package com.memecommerce.payment.infra.toss;
+package com.memecommerce.payment.infra.toss.service;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.payment.domain.converter.PaymentCancelSpec;
-import com.memecommerce.payment.domain.converter.PaymentConfirmSpec;
-import com.memecommerce.payment.domain.port.PaymentProvider;
+import com.memecommerce.payment.domain.converter.TossPaymentConfirmSpec;
+import com.memecommerce.payment.domain.port.PaymentProviderServiceV1;
 import com.memecommerce.payment.domain.port.ProviderCancelResult;
 import com.memecommerce.payment.domain.port.ProviderConfirmResult;
+import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class TossPaymentServiceImplV1 implements PaymentProvider {
+public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
   private final TossPaymentsClient http;
 
   @Override
-  public ProviderConfirmResult confirm(PaymentConfirmSpec spec) {
+  public ProviderConfirmResult confirm(
+      TossPaymentConfirmSpec spec, String orderId, BigDecimal totalPrice) {
     ObjectNode resp;
     try {
       resp = http.confirm(
-          spec.getPaymentKey(), spec.getOrderId(), spec.getTotalPrice().longValue());
+          spec.getPaymentKey(), null, 0L
+          /*spec.getOrderId(), spec.getTotalPrice().longValue()*/);
     }catch (Exception e) {
       throw new RuntimeException("에러");
     }

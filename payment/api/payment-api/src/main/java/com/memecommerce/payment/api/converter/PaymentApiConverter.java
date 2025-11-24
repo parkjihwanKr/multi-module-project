@@ -1,5 +1,7 @@
 package com.memecommerce.payment.api.converter;
 
+import com.memecommerce.order.domain.converter.OrderPaymentSpec;
+import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.payment.domain.converter.PaymentConfirmSpec;
 import java.math.BigDecimal;
 
@@ -20,6 +22,16 @@ public class PaymentApiConverter {
         .productQuantity(productQuantity)
         .totalPrice(totalPrice)
         .currency(currency)
+        .build();
+  }
+
+  public static OrderPaymentSpec toOrderPaymentSpec(
+      PaymentConfirmSpec spec, OrderStatus status){
+    return OrderPaymentSpec.builder()
+        .orderId(spec.getOrderId())
+        .productId(spec.getProductId())
+        .totalPrice(spec.getTotalPrice())
+        .status(status)
         .build();
   }
 }
