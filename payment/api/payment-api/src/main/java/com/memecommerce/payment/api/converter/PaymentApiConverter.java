@@ -26,12 +26,11 @@ public class PaymentApiConverter {
   }
 
   public static OrderPaymentSpec toOrderPaymentSpec(
-      PaymentConfirmSpec spec, OrderStatus status){
+      PaymentConfirmSpec spec){
     return OrderPaymentSpec.builder()
         .orderId(spec.getOrderId())
         .productId(spec.getProductId())
         .totalPrice(spec.getTotalPrice())
-        .status(status)
         .build();
   }
 }

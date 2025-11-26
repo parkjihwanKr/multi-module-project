@@ -86,14 +86,14 @@ public class ConfirmTossPaymentHandler implements RequestHandler<APIGatewayV2HTT
           dto.getTossPaymentConfirmDto().getCurrency());
 
       // 6) 도메인 서비스 위임 (PG 호출은 PaymentProvider가 내부에서 수행)
-      Payment result = paymentService.confirmAndApply(spec);
+      Payment payment = paymentService.confirmAndApply(spec);
 
       // 7) OrderPaid 이벤트를 orders-queue(SQS)에 발행
       orderService.markPaid(
-          PaymentApiConverter.toOrderPaymentSpec(spec, order.getStatus()));
+          PaymentApiConverter.toOrderPaymentSpec(spec));
 
       // 8) 응답
-      var view = PaymentView.toView(result);
+      var view = PaymentView.toView(payment);
       ObjectNode item = OM.convertValue(view, ObjectNode.class);
 
       var payload = OM.createObjectNode()
@@ -116,6 +116,9 @@ public class ConfirmTossPaymentHandler implements RequestHandler<APIGatewayV2HTT
       return ApiErrorResponses.serverError(
           "PAYMENT_SQS_SERIALIZE_ERROR",
           "주문 후속 처리를 위한 메시지 직렬화에 실패했습니다.", t0ms);
+    } catch (UnsupportedOperationException uoe) {
+      return ApiErrorResponses.serverError(
+          "NOT-SUPPORTED-PROVIDER-ERROR", uoe.getMessage(), t0ms);
     } catch (Exception e) {
       return ApiErrorResponses.serverError("SERVER_ERROR", e.getMessage(), t0ms);
     }

@@ -39,5 +39,4 @@ public class OrderFactory {
         .updatedAt(now)
         .build();
   }
-
 }

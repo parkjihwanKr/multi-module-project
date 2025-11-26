@@ -19,14 +19,15 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
     ObjectNode resp;
     try {
       resp = http.confirm(
-          spec.getPaymentKey(), null, 0L
-          /*spec.getOrderId(), spec.getTotalPrice().longValue()*/);
+          spec.getPaymentKey(), orderId, spec.getAmount());
     }catch (Exception e) {
       throw new RuntimeException("에러");
     }
     // Toss 오류 → 도메인 표준 예외/코드로 매핑
     return new ProviderConfirmResult(
-        "TOSS", spec.getPaymentKey(), resp.asText());
+        "TOSS", spec.getPaymentKey(),
+        resp.get("receipt").asText(), resp.get("approvedAt").asText(),
+        resp.get("status").asText());
   }
 
   @Override

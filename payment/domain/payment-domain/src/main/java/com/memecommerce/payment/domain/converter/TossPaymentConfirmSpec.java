@@ -1,5 +1,6 @@
 package com.memecommerce.payment.domain.converter;
 
+import com.memecommerce.common.domain.DomainAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -21,12 +22,10 @@ public final class TossPaymentConfirmSpec {
   private TossPaymentConfirmSpec(
       String paymentKey, String productId, String idempotencyKey,
       Long amount, String currency) {
-    if (isBlank(productId))
-      throw new IllegalArgumentException("productId must not be blank");
-    if (isBlank(paymentKey))
-      throw new IllegalArgumentException("paymentKey must not be blank");
-    if (isBlank(idempotencyKey))
-      throw new IllegalArgumentException("idempotencyKey must not be blank");
+    DomainAssert.requireNonBlank("paymentKey", paymentKey);
+    DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    DomainAssert.requireNonBlank("productId", productId);
+    DomainAssert.requireNonBlank("currency", currency);
     if (amount == null || amount <= 0)
       throw new IllegalArgumentException("productPrice must be >= 1");
 
@@ -36,8 +35,6 @@ public final class TossPaymentConfirmSpec {
     this.amount = amount;
     this.currency = currency;
   }
-
-  private static boolean isBlank(String s) { return s == null || s.isBlank(); }
 
   public static TossPaymentConfirmSpec convertToTossConfirmSpec(PaymentConfirmSpec pcs){
     return TossPaymentConfirmSpec.builder()

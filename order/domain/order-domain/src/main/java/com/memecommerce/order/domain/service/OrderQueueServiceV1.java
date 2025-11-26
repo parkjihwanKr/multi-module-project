@@ -1,7 +1,7 @@
 package com.memecommerce.order.domain.service;
 
-import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
 
 public interface OrderQueueServiceV1 {
-  void publishOrderPaid(Order order);
+  void publish(OrderPaidMessageSpec orderPaidMessageSpec);
 }

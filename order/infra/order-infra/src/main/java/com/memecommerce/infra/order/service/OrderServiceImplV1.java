@@ -1,9 +1,11 @@
 package com.memecommerce.infra.order.service;
 
 import com.memecommerce.order.domain.converter.OrderCreateSpec;
+import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
 import com.memecommerce.order.domain.converter.OrderPaymentSpec;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.factory.OrderFactory;
+import com.memecommerce.order.domain.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.domain.repository.OrderRepositoryV1;
 import com.memecommerce.order.domain.service.OrderQueueServiceV1;
 import com.memecommerce.order.domain.service.OrderServiceV1;
@@ -12,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OrderServiceImplV1 implements OrderServiceV1 {
   private final OrderFactory orderFactory;
+  private final OrderMessageFactoryV1 orderMessageFactory;
   private final OrderQueueServiceV1 orderQueueService;
   private final OrderRepositoryV1 orderRepository;
 
@@ -40,8 +43,9 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
     // 3) DB에 상태 반영
     Order updateOrder = orderRepository.markPaid(partial);
-
+    OrderPaidMessageSpec orderPaidMessageSpec
+        = orderMessageFactory.toOrderPaidMessageSpec(updateOrder);
     // 4) 후속 처리(SQS 이벤트 발행)
-    orderQueueService.publishOrderPaid(updateOrder);
+    orderQueueService.publish(orderPaidMessageSpec);
   }
 }

@@ -9,14 +9,14 @@ on:
       - 'common/domain/**'
       - 'order/domain/order-domain/**'
       - '.github/workflows/order-api-setup.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'order/api/order-api/**'
-      - 'common/api/**'
-      - 'common/domain/**'
-      - 'order/domain/order-domain/**'
-      - '.github/workflows/order-api-setup.yml'
+#  pull_request:
+#    branches: [ master ]
+#    paths:
+#      - 'order/api/order-api/**'
+#      - 'common/api/**'
+#      - 'common/domain/**'
+#      - 'order/domain/order-domain/**'
+#      - '.github/workflows/order-api-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
     inputs:
