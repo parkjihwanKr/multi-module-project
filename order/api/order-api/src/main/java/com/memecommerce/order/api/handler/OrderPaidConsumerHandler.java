@@ -7,13 +7,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.infra.order.factory.OrderPaidProcessorServiceFactory;
 import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
 import com.memecommerce.order.domain.service.OrderPaidProcessorServiceV1;
+import com.memecommerce.product.domain.service.InventoryServiceV1;
+import com.memecommerce.product.infra.factory.ProductServiceFactory;
 
 public class OrderPaidConsumerHandler implements RequestHandler<SQSEvent, Void> {
 
   private static final ObjectMapper OM = new ObjectMapper();
   private static final OrderPaidProcessorServiceV1 orderPaidProcessorService
       = OrderPaidProcessorServiceFactory.fromEnv();
-
+  private static final InventoryServiceV1 inventoryService
+      = ProductServiceFactory.inventoryFromEnv();
   @Override
   public Void handleRequest(SQSEvent event, Context context) {
     var logger = context.getLogger();

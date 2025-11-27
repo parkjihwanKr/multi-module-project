@@ -1,6 +1,7 @@
 package com.memecommerce.infra.order.service;
 
 import com.memecommerce.order.domain.converter.OrderCreateSpec;
+import com.memecommerce.order.domain.converter.OrderEventMessageSpec;
 import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
 import com.memecommerce.order.domain.converter.OrderPaymentSpec;
 import com.memecommerce.order.domain.entity.Order;
@@ -20,8 +21,14 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
   @Override
   public Order createOne(OrderCreateSpec spec) {
+    // 1) 주문 조립
     Order order = orderFactory.from(spec);
+    // 2) ddb 저장
     orderRepository.createOne(order);
+    // 3) order-queue sqs 발송
+    orderQueueService.publish(
+        orderMessageFactory.toOrderEventMessageSpec(order));
+    // 4) order 반환
     return order;
   }
 

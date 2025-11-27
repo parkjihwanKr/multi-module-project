@@ -11,4 +11,6 @@ public interface ProductRepositoryV1 {
   Optional<Product> getOne(String productId);
   Product updateOne(Product product);
   void deleteById(String productId);
+  void increaseQuantity(String productId, int stock);
+  void decreaseQuantity(String productId, int stock);
 }

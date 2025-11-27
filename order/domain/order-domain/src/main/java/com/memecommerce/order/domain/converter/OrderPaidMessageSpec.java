@@ -14,6 +14,7 @@ public class OrderPaidMessageSpec {
   private final String orderId;
   private final String orderStatus;
   private final String productId;
+  private final Long requestQuantity;
   private final BigDecimal totalPrice;
   private final BigDecimal price;
   private final Instant paidAt;
@@ -23,7 +24,7 @@ public class OrderPaidMessageSpec {
   @Builder(toBuilder = true)
   private OrderPaidMessageSpec(
       String eventType, String orderId, String orderStatus,
-      String productId, BigDecimal totalPrice, BigDecimal price,
+      String productId, Long requestQuantity, BigDecimal totalPrice, BigDecimal price,
       Instant paidAt, Instant createdAt, Instant updatedAt) {
 
     this.eventType = DomainAssert.requireNonBlank("eventType", eventType);
@@ -34,6 +35,10 @@ public class OrderPaidMessageSpec {
     this.price = DomainAssert.requireNonNull("price", price);
     this.totalPrice = DomainAssert.requireNonNull("totalPrice", totalPrice);
 
+    if(requestQuantity > 0){
+      throw new IllegalArgumentException(
+          "totalPrice는 필수 입력란이고, 0보다 작을 수 없습니다.");
+    }
     // totalPrice는 price 보다 작을 수 없음
     if (this.totalPrice.longValue() < this.price.longValue())
       throw new IllegalArgumentException(
@@ -42,6 +47,7 @@ public class OrderPaidMessageSpec {
     if (!OrderStatus.isAllowedPaid(OrderStatus.from(this.orderStatus)))
       throw new IllegalArgumentException("'PAID' 상태만 허용 가능합니다.");
 
+    this.requestQuantity = requestQuantity;
     this.paidAt = paidAt;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;

@@ -1,5 +1,6 @@
 dependencies {
     api project(':order:domain:order-domain');
+    api project(':product:domain:product-domain');
     api project(':common:infra')
     api project(':common:utils')
 

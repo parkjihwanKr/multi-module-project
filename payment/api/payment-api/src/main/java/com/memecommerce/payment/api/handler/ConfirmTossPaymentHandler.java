@@ -26,6 +26,7 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 /**
@@ -38,6 +39,7 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
  *  - (선택) path orderId == body orderId 교차 검증
  *  - Spec 변환 후 도메인 서비스에 위임 (PG 호출은 서비스 내부의 PaymentProvider가 담당)
  */
+@Slf4j
 public class ConfirmTossPaymentHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
@@ -106,20 +108,26 @@ public class ConfirmTossPaymentHandler implements RequestHandler<APIGatewayV2HTT
       return ApiSuccessResponses.ok(payload, t0ms, requestId);
 
     } catch (IllegalArgumentException | IllegalStateException bad) {
+      log.warn(bad.getMessage());
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0ms);
     } catch (NoSuchElementException nee) {
+      log.warn(nee.getMessage());
       return ApiErrorResponses.notFound("NOT_FOUND", nee.getMessage(), t0ms);
     } catch (ConditionalCheckFailedException ccfe) {
+      log.warn(ccfe.getMessage());
       return ApiErrorResponses.conflict(
           "VERSION_CONFLICT", "다른 수정이 먼저 저장되었습니다. 화면을 새로고침 후 다시 시도하세요.", t0ms);
     } catch (JsonProcessingException jpe) {
+      log.warn(jpe.getMessage());
       return ApiErrorResponses.serverError(
           "PAYMENT_SQS_SERIALIZE_ERROR",
           "주문 후속 처리를 위한 메시지 직렬화에 실패했습니다.", t0ms);
     } catch (UnsupportedOperationException uoe) {
+      log.warn(uoe.getMessage());
       return ApiErrorResponses.serverError(
           "NOT-SUPPORTED-PROVIDER-ERROR", uoe.getMessage(), t0ms);
     } catch (Exception e) {
+      log.warn(e.getMessage());
       return ApiErrorResponses.serverError("SERVER_ERROR", e.getMessage(), t0ms);
     }
   }
