@@ -1,7 +1,6 @@
 dependencies {
     api project(':common:domain')
     api project(':common:types')
-    api project(':payment:domain:payment-domain')
 
     implementation "com.fasterxml.jackson.core:jackson-databind:2.17.+"
     implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.+"
