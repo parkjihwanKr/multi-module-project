@@ -1,4 +1,4 @@
-package com.memecommerce.product.domain.service;
+package com.memecommerce.product.infra.service;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.domain.converter.ProductCreateSpec;
@@ -8,6 +8,7 @@ import com.memecommerce.product.domain.entity.Product.FileRef;
 import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.repository.ProductRepositoryV1;
+import com.memecommerce.product.domain.service.ProductServiceV1;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 

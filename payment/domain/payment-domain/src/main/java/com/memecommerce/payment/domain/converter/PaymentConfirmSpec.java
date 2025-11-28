@@ -1,5 +1,6 @@
 package com.memecommerce.payment.domain.converter;
 
+import com.memecommerce.common.domain.DomainAssert;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
@@ -27,16 +28,12 @@ public final class PaymentConfirmSpec {
       String orderId, String productId, String provider, String paymentKey,
       String idempotencyKey, BigDecimal productPrice, Long productQuantity,
       BigDecimal totalPrice, String currency) {
-    if (isBlank(orderId))
-      throw new IllegalArgumentException("orderId must not be blank");
-    if (isBlank(productId))
-      throw new IllegalArgumentException("productId must not be blank");
-    if (isBlank(provider))
-      throw new IllegalArgumentException("provider must not be blank");
-    if (isBlank(paymentKey))
-      throw new IllegalArgumentException("paymentKey must not be blank");
-    if (isBlank(idempotencyKey))
-      throw new IllegalArgumentException("idempotencyKey must not be blank");
+    DomainAssert.requireNonBlank("paymentKey", paymentKey);
+    DomainAssert.requireNonBlank("provider", provider);
+    DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    DomainAssert.requireNonBlank("orderId", orderId);
+    DomainAssert.requireNonBlank("productId", productId);
+    DomainAssert.requireNonBlank("currency", currency);
 
     if (productPrice == null || productPrice.signum() < 0)
       throw new IllegalArgumentException("productPrice must be >= 0");
@@ -44,8 +41,6 @@ public final class PaymentConfirmSpec {
       throw new IllegalArgumentException("productQuantity must be >= 1");
     if (totalPrice == null || totalPrice.signum() < 0)
       throw new IllegalArgumentException("totalPrice must be >= 0");
-    if (isBlank(currency))
-      throw new IllegalArgumentException("currency must not be blank");
 
     if (productPrice.multiply(
         BigDecimal.valueOf(productQuantity)).compareTo(totalPrice) != 0)
@@ -62,6 +57,4 @@ public final class PaymentConfirmSpec {
     this.totalPrice = totalPrice;
     this.currency = currency;
   }
-
-  private static boolean isBlank(String s) { return s == null || s.isBlank(); }
 }

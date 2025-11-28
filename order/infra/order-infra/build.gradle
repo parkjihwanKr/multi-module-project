@@ -1,5 +1,13 @@
 dependencies {
     api project(':order:domain:order-domain');
+    api project(':product:domain:product-domain');
     api project(':common:infra')
     api project(':common:utils')
+
+    // AWS SQS
+    implementation "software.amazon.awssdk:sqs"
+
+    // jackson
+    implementation "com.fasterxml.jackson.core:jackson-databind:2.17.+"
+    implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.+"
 }

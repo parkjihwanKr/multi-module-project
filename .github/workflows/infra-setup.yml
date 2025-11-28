@@ -227,3 +227,18 @@ jobs:
             --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
             --region "$AWS_REGION" || echo "Table already exists, skipping."
 
+      - name: Create DynamoDB table for payments (no GSI)
+        shell: bash
+        run: |
+          set -euo pipefail
+          TABLE_NAME="memecommerce-payments"
+          echo "Creating DynamoDB table: $TABLE_NAME (no GSIs)"
+          
+          aws dynamodb create-table \
+            --table-name "$TABLE_NAME" \
+            --attribute-definitions \
+              AttributeName=id,AttributeType=S \
+            --key-schema \
+              AttributeName=id,KeyType=HASH \
+            --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
+            --region "$AWS_REGION" || echo "Table already exists, skipping."

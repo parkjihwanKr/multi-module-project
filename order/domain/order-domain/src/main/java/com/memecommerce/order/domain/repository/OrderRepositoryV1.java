@@ -6,4 +6,5 @@ import java.util.Optional;
 public interface OrderRepositoryV1 {
   void createOne(Order order);
   Optional<Order> findById(String id);
+  Order markPaid(Order order);
 }

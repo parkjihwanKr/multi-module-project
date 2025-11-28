@@ -3,10 +3,11 @@ package com.memecommerce.order.domain.entity; // 프로젝트 패키지에 맞�
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Locale;
+import java.util.Set;
 
 public enum OrderStatus {
   PAYMENT_PENDING("PAYMENT_PENDING"), // 결제 대기
-  PAID("PAID"),                       // 결제 성공(정산 대기)
+  PAID("PAID"),                       // 결제 성공(정산 대기) -> 결제만 성공한 상황
   CONFIRMED("CONFIRMED"),             // 재고 확정/주문 확정
   REJECTED("REJECTED"),               // 결제 실패/재고 부족 등으로 거절
   CANCELLED("CANCELLED"),             // 사용자가 취소
@@ -46,5 +47,33 @@ public enum OrderStatus {
       case REFUNDED -> false;
       case FULFILLED -> false;
     };
+  }
+
+  public static boolean contain(OrderStatus requestStatus){
+    Set<OrderStatus> orderStatusSet = Set.of(
+        OrderStatus.PAID, OrderStatus.CANCELLED, OrderStatus.PAYMENT_PENDING,
+        OrderStatus.FULFILLED, OrderStatus.CONFIRMED, OrderStatus.REFUNDED,
+        OrderStatus.REJECTED);
+    for(OrderStatus status : orderStatusSet){
+      if(status.equals(requestStatus)) return true;
+    }
+    return false;
+  }
+
+  public static boolean isAllowedPaid(OrderStatus requestStatus){
+    Set<OrderStatus> allowPaidStatusSet = Set.of(
+        OrderStatus.CANCELLED, OrderStatus.PAYMENT_PENDING);
+    for(OrderStatus status : allowPaidStatusSet){
+      if(status.equals(requestStatus)) return true;
+    }
+    return false;
+  }
+
+  public static boolean isAllowedConfirm(OrderStatus requestStatus){
+    Set<OrderStatus> allowConfirmStatusSet = Set.of(OrderStatus.PAID);
+    for(OrderStatus status : allowConfirmStatusSet){
+      if(status.equals(requestStatus)) return true;
+    }
+    return false;
   }
 }

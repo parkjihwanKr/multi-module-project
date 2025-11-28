@@ -1,5 +1,6 @@
 package com.memecommerce.payment.domain.converter;
 
+import com.memecommerce.common.domain.DomainAssert;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
@@ -23,16 +24,12 @@ public final class PaymentCancelSpec {
   private PaymentCancelSpec(
       String orderId, String paymentKey, String provider,
       String idempotencyKey, BigDecimal cancelAmount, String cancelReason) {
-    if (isBlank(paymentKey))
-      throw new IllegalArgumentException("paymentKey must not be blank");
-    if (isBlank(provider))
-      throw new IllegalArgumentException("provider must not be blank");
-    if (isBlank(idempotencyKey))
-      throw new IllegalArgumentException("idempotencyKey must not be blank");
+    DomainAssert.requireNonBlank("paymentKey", paymentKey);
+    DomainAssert.requireNonBlank("provider", provider);
+    DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    DomainAssert.requireNonBlank("cancelReason", cancelReason);
     if (cancelAmount == null || cancelAmount.signum() <= 0)
       throw new IllegalArgumentException("cancelAmount must be > 0");
-    if (isBlank(cancelReason))
-      throw new IllegalArgumentException("cancelReason must not be blank");
 
     this.orderId = orderId;
     this.paymentKey = paymentKey;
@@ -41,6 +38,4 @@ public final class PaymentCancelSpec {
     this.cancelAmount = cancelAmount;
     this.cancelReason = cancelReason;
   }
-
-  private static boolean isBlank(String s) { return s == null || s.isBlank(); }
 }

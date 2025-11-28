@@ -22,15 +22,21 @@ import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import software.amazon.awssdk.enhanced.dynamodb.model.PageIterable;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
 
   private final DynamoDbTable<Product> table;
+  // low-level client 추가
+  private final DynamoDbClient dynamoDb;
 
-  public ProductRepositoryImplV1(DynamoDbEnhancedClient enhanced, String tableName) {
+  public ProductRepositoryImplV1(
+      DynamoDbEnhancedClient enhanced, String tableName, DynamoDbClient dynamoDb) {
     this.table = enhanced.table(tableName, TableSchema.fromImmutableClass(Product.class));
+    this.dynamoDb = dynamoDb;
   }
 
   @Override
@@ -132,6 +138,50 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
     table.deleteItem(
         Key.builder().partitionValue(productId).build());
   }
+
+  @Override
+  public void increaseQuantity(String productId, int parameter) {
+    // 1) key, name, values 정의
+    Map<String, AttributeValue> key = Map.of(
+        "id", AttributeValue.builder().s(productId).build());
+    Map<String, String> names = Map.of("#q", "quantity");
+    Map<String, AttributeValue> values = Map.of(
+        ":delta", AttributeValue.builder().n(String.valueOf(parameter)).build());
+
+    // 2) low-level UpdateItemRequest 설정
+    UpdateItemRequest request = UpdateItemRequest.builder()
+        .tableName(table.tableName())
+        .key(key)
+        .updateExpression("SET #q = #q + :delta")
+        .expressionAttributeNames(names)
+        .expressionAttributeValues(values)
+        .build();
+
+    dynamoDb.updateItem(request);
+  }
+
+
+  @Override
+  public void decreaseQuantity(String productId, int parameter){
+    // 1) key, name, values 정의
+    Map<String, AttributeValue> key = Map.of(
+        "id", AttributeValue.builder().s(productId).build());
+    Map<String, String> names = Map.of("#q", "quantity");
+    Map<String, AttributeValue> values = Map.of(
+        ":delta", AttributeValue.builder().n(String.valueOf(parameter)).build());
+
+    // 2) low-level UpdateItemRequest 설정
+    UpdateItemRequest request = UpdateItemRequest.builder()
+        .tableName(table.tableName())
+        .key(key)
+        .updateExpression("SET #q = #q - :delta")
+        .expressionAttributeNames(names)
+        .expressionAttributeValues(values)
+        .build();
+
+    dynamoDb.updateItem(request);
+  }
+
 
   private static QueryConditional buildUserSubCreatedAtKeyCond(ProductPageQuery q) {
     // PK=userSub, SK=createdAt

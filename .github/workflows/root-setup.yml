@@ -15,6 +15,10 @@ on:
       - 'file/infra/file-infra/**'
       - 'product/domain/product-domain/**'
       - 'product/infra/product-infra/**'
+      - 'order/domain/order-domain/**'
+      - 'order/infra/order-infra/**'
+      - 'payment/domain/payment-domain/**'
+      - 'payment/infra/payment-infra/**'
       - 'common/web/**'
       - 'common/session-store/**'
       - 'common/api/**'
@@ -55,6 +59,18 @@ jobs:
           - id: product-infra
             gradlePath: ':product:infra:product-infra'
             dir: 'product/infra/product-infra'
+          - id: order-domain
+            gradlePath: ':order:domain:order-domain'
+            dir: 'order/domain/order-domain'
+          - id: order-infra
+            gradlePath: ':order:infra:order-infra'
+            dir: 'order/infra/order-infra'
+          - id: payment-domain
+            gradlePath: ':payment:domain:payment-domain'
+            dir: 'payment/domain/payment-domain'
+          - id: payment-infra
+            gradlePath: ':payment:infra:payment-infra'
+            dir: 'payment/infra/payment-infra'
           - id: api
             gradlePath: ':common:api'
             dir: 'common/api'

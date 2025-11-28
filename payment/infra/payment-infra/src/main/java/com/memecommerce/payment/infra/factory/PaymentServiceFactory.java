@@ -1,8 +1,9 @@
 package com.memecommerce.payment.infra.factory;
 
 import com.memecommerce.payment.domain.factory.PaymentFactory;
+import com.memecommerce.payment.domain.port.PaymentProviderServiceV1;
 import com.memecommerce.payment.domain.repository.PaymentRepositoryV1;
-import com.memecommerce.payment.domain.service.PaymentServiceImplV1;
+import com.memecommerce.payment.domain.service.PaymentCommandServiceImplV1;
 import com.memecommerce.payment.domain.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.infra.repository.PaymentRepositoryImplV1;
 import java.net.URI;
@@ -28,11 +29,14 @@ public class PaymentServiceFactory {
   private PaymentServiceFactory() {}
 
   /** 프로덕션/람다 기본 조립 */
-  public static PaymentCommandServiceV1 fromEnv() {
+  public static PaymentCommandServiceV1 fromEnv(
+      PaymentProviderServiceV1 paymentProviderService) {
     if (SINGLETON == null) {
       synchronized (PaymentServiceFactory.class) {
         if (SINGLETON == null) {
-          SINGLETON = build(defaultEnhanced(), ENV_TABLE, Clock.systemUTC()); // ← Clock 주입
+          SINGLETON = build(
+              defaultEnhanced(), ENV_TABLE, Clock.systemUTC(),
+              paymentProviderService);
         }
       }
     }
@@ -40,22 +44,26 @@ public class PaymentServiceFactory {
   }
 
   public static PaymentCommandServiceV1 from(
-      DynamoDbEnhancedClient enhanced, String tableName, Clock clock) {
-    return build(enhanced, tableName, clock);
+      DynamoDbEnhancedClient enhanced, String tableName, Clock clock,
+      PaymentProviderServiceV1 paymentProviderService) {
+    return build(enhanced, tableName, clock, paymentProviderService);
   }
 
   public static PaymentCommandServiceV1 from(
-      DynamoDbEnhancedClient enhanced, String tableName) {
-    return build(enhanced, tableName, Clock.systemUTC());
+      DynamoDbEnhancedClient enhanced, String tableName,
+      PaymentProviderServiceV1 paymentProviderService) {
+    return build(enhanced, tableName, Clock.systemUTC(), paymentProviderService);
   }
 
   private static PaymentCommandServiceV1 build(
-      DynamoDbEnhancedClient enhanced, String tableName, Clock clock) {
+      DynamoDbEnhancedClient enhanced, String tableName, Clock clock,
+      PaymentProviderServiceV1 paymentProviderService) {
     PaymentRepositoryV1 repo
         = new PaymentRepositoryImplV1(enhanced, tableName);
     PaymentFactory factory
         = new PaymentFactory(clock);
-    return new PaymentServiceImplV1(factory, repo);
+    return new PaymentCommandServiceImplV1(
+        factory, repo, paymentProviderService);
   }
 
   private static DynamoDbEnhancedClient defaultEnhanced() {

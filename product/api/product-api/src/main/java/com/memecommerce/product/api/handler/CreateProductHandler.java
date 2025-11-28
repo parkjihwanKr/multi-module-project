@@ -44,7 +44,6 @@ public class CreateProductHandler
   private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
   private static final FileServiceV1 fileService = FileServiceFactory.fromEnv();
   private static final ProductServiceV1 productService = ProductServiceFactory.fromEnv();
-
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
 
