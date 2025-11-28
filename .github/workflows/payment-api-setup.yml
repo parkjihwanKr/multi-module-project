@@ -9,14 +9,14 @@ on:
       - 'common/domain/**'
       - 'payment/domain/payment-domain/**'
       - '.github/workflows/payment-api-setup.yml'
-    #  pull_request:
-    #    branches: [ master ]
-    #    paths:
-    #      - 'payment/api/payment-api/**'
-    #      - 'common/api/**'
-    #      - 'common/domain/**'
-    #      - 'payment/domain/payment-domain/**'
-    #      - '.github/workflows/payment-api-setup.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'payment/api/payment-api/**'
+      - 'common/api/**'
+      - 'common/domain/**'
+      - 'payment/domain/payment-domain/**'
+      - '.github/workflows/payment-api-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
     inputs:
@@ -170,7 +170,7 @@ jobs:
         target:
           - function: payments-api-confirm-toss
             handler: com.memecommerce.payment.api.handler.ConfirmTossPaymentHandler::handleRequest
-            route_key: "POST /v1/orders/{orderId}/payments/confirm"
+            route_key: "POST /{orderId}/payments/confirm"
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
