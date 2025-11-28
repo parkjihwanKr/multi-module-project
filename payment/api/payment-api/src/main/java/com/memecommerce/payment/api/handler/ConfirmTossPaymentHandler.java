@@ -30,7 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 /**
- * Routing: POST /v1/orders/{orderId}/payment/confirm
+ * Routing: POST /v1/orders/{orderId}/payments/confirm
  * Lambda: payment-api-confirm
  *
  * 역할:

@@ -3,6 +3,7 @@ package com.memecommerce.infra.order.factory;
 import com.memecommerce.infra.order.repository.OrderRepositoryImplV1;
 import com.memecommerce.infra.order.service.OrderServiceImplV1;
 import com.memecommerce.order.domain.factory.OrderFactory;
+import com.memecommerce.order.domain.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.domain.repository.OrderRepositoryV1;
 import com.memecommerce.order.domain.service.OrderQueueServiceV1;
 import com.memecommerce.order.domain.service.OrderServiceV1;
@@ -42,10 +43,12 @@ public class OrderServiceFactory {
   private static OrderServiceV1 build(
       DynamoDbEnhancedClient enhanced, String tableName, Clock clock) {
     OrderRepositoryV1 repo = new OrderRepositoryImplV1(enhanced, tableName);
-    OrderFactory factory = new OrderFactory(clock);
+    OrderFactory orderFactory = new OrderFactory(clock);
+    OrderMessageFactoryV1 orderMessageFactory = new OrderMessageFactoryImplV1();
     OrderQueueServiceV1 orderQueueService = OrderQueueServiceFactory.fromEnv();
 
-    return new OrderServiceImplV1(factory, orderQueueService, repo);
+    return new OrderServiceImplV1(
+        orderFactory, orderMessageFactory, orderQueueService, repo);
   }
 
   private static DynamoDbEnhancedClient defaultEnhanced() {
