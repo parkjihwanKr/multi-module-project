@@ -57,4 +57,9 @@ public enum ProductStatus {
   public boolean isPublicVisible() {
     return this == ON_SALE || this == COMING_SOON;
   }
+
+  public static void isOnSale(ProductStatus currentStatus){
+    if(!ON_SALE.equals(currentStatus))
+      throw new IllegalArgumentException("현재 상품은 판매 중이지 않습니다.");
+  }
 }

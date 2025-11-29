@@ -36,7 +36,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
-// path parameter : /v1/products/{productId}/order
+// Route Path : POST /v1/orders/{orderId}
 @Slf4j
 public class CreateOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -61,41 +61,45 @@ public class CreateOrderHandler
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
       APIGatewayV2HTTPEvent event, Context context) {
+    // 1) 전체 시간 기록 및 reqeust body, parameter 분리를 위한 처리
     long t0 = System.nanoTime();
     var request = new ApiGwV2RequestAdapter(event);
 
+    // 2) sub 추출
     String sub = extractSub(request);
     if (sub == null || sub.isBlank()) {
       return ApiErrorResponses.forbidden(
           "UNAUTHORIZED", "인증 정보가 없습니다.", t0);
     }
     try {
+      // 3) 주문한 사람, 상품이 존재하는지? -> orderedProduct에 ON_SALE 상태인지 확인
       String orderNickname = userService.getNickname(sub);
-      String productId = Optional.ofNullable(event.getPathParameters())
-          .map(m -> m.get("productId")).map(String::trim).orElse("");
-
+      String productId = Optional.ofNullable(request.pathParam("productId"))
+          .map(String::trim)
+          .orElse("");
       if (productId.isEmpty())
         return ApiErrorResponses.badRequest(
             "BAD_REQUEST", "productId path parameter가 비어 있습니다.", t0);
+      Product orderedProduct = productService.findOnSaleById(productId);
 
-      Product orderedProduct = productService.findById(productId);
-      // jpe 발생 가능성
+      // 4) OrderRequestDto 정합성 확인
       CreateOneDto dto = OM.readValue(request.body(), CreateOneDto.class);
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty())
         return ApiErrorResponses.badRequest(
             "VALIDATION_ERROR", joinMessages(violations), t0);
 
-      if (dto.getQuantity() > orderedProduct.getQuantity())
-        throw new IllegalArgumentException("요청하신 상품의 수량은 현재 재고량보다 많습니다.");
-
+      // 5) 주문 생성
       Order order = orderService.createOne(
           OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct));
 
+      // 6) 주문 뷰 생성
       OrderView view = OrderView.toView(
           order.getId(), order.getProductId(), order.getQuantity(),
-          order.getProductOwnerNickname(), order.getOrderedNickname());
+          order.getProductOwnerNickname(), order.getOrderedNickname(),
+          order.getIdempotencyKey(), order.getStatus().getCode());
 
+      // 7) 응답 구성
       ObjectNode payload = OM.createObjectNode();
       payload.put("ok", true);
       payload.put("sub", sub);
@@ -107,14 +111,13 @@ public class CreateOrderHandler
     } catch (JsonProcessingException jpe) {
       return ApiErrorResponses.badRequest("INVALID_JSON", "요청 본문 JSON 파싱 오류", t0);
     } catch (IllegalStateException ise) {
-      // 큐 발행 실패, 내부 상태 에러 등
-      log.warn("state error: {}", ise.toString());
+      log.error("state error", ise);
       return ApiErrorResponses.serverError("SERVER-ERROR", ise.getMessage(), t0);
     } catch (RuntimeException re) {
-      log.warn("runtime: {}", re.toString());
+      log.error("runtime", re);
       return ApiErrorResponses.serverError("SERVER-ERROR", re.getMessage(), t0);
     } catch (Exception e) {
-      log.warn("create order error: {}", e.toString());
+      log.error("create order error", e);
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
   }

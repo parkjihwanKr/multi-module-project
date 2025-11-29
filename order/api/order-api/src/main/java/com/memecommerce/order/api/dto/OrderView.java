@@ -15,16 +15,30 @@ public class OrderView {
   private Number quantity;
   private String productOwnerNickname;
   private String orderedNickname;
+  private String orderStatus;
+  private String idempotentKey;
 
   public static OrderView toView(
       String id, String productId, Long quantity,
-      String productOwnerNickname, String orderedNickname){
+      String productOwnerNickname, String orderedNickname,
+      String idempotentKey, String orderStatus){
     return OrderView.builder()
         .id(id)
         .productId(productId)
+        .idempotentKey(idempotentKey)
+        .orderStatus(orderStatus)
         .quantity(quantity)
         .productOwnerNickname(productOwnerNickname)
         .orderedNickname(orderedNickname)
+        .build();
+  }
+
+  public static OrderView toIdempotencyKeyView(
+      String id, String idempotencyKey, String orderStatus){
+    return OrderView.builder()
+        .id(id)
+        .idempotentKey(idempotencyKey)
+        .orderStatus(orderStatus)
         .build();
   }
 }

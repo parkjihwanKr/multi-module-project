@@ -5,6 +5,7 @@ import com.memecommerce.product.domain.converter.ProductCreateSpec;
 import com.memecommerce.product.domain.converter.ProductUpdateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
+import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.repository.ProductRepositoryV1;
@@ -49,6 +50,13 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     require(nonBlank(productId), "productId is required");
     return productRepository.getOne(productId)
         .orElseThrow(() -> new NoSuchElementException("해당 id에 맞는 Product가 없습니다."));
+  }
+
+  @Override
+  public Product findOnSaleById(String productId) {
+    Product product = findById(productId);
+    ProductStatus.isOnSale(product.getStatus());
+    return product;
   }
 
   // 업데이트: 모든 검증/정책 결정을 여기서 완료 → Factory는 조립만
