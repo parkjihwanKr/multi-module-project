@@ -1,7 +1,6 @@
 package com.memecommerce.order.domain.converter;
 
 import com.memecommerce.common.domain.DomainAssert;
-import com.memecommerce.order.domain.entity.OrderStatus;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;

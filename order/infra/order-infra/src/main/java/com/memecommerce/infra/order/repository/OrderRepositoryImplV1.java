@@ -3,7 +3,6 @@ package com.memecommerce.infra.order.repository;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.repository.OrderRepositoryV1;
-import java.util.Iterator;
 import java.util.Optional;
 import software.amazon.awssdk.annotations.NotNull;
 import software.amazon.awssdk.core.pagination.sync.SdkIterable;

@@ -2,7 +2,6 @@ package com.memecommerce.platform.adapters.lambda;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
-
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;

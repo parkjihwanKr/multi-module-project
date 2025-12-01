@@ -2,7 +2,6 @@ package com.memecommerce.order.domain.repository;
 
 import com.memecommerce.order.domain.entity.Order;
 import java.util.Optional;
-import software.amazon.awssdk.annotations.NotNull;
 
 public interface OrderRepositoryV1 {
   void prepare(Order order);

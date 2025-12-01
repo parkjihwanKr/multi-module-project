@@ -21,7 +21,7 @@ public class OrderCreateSpec {
       String id, String productId, BigDecimal price, Long quantity,
       BigDecimal totalPrice, String productStatus, String idempotencyKey) {
 
-    this.id = DomainAssert.requireNonBlank("id", productId);
+    this.id = DomainAssert.requireNonBlank("id", id);
     this.productId = DomainAssert.requireNonBlank("productId", productId);
     this.price = DomainAssert.requireNonNull("price", price);
     this.quantity = DomainAssert.requireNonNull("quantity", quantity);

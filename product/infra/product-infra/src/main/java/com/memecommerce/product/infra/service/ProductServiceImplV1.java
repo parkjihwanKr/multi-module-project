@@ -10,7 +10,11 @@ import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.repository.ProductRepositoryV1;
 import com.memecommerce.product.domain.service.ProductServiceV1;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -143,13 +147,13 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     productRepository.deleteById(productId);
   }
 
-  @Override
-  public List<FileRef> loadAllFileRefs(Product p) {
-    List<FileRef> out = new ArrayList<>();
-    if (p.getImageList() != null) out.addAll(p.getImageList());
-    if (p.getCertificates() != null) out.addAll(p.getCertificates());
-    return out;
-  }
+//  @Override
+//  public List<FileRef> loadAllFileRefs(Product p) {
+//    List<FileRef> out = new ArrayList<>();
+//    if (p.getImageList() != null) out.addAll(p.getImageList());
+//    if (p.getCertificates() != null) out.addAll(p.getCertificates());
+//    return out;
+//  }
 
   private static void require(boolean cond, String msg) {
     if (!cond) throw new IllegalArgumentException(msg);
