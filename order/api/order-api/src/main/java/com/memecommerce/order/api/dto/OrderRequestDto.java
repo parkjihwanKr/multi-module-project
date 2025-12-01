@@ -20,6 +20,9 @@ public class OrderRequestDto {
     @NotBlank(message = "orderId는 필수 입력란입니다.")
     private String orderId;
 
+    @NotBlank(message = "productId는 필수 입력란입니다.")
+    private String productId;
+
     @NotBlank(message = "paymentKey는 필수 입력란입니다.")
     private String paymentKey;
 

@@ -72,22 +72,16 @@ public class CreateOrderHandler
           "UNAUTHORIZED", "인증 정보가 없습니다.", t0);
     }
     try {
-      // 3) 주문한 사람, 상품이 존재하는지? -> orderedProduct에 ON_SALE 상태인지 확인
-      String orderNickname = userService.getNickname(sub);
-      String productId = Optional.ofNullable(request.pathParam("productId"))
-          .map(String::trim)
-          .orElse("");
-      if (productId.isEmpty())
-        return ApiErrorResponses.badRequest(
-            "BAD_REQUEST", "productId path parameter가 비어 있습니다.", t0);
-      Product orderedProduct = productService.findOnSaleById(productId);
-
-      // 4) OrderRequestDto 정합성 확인
+      // 3) OrderRequestDto 정합성 확인
       CreateOneDto dto = OM.readValue(request.body(), CreateOneDto.class);
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty())
         return ApiErrorResponses.badRequest(
             "VALIDATION_ERROR", joinMessages(violations), t0);
+
+      // 4) 주문한 사람, 상품이 존재하는지? -> orderedProduct에 ON_SALE 상태인지 확인
+      String orderNickname = userService.getNickname(sub);
+      Product orderedProduct = productService.findOnSaleById(dto.getProductId());
 
       // 5) 주문 생성
       Order order = orderService.createOne(
