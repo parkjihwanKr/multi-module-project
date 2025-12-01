@@ -272,7 +272,7 @@ jobs:
           if [[ "$FN" == "orders-api-create" ]]; then
             ROUTE_KEY="POST /orders/{orderId}"
           elif [[ "$FN" == "orders-api-prepare" ]]; then
-            ROUTE_KEY="GET /products/{productId}/orders/prepare"
+            ROUTE_KEY="POST /products/{productId}/orders/prepare"
           fi
           
           INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API" \
