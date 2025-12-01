@@ -9,6 +9,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttri
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
 
 @AllArgsConstructor
 @DynamoDbImmutable(builder = Order.Builder.class)
@@ -26,6 +27,7 @@ public final class Order {
   private final Long ver;
   private final String orderedNickname;       // 주문한 사람의 닉네임
   private final String productOwnerNickname;  // 상품 소유자 닉네임
+  private final String idempotencyKey;        // GSI 1 partitionKey
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
@@ -72,6 +74,12 @@ public final class Order {
     return productOwnerNickname;
   }
 
+  @DynamoDbPartitionKey
+  @DynamoDbAttribute("idempotencyKey")
+  @DynamoDbSecondaryPartitionKey(
+      indexNames = { "idempotencyKeyIndex" })
+  public String getIdempotencyKey() { return idempotencyKey; }
+
   public static final class Builder {
     private String id;            // 테이블 PK (HASH)
     private String productId;     // 상품 ID
@@ -85,6 +93,7 @@ public final class Order {
     private String orderedNickname;       // 주문한 사람의 닉네임
     private String productOwnerNickname;  // 상품 소유자 닉네임
     private Instant paidAt;
+    private String idempotencyKey;
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
@@ -100,7 +109,7 @@ public final class Order {
     public Builder ver(Long v) { this.ver = v; return this;}
     public Builder orderedNickname(String v) { this.orderedNickname = v; return this;}
     public Builder productOwnerNickname(String v) { this.productOwnerNickname = v; return this;}
-
+    public Builder idempotencyKey(String v) {this.idempotencyKey = v; return this;}
     public static Builder builder() {
       return new Builder();
     }
@@ -109,7 +118,7 @@ public final class Order {
       return new Order(
           id, productId, price, totalPrice, quantity,
           status, createdAt, updatedAt, paidAt, ver,
-          orderedNickname, productOwnerNickname);
+          orderedNickname, productOwnerNickname, idempotencyKey);
     }
   }
 

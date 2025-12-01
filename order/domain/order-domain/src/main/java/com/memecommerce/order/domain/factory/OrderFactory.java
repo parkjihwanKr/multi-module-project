@@ -16,14 +16,28 @@ public class OrderFactory {
     this.clock = Objects.requireNonNull(clock);
   }
 
-  public Order from(OrderCreateSpec spec) {
+  public Order from(){
     final Instant now = Instant.now(clock);
 
     return Order.Builder.builder()
         .id(UUID.randomUUID().toString())
-        .price(spec.getPrice())
-        .totalPrice(spec.getTotalPrice())
+        .idempotencyKey(UUID.randomUUID().toString())
         .status(OrderStatus.PAYMENT_PENDING)              // 주문 접수
+        .createdAt(now)
+        .updatedAt(now)
+        .build();
+  }
+
+  public Order from(Order saved, OrderCreateSpec spec) {
+    final Instant now = Instant.now(clock);
+
+    return Order.Builder.builder()
+        .id(spec.getId())
+        .price(spec.getPrice())
+        .idempotencyKey(spec.getIdempotencyKey())
+        .totalPrice(spec.getTotalPrice())
+        .quantity(spec.getQuantity())
+        .status(OrderStatus.CONFIRMED)              // 주문 확인, 주문 배송 등등의 처리
         .createdAt(now)
         .updatedAt(now)
         .build();

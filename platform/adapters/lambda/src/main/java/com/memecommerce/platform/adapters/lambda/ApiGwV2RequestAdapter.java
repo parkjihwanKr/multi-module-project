@@ -2,7 +2,6 @@ package com.memecommerce.platform.adapters.lambda;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
-
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -53,4 +52,17 @@ public class ApiGwV2RequestAdapter implements GatewayHttpRequest {
     raw.forEach((k, v) -> out.put(String.valueOf(k), v));
     return out;
   }
+
+  public String pathParam(String name) {
+    Map<String, String> pathParams = ev.getPathParameters();
+    if (pathParams == null || pathParams.isEmpty()) {
+      return null;
+    }
+    String value = pathParams.get(name);
+    if (value == null) {
+      return null;
+    }
+    return value.trim();
+  }
+
 }

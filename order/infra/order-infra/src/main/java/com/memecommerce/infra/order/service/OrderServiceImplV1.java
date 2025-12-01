@@ -1,7 +1,6 @@
 package com.memecommerce.infra.order.service;
 
 import com.memecommerce.order.domain.converter.OrderCreateSpec;
-import com.memecommerce.order.domain.converter.OrderEventMessageSpec;
 import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
 import com.memecommerce.order.domain.converter.OrderPaymentSpec;
 import com.memecommerce.order.domain.entity.Order;
@@ -20,16 +19,35 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   private final OrderRepositoryV1 orderRepository;
 
   @Override
+  public Order prepare(){
+    Order order = orderFactory.from();
+    orderRepository.prepare(order);
+    return order;
+  }
+
+  @Override
   public Order createOne(OrderCreateSpec spec) {
     // 1) 주문 조립
-    Order order = orderFactory.from(spec);
-    // 2) ddb 저장
-    orderRepository.createOne(order);
-    // 3) order-queue sqs 발송
+    Order saveOrder
+        = orderRepository.findByIdempotencyKey(spec.getIdempotencyKey()).orElseThrow(
+        ()-> new IllegalArgumentException("찾을 수 없는 주문 내역입니다."));
+
+    // 2) spec id, key vs ddb id, key 비교
+    if(!saveOrder.getId().equals(spec.getId()))
+      throw new IllegalArgumentException("저장된 내역과 요청하신 주문 번호가 일치하지 않습니다.");
+    if(!saveOrder.getIdempotencyKey().equals(spec.getIdempotencyKey()))
+      throw new IllegalArgumentException("저장된 내역과 요청하신 주문 키가 일치하지 않습니다.");
+
+    // 3) ddb 저장
+    Order completed = orderFactory.from(saveOrder, spec);
+    orderRepository.updateOnCreate(completed);
+
+    // 4) order-queue sqs 발송
     orderQueueService.publish(
-        orderMessageFactory.toOrderEventMessageSpec(order));
-    // 4) order 반환
-    return order;
+        orderMessageFactory.toOrderEventMessageSpec(completed));
+
+    // 5) order 반환
+    return completed;
   }
 
   @Override

@@ -1,7 +1,6 @@
 package com.memecommerce.payment.api.converter;
 
 import com.memecommerce.order.domain.converter.OrderPaymentSpec;
-import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.payment.domain.converter.PaymentConfirmSpec;
 import java.math.BigDecimal;
 

@@ -9,14 +9,14 @@ on:
       - 'common/domain/**'
       - 'order/domain/order-domain/**'
       - '.github/workflows/order-api-setup.yml'
-#  pull_request:
-#    branches: [ master ]
-#    paths:
-#      - 'order/api/order-api/**'
-#      - 'common/api/**'
-#      - 'common/domain/**'
-#      - 'order/domain/order-domain/**'
-#      - '.github/workflows/order-api-setup.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'order/api/order-api/**'
+      - 'common/api/**'
+      - 'common/domain/**'
+      - 'order/domain/order-domain/**'
+      - '.github/workflows/order-api-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
     inputs:
@@ -54,6 +54,7 @@ jobs:
       DOMAIN_ORDER_VERSION: 1.0.0-SNAPSHOT
 
       # order-api 함수명 (원하는 네이밍으로 조정)
+      PREPARE_ORDER_LAMBDA_FUNCTION_NAME: orders-api-prepare
       CREATE_ORDER_LAMBDA_FUNCTION_NAME: orders-api-create
       GET_ORDER_LAMBDA_FUNCTION_NAME:    orders-api-get-one
       CANCEL_ORDER_LAMBDA_FUNCTION_NAME: orders-api-cancel
@@ -170,10 +171,12 @@ jobs:
       fail-fast: false
       matrix:
         target:
+          - function: orders-api-prepare
+            handler: com.memecommerce.order.api.handler.PrepareOrderHandler::handleRequest
+            route_key: "POST /products/{productId}/orders/prepare"
           - function: orders-api-create-one
             handler: com.memecommerce.order.api.handler.CreateOrderHandler::handleRequest
-            route_key: "POST /products/{productId}/orders"
-
+            route_key: "POST /orders/{orderId}"
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE:   ${{ secrets.AWS_ROLE }}
@@ -264,7 +267,14 @@ jobs:
           ALIAS="${ALIAS_NAME}"
           API="${API_ID}"
           ROUTE_KEY="${{ matrix.target.route_key }}"
-
+          
+          # 함수명 → 라우트 키 매핑
+          if [[ "$FN" == "orders-api-create" ]]; then
+            ROUTE_KEY="POST /orders/{orderId}"
+          elif [[ "$FN" == "orders-api-prepare" ]]; then
+            ROUTE_KEY="POST /products/{productId}/orders/prepare"
+          fi
+          
           INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API" \
             --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
 
