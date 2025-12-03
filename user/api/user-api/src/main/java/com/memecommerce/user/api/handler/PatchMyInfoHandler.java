@@ -8,31 +8,45 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.aws.AwsClients;
+import com.memecommerce.common.domain.DomainType;
+import com.memecommerce.common.exception.GlobalCustomException;
+import com.memecommerce.common.exception.GlobalExceptionCode;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
+import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.api.dto.UserRequestDto;
+import com.memecommerce.user.api.dto.UserRequestDto.PatchOneDto;
+import com.memecommerce.user.api.dto.UserView;
 import com.memecommerce.user.api.utils.ExtractUtils;
-import com.memecommerce.user.api.utils.MaskingUtils;
+import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
-import java.time.Instant;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 @Slf4j
 public class PatchMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
+
+  private static final Validator VALIDATOR =
+      Validation.buildDefaultValidatorFactory().getValidator();
 
   // JavaTimeModule 확인
   private static final ObjectMapper OM = JsonMapper.builder()
@@ -60,97 +74,60 @@ public class PatchMyInfoHandler
     try {
       GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
-      // 1) 인증/클레임
-      String sub = ExtractUtils.extractSub(req);
-      log.info("sub : {}", sub);
-      if (sub == null || sub.isBlank()) {
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(401, "UNAUTHORIZED", "Missing or invalid token"));
-      }
-
-      // 2) 메서드/헤더 검증(선택)
+      // 1) 메서드/헤더 검증(선택)
       String method = event.getRequestContext() != null
           ? event.getRequestContext().getHttp().getMethod() : null;
-      // 2-1 Preflight 처리
-      if ("OPTIONS".equalsIgnoreCase(req.method())) {
+      // 1-1 Preflight 처리
+      if ("OPTIONS".equalsIgnoreCase(req.method()))
         return GatewayResponsesV2.toGateway(
             GatewayHttpResponse.noContentWithCreds());
-      }
-      if (method != null && !method.equalsIgnoreCase("PATCH")) {
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(
-                405, "METHOD_NOT_ALLOWED", "Use PUT or PATCH"));
-      }
+      if (method != null && !method.equalsIgnoreCase("PATCH"))
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_ALLOWED_HTTP_METHOD.getErrorCode(),
+            GlobalExceptionCode.NOT_ALLOWED_HTTP_METHOD.getMessage(), t0);
+
+      // 2) 인증/클레임
+      String sub = ExtractUtils.extractSub(req);
+      if (sub == null || sub.isBlank())
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
       // 3) 요청 바디 파싱
-      String bodyStr = event.getBody();
-      if (bodyStr == null || bodyStr.isBlank()) {
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "Empty body"));
-      }
+      UserRequestDto.PatchOneDto dto
+          = OM.readValue(req.body(), PatchOneDto.class);
+      var violations = VALIDATOR.validate(dto);
+      if (!violations.isEmpty())
+        throw new GlobalCustomException(
+            GlobalExceptionCode.VALIDATION_ERROR, DomainType.getCode(DomainType.USER).name()+"-VALID-ERROR", joinMessages(violations));
 
-      UserRequestDto.PatchOneDto patchMyInfo;
-      try {
-        patchMyInfo = OM.readValue(bodyStr, UserRequestDto.PatchOneDto.class);
-      } catch (Exception parseEx) {
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "Invalid JSON body"));
-      }
+      // 4) 업데이트 -> 해당 부분에 Fields 검증 & exist 관련 로직 존재
+      UserPatchSpec spec = UserApiConverter.toPatchSpec(
+           dto.getName(), dto.getPhoneNumber(), dto.getNickname(), dto.getAddress());
+      User updated = userService.patchMyInfo(sub, spec);
 
-      // 4) 필드 화이트리스트/검증
-      if (patchMyInfo.isNoOp()) {
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "No updatable fields"));
-      }
-
-      // 5) 업데이트 -> 해당 부분에 Fields 검증 & exist 관련 로직 존재
-      User updated = null;
-      try{
-        updated = userService.patchMyInfo(sub, patchMyInfo.toUserView());
-      }catch (ConditionalCheckFailedException e){
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(
-                400, "BAD_REQUEST", e.getMessage()));
-      }
-
-      String currentPhoneNumber;
-      if (updated.getPhoneNumber() == null || updated.getPhoneNumber().isBlank()) {
-        log.info("초기 개인 정보 수정 시에는 전화 번호를 설정해야합니다.");
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(
-                400, "BAD_REQUEST", "phoneNumber must not be blank"));
-      }
-      currentPhoneNumber = updated.getPhoneNumber();
-
-      // 6) 응답(민감정보 최소화)
+      // 5) 응답(민감정보 최소화)
       // Map 자료구조는 fields마다의 null을 허용하지 않음 -> 이에 따른 null 확인 또한 디버깅도 힘듦.
-      Instant updatedAt = updated.getUpdatedAt();
-      ObjectNode user = OM.createObjectNode()
-          .put("sub", updated.getSub())
-          .put("name", MaskingUtils.maskGeneric(updated.getName()))
-          .put("nickname", MaskingUtils.maskGeneric(updated.getNickname()))
-          .put("address", MaskingUtils.maskGeneric(updated.getAddress()))
-          .put("role", updated.getRole().getAuthority())
-          .put("updatedAt", updatedAt != null ? updatedAt.toString() : null)
-          .put("phoneNumber", MaskingUtils.maskPhone(currentPhoneNumber));
-      ObjectNode resp = OM.createObjectNode()
-          .put("ok", true)
-          .set("user", user);
-      String json = OM.writeValueAsString(resp);
-
-      log.info("resp : {}",resp);
-      GatewayHttpResponse ok = GatewayHttpResponse.jsonOk(json);
-
-      // 7) 타이밍 헤더
-      long ms = (System.nanoTime() - t0) / 1_000_000;
-      ok.headers().put("Server-Timing", "total;dur=" + ms);
-      ok.headers().put("Timing-Allow-Origin", "*");
-
-      return GatewayResponsesV2.toGateway(ok);
+      UserView view = UserView.toView(
+          updated.getName(), updated.getName(), updated.getPhoneNumber(),
+          updated.getAddress(), updated.getUpdatedAt());
+      StandardResponse<UserView> payload = StandardResponse.ok(view);
+      return ApiSuccessResponses.ok(payload, t0, event.getRequestContext().getRequestId());
+    } catch (GlobalCustomException gce) {
+      log.error("PatchMyInfoHandler error : {}", gce.toString());
+      return GatewayResponsesV2.toGateway(
+          GatewayHttpResponse.jsonError(gce.getHttpStatus(), gce.getErrorCode(), gce.getMessage()));
     } catch (Exception e) {
       log.error("PatchMyInfoHandler error : {}", e.toString());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(500, "SERVER_ERROR", e.getMessage()));
     }
+  }
+
+  private static String joinMessages(
+      Set<ConstraintViolation<UserRequestDto.PatchOneDto>> v) {
+    return v.stream()
+        .map(cv -> cv.getPropertyPath() + " " + cv.getMessage())
+        .collect(Collectors.joining("; "));
   }
 }

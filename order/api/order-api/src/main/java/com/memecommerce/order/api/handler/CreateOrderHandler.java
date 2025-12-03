@@ -9,9 +9,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
+import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.infra.order.factory.OrderServiceFactory;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
@@ -31,7 +31,6 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -94,12 +93,9 @@ public class CreateOrderHandler
           order.getIdempotencyKey(), order.getStatus().getCode());
 
       // 7) 응답 구성
-      ObjectNode payload = OM.createObjectNode();
-      payload.put("ok", true);
-      payload.put("sub", sub);
-      payload.set("order", OM.valueToTree(view));
-
+      StandardResponse<OrderView> payload = StandardResponse.ok(view);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+
     } catch (IllegalArgumentException | NullPointerException e) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
     } catch (JsonProcessingException jpe) {

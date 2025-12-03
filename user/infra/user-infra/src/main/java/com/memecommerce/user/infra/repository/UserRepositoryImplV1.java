@@ -1,10 +1,10 @@
 // user-infra
 package com.memecommerce.user.infra.repository;
 
+import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.dto.PatchRoleResult;
 import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.domain.entity.UserView;
 import com.memecommerce.user.domain.repository.UserRepositoryV1;
 import com.memecommerce.user.infra.converter.UserConverter;
 import java.time.Instant;
@@ -58,13 +58,13 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
-  public User patchMyInfo(String sub, UserView userView) {
+  public User patchMyInfo(String sub, UserPatchSpec spec) {
     assertKeys(sub); // sub null/blank 방지
 
     User current = getItem(sub);
     if (current == null) throw new IllegalArgumentException("User not found");
 
-    User.UserBuilder merged = UserConverter.merged(current, userView);
+    User.UserBuilder merged = UserConverter.merged(current, spec);
 
     Expression cond = initExpression(); // attribute_exists(sub)
     if (current.getVer() == null) {

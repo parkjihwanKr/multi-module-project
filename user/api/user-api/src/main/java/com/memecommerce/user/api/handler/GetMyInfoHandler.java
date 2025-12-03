@@ -4,33 +4,28 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.common.aws.AwsClients;
+import com.memecommerce.common.exception.GlobalExceptionCode;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
+import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
-import com.memecommerce.user.domain.entity.UserView;
+import com.memecommerce.user.api.dto.UserView;
+import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
-import software.amazon.awssdk.http.HttpStatusCode;
 
 @Slf4j
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final UserServiceV1 userService
-      = UserServiceFactory.fromEnv();
-
-  private static final ObjectMapper OM = JsonMapper.builder()
-      .serializationInclusion(JsonInclude.Include.NON_NULL)
-      .build();
+  private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
 
   static {
     try {
@@ -44,17 +39,15 @@ public class GetMyInfoHandler
         WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
       }
 
-      // 선택: JSON 직렬화기 한 번 돌려 JIT 예열 (매우 경량)
-      OM.writeValueAsString(OM.createObjectNode().put("ok", true));
-
       log.info("GetMyInfoHandler primed: usersTable={}", usersTable);
     } catch (Throwable t) {
       log.warn("GetMyInfoHandler priming failed: {}", t.toString());
     }
   }
+
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    long entire_t0 = System.nanoTime();
+    long t0 = System.nanoTime();
     GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
     try {
@@ -66,49 +59,26 @@ public class GetMyInfoHandler
 
       // 2) 사용자 식별자 추출 (JWT authorizer claims)
       String sub = extractSub(req);
-      if (isBlank(sub)) {
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(
-                401, "Unauthorized",
-                "Missing user identifier in JWT claims."));
-      }
+      if (isBlank(sub))
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
       // 3) 유저 조회
-      long t0 = System.nanoTime();
-      UserView myInfo = userService.getUserInfo(sub);
-      if (myInfo == null) {
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(
-                HttpStatusCode.NOT_FOUND,
-                "USER-ERROR", "User not found: " + sub));
-      }
-      long t1 = System.nanoTime();
-      log.info("timings: ddb read time={}ms", (t1 - t0) / 1_000_000);
+      User user = userService.getUserInfo(sub);
 
-      // 4) 성공
-      ObjectNode user = OM.createObjectNode();
-      user.put("name", myInfo.getName());
-      user.put("nickname", myInfo.getNickname());
-      user.put("phoneNumber", myInfo.getPhoneNumber());
-      user.put("email", myInfo.getEmail());
-      user.put("address", myInfo.getAddress());
-      user.put("role", myInfo.getRole().getAuthority());
-      user.put("sub", myInfo.getSub());
-      ObjectNode resp = OM.createObjectNode();
-      resp.put("ok", true);
-      resp.set("user", user);
-      String body = OM.writeValueAsString(resp);
-
-      long entire_t1 = System.nanoTime();
-      log.info("timings: entire time={}ms", (entire_t1 - entire_t0) / 1_000_000);
-
-      return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonOkWithCreds(body));
-
+      // 4) 응답 구성
+      UserView view = UserView.toView(
+          user.getId(), user.getName(), user.getNickname(),
+          user.getPhoneNumber(), user.getEmail(), user.getAddress(),
+          user.getRole().getAuthority(), user.getSub(), user.getStatus(), user.getCreatedAt());
+      StandardResponse<UserView> payload = StandardResponse.ok(view);
+      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (Exception e) {
       log.info("GetMyInfo error: " + e.getMessage());
-      return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(
-              500, "SERVER-ERROR", e.getMessage()));
+      return ApiErrorResponses.serverError(
+          GlobalExceptionCode.SERVER_ERROR.getErrorCode(),
+          GlobalExceptionCode.SERVER_ERROR.getMessage(), t0);
     }
   }
 
