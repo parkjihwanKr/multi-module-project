@@ -19,6 +19,7 @@ public class OrderPaidConsumerHandler implements RequestHandler<SQSEvent, Void> 
       = ProductServiceFactory.inventoryFromEnv();
   @Override
   public Void handleRequest(SQSEvent event, Context context) {
+    long t0 = System.nanoTime();
     var logger = context.getLogger();
 
     for (SQSEvent.SQSMessage record : event.getRecords()) {
@@ -37,7 +38,6 @@ public class OrderPaidConsumerHandler implements RequestHandler<SQSEvent, Void> 
 
         // 실제 도메인 처리
         orderPaidProcessorService.process(message);
-
       } catch (Exception e) {
         logger.log("Failed to process SQS messageId=" + record.getMessageId()
             + " error=" + e.getMessage());

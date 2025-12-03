@@ -1,26 +1,27 @@
-package com.memecommerce.user.domain.service;
+package com.memecommerce.user.infra.service;
 
+import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.dto.PatchRoleResult;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.domain.entity.UserDomainMapper;
-import com.memecommerce.user.domain.entity.UserView;
+import com.memecommerce.user.domain.exception.UserCustomException;
+import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.domain.repository.UserRepositoryV1;
+import com.memecommerce.user.domain.service.UserServiceV1;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.core.exception.SdkException;
 
 @RequiredArgsConstructor
-public class UserServiceImplV1 implements UserServiceV1{
+public class UserServiceImplV1 implements UserServiceV1 {
 
   private final UserRepositoryV1 userRepository;
   private final Clock clock = Clock.systemUTC();
 
   @Override
-  public UserView getUserInfo(String sub){
-    User user = userRepository.findBySub(sub)
-        .orElseThrow(()-> new RuntimeException("유저를 찾을 수 없습니다."));
-    return UserDomainMapper.toResponseDto(user);
+  public User getUserInfo(String sub){
+    return userRepository.findBySub(sub)
+        .orElseThrow(()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
   }
 
   @Override
@@ -53,8 +54,8 @@ public class UserServiceImplV1 implements UserServiceV1{
   }
 
   @Override
-  public User patchMyInfo(String sub, UserView userView) {
-    return userRepository.patchMyInfo(sub, userView);
+  public User patchMyInfo(String sub, UserPatchSpec spec) {
+    return userRepository.patchMyInfo(sub, spec);
   }
 
   @Override

@@ -16,12 +16,6 @@ dependencies {
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly   'org.slf4j:slf4j-simple:2.0.13'
 
-    // Jakarta Bean Validation API
-    implementation "jakarta.validation:jakarta.validation-api:3.0.2"
-    implementation "org.hibernate.validator:hibernate-validator:8.0.1.Final"
-    implementation "org.glassfish:jakarta.el:4.0.2"
-    testImplementation "org.hibernate.validator:hibernate-validator:8.0.1.Final"
-
     // AWS SQS
     implementation "software.amazon.awssdk:sqs"
 

@@ -1,8 +1,10 @@
 package com.memecommerce.user.domain.entity;
 
+import com.memecommerce.user.domain.converter.UserCreateSpec;
+
 public class UserDomainMapper {
-  public static UserView toResponseDto(User user){
-    return UserView.builder()
+  public static UserCreateSpec toResponseDto(User user){
+    return UserCreateSpec.builder()
         .id(user.getId())
         .nickname(user.getNickname())
         .name(user.getName())

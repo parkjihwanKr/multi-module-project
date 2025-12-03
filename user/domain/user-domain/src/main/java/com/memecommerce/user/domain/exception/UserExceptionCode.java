@@ -1,0 +1,25 @@
+package com.memecommerce.user.domain.exception;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import software.amazon.awssdk.http.HttpStatusCode;
+
+@Getter
+@AllArgsConstructor
+public enum UserExceptionCode {
+  NOT_FOUND(
+      HttpStatusCode.NOT_FOUND, "USER-001","유저를 찾을 수 없습니다."),
+  NOT_EXIST_SUB(
+      HttpStatusCode.FORBIDDEN, "USER-002","인식번호와 일치하는 유저가 없습니다."),
+  REQUIRED_FILES(
+      HttpStatusCode.BAD_REQUEST, "USER-003",
+      "유저 역할 변경 시에 이미지 최소 1개에서 최대 3개, 증명서 최소 1개에서 3개가 필요합니다."),
+  REQUEST_SAME_ROLE(
+      HttpStatusCode.BAD_REQUEST, "USER-004",
+      "현재 등록되어있는 역할과 똑같은 요청을 하였습니다. 다시 시도해주세요."),
+
+  ;
+  private final int httpStatus;
+  private final String errorCode;
+  private final String message;
+}
