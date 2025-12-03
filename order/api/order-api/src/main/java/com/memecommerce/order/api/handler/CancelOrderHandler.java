@@ -44,6 +44,7 @@ public class CancelOrderHandler
     return null;
   }
 
+  // error fix
   private static String extractSub(GatewayHttpRequest req) {
     Map<String, Object> claims = req.claims();
     if (claims == null || claims.isEmpty()) {

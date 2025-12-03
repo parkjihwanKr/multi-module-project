@@ -11,6 +11,7 @@ import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
 
+// error fix
 @Slf4j
 public class PostAuthenticationHandler
     implements RequestHandler<CognitoUserPoolPostAuthenticationEvent, CognitoUserPoolPostAuthenticationEvent> {
