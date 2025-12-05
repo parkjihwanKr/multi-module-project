@@ -2,6 +2,8 @@ package com.memecommerce.infra.order.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.exception.GlobalCustomException;
+import com.memecommerce.common.exception.GlobalExceptionCode;
 import com.memecommerce.order.domain.converter.OrderEventMessageSpec;
 import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
 import com.memecommerce.order.domain.service.OrderQueueServiceV1;
@@ -24,10 +26,10 @@ public class OrderQueueServiceImplV1 implements OrderQueueServiceV1 {
       SendMessageRequest req = createSendMessageRequest(
           body, eventMessage.getOrderId(), eventMessage.getEventType());
       sqs.sendMessage(req);
-    }catch (SqsException se) {
-      throw new IllegalStateException("Failed to publish order message to SQS", se);
+    } catch (SqsException se) {
+      throw new GlobalCustomException(GlobalExceptionCode.FAIL_PUBLISH_SQS, "Failed to publish order message to SQS");
     } catch (JsonProcessingException jpe) {
-      throw new IllegalStateException("Failed to json parsing error to SQS", jpe);
+      throw new GlobalCustomException(GlobalExceptionCode.SQS_JSON_PARSE_ERROR, "Failed to json parsing error to SQS");
     }
   }
 
@@ -38,10 +40,10 @@ public class OrderQueueServiceImplV1 implements OrderQueueServiceV1 {
       SendMessageRequest req = createSendMessageRequest(
           body, message.getOrderId(), message.getEventType());
       sqs.sendMessage(req);
-    }catch (SqsException se) {
-      throw new IllegalStateException("Failed to publish order message to SQS", se);
+    } catch (SqsException se) {
+      throw new GlobalCustomException(GlobalExceptionCode.FAIL_PUBLISH_SQS, "Failed to publish order message to SQS");
     } catch (JsonProcessingException jpe) {
-      throw new IllegalStateException("Failed to json parsing error to SQS", jpe);
+      throw new GlobalCustomException(GlobalExceptionCode.SQS_JSON_PARSE_ERROR, "Failed to json parsing error to SQS");
     }
   }
 

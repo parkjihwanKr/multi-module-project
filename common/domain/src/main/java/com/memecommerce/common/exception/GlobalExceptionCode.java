@@ -11,6 +11,12 @@ public enum GlobalExceptionCode {
   NOT_EXIST_SUB_DATA
       (HttpStatusCode.FORBIDDEN, "COGNITO-001", "일치하는 sub 데이터가 없습니다."),
 
+  // SQS
+  FAIL_PUBLISH_SQS(
+      HttpStatusCode.BAD_REQUEST, "SQS-001", "SQS 큐에 publish 실패"),
+  SQS_JSON_PARSE_ERROR(
+      HttpStatusCode.BAD_REQUEST, "SQS-002", "SQS 큐 Json parser 에러"),
+
   VALIDATION_ERROR(
       HttpStatusCode.BAD_REQUEST, "VALID", null),
   NOT_EXIST_DOMAIN_TYPE(

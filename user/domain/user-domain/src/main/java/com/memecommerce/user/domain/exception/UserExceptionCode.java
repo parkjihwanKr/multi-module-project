@@ -17,7 +17,9 @@ public enum UserExceptionCode {
   REQUEST_SAME_ROLE(
       HttpStatusCode.BAD_REQUEST, "USER-004",
       "현재 등록되어있는 역할과 똑같은 요청을 하였습니다. 다시 시도해주세요."),
-
+  REQUEST_NOT_BLANK(
+      HttpStatusCode.BAD_REQUEST, "USER-005",
+      "필수 입력란입니다."),
   ;
   private final int httpStatus;
   private final String errorCode;

@@ -1,12 +1,14 @@
 package com.memecommerce.file.infra.factory;
 
 import com.memecommerce.common.port.ObjectStoragePort;
+import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.domain.repository.FileRepositoryV1;
-import com.memecommerce.file.domain.service.FileServiceImplV1;
 import com.memecommerce.file.domain.service.FileServiceV1;
 import com.memecommerce.file.infra.repository.FileRepositoryImplV1;
+import com.memecommerce.file.infra.service.FileServiceImplV1;
 import com.memecommerce.platform.adapters.s3.S3ObjectStorage;
 import java.net.URI;
+import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -39,23 +41,21 @@ public final class FileServiceFactory {
     if (SINGLETON == null) {
       synchronized (FileServiceFactory.class) {
         if (SINGLETON == null) {
-          SINGLETON = build(defaultEnhanced(), ENV_TABLE);
+          SINGLETON = build(defaultEnhanced(), ENV_TABLE, Clock.systemUTC());
         }
       }
     }
     return SINGLETON;
   }
 
-  /**
-   * 테스트/커스텀 조립용
-   */
   public static FileServiceV1 from(
       DynamoDbEnhancedClient enhanced, String tableName) {
-    return build(enhanced, tableName);
+    return build(enhanced, tableName, Clock.systemUTC());
   }
 
   private static FileServiceV1 build(
-      DynamoDbEnhancedClient enhanced, String tableName) {
+      DynamoDbEnhancedClient enhanced, String tableName, Clock clock) {
+    FileFactory fileFactory = new FileFactory(clock);
     FileRepositoryV1 repo = new FileRepositoryImplV1(enhanced, tableName);
 
     S3Client s3 = S3Client.builder()
@@ -64,7 +64,7 @@ public final class FileServiceFactory {
         .build();
     ObjectStoragePort storage = new S3ObjectStorage(s3);
 
-    return new FileServiceImplV1(repo, storage, ENV_BUCKET);
+    return new FileServiceImplV1(fileFactory, repo, storage, ENV_BUCKET);
   }
 
   private static DynamoDbEnhancedClient defaultEnhanced() {

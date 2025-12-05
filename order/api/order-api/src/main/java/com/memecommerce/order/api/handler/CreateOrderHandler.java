@@ -10,14 +10,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.memecommerce.common.web.gateway.GatewayHttpRequest;
+import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.infra.order.factory.OrderServiceFactory;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.CreateOneDto;
 import com.memecommerce.order.api.dto.OrderView;
 import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.service.OrderServiceV1;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
@@ -25,14 +27,11 @@ import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.service.ProductServiceV1;
 import com.memecommerce.product.infra.factory.ProductServiceFactory;
+import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
-import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 // Route Path : POST /v1/orders/{orderId}
@@ -65,18 +64,18 @@ public class CreateOrderHandler
     var request = new ApiGwV2RequestAdapter(event);
 
     // 2) sub 추출
-    String sub = extractSub(request);
-    if (sub == null || sub.isBlank()) {
+    String sub = AuthClaims.extractSub(request);
+    if (sub == null || sub.isBlank())
       return ApiErrorResponses.forbidden(
           "UNAUTHORIZED", "인증 정보가 없습니다.", t0);
-    }
+
     try {
       // 3) OrderRequestDto 정합성 확인
       CreateOneDto dto = OM.readValue(request.body(), CreateOneDto.class);
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty())
         return ApiErrorResponses.badRequest(
-            "VALIDATION_ERROR", joinMessages(violations), t0);
+            "VALIDATION_ERROR", ValidationMessages.joinMessages(violations), t0);
 
       // 4) 주문한 사람, 상품이 존재하는지? -> orderedProduct에 ON_SALE 상태인지 확인
       String orderNickname = userService.getNickname(sub);
@@ -97,12 +96,14 @@ public class CreateOrderHandler
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
 
     } catch (IllegalArgumentException | NullPointerException e) {
-      return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
+      return ApiErrorResponses.badRequest("BAD-REQUEST", e.getMessage(), t0);
     } catch (JsonProcessingException jpe) {
-      return ApiErrorResponses.badRequest("INVALID_JSON", "요청 본문 JSON 파싱 오류", t0);
+      return ApiErrorResponses.badRequest("INVALID-JSON", "요청 본문 JSON 파싱 오류", t0);
     } catch (IllegalStateException ise) {
       log.error("state error", ise);
       return ApiErrorResponses.serverError("SERVER-ERROR", ise.getMessage(), t0);
+    } catch (OrderCustomException | UserCustomException ce) {
+      return ApiErrorResponses.customError(ce.getHttpStatus(), ce.getErrorCode(), ce.getMessage(), t0);
     } catch (RuntimeException re) {
       log.error("runtime", re);
       return ApiErrorResponses.serverError("SERVER-ERROR", re.getMessage(), t0);
@@ -110,18 +111,5 @@ public class CreateOrderHandler
       log.error("create order error", e);
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
-  }
-
-  private static String extractSub(GatewayHttpRequest req) {
-    Map<String, Object> claims = req.claims();
-    if (claims == null || claims.isEmpty()) return null;
-    return claims.get("sub").toString();
-  }
-
-  private static String joinMessages(
-      Set<ConstraintViolation<OrderRequestDto.CreateOneDto>> v) {
-    return v.stream()
-        .map(cv -> cv.getPropertyPath() + " " + cv.getMessage())
-        .collect(Collectors.joining("; "));
   }
 }
