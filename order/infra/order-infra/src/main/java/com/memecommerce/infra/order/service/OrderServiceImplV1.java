@@ -4,6 +4,8 @@ import com.memecommerce.order.domain.converter.OrderCreateSpec;
 import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
 import com.memecommerce.order.domain.converter.OrderPaymentSpec;
 import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.exception.OrderCustomException;
+import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.domain.factory.OrderFactory;
 import com.memecommerce.order.domain.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.domain.repository.OrderRepositoryV1;
@@ -30,13 +32,13 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     // 1) 주문 조립
     Order saveOrder
         = orderRepository.findByIdempotencyKey(spec.getIdempotencyKey()).orElseThrow(
-        ()-> new IllegalArgumentException("찾을 수 없는 주문 내역입니다."));
+        ()-> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
 
     // 2) spec id, key vs ddb id, key 비교
     if(!saveOrder.getId().equals(spec.getId()))
-      throw new IllegalArgumentException("저장된 내역과 요청하신 주문 번호가 일치하지 않습니다.");
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDER_ID);
     if(!saveOrder.getIdempotencyKey().equals(spec.getIdempotencyKey()))
-      throw new IllegalArgumentException("저장된 내역과 요청하신 주문 키가 일치하지 않습니다.");
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDER_KEY);
 
     // 3) ddb 저장
     Order completed = orderFactory.from(saveOrder, spec);
@@ -53,15 +55,14 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   @Override
   public Order findById(String id) {
     return orderRepository.findById(id).orElseThrow(
-        ()-> new IllegalArgumentException("해당 아이디와 일치하는 주문이 없습니다.")
-    );
+        ()-> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
   }
 
   @Override
   public void markPaid(OrderPaymentSpec spec) {
     // 1) 최신 Order 가져오기
     Order order = orderRepository.findById(spec.getOrderId()).orElseThrow(
-        ()-> new IllegalArgumentException("존재하지 않는 주문 내역입니다."));
+        ()-> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
 
     // 2) partial 생성 — 최소 필드만/새로운 객체 생성
     Order partial = orderFactory.toPaidPartial(order, spec);

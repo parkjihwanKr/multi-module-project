@@ -1,12 +1,14 @@
-package com.memecommerce.file.domain.service;
+package com.memecommerce.file.infra.service;
 
 import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.common.types.FileMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.common.utils.FileExts;
-import com.memecommerce.file.domain.converter.FileConverter;
 import com.memecommerce.file.domain.entity.UploadFile;
+import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.domain.repository.FileRepositoryV1;
+import com.memecommerce.file.domain.service.FileServiceV1;
+import com.memecommerce.file.domain.support.FileAssert;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -19,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FileServiceImplV1 implements FileServiceV1 {
 
+  private final FileFactory fileFactory;
   private final FileRepositoryV1 fileRepository;
   private final ObjectStoragePort objectStorage;
   private final String bucket;
@@ -26,25 +29,27 @@ public class FileServiceImplV1 implements FileServiceV1 {
   @Override
   public void replaceRoleProof(
       String sub, List<String> fileKeyList, String ownerNickname) {
-    if (sub == null || sub.isBlank())
-      throw new IllegalArgumentException("sub is required");
-    if (fileKeyList == null || fileKeyList.isEmpty())
-      throw new IllegalArgumentException("1~3 fileKeys required");
-    if (fileKeyList.size() > 3)
-      throw new IllegalArgumentException("fileKey is greater than 3");
 
-    var cleaned
-        = fileKeyList.stream().filter(k -> k != null && !k.isBlank())
-        .map(String::trim).distinct().toList();
-    if (cleaned.isEmpty())
-      throw new IllegalArgumentException("empty fileKeys");
+    // 0) 입력 검증
+    FileAssert.requireNonBlank("sub", sub);
+    FileAssert.requireNonNull("fileKeyList", fileKeyList);
+    FileAssert.require(!fileKeyList.isEmpty(), "1~3 fileKeys는 필수 입력란입니다.");
+    FileAssert.require(fileKeyList.size() <= 3, "fileKey는 3개보다 크면 안됩니다.");
 
+    var cleaned = fileKeyList.stream()
+        .filter(k -> k != null && !k.isBlank())
+        .map(String::trim)
+        .distinct()
+        .toList();
+    FileAssert.require(!cleaned.isEmpty(), "fileKeys가 비어있습니다.");
+
+    // 1) 기존 메타 조회
     List<UploadFile> oldFileList = fileRepository.listByUserAndType(sub, "role-doc");
     List<String> oldKeys = oldFileList.stream()
         .map(UploadFile::getKey)
         .filter(k -> k != null && !k.isBlank())
         .toList();
-    List<String> oldIds  = oldFileList.stream()
+    List<String> oldIds = oldFileList.stream()
         .map(UploadFile::getFileId)
         .toList();
 
@@ -57,11 +62,11 @@ public class FileServiceImplV1 implements FileServiceV1 {
     // 4) 신규 메타 저장
     var now = Instant.now();
     var nowEpochMillis = now.toEpochMilli();
-    List<UploadFile> newItems = new ArrayList<UploadFile>(cleaned.size());
+    List<UploadFile> newItems = new ArrayList<>(cleaned.size());
     for (String key : cleaned) {
       String fileId = buildFileId("role-doc", now, UUID.randomUUID());
       newItems.add(
-          FileConverter.toEntity(sub, fileId, key, nowEpochMillis, ownerNickname));
+          fileFactory.from(sub, fileId, key, nowEpochMillis, ownerNickname));
     }
     fileRepository.putAll(newItems);
   }
@@ -71,14 +76,13 @@ public class FileServiceImplV1 implements FileServiceV1 {
       List<FileMeta> fileMetaList, String userSub, String type, String ownerNickname) {
 
     final String TYPE_CERT = "product-certificates";
-    if (!TYPE_CERT.equals(type))
-      throw new IllegalArgumentException("상품 증명(type=" + type + ")만 업로드 가능합니다.");
+    FileAssert.require(
+        TYPE_CERT.equals(type),
+        "상품 증명(type=" + type + ")만 업로드 가능합니다.");
 
     // PDF만 허용, 10MB 제한
     return createProductFiles(
-        fileMetaList, userSub, ownerNickname,
-        TYPE_CERT,
-        10L * 1024 * 1024,
+        fileMetaList, userSub, ownerNickname, TYPE_CERT, 10L * 1024 * 1024,
         ct -> ct != null && ct.equalsIgnoreCase("application/pdf"));
   }
 
@@ -90,26 +94,26 @@ public class FileServiceImplV1 implements FileServiceV1 {
 
     // 이미지 MIME만 허용, 5MB 제한
     return createProductFiles(
-        fileMetaList, userSub, ownerNickname,
-        TYPE_IMG,
-        5L * 1024 * 1024,
-        FileExts::isAllowedImageMime);
+        fileMetaList, userSub, ownerNickname, TYPE_IMG,
+        5L * 1024 * 1024, FileExts::isAllowedImageMime);
   }
 
   @Override
   public void deleteProductFiles(
       String sub, List<String> pkList, List<String> skList) {
-    if (sub == null || sub.isBlank())
-      throw new IllegalArgumentException("sub is required");
-    if(pkList.size() != skList.size())
-      throw new IllegalArgumentException("요청하신 pk, sk의 개수가 맞지 않습니다.");
-    if(pkList.isEmpty() || skList.isEmpty())
-      throw new IllegalArgumentException("요청하신 pk, sk가 없습니다");
 
-    List<String> productFilesKeyList
-        = fileRepository.findAllByPkAndSk(pkList, skList).stream()
-        .map(UploadFile::getKey)
-        .toList();
+    FileAssert.requireNonBlank("sub", sub);
+    FileAssert.require(
+        pkList.size() == skList.size(),
+        "요청하신 pk, sk의 개수가 맞지 않습니다.");
+    FileAssert.require(
+        !pkList.isEmpty() && !skList.isEmpty(),
+        "요청하신 pk, sk가 없습니다");
+
+    List<String> productFilesKeyList =
+        fileRepository.findAllByPkAndSk(pkList, skList).stream()
+            .map(UploadFile::getKey)
+            .toList();
 
     objectStorage.deleteAllBatch(bucket, productFilesKeyList);
     fileRepository.deleteAllByPkAndPk(pkList, skList);
@@ -117,23 +121,17 @@ public class FileServiceImplV1 implements FileServiceV1 {
 
   /** 타입/용량/MIME 정책을 주입받아 공통 업로드 처리 */
   private List<StoredFileRef> createProductFiles(
-      List<FileMeta> fileMetaList,
-      String userSub,
-      String ownerNickname,
-      String fixedType,
-      long maxBytes,
-      Predicate<String> mimeAllowed) {
+      List<FileMeta> fileMetaList, String userSub, String ownerNickname,
+      String fixedType, long maxBytes, Predicate<String> mimeAllowed) {
 
     // 0) 공통 입력 검증
-    if (userSub == null || userSub.isBlank())
-      throw new IllegalArgumentException("userSub is required");
-    if (fileMetaList == null || fileMetaList.isEmpty())
-      throw new IllegalArgumentException("at least 1 file is required");
+    FileAssert.requireNonBlank("userSub", userSub);
+    FileAssert.requireNonNull("fileMetaList", fileMetaList);
+    FileAssert.require(!fileMetaList.isEmpty(), "적어도 하나의 파일은 필요합니다.");
 
     // 1) 정규화 + 기본 필터
     var cleaned = normalizeAndFilter(fileMetaList);
-    if (cleaned.isEmpty())
-      throw new IllegalArgumentException("empty file list");
+    FileAssert.require(!cleaned.isEmpty(), "파일 리스트가 비어있습니다.");
 
     // 2) 정책 검증 (용량/MIME)
     validatePolicy(cleaned, maxBytes, mimeAllowed);
@@ -141,7 +139,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
     // 3) 엔티티 변환 + 저장 + 반환
     var uploadFileList = toUploadFiles(userSub, ownerNickname, fixedType, cleaned);
     fileRepository.putAll(uploadFileList);
-    return FileConverter.toStoredFileRefList(uploadFileList);
+    return fileFactory.fromStoredFileRefList(uploadFileList);
   }
 
   /** key/contentType trim, null 제거, 중복 제거 */
@@ -159,33 +157,32 @@ public class FileServiceImplV1 implements FileServiceV1 {
 
   /** 사이즈/허용 MIME 검증 */
   private static void validatePolicy(
-      List<FileMeta> metas,
-      long maxBytes,
-      java.util.function.Predicate<String> mimeAllowed) {
+      List<FileMeta> metas, long maxBytes, Predicate<String> mimeAllowed) {
 
     for (var fm : metas) {
-      if (fm.getSize() == null || fm.getSize() < 0 || fm.getSize() > maxBytes)
-        throw new IllegalArgumentException("invalid size: " + fm.getSize());
-      if (!mimeAllowed.test(fm.getContentType()))
-        throw new IllegalArgumentException("unsupported mime: " + fm.getContentType());
+      FileAssert.require(
+          fm.getSize() != null && fm.getSize() >= 0 && fm.getSize() <= maxBytes,
+          "invalid size: " + fm.getSize());
+
+      FileAssert.require(
+          mimeAllowed.test(fm.getContentType()),
+          "지원하지 않는 mime type : " + fm.getContentType());
     }
   }
 
   /** UploadFile 리스트로 변환 */
-  private static List<UploadFile> toUploadFiles(
-      String userSub,
-      String ownerNickname,
-      String type,
-      List<FileMeta> metas) {
+  private List<UploadFile> toUploadFiles(
+      String userSub,String ownerNickname, String type, List<FileMeta> metas) {
 
     var now = Instant.now();
     var nowMs = now.toEpochMilli();
     List<UploadFile> list = new ArrayList<>(metas.size());
     for (var fm : metas) {
       String fileId = buildFileId(type, now, UUID.randomUUID());
-      list.add(FileConverter.toEntity(
-          userSub, fileId, fm.getKey(), nowMs, ownerNickname,
-          fm.getContentType(), fm.getSize()));
+      list.add(
+          fileFactory.from(
+              userSub, fileId, fm.getKey(), nowMs, ownerNickname,
+              fm.getContentType(), fm.getSize()));
     }
     return list;
   }

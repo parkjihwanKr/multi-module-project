@@ -16,7 +16,10 @@ import lombok.NoArgsConstructor;
 
 public class ProductRequestDto {
 
-  @Getter @Builder @AllArgsConstructor @NoArgsConstructor
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
   public static class CreateDto {
     private static final long MAX_FILE_SIZE_BYTES = 10L * 1024 * 1024;
 

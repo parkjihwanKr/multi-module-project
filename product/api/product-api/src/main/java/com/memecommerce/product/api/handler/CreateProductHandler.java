@@ -23,8 +23,10 @@ import com.memecommerce.product.api.dto.ProductView;
 import com.memecommerce.product.domain.converter.ProductCreateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
+import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.service.ProductServiceV1;
 import com.memecommerce.product.infra.factory.ProductServiceFactory;
+import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import jakarta.validation.ConstraintViolation;
@@ -91,13 +93,8 @@ public class CreateProductHandler
       String nickname = userService.isAllowedRoleAndGetNickname(userSub);
 
       // 2) 파싱 + Bean Validation (형식/범위)
-      ProductRequestDto.CreateDto dto;
-      try {
-        dto = OM.readValue(req.body(), ProductRequestDto.CreateDto.class);
-      } catch (JsonProcessingException jpe) {
-        return ApiErrorResponses.badRequest(
-            "INVALID_JSON", "요청 본문 JSON 파싱 오류", t0);
-      }
+      ProductRequestDto.CreateDto dto
+          = OM.readValue(req.body(), ProductRequestDto.CreateDto.class);
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty()) {
         return ApiErrorResponses.badRequest(
@@ -123,10 +120,9 @@ public class CreateProductHandler
 
       // 4) CreateSpec 조립 → 서비스(서비스가 비즈니스 검증/정책 최종 보장)
       ProductCreateSpec spec = ProductApiConverter.toCreateSpec(
-          userSub, nickname,
-          dto.getName(), dto.getDescription(), dto.getQuantity(),
-          dto.getCoverImageKey(), dto.getImageKeyList(), dto.getCertificateKeyList(),
-          dto.getPrice(), fileRefs);
+          userSub, nickname, dto.getName(), dto.getDescription(),
+          dto.getQuantity(), dto.getCoverImageKey(), dto.getImageKeyList(),
+          dto.getCertificateKeyList(), dto.getPrice(), fileRefs);
 
       Product product = productService.create(spec);
 
@@ -146,6 +142,11 @@ public class CreateProductHandler
       return ApiSuccessResponses.ok(resp, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
+    } catch (JsonProcessingException jpe) {
+      return ApiErrorResponses.badRequest("INVALID_JSON", "요청 본문 JSON 파싱 오류", t0);
+    } catch (ProductCustomException | UserCustomException ce){ //| FileCustomException ce) {
+      return ApiErrorResponses.customError(
+          ce.getHttpStatus(), ce.getErrorCode(), ce.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError("SERVER_ERROR", e.getMessage(), t0);
     }

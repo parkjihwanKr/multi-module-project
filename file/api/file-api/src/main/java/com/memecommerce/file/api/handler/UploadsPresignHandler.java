@@ -20,11 +20,13 @@ import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
-import com.memecommerce.common.web.gateway.GatewayHttpResponse;
+import com.memecommerce.file.domain.constant.FileConstant;
+import com.memecommerce.file.domain.exception.FileCustomException;
+import com.memecommerce.file.domain.exception.FileExceptionCode;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
-import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.time.Duration;
@@ -64,22 +66,20 @@ public class UploadsPresignHandler implements
     long t0 = System.nanoTime();
     GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
     try {
+      // 1) 사용자 검증
       String sub = extractSub(req);
-      if(sub == null || sub.isBlank()){
-        log.error("no sub");
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.jsonError(401, "UNAUTHORIZED", "no sub"));
-      }
+      if(sub == null || sub.isBlank())
+        return ApiErrorResponses.forbidden("UNAUTHORIZED", "권한이 없습니다.", t0);
 
+      // 2) event에서 files 추출 후, 로직 추가
       JsonNode root = OM.readTree(event.getBody());
       JsonNode filesNode = root.path("files");
-      if (!filesNode.isArray() || filesNode.isEmpty()) {
-        return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "files required"));
-      }
-      if (filesNode.size() > 3) {
-        return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "max 3 files"));
-      }
+      if (!filesNode.isArray() || filesNode.isEmpty())
+        return ApiErrorResponses.badRequest("BAD-REQUEST", "파일은 최소 한 개 필요합니다.", t0);
+      if (filesNode.size() > 3)
+        return ApiErrorResponses.badRequest("BAD_REQUEST", "파일은 최대 3개까지 허용됩니다.", t0);
 
+      // pubId 추가
       String pubId = userService.getPubId(sub);
 
       ArrayNode presignedArr = OM.createArrayNode();
@@ -97,22 +97,21 @@ public class UploadsPresignHandler implements
         String productName = node.path("productName")
             .asText("");
 
-        if (filename.isBlank() || size <= 0) {
-          return GatewayResponsesV2.toGateway(GatewayHttpResponse.jsonError(400, "BAD_REQUEST", "invalid file meta"));
-        }
+        if (filename.isBlank() || size <= 0)
+          return ApiErrorResponses.badRequest("BAD_REQUEST", "file meta 형식에 맞지 않습니다.", t0);
 
+        // 이전, 현재 타입 product_image, product_images 모두 허용
         KeyStrategy strategy = switch (type) {
-          case "product-image", "product-images"
-              -> KeyStrategy.defaultFor("product-image", productName);
-          case "product-cert", "product-certificates" -> KeyStrategy.defaultFor("product-cert", productName);
-          case "role-doc" -> KeyStrategy.defaultFor("role-doc", null);
-          default -> throw new IllegalArgumentException("Unsupported upload type: " + type);
+          case FileConstant.PRODUCT_IMAGE, FileConstant.PRODUCT_IMAGES
+              -> KeyStrategy.defaultFor(FileConstant.PRODUCT_IMAGE, productName);
+          case FileConstant.PRODUCT_CERT, FileConstant.PRODUCT_CERTIFICATES
+              -> KeyStrategy.defaultFor(FileConstant.PRODUCT_CERT, productName);
+          case FileConstant.ROLE_DOC -> KeyStrategy.defaultFor(FileConstant.ROLE_DOC, null);
+          default -> throw new FileCustomException(FileExceptionCode.UNSUPPORTED_TYPE);
         };
         String key = strategy.keyFor(pubId, filename);
-        log.info("key : {}", key);
-        PresignResponseDto presignResponse
-            = presignService.presignPutObject(
-                key, mime, Duration.ofMinutes(3));
+        PresignResponseDto presignResponse = presignService.presignPutObject(
+            key, mime, Duration.ofMinutes(3));
 
         ObjectNode j = OM.createObjectNode();
         j.put("key", presignResponse.getKey());
@@ -122,18 +121,13 @@ public class UploadsPresignHandler implements
       }
 
       ObjectNode payload = OM.createObjectNode();
+      payload.put("status", 200);
       payload.put("ok", true);
-      payload.put("sub", sub);
-      payload.set("presigned", presignedArr);
+      payload.set("data", presignedArr);
 
       return ApiSuccessResponses.ok(payload, t0, ctx.getAwsRequestId());
-    } catch (IllegalArgumentException | NullPointerException e) {
-      log.warn("bad request: {}", e.toString());
-      return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
-    } catch (RuntimeException re) {
-      // 인증/권한성 오류가 여기로 들어오는 케이스 방지용
-      log.warn("runtime: {}", re.toString());
-      return ApiErrorResponses.forbidden("UNAUTHORIZED", re.getMessage(), t0);
+    } catch (FileCustomException | UserCustomException ce) {
+      return ApiErrorResponses.badRequest("BAD_REQUEST", ce.getMessage(), t0);
     } catch (Exception e) {
       log.warn("presign error: {}", e.toString());
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);

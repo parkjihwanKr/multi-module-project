@@ -29,7 +29,6 @@ public class UserCreateSpec {
   @Builder(toBuilder = true)
   private UserCreateSpec(String sub, String email, String name,
       String phoneNumber, String nickname, String address, Long ver, Role role) {
-
     this.sub = DomainAssert.requireNonBlank("sub", sub);
 
     // email: null/blank 방지 + 형식 검증

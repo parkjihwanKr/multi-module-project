@@ -33,14 +33,14 @@ import lombok.Getter;
 @Getter
 public final class ProductPageQuery {
 
-  // --- 핵심 쿼리 힌트 ---
+  // 핵심 쿼리 힌트
   private final ProductIndexHint index; // 기본 STATUS_CREATED_AT
   private final boolean asc;            // false = 최신순
 
-  // --- 페이지네이션 ---
+  // 페이지네이션
   private final PageRequest page;       // size/cursor 보관
 
-  // --- 필터/키 조건 ---
+  // 필터/키 조건
   private final boolean mine;           // "내 상품" 뷰 여부
   private final String userSub;         // USER_SUB 인덱스용 PK
   private final String status;          // STATUS_* 인덱스용 PK(equals)
@@ -155,7 +155,7 @@ public final class ProductPageQuery {
     }
   }
 
-  // --------- 유틸 ----------
+  //  유틸 -
   private static String get(Map<String,String> q, String k){ return q == null ? null : q.get(k); }
   private static String nullIfBlank(String s){ return (s==null || s.isBlank()) ? null : s.trim(); }
   private static String nullToEmpty(String s){ return s==null ? "" : s; }
