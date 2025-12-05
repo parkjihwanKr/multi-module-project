@@ -121,7 +121,7 @@ public class UploadsPresignHandler implements
       }
 
       ObjectNode payload = OM.createObjectNode();
-      payload.put("status", 200);
+      payload.put("statusCode", 200);
       payload.put("ok", true);
       payload.set("data", presignedArr);
 

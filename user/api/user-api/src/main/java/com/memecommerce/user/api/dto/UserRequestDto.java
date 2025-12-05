@@ -55,13 +55,11 @@ public class UserRequestDto {
       @NotBlank(message = "이미지/증명서의 컨텐츠타입은 필수 입력란입니다.")
       private String contentType;
       @Positive(message = "이미지/증명서의 사이즈는 0보다 커야 합니다.")
-      @NotBlank(message = "이미지/증명서의 사이즈는 필수 입력란입니다.")
       private long size;
     }
 
     public boolean isNotNull(String field){
-      if(field == null) return false;
-      return true;
+      return field != null;
     }
   }
 }
