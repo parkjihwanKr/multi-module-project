@@ -187,6 +187,9 @@ jobs:
       # 주문 API Gateway (HTTP API v2) ID를 repository secret로 주입
       API_ID: ${{ secrets.ORDER_API_ID }}
 
+      # SQS 주문 큐 이름 (예: orders.fifo)
+      ORDER_QUEUE_NAME: ${{ secrets.ORDER_QUEUE_NAME }}
+
     concurrency:
       group: lambda-${{ github.workflow }}-${{ matrix.target.function }}-${{ github.ref_name }}
       cancel-in-progress: true
@@ -224,6 +227,52 @@ jobs:
       - name: Wait for code update to complete
         run: |
           aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
+
+      # 여기서 ORDER_QUEUE_URL을 SQS에서 가져와 Lambda Env에 설정 + 없으면 fail
+      - name: Ensure ORDER_QUEUE_URL is configured from SQS
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${ORDER_QUEUE_NAME:-}" ]]; then
+            echo "ORDER_QUEUE_NAME is not set (GitHub secret). Cannot resolve ORDER_QUEUE_URL."
+            exit 1
+          fi
+
+          echo "Resolving SQS queue URL for name: ${ORDER_QUEUE_NAME}"
+          QURL=$(aws sqs get-queue-url \
+            --queue-name "${ORDER_QUEUE_NAME}" \
+            --query 'QueueUrl' \
+            --output text 2>/dev/null || true)
+
+          if [[ -z "${QURL}" || "${QURL}" == "None" ]]; then
+            echo "Failed to resolve SQS queue URL for name '${ORDER_QUEUE_NAME}'."
+            exit 1
+          fi
+
+          FN="${{ matrix.target.function }}"
+
+          # 기존 Lambda env 가져와서 ORDER_QUEUE_URL만 merge
+          RAW=$(aws lambda get-function-configuration --function-name "${FN}")
+          VARS=$(echo "$RAW" | jq -r '.Environment.Variables // {}')
+          NEW=$(echo "$VARS" | jq --arg q "$QURL" '. + {ORDER_QUEUE_URL: $q}')
+
+          aws lambda update-function-configuration \
+            --function-name "${FN}" \
+            --environment "$(jq -nc --argjson m "$NEW" '{Variables:$m}')"
+
+          # 최종 검증: ORDER_QUEUE_URL이 실제로 설정되었는지 확인
+          CHECK=$(aws lambda get-function-configuration \
+            --function-name "${FN}" \
+            --query 'Environment.Variables.ORDER_QUEUE_URL' \
+            --output text 2>/dev/null || true)
+
+          if [[ -z "${CHECK}" || "${CHECK}" == "None" ]]; then
+            echo "Lambda environment ORDER_QUEUE_URL is still not set on function ${FN}."
+            exit 1
+          fi
+
+          echo "ORDER_QUEUE_URL for ${FN} set to ${QURL}"
 
       - name: Enable SnapStart on Published Versions (idempotent)
         run: |
