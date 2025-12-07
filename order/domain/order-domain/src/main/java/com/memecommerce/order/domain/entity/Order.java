@@ -74,7 +74,6 @@ public final class Order {
     return productOwnerNickname;
   }
 
-  @DynamoDbPartitionKey
   @DynamoDbAttribute("idempotencyKey")
   @DynamoDbSecondaryPartitionKey(
       indexNames = { "idempotencyKeyIndex" })
