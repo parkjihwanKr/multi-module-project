@@ -46,16 +46,16 @@ jobs:
       BUCKET_BASE: s3://maven-meme-commerce-apne2
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
 
-      # domain/core lib versions (필요 시 secrets/vars로 교체 가능)
+      # domain/core lib versions
       LAMBDA_CORE_VERSION: 1.0.0-SNAPSHOT
       DOMAIN_COMMON_VERSION: 1.0.0-SNAPSHOT
       DOMAIN_USER_VERSION: 1.0.0-SNAPSHOT
       DOMAIN_PRODUCT_VERSION: 1.0.0-SNAPSHOT
       DOMAIN_ORDER_VERSION: 1.0.0-SNAPSHOT
 
-      # order-api 함수명 (원하는 네이밍으로 조정)
+      # order-api 함수명
       PREPARE_ORDER_LAMBDA_FUNCTION_NAME: orders-api-prepare
-      CREATE_ORDER_LAMBDA_FUNCTION_NAME: orders-api-create
+      CREATE_ORDER_LAMBDA_FUNCTION_NAME: orders-api-create-one
       GET_ORDER_LAMBDA_FUNCTION_NAME:    orders-api-get-one
       CANCEL_ORDER_LAMBDA_FUNCTION_NAME: orders-api-cancel
 
@@ -117,7 +117,6 @@ jobs:
       - name: Setup Gradle (build cache + config cache)
         uses: gradle/actions/setup-gradle@v3
 
-      # 필요 시 공용/도메인 lib publish (변경 감지 로직은 프로젝트에 맞춰 추가)
       - name: Build order-api fat jar (shadow)
         run: |
           ./gradlew ${GRADLE_PROJECT}:shadowJar \
@@ -177,6 +176,7 @@ jobs:
           - function: orders-api-create-one
             handler: com.memecommerce.order.api.handler.CreateOrderHandler::handleRequest
             route_key: "POST /orders/{orderId}"
+
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE:   ${{ secrets.AWS_ROLE }}
@@ -184,7 +184,7 @@ jobs:
       S3_KEY:     ${{ needs.build.outputs.s3_key }}
       ALIAS_NAME: dev
 
-      # 주문 API Gateway (HTTP API v2) ID를 repository secret로 주입
+      # 주문 API Gateway (HTTP API v2)
       API_ID: ${{ secrets.ORDER_API_ID }}
 
       # SQS 주문 큐 이름 (예: orders.fifo)
@@ -228,7 +228,7 @@ jobs:
         run: |
           aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
 
-      # 여기서 ORDER_QUEUE_URL을 SQS에서 가져와 Lambda Env에 설정 + 없으면 fail
+      # ORDER_QUEUE_URL을 SQS에서 가져와 Lambda Env에 설정 + 없으면 fail
       - name: Ensure ORDER_QUEUE_URL is configured from SQS
         shell: bash
         run: |
@@ -252,7 +252,6 @@ jobs:
 
           FN="${{ matrix.target.function }}"
 
-          # 기존 Lambda env 가져와서 ORDER_QUEUE_URL만 merge
           RAW=$(aws lambda get-function-configuration --function-name "${FN}")
           VARS=$(echo "$RAW" | jq -r '.Environment.Variables // {}')
           NEW=$(echo "$VARS" | jq --arg q "$QURL" '. + {ORDER_QUEUE_URL: $q}')
@@ -261,7 +260,6 @@ jobs:
             --function-name "${FN}" \
             --environment "$(jq -nc --argjson m "$NEW" '{Variables:$m}')"
 
-          # 최종 검증: ORDER_QUEUE_URL이 실제로 설정되었는지 확인
           CHECK=$(aws lambda get-function-configuration \
             --function-name "${FN}" \
             --query 'Environment.Variables.ORDER_QUEUE_URL' \
@@ -304,6 +302,7 @@ jobs:
           fi
           echo "Alias '$ALIAS' -> $VER"
 
+      # 기존 라우트의 Integration ID를 찾아서 URI만 alias 버전으로 교체
       - name: Point API routes to Lambda alias ARNs (HTTP API)
         if: ${{ env.API_ID != '' }}
         shell: bash
@@ -316,28 +315,27 @@ jobs:
           ALIAS="${ALIAS_NAME}"
           API="${API_ID}"
           ROUTE_KEY="${{ matrix.target.route_key }}"
-          
-          # 함수명 → 라우트 키 매핑
-          if [[ "$FN" == "orders-api-create" ]]; then
-            ROUTE_KEY="POST /orders/{orderId}"
-          elif [[ "$FN" == "orders-api-prepare" ]]; then
-            ROUTE_KEY="POST /products/{productId}/orders/prepare"
-          fi
-          
+
+          echo "Resolving integration for route key: ${ROUTE_KEY}"
+
           INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API" \
-            --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" --output text | awk -F/ '{print $2}')
+            --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" \
+            --output text | awk -F/ '{print $2}')
 
           if [[ -z "$INTEG_ID" || "$INTEG_ID" == "None" ]]; then
-            echo "Integration not found for route '$ROUTE_KEY'"; exit 1
+            echo "Integration not found for route '$ROUTE_KEY'"
+            exit 1
           fi
 
           QUALIFIED_URI="arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations"
+
           aws apigatewayv2 update-integration \
-            --api-id "$API" --integration-id "$INTEG_ID" \
+            --api-id "$API" \
+            --integration-id "$INTEG_ID" \
             --integration-uri "$QUALIFIED_URI" \
             --payload-format-version "2.0"
 
-          echo "Updated route '$ROUTE_KEY' integration to alias $ALIAS"
+          echo "Updated route '$ROUTE_KEY' integration to alias $ALIAS (integration-id=$INTEG_ID)"
 
       - name: Deploy API stage if needed
         if: ${{ env.API_ID != '' }}
