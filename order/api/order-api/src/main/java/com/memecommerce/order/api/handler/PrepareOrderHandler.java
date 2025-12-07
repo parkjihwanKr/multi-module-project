@@ -43,9 +43,9 @@ public class PrepareOrderHandler
     long t0 = System.nanoTime();
     var request = new ApiGwV2RequestAdapter(event);
     String sub = extractSub(request);
-    if (sub == null || sub.isBlank()) {
-      return ApiErrorResponses.badRequest("UNAUTHORIZED", "유효한 사용자 정보가 없습니다.", t0);
-    }
+    if (sub == null || sub.isBlank())
+      return ApiErrorResponses.forbidden("UNAUTHORIZED", "유효한 사용자 정보가 없습니다.", t0);
+
     try {
       // 2) route path parameter productId 추출
       String productId = Optional.ofNullable(request.pathParam("productId"))

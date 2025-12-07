@@ -9,7 +9,7 @@ import software.amazon.awssdk.services.sqs.SqsClient;
 
 public final class OrderQueueServiceFactory {
 
-  private static final String ENV_QUEUE_URL = "ORDERS_QUEUE_URL";
+  private static final String ENV_QUEUE_URL = "ORDER_QUEUE_URL";
   private static final String ENV_AWS_REGION = "AWS_REGION";
 
   private static volatile OrderQueueServiceV1 SINGLETON;
