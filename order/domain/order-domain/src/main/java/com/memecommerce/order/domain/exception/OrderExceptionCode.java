@@ -13,7 +13,16 @@ public enum OrderExceptionCode{
   NOT_MATCH_ORDER_ID(
       HttpStatusCode.BAD_REQUEST, "ORDER-002","저장된 내역과 요청하신 주문 번호가 일치하지 않습니다."),
   NOT_MATCH_ORDER_KEY(
-      HttpStatusCode.BAD_REQUEST, "ORDER-003","저장된 내역과 요청하신 주문 키가 일치하지 않습니다.")
+      HttpStatusCode.BAD_REQUEST, "ORDER-003","저장된 내역과 요청하신 주문 키가 일치하지 않습니다."),
+  NOT_EQUAL_TO_MULTIPLY_QUANTITY_AND_PRICE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-004","상품 한 개당 가격과 수량을 곱한 값이 총 가격과 일치하지 않습니다."),
+  TOTAL_PRICE_IS_POSITIVE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-005","상품의 총 가격은 양수여야합니다."),
+  TOTAL_PRICE_IS_GREATER_THAN_PRICE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-006","totalPrice는 필수 입력란이고, price 필드보다 항상 커야합니다."),
+  ALLOWED_PRODUCT_STATUS_PAID(
+      HttpStatusCode.BAD_REQUEST, "ORDER-007","상품의 상태는 'PAID'만 허용 가능합니다."),
+
   ;
 
   private final int httpStatus;

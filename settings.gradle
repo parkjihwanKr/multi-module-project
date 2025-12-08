@@ -28,13 +28,16 @@ include(
 include(
         "order:domain:order-domain",
         "order:infra:order-infra",
-        "order:api:order-api")
+        "order:api:order-api",
+        // 최상단 port 모듈 추가(순환 참조 방지)
+        "order:port:order-port")
 
 // 상품 모듈
 include(
         "product:domain:product-domain",
         "product:infra:product-infra",
-        "product:api:product-api")
+        "product:api:product-api",
+        "product:port:product-port")
 
 // 결제 모듈
 include(

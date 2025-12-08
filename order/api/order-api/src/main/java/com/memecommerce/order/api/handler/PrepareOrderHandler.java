@@ -11,24 +11,32 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
-import com.memecommerce.infra.order.factory.OrderServiceFactory;
-import com.memecommerce.order.api.dto.OrderView;
+import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.domain.service.OrderServiceV1;
+import com.memecommerce.order.infra.factory.OrderServiceFactory;
+import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
 import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : orders-api-prepare
 // Route Path : /v1/products/{productId}/orders/prepare
+/**
+ * orders-api이지만, API GATEWAY는 product-api로 정의함.
+ * 이유 : order-api base url : `/v1` product-api base url : `/v1/products`
+ * API GATEWAY는 prefix에 강하게 의존하여, 아무리 order-api안에 PrepareOrderHandler를 넣어도
+ * prefix `/v1/products/**` 규칙에 의해서 products-api 안에서 PrepareOrderHandler를 찾기 때문
+ * */
 @Slf4j
 public class PrepareOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final OrderServiceV1 orderService = OrderServiceFactory.fromEnv();
+  private static final OrderServiceV1 orderService = OrderPorts.orderService();
 
   // JavaTimeModule 확인
   private static final ObjectMapper OM = JsonMapper.builder()
@@ -56,18 +64,16 @@ public class PrepareOrderHandler
             "BAD_REQUEST", "productId path parameter가 비어 있습니다.", t0);
 
       // 3) Order 약식 준비 검증(orderId, idempotentKey, orderStatus)
-      Order order = orderService.prepare();
+      Order order = orderService.prepare(productId);
 
       // 4) OrderView
       OrderView view = OrderView.toIdempotencyKeyView(
           order.getId(), order.getIdempotencyKey(), order.getStatus().getCode());
 
       // 5) 응답 반환
-      ObjectNode payload = OM.createObjectNode();
-      payload.put("ok", true);
-      payload.set("data", OM.valueToTree(view));
-
+      StandardResponse<OrderView> payload = StandardResponse.ok(view);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+
     } catch (IllegalArgumentException | NullPointerException e) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
     } catch (IllegalStateException ise) {

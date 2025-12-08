@@ -2,6 +2,8 @@ package com.memecommerce.order.domain.converter;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.order.domain.entity.OrderStatus;
+import com.memecommerce.order.domain.exception.OrderCustomException;
+import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.Builder;
@@ -34,17 +36,13 @@ public class OrderEventMessageSpec {
     this.price = DomainAssert.requireNonNull("price", price);
     this.totalPrice = DomainAssert.requireNonNull("totalPrice", totalPrice);
 
-    if(requestQuantity > 0){
-      throw new IllegalArgumentException(
-          "totalPrice는 필수 입력란이고, 0보다 작을 수 없습니다.");
-    }
-    // totalPrice는 price 보다 작을 수 없음
+    if(requestQuantity > 0)
+      throw new OrderCustomException(OrderExceptionCode.TOTAL_PRICE_IS_POSITIVE);
     if (this.totalPrice.longValue() < this.price.longValue())
-      throw new IllegalArgumentException(
-          "totalPrice는 필수 입력란이고, price 필드보다 작을 수 없습니다.");
+      throw new OrderCustomException(OrderExceptionCode.TOTAL_PRICE_IS_GREATER_THAN_PRICE);
 
     if (!OrderStatus.isAllowedPaid(OrderStatus.from(this.orderStatus)))
-      throw new IllegalArgumentException("'PAID' 상태만 허용 가능합니다.");
+      throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_PAID);
 
     this.requestQuantity = requestQuantity;
     this.paidAt = paidAt;

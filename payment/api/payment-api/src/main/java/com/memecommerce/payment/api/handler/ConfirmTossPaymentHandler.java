@@ -7,9 +7,10 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.memecommerce.infra.order.factory.OrderServiceFactory;
+import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.order.infra.factory.OrderServiceFactory;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.domain.service.OrderServiceV1;
+import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.payment.api.converter.PaymentApiConverter;
 import com.memecommerce.payment.api.converter.PaymentView;
 import com.memecommerce.payment.api.dto.PaymentRequestDto;
@@ -18,6 +19,7 @@ import com.memecommerce.payment.domain.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.infra.toss.factory.TossPaymentServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -48,7 +50,7 @@ public class ConfirmTossPaymentHandler implements RequestHandler<APIGatewayV2HTT
   // 도메인 서비스: 내부에서 PaymentProvider(포트) 사용
   private static final PaymentCommandServiceV1 paymentService
       = TossPaymentServiceFactory.fromEnv();
-  private static final OrderServiceV1 orderService = OrderServiceFactory.fromEnv();
+  private static final OrderServiceV1 orderService = OrderPorts.orderService();
   private static final ObjectMapper OM = new ObjectMapper();
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context ctx) {
@@ -97,18 +99,9 @@ public class ConfirmTossPaymentHandler implements RequestHandler<APIGatewayV2HTT
           PaymentApiConverter.toOrderPaymentSpec(spec));
 
       // 8) 응답
-      var view = PaymentView.toView(payment);
-      ObjectNode item = OM.convertValue(view, ObjectNode.class);
-
-      var payload = OM.createObjectNode()
-          .put("ok", true)
-          .set("payment", item);
-
-      String requestId = Optional.ofNullable(event.getRequestContext())
-          .map(APIGatewayV2HTTPEvent.RequestContext::getRequestId)
-          .orElse("");
-      return ApiSuccessResponses.ok(payload, t0ms, requestId);
-
+      PaymentView view = PaymentView.toView(payment);
+      StandardResponse<PaymentView> payload = StandardResponse.ok(view);
+      return ApiSuccessResponses.ok(payload, t0ms, event.getRequestContext().getRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       log.warn(bad.getMessage());
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0ms);

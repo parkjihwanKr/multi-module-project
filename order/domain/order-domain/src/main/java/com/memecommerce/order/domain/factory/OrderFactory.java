@@ -16,11 +16,12 @@ public class OrderFactory {
     this.clock = Objects.requireNonNull(clock);
   }
 
-  public Order from(){
+  public Order from(String productId){
     final Instant now = Instant.now(clock);
 
     return Order.Builder.builder()
         .id(UUID.randomUUID().toString())
+        .productId(productId)
         .idempotencyKey(UUID.randomUUID().toString())
         .status(OrderStatus.PAYMENT_PENDING)              // 주문 접수
         .createdAt(now)

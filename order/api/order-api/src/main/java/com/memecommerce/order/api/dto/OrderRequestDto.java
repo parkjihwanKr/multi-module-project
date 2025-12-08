@@ -2,6 +2,7 @@ package com.memecommerce.order.api.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -42,5 +43,12 @@ public class OrderRequestDto {
 
     @Size(max = 255, message = "memo는 최대 255자까지 가능합니다.")
     private String memo;
+
+    @NotBlank(message = "idempotencyKey는 필수 입력란입니다.")
+    @Size(min = 8, max = 128, message = "idempotencyKey는 최소 8, 최대 128자까지 가능합니다.")
+    @Pattern(
+        regexp = "^[A-Za-z0-9._:-]+$",
+        message = "idempotencyKey는 아래의 문자만 가능합니다.(A-Za-z0-9 . _ : -)")
+    private String idempotencyKey;
   }
 }

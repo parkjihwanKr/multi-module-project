@@ -4,11 +4,11 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.infra.order.factory.OrderPaidProcessorServiceFactory;
 import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
-import com.memecommerce.order.domain.service.OrderPaidProcessorServiceV1;
-import com.memecommerce.product.domain.service.InventoryServiceV1;
+import com.memecommerce.order.infra.factory.OrderPaidProcessorServiceFactory;
+import com.memecommerce.order.port.service.OrderPaidProcessorServiceV1;
 import com.memecommerce.product.infra.factory.ProductServiceFactory;
+import com.memecommerce.product.port.service.InventoryServiceV1;
 
 public class OrderPaidConsumerHandler implements RequestHandler<SQSEvent, Void> {
 

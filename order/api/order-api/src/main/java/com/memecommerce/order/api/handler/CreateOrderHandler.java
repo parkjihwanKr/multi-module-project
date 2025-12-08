@@ -13,20 +13,20 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.infra.order.factory.OrderServiceFactory;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.CreateOneDto;
-import com.memecommerce.order.api.dto.OrderView;
+import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
-import com.memecommerce.order.domain.service.OrderServiceV1;
+import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
+import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.domain.service.ProductServiceV1;
-import com.memecommerce.product.infra.factory.ProductServiceFactory;
+import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
@@ -34,14 +34,14 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
-// Route Path : POST /v1/orders/{orderId}
+// Route Path : POST /v1/orders
 @Slf4j
 public class CreateOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
-  private static final ProductServiceV1 productService = ProductServiceFactory.fromEnv();
-  private static final OrderServiceV1 orderService = OrderServiceFactory.fromEnv();
+  private static final ProductServiceV1 productService = ProductPorts.productService();
+  private static final OrderServiceV1 orderService = OrderPorts.orderService();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapper.builder()
@@ -81,17 +81,20 @@ public class CreateOrderHandler
       String orderNickname = userService.getNickname(sub);
       Product orderedProduct = productService.findOnSaleById(dto.getProductId());
 
-      // 5) 주문 생성
+      Order preparedOrder
+          = orderService.findByIdAndValidIdempotencyKey(dto.getOrderId(), dto.getIdempotencyKey());
+
+      // 6) 주문 생성
       Order order = orderService.createOne(
           OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct));
 
-      // 6) 주문 뷰 생성
+      // 7) 주문 뷰 생성
       OrderView view = OrderView.toView(
           order.getId(), order.getProductId(), order.getQuantity(),
           order.getProductOwnerNickname(), order.getOrderedNickname(),
           order.getIdempotencyKey(), order.getStatus().getCode());
 
-      // 7) 응답 구성
+      // 8) 응답 구성
       StandardResponse<OrderView> payload = StandardResponse.ok(view);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
 
@@ -100,15 +103,12 @@ public class CreateOrderHandler
     } catch (JsonProcessingException jpe) {
       return ApiErrorResponses.badRequest("INVALID-JSON", "요청 본문 JSON 파싱 오류", t0);
     } catch (IllegalStateException ise) {
-      log.error("state error", ise);
       return ApiErrorResponses.serverError("SERVER-ERROR", ise.getMessage(), t0);
     } catch (OrderCustomException | UserCustomException ce) {
       return ApiErrorResponses.customError(ce.getHttpStatus(), ce.getErrorCode(), ce.getMessage(), t0);
     } catch (RuntimeException re) {
-      log.error("runtime", re);
-      return ApiErrorResponses.serverError("SERVER-ERROR", re.getMessage(), t0);
+      return ApiErrorResponses.serverError("BAD-REQUEST", re.getMessage(), t0);
     } catch (Exception e) {
-      log.error("create order error", e);
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
   }

@@ -175,7 +175,7 @@ jobs:
             route_key: "POST /products/{productId}/orders/prepare"
           - function: orders-api-create-one
             handler: com.memecommerce.order.api.handler.CreateOrderHandler::handleRequest
-            route_key: "POST /orders/{orderId}"
+            route_key: "POST /orders"
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}

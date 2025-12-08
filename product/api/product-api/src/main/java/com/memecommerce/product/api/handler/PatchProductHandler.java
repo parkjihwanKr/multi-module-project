@@ -16,14 +16,14 @@ import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.dto.ProductRequestDto;
-import com.memecommerce.product.api.dto.ProductView;
+import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.domain.converter.ProductUpdateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
-import com.memecommerce.product.domain.service.ProductServiceV1;
-import com.memecommerce.product.infra.factory.ProductServiceFactory;
+import com.memecommerce.product.port.service.ProductServiceV1;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.ArrayList;
@@ -40,7 +40,7 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 @Slf4j
 public class PatchProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final ProductServiceV1 productService = ProductServiceFactory.fromEnv();
+  private static final ProductServiceV1 productService = ProductPorts.productService();
   private static final FileServiceV1 fileService = FileServiceFactory.fromEnv();
   private static final ObjectMapper OM = JsonMapper.builder()
       .serializationInclusion(JsonInclude.Include.NON_NULL)

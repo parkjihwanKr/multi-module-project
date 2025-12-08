@@ -15,10 +15,10 @@ import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
-import com.memecommerce.product.api.dto.ProductView;
+import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
+import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.domain.service.ProductServiceV1;
-import com.memecommerce.product.infra.factory.ProductServiceFactory;
+import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
 import java.time.Instant;
@@ -33,7 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 public class GetProductDetailsHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final ProductServiceV1 productService = ProductServiceFactory.fromEnv();
+  private static final ProductServiceV1 productService = ProductPorts.productService();
   private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
 
   private static final ObjectMapper OM = JsonMapper.builder()
@@ -89,12 +89,12 @@ public class GetProductDetailsHandler implements
           ? ProductView.toView(
           product.getId(), product.getName(), product.getDescription(),
           product.getOwnerNickname(), toLong(product.getQuantity()),
-          toLong(product.getPrice()), product.getStatus(), product.getCoverImageKey(),
+          product.getPrice(), product.getStatus(), product.getCoverImageKey(),
           product.getImageKeyList(), product.getCreatedAt(),
           product.getCertificates(), product.getImageList(), product.isCertVisibility())
           : ProductView.toViewByNotOwner(
               product.getId(), product.getName(), product.getDescription(),
-              toLong(product.getQuantity()), toLong(product.getPrice()),
+              toLong(product.getQuantity()), product.getPrice(),
               product.getStatus(), product.getCoverImageKey(), product.getImageKeyList(),
               product.getCreatedAt());
 

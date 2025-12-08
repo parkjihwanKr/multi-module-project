@@ -1,8 +1,9 @@
 dependencies {
-    api project(':order:domain:order-domain');
-    api project(':product:domain:product-domain');
-    api project(':common:infra')
-    api project(':common:utils')
+    implementation project(':order:domain:order-domain')
+    implementation project(':product:port:product-port')
+    implementation project(':order:port:order-port')
+    implementation project(':common:infra')
+    implementation project(':common:utils')
 
     // AWS SQS
     implementation "software.amazon.awssdk:sqs"

@@ -4,7 +4,7 @@ import com.memecommerce.common.infra.CursorCodec;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.query.ProductPageQuery;
-import com.memecommerce.product.domain.repository.ProductRepositoryV1;
+import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -140,7 +140,7 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
   }
 
   @Override
-  public void increaseQuantity(String productId, int parameter) {
+  public void increaseQuantity(String productId, Long parameter) {
     // 1) key, name, values 정의
     Map<String, AttributeValue> key = Map.of(
         "id", AttributeValue.builder().s(productId).build());
@@ -162,7 +162,7 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
 
 
   @Override
-  public void decreaseQuantity(String productId, int parameter){
+  public void decreaseQuantity(String productId, Long parameter){
     // 1) key, name, values 정의
     Map<String, AttributeValue> key = Map.of(
         "id", AttributeValue.builder().s(productId).build());

@@ -1,3 +1,7 @@
 dependencies {
     api(project(":common:web"))
+    api project(":order:port:order-port")
+    api project(":order:infra:order-infra")
+    api project(":product:port:product-port")
+    api project(":product:infra:product-infra")
 }
