@@ -8,7 +8,6 @@ dependencies {
     api project(':user:infra:user-infra')
     api project(':file:infra:file-infra')
 
-    api project(':platform:adapters:lambda')
     implementation project(':common:warmup')
     api project(':common:infra')
     api project(':common:api')
