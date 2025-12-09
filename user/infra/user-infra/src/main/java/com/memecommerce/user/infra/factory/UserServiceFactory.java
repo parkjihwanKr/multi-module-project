@@ -1,9 +1,8 @@
 package com.memecommerce.user.infra.factory;
 
-import com.memecommerce.user.domain.repository.UserRepositoryV1;
-import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.repository.UserRepositoryImplV1;
 import com.memecommerce.user.infra.service.UserServiceImplV1;
+import com.memecommerce.user.port.repository.UserRepositoryV1;
 import com.memecommerce.user.port.service.UserServiceV1;
 import java.net.URI;
 import java.util.Optional;
