@@ -9,4 +9,5 @@ public interface OrderRepositoryV1 {
   void updateOnCreate(Order order);
   Optional<Order> findById(String id);
   Order markPaid(Order order);
+  Order markCancelled(Order order);
 }

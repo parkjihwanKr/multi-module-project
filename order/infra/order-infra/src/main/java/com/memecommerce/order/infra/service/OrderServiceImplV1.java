@@ -4,6 +4,7 @@ import com.memecommerce.order.domain.converter.OrderCreateSpec;
 import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
 import com.memecommerce.order.domain.converter.OrderPaymentSpec;
 import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.domain.factory.OrderFactory;
@@ -55,6 +56,8 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   @Override
   public Order findByIdAndValidIdempotencyKey(String orderId, String idempotencyKey) {
     Order order = findById(orderId);
+    if(!OrderStatus.isAllowedPaid(order.getStatus()))
+      throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_PREPARE);
     if(!order.getIdempotencyKey().equals(idempotencyKey))
       throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDER_KEY);
     return order;
@@ -79,7 +82,29 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     Order updateOrder = orderRepository.markPaid(partial);
     OrderPaidMessageSpec orderPaidMessageSpec
         = orderMessageFactory.toOrderPaidMessageSpec(updateOrder);
+
     // 4) 후속 처리(SQS 이벤트 발행)
     orderQueueService.publish(orderPaidMessageSpec);
   }
+
+  @Override
+  public void markCancelled(String id) {
+    // 1) 최신 Order 가져오기
+    Order order = orderRepository.findById(id).orElseThrow(
+        () -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+
+    // 2) 이미 취소/완료 상태라면 멱등 처리 (그냥 반환)
+    if (!OrderStatus.isAllowedCancelled(order.getStatus())) return;
+
+    // 3) partial 생성 — 최소 필드만/새로운 객체 생성
+    Order partial = orderFactory.toCancelledPartial(order);
+
+    // 4) DB에 상태 반영 (조건부 업데이트)
+    Order updated = orderRepository.markCancelled(partial);
+
+    // 5) (선택) 후속 처리: 주문 취소 이벤트 발행이 필요하다면
+    // OrderCancelledMessageSpec spec = orderMessageFactory.toOrderCancelledMessageSpec(updated);
+    // orderQueueService.publish(spec);
+  }
+
 }

@@ -8,13 +8,11 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.infra.factory.OrderServiceFactory;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
@@ -31,18 +29,13 @@ import lombok.extern.slf4j.Slf4j;
  * 이유 : order-api base url : `/v1` product-api base url : `/v1/products`
  * API GATEWAY는 prefix에 강하게 의존하여, 아무리 order-api안에 PrepareOrderHandler를 넣어도
  * prefix `/v1/products/**` 규칙에 의해서 products-api 안에서 PrepareOrderHandler를 찾기 때문
+ * PrepareOrderHandler -> ConfirmTossPaymentHandler -> CreateOrderHandler
  * */
 @Slf4j
 public class PrepareOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final OrderServiceV1 orderService = OrderPorts.orderService();
-
-  // JavaTimeModule 확인
-  private static final ObjectMapper OM = JsonMapper.builder()
-      .serializationInclusion(JsonInclude.Include.NON_NULL)
-      .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-      .build().registerModule(new JavaTimeModule());
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(

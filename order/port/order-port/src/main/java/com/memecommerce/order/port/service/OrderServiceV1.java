@@ -10,4 +10,5 @@ public interface OrderServiceV1 {
   Order findByIdAndValidIdempotencyKey(String orderId, String idempotencyKey);
   Order findById(String id);
   void markPaid(OrderPaymentSpec orderPaymentSpec);
+  void markCancelled(String id);
 }

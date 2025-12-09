@@ -55,7 +55,7 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
   @Override
   public void updateOnCreate(@NotNull Order order) {
     assertKeys(order.getId());
-    table.putItem(r -> r.item(order).conditionExpression(idNotExistsExpression()));
+    table.putItem(r -> r.item(order).conditionExpression(idExistsExpression()));
   }
 
   @Override
@@ -66,13 +66,14 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
 
   @Override
   public Order markPaid(Order partial) {
+    assertKeys(partial.getId());
 
     Expression cond = Expression.builder()
-        .expression("attribute_exists(#id) AND (#status = :pending OR #status = :cancelled)")
+        .expression("attribute_exists(#id) AND (#status = :prepare OR #status = :cancelled)")
         .putExpressionName("#id", "id")
         .putExpressionName("#status", "status")
-        .putExpressionValue(":pending",
-            AttributeValue.fromS(OrderStatus.PAYMENT_PENDING.getCode()))
+        .putExpressionValue(":prepare",
+            AttributeValue.fromS(OrderStatus.PREPARE.getCode()))
         .putExpressionValue(":cancelled",
             AttributeValue.fromS(OrderStatus.CANCELLED.getCode()))
         .build();
@@ -85,9 +86,35 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
             .build());
   }
 
+  @Override
+  public Order markCancelled(@NotNull Order order) {
+    assertKeys(order.getId());
+
+    Expression condition = Expression.builder()
+        .expression("#status IN (:prepare, :cancelled)")
+        .putExpressionName("#status", "status")
+        .putExpressionValue(":prepare",
+            AttributeValue.builder().s(OrderStatus.PREPARE.name()).build())
+        .putExpressionValue(":cancelled",
+            AttributeValue.builder().s(OrderStatus.CANCELLED.name()).build())
+        .build();
+
+    return table.updateItem(r -> r
+        .item(order)
+        .conditionExpression(condition));
+  }
+
+
   private static Expression idNotExistsExpression() {
     return Expression.builder()
         .expression("attribute_not_exists(#id)")
+        .putExpressionName("#id", "id")
+        .build();
+  }
+
+  private static Expression idExistsExpression() {
+    return Expression.builder()
+        .expression("attribute_exists(#id)")
         .putExpressionName("#id", "id")
         .build();
   }

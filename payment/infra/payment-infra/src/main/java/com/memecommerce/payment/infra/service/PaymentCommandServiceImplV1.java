@@ -1,13 +1,14 @@
-package com.memecommerce.payment.domain.service;
+package com.memecommerce.payment.infra.service;
 
 import com.memecommerce.payment.domain.converter.PaymentConfirmSpec;
 import com.memecommerce.payment.domain.converter.TossPaymentConfirmSpec;
 import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.domain.factory.PaymentFactory;
-import com.memecommerce.payment.domain.port.PaymentProviderServiceV1;
 import com.memecommerce.payment.domain.port.ProviderConfirmResult;
-import com.memecommerce.payment.domain.repository.PaymentRepositoryV1;
+import com.memecommerce.payment.port.repository.PaymentRepositoryV1;
+import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
+import com.memecommerce.payment.port.service.PaymentProviderServiceV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

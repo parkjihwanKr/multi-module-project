@@ -15,17 +15,17 @@ import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.platform.adapters.lambda.user.UserPorts;
 import com.memecommerce.user.api.dto.UserView;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.domain.service.UserServiceV1;
-import com.memecommerce.user.infra.factory.UserServiceFactory;
+import com.memecommerce.user.port.service.UserServiceV1;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
+  private static final UserServiceV1 userService = UserPorts.userService();
 
   static {
     try {

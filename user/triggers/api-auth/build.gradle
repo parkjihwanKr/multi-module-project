@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     api project(":common:session-store")
+    api project(':user:port:user-port')
     api project(':platform:adapters:lambda')
 
     implementation 'org.slf4j:slf4j-api:2.0.13'

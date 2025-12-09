@@ -1,11 +1,11 @@
 package com.memecommerce.payment.infra.factory;
 
 import com.memecommerce.payment.domain.factory.PaymentFactory;
-import com.memecommerce.payment.domain.port.PaymentProviderServiceV1;
-import com.memecommerce.payment.domain.repository.PaymentRepositoryV1;
-import com.memecommerce.payment.domain.service.PaymentCommandServiceImplV1;
-import com.memecommerce.payment.domain.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.infra.repository.PaymentRepositoryImplV1;
+import com.memecommerce.payment.infra.service.PaymentCommandServiceImplV1;
+import com.memecommerce.payment.port.repository.PaymentRepositoryV1;
+import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
+import com.memecommerce.payment.port.service.PaymentProviderServiceV1;
 import java.net.URI;
 import java.time.Clock;
 import java.util.Optional;

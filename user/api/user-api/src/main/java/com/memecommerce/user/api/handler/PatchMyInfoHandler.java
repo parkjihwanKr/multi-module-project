@@ -22,6 +22,7 @@ import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.platform.adapters.lambda.user.UserPorts;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchOneDto;
@@ -29,8 +30,8 @@ import com.memecommerce.user.api.dto.UserView;
 import com.memecommerce.user.api.utils.ExtractUtils;
 import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
+import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -43,7 +44,7 @@ import lombok.extern.slf4j.Slf4j;
 public class PatchMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
+  private static final UserServiceV1 userService = UserPorts.userService();
 
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();

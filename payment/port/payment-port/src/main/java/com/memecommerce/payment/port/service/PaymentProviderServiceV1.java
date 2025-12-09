@@ -1,7 +1,9 @@
-package com.memecommerce.payment.domain.port;
+package com.memecommerce.payment.port.service;
 
 import com.memecommerce.payment.domain.converter.PaymentCancelSpec;
 import com.memecommerce.payment.domain.converter.TossPaymentConfirmSpec;
+import com.memecommerce.payment.domain.port.ProviderCancelResult;
+import com.memecommerce.payment.domain.port.ProviderConfirmResult;
 import java.math.BigDecimal;
 
 public interface PaymentProviderServiceV1 {

@@ -11,6 +11,7 @@ include(
         "user:infra:user-infra",
         "user:api:user-api",
         "user:domain:user-domain",
+        "user:port:user-port",
         "user:triggers:pre-auth",
         "user:triggers:post-auth",
         "user:triggers:pre-signup",
@@ -44,6 +45,7 @@ include(
         "payment:domain:payment-domain",
         "payment:infra:payment-infra",
         "payment:api:payment-api",
+        "payment:port:payment-port",
         "payment:api:toss-payment-api",
         "payment:infra:toss")
 

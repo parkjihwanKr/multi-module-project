@@ -4,4 +4,9 @@ dependencies {
     api project(":order:infra:order-infra")
     api project(":product:port:product-port")
     api project(":product:infra:product-infra")
+    api project(":user:port:user-port")
+    api project(":user:infra:user-infra")
+    api project(":payment:port:payment-port")
+    api project(":payment:infra:payment-infra")
+    api project(":payment:infra:toss")
 }

@@ -5,6 +5,7 @@ import com.memecommerce.product.domain.converter.ProductUpdateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
 import com.memecommerce.product.domain.entity.ProductStatus;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -60,7 +61,7 @@ public final class ProductFactory {
         = coalesce(u.getName(), before.getName());
     final String description
         = coalesce(u.getDescription(), before.getDescription());
-    final Long price
+    final BigDecimal price
         = coalesce(u.getPrice(), before.getPrice());
     final Long quantity = coalesce(u.getQuantity(), before.getQuantity());
     final Boolean certVisibility
@@ -112,7 +113,7 @@ public final class ProductFactory {
     final String statusCreatedAt = status.getCode() + "#" + createdAtMs;
 
     // 7) 유효성 (필요 시 세부 규칙 추가)
-    validateBasics(name, description, price, quantity);
+    validateBasics(name, description, quantity);
     validateKeys(imageKeys, certKeys, coverImageKey);
 
     // 8) 빌드(널 대신 빈 리스트로 정규화)
@@ -147,11 +148,9 @@ public final class ProductFactory {
 
   /** 필수 규칙/제약을 여기에: 가격/수량 범위, 길이 제한 등 */
   private static void validateBasics(
-      String name, String description, Long price, Long quantity) {
+      String name, String description, Long quantity) {
     if (name == null || name.isBlank())
       throw new IllegalArgumentException("name is required");
-    if (price != null && price < 0)
-      throw new IllegalArgumentException("price must be >= 0");
     if (quantity != null && quantity < 0)
       throw new IllegalArgumentException("quantity must be >= 0");
   }

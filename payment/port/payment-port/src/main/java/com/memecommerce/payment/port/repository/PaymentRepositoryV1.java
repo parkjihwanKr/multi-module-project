@@ -1,4 +1,4 @@
-package com.memecommerce.payment.domain.repository;
+package com.memecommerce.payment.port.repository;
 
 import com.memecommerce.payment.domain.entity.Payment;
 

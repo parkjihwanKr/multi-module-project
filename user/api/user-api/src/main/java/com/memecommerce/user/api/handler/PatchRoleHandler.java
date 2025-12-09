@@ -23,6 +23,7 @@ import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.lambda.user.UserPorts;
 import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto.FileMeta;
@@ -33,8 +34,8 @@ import com.memecommerce.user.api.utils.FileUtils.UploadedFile;
 import com.memecommerce.user.domain.dto.PatchRoleResult;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
-import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
+import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -50,7 +51,7 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 public class PatchRoleHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private static final UserServiceV1 userService
-      = UserServiceFactory.fromEnv();
+      = UserPorts.userService();
   private static final FileServiceV1 fileService
       = FileServiceFactory.fromEnv();
   private static final Validator VALIDATOR =

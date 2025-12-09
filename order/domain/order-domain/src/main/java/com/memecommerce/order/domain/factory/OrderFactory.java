@@ -23,7 +23,7 @@ public class OrderFactory {
         .id(UUID.randomUUID().toString())
         .productId(productId)
         .idempotencyKey(UUID.randomUUID().toString())
-        .status(OrderStatus.PAYMENT_PENDING)              // 주문 접수
+        .status(OrderStatus.PREPARE)              // 주문 접수
         .createdAt(now)
         .updatedAt(now)
         .build();
@@ -39,7 +39,6 @@ public class OrderFactory {
         .totalPrice(spec.getTotalPrice())
         .quantity(spec.getQuantity())
         .status(OrderStatus.CONFIRMED)              // 주문 확인, 주문 배송 등등의 처리
-        .createdAt(now)
         .updatedAt(now)
         .build();
   }
@@ -51,6 +50,16 @@ public class OrderFactory {
         .id(current.getId())
         .status(OrderStatus.PAID)     // 도메인 규칙에 따라 서버에서 결정
         .paidAt(now)                  // PaymentSpec 의 시간 사용
+        .updatedAt(now)
+        .build();
+  }
+
+  public Order toCancelledPartial(Order current){
+    final Instant now = Instant.now(clock);
+
+    return Order.Builder.builder()
+        .id(current.getId())
+        .status(OrderStatus.CANCELLED)     // 도메인 규칙에 따라 서버에서 결정
         .updatedAt(now)
         .build();
   }

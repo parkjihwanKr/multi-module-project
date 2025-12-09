@@ -1,4 +1,4 @@
-package com.memecommerce.user.domain.repository;
+package com.memecommerce.user.port.repository;
 
 import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.dto.PatchRoleResult;

@@ -25,7 +25,6 @@ import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
 import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
-import com.memecommerce.product.infra.factory.ProductServiceFactory;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;

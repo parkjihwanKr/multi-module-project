@@ -5,9 +5,6 @@ plugins {
 dependencies {
     api project(':order:domain:order-domain')
     api project(':order:port:order-port')
-    api project(':order:infra:order-infra')
-    api project(':user:infra:user-infra')
-    api project(':product:infra:product-infra')
 
     api project(':platform:adapters:lambda')
     implementation project(':common:warmup')

@@ -3,14 +3,11 @@ plugins {
 }
 
 dependencies {
-    implementation project(':payment:domain:payment-domain')
-    implementation project(':payment:infra:payment-infra')
-    implementation project(':payment:infra:toss')
+    implementation project(':payment:port:payment-port')
     implementation project(':order:port:order-port')
 
     implementation project(':platform:adapters:lambda')
     implementation project(':common:warmup')
-    implementation project(':common:infra')
     implementation project(':common:api')
 
     implementation 'org.slf4j:slf4j-api:2.0.13'

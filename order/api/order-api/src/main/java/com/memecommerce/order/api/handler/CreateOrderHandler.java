@@ -28,8 +28,8 @@ import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.user.domain.exception.UserCustomException;
-import com.memecommerce.user.domain.service.UserServiceV1;
 import com.memecommerce.user.infra.factory.UserServiceFactory;
+import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -81,10 +81,10 @@ public class CreateOrderHandler
       String orderNickname = userService.getNickname(sub);
       Product orderedProduct = productService.findOnSaleById(dto.getProductId());
 
-      Order preparedOrder
-          = orderService.findByIdAndValidIdempotencyKey(dto.getOrderId(), dto.getIdempotencyKey());
+      // 5) 멱등성키 검증
+      orderService.findByIdAndValidIdempotencyKey(dto.getOrderId(), dto.getIdempotencyKey());
 
-      // 6) 주문 생성
+      // 6) 주문 생성 및 SQS 주문 큐 메세지 발송
       Order order = orderService.createOne(
           OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct));
 

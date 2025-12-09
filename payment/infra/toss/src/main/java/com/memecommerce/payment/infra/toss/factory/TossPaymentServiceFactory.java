@@ -1,10 +1,10 @@
 package com.memecommerce.payment.infra.toss.factory;
 
-import com.memecommerce.payment.domain.port.PaymentProviderServiceV1;
-import com.memecommerce.payment.domain.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.infra.factory.PaymentServiceFactory;
 import com.memecommerce.payment.infra.toss.service.TossPaymentServiceImplV1;
 import com.memecommerce.payment.infra.toss.service.TossPaymentsClient;
+import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
+import com.memecommerce.payment.port.service.PaymentProviderServiceV1;
 import java.time.Duration;
 import java.util.Optional;
 
