@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.file.domain.service.FileServiceV1;
@@ -18,6 +19,7 @@ import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
+import com.memecommerce.platform.adapters.lambda.user.UserPorts;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.dto.ProductRequestDto;
 import com.memecommerce.product.api.view.ProductView;
@@ -27,8 +29,7 @@ import com.memecommerce.product.domain.entity.Product.FileRef;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.user.domain.exception.UserCustomException;
-import com.memecommerce.user.domain.service.UserServiceV1;
-import com.memecommerce.user.infra.factory.UserServiceFactory;
+import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -43,7 +44,7 @@ import lombok.extern.slf4j.Slf4j;
 public class CreateProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
+  private static final UserServiceV1 userService = UserPorts.userService();
   private static final FileServiceV1 fileService = FileServiceFactory.fromEnv();
   private static final ProductServiceV1 productService = ProductPorts.productService();
   private static final Validator VALIDATOR =
@@ -145,8 +146,10 @@ public class CreateProductHandler
     } catch (JsonProcessingException jpe) {
       return ApiErrorResponses.badRequest("INVALID_JSON", "요청 본문 JSON 파싱 오류", t0);
     } catch (ProductCustomException | UserCustomException ce){ //| FileCustomException ce) {
+      String errorCode = ce.getErrorCode();
       return ApiErrorResponses.customError(
-          ce.getHttpStatus(), ce.getErrorCode(), ce.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(errorCode),
+          errorCode, ce.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError("SERVER_ERROR", e.getMessage(), t0);
     }

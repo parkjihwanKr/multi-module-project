@@ -7,11 +7,11 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.domain.converter.OrderPaymentSpec;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.service.OrderServiceV1;
@@ -20,6 +20,7 @@ import com.memecommerce.payment.api.converter.PaymentView;
 import com.memecommerce.payment.api.dto.PaymentRequestDto;
 import com.memecommerce.payment.domain.converter.PaymentConfirmSpec;
 import com.memecommerce.payment.domain.entity.Payment;
+import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.infra.toss.factory.TossPaymentServiceFactory;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
@@ -109,7 +110,7 @@ public class ConfirmTossPaymentHandler implements RequestHandler<APIGatewayV2HTT
       PaymentConfirmSpec spec = PaymentApiConverter.toConfirmSpec(
           orderId,
           dto.getProductId(),
-          "TOSS",
+          PaymentProvider.TOSS.getCode(),
           dto.getTossPaymentConfirmDto().getPaymentKey(),
           order.getIdempotencyKey(),
           dto.getProductPrice(),
@@ -131,36 +132,39 @@ public class ConfirmTossPaymentHandler implements RequestHandler<APIGatewayV2HTT
       return ApiSuccessResponses.ok(
           payload, t0, event.getRequestContext().getRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
-      orderService.markCancelled(orderId);
+      orderService.markCancelled(orderId, bad.getMessage());
       log.warn(bad.getMessage());
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
     } catch (NoSuchElementException nee) {
-      orderService.markCancelled(orderId);
+      orderService.markCancelled(orderId, nee.getMessage());
       log.warn(nee.getMessage());
       return ApiErrorResponses.notFound("NOT_FOUND", nee.getMessage(), t0);
     } catch (ConditionalCheckFailedException ccfe) {
-      orderService.markCancelled(orderId);
+      orderService.markCancelled(orderId, ccfe.getMessage());
       log.warn(ccfe.getMessage());
       return ApiErrorResponses.conflict(
-          "VERSION_CONFLICT", "다른 수정이 먼저 저장되었습니다. 화면을 새로고침 후 다시 시도하세요.", t0);
+          "VERSION_CONFLICT",
+          "다른 수정이 먼저 저장되었습니다. 화면을 새로고침 후 다시 시도하세요.", t0);
     } catch (JsonProcessingException jpe) {
-      orderService.markCancelled(orderId);
+      orderService.markCancelled(orderId, jpe.getMessage());
       log.warn(jpe.getMessage(), jpe);
       return ApiErrorResponses.serverError(
           "PAYMENT_SERIALIZE_ERROR",
           "결제 처리 중 직렬화에 실패했습니다. 잠시 후 다시 시도해주세요.", t0);
     } catch (UnsupportedOperationException uoe) {
-      orderService.markCancelled(orderId);
+      orderService.markCancelled(orderId, uoe.getMessage());
       log.warn(uoe.getMessage());
       return ApiErrorResponses.serverError(
           "NOT-SUPPORTED-PROVIDER-ERROR", uoe.getMessage(), t0);
     } catch (OrderCustomException | PaymentCustomException ce) {
-      orderService.markCancelled(orderId);
+      orderService.markCancelled(orderId, ce.getMessage());
       log.warn(ce.getMessage());
+      String errorCode = ce.getErrorCode();
       return ApiErrorResponses.customError(
-          ce.getHttpStatus(), ce.getErrorCode(), ce.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(errorCode),
+          errorCode, ce.getMessage(), t0);
     } catch (Exception e) {
-      orderService.markCancelled(orderId);
+      orderService.markCancelled(orderId, e.getMessage());
       log.error("Unexpected error in ConfirmTossPaymentHandler", e);
       return ApiErrorResponses.serverError(
           "SERVER_ERROR",

@@ -1,6 +1,4 @@
-package com.memecommerce.common.exception;
-
-import com.memecommerce.common.domain.DomainType;
+package com.memecommerce.common.api.exception;
 
 public class GlobalCustomException extends CustomException{
   public GlobalCustomException(GlobalExceptionCode e){

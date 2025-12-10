@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.dto.PresignResponseDto;
 import com.memecommerce.common.api.factory.PresignServiceFactory;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.service.PresignServiceV1;
 import com.memecommerce.common.api.strategy.KeyStrategy;
 import com.memecommerce.common.aws.AwsClients;
@@ -107,7 +108,8 @@ public class UploadsPresignHandler implements
           case FileConstant.PRODUCT_CERT, FileConstant.PRODUCT_CERTIFICATES
               -> KeyStrategy.defaultFor(FileConstant.PRODUCT_CERT, productName);
           case FileConstant.ROLE_DOC -> KeyStrategy.defaultFor(FileConstant.ROLE_DOC, null);
-          default -> throw new FileCustomException(FileExceptionCode.UNSUPPORTED_TYPE);
+          default ->
+              throw new FileCustomException(FileExceptionCode.UNSUPPORTED_TYPE);
         };
         String key = strategy.keyFor(pubId, filename);
         PresignResponseDto presignResponse = presignService.presignPutObject(
@@ -127,7 +129,9 @@ public class UploadsPresignHandler implements
 
       return ApiSuccessResponses.ok(payload, t0, ctx.getAwsRequestId());
     } catch (FileCustomException | UserCustomException ce) {
-      return ApiErrorResponses.badRequest("BAD_REQUEST", ce.getMessage(), t0);
+      String errorCode = ce.getErrorCode();
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, ce.getMessage(), t0);
     } catch (Exception e) {
       log.warn("presign error: {}", e.toString());
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);

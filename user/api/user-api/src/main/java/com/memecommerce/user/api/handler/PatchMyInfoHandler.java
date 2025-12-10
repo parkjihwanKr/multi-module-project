@@ -9,10 +9,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.domain.DomainType;
-import com.memecommerce.common.exception.GlobalCustomException;
-import com.memecommerce.common.exception.GlobalExceptionCode;
+import com.memecommerce.common.api.exception.GlobalCustomException;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
@@ -30,7 +31,7 @@ import com.memecommerce.user.api.dto.UserView;
 import com.memecommerce.user.api.utils.ExtractUtils;
 import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.infra.factory.UserServiceFactory;
+import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
@@ -100,7 +101,8 @@ public class PatchMyInfoHandler
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty())
         throw new GlobalCustomException(
-            GlobalExceptionCode.VALIDATION_ERROR, DomainType.getCode(DomainType.USER).name()+"-VALID-ERROR", joinMessages(violations));
+            GlobalExceptionCode.VALIDATION_ERROR,
+            DomainType.USER.getCode()+"-VALID-ERROR", joinMessages(violations));
 
       // 4) 업데이트 -> 해당 부분에 Fields 검증 & exist 관련 로직 존재
       UserPatchSpec spec = UserApiConverter.toPatchSpec(
@@ -118,6 +120,11 @@ public class PatchMyInfoHandler
       log.error("PatchMyInfoHandler error : {}", gce.toString());
       return GatewayResponsesV2.toGateway(
           GatewayHttpResponse.jsonError(gce.getHttpStatus(), gce.getErrorCode(), gce.getMessage()));
+    } catch (UserCustomException ce) {
+      String errorCode = ce.getErrorCode();
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(errorCode),
+          errorCode, ce.getMessage(), t0);
     } catch (Exception e) {
       log.error("PatchMyInfoHandler error : {}", e.toString());
       return GatewayResponsesV2.toGateway(

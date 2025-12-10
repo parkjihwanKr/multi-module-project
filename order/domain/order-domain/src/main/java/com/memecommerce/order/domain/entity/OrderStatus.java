@@ -63,6 +63,10 @@ public enum OrderStatus {
     return false;
   }
 
+  public static boolean isPrepare(OrderStatus requestStatus){
+   return OrderStatus.PREPARE.equals(requestStatus);
+  }
+
   public static boolean isAllowedPaid(OrderStatus requestStatus){
     Set<OrderStatus> allowPaidStatusSet = Set.of(
         OrderStatus.PREPARE, OrderStatus.PAYMENT_PENDING);

@@ -2,10 +2,10 @@ package com.memecommerce.order.infra.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.exception.GlobalCustomException;
-import com.memecommerce.common.exception.GlobalExceptionCode;
+import com.memecommerce.order.domain.converter.OrderCancelledMessageSpec;
 import com.memecommerce.order.domain.converter.OrderEventMessageSpec;
 import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
+import com.memecommerce.order.infra.exception.OrderQueuePublishException;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.sqs.SqsClient;
@@ -27,9 +27,9 @@ public class OrderQueueServiceImplV1 implements OrderQueueServiceV1 {
           body, eventMessage.getOrderId(), eventMessage.getEventType());
       sqs.sendMessage(req);
     } catch (SqsException se) {
-      throw new GlobalCustomException(GlobalExceptionCode.FAIL_PUBLISH_SQS, "Failed to publish order message to SQS");
+      throw new OrderQueuePublishException("Failed to publish order message to SQS", se);
     } catch (JsonProcessingException jpe) {
-      throw new GlobalCustomException(GlobalExceptionCode.SQS_JSON_PARSE_ERROR, "Failed to json parsing error to SQS");
+      throw new OrderQueuePublishException("Failed to json parsing error to SQS", jpe);
     }
   }
 
@@ -41,9 +41,23 @@ public class OrderQueueServiceImplV1 implements OrderQueueServiceV1 {
           body, message.getOrderId(), message.getEventType());
       sqs.sendMessage(req);
     } catch (SqsException se) {
-      throw new GlobalCustomException(GlobalExceptionCode.FAIL_PUBLISH_SQS, "Failed to publish order message to SQS");
+      throw new OrderQueuePublishException("Failed to publish order message to SQS", se);
     } catch (JsonProcessingException jpe) {
-      throw new GlobalCustomException(GlobalExceptionCode.SQS_JSON_PARSE_ERROR, "Failed to json parsing error to SQS");
+      throw new OrderQueuePublishException("Failed to json parsing error to SQS", jpe);
+    }
+  }
+
+  @Override
+  public void publish(OrderCancelledMessageSpec message) {
+    try{
+      String body = om.writeValueAsString(message);
+      SendMessageRequest req = createSendMessageRequest(
+          body, message.getOrderId(), message.getEventType());
+      sqs.sendMessage(req);
+    } catch (SqsException se) {
+      throw new OrderQueuePublishException("Failed to publish order message to SQS", se);
+    } catch (JsonProcessingException jpe) {
+      throw new OrderQueuePublishException("Failed to json parsing error to SQS", jpe);
     }
   }
 

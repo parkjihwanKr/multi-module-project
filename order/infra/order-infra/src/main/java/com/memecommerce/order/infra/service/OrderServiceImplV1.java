@@ -1,5 +1,6 @@
 package com.memecommerce.order.infra.service;
 
+import com.memecommerce.order.domain.converter.OrderCancelledMessageSpec;
 import com.memecommerce.order.domain.converter.OrderCreateSpec;
 import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
 import com.memecommerce.order.domain.converter.OrderPaymentSpec;
@@ -8,6 +9,7 @@ import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.domain.factory.OrderFactory;
+import com.memecommerce.order.infra.exception.OrderQueuePublishException;
 import com.memecommerce.order.port.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
@@ -30,6 +32,9 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
   @Override
   public Order createOne(OrderCreateSpec spec) {
+    // 0) id, idempotencyKey 검증
+    findByIdAndValidIdempotencyKey(spec.getId(), spec.getIdempotencyKey());
+
     // 1) 주문 조립
     Order saveOrder
         = orderRepository.findByIdempotencyKey(spec.getIdempotencyKey()).orElseThrow(
@@ -88,7 +93,7 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   }
 
   @Override
-  public void markCancelled(String id) {
+  public void markCancelled(String id, String reason) {
     // 1) 최신 Order 가져오기
     Order order = orderRepository.findById(id).orElseThrow(
         () -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
@@ -103,8 +108,12 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     Order updated = orderRepository.markCancelled(partial);
 
     // 5) (선택) 후속 처리: 주문 취소 이벤트 발행이 필요하다면
-    // OrderCancelledMessageSpec spec = orderMessageFactory.toOrderCancelledMessageSpec(updated);
-    // orderQueueService.publish(spec);
+    OrderCancelledMessageSpec spec
+        = orderMessageFactory.toOrderCancelledMessageSpec(updated, reason);
+    try {
+      orderQueueService.publish(spec);
+    }catch (OrderQueuePublishException e){
+      return;
+    }
   }
-
 }

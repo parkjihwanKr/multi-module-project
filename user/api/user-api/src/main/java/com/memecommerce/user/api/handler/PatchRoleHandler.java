@@ -10,10 +10,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.domain.DomainType;
-import com.memecommerce.common.exception.GlobalCustomException;
-import com.memecommerce.common.exception.GlobalExceptionCode;
+import com.memecommerce.common.api.exception.GlobalCustomException;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
@@ -34,7 +35,6 @@ import com.memecommerce.user.api.utils.FileUtils.UploadedFile;
 import com.memecommerce.user.domain.dto.PatchRoleResult;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
-import com.memecommerce.user.infra.factory.UserServiceFactory;
 import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
@@ -98,7 +98,8 @@ public class PatchRoleHandler implements
       var violations = VALIDATOR.validate(requestRoleDto);
       if (!violations.isEmpty())
         throw new GlobalCustomException(
-            GlobalExceptionCode.VALIDATION_ERROR, DomainType.getCode(DomainType.USER).name()+"-VALID-ERROR",
+            GlobalExceptionCode.VALIDATION_ERROR,
+            DomainType.USER.getCode()+"-VALID-ERROR",
             joinMessages(violations));
 
       // 3) 파일 메타 존재 여부
@@ -130,8 +131,11 @@ public class PatchRoleHandler implements
 
       // TODO 알림 생성을 Queue를 통해 비동기적으로 관리자에게 보내줄 것
       return ApiSuccessResponses.ok(payload, t0, event.getRequestContext().getRequestId());
-    } catch (UserCustomException | GlobalCustomException ce) {
-      return ApiErrorResponses.customError(ce.getHttpStatus(), ce.getErrorCode(), ce.getMessage(), t0);
+    } catch (UserCustomException ce) {
+      String errorCode = ce.getErrorCode();
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(errorCode),
+          errorCode, ce.getMessage(), t0);
     } catch (JsonProcessingException jpe) {
       return ApiErrorResponses.badRequest("INVALID_JSON", "요청 본문 JSON 파싱 오류", t0);
     } catch (ConditionalCheckFailedException ccfe) {

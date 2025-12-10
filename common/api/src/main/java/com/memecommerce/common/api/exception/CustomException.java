@@ -1,4 +1,4 @@
-package com.memecommerce.common.exception;
+package com.memecommerce.common.api.exception;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

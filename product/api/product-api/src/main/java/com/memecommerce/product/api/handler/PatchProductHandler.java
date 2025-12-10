@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.file.domain.service.FileServiceV1;
 import com.memecommerce.file.infra.factory.FileServiceFactory;
@@ -23,6 +24,7 @@ import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.domain.converter.ProductUpdateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
+import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -171,7 +173,6 @@ public class PatchProductHandler
       resp.put("message", "상품 수정이 완료되었습니다.");
       resp.set("product", OM.valueToTree(view));
       return ApiSuccessResponses.ok(resp, t0, requestId);
-
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
     } catch (NoSuchElementException e) {
@@ -179,6 +180,10 @@ public class PatchProductHandler
     } catch (ConditionalCheckFailedException ccfe) {
       return ApiErrorResponses.conflict(
           "VERSION_CONFLICT", "다른 수정이 먼저 저장되었습니다. 화면을 새로고침 후 다시 시도하세요.", t0);
+    } catch (ProductCustomException ce) {
+      String errorCode = ce.getErrorCode();
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, ce.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError("INTERNAL_ERROR", e.getMessage(), t0);
     }
