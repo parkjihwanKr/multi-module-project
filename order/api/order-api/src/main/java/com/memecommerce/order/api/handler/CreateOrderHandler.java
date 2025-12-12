@@ -34,7 +34,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
-// Route Path : POST /v1/orders
+// Route Path : POST /v1/orders/one
 @Slf4j
 public class CreateOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

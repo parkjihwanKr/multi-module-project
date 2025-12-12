@@ -54,6 +54,7 @@ jobs:
       DOMAIN_ORDER_VERSION: 1.0.0-SNAPSHOT
 
       # order-api 함수명
+      # 예외로, orders-api-prepare는 API Gateway products-api로 처리해야함.
       PREPARE_ORDER_LAMBDA_FUNCTION_NAME: orders-api-prepare
       CREATE_ORDER_LAMBDA_FUNCTION_NAME: orders-api-create-one
       GET_ORDER_LAMBDA_FUNCTION_NAME:    orders-api-get-one
@@ -175,7 +176,7 @@ jobs:
             route_key: "POST /{productId}/orders/prepare"
           - function: orders-api-create-one
             handler: com.memecommerce.order.api.handler.CreateOrderHandler::handleRequest
-            route_key: "POST /"
+            route_key: "POST /one"
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
