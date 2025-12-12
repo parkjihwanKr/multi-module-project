@@ -172,7 +172,7 @@ jobs:
         target:
           - function: orders-api-prepare
             handler: com.memecommerce.order.api.handler.PrepareOrderHandler::handleRequest
-            route_key: "POST /products/{productId}/orders/prepare"
+            route_key: "POST /{productId}/orders/prepare"
           - function: orders-api-create-one
             handler: com.memecommerce.order.api.handler.CreateOrderHandler::handleRequest
             route_key: "POST /"
@@ -307,7 +307,7 @@ jobs:
 
       # 기존 라우트의 Integration ID를 찾아서 URI만 alias 버전으로 교체
       - name: Point API routes to Lambda alias ARNs (HTTP API)
-        if: ${{ env.API_ID != '' }}
+        if: ${{ env.API_ID != '' && env.PRODUCT_API_ID != ''}}
         shell: bash
         run: |
           set -euo pipefail
@@ -318,19 +318,34 @@ jobs:
           ALIAS="${ALIAS_NAME}"
           ROUTE_KEY="${{ matrix.target.route_key }}"
 
-          # 라우트에 따라 사용할 API Gateway 선택
-          if [[ "$ROUTE_KEY" == "POST /v1/products/"* ]]; then
+          if [[ "$FN" == "orders-api-prepare" ]]; then
             API="${PRODUCT_API_ID}"
           else
             API="${API_ID}"
           fi
 
-          echo "Using API_ID=${API} for route key: ${ROUTE_KEY}"
+          echo "Using API_ID=${API} for function: ${FN}, route key: ${ROUTE_KEY}"
           echo "Resolving integration for route key: ${ROUTE_KEY}"
 
+          # 지정된 API에서 route_key 에 해당하는 Integration ID 찾기
           INTEG_ID=$(aws apigatewayv2 get-routes --api-id "$API" \
             --query "Items[?RouteKey==\`$ROUTE_KEY\`].Target" \
             --output text | awk -F/ '{print $2}')
+
+          if [[ -z "${INTEG_ID}" || "${INTEG_ID}" == "None" ]]; then
+            echo "Integration not found for route key: ${ROUTE_KEY} (API_ID=${API})"
+            exit 1
+          fi
+
+          # Lambda alias 로 향하는 통합 URI 구성
+          NEW_URI="arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations"
+
+          echo "Updating integration ${INTEG_ID} to URI: ${NEW_URI}"
+
+          aws apigatewayv2 update-integration \
+            --api-id "$API" \
+            --integration-id "$INTEG_ID" \
+            --integration-uri "$NEW_URI"
 
       - name: Deploy API stage if needed
         if: ${{ env.API_ID != '' }}
