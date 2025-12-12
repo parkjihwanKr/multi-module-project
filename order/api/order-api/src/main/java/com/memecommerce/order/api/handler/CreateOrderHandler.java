@@ -12,13 +12,13 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
@@ -26,11 +26,9 @@ import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
 import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
-import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.domain.exception.ProductCustomException;
+import com.memecommerce.platform.adapters.lambda.user.UserPorts;
 import com.memecommerce.product.port.service.ProductServiceV1;
-import com.memecommerce.user.domain.exception.UserCustomException;
-import com.memecommerce.user.infra.factory.UserServiceFactory;
+import com.memecommerce.product.port.view.ProductSnapshotView;
 import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -40,8 +38,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class CreateOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
-  private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
+  private static final UserServiceV1 userService = UserPorts.userService();
   private static final ProductServiceV1 productService = ProductPorts.productService();
   private static final OrderServiceV1 orderService = OrderPorts.orderService();
   private static final Validator VALIDATOR =
@@ -83,7 +80,8 @@ public class CreateOrderHandler
 
       // 4) 주문한 사람, 상품이 존재하는지? -> orderedProduct에 ON_SALE 상태인지 확인
       String orderNickname = userService.getNickname(sub);
-      Product orderedProduct = productService.findOnSaleById(dto.getProductId());
+      ProductSnapshotView orderedProduct
+          = productService.findOnSaleById(dto.getProductId());
 
       // 5) 주문 멱등성키 검증 후, 생성 및 SQS 주문 큐 메세지 발송
       Order order = orderService.createOne(
@@ -106,10 +104,10 @@ public class CreateOrderHandler
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
-    } catch (OrderCustomException | UserCustomException | ProductCustomException ce) {
+    } catch (DomainException de) {
       return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(ce.getErrorCode()),
-          ce.getErrorCode(), ce.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
+          de.getErrorCode(), de.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError(
           ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);

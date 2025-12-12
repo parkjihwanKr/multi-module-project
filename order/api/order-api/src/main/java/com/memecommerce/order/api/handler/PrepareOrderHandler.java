@@ -4,17 +4,12 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
@@ -74,10 +69,10 @@ public class PrepareOrderHandler
     } catch (IllegalStateException ise) {
       log.error("state error", ise);
       return ApiErrorResponses.serverError("SERVER-ERROR", ise.getMessage(), t0);
-    } catch (OrderCustomException ce) {
-      String errorCode = ce.getErrorCode();
+    } catch (DomainException de) {
+      String errorCode = de.getErrorCode();
       return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, ce.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, de.getMessage(), t0);
     } catch (Exception e) {
       log.error("create order error", e);
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);

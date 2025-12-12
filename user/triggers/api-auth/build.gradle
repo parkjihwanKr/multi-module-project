@@ -3,9 +3,14 @@ plugins {
 }
 
 dependencies {
-    api project(":common:session-store")
-    api project(':user:port:user-port')
-    api project(':platform:adapters:lambda')
+    implementation project(":common:session-store")
+    implementation project(':user:port:user-port')
+    implementation project(':platform:adapters:lambda')
+
+    implementation project(":common:web")
+    implementation project(":common:infra")
+    implementation project(":common:utils")
+    implementation project(":common:api")
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly   'org.slf4j:slf4j-simple:2.0.13'

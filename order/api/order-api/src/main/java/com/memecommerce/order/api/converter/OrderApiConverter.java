@@ -2,7 +2,7 @@ package com.memecommerce.order.api.converter;
 
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.domain.converter.OrderCreateSpec;
-import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.port.view.ProductSnapshotView;
 import java.math.BigDecimal;
 
 public class OrderApiConverter {
@@ -10,14 +10,14 @@ public class OrderApiConverter {
 
   public static OrderCreateSpec toCreateSpec(
       OrderRequestDto.CreateOneDto dto,
-      String orderedNickname, Product orderedProduct){
+      String orderedNickname, ProductSnapshotView orderedProduct){
     return OrderCreateSpec.builder()
         .id(dto.getOrderId())
         .productId(dto.getProductId())
-        .price(orderedProduct.getPrice())
-        .quantity(orderedProduct.getQuantity())
+        .price(BigDecimal.valueOf(orderedProduct.getPrice()))
+        .quantity(dto.getQuantity())
         .idempotencyKey(dto.getIdempotencyKey())
-        .productStatus(orderedProduct.getStatus().getCode())
+        .productStatus(orderedProduct.getStatus())
         .orderedNickname(orderedNickname)
         .build();
   }

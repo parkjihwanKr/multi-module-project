@@ -1,7 +1,7 @@
 package com.memecommerce.common.sessions.service;
 
-import com.memecommerce.common.sessions.entity.SessionDto;
 import com.memecommerce.common.sessions.entity.Session;
+import com.memecommerce.common.sessions.entity.SessionDto;
 
 public interface SessionServiceV1 {
 

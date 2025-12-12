@@ -7,7 +7,6 @@ import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.warmup.http.WarmupHttp;
 import com.memecommerce.platform.adapters.lambda.user.UserPorts;
-import com.memecommerce.user.infra.factory.UserServiceFactory;
 import com.memecommerce.user.port.service.UserServiceV1;
 import java.net.URI;
 import lombok.extern.slf4j.Slf4j;

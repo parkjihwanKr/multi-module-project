@@ -8,6 +8,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.domain.converter.OrderPaymentSpec;
@@ -21,13 +22,12 @@ import com.memecommerce.payment.api.dto.PaymentRequestDto;
 import com.memecommerce.payment.domain.converter.PaymentConfirmSpec;
 import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.entity.PaymentProvider;
-import com.memecommerce.payment.domain.exception.PaymentCustomException;
-import com.memecommerce.payment.infra.toss.factory.TossPaymentServiceFactory;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
+import com.memecommerce.platform.adapters.lambda.payment.PaymentPorts;
 import com.memecommerce.platform.adapters.lambda.user.UserPorts;
 import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.ConstraintViolation;
@@ -59,7 +59,7 @@ public class ConfirmTossPaymentHandler implements RequestHandler<APIGatewayV2HTT
   // 도메인 서비스: 내부에서 PaymentProvider(포트) 사용
   private static final UserServiceV1 userService = UserPorts.userService();
   private static final PaymentCommandServiceV1 paymentService
-      = TossPaymentServiceFactory.fromEnv();
+      = PaymentPorts.paymentCommandService();
   private static final OrderServiceV1 orderService = OrderPorts.orderService();
   private static final ObjectMapper OM = new ObjectMapper();
   @Override
@@ -156,13 +156,13 @@ public class ConfirmTossPaymentHandler implements RequestHandler<APIGatewayV2HTT
       log.warn(uoe.getMessage());
       return ApiErrorResponses.serverError(
           "NOT-SUPPORTED-PROVIDER-ERROR", uoe.getMessage(), t0);
-    } catch (OrderCustomException | PaymentCustomException ce) {
-      orderService.markCancelled(orderId, ce.getMessage());
-      log.warn(ce.getMessage());
-      String errorCode = ce.getErrorCode();
+    } catch (DomainException de) {
+      orderService.markCancelled(orderId, de.getMessage());
+      log.warn(de.getMessage());
+      String errorCode = de.getErrorCode();
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(errorCode),
-          errorCode, ce.getMessage(), t0);
+          errorCode, de.getMessage(), t0);
     } catch (Exception e) {
       orderService.markCancelled(orderId, e.getMessage());
       log.error("Unexpected error in ConfirmTossPaymentHandler", e);

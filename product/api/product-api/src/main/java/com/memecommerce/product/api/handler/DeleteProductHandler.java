@@ -5,6 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.file.domain.service.FileServiceV1;
 import com.memecommerce.file.infra.factory.FileServiceFactory;
@@ -14,9 +15,7 @@ import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
-import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.port.service.ProductServiceV1;
-import com.memecommerce.user.domain.exception.UserCustomException;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -77,10 +76,10 @@ public class DeleteProductHandler
       return ApiSuccessResponses.noContents(t0, event.getRequestContext().getRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
-    } catch (ProductCustomException | UserCustomException ce) {
-      String errorCode = ce.getErrorCode();
+    } catch (DomainException de) {
+      String errorCode = de.getErrorCode();
       return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, ce.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, de.getMessage(), t0);
     } catch (NoSuchElementException nee) {
       return ApiErrorResponses.notFound("NOT_FOUND", nee.getMessage(), t0);
     } catch (Exception e) {

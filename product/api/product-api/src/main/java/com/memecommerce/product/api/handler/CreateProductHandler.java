@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.file.domain.service.FileServiceV1;
@@ -26,9 +27,7 @@ import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.domain.converter.ProductCreateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
-import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.port.service.ProductServiceV1;
-import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
@@ -145,11 +144,11 @@ public class CreateProductHandler
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
     } catch (JsonProcessingException jpe) {
       return ApiErrorResponses.badRequest("INVALID_JSON", "요청 본문 JSON 파싱 오류", t0);
-    } catch (ProductCustomException | UserCustomException ce){ //| FileCustomException ce) {
-      String errorCode = ce.getErrorCode();
+    } catch (DomainException de){ //| FileCustomException de) {
+      String errorCode = de.getErrorCode();
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(errorCode),
-          errorCode, ce.getMessage(), t0);
+          errorCode, de.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError("SERVER_ERROR", e.getMessage(), t0);
     }

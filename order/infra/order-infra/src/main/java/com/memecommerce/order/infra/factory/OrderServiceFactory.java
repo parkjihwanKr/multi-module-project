@@ -1,9 +1,9 @@
 package com.memecommerce.order.infra.factory;
 
 import com.memecommerce.order.domain.factory.OrderFactory;
-import com.memecommerce.order.port.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.infra.repository.OrderRepositoryImplV1;
 import com.memecommerce.order.infra.service.OrderServiceImplV1;
+import com.memecommerce.order.port.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;

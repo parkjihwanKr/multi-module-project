@@ -1,7 +1,6 @@
 package com.memecommerce.user.api.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.user.api.utils.FileUtils.UploadedFile;
 import com.memecommerce.user.api.utils.MaskingUtils;
 import java.time.Instant;

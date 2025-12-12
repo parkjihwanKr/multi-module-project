@@ -11,10 +11,8 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.aws.AwsClients;
-import com.memecommerce.common.domain.DomainType;
-import com.memecommerce.common.api.exception.GlobalCustomException;
-import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
@@ -24,6 +22,7 @@ import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.lambda.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.user.UserPorts;
 import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
@@ -97,10 +96,8 @@ public class PatchRoleHandler implements
           = OM.readValue(req.body(), PatchRoleDto.class);
       var violations = VALIDATOR.validate(requestRoleDto);
       if (!violations.isEmpty())
-        throw new GlobalCustomException(
-            GlobalExceptionCode.VALIDATION_ERROR,
-            DomainType.USER.getCode()+"-VALID-ERROR",
-            joinMessages(violations));
+        return ApiErrorResponses.badRequest(
+            ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
       // 3) 파일 메타 존재 여부
       List<FileMeta> fileMetas

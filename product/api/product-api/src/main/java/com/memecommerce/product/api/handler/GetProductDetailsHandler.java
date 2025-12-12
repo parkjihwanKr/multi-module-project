@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
@@ -20,9 +21,7 @@ import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.platform.adapters.lambda.user.UserPorts;
 import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.port.service.ProductServiceV1;
-import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.port.service.UserServiceV1;
 import java.time.Instant;
 import java.util.List;
@@ -122,10 +121,10 @@ public class GetProductDetailsHandler implements
       return ApiSuccessResponses.ok(resp, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
-    } catch (ProductCustomException | UserCustomException ce) {
-      String errorCode = ce.getErrorCode();
+    } catch (DomainException de) {
+      String errorCode = de.getErrorCode();
       return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, ce.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, de.getMessage(), t0);
     } catch (NoSuchElementException nee) {
       return ApiErrorResponses.notFound("NOT_FOUND", nee.getMessage(), t0);
     } catch (Exception e) {

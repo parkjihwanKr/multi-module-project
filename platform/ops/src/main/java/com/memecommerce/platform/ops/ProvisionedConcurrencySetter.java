@@ -2,11 +2,10 @@ package com.memecommerce.platform.ops;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.lambda.LambdaClient;
 import software.amazon.awssdk.services.lambda.model.PutProvisionedConcurrencyConfigRequest;
-
-import java.util.Map;
 
 @Slf4j
 public class ProvisionedConcurrencySetter implements RequestHandler<Map<String, Object>, Map<String, Object>> {

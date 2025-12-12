@@ -11,7 +11,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.web.gateway.GatewayHttpRequest;
+import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.file.domain.service.FileServiceV1;
 import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
@@ -30,7 +30,6 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
@@ -79,7 +78,7 @@ public class PatchProductHandler
     try {
       // 1) 인증
       ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
-      String userSub = extractSub(req);
+      String userSub = AuthClaims.extractSub(req);
       if (userSub == null || userSub.isBlank()) {
         return ApiErrorResponses.forbidden("UNAUTHORIZED", "로그인이 필요합니다.", t0);
       }
@@ -188,15 +187,6 @@ public class PatchProductHandler
       return ApiErrorResponses.serverError("INTERNAL_ERROR", e.getMessage(), t0);
     }
   }
-
-  public static String extractSub(GatewayHttpRequest req) {
-    Map<String, Object> claims = req.claims();
-    if (claims == null) return null;
-    Object v = claims.get("sub");
-    return v == null ? null : v.toString();
-  }
-
-  /* ===== helpers ===== */
 
   private static List<FileRef> optionalList(List<FileRef> xs) {
     return xs == null ? List.of() : xs;

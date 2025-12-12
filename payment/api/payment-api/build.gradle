@@ -3,12 +3,15 @@ plugins {
 }
 
 dependencies {
+    implementation project(':payment:domain:payment-domain')
     implementation project(':payment:port:payment-port')
     implementation project(':order:port:order-port')
 
     implementation project(':platform:adapters:lambda')
     implementation project(':common:warmup')
     implementation project(':common:api')
+    implementation project(':common:web')
+    implementation project(':common:utils')
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly   'org.slf4j:slf4j-simple:2.0.13'

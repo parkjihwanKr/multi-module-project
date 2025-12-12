@@ -3,7 +3,6 @@ package com.memecommerce.file.domain.factory;
 import com.memecommerce.common.types.FileMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.domain.entity.UploadFile;
-
 import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;

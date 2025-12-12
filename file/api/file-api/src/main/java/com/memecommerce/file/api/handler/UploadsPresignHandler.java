@@ -18,6 +18,7 @@ import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.service.PresignServiceV1;
 import com.memecommerce.common.api.strategy.KeyStrategy;
 import com.memecommerce.common.aws.AwsClients;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
@@ -28,7 +29,6 @@ import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.user.UserPorts;
-import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.port.service.UserServiceV1;
 import java.time.Duration;
 import java.util.Map;
@@ -128,10 +128,10 @@ public class UploadsPresignHandler implements
       payload.set("data", presignedArr);
 
       return ApiSuccessResponses.ok(payload, t0, ctx.getAwsRequestId());
-    } catch (FileCustomException | UserCustomException ce) {
-      String errorCode = ce.getErrorCode();
+    } catch (DomainException de) {
+      String errorCode = de.getErrorCode();
       return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, ce.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, de.getMessage(), t0);
     } catch (Exception e) {
       log.warn("presign error: {}", e.toString());
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);

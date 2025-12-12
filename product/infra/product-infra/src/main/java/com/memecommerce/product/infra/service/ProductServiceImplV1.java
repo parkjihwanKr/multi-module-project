@@ -11,8 +11,10 @@ import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.support.ProductAssert;
+import com.memecommerce.product.infra.mapper.ProductSnapshotViewMapper;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
+import com.memecommerce.product.port.view.ProductSnapshotView;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -66,10 +68,10 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
   }
 
   @Override
-  public Product findOnSaleById(String productId) {
+  public ProductSnapshotView findOnSaleById(String productId) {
     Product product = findById(productId);
     ProductStatus.isOnSale(product.getStatus());
-    return product;
+    return ProductSnapshotViewMapper.from(product);
   }
 
   // 업데이트: 모든 검증/정책 결정을 여기서 완료 → Factory는 조립만
