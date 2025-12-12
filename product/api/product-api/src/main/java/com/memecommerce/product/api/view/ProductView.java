@@ -1,5 +1,6 @@
 package com.memecommerce.product.api.view;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.memecommerce.product.domain.entity.Product.FileRef;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import java.math.BigDecimal;
@@ -14,6 +15,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class ProductView {
 
   private String id;
