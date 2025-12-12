@@ -8,6 +8,7 @@ import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.service.OrderServiceV1;
@@ -40,7 +41,7 @@ public class PrepareOrderHandler
     // 1) sub 검증
     long t0 = System.nanoTime();
     var request = new ApiGwV2RequestAdapter(event);
-    String sub = extractSub(request);
+    String sub = AuthClaims.extractSub(request);
     if (sub == null || sub.isBlank())
       return ApiErrorResponses.forbidden("UNAUTHORIZED", "유효한 사용자 정보가 없습니다.", t0);
 
@@ -77,11 +78,5 @@ public class PrepareOrderHandler
       log.error("create order error", e);
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
-  }
-
-  private static String extractSub(GatewayHttpRequest req) {
-    Map<String, Object> claims = req.claims();
-    if (claims == null || claims.isEmpty()) return null;
-    return claims.get("sub").toString();
   }
 }

@@ -353,18 +353,27 @@ jobs:
           STAGE="${ALIAS_NAME}"
           aws apigatewayv2 create-deployment --api-id "${API_ID}" --stage-name "${STAGE}" || true
 
+      # 함수별로 실제 호출할 API ID 분기
       - name: Grant API Gateway invoke permission for alias (optional)
-        if: ${{ env.API_ID != '' }}
         shell: bash
         run: |
           set -euo pipefail
           FN="${{ matrix.target.function }}"
           ALIAS="${ALIAS_NAME}"
           REGION="${AWS_REGION}"
-          API="${API_ID}"
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+
+          if [[ "$FN" == "orders-api-prepare" ]]; then
+            API="${PRODUCT_API_ID}"  
+          else
+            API="${API_ID}"           
+          fi
+
+          echo "Granting invoke permission for FN=${FN}, API=${API}"
+
           aws lambda add-permission \
             --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-            --statement-id "apigw-${ALIAS}-$(date +%s)" \
+            --statement-id "apigw-${ALIAS}-${FN}-$(date +%s)" \
             --action lambda:InvokeFunction \
             --principal apigateway.amazonaws.com \
             --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API}/*/*/*" \
