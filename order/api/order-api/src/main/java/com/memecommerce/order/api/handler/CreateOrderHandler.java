@@ -84,6 +84,7 @@ public class CreateOrderHandler
           = productService.findOnSaleById(dto.getProductId());
 
       // 5) 주문 멱등성키 검증 후, 생성 및 SQS 주문 큐 메세지 발송
+      log.info("dto orderId : {}", dto.getOrderId());
       Order order = orderService.createOne(
           OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct));
 
