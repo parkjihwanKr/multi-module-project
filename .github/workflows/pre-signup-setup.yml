@@ -1,7 +1,6 @@
 name: Deploy pre-signup-lambda
 
 #1 전체 배포 테스트
-# 변경 감지 안됨.
 on:
   push:
     branches: [master]
