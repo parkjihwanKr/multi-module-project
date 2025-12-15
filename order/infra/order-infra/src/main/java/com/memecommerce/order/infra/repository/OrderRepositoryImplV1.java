@@ -4,6 +4,7 @@ import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.annotations.NotNull;
 import software.amazon.awssdk.core.pagination.sync.SdkIterable;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -18,6 +19,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 
+@Slf4j
 public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
 
   private static final String IDEMPOTENCY_KEY_INDEX = "idempotencyKeyIndex";
@@ -31,6 +33,9 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
 
   @Override
   public void prepare(@NotNull Order order) {
+    log.info("[OrderRepository] op=prepare table={} id={}",
+        table.tableName(), order.getId());
+
     assertKeys(order.getId());
     table.putItem(
         r -> r.item(order).conditionExpression(idNotExistsExpression()));
@@ -56,6 +61,8 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
   // 해당 부분 에러
   @Override
   public void updateOnCreate(@NotNull Order order) {
+    log.info("[OrderRepository] op=updateOnCreate table={} id={}",
+        table.tableName(), order.getId());
     assertKeys(order.getId());
     table.putItem(r -> r.item(order).conditionExpression(idExistsExpression()));
   }

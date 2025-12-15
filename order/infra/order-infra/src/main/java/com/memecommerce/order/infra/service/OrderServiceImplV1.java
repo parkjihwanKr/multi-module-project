@@ -16,7 +16,9 @@ import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RequiredArgsConstructor
 public class OrderServiceImplV1 implements OrderServiceV1 {
   private final OrderFactory orderFactory;
@@ -43,10 +45,10 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
       throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_PREPARE);
 
     // 2) Order 재조립 및 ddb 저장
-    System.out.println("spec.id="+ spec.getId());
-    System.out.println("saveOrder.id="+ saveOrder.getId());
+    log.info("spec.id= {}", spec.getId());
+    log.info("saveOrder.id={}", saveOrder.getId());
     Order completed = orderFactory.from(saveOrder, spec);
-    System.out.println("completed.id="+ completed.getId());
+    log.info("completed.id={}", completed.getId());
     orderRepository.updateOnCreate(completed);
 
     // 3) order-queue sqs 발송
