@@ -79,16 +79,13 @@ public class CreateOrderHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
       // 4) 주문한 사람, 상품이 존재하는지? -> orderedProduct에 ON_SALE 상태인지 확인
-      log.info("here? 1");
       String orderNickname = userService.getNickname(sub);
       ProductSnapshotView orderedProduct
           = productService.findOnSaleById(dto.getProductId());
 
       // 5) 주문 멱등성키 검증 후, 생성 및 SQS 주문 큐 메세지 발송
-      log.info("here? 2");
       Order order = orderService.createOne(
           OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct));
-      log.info("here? 3, 여기까진 절대 안됨.");
 
       // 6) 주문 뷰 생성,  응답 구성
       StandardResponse<OrderView> payload
