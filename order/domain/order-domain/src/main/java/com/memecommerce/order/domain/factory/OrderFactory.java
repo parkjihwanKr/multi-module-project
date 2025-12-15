@@ -1,5 +1,6 @@
 package com.memecommerce.order.domain.factory;
 
+import com.memecommerce.order.domain.converter.OrderCancelSpec;
 import com.memecommerce.order.domain.converter.OrderCreateSpec;
 import com.memecommerce.order.domain.converter.OrderPaymentSpec;
 import com.memecommerce.order.domain.entity.Order;
@@ -39,6 +40,20 @@ public class OrderFactory {
         .totalPrice(spec.getTotalPrice())
         .quantity(spec.getQuantity())
         .status(OrderStatus.CONFIRMED)              // 주문 확인, 주문 배송 등등의 처리
+        .updatedAt(now)
+        .build();
+  }
+
+  public Order from(Order saved, OrderCancelSpec spec) {
+    final Instant now = Instant.now(clock);
+
+    return Order.Builder.builder()
+        .id(spec.getId())
+        .price(spec.getPrice())
+        .idempotencyKey(spec.getIdempotencyKey())
+        .totalPrice(spec.getTotalPrice())
+        .quantity(spec.getQuantity())
+        .status(OrderStatus.CANCELLED)              // 주문 확인, 주문 배송 등등의 처리
         .updatedAt(now)
         .build();
   }

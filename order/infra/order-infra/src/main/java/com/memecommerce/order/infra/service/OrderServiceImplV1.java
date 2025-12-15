@@ -1,5 +1,6 @@
 package com.memecommerce.order.infra.service;
 
+import com.memecommerce.order.domain.converter.OrderCancelSpec;
 import com.memecommerce.order.domain.converter.OrderCancelledMessageSpec;
 import com.memecommerce.order.domain.converter.OrderCreateSpec;
 import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
@@ -37,24 +38,17 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
     // 1) 주문 조립
     Order saveOrder
-        = orderRepository.findByIdempotencyKey(spec.getIdempotencyKey()).orElseThrow(
-        ()-> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+        = findOrderAndEqualToIdempotencyKey(spec.getId(), spec.getIdempotencyKey());
 
-    // 2) spec id, key vs ddb id, key 비교
-    if(!saveOrder.getId().equals(spec.getId()))
-      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDER_ID);
-    if(!saveOrder.getIdempotencyKey().equals(spec.getIdempotencyKey()))
-      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDER_KEY);
-
-    // 3) ddb 저장
+    // 2) ddb 저장
     Order completed = orderFactory.from(saveOrder, spec);
     orderRepository.updateOnCreate(completed);
 
-    // 4) order-queue sqs 발송
+    // 3) order-queue sqs 발송
     orderQueueService.publish(
         orderMessageFactory.toOrderEventMessageSpec(completed));
 
-    // 5) order 반환
+    // 4) order 반환
     return completed;
   }
 
@@ -113,7 +107,49 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     try {
       orderQueueService.publish(spec);
     }catch (OrderQueuePublishException e){
-      return;
+      throw new OrderQueuePublishException(e.getMessage(), e.getCause());
     }
+  }
+
+  @Override
+  public Order cancelOne(OrderCancelSpec spec) {
+    // 0) id, idempotencyKey 검증
+    Order completedOrder
+        = findByIdAndValidIdempotencyKey(spec.getId(), spec.getIdempotencyKey());
+
+    // 1) 주문 조회 및 공통화 검증(idempotencyKey, id)
+    Order currentOrder
+        = findOrderAndEqualToIdempotencyKey(spec.getId(), spec.getIdempotencyKey());
+    if(OrderStatus.isCompleted(currentOrder.getStatus()))
+      throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_COMPLETED);
+
+    // 2) partial 생성 — 최소 필드만/새로운 객체 생성
+    Order partial = orderFactory.toCancelledPartial(completedOrder);
+
+    // 3) DB에 상태 반영 (조건부 업데이트)
+    Order updated = orderRepository.markCancelled(partial);
+
+    // 4) 주문 취소 이벤트 발행
+    OrderCancelledMessageSpec cancelledMessageSpec
+        = orderMessageFactory.toOrderCancelledMessageSpec(updated, spec.getReason());
+    try {
+      orderQueueService.publish(cancelledMessageSpec);
+    }catch (OrderQueuePublishException e){
+      throw new OrderQueuePublishException(e.getMessage(), e.getCause());
+    }
+    return updated;
+  }
+
+  private Order findOrderAndEqualToIdempotencyKey(String id, String idempotencyKey){
+    Order currentOrder
+        = orderRepository.findByIdempotencyKey(idempotencyKey).orElseThrow(
+        ()-> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+
+    // 2) spec id, key vs ddb id, key 비교
+    if(!currentOrder.getId().equals(id))
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDER_ID);
+    if(!currentOrder.getIdempotencyKey().equals(idempotencyKey))
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDER_KEY);
+    return currentOrder;
   }
 }

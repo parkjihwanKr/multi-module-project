@@ -76,6 +76,15 @@ public enum OrderStatus {
     return false;
   }
 
+  public static boolean isCompleted(OrderStatus requestStatus){
+    Set<OrderStatus> allowPaidStatusSet = Set.of(
+        OrderStatus.REJECTED, OrderStatus.CANCELLED,
+        OrderStatus.FULFILLED, OrderStatus.CONFIRMED);
+    for(OrderStatus status : allowPaidStatusSet)
+      if(status.equals(requestStatus)) return true;
+    return false;
+  }
+
   public static boolean isAllowedCancelled(OrderStatus requestStatus){
     Set<OrderStatus> allowPaidStatusSet = Set.of(
         OrderStatus.CANCELLED);

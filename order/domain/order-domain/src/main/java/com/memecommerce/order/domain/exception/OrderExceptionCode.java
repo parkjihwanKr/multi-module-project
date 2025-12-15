@@ -35,6 +35,15 @@ public enum OrderExceptionCode{
   ALLOWED_PRODUCT_STATUS_PREPARE(
       HttpStatusCode.BAD_REQUEST, "ORDER-009",
       "상품의 상태는 'PREPARE'만 허용 가능합니다."),
+  QUANTITY_IS_POSITIVE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-010",
+      "수량은 1 이상이어야 합니다."),
+  ORDER_IS_NOT_ON_SALE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-011",
+      "판매 중이지 않은 상품을 주문할 수 없습니다."),
+  ALLOWED_PRODUCT_STATUS_COMPLETED(
+      HttpStatusCode.BAD_REQUEST, "ORDER-012",
+      "상태가 완료된 주문은 취소할 수 없습니다."),
   ;
 
   private final int httpStatus;
