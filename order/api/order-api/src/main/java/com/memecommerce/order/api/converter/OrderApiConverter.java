@@ -16,10 +16,12 @@ public class OrderApiConverter {
     return OrderCreateSpec.builder()
         .id(dto.getOrderId())
         .productId(dto.getProductId())
-        .price(BigDecimal.valueOf(orderedProduct.getPrice()))
+        .price(orderedProduct.getPrice())
         .quantity(dto.getQuantity())
-        .idempotencyKey(dto.getIdempotencyKey())
+        .totalPrice(
+            calcTotalPrice(orderedProduct.getPrice(), orderedProduct.getQuantity()))
         .productStatus(orderedProduct.getStatus())
+        .idempotencyKey(dto.getIdempotencyKey())
         .orderedNickname(orderedNickname)
         .build();
   }
@@ -30,12 +32,18 @@ public class OrderApiConverter {
     return OrderCancelSpec.builder()
         .id(dto.getOrderId())
         .productId(dto.getProductId())
-        .price(BigDecimal.valueOf(orderedProduct.getPrice()))
+        .price(orderedProduct.getPrice())
         .quantity(dto.getQuantity())
+        .totalPrice(
+            calcTotalPrice(orderedProduct.getPrice(), orderedProduct.getQuantity()))
         .idempotencyKey(dto.getIdempotencyKey())
         .productStatus(orderedProduct.getStatus())
         .orderedNickname(orderedNickname)
         .reason(dto.getReason())
         .build();
+  }
+
+  private static BigDecimal calcTotalPrice(BigDecimal productPrice, Long productQuantity){
+    return productPrice.multiply(BigDecimal.valueOf(productQuantity));
   }
 }

@@ -1,5 +1,6 @@
 package com.memecommerce.product.port.view;
 
+import java.math.BigDecimal;
 import lombok.Getter;
 
 @Getter
@@ -7,13 +8,17 @@ public final class ProductSnapshotView {
 
   private final String id;
   private final String ownerNickname;
-  private final long price;
+  private final BigDecimal price;
+  private final Long quantity;
   private final String status;
 
-  public ProductSnapshotView(String id, String ownerNickname, long price, String status) {
+  public ProductSnapshotView(
+      String id, String ownerNickname, BigDecimal price,
+      Long quantity, String status) {
     this.id = id;
     this.ownerNickname = ownerNickname;
     this.price = price;
+    this.quantity = quantity;
     this.status = status;
   }
 
@@ -25,7 +30,8 @@ public final class ProductSnapshotView {
   public static final class Builder {
     private String id;
     private String ownerNickname;
-    private long price;
+    private BigDecimal price;
+    private Long quantity;
     private String status;
 
     public Builder id(String id) {
@@ -38,8 +44,13 @@ public final class ProductSnapshotView {
       return this;
     }
 
-    public Builder price(long price) {
+    public Builder price(BigDecimal price) {
       this.price = price;
+      return this;
+    }
+
+    public Builder quantity(Long quantity) {
+      this.quantity = quantity;
       return this;
     }
 
@@ -49,7 +60,8 @@ public final class ProductSnapshotView {
     }
 
     public ProductSnapshotView build() {
-      return new ProductSnapshotView(id, ownerNickname, price, status);
+      return new ProductSnapshotView(
+          id, ownerNickname, price, quantity, status);
     }
   }
 }
