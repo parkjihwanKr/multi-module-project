@@ -6,7 +6,7 @@ import java.util.Optional;
 public interface OrderRepositoryV1 {
   void prepare(Order order);
   Optional<Order> findByIdempotencyKey(String key);
-  void updateOnCreate(Order order);
+  Order updateOnCreate(Order order);
   Optional<Order> findById(String id);
   Order markPaid(Order order);
   Order markCancelled(Order order);

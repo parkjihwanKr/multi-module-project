@@ -44,15 +44,17 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
       throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_PREPARE);
 
     // 2) Order 재조립 및 ddb 저장
-    Order completed = orderFactory.from(saveOrder, spec);
-    orderRepository.updateOnCreate(completed);
+    // completed = 완성본, partial = ddb에서 바뀔 부분만 조립
+    Order partial = orderFactory.toCreatePartial(saveOrder, spec);
+    // updated = 부분 + 완성본
+    Order updated = orderRepository.updateOnCreate(partial);
 
     // 3) order-queue sqs 발송
     orderQueueService.publish(
-        orderMessageFactory.toOrderEventMessageSpec(completed));
+        orderMessageFactory.toOrderEventMessageSpec(updated));
 
     // 4) order 반환
-    return completed;
+    return updated;
   }
 
   @Override

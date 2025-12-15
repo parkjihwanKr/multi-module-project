@@ -23,6 +23,9 @@ public class OrderApiConverter {
         .productStatus(orderedProduct.getStatus())
         .idempotencyKey(dto.getIdempotencyKey())
         .orderedNickname(orderedNickname)
+        .paymentKey(dto.getPaymentKey())
+        .paymentMethod(dto.getPaymentMethod())
+        .paymentProvider(dto.getPaymentProvider())
         .build();
   }
 
