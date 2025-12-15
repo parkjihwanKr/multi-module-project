@@ -54,7 +54,7 @@ public class PrepareOrderHandler
         return ApiErrorResponses.badRequest(
             "BAD_REQUEST", "productId path parameter가 비어 있습니다.", t0);
 
-      // 3) Order 약식 준비 검증(orderId, idempotentKey, orderStatus)
+      // 3) Order 약식 준비 검증(orderId, idempotencyKey, orderStatus)
       Order order = orderService.prepare(productId);
 
       // 4) OrderView

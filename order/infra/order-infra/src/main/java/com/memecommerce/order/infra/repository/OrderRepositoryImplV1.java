@@ -32,7 +32,8 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
   @Override
   public void prepare(@NotNull Order order) {
     assertKeys(order.getId());
-    table.putItem(r -> r.item(order).conditionExpression(idNotExistsExpression()));
+    table.putItem(
+        r -> r.item(order).conditionExpression(idNotExistsExpression()));
   }
 
   @Override
