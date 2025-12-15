@@ -32,6 +32,8 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
   @Override
   public void prepare(@NotNull Order order) {
     assertKeys(order.getId());
+    System.out.println("[Repo] prepare id=" + order.getId());
+    System.out.println("[Repo] table=" + table.tableName());
     table.putItem(
         r -> r.item(order).conditionExpression(idNotExistsExpression()));
   }
@@ -65,6 +67,9 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
         .putExpressionName("#status", "status")
         .putExpressionValue(":prepare", AttributeValue.fromS(OrderStatus.PREPARE.name()))
         .build();
+
+    System.out.println("[Repo] updateOnCreate id=" + order.getId());
+    System.out.println("[Repo] table=" + table.tableName());
 
     // 2) ignoreNulls(true): null로 준 필드는 덮어쓰지 않음(부분 수정)
     return table.updateItem(
