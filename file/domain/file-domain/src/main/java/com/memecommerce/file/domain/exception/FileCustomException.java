@@ -1,17 +1,19 @@
 package com.memecommerce.file.domain.exception;
 
-import com.memecommerce.common.exception.CustomException;
+import com.memecommerce.common.domain.exception.DomainException;
 
-public class FileCustomException extends CustomException {
-  public FileCustomException(FileExceptionCode e){
-    super(e.getHttpStatus(), e.getErrorCode(), e.getMessage());
+public class FileCustomException extends DomainException {
+  private final FileExceptionCode code;
+  public FileExceptionCode getCode(){
+    return code;
+  }
+  public FileCustomException(FileExceptionCode code){
+    super(code.getErrorCode(), code.getMessage());
+    this.code = code;
   }
 
-  public FileCustomException(FileExceptionCode e, String customMessage){
-    super(e.getHttpStatus(), e.getErrorCode(), customMessage);
-  }
-
-  public FileCustomException(FileExceptionCode e, String fieldName, boolean useFieldName) {
-    super(e.getHttpStatus(), e.getErrorCode(), fieldName + e.getMessage());
+  public FileCustomException(FileExceptionCode code, String customMessage){
+    super(code.getErrorCode(), customMessage);
+    this.code = code;
   }
 }

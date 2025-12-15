@@ -10,25 +10,26 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.memecommerce.common.web.gateway.GatewayHttpRequest;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.file.domain.service.FileServiceV1;
 import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.dto.ProductRequestDto;
-import com.memecommerce.product.api.dto.ProductView;
+import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.domain.converter.ProductUpdateSpec;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.Product.FileRef;
-import com.memecommerce.product.domain.service.ProductServiceV1;
-import com.memecommerce.product.infra.factory.ProductServiceFactory;
+import com.memecommerce.product.domain.exception.ProductCustomException;
+import com.memecommerce.product.port.service.ProductServiceV1;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
@@ -40,7 +41,7 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 @Slf4j
 public class PatchProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final ProductServiceV1 productService = ProductServiceFactory.fromEnv();
+  private static final ProductServiceV1 productService = ProductPorts.productService();
   private static final FileServiceV1 fileService = FileServiceFactory.fromEnv();
   private static final ObjectMapper OM = JsonMapper.builder()
       .serializationInclusion(JsonInclude.Include.NON_NULL)
@@ -77,7 +78,7 @@ public class PatchProductHandler
     try {
       // 1) 인증
       ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
-      String userSub = extractSub(req);
+      String userSub = AuthClaims.extractSub(req);
       if (userSub == null || userSub.isBlank()) {
         return ApiErrorResponses.forbidden("UNAUTHORIZED", "로그인이 필요합니다.", t0);
       }
@@ -171,7 +172,6 @@ public class PatchProductHandler
       resp.put("message", "상품 수정이 완료되었습니다.");
       resp.set("product", OM.valueToTree(view));
       return ApiSuccessResponses.ok(resp, t0, requestId);
-
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
     } catch (NoSuchElementException e) {
@@ -179,19 +179,14 @@ public class PatchProductHandler
     } catch (ConditionalCheckFailedException ccfe) {
       return ApiErrorResponses.conflict(
           "VERSION_CONFLICT", "다른 수정이 먼저 저장되었습니다. 화면을 새로고침 후 다시 시도하세요.", t0);
+    } catch (ProductCustomException ce) {
+      String errorCode = ce.getErrorCode();
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, ce.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError("INTERNAL_ERROR", e.getMessage(), t0);
     }
   }
-
-  public static String extractSub(GatewayHttpRequest req) {
-    Map<String, Object> claims = req.claims();
-    if (claims == null) return null;
-    Object v = claims.get("sub");
-    return v == null ? null : v.toString();
-  }
-
-  /* ===== helpers ===== */
 
   private static List<FileRef> optionalList(List<FileRef> xs) {
     return xs == null ? List.of() : xs;

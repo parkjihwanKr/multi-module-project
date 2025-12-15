@@ -2,6 +2,7 @@ package com.memecommerce.order.api.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -11,6 +12,7 @@ import lombok.NoArgsConstructor;
 
 public class OrderRequestDto {
 
+  // CreateOneDto v1
   @Getter
   @Builder
   @AllArgsConstructor
@@ -42,5 +44,56 @@ public class OrderRequestDto {
 
     @Size(max = 255, message = "memo는 최대 255자까지 가능합니다.")
     private String memo;
+
+    @NotBlank(message = "idempotencyKey는 필수 입력란입니다.")
+    @Size(min = 8, max = 128, message = "idempotencyKey는 최소 8, 최대 128자까지 가능합니다.")
+    @Pattern(
+        regexp = "^[A-Za-z0-9._:-]+$",
+        message = "idempotencyKey는 아래의 문자만 가능합니다.(A-Za-z0-9 . _ : -)")
+    private String idempotencyKey;
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class CancelOneDto {
+    // 주문 컨텍스트
+    @NotBlank(message = "orderId는 필수 입력란입니다.")
+    private String orderId;
+
+    @NotBlank(message = "productId는 필수 입력란입니다.")
+    private String productId;
+
+    // 결제 컨텍스트 (Toss → 서버)
+    @NotBlank(message = "paymentKey는 필수 입력란입니다.")
+    private String paymentKey;
+
+    // 이번에 실제로 취소할 금액/수량
+    @NotNull(message = "cancelAmount는 필수 입력란입니다.")
+    @Positive(message = "cancelAmount는 양수만 가능합니다.")
+    private Long amount;
+
+    @NotNull(message = "cancelQuantity는 필수 입력란입니다.")
+    @Positive(message = "cancelQuantity는 양수만 가능합니다.")
+    private Long quantity;
+
+    @Size(max = 32, message = "cancelReasonCode는 최대 32자까지 가능합니다.")
+    private String reasonCode; // 예: USER_CHANGED_MIND
+
+    @Size(max = 255, message = "reason는 최대 255자까지 가능합니다.")
+    private String reason;
+
+    @Size(max = 255, message = "memo는 최대 255자까지 가능합니다.")
+    private String memo;
+
+    // 멱등성
+    @NotBlank(message = "idempotencyKey는 필수 입력란입니다.")
+    @Size(min = 8, max = 128, message = "idempotencyKey는 최소 8, 최대 128자까지 가능합니다.")
+    @Pattern(
+        regexp = "^[A-Za-z0-9._:-]+$",
+        message = "idempotencyKey는 아래의 문자만 가능합니다.(A-Za-z0-9 . _ : -)"
+    )
+    private String idempotencyKey;
   }
 }

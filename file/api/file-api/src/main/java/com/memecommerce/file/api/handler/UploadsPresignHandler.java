@@ -14,9 +14,11 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.dto.PresignResponseDto;
 import com.memecommerce.common.api.factory.PresignServiceFactory;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.service.PresignServiceV1;
 import com.memecommerce.common.api.strategy.KeyStrategy;
 import com.memecommerce.common.aws.AwsClients;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
@@ -26,9 +28,8 @@ import com.memecommerce.file.domain.exception.FileExceptionCode;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
-import com.memecommerce.user.domain.exception.UserCustomException;
-import com.memecommerce.user.domain.service.UserServiceV1;
-import com.memecommerce.user.infra.factory.UserServiceFactory;
+import com.memecommerce.platform.adapters.lambda.user.UserPorts;
+import com.memecommerce.user.port.service.UserServiceV1;
 import java.time.Duration;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -38,7 +39,7 @@ public class UploadsPresignHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final UserServiceV1 userService
-      = UserServiceFactory.fromEnv();
+      = UserPorts.userService();
   private static final PresignServiceV1 presignService
       = PresignServiceFactory.fromEnv();
   // JavaTimeModule 확인
@@ -107,7 +108,8 @@ public class UploadsPresignHandler implements
           case FileConstant.PRODUCT_CERT, FileConstant.PRODUCT_CERTIFICATES
               -> KeyStrategy.defaultFor(FileConstant.PRODUCT_CERT, productName);
           case FileConstant.ROLE_DOC -> KeyStrategy.defaultFor(FileConstant.ROLE_DOC, null);
-          default -> throw new FileCustomException(FileExceptionCode.UNSUPPORTED_TYPE);
+          default ->
+              throw new FileCustomException(FileExceptionCode.UNSUPPORTED_TYPE);
         };
         String key = strategy.keyFor(pubId, filename);
         PresignResponseDto presignResponse = presignService.presignPutObject(
@@ -126,8 +128,10 @@ public class UploadsPresignHandler implements
       payload.set("data", presignedArr);
 
       return ApiSuccessResponses.ok(payload, t0, ctx.getAwsRequestId());
-    } catch (FileCustomException | UserCustomException ce) {
-      return ApiErrorResponses.badRequest("BAD_REQUEST", ce.getMessage(), t0);
+    } catch (DomainException de) {
+      String errorCode = de.getErrorCode();
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, de.getMessage(), t0);
     } catch (Exception e) {
       log.warn("presign error: {}", e.toString());
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);

@@ -2,10 +2,9 @@ package com.memecommerce.common.api.factory;
 
 import com.memecommerce.common.api.service.PresignServiceImplV1;
 import com.memecommerce.common.api.service.PresignServiceV1;
-import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-
 import java.util.Map;
 import java.util.Objects;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 public final class PresignServiceFactory {
   private PresignServiceFactory() {}

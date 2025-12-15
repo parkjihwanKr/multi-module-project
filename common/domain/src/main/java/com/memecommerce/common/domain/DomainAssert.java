@@ -1,7 +1,5 @@
 package com.memecommerce.common.domain;
 
-import java.util.List;
-
 public final class DomainAssert {
 
   private DomainAssert() {}

@@ -4,20 +4,17 @@ plugins {
 
 dependencies {
     // domain, infra
-    api project(':user:domain:user-domain')
-    api project(':user:infra:user-infra')
-    api project(':product:domain:product-domain')
-    api project(':product:infra:product-infra')
-    api project(':file:domain:file-domain')
-    api project(':file:infra:file-infra')
+    implementation project(':user:port:user-port')
+    implementation project(':product:port:product-port')
+    implementation project(':file:domain:file-domain')
+    implementation project(':file:infra:file-infra')
 
-    api project(':platform:adapters:lambda')
+    implementation project(':platform:adapters:lambda')
     implementation project(':common:warmup')
-    api project(':common:infra')
-    api project(':common:api')
-
-    implementation 'org.slf4j:slf4j-api:2.0.13'
-    runtimeOnly   'org.slf4j:slf4j-simple:2.0.13'
+    implementation project(':common:web')
+    implementation project(':common:utils')
+    implementation project(':common:api')
+    implementation project(':common:infra')
 
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
     implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
@@ -26,9 +23,9 @@ dependencies {
     implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.+"
 }
 
-// fat jar 이름을 CI 기대값과 일치시키기 (api-user.jar)
+// fat jar 이름을 CI 기대값과 일치시키기 (implementation-user.jar)
 tasks.named('shadowJar') {
-    archiveBaseName.set('file-api')  // 파일명 앞부분
+    archiveBaseName.set('file-implementation')  // 파일명 앞부분
     archiveClassifier.set('')        // '-all' 제거
     archiveVersion.set('')           // 버전 접미사 제거
 }

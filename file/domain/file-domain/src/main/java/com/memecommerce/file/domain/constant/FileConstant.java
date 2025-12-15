@@ -1,7 +1,5 @@
 package com.memecommerce.file.domain.constant;
 
-import lombok.Getter;
-
 public final class FileConstant {
   private FileConstant(){}
   public static final String PRODUCT_IMAGE = "product-image";

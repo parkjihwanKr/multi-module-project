@@ -9,11 +9,41 @@ import software.amazon.awssdk.http.HttpStatusCode;
 public enum OrderExceptionCode{
 
   NOT_FOUND(
-      HttpStatusCode.NOT_FOUND, "ORDER-001", "해당 주문을 찾을 수 없습니다."),
+      HttpStatusCode.NOT_FOUND, "ORDER-001",
+      "해당 주문을 찾을 수 없습니다."),
   NOT_MATCH_ORDER_ID(
-      HttpStatusCode.BAD_REQUEST, "ORDER-002","저장된 내역과 요청하신 주문 번호가 일치하지 않습니다."),
+      HttpStatusCode.BAD_REQUEST, "ORDER-002",
+      "저장된 내역과 요청하신 주문 번호가 일치하지 않습니다."),
   NOT_MATCH_ORDER_KEY(
-      HttpStatusCode.BAD_REQUEST, "ORDER-003","저장된 내역과 요청하신 주문 키가 일치하지 않습니다.")
+      HttpStatusCode.BAD_REQUEST, "ORDER-003",
+      "저장된 내역과 요청하신 주문 키가 일치하지 않습니다."),
+  NOT_EQUAL_TO_MULTIPLY_QUANTITY_AND_PRICE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-004",
+      "상품 한 개당 가격과 수량을 곱한 값이 총 가격과 일치하지 않습니다."),
+  TOTAL_PRICE_IS_POSITIVE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-005",
+      "상품의 총 가격은 양수여야합니다."),
+  TOTAL_PRICE_IS_GREATER_THAN_PRICE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-006",
+      "totalPrice는 필수 입력란이고, price 필드보다 항상 커야합니다."),
+  ALLOWED_PRODUCT_STATUS_PAID(
+      HttpStatusCode.BAD_REQUEST, "ORDER-007",
+      "상품의 상태는 'PAID'만 허용 가능합니다."),
+  NOT_MATCH_ORDERED_NICKNAME(
+      HttpStatusCode.BAD_REQUEST, "ORDER-008",
+      "주문을 요청한 사람과 로그인한 사람의 닉네임이 일치하지 않습니다."),
+  ALLOWED_PRODUCT_STATUS_PREPARE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-009",
+      "상품의 상태는 'PREPARE'만 허용 가능합니다."),
+  QUANTITY_IS_POSITIVE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-010",
+      "수량은 1 이상이어야 합니다."),
+  ORDER_IS_NOT_ON_SALE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-011",
+      "판매 중이지 않은 상품을 주문할 수 없습니다."),
+  ALLOWED_PRODUCT_STATUS_COMPLETED(
+      HttpStatusCode.BAD_REQUEST, "ORDER-012",
+      "상태가 완료된 주문은 취소할 수 없습니다."),
   ;
 
   private final int httpStatus;

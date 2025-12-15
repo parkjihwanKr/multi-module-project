@@ -1,5 +1,6 @@
 dependencies {
     api project(':payment:domain:payment-domain');
+    api project(':payment:port:payment-port');
     api project(':common:infra')
     api project(':common:utils')
 }

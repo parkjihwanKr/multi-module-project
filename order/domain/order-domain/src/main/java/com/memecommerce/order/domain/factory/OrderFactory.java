@@ -1,5 +1,6 @@
 package com.memecommerce.order.domain.factory;
 
+import com.memecommerce.order.domain.converter.OrderCancelSpec;
 import com.memecommerce.order.domain.converter.OrderCreateSpec;
 import com.memecommerce.order.domain.converter.OrderPaymentSpec;
 import com.memecommerce.order.domain.entity.Order;
@@ -16,13 +17,14 @@ public class OrderFactory {
     this.clock = Objects.requireNonNull(clock);
   }
 
-  public Order from(){
+  public Order from(String productId){
     final Instant now = Instant.now(clock);
 
     return Order.Builder.builder()
         .id(UUID.randomUUID().toString())
+        .productId(productId)
         .idempotencyKey(UUID.randomUUID().toString())
-        .status(OrderStatus.PAYMENT_PENDING)              // 주문 접수
+        .status(OrderStatus.PREPARE)              // 주문 접수
         .createdAt(now)
         .updatedAt(now)
         .build();
@@ -38,7 +40,20 @@ public class OrderFactory {
         .totalPrice(spec.getTotalPrice())
         .quantity(spec.getQuantity())
         .status(OrderStatus.CONFIRMED)              // 주문 확인, 주문 배송 등등의 처리
-        .createdAt(now)
+        .updatedAt(now)
+        .build();
+  }
+
+  public Order from(Order saved, OrderCancelSpec spec) {
+    final Instant now = Instant.now(clock);
+
+    return Order.Builder.builder()
+        .id(spec.getId())
+        .price(spec.getPrice())
+        .idempotencyKey(spec.getIdempotencyKey())
+        .totalPrice(spec.getTotalPrice())
+        .quantity(spec.getQuantity())
+        .status(OrderStatus.CANCELLED)              // 주문 확인, 주문 배송 등등의 처리
         .updatedAt(now)
         .build();
   }
@@ -50,6 +65,16 @@ public class OrderFactory {
         .id(current.getId())
         .status(OrderStatus.PAID)     // 도메인 규칙에 따라 서버에서 결정
         .paidAt(now)                  // PaymentSpec 의 시간 사용
+        .updatedAt(now)
+        .build();
+  }
+
+  public Order toCancelledPartial(Order current){
+    final Instant now = Instant.now(clock);
+
+    return Order.Builder.builder()
+        .id(current.getId())
+        .status(OrderStatus.CANCELLED)     // 도메인 규칙에 따라 서버에서 결정
         .updatedAt(now)
         .build();
   }

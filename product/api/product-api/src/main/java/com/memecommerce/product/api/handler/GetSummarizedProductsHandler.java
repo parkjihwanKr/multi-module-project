@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.warmup.core.WarmupCore;
@@ -17,10 +18,11 @@ import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.query.ProductPageQuery;
-import com.memecommerce.product.domain.service.ProductServiceV1;
-import com.memecommerce.product.infra.factory.ProductServiceFactory;
+import com.memecommerce.product.port.service.ProductServiceV1;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 public class GetSummarizedProductsHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final ProductServiceV1 productService = ProductServiceFactory.fromEnv();
+  private static final ProductServiceV1 productService = ProductPorts.productService();
 
   private static final ObjectMapper OM = JsonMapper.builder()
       .serializationInclusion(JsonInclude.Include.NON_NULL)
@@ -115,6 +117,10 @@ public class GetSummarizedProductsHandler implements
       return ApiSuccessResponses.ok(resp, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
+    } catch (ProductCustomException ce) {
+      String errorCode = ce.getErrorCode();
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, ce.getMessage(), t0);
     } catch (NoSuchElementException nee) {
       return ApiErrorResponses.notFound("NOT_FOUND", nee.getMessage(), t0);
     } catch (Exception e) {

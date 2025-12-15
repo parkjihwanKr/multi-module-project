@@ -4,8 +4,9 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.aws.AwsClients;
-import com.memecommerce.common.exception.GlobalExceptionCode;
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
@@ -15,17 +16,18 @@ import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
+import com.memecommerce.platform.adapters.lambda.user.UserPorts;
 import com.memecommerce.user.api.dto.UserView;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.domain.service.UserServiceV1;
-import com.memecommerce.user.infra.factory.UserServiceFactory;
+import com.memecommerce.user.domain.exception.UserCustomException;
+import com.memecommerce.user.port.service.UserServiceV1;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final UserServiceV1 userService = UserServiceFactory.fromEnv();
+  private static final UserServiceV1 userService = UserPorts.userService();
 
   static {
     try {
@@ -74,6 +76,11 @@ public class GetMyInfoHandler
           user.getRole().getAuthority(), user.getSub(), user.getStatus(), user.getCreatedAt());
       StandardResponse<UserView> payload = StandardResponse.ok(view);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+    } catch (UserCustomException ce) {
+      String errorCode = ce.getErrorCode();
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(errorCode),
+          errorCode, ce.getMessage(), t0);
     } catch (Exception e) {
       log.info("GetMyInfo error: " + e.getMessage());
       return ApiErrorResponses.serverError(

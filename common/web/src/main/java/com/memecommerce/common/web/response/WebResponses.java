@@ -1,7 +1,6 @@
 package com.memecommerce.common.web.response;
 
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
-import java.util.Map;
 
 /**
  * 정책/헤더/타이밍을 공통으로 구성해서 GatewayHttpResponse로 반환.

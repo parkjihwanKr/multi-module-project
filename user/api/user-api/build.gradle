@@ -7,10 +7,13 @@ dependencies {
     api project(':user:infra:user-infra')
     api project(':file:domain:file-domain')
     api project(':file:infra:file-infra')
+
     api project(':platform:adapters:lambda')
     implementation project(':common:warmup')
     api project(':common:infra')
     api project(':common:api')
+    api project(':common:utils')
+    api project(':common:web')
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly   'org.slf4j:slf4j-simple:2.0.13'

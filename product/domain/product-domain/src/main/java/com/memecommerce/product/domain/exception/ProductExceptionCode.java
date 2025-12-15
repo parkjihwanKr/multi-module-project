@@ -14,6 +14,8 @@ public enum ProductExceptionCode {
     HttpStatusCode.NOT_FOUND, "PRODUCT-002", null),
   INVALID_ARGUMENT(
     HttpStatusCode.NOT_FOUND, "PRODUCT-003", null),
+  NOT_MATCH_ON_SALE_STATUS(
+      HttpStatusCode.NOT_FOUND, "PRODUCT-003", "현재 상품은 판매 중이지 않습니다."),
   ;
   private final int httpStatus;
   private final String errorCode;

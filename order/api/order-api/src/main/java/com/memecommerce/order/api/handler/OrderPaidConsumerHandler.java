@@ -4,19 +4,19 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.infra.order.factory.OrderPaidProcessorServiceFactory;
 import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
-import com.memecommerce.order.domain.service.OrderPaidProcessorServiceV1;
-import com.memecommerce.product.domain.service.InventoryServiceV1;
-import com.memecommerce.product.infra.factory.ProductServiceFactory;
+import com.memecommerce.order.port.service.OrderPaidProcessorServiceV1;
+import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
+import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
+import com.memecommerce.product.port.service.InventoryServiceV1;
 
 public class OrderPaidConsumerHandler implements RequestHandler<SQSEvent, Void> {
 
   private static final ObjectMapper OM = new ObjectMapper();
   private static final OrderPaidProcessorServiceV1 orderPaidProcessorService
-      = OrderPaidProcessorServiceFactory.fromEnv();
+      = OrderPorts.orderPaidProcessorService();
   private static final InventoryServiceV1 inventoryService
-      = ProductServiceFactory.inventoryFromEnv();
+      = ProductPorts.inventoryService();
   @Override
   public Void handleRequest(SQSEvent event, Context context) {
     long t0 = System.nanoTime();

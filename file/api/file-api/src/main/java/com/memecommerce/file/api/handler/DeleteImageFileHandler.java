@@ -24,10 +24,10 @@ import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.GatewayResponsesV2;
-import com.memecommerce.product.domain.service.ProductServiceV1;
-import com.memecommerce.product.infra.factory.ProductServiceFactory;
-import com.memecommerce.user.domain.service.UserServiceV1;
-import com.memecommerce.user.infra.factory.UserServiceFactory;
+import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
+import com.memecommerce.platform.adapters.lambda.user.UserPorts;
+import com.memecommerce.product.port.service.ProductServiceV1;
+import com.memecommerce.user.port.service.UserServiceV1;
 import java.time.Duration;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -37,13 +37,12 @@ public class DeleteImageFileHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final UserServiceV1 userService
-      = UserServiceFactory.fromEnv();
+      = UserPorts.userService();
   private static final PresignServiceV1 presignService
       = PresignServiceFactory.fromEnv();
   private static final FileServiceV1 fileService
       = FileServiceFactory.fromEnv();
-  private static final ProductServiceV1 productService
-      = ProductServiceFactory.fromEnv();
+  private static final ProductServiceV1 productService = ProductPorts.productService();
 
   // JavaTimeModule 확인
   private static final ObjectMapper OM = JsonMapper.builder()

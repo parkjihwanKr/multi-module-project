@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Set;
 
 public enum OrderStatus {
+  PREPARE("PREPARE"),                 // 주문 init
   PAYMENT_PENDING("PAYMENT_PENDING"), // 결제 대기
   PAID("PAID"),                       // 결제 성공(정산 대기) -> 결제만 성공한 상황
   CONFIRMED("CONFIRMED"),             // 재고 확정/주문 확정
@@ -36,6 +37,8 @@ public enum OrderStatus {
 
   public boolean canTransitTo(OrderStatus target) {
     return switch (this) {
+      case PREPARE
+          -> target == PREPARE;
       case PAYMENT_PENDING
           -> target == PAID || target == REJECTED || target == CANCELLED;
       case PAID
@@ -60,9 +63,31 @@ public enum OrderStatus {
     return false;
   }
 
+  public static boolean isPrepare(OrderStatus requestStatus){
+   return OrderStatus.PREPARE.equals(requestStatus);
+  }
+
   public static boolean isAllowedPaid(OrderStatus requestStatus){
     Set<OrderStatus> allowPaidStatusSet = Set.of(
-        OrderStatus.CANCELLED, OrderStatus.PAYMENT_PENDING);
+        OrderStatus.PREPARE, OrderStatus.PAYMENT_PENDING);
+    for(OrderStatus status : allowPaidStatusSet){
+      if(status.equals(requestStatus)) return true;
+    }
+    return false;
+  }
+
+  public static boolean isCompleted(OrderStatus requestStatus){
+    Set<OrderStatus> allowPaidStatusSet = Set.of(
+        OrderStatus.REJECTED, OrderStatus.CANCELLED,
+        OrderStatus.FULFILLED, OrderStatus.CONFIRMED);
+    for(OrderStatus status : allowPaidStatusSet)
+      if(status.equals(requestStatus)) return true;
+    return false;
+  }
+
+  public static boolean isAllowedCancelled(OrderStatus requestStatus){
+    Set<OrderStatus> allowPaidStatusSet = Set.of(
+        OrderStatus.CANCELLED);
     for(OrderStatus status : allowPaidStatusSet){
       if(status.equals(requestStatus)) return true;
     }

@@ -3,9 +3,9 @@ package com.memecommerce.payment.infra.toss.service;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.payment.domain.converter.PaymentCancelSpec;
 import com.memecommerce.payment.domain.converter.TossPaymentConfirmSpec;
-import com.memecommerce.payment.domain.port.PaymentProviderServiceV1;
 import com.memecommerce.payment.domain.port.ProviderCancelResult;
 import com.memecommerce.payment.domain.port.ProviderConfirmResult;
+import com.memecommerce.payment.port.service.PaymentProviderServiceV1;
 import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 

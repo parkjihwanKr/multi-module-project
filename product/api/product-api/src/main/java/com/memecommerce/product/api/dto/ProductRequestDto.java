@@ -8,6 +8,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -32,8 +33,7 @@ public class ProductRequestDto {
     @Min(10)
     private Long quantity;
 
-    @Min(100)
-    private Long price;
+    private BigDecimal price;
 
     private String coverImageKey;
     private List<@Size(min = 1, max = 512) String> imageKeyList;        // S3 키
@@ -101,8 +101,7 @@ public class ProductRequestDto {
     @Min(10)
     private Long quantity;
 
-    @Min(100)
-    private Long price;
+    private BigDecimal price;
 
     private String coverImageKey;
     private List<@Size(min = 1, max = 512) String> imageKeyList;        // S3 키

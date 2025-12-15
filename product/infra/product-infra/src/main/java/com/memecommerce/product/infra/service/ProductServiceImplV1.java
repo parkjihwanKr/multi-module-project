@@ -10,9 +10,12 @@ import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.domain.query.ProductPageQuery;
-import com.memecommerce.product.domain.repository.ProductRepositoryV1;
-import com.memecommerce.product.domain.service.ProductServiceV1;
 import com.memecommerce.product.domain.support.ProductAssert;
+import com.memecommerce.product.infra.mapper.ProductSnapshotViewMapper;
+import com.memecommerce.product.port.repository.ProductRepositoryV1;
+import com.memecommerce.product.port.service.ProductServiceV1;
+import com.memecommerce.product.port.view.ProductSnapshotView;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,7 +36,7 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     ProductAssert.requireNonBlank("name", spec.getName());
 
     ProductAssert.require(
-        spec.getPrice() == null || spec.getPrice() >= 0L,
+        spec.getPrice() == null || spec.getPrice().longValue() >= 0L,
         "price는 양수여야합니다.");
     ProductAssert.require(
         spec.getQuantity() == null || spec.getQuantity() >= 0L,
@@ -65,10 +68,10 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
   }
 
   @Override
-  public Product findOnSaleById(String productId) {
+  public ProductSnapshotView findOnSaleById(String productId) {
     Product product = findById(productId);
     ProductStatus.isOnSale(product.getStatus());
-    return product;
+    return ProductSnapshotViewMapper.from(product);
   }
 
   // 업데이트: 모든 검증/정책 결정을 여기서 완료 → Factory는 조립만
@@ -91,8 +94,7 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
         ProductAssert.coalesce(spec.getName(), before.getName());
     String description =
         ProductAssert.coalesce(spec.getDescription(), before.getDescription());
-    Long price =
-        ProductAssert.coalesce(spec.getPrice(), before.getPrice());
+    BigDecimal price = spec.getPrice();
     Long quantity =
         ProductAssert.coalesce(spec.getQuantity(), before.getQuantity());
     Boolean certVis =
@@ -101,7 +103,7 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     // 병합된 값 기준 필수/범위 검증
     ProductAssert.requireNonBlank("name", name);
     ProductAssert.require(
-        price == null || price >= 0,
+        price == null || price.longValue() >= 0,
         "price는 양수여야합니다.");
     ProductAssert.require(
         quantity == null || quantity >= 0,

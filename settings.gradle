@@ -11,6 +11,7 @@ include(
         "user:infra:user-infra",
         "user:api:user-api",
         "user:domain:user-domain",
+        "user:port:user-port",
         "user:triggers:pre-auth",
         "user:triggers:post-auth",
         "user:triggers:pre-signup",
@@ -28,19 +29,23 @@ include(
 include(
         "order:domain:order-domain",
         "order:infra:order-infra",
-        "order:api:order-api")
+        "order:api:order-api",
+        // 최상단 port 모듈 추가(순환 참조 방지)
+        "order:port:order-port")
 
 // 상품 모듈
 include(
         "product:domain:product-domain",
         "product:infra:product-infra",
-        "product:api:product-api")
+        "product:api:product-api",
+        "product:port:product-port")
 
 // 결제 모듈
 include(
         "payment:domain:payment-domain",
         "payment:infra:payment-infra",
         "payment:api:payment-api",
+        "payment:port:payment-port",
         "payment:api:toss-payment-api",
         "payment:infra:toss")
 

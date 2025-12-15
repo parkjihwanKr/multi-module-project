@@ -1,6 +1,10 @@
 package com.memecommerce.common.web.utils;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 
 public final class CorsSupport {
   private CorsSupport() {}

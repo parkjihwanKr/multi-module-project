@@ -1,6 +1,7 @@
 package com.memecommerce.product.domain.converter;
 
 import com.memecommerce.product.domain.entity.Product.FileRef;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -13,7 +14,7 @@ public class ProductCreateSpec {
   private String name;
   private String description;
   private Long quantity;
-  private Long price;
+  private BigDecimal price;
   private String coverImageKey;
   private List<String> imageKeyList;
   private List<String> certificateKeyList;
@@ -23,7 +24,7 @@ public class ProductCreateSpec {
   @Builder(toBuilder = true)
   private ProductCreateSpec(
       String userSub, String ownerNickname, String name, String description,
-      long quantity, long price, String coverImageKey,
+      long quantity, BigDecimal price, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList,
       List<FileRef> fileRefs){
     if (ownerNickname == null || ownerNickname.isBlank())
@@ -36,7 +37,7 @@ public class ProductCreateSpec {
       throw new IllegalArgumentException("coverImageKey must not be blank");
     if (quantity < 0)
       throw new IllegalArgumentException("quantity must be >= 0");
-    if (price < 0)
+    if (price.longValue() < 0)
       throw new IllegalArgumentException("price must be >= 0");
 
     this.userSub = userSub;

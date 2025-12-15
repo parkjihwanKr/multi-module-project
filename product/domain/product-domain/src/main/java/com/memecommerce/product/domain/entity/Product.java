@@ -1,6 +1,7 @@
 package com.memecommerce.product.domain.entity;
 
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
@@ -42,7 +43,7 @@ public final class Product {
   private final String name;          // GSI: NameIndex의 PK
   private final String description;
 
-  private final Long price;           // GSI: StatusPriceIndex의 SK
+  private final BigDecimal price;           // GSI: StatusPriceIndex의 SK
   private final Long quantity;
 
   private final ProductStatus status;        // 여러 GSI의 PK (Status* 계열, UpdatedAtIndex 등)
@@ -60,7 +61,7 @@ public final class Product {
   private final String ownerNickname;
   public Product(
       String id, String userSub, String name,
-      String description, Long price, Long quantity,
+      String description, BigDecimal price, Long quantity,
       ProductStatus status, Instant createdAt, Instant updatedAt,
       boolean certVisibility, List<FileRef> imageList,
       List<FileRef> certificates, String coverImageKey,
@@ -116,7 +117,7 @@ public final class Product {
 
   @DynamoDbAttribute("price")
   @DynamoDbSecondarySortKey(indexNames = { "StatusPriceIndex" })
-  public Long getPrice() { return price; }
+  public BigDecimal getPrice() { return price; }
 
   @DynamoDbAttribute("updatedAt")
   @DynamoDbSecondarySortKey(indexNames = { "UpdatedAtIndex" })
@@ -163,7 +164,8 @@ public final class Product {
   public static final class Builder {
     private String id, userSub, name, description, statusCreatedAt;
     private ProductStatus status;
-    private Long price, quantity, ver;
+    private BigDecimal price;
+    private Long quantity, ver;
     private Instant createdAt, updatedAt;
     private boolean certVisibility;
     private List<FileRef> imageList, certificates;
@@ -177,7 +179,7 @@ public final class Product {
     public Builder userSub(String v) { this.userSub = v; return this; }
     public Builder name(String v) { this.name = v; return this; }
     public Builder description(String v) { this.description = v; return this; }
-    public Builder price(Long v) { this.price = v; return this; }
+    public Builder price(BigDecimal v) { this.price = v; return this; }
     public Builder quantity(Long v) { this.quantity = v; return this; }
     public Builder status(ProductStatus v) { this.status = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }

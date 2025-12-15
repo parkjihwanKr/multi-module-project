@@ -2,6 +2,8 @@ package com.memecommerce.product.domain.entity;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.memecommerce.product.domain.exception.ProductCustomException;
+import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import java.util.Locale;
 
 public enum ProductStatus {
@@ -60,6 +62,7 @@ public enum ProductStatus {
 
   public static void isOnSale(ProductStatus currentStatus){
     if(!ON_SALE.equals(currentStatus))
-      throw new IllegalArgumentException("현재 상품은 판매 중이지 않습니다.");
+      throw new ProductCustomException(
+          ProductExceptionCode.NOT_MATCH_ON_SALE_STATUS);
   }
 }

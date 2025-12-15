@@ -1,12 +1,12 @@
 package com.memecommerce.product.infra.factory;
 
 import com.memecommerce.product.domain.factory.ProductFactory;
-import com.memecommerce.product.domain.repository.ProductRepositoryV1;
-import com.memecommerce.product.domain.service.InventoryServiceV1;
-import com.memecommerce.product.domain.service.ProductServiceV1;
 import com.memecommerce.product.infra.repository.ProductRepositoryImplV1;
 import com.memecommerce.product.infra.service.InventoryServiceImplV1;
 import com.memecommerce.product.infra.service.ProductServiceImplV1;
+import com.memecommerce.product.port.repository.ProductRepositoryV1;
+import com.memecommerce.product.port.service.InventoryServiceV1;
+import com.memecommerce.product.port.service.ProductServiceV1;
 import java.net.URI;
 import java.time.Clock;
 import java.util.Optional;

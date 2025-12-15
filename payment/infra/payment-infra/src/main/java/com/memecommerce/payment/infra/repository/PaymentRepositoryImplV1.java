@@ -1,7 +1,7 @@
 package com.memecommerce.payment.infra.repository;
 
 import com.memecommerce.payment.domain.entity.Payment;
-import com.memecommerce.payment.domain.repository.PaymentRepositoryV1;
+import com.memecommerce.payment.port.repository.PaymentRepositoryV1;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
