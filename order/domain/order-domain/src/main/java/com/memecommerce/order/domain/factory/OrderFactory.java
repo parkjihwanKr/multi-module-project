@@ -34,9 +34,10 @@ public class OrderFactory {
     final Instant now = Instant.now(clock);
 
     return Order.Builder.builder()
-        .id(spec.getId())
-        .price(spec.getPrice())
-        .idempotencyKey(spec.getIdempotencyKey())
+        .id(saved.getId())
+        .productId(saved.getProductId())
+        .price(saved.getPrice())
+        .idempotencyKey(saved.getIdempotencyKey())
         .totalPrice(spec.getTotalPrice())
         .quantity(spec.getQuantity())
         .status(OrderStatus.CONFIRMED)              // 주문 확인, 주문 배송 등등의 처리

@@ -14,7 +14,6 @@ public class OrderApiConverter {
       OrderRequestDto.CreateOneDto dto,
       String orderedNickname, ProductSnapshotView orderedProduct){
     return OrderCreateSpec.builder()
-        .id(dto.getOrderId())
         .productId(dto.getProductId())
         .price(orderedProduct.getPrice())
         .quantity(dto.getQuantity())

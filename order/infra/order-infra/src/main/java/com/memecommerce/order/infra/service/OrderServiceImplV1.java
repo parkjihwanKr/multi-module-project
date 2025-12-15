@@ -36,11 +36,13 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     // 0) id, idempotencyKey 검증
     findByIdAndValidIdempotencyKey(spec.getId(), spec.getIdempotencyKey());
 
-    // 1) 주문 조립
+    // 1) 주문 검증
     Order saveOrder
         = findOrderAndEqualToIdempotencyKey(spec.getId(), spec.getIdempotencyKey());
+    if (!OrderStatus.isPrepare(saveOrder.getStatus()))
+      throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_PREPARE);
 
-    // 2) ddb 저장
+    // 2) Order 재조립 및 ddb 저장
     Order completed = orderFactory.from(saveOrder, spec);
     orderRepository.updateOnCreate(completed);
 
