@@ -43,8 +43,10 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
       throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_PREPARE);
 
     // 2) Order 재조립 및 ddb 저장
+    System.out.println("여기가 되는지 확인 1");
     Order completed = orderFactory.from(saveOrder, spec);
     orderRepository.updateOnCreate(completed);
+    System.out.println("여기가 되는지 확인 2");
 
     // 3) order-queue sqs 발송
     orderQueueService.publish(
