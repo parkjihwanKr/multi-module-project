@@ -8,7 +8,8 @@ public final class ProductSnapshotViewMapper {
     return new ProductSnapshotView(
         product.getId(),
         product.getOwnerNickname(),
-        product.getPrice().longValue(),
+        product.getPrice(),
+        product.getQuantity(),
         product.getStatus().name()
     );
   }
