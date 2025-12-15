@@ -29,12 +29,11 @@ public class OrderServiceFactory {
 
   private static volatile OrderServiceV1 SINGLETON;
 
-  private OrderServiceFactory() {
-    log.info("[OrderServiceFactory] region={} table={} endpoint={}",
-        ENV_REGION, ENV_TABLE, ENV_ENDPOINT);
-  }
+  private OrderServiceFactory() {}
 
   public static OrderServiceV1 fromEnv() {
+    log.info("[OrderServiceFactory] region={} table={} endpoint={}",
+        ENV_REGION, ENV_TABLE, ENV_ENDPOINT);
     if (SINGLETON == null) {
       synchronized (OrderServiceFactory.class) {
         if (SINGLETON == null) {
