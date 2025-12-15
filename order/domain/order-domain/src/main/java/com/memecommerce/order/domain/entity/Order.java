@@ -10,6 +10,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConve
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @AllArgsConstructor
 @DynamoDbImmutable(builder = Order.Builder.class)
@@ -28,6 +29,10 @@ public final class Order {
   private final String orderedNickname;       // 주문한 사람의 닉네임
   private final String productOwnerNickname;  // 상품 소유자 닉네임
   private final String idempotencyKey;        // GSI 1 partitionKey
+
+  private final String paymentKey;
+  private final String paymentProvider;
+  private final String paymentMethod;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
@@ -79,6 +84,18 @@ public final class Order {
       indexNames = { "idempotencyKeyIndex" })
   public String getIdempotencyKey() { return idempotencyKey; }
 
+  @DynamoDbAttribute("paymentKey")
+  public String getPaymentKey(){
+    return paymentKey;
+  }
+  @DynamoDbAttribute("paymentProvider")
+  public String getPaymentProvider(){
+    return paymentProvider;
+  }
+  @DynamoDbAttribute("paymentMethod")
+  public String getPaymentMethod(){
+    return paymentMethod;
+  }
   public static final class Builder {
     private String id;            // 테이블 PK (HASH)
     private String productId;     // 상품 ID
@@ -93,6 +110,9 @@ public final class Order {
     private String productOwnerNickname;  // 상품 소유자 닉네임
     private Instant paidAt;
     private String idempotencyKey;
+    private String paymentKey;
+    private String paymentProvider;
+    private String paymentMethod;
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
@@ -109,6 +129,9 @@ public final class Order {
     public Builder orderedNickname(String v) { this.orderedNickname = v; return this;}
     public Builder productOwnerNickname(String v) { this.productOwnerNickname = v; return this;}
     public Builder idempotencyKey(String v) {this.idempotencyKey = v; return this;}
+    public Builder paymentKey(String v) {this.paymentKey = v; return this;}
+    public Builder paymentProvider(String v) {this.paymentProvider = v; return this;}
+    public Builder paymentMethod(String v) {this.paymentMethod = v; return this;}
     public static Builder builder() {
       return new Builder();
     }
@@ -117,7 +140,8 @@ public final class Order {
       return new Order(
           id, productId, price, totalPrice, quantity,
           status, createdAt, updatedAt, paidAt, ver,
-          orderedNickname, productOwnerNickname, idempotencyKey);
+          orderedNickname, productOwnerNickname, idempotencyKey,
+          paymentKey, paymentProvider, paymentMethod);
     }
   }
 

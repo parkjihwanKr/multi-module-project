@@ -42,6 +42,9 @@ public class OrderFactory {
         .quantity(spec.getQuantity())
         .status(OrderStatus.CONFIRMED)              // 주문 확인, 주문 배송 등등의 처리
         .updatedAt(now)
+        .paymentKey(spec.getPaymentKey())
+        .paymentMethod(spec.getPaymentMethod())
+        .paymentProvider(spec.getPaymentProvider())
         .build();
   }
 
@@ -58,6 +61,23 @@ public class OrderFactory {
         .updatedAt(now)
         .build();
   }
+
+  public Order toCreatePartial(Order completed, OrderCreateSpec spec) {
+    final Instant now = Instant.now(clock);
+
+    // DB 반영용 partial: "바뀌는 필드만" 채운다 (ignoreNulls(true)와 짝)
+    return Order.Builder.builder()
+        .id(completed.getId())                    // PK 필수
+        .status(OrderStatus.CONFIRMED)            // 서버가 결정
+        .totalPrice(spec.getTotalPrice())
+        .quantity(spec.getQuantity())
+        .updatedAt(now)
+        .paymentKey(spec.getPaymentKey())
+        .paymentProvider(spec.getPaymentProvider())
+        .paymentMethod(spec.getPaymentMethod())
+        .build();
+  }
+
 
   public Order toPaidPartial(Order current, OrderPaymentSpec spec){
     final Instant now = Instant.now(clock);

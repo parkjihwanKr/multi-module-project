@@ -4,7 +4,6 @@ import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import java.util.Optional;
-import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.annotations.NotNull;
 import software.amazon.awssdk.core.pagination.sync.SdkIterable;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -56,9 +55,26 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
 
   // 해당 부분 에러
   @Override
-  public void updateOnCreate(@NotNull Order order) {
+  public Order updateOnCreate(@NotNull Order order) {
     assertKeys(order.getId());
-    table.putItem(r -> r.item(order).conditionExpression(idExistsExpression()));
+
+    // 1) PREPARE 상태에서만 확정하도록 조건 (분산 컨테이너 안전)
+    Expression condition = Expression.builder()
+        .expression("attribute_exists(#id) AND #status = :prepare")
+        .putExpressionName("#id", "id")
+        .putExpressionName("#status", "status")
+        .putExpressionValue(":prepare", AttributeValue.fromS(OrderStatus.PREPARE.name()))
+        .build();
+
+    // 2) ignoreNulls(true): null로 준 필드는 덮어쓰지 않음(부분 수정)
+    return table.updateItem(
+        UpdateItemEnhancedRequest.builder(Order.class)
+            .item(order)
+            .conditionExpression(condition)
+            .ignoreNulls(true)
+            .returnValues(ReturnValue.ALL_NEW)
+            .build()
+    );
   }
 
   @Override
