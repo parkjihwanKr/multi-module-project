@@ -10,11 +10,13 @@ import com.memecommerce.order.port.service.OrderServiceV1;
 import java.net.URI;
 import java.time.Clock;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
+@Slf4j
 public class OrderServiceFactory {
   private static final String ENV_TABLE
       = Optional.ofNullable(System.getenv("ORDERS_TABLE"))
@@ -27,7 +29,10 @@ public class OrderServiceFactory {
 
   private static volatile OrderServiceV1 SINGLETON;
 
-  private OrderServiceFactory() {}
+  private OrderServiceFactory() {
+    log.info("[OrderServiceFactory] region={} table={} endpoint={}",
+        ENV_REGION, ENV_TABLE, ENV_ENDPOINT);
+  }
 
   public static OrderServiceV1 fromEnv() {
     if (SINGLETON == null) {
