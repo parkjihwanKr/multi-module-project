@@ -10,6 +10,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConve
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @AllArgsConstructor
@@ -43,6 +44,8 @@ public final class Order {
 
   @DynamoDbAttribute("createdAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  @DynamoDbSecondarySortKey(
+      indexNames = {"orderedNicknameCreatedAtIndex"})
   public Instant getCreatedAt() { return createdAt; }
 
   @DynamoDbAttribute("paidAt")
@@ -70,6 +73,8 @@ public final class Order {
   public Long getVer(){ return this.ver; }
 
   @DynamoDbAttribute("orderedNickname")
+  @DynamoDbSecondaryPartitionKey(
+      indexNames = { "orderedNicknameCreatedAtIndex" })
   public String getOrderedNickname(){
     return orderedNickname;
   }

@@ -1,4 +1,4 @@
-package com.memecommerce.order.domain.entity; // 프로젝트 패키지에 맞춰 조정
+package com.memecommerce.order.domain.entity;
 
 import software.amazon.awssdk.enhanced.dynamodb.AttributeConverter;
 import software.amazon.awssdk.enhanced.dynamodb.AttributeValueType;
@@ -9,13 +9,13 @@ public final class OrderStatusConverter implements AttributeConverter<OrderStatu
 
   @Override
   public AttributeValue transformFrom(OrderStatus input) {
-    String s = (input == null ? OrderStatus.PAYMENT_PENDING : input).getCode();
+    String s = (input == null ? OrderStatus.PREPARE : input).getCode();
     return AttributeValue.fromS(s);
   }
 
   @Override
   public OrderStatus transformTo(AttributeValue av) {
-    if (av == null || av.s() == null) return OrderStatus.PAYMENT_PENDING;
+    if (av == null || av.s() == null) return OrderStatus.PREPARE;
     return OrderStatus.from(av.s());
   }
 
