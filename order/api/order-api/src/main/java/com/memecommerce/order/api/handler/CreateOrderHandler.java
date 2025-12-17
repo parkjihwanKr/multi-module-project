@@ -33,6 +33,7 @@ import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 // Route Path : POST /v1/orders/one
 @Slf4j
@@ -114,7 +115,7 @@ public class CreateOrderHandler
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
           de.getErrorCode(), de.getMessage(), t0);
-    } catch (software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException e) {
+    } catch (ConditionalCheckFailedException e) {
       log.warn("CREATE-ORDER [COND-FAIL] orderId={} idemKey={} reqId={}",
           orderId != null ? orderId : "orderId가 공란입니다.",
           idempotencyKey != null ? idempotencyKey : "idempotencyKey가 공란입니다.",
