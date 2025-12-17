@@ -233,6 +233,15 @@ jobs:
                 ],
                 "Projection": { "ProjectionType": "ALL" },
                 "ProvisionedThroughput": { "ReadCapacityUnits": 1, "WriteCapacityUnits": 1 }
+              },
+              {
+                "IndexName": "orderedNicknameCreatedAtIndex",
+                "KeySchema": [
+                  { "AttributeName": "orderedNickname", "KeyType": "HASH" },
+                  { "AttributeName": "createdAt", "KeyType": "RANGE" }
+                ],
+                "Projection": { "ProjectionType": "ALL" },
+                "ProvisionedThroughput": { "ReadCapacityUnits": 1, "WriteCapacityUnits": 1 }
               }
             ]' \
             --region "$AWS_REGION" || echo "Table already exists, skipping."

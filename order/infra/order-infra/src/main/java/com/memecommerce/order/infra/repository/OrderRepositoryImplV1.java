@@ -1,5 +1,7 @@
 package com.memecommerce.order.infra.repository;
 
+import com.memecommerce.common.pagination.PageRequest;
+import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
@@ -65,7 +67,7 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
         .expression("attribute_exists(#id) AND #status = :prepare")
         .putExpressionName("#id", "id")
         .putExpressionName("#status", "status")
-        .putExpressionValue(":prepare", AttributeValue.fromS(OrderStatus.PREPARE.name()))
+        .putExpressionValue(":prepare", AttributeValue.fromS(OrderStatus.PREPARE.getCode()))
         .build();
 
     System.out.println("[Repo] updateOnCreate id=" + order.getId());
@@ -118,9 +120,9 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
         .expression("#status IN (:prepare, :cancelled)")
         .putExpressionName("#status", "status")
         .putExpressionValue(":prepare",
-            AttributeValue.builder().s(OrderStatus.PREPARE.name()).build())
+            AttributeValue.builder().s(OrderStatus.PREPARE.getCode()).build())
         .putExpressionValue(":cancelled",
-            AttributeValue.builder().s(OrderStatus.CANCELLED.name()).build())
+            AttributeValue.builder().s(OrderStatus.CANCELLED.getCode()).build())
         .build();
 
     return table.updateItem(r -> r
@@ -128,6 +130,11 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
         .conditionExpression(condition));
   }
 
+  @Override
+  public PageResult<Order> findMyOrderPage(
+      String orderedNickname, String status, PageRequest pageRequest){
+    return null;
+  }
 
   private static Expression idNotExistsExpression() {
     return Expression.builder()

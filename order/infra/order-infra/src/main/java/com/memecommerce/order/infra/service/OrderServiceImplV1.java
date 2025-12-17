@@ -1,5 +1,8 @@
 package com.memecommerce.order.infra.service;
 
+import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.pagination.PageRequest;
+import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.domain.converter.OrderCancelSpec;
 import com.memecommerce.order.domain.converter.OrderCancelledMessageSpec;
 import com.memecommerce.order.domain.converter.OrderCreateSpec;
@@ -17,6 +20,7 @@ import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 
 @RequiredArgsConstructor
 public class OrderServiceImplV1 implements OrderServiceV1 {
@@ -143,6 +147,38 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
       throw new OrderQueuePublishException(e.getMessage(), e.getCause());
     }
     return updated;
+  }
+
+  @Override
+  public PageResult<Order> getMyOrderPage(
+      String orderedNickname, String status, PageRequest pageRequest) {
+
+    // 1) orderedNickname, pageRequest 검증
+    DomainAssert.requireNonBlank("orderedNickname", orderedNickname);
+    DomainAssert.requireNonNull("pageRequest", pageRequest);
+
+    // 2) size clamp
+    int size = pageRequest.clampSizeMax100(1);
+ 
+    // 3) status 정규화/검증: (저장값이 enum name() 기준이라고 가정)
+    String normalizedStatus = null;
+    if (status != null && !status.isBlank()) {
+      try {
+        normalizedStatus
+            = OrderStatus.valueOf(status.trim().toUpperCase()).name();
+      } catch (IllegalArgumentException e) {
+        throw new OrderCustomException(
+            OrderExceptionCode.INVALID_STATUS, "invalid status: " + status);
+      }
+    }
+
+    PageRequest normalized = PageRequest.builder()
+        .size(size)
+        .cursor(pageRequest.getCursor()) // 그대로 사용
+        .build();
+
+    return orderRepository.findMyOrderPage(
+        orderedNickname.trim(), normalizedStatus, normalized);
   }
 
   private Order findOrderAndEqualToIdempotencyKey(String id, String idempotencyKey){

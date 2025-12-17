@@ -9,9 +9,15 @@ public class PageRequest {
   int size;
   String cursor;  // BASE64
 
+  // 비정상/악의적 요청으로 인한 비용 폭탄 방지 -> 최대치 강제
   public int clampSize(int min, int max){
     int s = size <= 0 ? min : size;
     return Math.max(min, Math.min(s, max));
+  }
+
+  public int clampSizeMax100(int min){
+    int s = size <= 0 ? min : size;
+    return Math.max(min, Math.min(s, 100));
   }
 
   public static int parseIntOrClamp(String s, int fallback, int min, int max) {
@@ -26,5 +32,12 @@ public class PageRequest {
     } catch (NumberFormatException ignored) {
       return fallback;
     }
+  }
+
+  public static PageRequest of(int size, String cursor) {
+    return PageRequest.builder()
+        .size(size)
+        .cursor(cursor)
+        .build();
   }
 }

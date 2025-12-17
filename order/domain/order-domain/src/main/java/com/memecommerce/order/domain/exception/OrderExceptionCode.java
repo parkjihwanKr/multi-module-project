@@ -44,6 +44,9 @@ public enum OrderExceptionCode{
   ALLOWED_PRODUCT_STATUS_COMPLETED(
       HttpStatusCode.BAD_REQUEST, "ORDER-012",
       "상태가 완료된 주문은 취소할 수 없습니다."),
+  INVALID_STATUS(
+      HttpStatusCode.BAD_REQUEST, "ORDER-013",
+      null),
   ;
 
   private final int httpStatus;
