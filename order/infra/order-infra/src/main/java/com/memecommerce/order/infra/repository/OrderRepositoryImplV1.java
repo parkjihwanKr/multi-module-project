@@ -5,6 +5,7 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
+import java.util.Objects;
 import java.util.Optional;
 import software.amazon.awssdk.annotations.NotNull;
 import software.amazon.awssdk.core.pagination.sync.SdkIterable;
@@ -60,39 +61,31 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
 
   // 해당 부분 에러
   @Override
-  public Order updateOnCreate(@NotNull Order order) {
+  public Order updateOnCreate(Order toUpdate) {
+    Objects.requireNonNull(toUpdate, "toUpdate");
+    Objects.requireNonNull(toUpdate.getId(), "toUpdate.id");
+
+    Expression cond = Expression.builder()
+        .expression("attribute_exists(#id) AND #status = :prepare")
+        .putExpressionName("#id", "id")
+        .putExpressionName("#status", "status")
+        .putExpressionValue(":prepare", AttributeValue.fromS(OrderStatus.PREPARE.getCode()))
+        .build();
+
     try {
-      assertKeys(order.getId());
-
-      // 1) PREPARE 상태에서만 확정하도록 조건 (분산 컨테이너 안전)
-      Expression condition = Expression.builder()
-          .expression("attribute_exists(#id) AND #status = :prepare")
-          .putExpressionName("#id", "id")
-          .putExpressionName("#status", "status")
-          .putExpressionValue(":prepare", AttributeValue.fromS(OrderStatus.PREPARE.getCode()))
-          .build();
-
-      System.out.println("[Repo] updateOnCreate id=" + order.getId());
-      System.out.println("[Repo] table=" + table.tableName());
-
-      // 2) ignoreNulls(true): null로 준 필드는 덮어쓰지 않음(부분 수정)
-      return table.updateItem(
-          UpdateItemEnhancedRequest.builder(Order.class)
-              .item(order)
-              .conditionExpression(condition)
-              .ignoreNulls(true)
-              .returnValues(ReturnValue.ALL_NEW)
-              .build()
+      return table.updateItem(r -> r
+          .item(toUpdate)
+          .ignoreNulls(true)
+          .conditionExpression(cond)
       );
-    }catch (ConditionalCheckFailedException e) {
-      Order cur = table.getItem(initKey(order.getId()));
-      System.out.println(
-          "[Repo][COND-FAIL] id=" + order.getId()
-              + " exists=" + (cur != null)
-              + " status=" + (cur == null ? null : cur.getStatus())
-              + " idemKey=" + (cur == null ? null : cur.getIdempotencyKey())
-              + " table=" + table.tableName());
-
+    } catch (ConditionalCheckFailedException e) {
+      Order cur = table.getItem(initKey(toUpdate.getId()));
+      System.out.println("[Repo][COND-FAIL] id=" + toUpdate.getId()
+          + " exists=" + (cur != null)
+          + " status=" + (cur == null ? null : cur.getStatus())
+          + " curVer=" + (cur == null ? null : cur.getVer())
+          + " reqVer=" + toUpdate.getVer()
+          + " table=" + table.tableName());
       throw e;
     }
   }

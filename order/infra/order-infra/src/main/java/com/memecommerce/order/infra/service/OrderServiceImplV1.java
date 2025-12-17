@@ -18,9 +18,11 @@ import com.memecommerce.order.port.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.enhanced.dynamodb.model.Page;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 @RequiredArgsConstructor
 public class OrderServiceImplV1 implements OrderServiceV1 {
@@ -38,27 +40,33 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
   @Override
   public Order createOne(OrderCreateSpec spec) {
-    // 0) id, idempotencyKey 검증
-    findByIdAndValidIdempotencyKey(spec.getId(), spec.getIdempotencyKey());
+    Order prepared = findByIdAndValidIdempotencyKey(
+        spec.getId(), spec.getIdempotencyKey());
 
-    // 1) 주문 검증
-    Order saveOrder
-        = findOrderAndEqualToIdempotencyKey(spec.getId(), spec.getIdempotencyKey());
-    if (!OrderStatus.isPrepare(saveOrder.getStatus()))
-      throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_PREPARE);
+    if (prepared.getStatus() != OrderStatus.PREPARE) {
+      // 이미 처리된 경우는 멱등 성공으로 처리하는 게 실무적
+      if (spec.getIdempotencyKey().equals(prepared.getIdempotencyKey())
+          && (prepared.getStatus() == OrderStatus.CONFIRMED || prepared.getStatus() == OrderStatus.PAID)) {
+        return prepared;
+      }
+      throw new IllegalStateException("Order is not in PREPARE: " + prepared.getStatus());
+    }
 
-    // 2) Order 재조립 및 ddb 저장
-    // completed = 완성본, partial = ddb에서 바뀔 부분만 조립
-    Order partial = orderFactory.toCreatePartial(saveOrder, spec);
-    // updated = 부분 + 완성본
-    Order updated = orderRepository.updateOnCreate(partial);
+    Instant now = Instant.now();
+    Order toUpdate = OrderFactory.toCreateUpdate(prepared, spec, now);
 
-    // 3) order-queue sqs 발송
-    orderQueueService.publish(
-        orderMessageFactory.toOrderEventMessageSpec(updated));
-
-    // 4) order 반환
-    return updated;
+    try {
+      return orderRepository.updateOnCreate(toUpdate);
+    } catch (ConditionalCheckFailedException e) {
+      Order cur = orderRepository.findById(spec.getId()).orElse(null);
+      if (cur != null
+          && spec.getIdempotencyKey().equals(cur.getIdempotencyKey())
+          && (cur.getStatus() == OrderStatus.CONFIRMED
+          || cur.getStatus() == OrderStatus.PAID)) {
+        return cur;
+      }
+      throw e;
+    }
   }
 
   @Override

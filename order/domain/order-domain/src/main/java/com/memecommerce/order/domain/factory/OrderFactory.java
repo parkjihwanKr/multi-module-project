@@ -71,6 +71,7 @@ public class OrderFactory {
         .status(OrderStatus.CONFIRMED)            // 서버가 결정
         .totalPrice(spec.getTotalPrice())
         .quantity(spec.getQuantity())
+        .paidAt(now)
         .updatedAt(now)
         .paymentKey(spec.getPaymentKey())
         .paymentProvider(spec.getPaymentProvider())
@@ -98,5 +99,38 @@ public class OrderFactory {
         .status(OrderStatus.CANCELLED)     // 도메인 규칙에 따라 서버에서 결정
         .updatedAt(now)
         .build();
+  }
+
+  public static Order toCreateUpdate(Order prepared, OrderCreateSpec spec, Instant now) {
+    Order.Builder b = new Order.Builder()
+        .id(prepared.getId())
+        .productId(prepared.getProductId())
+        .price(prepared.getPrice())
+        .totalPrice(prepared.getTotalPrice())
+        .quantity(prepared.getQuantity())
+        .status(prepared.getStatus())
+        .createdAt(prepared.getCreatedAt())
+        .updatedAt(prepared.getUpdatedAt())
+        .paidAt(prepared.getPaidAt())
+        .ver(prepared.getVer())
+        .orderedNickname(prepared.getOrderedNickname())
+        .productOwnerNickname(prepared.getProductOwnerNickname())
+        .idempotencyKey(prepared.getIdempotencyKey())
+        .paymentKey(prepared.getPaymentKey())
+        .paymentProvider(prepared.getPaymentProvider())
+        .paymentMethod(prepared.getPaymentMethod());
+
+    b.status(OrderStatus.CONFIRMED);
+    b.updatedAt(now);
+
+    // 결제 정보 overwrite (spec에 있는 것만)
+    b.paymentKey(spec.getPaymentKey());
+    b.paymentProvider(spec.getPaymentProvider());
+    b.paymentMethod(spec.getPaymentMethod());
+
+    // paidAt 정책: confirm 시점에 찍을 거면
+    // b.paidAt(now);
+
+    return b.build();
   }
 }
