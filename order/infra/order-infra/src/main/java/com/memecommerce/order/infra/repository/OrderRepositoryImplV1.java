@@ -36,8 +36,6 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
   @Override
   public void prepare(@NotNull Order order) {
     assertKeys(order.getId());
-    System.out.println("[Repo] prepare id=" + order.getId());
-    System.out.println("[Repo] table=" + table.tableName());
     table.putItem(
         r -> r.item(order).conditionExpression(idNotExistsExpression()));
   }
@@ -72,22 +70,11 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
         .putExpressionValue(":prepare", AttributeValue.fromS(OrderStatus.PREPARE.getCode()))
         .build();
 
-    try {
-      return table.updateItem(r -> r
-          .item(toUpdate)
-          .ignoreNulls(true)
-          .conditionExpression(cond)
-      );
-    } catch (ConditionalCheckFailedException e) {
-      Order cur = table.getItem(initKey(toUpdate.getId()));
-      System.out.println("[Repo][COND-FAIL] id=" + toUpdate.getId()
-          + " exists=" + (cur != null)
-          + " status=" + (cur == null ? null : cur.getStatus())
-          + " curVer=" + (cur == null ? null : cur.getVer())
-          + " reqVer=" + toUpdate.getVer()
-          + " table=" + table.tableName());
-      throw e;
-    }
+    return table.updateItem(r -> r
+        .item(toUpdate)
+        .ignoreNulls(true)
+        .conditionExpression(cond)
+    );
   }
 
   @Override

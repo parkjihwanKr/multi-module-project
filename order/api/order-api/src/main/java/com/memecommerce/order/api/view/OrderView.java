@@ -1,6 +1,7 @@
 package com.memecommerce.order.api.view;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,7 +20,7 @@ public class OrderView {
   private String orderedNickname;
   private String orderStatus;
   private String idempotencyKey;
-
+  private Instant reservationExpiredAt;
   public static OrderView toView(
       String id, String productId, Long quantity,
       String productOwnerNickname, String orderedNickname,
@@ -36,11 +37,13 @@ public class OrderView {
   }
 
   public static OrderView toIdempotencyKeyView(
-      String id, String idempotencyKey, String orderStatus){
+      String id, String idempotencyKey, String orderStatus,
+      Instant reservationExpiredAt){
     return OrderView.builder()
         .id(id)
         .idempotencyKey(idempotencyKey)
         .orderStatus(orderStatus)
+        .reservationExpiredAt(reservationExpiredAt)
         .build();
   }
 }

@@ -18,6 +18,8 @@ on:
       - 'order/infra/order-infra/**'
       - 'payment/domain/payment-domain/**'
       - 'payment/infra/payment-infra/**'
+      - 'reservation/domain/reservation-domain/**'
+      - 'reservation/infra/reservation-infra/**'
       - 'common/web/**'
       - 'common/session-store/**'
       - 'common/api/**'
@@ -70,6 +72,12 @@ jobs:
           - id: payment-infra
             gradlePath: ':payment:infra:payment-infra'
             dir: 'payment/infra/payment-infra'
+          - id: reservation-domain
+            gradlePath: ':reservation:domain:reservation-domain'
+            dir: 'reservation/domain/reservation-domain'
+          - id: payment-infra
+            gradlePath: ':reservation:infra:reservation-infra'
+            dir: 'reservation/infra/reservation-infra'
           - id: api
             gradlePath: ':common:api'
             dir: 'common/api'

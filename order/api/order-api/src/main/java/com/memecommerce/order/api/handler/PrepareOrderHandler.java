@@ -14,9 +14,15 @@ import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.lambda.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
+import com.memecommerce.platform.adapters.lambda.reservation.ReservationPorts;
+import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
+import com.memecommerce.reservation.port.view.ReservationSnapshotView;
+import java.time.Duration;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 // Lambda Func name : orders-api-prepare
 // Route Path : /v1/products/{productId}/orders/prepare
@@ -32,6 +38,8 @@ public class PrepareOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final OrderServiceV1 orderService = OrderPorts.orderService();
+  private static final InventoryReservationServiceV1 inventoryReservationService
+      = ReservationPorts.inventoryReservationService();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
@@ -55,19 +63,34 @@ public class PrepareOrderHandler
       // 3) Order 약식 준비 검증(orderId, idempotencyKey, orderStatus)
       Order order = orderService.prepare(productId);
 
-      // 4) OrderView
-      OrderView view = OrderView.toIdempotencyKeyView(
-          order.getId(), order.getIdempotencyKey(), order.getStatus().getCode());
+      // 4) 상품 주문에 대한 재고 락 10분
+      ReservationSnapshotView reservationViewSnapshot
+          = inventoryReservationService.hold(
+              order.getId(), order.getProductId(), order.getQuantity(),
+          sub, order.getIdempotencyKey(), Duration.ofMinutes(10L));
 
-      // 5) 응답 반환
+      // 5) OrderView
+      OrderView view = OrderView.toIdempotencyKeyView(
+          order.getId(), order.getIdempotencyKey(), order.getStatus().getCode(),
+          reservationViewSnapshot.getExpiresAt());
+
+      // 6) 응답 반환
       StandardResponse<OrderView> payload = StandardResponse.ok(view);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
 
-    } catch (IllegalArgumentException | NullPointerException e) {
+    } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
+    } catch (NullPointerException npe) {
+      log.error("NPE in PrepareOrderHandler", npe);
+      return ApiErrorResponses.serverError(
+          ErrorCode.SERVER_ERROR.getCode(), "Internal server error", t0);
     } catch (IllegalStateException ise) {
       log.error("state error", ise);
-      return ApiErrorResponses.serverError("SERVER-ERROR", ise.getMessage(), t0);
+      return ApiErrorResponses.serverError(
+          ErrorCode.SERVER_ERROR.getCode(), ise.getMessage(), t0);
+    } catch (ConditionalCheckFailedException ccfe) {
+      return ApiErrorResponses.conflict(
+          ErrorCode.CONFLICT.getCode(), ccfe.getMessage(), t0);
     } catch (DomainException de) {
       String errorCode = de.getErrorCode();
       return ApiErrorResponses.customError(
