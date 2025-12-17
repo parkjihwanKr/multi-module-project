@@ -44,7 +44,6 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
         spec.getId(), spec.getIdempotencyKey());
 
     if (prepared.getStatus() != OrderStatus.PREPARE) {
-      // 이미 처리된 경우는 멱등 성공으로 처리하는 게 실무적
       if (spec.getIdempotencyKey().equals(prepared.getIdempotencyKey())
           && (prepared.getStatus() == OrderStatus.CONFIRMED || prepared.getStatus() == OrderStatus.PAID)) {
         return prepared;

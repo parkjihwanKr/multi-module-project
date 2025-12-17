@@ -22,4 +22,9 @@ dependencies {
     implementation project(":payment:infra:payment-infra")
     implementation project(":payment:infra:toss")
     implementation project(':payment:domain:payment-domain')
+
+    // 재고 예약
+    api project(":reservation:port:reservation-port")
+    implementation project(":reservation:infra:reservation-infra")
+    implementation project(':reservation:domain:reservation-domain')
 }

@@ -261,3 +261,48 @@ jobs:
               AttributeName=id,KeyType=HASH \
             --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
             --region "$AWS_REGION" || echo "Table already exists, skipping."
+
+      - name: Create DynamoDB table for reservations (with GSIs + TTL)
+        shell: bash
+        run: |
+          set -euo pipefail
+          TABLE_NAME="memecommerce-reservations"
+          echo "Creating DynamoDB table: $TABLE_NAME (ProductIdExpiresAtIndex, StatusExpiresAtIndex, TTL=ttl)"
+
+          aws dynamodb create-table \
+            --table-name "$TABLE_NAME" \
+            --attribute-definitions \
+              AttributeName=reservationId,AttributeType=S \
+              AttributeName=productId,AttributeType=S \
+              AttributeName=status,AttributeType=S \
+              AttributeName=expiresAt,AttributeType=N \
+            --key-schema \
+              AttributeName=reservationId,KeyType=HASH \
+            --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
+            --global-secondary-indexes '[
+              {
+                "IndexName": "ProductIdExpiresAtIndex",
+                "KeySchema": [
+                  { "AttributeName": "productId", "KeyType": "HASH" },
+                  { "AttributeName": "expiresAt", "KeyType": "RANGE" }
+                ],
+                "Projection": { "ProjectionType": "ALL" },
+                "ProvisionedThroughput": { "ReadCapacityUnits": 1, "WriteCapacityUnits": 1 }
+              },
+              {
+                "IndexName": "StatusExpiresAtIndex",
+                "KeySchema": [
+                  { "AttributeName": "status", "KeyType": "HASH" },
+                  { "AttributeName": "expiresAt", "KeyType": "RANGE" }
+                ],
+                "Projection": { "ProjectionType": "ALL" },
+                "ProvisionedThroughput": { "ReadCapacityUnits": 1, "WriteCapacityUnits": 1 }
+              }
+            ]' \
+            --region "$AWS_REGION" || echo "Table already exists, skipping."
+
+          # TTL 활성화: attribute name = "ttl" (epoch seconds)
+          aws dynamodb update-time-to-live \
+            --table-name "$TABLE_NAME" \
+            --time-to-live-specification "Enabled=true, AttributeName=ttl" \
+            --region "$AWS_REGION" || echo "TTL already enabled."

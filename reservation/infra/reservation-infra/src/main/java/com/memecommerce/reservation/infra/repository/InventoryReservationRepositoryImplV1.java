@@ -1,0 +1,50 @@
+package com.memecommerce.reservation.infra.repository;
+
+import com.memecommerce.reservation.domain.entity.InventoryReservation;
+import com.memecommerce.reservation.port.repository.InventoryReservationRepositoryV1;
+import java.util.Optional;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
+import software.amazon.awssdk.enhanced.dynamodb.Expression;
+import software.amazon.awssdk.enhanced.dynamodb.Key;
+import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+
+public class InventoryReservationRepositoryImplV1 implements InventoryReservationRepositoryV1 {
+  private final DynamoDbTable<InventoryReservation> table;
+  // low-level client 추가
+  private final DynamoDbClient dynamoDb;
+
+  public InventoryReservationRepositoryImplV1(
+      DynamoDbEnhancedClient enhanced, String tableName, DynamoDbClient dynamoDb) {
+    this.table = enhanced.table(tableName, TableSchema.fromImmutableClass(InventoryReservation.class));
+    this.dynamoDb = dynamoDb;
+  }
+
+  @Override
+  public Optional<InventoryReservation> findById(String reservationId) {
+    return Optional.ofNullable(
+        table.getItem(keyOf(reservationId)));
+  }
+
+  @Override
+  public void hold(InventoryReservation inventoryReservation) {
+    Expression condition = Expression.builder()
+        .expression("attribute_not_exists(#pk)")
+        .putExpressionName("#pk", "reservationId")
+        .build();
+
+    PutItemEnhancedRequest<InventoryReservation> req = PutItemEnhancedRequest
+        .builder(InventoryReservation.class)
+        .item(inventoryReservation)
+        .conditionExpression(condition)
+        .build();
+
+    table.putItem(req);
+  }
+
+  private static Key keyOf(String reservationId){
+    return Key.builder().partitionValue(reservationId).build();
+  }
+}

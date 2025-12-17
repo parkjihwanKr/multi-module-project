@@ -49,6 +49,12 @@ include(
         "payment:api:toss-payment-api",
         "payment:infra:toss")
 
+include(
+        "reservation:domain:reservation-domain",
+        "reservation:port:reservation-port",
+        "reservation:infra:reservation-infra"
+)
+
 // 플랫폼 모듈
 include(
         "platform:adapters:lambda", "platform:adapters:s3", "platform:ops")
