@@ -33,6 +33,7 @@ import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 // Route Path : POST /v1/orders/one
 @Slf4j
@@ -69,6 +70,8 @@ public class CreateOrderHandler
       return ApiErrorResponses.forbidden(
           ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
 
+    String orderId = null;
+    String idempotencyKey = null;
     try {
       // 3) OrderRequestDto 정합성 확인
       OrderRequestDto.CreateOneDto dto
@@ -84,7 +87,10 @@ public class CreateOrderHandler
           = productService.findOnSaleById(dto.getProductId());
 
       // 5) 주문 멱등성키 검증 후, 생성 및 SQS 주문 큐 메세지 발송
-      log.info("dto orderId : {}", dto.getOrderId());
+      log.info("CREATE-ORDER orderId={} idemKey={} awsRequestId={}",
+          dto.getOrderId(), dto.getIdempotencyKey(), context.getAwsRequestId());
+      orderId = dto.getOrderId();
+      idempotencyKey = dto.getIdempotencyKey();
       Order order = orderService.createOne(
           OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct));
 
@@ -109,6 +115,13 @@ public class CreateOrderHandler
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
           de.getErrorCode(), de.getMessage(), t0);
+    } catch (ConditionalCheckFailedException e) {
+      log.warn("CREATE-ORDER [COND-FAIL] orderId={} idemKey={} reqId={}",
+          orderId != null ? orderId : "orderId가 공란입니다.",
+          idempotencyKey != null ? idempotencyKey : "idempotencyKey가 공란입니다.",
+          context.getAwsRequestId(), e);
+      // 임시: 409로 내려서 프론트 재시도 폭발 방지
+      return ApiErrorResponses.conflict("ORDER_ALREADY_PROCESSED", e.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError(
           ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);

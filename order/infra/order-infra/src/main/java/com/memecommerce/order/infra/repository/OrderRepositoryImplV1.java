@@ -18,6 +18,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 
 public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
@@ -60,28 +61,40 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
   // 해당 부분 에러
   @Override
   public Order updateOnCreate(@NotNull Order order) {
-    assertKeys(order.getId());
+    try {
+      assertKeys(order.getId());
 
-    // 1) PREPARE 상태에서만 확정하도록 조건 (분산 컨테이너 안전)
-    Expression condition = Expression.builder()
-        .expression("attribute_exists(#id) AND #status = :prepare")
-        .putExpressionName("#id", "id")
-        .putExpressionName("#status", "status")
-        .putExpressionValue(":prepare", AttributeValue.fromS(OrderStatus.PREPARE.getCode()))
-        .build();
+      // 1) PREPARE 상태에서만 확정하도록 조건 (분산 컨테이너 안전)
+      Expression condition = Expression.builder()
+          .expression("attribute_exists(#id) AND #status = :prepare")
+          .putExpressionName("#id", "id")
+          .putExpressionName("#status", "status")
+          .putExpressionValue(":prepare", AttributeValue.fromS(OrderStatus.PREPARE.getCode()))
+          .build();
 
-    System.out.println("[Repo] updateOnCreate id=" + order.getId());
-    System.out.println("[Repo] table=" + table.tableName());
+      System.out.println("[Repo] updateOnCreate id=" + order.getId());
+      System.out.println("[Repo] table=" + table.tableName());
 
-    // 2) ignoreNulls(true): null로 준 필드는 덮어쓰지 않음(부분 수정)
-    return table.updateItem(
-        UpdateItemEnhancedRequest.builder(Order.class)
-            .item(order)
-            .conditionExpression(condition)
-            .ignoreNulls(true)
-            .returnValues(ReturnValue.ALL_NEW)
-            .build()
-    );
+      // 2) ignoreNulls(true): null로 준 필드는 덮어쓰지 않음(부분 수정)
+      return table.updateItem(
+          UpdateItemEnhancedRequest.builder(Order.class)
+              .item(order)
+              .conditionExpression(condition)
+              .ignoreNulls(true)
+              .returnValues(ReturnValue.ALL_NEW)
+              .build()
+      );
+    }catch (ConditionalCheckFailedException e) {
+      Order cur = table.getItem(initKey(order.getId()));
+      System.out.println(
+          "[Repo][COND-FAIL] id=" + order.getId()
+              + " exists=" + (cur != null)
+              + " status=" + (cur == null ? null : cur.getStatus())
+              + " idemKey=" + (cur == null ? null : cur.getIdempotencyKey())
+              + " table=" + table.tableName());
+
+      throw e;
+    }
   }
 
   @Override
