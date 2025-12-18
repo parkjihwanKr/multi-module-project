@@ -9,7 +9,6 @@ import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;

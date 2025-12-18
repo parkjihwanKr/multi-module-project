@@ -23,9 +23,9 @@ public class InventoryReservationRepositoryImplV1 implements InventoryReservatio
   }
 
   @Override
-  public Optional<InventoryReservation> findById(String reservationId) {
+  public Optional<InventoryReservation> findById(String orderId) {
     return Optional.ofNullable(
-        table.getItem(keyOf(reservationId)));
+        table.getItem(keyOf(orderId)));
   }
 
   @Override

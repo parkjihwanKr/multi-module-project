@@ -2,18 +2,17 @@ package com.memecommerce.order.api.converter;
 
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.CancelOneDto;
-import com.memecommerce.order.domain.converter.OrderCancelSpec;
-import com.memecommerce.order.domain.converter.OrderCreateSpec;
+import com.memecommerce.order.port.spec.OrderSpec;
 import com.memecommerce.product.port.view.ProductSnapshotView;
 import java.math.BigDecimal;
 
 public class OrderApiConverter {
   private OrderApiConverter(){}
 
-  public static OrderCreateSpec toCreateSpec(
+  public static OrderSpec.Create toCreateSpec(
       OrderRequestDto.CreateOneDto dto,
       String orderedNickname, ProductSnapshotView orderedProduct){
-    return OrderCreateSpec.builder()
+    return OrderSpec.Create.builder()
         .id(dto.getOrderId())
         .productId(dto.getProductId())
         .price(orderedProduct.getPrice())
@@ -29,10 +28,10 @@ public class OrderApiConverter {
         .build();
   }
 
-  public static OrderCancelSpec toCancelSpec(
+  public static OrderSpec.Cancel toCancelSpec(
       CancelOneDto dto, String orderedNickname,
       ProductSnapshotView orderedProduct) {
-    return OrderCancelSpec.builder()
+    return OrderSpec.Cancel.builder()
         .id(dto.getOrderId())
         .productId(dto.getProductId())
         .price(orderedProduct.getPrice())

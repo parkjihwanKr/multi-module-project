@@ -3,11 +3,6 @@ package com.memecommerce.order.infra.service;
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.order.domain.converter.OrderCancelSpec;
-import com.memecommerce.order.domain.converter.OrderCancelledMessageSpec;
-import com.memecommerce.order.domain.converter.OrderCreateSpec;
-import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
-import com.memecommerce.order.domain.converter.OrderPaymentSpec;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
@@ -18,15 +13,17 @@ import com.memecommerce.order.port.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
+import com.memecommerce.order.port.spec.OrderMessageSpec;
+import com.memecommerce.order.port.spec.OrderSpec;
+import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 @RequiredArgsConstructor
 public class OrderServiceImplV1 implements OrderServiceV1 {
   private final OrderFactory orderFactory;
+  private final InventoryReservationServiceV1 inventoryReservationService;
   private final OrderMessageFactoryV1 orderMessageFactory;
   private final OrderQueueServiceV1 orderQueueService;
   private final OrderRepositoryV1 orderRepository;
@@ -39,28 +36,35 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   }
 
   @Override
-  public Order createOne(OrderCreateSpec spec) {
+  public Order createOne(OrderSpec.Create spec) {
     Order prepared = findByIdAndValidIdempotencyKey(
         spec.getId(), spec.getIdempotencyKey());
 
+    inventoryReservationService.findByOrderIdHeldStatus(spec.getId());
     if (prepared.getStatus() != OrderStatus.PREPARE) {
       if (spec.getIdempotencyKey().equals(prepared.getIdempotencyKey())
-          && (prepared.getStatus() == OrderStatus.CONFIRMED || prepared.getStatus() == OrderStatus.PAID)) {
+          && (prepared.getStatus() == OrderStatus.COMPLETED || prepared.getStatus() == OrderStatus.PAID)) {
         return prepared;
       }
       throw new IllegalStateException("Order is not in PREPARE: " + prepared.getStatus());
     }
 
     Instant now = Instant.now();
-    Order toUpdate = OrderFactory.toCreateUpdate(prepared, spec, now);
+    Order toUpdate = orderFactory.toPaidFromPrepare(
+        prepared, spec.getTotalPrice(), spec.getQuantity(),
+        spec.getPaymentKey(), spec.getPaymentProvider(),
+        spec.getPaymentMethod(), now, now);
 
     try {
-      return orderRepository.updateOnCreate(toUpdate);
+      orderRepository.updateOnCreate(toUpdate);
+      orderQueueService.publish(
+          orderMessageFactory.toOrderPaidMessageSpec(toUpdate));
+      return toUpdate;
     } catch (ConditionalCheckFailedException e) {
       Order cur = orderRepository.findById(spec.getId()).orElse(null);
       if (cur != null
           && spec.getIdempotencyKey().equals(cur.getIdempotencyKey())
-          && (cur.getStatus() == OrderStatus.CONFIRMED
+          && (cur.getStatus() == OrderStatus.COMPLETED
           || cur.getStatus() == OrderStatus.PAID)) {
         return cur;
       }
@@ -85,17 +89,17 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   }
 
   @Override
-  public void markPaid(OrderPaymentSpec spec) {
+  public void markPaid(OrderSpec.Payment spec) {
     // 1) 최신 Order 가져오기
     Order order = orderRepository.findById(spec.getOrderId()).orElseThrow(
         ()-> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
 
     // 2) partial 생성 — 최소 필드만/새로운 객체 생성
-    Order partial = orderFactory.toPaidPartial(order, spec);
+    Order partial = orderFactory.toPaidPartial(order, Instant.now());
 
     // 3) DB에 상태 반영
     Order updateOrder = orderRepository.markPaid(partial);
-    OrderPaidMessageSpec orderPaidMessageSpec
+    OrderMessageSpec.Paid orderPaidMessageSpec
         = orderMessageFactory.toOrderPaidMessageSpec(updateOrder);
 
     // 4) 후속 처리(SQS 이벤트 발행)
@@ -112,13 +116,16 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     if (!OrderStatus.isAllowedCancelled(order.getStatus())) return;
 
     // 3) partial 생성 — 최소 필드만/새로운 객체 생성
-    Order partial = orderFactory.toCancelledPartial(order);
+    /*Order current, String cancelReason, Instant cancelledAt, Instant now*/
+    Instant now = Instant.now();
+    Order partial = orderFactory.toCancelledPartial(
+        order, reason, now, now);
 
     // 4) DB에 상태 반영 (조건부 업데이트)
     Order updated = orderRepository.markCancelled(partial);
 
     // 5) (선택) 후속 처리: 주문 취소 이벤트 발행이 필요하다면
-    OrderCancelledMessageSpec spec
+    OrderMessageSpec.Cancelled spec
         = orderMessageFactory.toOrderCancelledMessageSpec(updated, reason);
     try {
       orderQueueService.publish(spec);
@@ -128,7 +135,7 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   }
 
   @Override
-  public Order cancelOne(OrderCancelSpec spec) {
+  public Order cancelOne(OrderSpec.Cancel spec) {
     // 0) id, idempotencyKey 검증
     Order completedOrder
         = findByIdAndValidIdempotencyKey(spec.getId(), spec.getIdempotencyKey());
@@ -136,17 +143,19 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     // 1) 주문 조회 및 공통화 검증(idempotencyKey, id)
     Order currentOrder
         = findOrderAndEqualToIdempotencyKey(spec.getId(), spec.getIdempotencyKey());
-    if(OrderStatus.isCompleted(currentOrder.getStatus()))
+    if(OrderStatus.isTerminal(currentOrder.getStatus()))
       throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_COMPLETED);
 
     // 2) partial 생성 — 최소 필드만/새로운 객체 생성
-    Order partial = orderFactory.toCancelledPartial(completedOrder);
+    Instant now = Instant.now();
+    Order partial = orderFactory.toCancelledPartial(
+        completedOrder, spec.getReason(), now, now);
 
     // 3) DB에 상태 반영 (조건부 업데이트)
     Order updated = orderRepository.markCancelled(partial);
 
     // 4) 주문 취소 이벤트 발행
-    OrderCancelledMessageSpec cancelledMessageSpec
+    OrderMessageSpec.Cancelled cancelledMessageSpec
         = orderMessageFactory.toOrderCancelledMessageSpec(updated, spec.getReason());
     try {
       orderQueueService.publish(cancelledMessageSpec);

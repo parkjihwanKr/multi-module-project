@@ -1,11 +1,9 @@
 package com.memecommerce.order.port.service;
 
-import com.memecommerce.order.domain.converter.OrderCancelledMessageSpec;
-import com.memecommerce.order.domain.converter.OrderEventMessageSpec;
-import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
+import com.memecommerce.order.port.spec.OrderMessageSpec;
 
 public interface OrderQueueServiceV1 {
-  void publish(OrderEventMessageSpec orderEventMessageSpec);
-  void publish(OrderPaidMessageSpec orderPaidMessageSpec);
-  void publish(OrderCancelledMessageSpec orderCancelledMessageSpec);
+  // void publish(OrderEventMessageSpec orderEventMessageSpec);
+  void publish(OrderMessageSpec.Paid orderPaidMessageSpec);
+  void publish(OrderMessageSpec.Cancelled orderCancelledMessageSpec);
 }

@@ -4,6 +4,7 @@ import com.memecommerce.reservation.domain.converter.CreateInventoryReservationS
 import com.memecommerce.reservation.domain.entity.InventoryReservation;
 import com.memecommerce.reservation.domain.entity.InventoryReservationStatus;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -15,9 +16,10 @@ public final class InventoryReservationFactory {
 
   public InventoryReservation holdFrom(CreateInventoryReservationSpec spec) {
     Instant now = Instant.now(clock);
+    Duration ttl = Duration.ofMinutes(10);
+    Instant expiresAt = now.plus(ttl);
 
     return InventoryReservation.Builder.builder()
-        .reservationId(spec.getOrderId()) // orderId = reservationId
         .orderId(spec.getOrderId())
         .productId(spec.getProductId())
         .quantity(spec.getQuantity())
@@ -25,8 +27,8 @@ public final class InventoryReservationFactory {
         .idempotencyKey(spec.getIdempotencyKey())
         .status(InventoryReservationStatus.HELD)
         .createdAt(now)
-        .expiresAt(now)
-        .ttl(null)
+        .expiresAt(expiresAt)
+        .ttl(ttl.toSeconds())
         .build();
   }
 }

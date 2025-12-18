@@ -1,7 +1,7 @@
 package com.memecommerce.order.port.service;
 
-import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
+import com.memecommerce.order.port.spec.OrderMessageSpec;
 
 public interface OrderPaidProcessorServiceV1 {
-  void process(OrderPaidMessageSpec message);
+  void process(OrderMessageSpec.Paid message);
 }

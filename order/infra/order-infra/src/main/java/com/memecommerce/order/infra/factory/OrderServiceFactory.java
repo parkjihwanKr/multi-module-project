@@ -7,6 +7,8 @@ import com.memecommerce.order.port.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
+import com.memecommerce.product.port.service.InventoryServiceV1;
+import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 import java.net.URI;
 import java.time.Clock;
 import java.util.Optional;
@@ -29,26 +31,37 @@ public class OrderServiceFactory {
 
   private OrderServiceFactory() {}
 
-  public static OrderServiceV1 fromEnv() {
-    if (SINGLETON == null) {
+  public static OrderServiceV1 fromEnv(
+      InventoryReservationServiceV1 reservationService) {
+    if (reservationService == null)
+      throw new IllegalStateException("InventoryReservationServiceV1 must be provided (null)");
+
+    if (SINGLETON == null)
       synchronized (OrderServiceFactory.class) {
-        if (SINGLETON == null) {
-          SINGLETON = build(defaultEnhanced(), ENV_TABLE, Clock.systemUTC());
-        }
+        if (SINGLETON == null)
+          SINGLETON = build(
+              defaultEnhanced(), ENV_TABLE,
+              Clock.systemUTC(), reservationService);
       }
-    }
     return SINGLETON;
   }
 
   private static OrderServiceV1 build(
-      DynamoDbEnhancedClient enhanced, String tableName, Clock clock) {
+      DynamoDbEnhancedClient enhanced, String tableName, Clock clock,
+      InventoryReservationServiceV1 reservationService) {
     OrderRepositoryV1 repo = new OrderRepositoryImplV1(enhanced, tableName);
     OrderFactory orderFactory = new OrderFactory(clock);
+
     OrderMessageFactoryV1 orderMessageFactory = new OrderMessageFactoryImplV1();
     OrderQueueServiceV1 orderQueueService = OrderQueueServiceFactory.fromEnv();
 
     return new OrderServiceImplV1(
-        orderFactory, orderMessageFactory, orderQueueService, repo);
+        orderFactory,
+        reservationService,
+        orderMessageFactory,
+        orderQueueService,
+        repo
+    );
   }
 
   private static DynamoDbEnhancedClient defaultEnhanced() {
