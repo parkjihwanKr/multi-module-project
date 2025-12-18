@@ -10,6 +10,7 @@ import com.memecommerce.reservation.port.repository.InventoryReservationReposito
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 import com.memecommerce.reservation.port.view.ReservationSnapshotView;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
@@ -39,7 +40,7 @@ public class InventoryReservationServiceImplV1 implements InventoryReservationSe
         if (existing.getIdempotencyKey() != null
             && existing.getIdempotencyKey().equals(spec.getIdempotencyKey())) {
           return ReservationSnapshotView.of(
-              existing.getReservationId(), existing.getOrderId(),
+              existing.getOrderId(),
               existing.getProductId(), existing.getQuantity(),
               existing.getStatus().getCode(), existing.getExpiresAt());
         }
@@ -58,8 +59,28 @@ public class InventoryReservationServiceImplV1 implements InventoryReservationSe
     reservationRepository.hold(inventoryReservation);
 
     return ReservationSnapshotView.of(
-        inventoryReservation.getReservationId(), inventoryReservation.getOrderId(),
+        inventoryReservation.getOrderId(),
         inventoryReservation.getProductId(), inventoryReservation.getQuantity(),
         inventoryReservation.getStatus().getCode(), inventoryReservation.getExpiresAt());
+  }
+
+  @Override
+  public ReservationSnapshotView findByOrderIdHeldStatus(String orderId) {
+    InventoryReservation r = reservationRepository.findById(orderId)
+        .orElseThrow(() -> new InventoryReservationCustomException(
+            InventoryReservationExceptionCode.NOT_FOUND));
+
+    // 이미 CONFIRMED/RELEASED 등 최종 상태면 진행 불가
+    if (r.getStatus() != InventoryReservationStatus.HELD)
+      throw new InventoryReservationCustomException(
+          InventoryReservationExceptionCode.NOT_HELD_STATUS);
+
+    if (r.getExpiresAt() != null && r.getExpiresAt().isBefore(Instant.now()))
+      throw new InventoryReservationCustomException(
+          InventoryReservationExceptionCode.EXPIRED);
+
+    return ReservationSnapshotView.of(
+        r.getOrderId(), r.getProductId(),
+        r.getQuantity(), r.getStatus().getCode(), r.getExpiresAt());
   }
 }

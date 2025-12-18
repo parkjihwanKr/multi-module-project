@@ -57,6 +57,7 @@ jobs:
       # 예외로, orders-api-prepare는 API Gateway products-api로 처리해야함.
       PREPARE_ORDER_LAMBDA_FUNCTION_NAME: orders-api-prepare
       CREATE_ORDER_LAMBDA_FUNCTION_NAME: orders-api-create-one
+      PAID_ORDER_PROCESSOR_LAMBDA_FUNCTION_NAME: orders-api-paid-processor
       GET_ORDER_LAMBDA_FUNCTION_NAME:    orders-api-get-one
       CANCEL_ORDER_LAMBDA_FUNCTION_NAME: orders-api-cancel
 
@@ -177,6 +178,9 @@ jobs:
           - function: orders-api-create-one
             handler: com.memecommerce.order.api.handler.CreateOrderHandler::handleRequest
             route_key: "POST /one"
+          - function: orders-api-paid-processor
+            handler: com.memecommerce.order.api.handler.PaidOrderProcessorHandler::handleRequest
+            route_key: ""
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -234,6 +238,7 @@ jobs:
 
       # ORDER_QUEUE_URL을 SQS에서 가져와 Lambda Env에 설정 + 없으면 fail
       - name: Ensure ORDER_QUEUE_URL is configured from SQS
+        if: ${{ matrix.target.function == 'orders-api-create-one' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -306,6 +311,64 @@ jobs:
           fi
           echo "Alias '$ALIAS' -> $VER"
 
+      - name: Ensure SQS event source mapping for paid processor (idempotent)
+        if: ${{ matrix.target.function == env.PAID_ORDER_PROCESSOR_LAMBDA_FUNCTION_NAME }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          FN="${{ matrix.target.function }}"
+          ALIAS="${ALIAS_NAME}"
+          REGION="${AWS_REGION}"
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+
+          if [[ -z "${ORDER_QUEUE_NAME:-}" ]]; then
+            echo "ORDER_QUEUE_NAME env is not set. Cannot configure event source mapping."
+            exit 1
+          fi
+
+          echo "Resolving SQS queue URL for name: ${ORDER_QUEUE_NAME}"
+          QURL=$(aws sqs get-queue-url \
+            --queue-name "${ORDER_QUEUE_NAME}" \
+            --query 'QueueUrl' \
+            --output text 2>/dev/null || true)
+
+          if [[ -z "${QURL}" || "${QURL}" == "None" ]]; then
+            echo "Failed to resolve SQS queue URL for name '${ORDER_QUEUE_NAME}'."
+            exit 1
+          fi
+
+          QARN=$(aws sqs get-queue-attributes \
+            --queue-url "${QURL}" \
+            --attribute-names QueueArn \
+            --query 'Attributes.QueueArn' \
+            --output text)
+
+          FUNCTION_ARN="arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}"
+
+          echo "Checking existing event source mapping for function=${FUNCTION_ARN}, queueArn=${QARN}"
+
+          EXISTING_UUID=$(aws lambda list-event-source-mappings \
+            --function-name "${FUNCTION_ARN}" \
+            --event-source-arn "${QARN}" \
+            --query 'EventSourceMappings[0].UUID' \
+            --output text 2>/dev/null || true)
+
+          if [[ -n "${EXISTING_UUID}" && "${EXISTING_UUID}" != "None" ]]; then
+            echo "Event source mapping already exists: ${EXISTING_UUID}"
+            exit 0
+          fi
+
+          echo "Creating event source mapping from SQS(${QARN}) to Lambda alias ${FUNCTION_ARN}"
+
+          aws lambda create-event-source-mapping \
+            --function-name "${FUNCTION_ARN}" \
+            --event-source-arn "${QARN}" \
+            --batch-size 10 \
+            --maximum-retry-attempts 3 \
+            --maximum-batching-window-in-seconds 1 \
+            --enabled
+
       # 기존 라우트의 Integration ID를 찾아서 URI만 alias 버전으로 교체
       - name: Point API routes to Lambda alias ARNs (HTTP API)
         if: ${{ env.API_ID != '' && env.PRODUCT_API_ID != ''}}
@@ -349,13 +412,14 @@ jobs:
             --integration-uri "$NEW_URI"
 
       - name: Deploy API stage if needed
-        if: ${{ env.API_ID != '' }}
+        if: ${{ env.API_ID != '' && matrix.target.route_key != '' }}
         run: |
           STAGE="${ALIAS_NAME}"
           aws apigatewayv2 create-deployment --api-id "${API_ID}" --stage-name "${STAGE}" || true
 
       # 함수별로 실제 호출할 API ID 분기
       - name: Grant API Gateway invoke permission for alias (optional)
+        if: ${{ matrix.target.route_key != '' }}
         shell: bash
         run: |
           set -euo pipefail

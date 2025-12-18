@@ -35,6 +35,9 @@ public final class Order {
   private final String paymentProvider;
   private final String paymentMethod;
 
+  private final Instant cancelledAt;
+  private final String cancelReason;
+
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
   public String getId() { return id; }
@@ -101,6 +104,14 @@ public final class Order {
   public String getPaymentMethod(){
     return paymentMethod;
   }
+  @DynamoDbAttribute("cancelledAt")
+  public Instant getCancelledAt(){
+    return cancelledAt;
+  }
+  @DynamoDbAttribute("cancelReason")
+  public String getCancelReason(){
+    return cancelReason;
+  }
   public static final class Builder {
     private String id;            // 테이블 PK (HASH)
     private String productId;     // 상품 ID
@@ -118,6 +129,8 @@ public final class Order {
     private String paymentKey;
     private String paymentProvider;
     private String paymentMethod;
+    private Instant cancelledAt;
+    private String cancelReason;
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
@@ -137,6 +150,8 @@ public final class Order {
     public Builder paymentKey(String v) {this.paymentKey = v; return this;}
     public Builder paymentProvider(String v) {this.paymentProvider = v; return this;}
     public Builder paymentMethod(String v) {this.paymentMethod = v; return this;}
+    public Builder cancelledAt(Instant v) {this.cancelledAt = v; return this;}
+    public Builder cancelReason(String v) {this.cancelReason = v; return this;}
     public static Builder builder() {
       return new Builder();
     }
@@ -146,7 +161,8 @@ public final class Order {
           id, productId, price, totalPrice, quantity,
           status, createdAt, updatedAt, paidAt, ver,
           orderedNickname, productOwnerNickname, idempotencyKey,
-          paymentKey, paymentProvider, paymentMethod);
+          paymentKey, paymentProvider, paymentMethod,
+          cancelledAt, cancelReason);
     }
   }
 

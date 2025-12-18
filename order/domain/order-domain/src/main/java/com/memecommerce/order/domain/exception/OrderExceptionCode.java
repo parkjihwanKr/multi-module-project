@@ -47,6 +47,9 @@ public enum OrderExceptionCode{
   INVALID_STATUS(
       HttpStatusCode.BAD_REQUEST, "ORDER-013",
       null),
+  ALLOWED_CANCELLED(
+      HttpStatusCode.BAD_REQUEST, "ORDER-014",
+      "'CANCELLED' 상태만 허용 가능합니다."),
   ;
 
   private final int httpStatus;

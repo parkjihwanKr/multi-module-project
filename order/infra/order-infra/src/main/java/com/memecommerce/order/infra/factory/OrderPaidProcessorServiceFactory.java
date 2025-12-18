@@ -1,7 +1,7 @@
 package com.memecommerce.order.infra.factory;
 
 import com.memecommerce.order.infra.service.OrderPaidProcessorServiceImplV1;
-import com.memecommerce.order.infra.service.ProductInventoryAdapterV1;
+import com.memecommerce.order.infra.service.ProductInventoryAdapterImplV1;
 import com.memecommerce.order.port.service.OrderPaidProcessorServiceV1;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
 
@@ -30,7 +30,7 @@ public final class OrderPaidProcessorServiceFactory {
 
     // return new OrderPaidProcessorServiceImplV1(inventoryService, ...);
     ProductRepositoryV1 productRepository = null;
-    ProductInventoryAdapterV1 inventoryPort = new ProductInventoryAdapterV1(productRepository);
+    ProductInventoryAdapterImplV1 inventoryPort = new ProductInventoryAdapterImplV1(productRepository);
     return new OrderPaidProcessorServiceImplV1(inventoryPort);
   }
 }

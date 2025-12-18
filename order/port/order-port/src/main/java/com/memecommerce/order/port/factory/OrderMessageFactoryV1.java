@@ -1,12 +1,11 @@
 package com.memecommerce.order.port.factory;
 
-import com.memecommerce.order.domain.converter.OrderCancelledMessageSpec;
-import com.memecommerce.order.domain.converter.OrderEventMessageSpec;
-import com.memecommerce.order.domain.converter.OrderPaidMessageSpec;
 import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.port.spec.OrderMessageSpec;
 
 public interface OrderMessageFactoryV1 {
-  OrderPaidMessageSpec toOrderPaidMessageSpec(Order paidOrder);
-  OrderEventMessageSpec toOrderEventMessageSpec(Order paidOrder);
-  OrderCancelledMessageSpec toOrderCancelledMessageSpec(Order updated, String reason);
+  OrderMessageSpec.Paid toOrderPaidMessageSpec(Order paidOrder);
+  // OrderMessageSpec toOrderEventMessageSpec(Order paidOrder);
+  OrderMessageSpec.Cancelled toOrderCancelledMessageSpec(
+      Order updated, String reason);
 }

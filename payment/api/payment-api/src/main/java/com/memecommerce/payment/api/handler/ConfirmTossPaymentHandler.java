@@ -11,11 +11,11 @@ import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.order.domain.converter.OrderPaymentSpec;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.service.OrderServiceV1;
+import com.memecommerce.order.port.spec.OrderSpec;
 import com.memecommerce.payment.api.converter.PaymentApiConverter;
 import com.memecommerce.payment.api.converter.PaymentView;
 import com.memecommerce.payment.api.dto.PaymentRequestDto;
@@ -122,7 +122,7 @@ public class ConfirmTossPaymentHandler implements RequestHandler<APIGatewayV2HTT
       Payment payment = paymentService.confirmAndApply(spec);
 
       // 10) 주문 결제 완료
-      OrderPaymentSpec orderPaymentSpec
+      OrderSpec.Payment orderPaymentSpec
           = PaymentApiConverter.toOrderPaymentSpec(spec);
       orderService.markPaid(orderPaymentSpec);
 

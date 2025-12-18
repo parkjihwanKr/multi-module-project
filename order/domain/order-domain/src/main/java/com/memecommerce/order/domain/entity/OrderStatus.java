@@ -1,104 +1,105 @@
-package com.memecommerce.order.domain.entity; // 프로젝트 패키지에 맞춰 조정
+package com.memecommerce.order.domain.entity;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Locale;
-import java.util.Set;
 
 public enum OrderStatus {
-  PREPARE("PREPARE"),                 // 주문 init
-  PAYMENT_PENDING("PAYMENT_PENDING"), // 결제 대기
-  PAID("PAID"),                       // 결제 성공(정산 대기) -> 결제만 성공한 상황
-  CONFIRMED("CONFIRMED"),             // 재고 확정/주문 확정
-  REJECTED("REJECTED"),               // 결제 실패/재고 부족 등으로 거절
-  CANCELLED("CANCELLED"),             // 사용자가 취소
-  REFUNDED("REFUNDED"),               // 환불 완료
-  FULFILLED("FULFILLED");             // 배송/이행 완료
+
+  PREPARE("PREPARE"),       // 주문 초안(예약 HOLD 등 선행 가능)
+  PAID("PAID"),             // 결제 검증 완료 + 주문 결제 확정
+  SHIPPING("SHIPPING"),     // 배송 시작
+  COMPLETED("COMPLETED"),   // 배송 완료/구매 확정
+
+  REJECTED("REJECTED"),     // 결제 실패/재고 문제 등으로 거절(종결)
+  CANCELLED("CANCELLED"),   // 사용자/시스템 취소(종결)
+  REFUNDED("REFUNDED");     // 환불 완료(종결)
 
   private final String code;
-  OrderStatus(String code) { this.code = code; }
+
+  OrderStatus(String code) {
+    this.code = code;
+  }
 
   @JsonValue
-  public String getCode() { return code; }
+  public String getCode() {
+    return code;
+  }
 
+  /**
+   * 저장된 문자열 -> enum 복원.
+   * - 과거 데이터 호환 유지
+   * - 알 수 없는 값은 안전하게 PREPARE로(또는 네 정책에 맞게 바꿔도 됨)
+   */
   @JsonCreator
   public static OrderStatus from(String v) {
-    if (v == null) return PAYMENT_PENDING;
+    if (v == null) return PREPARE;
     String s = v.trim().toUpperCase(Locale.ROOT);
+
     for (OrderStatus st : values()) {
       if (st.code.equals(s)) return st;
     }
-    // 과거 데이터 호환(예: ORDER_SUCCEED → CONFIRMED)
-    if ("ORDER_SUCCEED".equals(s)) return CONFIRMED;
+
+    if ("ORDER_SUCCEED".equals(s)) return PAID;
     if ("ORDER_REJECTED".equals(s)) return REJECTED;
-    if ("PAYMENT_PENDING".equals(s)) return PAYMENT_PENDING;
-    return PAYMENT_PENDING;
+    if ("PAYMENT_PENDING".equals(s)) return PREPARE;
+
+    return PREPARE;
+  }
+
+  public boolean isTerminal() {
+    return this == COMPLETED || this == CANCELLED || this == REJECTED || this == REFUNDED;
   }
 
   public boolean canTransitTo(OrderStatus target) {
+    if (target == null) return false;
+    if (this == target) return true; // 멱등 호출 허용(원하면 false로 바꿔도 됨)
+
     return switch (this) {
-      case PREPARE
-          -> target == PREPARE;
-      case PAYMENT_PENDING
-          -> target == PAID || target == REJECTED || target == CANCELLED;
-      case PAID
-          -> target == CONFIRMED || target == REFUNDED || target == CANCELLED;
-      case CONFIRMED
-          -> target == FULFILLED || target == REFUNDED;
-      case REJECTED -> false;
-      case CANCELLED -> false;
-      case REFUNDED -> false;
-      case FULFILLED -> false;
+      case PREPARE ->
+          target == PAID || target == CANCELLED || target == REJECTED;
+
+      case PAID ->
+          target == SHIPPING || target == CANCELLED || target == REFUNDED;
+
+      case SHIPPING ->
+          target == COMPLETED || target == CANCELLED || target == REFUNDED;
+
+      case COMPLETED ->
+        // 완료 후 환불 허용 여부는 정책에 따라:
+          target == REFUNDED;
+
+      case REJECTED, CANCELLED, REFUNDED ->
+          false;
     };
   }
 
-  public static boolean contain(OrderStatus requestStatus){
-    Set<OrderStatus> orderStatusSet = Set.of(
-        OrderStatus.PAID, OrderStatus.CANCELLED, OrderStatus.PAYMENT_PENDING,
-        OrderStatus.FULFILLED, OrderStatus.CONFIRMED, OrderStatus.REFUNDED,
-        OrderStatus.REJECTED);
-    for(OrderStatus status : orderStatusSet){
-      if(status.equals(requestStatus)) return true;
-    }
-    return false;
+  public static boolean contains(OrderStatus requestStatus) {
+    return requestStatus != null;
   }
 
-  public static boolean isPrepare(OrderStatus requestStatus){
-   return OrderStatus.PREPARE.equals(requestStatus);
+  public static boolean isPrepare(OrderStatus requestStatus) {
+    return PREPARE.equals(requestStatus);
   }
 
-  public static boolean isAllowedPaid(OrderStatus requestStatus){
-    Set<OrderStatus> allowPaidStatusSet = Set.of(
-        OrderStatus.PREPARE, OrderStatus.PAYMENT_PENDING);
-    for(OrderStatus status : allowPaidStatusSet){
-      if(status.equals(requestStatus)) return true;
-    }
-    return false;
+  public static boolean isAllowedPaid(OrderStatus currentStatus) {
+    return currentStatus != null && currentStatus.canTransitTo(PAID);
   }
 
-  public static boolean isCompleted(OrderStatus requestStatus){
-    Set<OrderStatus> allowPaidStatusSet = Set.of(
-        OrderStatus.REJECTED, OrderStatus.CANCELLED,
-        OrderStatus.FULFILLED, OrderStatus.CONFIRMED);
-    for(OrderStatus status : allowPaidStatusSet)
-      if(status.equals(requestStatus)) return true;
-    return false;
+  /** 취소 가능한가(현재 상태 기준) */
+  public static boolean isAllowedCancelled(OrderStatus currentStatus) {
+    return currentStatus != null && currentStatus.canTransitTo(CANCELLED);
   }
 
-  public static boolean isAllowedCancelled(OrderStatus requestStatus){
-    Set<OrderStatus> allowPaidStatusSet = Set.of(
-        OrderStatus.CANCELLED);
-    for(OrderStatus status : allowPaidStatusSet){
-      if(status.equals(requestStatus)) return true;
-    }
-    return false;
+  public static boolean isAllowedShipping(OrderStatus currentStatus) {
+    return currentStatus != null && currentStatus.canTransitTo(SHIPPING);
   }
 
-  public static boolean isAllowedConfirm(OrderStatus requestStatus){
-    Set<OrderStatus> allowConfirmStatusSet = Set.of(OrderStatus.PAID);
-    for(OrderStatus status : allowConfirmStatusSet){
-      if(status.equals(requestStatus)) return true;
-    }
-    return false;
+  public static boolean isAllowedCompleted(OrderStatus currentStatus) {
+    return currentStatus != null && currentStatus.canTransitTo(COMPLETED);
+  }
+
+  public static boolean isTerminal(OrderStatus status) {
+    return status != null && status.isTerminal();
   }
 }

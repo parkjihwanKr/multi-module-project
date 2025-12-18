@@ -12,19 +12,15 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 
 /**
  * InventoryReservation 엔티티 (DynamoDB Enhanced Client - Immutable)
- *
  * - 기본 테이블 키:
  *   - PK: reservationId (HASH)   // 보통 orderId를 그대로 사용 추천
- *
  * - TTL:
  *   - ttl (N; epoch seconds)     // DynamoDB TTL 속성으로 지정
- *
- * - (선택) GSI:
+ * - GSI:
  *   1) ProductIdExpiresAtIndex
  *      - PK: productId
  *      - SK: expiresAt (N; epoch millis)
  *      - 용도: 특정 상품의 예약 현황 조회/디버깅/배치 해제 스캔에 도움
- *
  *   2) StatusExpiresAtIndex
  *      - PK: status (HELD/CONFIRMED/RELEASED)
  *      - SK: expiresAt (N; epoch millis)
@@ -32,9 +28,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
  */
 @DynamoDbImmutable(builder = InventoryReservation.Builder.class)
 public final class InventoryReservation {
-
-  private final String reservationId;     // 테이블 PK
-  private final String orderId;           // reservationId를 orderId로 쓰면 중복이지만, 디버깅/명확성 위해 둘 수도 있음
+  private final String orderId;
   private final String productId;
 
   private final Long quantity;            // 예약 수량
@@ -50,11 +44,10 @@ public final class InventoryReservation {
   private final String idempotencyKey;     // 선택(prepare 요청 멱등키와 연결)
 
   public InventoryReservation(
-      String reservationId, String orderId, String productId,
+      String orderId, String productId,
       Long quantity, InventoryReservationStatus status,
       Instant createdAt, Instant expiresAt, Long ttl,
       Long ver, String orderedSub, String idempotencyKey) {
-    this.reservationId = reservationId;
     this.orderId = orderId;
     this.productId = productId;
     this.quantity = quantity;
@@ -68,9 +61,6 @@ public final class InventoryReservation {
   }
 
   @DynamoDbPartitionKey
-  @DynamoDbAttribute("reservationId")
-  public String getReservationId() { return reservationId; }
-
   @DynamoDbAttribute("orderId")
   public String getOrderId() { return orderId; }
 
@@ -113,14 +103,13 @@ public final class InventoryReservation {
 
   // ---------- Builder (Product와 동일 스타일) ----------
   public static final class Builder {
-    private String reservationId, orderId, productId, orderedSub, idempotencyKey;
+    private String orderId, productId, orderedSub, idempotencyKey;
     private Long quantity, ttl, ver;
     private InventoryReservationStatus status;
     private Instant createdAt, expiresAt;
 
     public Builder() {}
 
-    public Builder reservationId(String v) { this.reservationId = v; return this; }
     public Builder orderId(String v) { this.orderId = v; return this; }
     public Builder productId(String v) { this.productId = v; return this; }
     public Builder quantity(Long v) { this.quantity = v; return this; }
@@ -136,7 +125,7 @@ public final class InventoryReservation {
 
     public InventoryReservation build() {
       return new InventoryReservation(
-          reservationId, orderId, productId, quantity,
+          orderId, productId, quantity,
           status, createdAt, expiresAt, ttl,
           ver, orderedSub, idempotencyKey);
     }
