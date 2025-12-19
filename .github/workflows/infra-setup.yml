@@ -15,6 +15,19 @@ on:
       - 'reservation/infra/reservation-infra/**'
       - '.github/workflows/infra-setup.yml'
     tags: [ 'v*' ]
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'build.gradle*'
+      - 'settings.gradle*'
+      - 'user/infra/user-infra/**'
+      - 'file/infra/file-infra/**'
+      - 'product/infra/product-infra/**'
+      - 'order/infra/order-infra/**'
+      - 'payment/infra/payment-infra/**'
+      - 'reservation/infra/reservation-infra/**'
+      - '.github/workflows/infra-setup.yml'
+    tags: [ 'v*' ]
   workflow_dispatch:
 
 permissions:
@@ -278,7 +291,7 @@ jobs:
               AttributeName=status,AttributeType=S \
               AttributeName=expiresAt,AttributeType=N \
             --key-schema \
-              AttributeName=reservationId,KeyType=HASH \
+              AttributeName=orderId,KeyType=HASH \
             --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
             --global-secondary-indexes '[
               {
