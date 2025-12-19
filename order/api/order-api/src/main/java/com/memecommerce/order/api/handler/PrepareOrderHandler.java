@@ -16,9 +16,13 @@ import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
+import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.platform.adapters.lambda.reservation.ReservationPorts;
+import com.memecommerce.platform.adapters.lambda.user.UserPorts;
+import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 import com.memecommerce.reservation.port.view.ReservationSnapshotView;
+import com.memecommerce.user.port.service.UserServiceV1;
 import java.time.Duration;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -31,12 +35,13 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
  * 이유 : order-api base url : `/v1` product-api base url : `/v1/products`
  * API GATEWAY는 prefix에 강하게 의존하여, 아무리 order-api안에 PrepareOrderHandler를 넣어도
  * prefix `/v1/products/**` 규칙에 의해서 products-api 안에서 PrepareOrderHandler를 찾기 때문
- * PrepareOrderHandler -> ConfirmTossPaymentHandler -> CreateOrderHandler
- * */
+ */
 @Slf4j
 public class PrepareOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
+  private static final UserServiceV1 userService = UserPorts.userService();
+  private static final ProductServiceV1 productService = ProductPorts.productService();
   private static final OrderServiceV1 orderService = OrderPorts.orderService();
   private static final InventoryReservationServiceV1 inventoryReservationService
       = ReservationPorts.inventoryReservationService();
@@ -59,15 +64,23 @@ public class PrepareOrderHandler
       if (productId.isEmpty())
         return ApiErrorResponses.badRequest(
             "BAD_REQUEST", "productId path parameter가 비어 있습니다.", t0);
+      String overwriteParam = Optional.ofNullable(
+          request.pathParam("overwriteExisting"))
+          .map(String::trim)
+          .orElse(null);
+      boolean overwriteExisting = "true".equalsIgnoreCase(overwriteParam);
 
       // 3) Order 약식 준비 검증(orderId, idempotencyKey, orderStatus)
-      Order order = orderService.prepare(productId);
+      String orderedNickname = userService.getNickname(sub);
+      productService.findOnSaleById(productId);
+      Order order
+          = orderService.prepare(productId, orderedNickname, overwriteExisting);
 
-      // 4) 상품 주문에 대한 재고 락 10분
+      // 4) 상품 주문에 대한 재고 락 10분 -> 15분 상향 조정
       ReservationSnapshotView reservationViewSnapshot
           = inventoryReservationService.hold(
-              order.getId(), order.getProductId(), order.getQuantity(),
-          sub, order.getIdempotencyKey(), Duration.ofMinutes(10L));
+          order.getId(), order.getProductId(), order.getQuantity(),
+          sub, order.getIdempotencyKey(), Duration.ofMinutes(15L));
 
       // 5) OrderView
       OrderView view = OrderView.toIdempotencyKeyView(

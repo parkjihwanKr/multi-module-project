@@ -6,7 +6,8 @@ import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.spec.OrderSpec;
 
 public interface OrderServiceV1 {
-  Order prepare(String productId);
+  Order prepare(String productId, String orderedNickname);
+  Order prepare(String productId, String orderedNickname, boolean overwriteExisting);
   Order createOne(OrderSpec.Create spec);
   Order findByIdAndValidIdempotencyKey(String orderId, String idempotencyKey);
   Order findById(String id);

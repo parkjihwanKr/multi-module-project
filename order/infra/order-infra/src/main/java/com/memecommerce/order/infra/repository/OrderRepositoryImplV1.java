@@ -25,12 +25,36 @@ import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
 
   private static final String IDEMPOTENCY_KEY_INDEX = "idempotencyKeyIndex";
-
+  private static final String ORDERED_NICKNAME_PRODUCT_ID_INDEX = "orderedNicknameProductIdIndex";
   private final DynamoDbTable<Order> table;
 
   public OrderRepositoryImplV1(DynamoDbEnhancedClient enhanced, String tableName) {
     this.table = enhanced.table(
         tableName, TableSchema.fromImmutableClass(Order.class));
+  }
+
+  @Override
+  public Optional<Order> existingOrderOpt(String productId, String orderedNickname) {
+    Objects.requireNonNull(productId, "productId");
+    Objects.requireNonNull(orderedNickname, "orderedNickname");
+
+    DynamoDbIndex<Order> index
+        = table.index(ORDERED_NICKNAME_PRODUCT_ID_INDEX);
+
+    SdkIterable<Page<Order>> pages = index.query(q -> q
+        .queryConditional(
+            QueryConditional.keyEqualTo(k -> k
+                .partitionValue(orderedNickname)
+                .sortValue(productId))));
+
+    for (Page<Order> page : pages) {
+      for (Order order : page.items()) {
+        if (OrderStatus.isPrepare(order.getStatus()))
+          return Optional.of(order);
+      }
+    }
+
+    return Optional.empty();
   }
 
   @Override

@@ -43,6 +43,9 @@ public final class Order {
   public String getId() { return id; }
 
   @DynamoDbAttribute("productId")
+  @DynamoDbSecondarySortKey(
+      indexNames = {
+          "orderedNicknameProductIdIndex" })
   public String getProductId() { return productId; }
 
   @DynamoDbAttribute("createdAt")
@@ -77,7 +80,9 @@ public final class Order {
 
   @DynamoDbAttribute("orderedNickname")
   @DynamoDbSecondaryPartitionKey(
-      indexNames = { "orderedNicknameCreatedAtIndex" })
+      indexNames = {
+          "orderedNicknameProductIdIndex",
+          "orderedNicknameCreatedAtIndex" })
   public String getOrderedNickname(){
     return orderedNickname;
   }

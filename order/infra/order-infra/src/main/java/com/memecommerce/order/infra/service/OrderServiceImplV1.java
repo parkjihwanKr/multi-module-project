@@ -17,6 +17,7 @@ import com.memecommerce.order.port.spec.OrderMessageSpec;
 import com.memecommerce.order.port.spec.OrderSpec;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 import java.time.Instant;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
@@ -29,8 +30,24 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   private final OrderRepositoryV1 orderRepository;
 
   @Override
-  public Order prepare(String productId){
-    Order order = orderFactory.from(productId);
+  public Order prepare(String productId, String orderedNickname) {
+    return prepare(productId, orderedNickname, false);
+  }
+
+  @Override
+  public Order prepare(String productId, String orderedNickname, boolean overwriteExisting) {
+    Optional<Order> existingOrder =
+        orderRepository.existingOrderOpt(productId, orderedNickname);
+
+    // 1) 기존 PREPARE 주문이 있고, 덮어쓰지 말라고 했으면 -> 기존 주문 재사용
+    if (existingOrder.isPresent() && !overwriteExisting)
+      return existingOrder.get();
+
+    // 2) 기존 주문이 있고, 덮어쓰기로 결정(overwriteExisting=true)된 경우
+    if (existingOrder.isPresent()) return existingOrder.get();
+
+    // 3) 새 주문 생성
+    Order order = orderFactory.from(productId, orderedNickname);
     orderRepository.prepare(order);
     return order;
   }

@@ -23,12 +23,13 @@ public class OrderFactory {
   /**
    * PREPARE 단계 주문 초안 생성.
    */
-  public Order from(String productId) {
+  public Order from(String productId, String orderedNickname) {
     Instant now = Instant.now(clock);
     return Order.Builder.builder()
         .id(UUID.randomUUID().toString())
         .productId(productId)
         .status(OrderStatus.PREPARE)
+        .orderedNickname(orderedNickname)
         .createdAt(now)
         .updatedAt(now)
         .build();
