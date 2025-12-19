@@ -50,6 +50,9 @@ public enum OrderExceptionCode{
   ALLOWED_CANCELLED(
       HttpStatusCode.BAD_REQUEST, "ORDER-014",
       "'CANCELLED' 상태만 허용 가능합니다."),
+  STOCK_LOCK(
+      HttpStatusCode.BAD_REQUEST, "ORDER-015",
+      "재고 락 오류."),
   ;
 
   private final int httpStatus;

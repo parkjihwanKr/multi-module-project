@@ -75,7 +75,7 @@ jobs:
           - id: reservation-domain
             gradlePath: ':reservation:domain:reservation-domain'
             dir: 'reservation/domain/reservation-domain'
-          - id: payment-infra
+          - id: reservation-infra
             gradlePath: ':reservation:infra:reservation-infra'
             dir: 'reservation/infra/reservation-infra'
           - id: api

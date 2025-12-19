@@ -176,6 +176,13 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     productRepository.deleteById(productId);
   }
 
+  @Override
+  public void decreaseStock(String productId, Long requestQuantity) {
+    if (requestQuantity == null || requestQuantity <= 0)
+      throw new IllegalArgumentException("requestQuantity must be positive");
+    productRepository.decreaseQuantity(productId, requestQuantity);
+  }
+
   private static List<String> dedupPreserveOrder(List<String> in) {
     if (in == null) return null;
     LinkedHashSet<String> set = new LinkedHashSet<>();

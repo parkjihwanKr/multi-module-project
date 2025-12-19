@@ -1,8 +1,12 @@
 package com.memecommerce.order.infra.service;
 
-import com.memecommerce.order.port.adapter.ProductInventoryAdapterV1;
+import com.memecommerce.order.domain.exception.OrderCustomException;
+import com.memecommerce.order.domain.exception.OrderExceptionCode;
+import com.memecommerce.order.infra.exception.OrderQueuePublishException;
 import com.memecommerce.order.port.service.OrderPaidProcessorServiceV1;
 import com.memecommerce.order.port.spec.OrderMessageSpec;
+import com.memecommerce.product.port.service.ProductServiceV1;
+import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -10,9 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class OrderPaidProcessorServiceImplV1 implements OrderPaidProcessorServiceV1 {
 
-  private final ProductInventoryAdapterV1 inventoryPort;
-  // private final OrderReadPort orderReadPort;    // 나중에 상태 재검증용
-  // private final IdempotencyPort idempotencyPort; // 나중에 멱등 처리용
+  private final ProductServiceV1 productService;
+  private final InventoryReservationServiceV1 reservationService;
 
   @Override
   public void process(OrderMessageSpec.Paid message) {
@@ -31,14 +34,15 @@ public class OrderPaidProcessorServiceImplV1 implements OrderPaidProcessorServic
     //       order.getId(), order.getStatus());
     //   return;
 
-    // 재고 감소 — 여기서 멱등성은 Inventory/Reservation 쪽 구현에 위임
-    inventoryPort.decreaseStock(
-        message.getProductId(),
-        message.getRequestQuantity()
-    );
-
-    // notificationService.notifyOrderPaid(...);
-    // idempotencyPort.recordIfFirstTime(...);
+    try {
+      reservationService.findByOrderIdHeldStatus(message.getOrderId());
+      productService.decreaseStock(
+          message.getProductId(), message.getRequestQuantity());
+    } catch (IllegalStateException ise) {
+      // 임시 ise exception throw 대응
+      log.warn("error message : {}",ise.getMessage());
+      throw new OrderCustomException(OrderExceptionCode.STOCK_LOCK);
+    }
 
     log.info("ORDER-PAID process done orderId={}, productId={}",
         message.getOrderId(), message.getProductId());

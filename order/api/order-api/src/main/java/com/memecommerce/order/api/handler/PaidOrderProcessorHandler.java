@@ -7,7 +7,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.order.port.service.OrderPaidProcessorServiceV1;
 import com.memecommerce.order.port.spec.OrderMessageSpec;
 import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class PaidOrderProcessorHandler implements RequestHandler<SQSEvent, Void> {
 
   private static final ObjectMapper OM = new ObjectMapper();
@@ -22,10 +24,9 @@ public class PaidOrderProcessorHandler implements RequestHandler<SQSEvent, Void>
   @Override
   public Void handleRequest(SQSEvent event, Context context) {
     long t0 = System.nanoTime();
-    var logger = context.getLogger();
     String awsRequestId = context.getAwsRequestId();
 
-    logger.log("[ORDER-PAID-PROCESSOR] start, records=" + event.getRecords().size()
+    log.info("[ORDER-PAID-PROCESSOR] start, records=" + event.getRecords().size()
         + ", awsRequestId=" + awsRequestId);
 
     boolean hasError = false;
@@ -42,7 +43,7 @@ public class PaidOrderProcessorHandler implements RequestHandler<SQSEvent, Void>
           preview = preview.substring(0, maxLen) + "...(truncated)";
         }
 
-        logger.log("[ORDER-PAID-PROCESSOR] received messageId=" + messageId
+        log.error("[ORDER-PAID-PROCESSOR] received messageId=" + messageId
             + ", bodyPreview=" + preview);
 
         // JSON → OrderMessageSpec.Paid
@@ -51,7 +52,7 @@ public class PaidOrderProcessorHandler implements RequestHandler<SQSEvent, Void>
 
         // eventType 검사 (필요 없으면 제거 가능)
         if (!"ORDER_PAID".equals(message.getEventType())) {
-          logger.log("[ORDER-PAID-PROCESSOR] skip messageId=" + messageId
+          log.error("[ORDER-PAID-PROCESSOR] skip messageId=" + messageId
               + ", eventType=" + message.getEventType());
           continue;
         }
@@ -63,28 +64,29 @@ public class PaidOrderProcessorHandler implements RequestHandler<SQSEvent, Void>
 
         long msgElapsedMs = (System.nanoTime() - msgStart) / 1_000_000L;
 
-        logger.log("[ORDER-PAID-PROCESSOR] done messageId=" + messageId
+        log.info("[ORDER-PAID-PROCESSOR] done messageId=" + messageId
             + ", orderId=" + message.getOrderId()
             + ", productId=" + message.getProductId()
             + ", elapsedMs=" + msgElapsedMs);
 
+      } catch (IllegalArgumentException iae) {
+        log.error("[ORDER-PAID-PROCESSOR] {}", iae.getMessage());
       } catch (Exception e) {
         hasError = true;
-        logger.log("[ORDER-PAID-PROCESSOR] failed messageId=" + messageId
+        log.error("[ORDER-PAID-PROCESSOR] failed messageId=" + messageId
             + ", error=" + e.toString());
         // 여기서는 던지지 않고, 나머지 메시지도 계속 처리
       }
     }
 
     long elapsedMs = (System.nanoTime() - t0) / 1_000_000L;
-    logger.log("[ORDER-PAID-PROCESSOR] finished, awsRequestId=" + awsRequestId
+    log.info("[ORDER-PAID-PROCESSOR] finished, awsRequestId=" + awsRequestId
         + ", elapsedMs=" + elapsedMs
         + ", hasError=" + hasError);
 
     // 배치 안에서 하나라도 실패가 있으면, 배치 전체를 재시도하게 함 (all-or-nothing 유지)
-    if (hasError) {
+    if (hasError)
       throw new RuntimeException("One or more SQS records failed in batch");
-    }
 
     return null;
   }

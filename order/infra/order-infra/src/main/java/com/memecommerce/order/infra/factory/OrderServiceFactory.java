@@ -7,7 +7,6 @@ import com.memecommerce.order.port.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
-import com.memecommerce.product.port.service.InventoryServiceV1;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 import java.net.URI;
 import java.time.Clock;

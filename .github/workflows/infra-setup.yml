@@ -12,6 +12,7 @@ on:
       - 'product/infra/product-infra/**'
       - 'order/infra/order-infra/**'
       - 'payment/infra/payment-infra/**'
+      - 'reservation/infra/reservation-infra/**'
       - '.github/workflows/infra-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
