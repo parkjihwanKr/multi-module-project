@@ -6,7 +6,9 @@ import com.memecommerce.order.infra.factory.OrderServiceFactory;
 import com.memecommerce.order.port.service.OrderPaidProcessorServiceV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
+import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.platform.adapters.lambda.reservation.ReservationPorts;
+import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 
 public final class OrderPorts {
@@ -23,7 +25,11 @@ public final class OrderPorts {
   }
 
   private static OrderPaidProcessorServiceV1 createPaidProcessorService() {
-    return OrderPaidProcessorServiceFactory.fromEnv();
+    ProductServiceV1 productService = ProductPorts.productService();
+    InventoryReservationServiceV1 reservationService
+        = ReservationPorts.inventoryReservationService();
+    return OrderPaidProcessorServiceFactory.fromEnv(
+        productService, reservationService);
   }
 
   private static OrderQueueServiceV1 createOrderQueueService(){

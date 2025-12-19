@@ -14,4 +14,5 @@ public interface ProductServiceV1 {
   ProductSnapshotView findOnSaleById(String productId);
   Product update(ProductUpdateSpec updateSpec);
   void deleteById(String productId);
+  void decreaseStock(String productId, Long requestQuantity);
 }

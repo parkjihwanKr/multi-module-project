@@ -71,7 +71,7 @@ public class InventoryReservationServiceImplV1 implements InventoryReservationSe
             InventoryReservationExceptionCode.NOT_FOUND));
 
     // 이미 CONFIRMED/RELEASED 등 최종 상태면 진행 불가
-    if (r.getStatus() != InventoryReservationStatus.HELD)
+    if (!r.getStatus().equals(InventoryReservationStatus.HELD))
       throw new InventoryReservationCustomException(
           InventoryReservationExceptionCode.NOT_HELD_STATUS);
 
