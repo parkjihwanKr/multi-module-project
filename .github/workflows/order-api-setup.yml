@@ -371,7 +371,7 @@ jobs:
 
       # 기존 라우트의 Integration ID를 찾아서 URI만 alias 버전으로 교체
       - name: Point API routes to Lambda alias ARNs (HTTP API)
-        if: ${{ env.API_ID != '' && env.PRODUCT_API_ID != ''}}
+        if: ${{ env.API_ID != '' && env.PRODUCT_API_ID != ''  && matrix.target.route_key != ''}}
         shell: bash
         run: |
           set -euo pipefail
