@@ -65,7 +65,7 @@ public class PrepareOrderHandler
       // 2-2) route query Param 추출
       String overwriteParam = extractQueryParam(request, "overwriteExisting");
       String price = extractQueryParam(request, "price");
-      String quantity = extractQueryParam(request, "quantity");
+      String quantity = extractQueryParam(request, "qty");
 
       isEmpty(overwriteParam, t0); isEmpty(price, t0); isEmpty(quantity, t0);
 
