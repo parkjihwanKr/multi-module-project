@@ -53,6 +53,9 @@ public enum OrderExceptionCode{
   STOCK_LOCK(
       HttpStatusCode.BAD_REQUEST, "ORDER-015",
       "재고 락 오류."),
+  EXIST_ORDER(
+      409, "ORDER-016",
+      "해당 상품의 주문이 존재합니다."),
   ;
 
   private final int httpStatus;

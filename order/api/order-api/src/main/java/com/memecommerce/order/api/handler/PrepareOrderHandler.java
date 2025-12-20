@@ -16,9 +16,14 @@ import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
+import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.platform.adapters.lambda.reservation.ReservationPorts;
+import com.memecommerce.platform.adapters.lambda.user.UserPorts;
+import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 import com.memecommerce.reservation.port.view.ReservationSnapshotView;
+import com.memecommerce.user.port.service.UserServiceV1;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -31,12 +36,13 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
  * 이유 : order-api base url : `/v1` product-api base url : `/v1/products`
  * API GATEWAY는 prefix에 강하게 의존하여, 아무리 order-api안에 PrepareOrderHandler를 넣어도
  * prefix `/v1/products/**` 규칙에 의해서 products-api 안에서 PrepareOrderHandler를 찾기 때문
- * PrepareOrderHandler -> ConfirmTossPaymentHandler -> CreateOrderHandler
- * */
+ */
 @Slf4j
 public class PrepareOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
+  private static final UserServiceV1 userService = UserPorts.userService();
+  private static final ProductServiceV1 productService = ProductPorts.productService();
   private static final OrderServiceV1 orderService = OrderPorts.orderService();
   private static final InventoryReservationServiceV1 inventoryReservationService
       = ReservationPorts.inventoryReservationService();
@@ -46,33 +52,44 @@ public class PrepareOrderHandler
       APIGatewayV2HTTPEvent event, Context context){
     // 1) sub 검증
     long t0 = System.nanoTime();
-    var request = new ApiGwV2RequestAdapter(event);
+    ApiGwV2RequestAdapter request = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(request);
     if (sub == null || sub.isBlank())
       return ApiErrorResponses.forbidden("UNAUTHORIZED", "유효한 사용자 정보가 없습니다.", t0);
 
     try {
-      // 2) route path parameter productId 추출
-      String productId = Optional.ofNullable(request.pathParam("productId"))
-          .map(String::trim)
-          .orElse("");
-      if (productId.isEmpty())
-        return ApiErrorResponses.badRequest(
-            "BAD_REQUEST", "productId path parameter가 비어 있습니다.", t0);
+      // 2-1) route path parameter productId 추출
+      String productId = extractParam(request, "productId");
+      isEmpty(productId, t0);
+
+      // 2-2) route query Param 추출
+      String overwriteParam = extractQueryParam(request, "overwriteExisting");
+      String price = extractQueryParam(request, "price");
+      String quantity = extractQueryParam(request, "qty");
+
+      isEmpty(overwriteParam, t0); isEmpty(price, t0); isEmpty(quantity, t0);
+
+      boolean overwriteExisting = "true".equalsIgnoreCase(overwriteParam);
+      BigDecimal productPrice = BigDecimal.valueOf(Long.parseLong(price));
+      Long productQuantity = Long.parseLong(quantity);
 
       // 3) Order 약식 준비 검증(orderId, idempotencyKey, orderStatus)
-      Order order = orderService.prepare(productId);
+      String orderedNickname = userService.getNickname(sub);
+      productService.findOnSaleById(productId);
+      Order order
+          = orderService.prepare(
+              productId, orderedNickname, overwriteExisting, productPrice, productQuantity);
 
-      // 4) 상품 주문에 대한 재고 락 10분
+      // 4) 상품 주문에 대한 재고 락 10분 -> 15분 상향 조정
       ReservationSnapshotView reservationViewSnapshot
           = inventoryReservationService.hold(
-              order.getId(), order.getProductId(), order.getQuantity(),
-          sub, order.getIdempotencyKey(), Duration.ofMinutes(10L));
+          order.getId(), order.getProductId(), order.getQuantity(),
+          sub, order.getIdempotencyKey(), Duration.ofMinutes(15L));
 
       // 5) OrderView
       OrderView view = OrderView.toIdempotencyKeyView(
           order.getId(), order.getIdempotencyKey(), order.getStatus().getCode(),
-          reservationViewSnapshot.getExpiresAt());
+          reservationViewSnapshot.getExpiresAt(), overwriteExisting);
 
       // 6) 응답 반환
       StandardResponse<OrderView> payload = StandardResponse.ok(view);
@@ -99,5 +116,23 @@ public class PrepareOrderHandler
       log.error("create order error", e);
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
+  }
+
+  private void isEmpty(String parameter, long t0){
+    if (parameter.isEmpty())
+      ApiErrorResponses.badRequest(
+          "BAD_REQUEST", "productId path parameter가 비어 있습니다.", t0);
+  }
+
+  private String extractParam(ApiGwV2RequestAdapter request, String myParamName){
+    return Optional.ofNullable(request.pathParam(myParamName))
+        .map(String::trim)
+        .orElse("");
+  }
+
+  private String extractQueryParam(ApiGwV2RequestAdapter request, String myParamName) {
+    return Optional.ofNullable(request.queryParam(myParamName))
+        .map(String::trim)
+        .orElse("");
   }
 }

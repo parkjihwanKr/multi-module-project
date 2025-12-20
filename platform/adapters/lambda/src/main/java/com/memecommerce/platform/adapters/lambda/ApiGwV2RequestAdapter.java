@@ -55,14 +55,19 @@ public class ApiGwV2RequestAdapter implements GatewayHttpRequest {
 
   public String pathParam(String name) {
     Map<String, String> pathParams = ev.getPathParameters();
-    if (pathParams == null || pathParams.isEmpty()) {
+    if (pathParams == null || pathParams.isEmpty())
       return null;
-    }
+
     String value = pathParams.get(name);
-    if (value == null) {
+    if (value == null)
       return null;
-    }
+
     return value.trim();
   }
 
+  public String queryParam(String name) {
+    Map<String, String> qsp = ev.getQueryStringParameters();
+    if (qsp == null) return null;
+    return qsp.get(name);
+  }
 }

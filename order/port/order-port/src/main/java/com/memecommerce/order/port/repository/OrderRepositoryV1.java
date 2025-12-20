@@ -6,6 +6,8 @@ import com.memecommerce.order.domain.entity.Order;
 import java.util.Optional;
 
 public interface OrderRepositoryV1 {
+  Optional<Order> existingOrderOpt(
+      String productId, String orderedNickname);
   void prepare(Order order);
   Optional<Order> findByIdempotencyKey(String key);
   Order updateOnCreate(Order order);
