@@ -292,7 +292,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TABLE_NAME="memecommerce-reservations"
+          TABLE_NAME="memecommerce-inventory-reservations"
           echo "Creating DynamoDB table: $TABLE_NAME (ProductIdExpiresAtIndex, StatusExpiresAtIndex, TTL=ttl)"
 
           aws dynamodb create-table \
