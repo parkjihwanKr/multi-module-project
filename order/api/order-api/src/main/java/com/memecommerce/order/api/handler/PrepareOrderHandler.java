@@ -85,7 +85,7 @@ public class PrepareOrderHandler
       // 5) OrderView
       OrderView view = OrderView.toIdempotencyKeyView(
           order.getId(), order.getIdempotencyKey(), order.getStatus().getCode(),
-          reservationViewSnapshot.getExpiresAt());
+          reservationViewSnapshot.getExpiresAt(), overwriteExisting);
 
       // 6) 응답 반환
       StandardResponse<OrderView> payload = StandardResponse.ok(view);

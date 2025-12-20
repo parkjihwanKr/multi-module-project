@@ -1,6 +1,6 @@
 name: Infra Setup (root setup)
 
-# 변경 감지 왜 안되는지?
+# order-table test
 on:
   push:
     branches: [ master ]
@@ -15,19 +15,19 @@ on:
       - 'reservation/infra/reservation-infra/**'
       - '.github/workflows/infra-setup.yml'
     tags: [ 'v*' ]
-#  pull_request:
-#    branches: [ master ]
-#    paths:
-#      - 'build.gradle*'
-#      - 'settings.gradle*'
-#      - 'user/infra/user-infra/**'
-#      - 'file/infra/file-infra/**'
-#      - 'product/infra/product-infra/**'
-#      - 'order/infra/order-infra/**'
-#      - 'payment/infra/payment-infra/**'
-#      - 'reservation/infra/reservation-infra/**'
-#      - '.github/workflows/infra-setup.yml'
-#    tags: [ 'v*' ]
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'build.gradle*'
+      - 'settings.gradle*'
+      - 'user/infra/user-infra/**'
+      - 'file/infra/file-infra/**'
+      - 'product/infra/product-infra/**'
+      - 'order/infra/order-infra/**'
+      - 'payment/infra/payment-infra/**'
+      - 'reservation/infra/reservation-infra/**'
+      - '.github/workflows/infra-setup.yml'
+    tags: [ 'v*' ]
   workflow_dispatch:
 
 permissions:
