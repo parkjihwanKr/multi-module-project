@@ -16,6 +16,7 @@ import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.order.port.spec.OrderMessageSpec;
 import com.memecommerce.order.port.spec.OrderSpec;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -30,12 +31,16 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   private final OrderRepositoryV1 orderRepository;
 
   @Override
-  public Order prepare(String productId, String orderedNickname) {
-    return prepare(productId, orderedNickname, false);
+  public Order prepare(String productId, String orderedNickname,
+      BigDecimal productPrice, Long productQuantity) {
+    return prepare(productId, orderedNickname, false,
+        productPrice, productQuantity);
   }
 
   @Override
-  public Order prepare(String productId, String orderedNickname, boolean overwriteExisting) {
+  public Order prepare(
+      String productId, String orderedNickname, boolean overwriteExisting,
+      BigDecimal productPrice, Long productQuantity) {
     Optional<Order> existingOrder =
         orderRepository.existingOrderOpt(productId, orderedNickname);
 
@@ -47,7 +52,8 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     if (existingOrder.isPresent()) return existingOrder.get();
 
     // 3) 새 주문 생성
-    Order order = orderFactory.from(productId, orderedNickname);
+    Order order = orderFactory.from(
+        productId, productPrice, productQuantity, orderedNickname);
     orderRepository.prepare(order);
     return order;
   }

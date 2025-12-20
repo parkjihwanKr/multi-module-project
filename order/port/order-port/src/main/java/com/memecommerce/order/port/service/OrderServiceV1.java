@@ -4,10 +4,15 @@ import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.spec.OrderSpec;
+import java.math.BigDecimal;
 
 public interface OrderServiceV1 {
-  Order prepare(String productId, String orderedNickname);
-  Order prepare(String productId, String orderedNickname, boolean overwriteExisting);
+  Order prepare(
+      String productId, String orderedNickname,
+      BigDecimal productPrice, Long productQuantity);
+  Order prepare(
+      String productId, String orderedNickname, boolean overwriteExisting,
+      BigDecimal productPrice, Long productQuantity);
   Order createOne(OrderSpec.Create spec);
   Order findByIdAndValidIdempotencyKey(String orderId, String idempotencyKey);
   Order findById(String id);

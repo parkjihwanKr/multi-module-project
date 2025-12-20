@@ -23,6 +23,7 @@ import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 import com.memecommerce.reservation.port.view.ReservationSnapshotView;
 import com.memecommerce.user.port.service.UserServiceV1;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -51,30 +52,33 @@ public class PrepareOrderHandler
       APIGatewayV2HTTPEvent event, Context context){
     // 1) sub 검증
     long t0 = System.nanoTime();
-    var request = new ApiGwV2RequestAdapter(event);
+    ApiGwV2RequestAdapter request = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(request);
     if (sub == null || sub.isBlank())
       return ApiErrorResponses.forbidden("UNAUTHORIZED", "유효한 사용자 정보가 없습니다.", t0);
 
     try {
-      // 2) route path parameter productId 추출
-      String productId = Optional.ofNullable(request.pathParam("productId"))
-          .map(String::trim)
-          .orElse("");
-      if (productId.isEmpty())
-        return ApiErrorResponses.badRequest(
-            "BAD_REQUEST", "productId path parameter가 비어 있습니다.", t0);
-      String overwriteParam = Optional.ofNullable(
-          request.pathParam("overwriteExisting"))
-          .map(String::trim)
-          .orElse(null);
+      // 2-1) route path parameter productId 추출
+      String productId = extractParam(request, "productId");
+      isEmpty(productId, t0);
+
+      // 2-2) route query Param 추출
+      String overwriteParam = extractQueryParam(request, "overwriteExisting");
+      String price = extractQueryParam(request, "price");
+      String quantity = extractQueryParam(request, "quantity");
+
+      isEmpty(overwriteParam, t0); isEmpty(price, t0); isEmpty(quantity, t0);
+
       boolean overwriteExisting = "true".equalsIgnoreCase(overwriteParam);
+      BigDecimal productPrice = BigDecimal.valueOf(Long.parseLong(price));
+      Long productQuantity = Long.parseLong(quantity);
 
       // 3) Order 약식 준비 검증(orderId, idempotencyKey, orderStatus)
       String orderedNickname = userService.getNickname(sub);
       productService.findOnSaleById(productId);
       Order order
-          = orderService.prepare(productId, orderedNickname, overwriteExisting);
+          = orderService.prepare(
+              productId, orderedNickname, overwriteExisting, productPrice, productQuantity);
 
       // 4) 상품 주문에 대한 재고 락 10분 -> 15분 상향 조정
       ReservationSnapshotView reservationViewSnapshot
@@ -112,5 +116,23 @@ public class PrepareOrderHandler
       log.error("create order error", e);
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
+  }
+
+  private void isEmpty(String parameter, long t0){
+    if (parameter.isEmpty())
+      ApiErrorResponses.badRequest(
+          "BAD_REQUEST", "productId path parameter가 비어 있습니다.", t0);
+  }
+
+  private String extractParam(ApiGwV2RequestAdapter request, String myParamName){
+    return Optional.ofNullable(request.pathParam(myParamName))
+        .map(String::trim)
+        .orElse("");
+  }
+
+  private String extractQueryParam(ApiGwV2RequestAdapter request, String myParamName) {
+    return Optional.ofNullable(request.queryParam(myParamName))
+        .map(String::trim)
+        .orElse("");
   }
 }
