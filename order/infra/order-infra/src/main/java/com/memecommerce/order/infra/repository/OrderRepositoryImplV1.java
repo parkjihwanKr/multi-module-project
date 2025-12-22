@@ -65,6 +65,19 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
   }
 
   @Override
+  public void prepareAndDeleteExisting(Order cur, String deleteId) {
+    assertKeys(cur.getId());
+    deleteById(deleteId);
+    table.putItem(
+        r -> r.item(cur).conditionExpression(idNotExistsExpression()));
+  }
+
+  public void deleteById(String deleteId){
+    assertKeys(deleteId);
+    table.deleteItem(initKey(deleteId));
+  }
+
+  @Override
   public Optional<Order> findByIdempotencyKey(String key) {
     DynamoDbIndex<Order> index = table.index(IDEMPOTENCY_KEY_INDEX);
 

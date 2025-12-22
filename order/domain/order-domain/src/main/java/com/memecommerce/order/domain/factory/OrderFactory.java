@@ -102,4 +102,24 @@ public class OrderFactory {
         .updatedAt(now)
         .build();
   }
+
+  public Order overwriteOnPrepare(
+      Order current, BigDecimal newPrice, long newQuantity) {
+    Instant now = Instant.now(clock);
+    BigDecimal total = newPrice.multiply(BigDecimal.valueOf(newQuantity));
+
+    return Order.Builder.builder()
+        .id(current.getId())
+        .productId(current.getProductId())
+        .orderedNickname(current.getOrderedNickname())
+        // 필요한 필드는 그대로 복사
+        .price(newPrice)
+        .quantity(newQuantity)
+        .totalPrice(total)
+        .status(current.getStatus()) // PREPARE 유지
+        .idempotencyKey(current.getIdempotencyKey())
+        .createdAt(current.getCreatedAt())
+        .updatedAt(now)
+        .build();
+  }
 }

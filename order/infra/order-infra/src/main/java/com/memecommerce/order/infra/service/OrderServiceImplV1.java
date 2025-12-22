@@ -33,33 +33,44 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
   @Override
   public PrepareOrderResult prepare(String productId, String orderedNickname,
-      BigDecimal productPrice, Long productQuantity) {
+      BigDecimal productPrice, Long orderedProductQuantity) {
     return prepare(
         productId, orderedNickname, false,
-        productPrice, productQuantity);
+        productPrice, orderedProductQuantity);
   }
 
   @Override
   public PrepareOrderResult prepare(
       String productId, String orderedNickname, boolean overwriteExisting,
-      BigDecimal productPrice, Long productQuantity) {
-    Optional<Order> existingOrder =
+      BigDecimal productPrice, Long orderedProductQuantity) {
+
+    Optional<Order> existingOrderOpt =
         orderRepository.existingOrderOpt(productId, orderedNickname);
 
-    // 1) 기존 PREPARE 주문이 있고, 덮어쓰지 말라고 했으면 -> 기존 주문 재사용
-    if (existingOrder.isPresent() && !overwriteExisting)
-      return new PrepareOrderResult(existingOrder.get(), true);
+    // 1) 기존 PREPARE 주문 O + overwrite=false → 그대로 알려주고 모달 띄우기 용
+    if (existingOrderOpt.isPresent() && !overwriteExisting) {
+      return new PrepareOrderResult(existingOrderOpt.get(), true);
+    }
 
-    // 2) 기존 주문이 있고, 덮어쓰기로 결정(overwriteExisting=true)된 경우
-    if (existingOrder.isPresent())
-      return new PrepareOrderResult(existingOrder.get(), true);
+    // 2) 기존 PREPARE 주문 O + overwrite=true → updateOnCreate로 갱신
+    if (existingOrderOpt.isPresent() && overwriteExisting) {
+      Order existing = existingOrderOpt.get();
 
-    // 3) 새 주문 생성
-    Order order = orderFactory.from(
-        productId, productPrice, productQuantity, orderedNickname);
-    orderRepository.prepare(order);
-    return new PrepareOrderResult(order, false);
+      // newPrice, newQauntity
+      Order toUpdate = orderFactory.overwriteOnPrepare(
+          existing, productPrice, orderedProductQuantity);
+
+      Order updated = orderRepository.updateOnCreate(toUpdate);
+      return new PrepareOrderResult(updated, true);
+    }
+
+    // 3) 기존 주문 X → 새 주문 생성
+    Order newOrder = orderFactory.from(
+        productId, productPrice, orderedProductQuantity, orderedNickname);
+    orderRepository.prepare(newOrder);
+    return new PrepareOrderResult(newOrder, false);
   }
+
 
   @Override
   public Order createOne(OrderSpec.Create spec) {
