@@ -61,6 +61,7 @@ public class OrderFactory {
         .paymentKey(paymentKey)
         .paymentProvider(paymentProvider)
         .paymentMethod(paymentMethod)
+        .ver(prepared.getVer())
         .paidAt(now)
         .updatedAt(now)
         .build();
@@ -115,6 +116,7 @@ public class OrderFactory {
         .quantity(newQuantity)
         .totalPrice(total)
         .status(current.getStatus()) // PREPARE 유지
+        .ver(current.getVer())
         .idempotencyKey(current.getIdempotencyKey())
         .createdAt(current.getCreatedAt())
         .updatedAt(now)
