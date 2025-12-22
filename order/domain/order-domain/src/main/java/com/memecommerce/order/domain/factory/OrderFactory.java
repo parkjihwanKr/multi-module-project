@@ -48,13 +48,11 @@ public class OrderFactory {
    * @param paymentKey    결제 키
    * @param paymentProvider 결제 프로바이더(TOSS 등)
    * @param paymentMethod 결제 수단(CARD 등)
-   * @param paidAt        결제 승인 시각(null이면 now 사용 가능)
-   * @param now           업데이트 시각
    */
   public Order toPaidFromPrepare(
       Order prepared, BigDecimal totalPrice, long quantity,
-      String paymentKey, String paymentProvider, String paymentMethod,
-      Instant paidAt, Instant now) {
+      String paymentKey, String paymentProvider, String paymentMethod) {
+    Instant now = Instant.now(clock);
     return Order.Builder.builder()
         .id(prepared.getId())
         .status(OrderStatus.PAID)
@@ -63,7 +61,7 @@ public class OrderFactory {
         .paymentKey(paymentKey)
         .paymentProvider(paymentProvider)
         .paymentMethod(paymentMethod)
-        .paidAt(paidAt != null ? paidAt : now)
+        .paidAt(now)
         .updatedAt(now)
         .build();
   }
