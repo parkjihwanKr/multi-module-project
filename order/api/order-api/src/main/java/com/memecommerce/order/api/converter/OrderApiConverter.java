@@ -18,7 +18,7 @@ public class OrderApiConverter {
         .price(orderedProduct.getPrice())
         .quantity(dto.getQuantity())
         .totalPrice(
-            calcTotalPrice(orderedProduct.getPrice(), orderedProduct.getQuantity()))
+            calcTotalPrice(orderedProduct.getPrice(), dto.getQuantity()))
         .productStatus(orderedProduct.getStatus())
         .idempotencyKey(dto.getIdempotencyKey())
         .orderedNickname(orderedNickname)
@@ -45,7 +45,8 @@ public class OrderApiConverter {
         .build();
   }
 
-  private static BigDecimal calcTotalPrice(BigDecimal productPrice, Long productQuantity){
-    return productPrice.multiply(BigDecimal.valueOf(productQuantity));
+  private static BigDecimal calcTotalPrice(
+      BigDecimal productPrice, Long orderedProductQuantity){
+    return productPrice.multiply(BigDecimal.valueOf(orderedProductQuantity));
   }
 }

@@ -9,6 +9,7 @@ import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.domain.factory.OrderFactory;
 import com.memecommerce.order.infra.exception.OrderQueuePublishException;
+import com.memecommerce.order.port.dto.PrepareOrderResult;
 import com.memecommerce.order.port.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
@@ -31,14 +32,15 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   private final OrderRepositoryV1 orderRepository;
 
   @Override
-  public Order prepare(String productId, String orderedNickname,
+  public PrepareOrderResult prepare(String productId, String orderedNickname,
       BigDecimal productPrice, Long productQuantity) {
-    return prepare(productId, orderedNickname, false,
+    return prepare(
+        productId, orderedNickname, false,
         productPrice, productQuantity);
   }
 
   @Override
-  public Order prepare(
+  public PrepareOrderResult prepare(
       String productId, String orderedNickname, boolean overwriteExisting,
       BigDecimal productPrice, Long productQuantity) {
     Optional<Order> existingOrder =
@@ -46,16 +48,17 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
     // 1) 기존 PREPARE 주문이 있고, 덮어쓰지 말라고 했으면 -> 기존 주문 재사용
     if (existingOrder.isPresent() && !overwriteExisting)
-      return existingOrder.get();
+      return new PrepareOrderResult(existingOrder.get(), true);
 
     // 2) 기존 주문이 있고, 덮어쓰기로 결정(overwriteExisting=true)된 경우
-    if (existingOrder.isPresent()) return existingOrder.get();
+    if (existingOrder.isPresent())
+      return new PrepareOrderResult(existingOrder.get(), true);
 
     // 3) 새 주문 생성
     Order order = orderFactory.from(
         productId, productPrice, productQuantity, orderedNickname);
     orderRepository.prepare(order);
-    return order;
+    return new PrepareOrderResult(order, false);
   }
 
   @Override

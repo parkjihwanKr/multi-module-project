@@ -10,6 +10,7 @@ import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.port.dto.PrepareOrderResult;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
@@ -76,20 +77,21 @@ public class PrepareOrderHandler
       // 3) Order 약식 준비 검증(orderId, idempotencyKey, orderStatus)
       String orderedNickname = userService.getNickname(sub);
       productService.findOnSaleById(productId);
-      Order order
+      PrepareOrderResult por
           = orderService.prepare(
               productId, orderedNickname, overwriteExisting, productPrice, productQuantity);
 
       // 4) 상품 주문에 대한 재고 락 10분 -> 15분 상향 조정
       ReservationSnapshotView reservationViewSnapshot
           = inventoryReservationService.hold(
-          order.getId(), order.getProductId(), order.getQuantity(),
-          sub, order.getIdempotencyKey(), Duration.ofMinutes(15L));
+          por.order().getId(), por.order().getProductId(), por.order().getQuantity(),
+          sub, por.order().getIdempotencyKey(), Duration.ofMinutes(15L));
 
       // 5) OrderView
       OrderView view = OrderView.toIdempotencyKeyView(
-          order.getId(), order.getIdempotencyKey(), order.getStatus().getCode(),
-          reservationViewSnapshot.getExpiresAt(), overwriteExisting);
+          por.order().getId(), por.order().getIdempotencyKey(),
+          por.order().getStatus().getCode(), reservationViewSnapshot.getExpiresAt(),
+          por.hasExisting());
 
       // 6) 응답 반환
       StandardResponse<OrderView> payload = StandardResponse.ok(view);
