@@ -9,7 +9,6 @@ import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.view.OrderView;
-import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.dto.PrepareOrderResult;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
@@ -65,21 +64,23 @@ public class PrepareOrderHandler
 
       // 2-2) route query Param 추출
       String overwriteParam = extractQueryParam(request, "overwriteExisting");
+      // productPrice
       String price = extractQueryParam(request, "price");
+      // orderedProductQuantity
       String quantity = extractQueryParam(request, "qty");
 
       isEmpty(overwriteParam, t0); isEmpty(price, t0); isEmpty(quantity, t0);
 
       boolean overwriteExisting = "true".equalsIgnoreCase(overwriteParam);
       BigDecimal productPrice = BigDecimal.valueOf(Long.parseLong(price));
-      Long productQuantity = Long.parseLong(quantity);
+      Long orderedProductQuantity = Long.parseLong(quantity);
 
       // 3) Order 약식 준비 검증(orderId, idempotencyKey, orderStatus)
       String orderedNickname = userService.getNickname(sub);
       productService.findOnSaleById(productId);
       PrepareOrderResult por
           = orderService.prepare(
-              productId, orderedNickname, overwriteExisting, productPrice, productQuantity);
+              productId, orderedNickname, overwriteExisting, productPrice, orderedProductQuantity);
 
       // 4) 상품 주문에 대한 재고 락 10분 -> 15분 상향 조정
       ReservationSnapshotView reservationViewSnapshot

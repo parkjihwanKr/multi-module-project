@@ -10,10 +10,10 @@ import java.math.BigDecimal;
 public interface OrderServiceV1 {
   PrepareOrderResult prepare(
       String productId, String orderedNickname,
-      BigDecimal productPrice, Long productQuantity);
+      BigDecimal productPrice, Long orderedProductQuantity);
   PrepareOrderResult prepare(
       String productId, String orderedNickname, boolean overwriteExisting,
-      BigDecimal productPrice, Long productQuantity);
+      BigDecimal productPrice, Long orderedProductQuantity);
   Order createOne(OrderSpec.Create spec);
   Order findByIdAndValidIdempotencyKey(String orderId, String idempotencyKey);
   Order findById(String id);

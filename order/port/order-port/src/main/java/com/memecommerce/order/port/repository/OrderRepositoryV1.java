@@ -9,6 +9,7 @@ public interface OrderRepositoryV1 {
   Optional<Order> existingOrderOpt(
       String productId, String orderedNickname);
   void prepare(Order order);
+  void prepareAndDeleteExisting(Order cur, String deleteId);
   Optional<Order> findByIdempotencyKey(String key);
   Order updateOnCreate(Order order);
   Optional<Order> findById(String id);
