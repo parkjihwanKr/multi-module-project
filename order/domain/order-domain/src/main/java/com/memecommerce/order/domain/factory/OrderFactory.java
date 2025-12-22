@@ -28,6 +28,7 @@ public class OrderFactory {
     Instant now = Instant.now(clock);
     return Order.Builder.builder()
         .id(UUID.randomUUID().toString())
+        .idempotencyKey(UUID.randomUUID().toString())
         .productId(productId)
         .status(OrderStatus.PREPARE)
         .price(productPrice)
