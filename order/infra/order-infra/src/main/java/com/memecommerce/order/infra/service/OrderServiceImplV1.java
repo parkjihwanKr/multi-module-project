@@ -66,10 +66,9 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     inventoryReservationService.findByOrderIdHeldStatus(spec.getId());
     if (prepared.getStatus() != OrderStatus.PREPARE) {
       if (spec.getIdempotencyKey().equals(prepared.getIdempotencyKey())
-          && (prepared.getStatus() == OrderStatus.COMPLETED || prepared.getStatus() == OrderStatus.PAID)) {
+          && (prepared.getStatus() == OrderStatus.COMPLETED || prepared.getStatus() == OrderStatus.PAID))
         return prepared;
-      }
-      throw new IllegalStateException("Order is not in PREPARE: " + prepared.getStatus());
+      throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_PREPARE);
     }
 
     Instant now = Instant.now();

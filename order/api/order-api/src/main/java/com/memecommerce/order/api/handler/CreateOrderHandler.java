@@ -13,6 +13,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
@@ -20,6 +21,7 @@ import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.service.OrderServiceV1;
+import com.memecommerce.order.port.spec.OrderSpec;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
@@ -91,6 +93,9 @@ public class CreateOrderHandler
           dto.getOrderId(), dto.getIdempotencyKey(), context.getAwsRequestId());
       orderId = dto.getOrderId();
       idempotencyKey = dto.getIdempotencyKey();
+      OrderSpec.Create createSpec
+          = OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct);
+      log.info("createSpec : {}", GatewayHttpResponse.toJson(createSpec));
       Order order = orderService.createOne(
           OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct));
 

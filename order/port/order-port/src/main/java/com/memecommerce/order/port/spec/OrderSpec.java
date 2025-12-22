@@ -53,10 +53,10 @@ public final class OrderSpec {
       if (!"ON_SALE".equals(this.productStatus))
         throw new OrderCustomException(OrderExceptionCode.ORDER_IS_NOT_ON_SALE);
 
-
       BigDecimal expected = this.price.multiply(BigDecimal.valueOf(this.quantity));
       if (totalPrice == null || expected.compareTo(totalPrice) != 0)
-        throw new OrderCustomException(OrderExceptionCode.NOT_EQUAL_TO_MULTIPLY_QUANTITY_AND_PRICE);
+        throw new OrderCustomException(
+            OrderExceptionCode.NOT_EQUAL_TO_MULTIPLY_QUANTITY_AND_PRICE);
 
       this.totalPrice = totalPrice;
       this.paymentKey = DomainAssert.requireNonBlank("paymentKey", paymentKey);
