@@ -34,7 +34,6 @@ import com.memecommerce.product.port.view.ProductSnapshotView;
 import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import java.math.BigDecimal;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
