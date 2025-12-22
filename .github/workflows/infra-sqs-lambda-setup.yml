@@ -5,10 +5,10 @@ on:
     branches: [ master ]
     paths:
       - '.github/workflows/infra-sqs-lambda-setup.yml'
-#  pull_request:
-#    branches: [ master ]
-#    paths:
-#      - '.github/workflows/infra-sqs-lambda-setup.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - '.github/workflows/infra-sqs-lambda-setup.yml'
 
 permissions:
   id-token: write
