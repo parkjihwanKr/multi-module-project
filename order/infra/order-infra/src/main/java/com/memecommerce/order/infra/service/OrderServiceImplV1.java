@@ -78,7 +78,7 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
         spec.getId(), spec.getIdempotencyKey());
 
     inventoryReservationService.findByOrderIdHeldStatus(spec.getId());
-    if (prepared.getStatus() != OrderStatus.PREPARE) {
+    if (!prepared.getStatus().equals(OrderStatus.PREPARE)) {
       if (spec.getIdempotencyKey().equals(prepared.getIdempotencyKey())
           && (prepared.getStatus() == OrderStatus.COMPLETED || prepared.getStatus() == OrderStatus.PAID))
         return prepared;
@@ -98,6 +98,17 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
       return toUpdate;
     } catch (ConditionalCheckFailedException e) {
       Order cur = orderRepository.findById(spec.getId()).orElse(null);
+      if (cur != null) {
+        System.out.println(
+            "[COND-FAIL-DEBUG] after failure: id={"+cur.getId()+"}, "
+                + "status={"+cur.getStatus()+"},"
+                + " idemKeyCur={"+cur.getIdempotencyKey()+"},"
+                + " idemKeySpec={"+spec.getIdempotencyKey()+"}");
+      } else {
+        System.out.println("[COND-FAIL-DEBUG] after failure:"
+            + " order not found id={"+spec.getId()+"}");
+      }
+
       if (cur != null
           && spec.getIdempotencyKey().equals(cur.getIdempotencyKey())
           && (cur.getStatus() == OrderStatus.COMPLETED
