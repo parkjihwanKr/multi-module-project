@@ -74,47 +74,52 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
   @Override
   public Order createOne(OrderSpec.Create spec) {
+    // 1) id + idempotencyKey 검증 + PREPARE 주문 로딩
     Order prepared = findByIdAndValidIdempotencyKey(
         spec.getId(), spec.getIdempotencyKey());
 
+    // 2) 재고 예약 상태 확인 (HELD 아니면 예외)
     inventoryReservationService.findByOrderIdHeldStatus(spec.getId());
+
+    // 3) 현재 상태가 PREPARE 가 아니면, 멱등성 / 상태 검증
     if (!prepared.getStatus().equals(OrderStatus.PREPARE)) {
       if (spec.getIdempotencyKey().equals(prepared.getIdempotencyKey())
-          && (prepared.getStatus() == OrderStatus.COMPLETED || prepared.getStatus() == OrderStatus.PAID))
+          && (prepared.getStatus() == OrderStatus.COMPLETED
+          || prepared.getStatus() == OrderStatus.PAID)) {
+        // 이미 동일 idempotencyKey 로 COMPLETED/PAID 까지 간 주문이면 멱등 성공 처리
         return prepared;
+      }
+      // 그 외 상태면 잘못된 흐름
       throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_PREPARE);
     }
 
-    Instant now = Instant.now();
+    // 4) PREPARE → PAID 전환용 Order 조립
     Order toUpdate = orderFactory.toPaidFromPrepare(
         prepared, spec.getTotalPrice(), spec.getQuantity(),
         spec.getPaymentKey(), spec.getPaymentProvider(),
-        spec.getPaymentMethod(), now, now);
+        spec.getPaymentMethod());
 
     try {
-      orderRepository.updateOnCreate(toUpdate);
-      orderQueueService.publish(
-          orderMessageFactory.toOrderPaidMessageSpec(toUpdate));
-      return toUpdate;
-    } catch (ConditionalCheckFailedException e) {
-      Order cur = orderRepository.findById(spec.getId()).orElse(null);
-      if (cur != null) {
-        System.out.println(
-            "[COND-FAIL-DEBUG] after failure: id={"+cur.getId()+"}, "
-                + "status={"+cur.getStatus()+"},"
-                + " idemKeyCur={"+cur.getIdempotencyKey()+"},"
-                + " idemKeySpec={"+spec.getIdempotencyKey()+"}");
-      } else {
-        System.out.println("[COND-FAIL-DEBUG] after failure:"
-            + " order not found id={"+spec.getId()+"}");
-      }
+      // 5) PREPARE/CANCELLED → PAID 전환은 markPaid 사용
+      Order updated = orderRepository.markPaid(toUpdate);
 
+      // 6) SQS 발행 (OrderPaid 이벤트)
+      orderQueueService.publish(
+          orderMessageFactory.toOrderPaidMessageSpec(updated));
+
+      return updated;
+
+    } catch (ConditionalCheckFailedException e) {
+      // 7) 조건 실패 시 멱등성 재검사
+      Order cur = orderRepository.findById(spec.getId()).orElse(null);
       if (cur != null
           && spec.getIdempotencyKey().equals(cur.getIdempotencyKey())
           && (cur.getStatus() == OrderStatus.COMPLETED
           || cur.getStatus() == OrderStatus.PAID)) {
+        // 이미 다른 요청이 먼저 PAID/COMPLETED 로 만들었으면 멱등 성공으로 간주
         return cur;
       }
+      // 그 외에는 진짜 충돌이므로 그대로 예외 전파
       throw e;
     }
   }
