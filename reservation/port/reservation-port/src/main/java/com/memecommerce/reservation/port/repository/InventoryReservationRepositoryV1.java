@@ -5,5 +5,8 @@ import java.util.Optional;
 
 public interface InventoryReservationRepositoryV1 {
   Optional<InventoryReservation> findById(String orderId);
+  void putIfAbsent(InventoryReservation reservation);
+  void overwriteHeldByIdem(
+      InventoryReservation reservation, Long expectedVer, String expectedIdempotencyKey);
   void hold(InventoryReservation inventoryReservation);
 }

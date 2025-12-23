@@ -15,4 +15,12 @@ public final class DomainAssert {
       throw new IllegalArgumentException(fieldName + "는(은) 필수 입력값입니다.");
     return value;
   }
+
+  public static boolean equalsTo(String fieldOne, String fieldTwo){
+    return fieldOne.equals(fieldTwo);
+  }
+
+  public static boolean equalsTo(Long fieldOne, Long fieldTwo){
+    return fieldOne.equals(fieldTwo);
+  }
 }

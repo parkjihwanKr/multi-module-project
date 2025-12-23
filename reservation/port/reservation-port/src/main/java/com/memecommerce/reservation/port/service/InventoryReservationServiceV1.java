@@ -7,6 +7,6 @@ public interface InventoryReservationServiceV1 {
   ReservationSnapshotView hold(
       String orderId, String productId, long quantity,
       String orderedSub, String idempotencyKey, Duration holdTtl);
-
-  ReservationSnapshotView findByOrderIdHeldStatus(String orderId);
+  ReservationSnapshotView findByIdHeldStatus(String orderId);
+  // ReservationSnapshotView findByOrderIdHeldStatus(String orderId);
 }

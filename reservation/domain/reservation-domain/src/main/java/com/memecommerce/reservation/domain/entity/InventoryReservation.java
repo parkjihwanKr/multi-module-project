@@ -1,6 +1,8 @@
 package com.memecommerce.reservation.domain.entity;
 
+import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
+import com.memecommerce.reservation.domain.converter.CreateInventoryReservationSpec;
 import java.time.Instant;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
