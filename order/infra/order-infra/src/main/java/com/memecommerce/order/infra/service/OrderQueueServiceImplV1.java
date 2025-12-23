@@ -2,6 +2,8 @@ package com.memecommerce.order.infra.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.order.infra.exception.OrderQueuePublishException;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.spec.OrderMessageSpec;
@@ -15,7 +17,9 @@ public class OrderQueueServiceImplV1 implements OrderQueueServiceV1 {
 
   private final SqsClient sqs;
   private final String queueUrl;
-  private final ObjectMapper om;
+  private final ObjectMapper om = new ObjectMapper()
+      .registerModule(new JavaTimeModule())
+      .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
 //  @Override
 //  public void publish(OrderEventMessageSpec eventMessage){
