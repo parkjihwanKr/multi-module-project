@@ -97,8 +97,7 @@ public class CreateOrderHandler
       OrderSpec.Create createSpec
           = OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct);
       log.info("createSpec : {}", GatewayHttpResponse.toJson(createSpec));
-      Order order = orderService.createOne(
-          OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct));
+      Order order = orderService.createOne(createSpec);
 
       // 6) 주문 뷰 생성,  응답 구성
       StandardResponse<OrderView> payload

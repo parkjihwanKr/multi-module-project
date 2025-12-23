@@ -55,6 +55,9 @@ public class OrderFactory {
     Instant now = Instant.now(clock);
     return Order.Builder.builder()
         .id(prepared.getId())
+        .productId(prepared.getProductId())
+        .orderedNickname(prepared.getOrderedNickname())
+        .price(prepared.getPrice())
         .status(OrderStatus.PAID)
         .totalPrice(totalPrice)
         .quantity(quantity)
