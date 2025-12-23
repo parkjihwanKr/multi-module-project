@@ -9,7 +9,9 @@ import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
+import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public class InventoryReservationRepositoryImplV1 implements InventoryReservationRepositoryV1 {
   private final DynamoDbTable<InventoryReservation> table;
@@ -26,6 +28,43 @@ public class InventoryReservationRepositoryImplV1 implements InventoryReservatio
   public Optional<InventoryReservation> findById(String orderId) {
     return Optional.ofNullable(
         table.getItem(keyOf(orderId)));
+  }
+
+  @Override
+  public void putIfAbsent(InventoryReservation reservation) {
+    Expression condition = Expression.builder()
+        .expression("attribute_not_exists(#pk)")
+        .putExpressionName("#pk", "orderId")
+        .build();
+
+    PutItemEnhancedRequest<InventoryReservation> req =
+        PutItemEnhancedRequest.builder(InventoryReservation.class)
+            .item(reservation)
+            .conditionExpression(condition)
+            .build();
+
+    table.putItem(req);
+  }
+
+  @Override
+  public void overwriteHeldByIdem(
+      InventoryReservation reservation, Long expectedVer, String expectedIdempotencyKey) {
+    Expression condition = Expression.builder()
+        .expression("attribute_exists(#pk) AND #ver = :v AND #idem = :k")
+        .putExpressionName("#pk", "orderId")
+        .putExpressionName("#ver", "ver")
+        .putExpressionName("#idem", "idempotencyKey")
+        .putExpressionValue(":v", AttributeValue.builder().n(String.valueOf(expectedVer)).build())
+        .putExpressionValue(":k", AttributeValue.builder().s(expectedIdempotencyKey).build())
+        .build();
+
+    UpdateItemEnhancedRequest<InventoryReservation> req =
+        UpdateItemEnhancedRequest.builder(InventoryReservation.class)
+            .item(reservation)
+            .conditionExpression(condition)
+            .build();
+
+    table.updateItem(req);
   }
 
   @Override

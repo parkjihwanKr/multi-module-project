@@ -1,6 +1,7 @@
 package com.memecommerce.reservation.domain.converter;
 
 import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.reservation.domain.entity.InventoryReservation;
 import java.time.Duration;
 import lombok.Getter;
 
@@ -42,5 +43,22 @@ public final class CreateInventoryReservationSpec {
       throw new IllegalArgumentException("quantity must be positive");
     if (holdTtl == null || holdTtl.isZero() || holdTtl.isNegative())
       throw new IllegalArgumentException("holdTtl must be positive");
+  }
+
+  public static boolean equalsTo(String fieldOne, String fieldTwo){
+    return fieldOne.equals(fieldTwo);
+  }
+
+  public static boolean equalsTo(Long fieldOne, Long fieldTwo){
+    return fieldOne.equals(fieldTwo);
+  }
+
+  public static boolean equalsToObject(
+      InventoryReservation inventoryReservation, CreateInventoryReservationSpec spec){
+    if(!equalsTo(inventoryReservation.getOrderId(), spec.getOrderId())) return false;
+    if(!equalsTo(inventoryReservation.getProductId(), spec.getProductId())) return false;
+    if(!equalsTo(inventoryReservation.getQuantity(), spec.getQuantity())) return false;
+    if(!equalsTo(inventoryReservation.getOrderedSub(), spec.getOrderedSub())) return false;
+    return equalsTo(inventoryReservation.getIdempotencyKey(), spec.getIdempotencyKey());
   }
 }

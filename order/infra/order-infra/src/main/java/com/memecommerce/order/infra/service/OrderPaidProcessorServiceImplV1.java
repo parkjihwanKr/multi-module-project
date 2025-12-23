@@ -2,7 +2,6 @@ package com.memecommerce.order.infra.service;
 
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.infra.exception.OrderQueuePublishException;
 import com.memecommerce.order.port.service.OrderPaidProcessorServiceV1;
 import com.memecommerce.order.port.spec.OrderMessageSpec;
 import com.memecommerce.product.port.service.ProductServiceV1;
@@ -35,7 +34,7 @@ public class OrderPaidProcessorServiceImplV1 implements OrderPaidProcessorServic
     //   return;
 
     try {
-      reservationService.findByOrderIdHeldStatus(message.getOrderId());
+      reservationService.findByIdHeldStatus(message.getOrderId());
       productService.decreaseStock(
           message.getProductId(), message.getRequestQuantity());
     } catch (IllegalStateException ise) {

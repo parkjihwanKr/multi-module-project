@@ -16,19 +16,49 @@ public final class InventoryReservationFactory {
 
   public InventoryReservation holdFrom(CreateInventoryReservationSpec spec) {
     Instant now = Instant.now(clock);
-    Duration ttl = Duration.ofMinutes(10);
-    Instant expiresAt = now.plus(ttl);
+    Instant expiresAt = now.plus(spec.getHoldTtl());
+    long ttl = expiresAt.getEpochSecond();
 
     return InventoryReservation.Builder.builder()
         .orderId(spec.getOrderId())
         .productId(spec.getProductId())
         .quantity(spec.getQuantity())
-        .orderedSub(spec.getOrderedSub())
-        .idempotencyKey(spec.getIdempotencyKey())
         .status(InventoryReservationStatus.HELD)
         .createdAt(now)
         .expiresAt(expiresAt)
-        .ttl(ttl.toSeconds())
+        .ttl(ttl)
+        .orderedSub(spec.getOrderedSub())
+        .idempotencyKey(spec.getIdempotencyKey())
+        // ver: 최초는 null(Enhanced가 자동으로 1 세팅 or 저장 시 생성) 가정
+        .ver(null)
+        .build();
+  }
+
+  /**
+   * re-hold(멱등 재호출)용
+   * - 기존 예약을 기반으로 expiresAt/ttl만 연장
+   * - 기타 필드는 기존 값 유지(= 완전 멱등에 가깝게)
+   *
+   * 주의: optimistic lock을 위해 expectedVer를 그대로 item에 실어 update 호출
+   */
+  public InventoryReservation reholdFrom(
+      InventoryReservation existing, CreateInventoryReservationSpec spec) {
+    Instant now = Instant.now(clock);
+
+    Instant expiresAt = now.plus(spec.getHoldTtl());
+    long ttl = expiresAt.getEpochSecond();
+
+    return InventoryReservation.Builder.builder()
+        .orderId(existing.getOrderId())
+        .productId(existing.getProductId())
+        .quantity(existing.getQuantity())
+        .status(InventoryReservationStatus.HELD)
+        .createdAt(existing.getCreatedAt())
+        .expiresAt(expiresAt)
+        .ttl(ttl)
+        .orderedSub(existing.getOrderedSub())
+        .idempotencyKey(existing.getIdempotencyKey())
+        .ver(existing.getVer())
         .build();
   }
 }

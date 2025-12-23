@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class InventoryReservationServiceImplV1 implements InventoryReservationServiceV1 {
+
   private final InventoryReservationFactory inventoryReservationFactory;
   private final InventoryReservationRepositoryV1 reservationRepository;
 
@@ -23,64 +24,108 @@ public class InventoryReservationServiceImplV1 implements InventoryReservationSe
   public ReservationSnapshotView hold(
       String orderId, String productId, long quantity,
       String orderedSub, String idempotencyKey, Duration holdTtl) {
+    CreateInventoryReservationSpec spec
+        = CreateInventoryReservationSpec.of(
+            orderId, productId, quantity, orderedSub, idempotencyKey, holdTtl);
+    // 1) 기존 예약 조회
+    Optional<InventoryReservation> maybe = reservationRepository.findById(spec.getOrderId());
 
-    // 1) spec 생성
-    CreateInventoryReservationSpec spec = CreateInventoryReservationSpec.of(
-        orderId, productId, quantity, orderedSub, idempotencyKey, holdTtl);
-    // 2) 재고 예약 존재하는지 확인
-    Optional<InventoryReservation> existingOpt
-        = reservationRepository.findById(spec.getOrderId());
+    // 2) 없으면 최초 hold
+    if (maybe.isEmpty()) {
+      InventoryReservation created = inventoryReservationFactory.holdFrom(spec);
 
-    // 3) 재고 예약 검증
-    if (existingOpt.isPresent()) {
-      InventoryReservation existing = existingOpt.get();
+      reservationRepository.putIfAbsent(created);
 
-      if (existing.getStatus() != null
-          && InventoryReservationStatus.HELD.getCode().equals("HELD")) {
-        if (existing.getIdempotencyKey() != null
-            && existing.getIdempotencyKey().equals(spec.getIdempotencyKey())) {
-          return ReservationSnapshotView.of(
-              existing.getOrderId(),
-              existing.getProductId(), existing.getQuantity(),
-              existing.getStatus().getCode(), existing.getExpiresAt());
-        }
+      return ReservationSnapshotView.of(
+          created.getOrderId(),
+          created.getProductId(),
+          created.getQuantity(),
+          created.getStatus().getCode(),
+          created.getExpiresAt()
+      );
+    }
+
+    InventoryReservation existing = maybe.get();
+
+    // 3) HELD 상태 처리
+    if (existing.getStatus() == InventoryReservationStatus.HELD) {
+
+      // 만료면 일단 실패(정책 선택지: 만료면 overwrite 허용도 가능)
+      if (existing.getExpiresAt() != null && existing.getExpiresAt().isBefore(Instant.now())) {
+        throw new InventoryReservationCustomException(
+            InventoryReservationExceptionCode.EXPIRED);
+      }
+
+      // idemKey 없으면(이상 데이터) -> 정책적으로 막음
+      if (existing.getIdempotencyKey() == null) {
         throw new InventoryReservationCustomException(
             InventoryReservationExceptionCode.ALREADY_HELD_DIFFERENT_IDEMPOTENCY_KEY);
       }
 
+      // 같은 idemKey
+      if (existing.getIdempotencyKey().equals(spec.getIdempotencyKey())) {
+
+        // spec이 동일하면 => TTL 연장(re-hold)
+        if (CreateInventoryReservationSpec.equalsToObject(existing, spec)) {
+          InventoryReservation reheld =
+              inventoryReservationFactory.reholdFrom(existing, spec);
+
+          // update 조건: ver & idemKey 일치
+          reservationRepository.overwriteHeldByIdem(
+              reheld,
+              existing.getVer(),
+              existing.getIdempotencyKey()
+          );
+
+          return ReservationSnapshotView.of(
+              reheld.getOrderId(),
+              reheld.getProductId(),
+              reheld.getQuantity(),
+              reheld.getStatus().getCode(),
+              reheld.getExpiresAt()
+          );
+        }
+
+        // 같은 idemKey인데 spec이 달라짐(클라/서버 버그 혹은 공격)
+        // - 새 에러코드 추가 없이 기존 코드 재사용 (의미상 "멱등키 동일하지만 요청 내용 불일치" 케이스)
+        throw new InventoryReservationCustomException(
+            InventoryReservationExceptionCode.ALREADY_HELD_DIFFERENT_IDEMPOTENCY_KEY);
+      }
+
+      // 다른 idemKey면 이미 다른 요청으로 hold된 상태
       throw new InventoryReservationCustomException(
-          InventoryReservationExceptionCode.ALREADY_FINALIZED);
+          InventoryReservationExceptionCode.ALREADY_HELD_DIFFERENT_IDEMPOTENCY_KEY);
     }
 
-    // 4) InventoryReservation 조립
-    InventoryReservation inventoryReservation = inventoryReservationFactory.holdFrom(spec);
-
-    // 5) repo는 put 시도만. 실패하면 예외만 던짐(여기서 해석 안 함)
-    reservationRepository.hold(inventoryReservation);
-
-    return ReservationSnapshotView.of(
-        inventoryReservation.getOrderId(),
-        inventoryReservation.getProductId(), inventoryReservation.getQuantity(),
-        inventoryReservation.getStatus().getCode(), inventoryReservation.getExpiresAt());
+    // 4) HELD가 아니면(= CONFIRMED/RELEASED 등) 최종 상태로 간주
+    throw new InventoryReservationCustomException(
+        InventoryReservationExceptionCode.ALREADY_FINALIZED);
   }
 
   @Override
-  public ReservationSnapshotView findByOrderIdHeldStatus(String orderId) {
+  public ReservationSnapshotView findByIdHeldStatus(String orderId) {
     InventoryReservation r = reservationRepository.findById(orderId)
         .orElseThrow(() -> new InventoryReservationCustomException(
             InventoryReservationExceptionCode.NOT_FOUND));
 
-    // 이미 CONFIRMED/RELEASED 등 최종 상태면 진행 불가
-    if (!r.getStatus().equals(InventoryReservationStatus.HELD))
+    // HELD 아니면 불가
+    if (r.getStatus() != InventoryReservationStatus.HELD) {
       throw new InventoryReservationCustomException(
           InventoryReservationExceptionCode.NOT_HELD_STATUS);
+    }
 
-    if (r.getExpiresAt() != null && r.getExpiresAt().isBefore(Instant.now()))
+    // 만료면 불가
+    if (r.getExpiresAt() != null && r.getExpiresAt().isBefore(Instant.now())) {
       throw new InventoryReservationCustomException(
           InventoryReservationExceptionCode.EXPIRED);
+    }
 
     return ReservationSnapshotView.of(
-        r.getOrderId(), r.getProductId(),
-        r.getQuantity(), r.getStatus().getCode(), r.getExpiresAt());
+        r.getOrderId(),
+        r.getProductId(),
+        r.getQuantity(),
+        r.getStatus().getCode(),
+        r.getExpiresAt()
+    );
   }
 }

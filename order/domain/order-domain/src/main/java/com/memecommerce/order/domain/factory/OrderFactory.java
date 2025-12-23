@@ -102,6 +102,7 @@ public class OrderFactory {
         .build();
   }
 
+  // TODO : CCFE exception은 ver(@DynamoDbVersionAttribute) 조건 불일치 문제
   public Order overwriteOnPrepare(
       Order current, BigDecimal newPrice, long newQuantity) {
     Instant now = Instant.now(clock);

@@ -79,7 +79,7 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
         spec.getId(), spec.getIdempotencyKey());
 
     // 2) 재고 예약 상태 확인 (HELD 아니면 예외)
-    inventoryReservationService.findByOrderIdHeldStatus(spec.getId());
+    inventoryReservationService.findByIdHeldStatus(spec.getId());
 
     // 3) 현재 상태가 PREPARE 가 아니면, 멱등성 / 상태 검증
     if (!prepared.getStatus().equals(OrderStatus.PREPARE)) {
