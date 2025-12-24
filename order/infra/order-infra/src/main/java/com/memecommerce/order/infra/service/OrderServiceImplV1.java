@@ -179,11 +179,7 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     // 5) (선택) 후속 처리: 주문 취소 이벤트 발행이 필요하다면
     OrderMessageSpec.Cancelled spec
         = orderMessageFactory.toOrderCancelledMessageSpec(updated, reason);
-    try {
-      orderQueueService.publish(spec);
-    }catch (OrderQueuePublishException e){
-      throw new OrderQueuePublishException(e.getMessage(), e.getCause());
-    }
+    orderQueueService.publish(spec);
   }
 
   @Override
@@ -209,11 +205,7 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     // 4) 주문 취소 이벤트 발행
     OrderMessageSpec.Cancelled cancelledMessageSpec
         = orderMessageFactory.toOrderCancelledMessageSpec(updated, spec.getReason());
-    try {
-      orderQueueService.publish(cancelledMessageSpec);
-    }catch (OrderQueuePublishException e){
-      throw new OrderQueuePublishException(e.getMessage(), e.getCause());
-    }
+    orderQueueService.publish(cancelledMessageSpec);
     return updated;
   }
 
