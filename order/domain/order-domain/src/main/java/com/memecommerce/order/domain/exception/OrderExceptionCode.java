@@ -56,6 +56,12 @@ public enum OrderExceptionCode{
   EXIST_ORDER(
       409, "ORDER-016",
       "해당 상품의 주문이 존재합니다."),
+  FAILED_PUBLISH_SQS(
+      500, "ORDER-017",
+      "Failed to publish order message to SQS"),
+  FAILED_PARSING_JSON(
+      500, "ORDER-018",
+      "Failed to json parsing error to SQS"),
   ;
 
   private final int httpStatus;
