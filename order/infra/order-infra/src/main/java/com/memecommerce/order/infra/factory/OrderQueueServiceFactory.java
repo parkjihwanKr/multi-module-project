@@ -1,6 +1,8 @@
 package com.memecommerce.order.infra.factory;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.order.infra.service.OrderQueueServiceImplV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import java.util.Optional;
@@ -38,7 +40,9 @@ public final class OrderQueueServiceFactory {
         .region(Region.of(regionStr))
         .build();
 
-    ObjectMapper om = new ObjectMapper();
+    ObjectMapper om = new ObjectMapper()
+        .registerModule(new JavaTimeModule())
+        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
     return new OrderQueueServiceImplV1(sqs, queueUrl, om);
   }
