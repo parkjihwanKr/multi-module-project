@@ -1,160 +1,160 @@
-name: Deploy post-confirmation-lambda
-
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'user/triggers/post-confirm/**'
-      - '.github/workflows/post-confirmation-setup.yml'
-  workflow_dispatch:
-    inputs:
-      module_dir:
-        description: "Module directory (e.g. user/triggers/post-confirm)"
-        required: false
-        default: user/triggers/post-confirm
-
-permissions:
-  contents: read
-  id-token: write
-
-jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    concurrency:
-      group: lambda-${{ github.workflow }}-${{ github.ref_name }}
-      cancel-in-progress: true
-
-    env:
-      AWS_REGION: ${{ secrets.AWS_REGION }}
-      AWS_ROLE: ${{ secrets.AWS_ROLE }}
-      BUCKET_BASE: s3://maven-meme-commerce-apne2
-      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
-      LAMBDA_FUNCTION_NAME: post-confirm
-      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-      MODULE_DIR: ${{ inputs.module_dir || 'user/triggers/post-confirm' }}
-
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-
-      - name: Derive Gradle project path & artifact name
-        id: derive
-        shell: bash
-        run: |
-          GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
-          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
-
-          ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
-          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-          cache: 'gradle'
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x ./gradlew
-
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: github-actions-ci
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Build shadow jar
-        run: ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
-
-      - name: Select repo bases & stage
-        id: repo
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VER="${GITHUB_REF_NAME#v}"
-            {
-              echo "stage=prod"
-              echo "alias_name=prod"
-              echo "ver=${VER}"
-              echo "lambda_base=${{ env.BUCKET_BASE }}/releases"
-              echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar"
-            } >> "$GITHUB_OUTPUT"
-          else
-            SHORT_SHA="$(git rev-parse --short HEAD)"
-            BRANCH="${GITHUB_REF_NAME//\//-}"
-            {
-              echo "stage=dev"
-              echo "alias_name=dev"
-              echo "ver=${SNAPSHOT_VERSION}"
-              echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots"
-              echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar"
-            } >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Upload jar to S3
-        shell: bash
-        run: |
-          aws s3 cp "${MODULE_DIR}/build/libs/${ARTIFACT_NAME}.jar" \
-            "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
-
-      - name: Derive S3 bucket & key for deploy
-        id: s3
-        shell: bash
-        run: |
-          LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
-          LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
-          BUCKET="${LAMBDA_BASE#s3://}"; BUCKET="${BUCKET%%/*}"
-          PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
-          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
-          echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
-
-      - name: Wait if previous update is in progress
-        run: aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
-
-      # 1) 코드만 먼저 올림 (publish X)
-      - name: Update Lambda code (no publish)
-        run: |
-          aws lambda update-function-code \
-            --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
-            --s3-bucket "${{ steps.s3.outputs.bucket }}" \
-            --s3-key "${{ steps.s3.outputs.key }}"
-          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
-
-      # 2) SnapStart를 PublishedVersions에 적용
-      - name: Enable SnapStart on Published Versions (idempotent)
-        run: |
-          aws lambda update-function-configuration \
-            --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
-            --snap-start ApplyOn=PublishedVersions
-          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
-
-      # 3) 새 버전 게시
-      - name: Publish new version
-        id: publish
-        shell: bash
-        run: |
-          VER_JSON=$(aws lambda publish-version --function-name "${{ env.LAMBDA_FUNCTION_NAME }}")
-          VER=$(echo "$VER_JSON" | jq -r '.Version')
-          echo "version=$VER" >> "$GITHUB_OUTPUT"
-          echo "Published version: $VER"
-
-      # 4) alias(dev/prod) → 새 버전으로 업데이트
-      - name: Create or update alias to new version
-        shell: bash
-        run: |
-          set -euo pipefail
-          FN="${{ env.LAMBDA_FUNCTION_NAME }}"
-          ALIAS="${{ steps.repo.outputs.alias_name }}"
-          VER="${{ steps.publish.outputs.version }}"
-          if aws lambda get-alias --function-name "$FN" --name "$ALIAS" >/dev/null 2>&1; then
-            aws lambda update-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
-          else
-            aws lambda create-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
-          fi
-          echo "Alias '$ALIAS' -> $VER"
-
-      - name: Show final config (verify SnapStart & alias)
-        run: aws lambda get-function-configuration --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
+#name: Deploy post-confirmation-lambda
+#
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'user/triggers/post-confirm/**'
+#      - '.github/workflows/post-confirmation-setup.yml'
+#  workflow_dispatch:
+#    inputs:
+#      module_dir:
+#        description: "Module directory (e.g. user/triggers/post-confirm)"
+#        required: false
+#        default: user/triggers/post-confirm
+#
+#permissions:
+#  contents: read
+#  id-token: write
+#
+#jobs:
+#  build-and-deploy:
+#    runs-on: ubuntu-latest
+#    concurrency:
+#      group: lambda-${{ github.workflow }}-${{ github.ref_name }}
+#      cancel-in-progress: true
+#
+#    env:
+#      AWS_REGION: ${{ secrets.AWS_REGION }}
+#      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+#      BUCKET_BASE: s3://maven-meme-commerce-apne2
+#      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
+#      LAMBDA_FUNCTION_NAME: post-confirm
+#      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+#      MODULE_DIR: ${{ inputs.module_dir || 'user/triggers/post-confirm' }}
+#
+#    steps:
+#      - name: Checkout source code
+#        uses: actions/checkout@v4
+#        with: { fetch-depth: 0 }
+#
+#      - name: Derive Gradle project path & artifact name
+#        id: derive
+#        shell: bash
+#        run: |
+#          GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
+#          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
+#
+#          ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
+#          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
+#
+#      - name: Set up JDK 17
+#        uses: actions/setup-java@v4
+#        with:
+#          distribution: 'temurin'
+#          java-version: '17'
+#          cache: 'gradle'
+#
+#      - name: Grant execute permission for gradlew
+#        run: chmod +x ./gradlew
+#
+#      - name: Configure AWS credentials (OIDC)
+#        uses: aws-actions/configure-aws-credentials@v4
+#        with:
+#          role-to-assume: ${{ env.AWS_ROLE }}
+#          role-session-name: github-actions-ci
+#          aws-region: ${{ env.AWS_REGION }}
+#
+#      - name: Build shadow jar
+#        run: ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+#
+#      - name: Select repo bases & stage
+#        id: repo
+#        shell: bash
+#        run: |
+#          set -euo pipefail
+#          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+#            VER="${GITHUB_REF_NAME#v}"
+#            {
+#              echo "stage=prod"
+#              echo "alias_name=prod"
+#              echo "ver=${VER}"
+#              echo "lambda_base=${{ env.BUCKET_BASE }}/releases"
+#              echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar"
+#            } >> "$GITHUB_OUTPUT"
+#          else
+#            SHORT_SHA="$(git rev-parse --short HEAD)"
+#            BRANCH="${GITHUB_REF_NAME//\//-}"
+#            {
+#              echo "stage=dev"
+#              echo "alias_name=dev"
+#              echo "ver=${SNAPSHOT_VERSION}"
+#              echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots"
+#              echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar"
+#            } >> "$GITHUB_OUTPUT"
+#          fi
+#
+#      - name: Upload jar to S3
+#        shell: bash
+#        run: |
+#          aws s3 cp "${MODULE_DIR}/build/libs/${ARTIFACT_NAME}.jar" \
+#            "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+#
+#      - name: Derive S3 bucket & key for deploy
+#        id: s3
+#        shell: bash
+#        run: |
+#          LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
+#          LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
+#          BUCKET="${LAMBDA_BASE#s3://}"; BUCKET="${BUCKET%%/*}"
+#          PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
+#          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
+#          echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+#
+#      - name: Wait if previous update is in progress
+#        run: aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
+#
+#      # 1) 코드만 먼저 올림 (publish X)
+#      - name: Update Lambda code (no publish)
+#        run: |
+#          aws lambda update-function-code \
+#            --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
+#            --s3-bucket "${{ steps.s3.outputs.bucket }}" \
+#            --s3-key "${{ steps.s3.outputs.key }}"
+#          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
+#
+#      # 2) SnapStart를 PublishedVersions에 적용
+#      - name: Enable SnapStart on Published Versions (idempotent)
+#        run: |
+#          aws lambda update-function-configuration \
+#            --function-name "${{ env.LAMBDA_FUNCTION_NAME }}" \
+#            --snap-start ApplyOn=PublishedVersions
+#          aws lambda wait function-updated --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"
+#
+#      # 3) 새 버전 게시
+#      - name: Publish new version
+#        id: publish
+#        shell: bash
+#        run: |
+#          VER_JSON=$(aws lambda publish-version --function-name "${{ env.LAMBDA_FUNCTION_NAME }}")
+#          VER=$(echo "$VER_JSON" | jq -r '.Version')
+#          echo "version=$VER" >> "$GITHUB_OUTPUT"
+#          echo "Published version: $VER"
+#
+#      # 4) alias(dev/prod) → 새 버전으로 업데이트
+#      - name: Create or update alias to new version
+#        shell: bash
+#        run: |
+#          set -euo pipefail
+#          FN="${{ env.LAMBDA_FUNCTION_NAME }}"
+#          ALIAS="${{ steps.repo.outputs.alias_name }}"
+#          VER="${{ steps.publish.outputs.version }}"
+#          if aws lambda get-alias --function-name "$FN" --name "$ALIAS" >/dev/null 2>&1; then
+#            aws lambda update-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
+#          else
+#            aws lambda create-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
+#          fi
+#          echo "Alias '$ALIAS' -> $VER"
+#
+#      - name: Show final config (verify SnapStart & alias)
+#        run: aws lambda get-function-configuration --function-name "${{ env.LAMBDA_FUNCTION_NAME }}"

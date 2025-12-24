@@ -1,126 +1,126 @@
-name: Deploy common-api-lambda
-
-#1 전체 배포 테스트
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'common/api/build.gradle*'
-      - 'common/api/**'
-      - '.github/workflows/common-api-setup.yml'
-    tags: [ 'v*' ]
-  workflow_dispatch:
-    inputs:
-      module_dir: # ← 수동 실행 시 모듈 디렉토리 주입 가능
-        description: "Module directory (e.g. user/triggers/api-auth)"
-        required: false
-        default: common/api
-
-# OIDC 권한 추가
-permissions:
-  contents: read
-  id-token: write
-
-jobs:
-  publish-common-api-s3-maven:
-    runs-on: ubuntu-latest
-    env:
-      AWS_REGION: ${{ secrets.AWS_REGION }}
-      AWS_ROLE: ${{ secrets.AWS_ROLE }}
-      BUCKET_BASE: s3://maven-meme-commerce-apne2
-      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
-      DOMAIN_COMMON_VERSION: 1.0.0-SNAPSHOT
-      DOMAIN_USER_VERSION: 1.0.0-SNAPSHOT
-      LAMBDA_CORE_VERSION: 1.0.0-SNAPSHOT
-      LAMBDA_FUNCTION_NAME: common-api
-      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-      MODULE_DIR: ${{ inputs.module_dir || 'common/api' }}
-    concurrency:
-      group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ github.ref_name }}
-      cancel-in-progress: true
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Derive Gradle project path & artifact name
-        id: derive
-        shell: bash
-        run: |
-          GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
-          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
-
-          ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
-          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
-
-      - name: Set up JDK 17 (Gradle cache)
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: gradle
-
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: publishAndDeploy
-
-      # 채널(releases/snapshots) + maven/lambda prefix 일관화
-      - name: Select repo bases & stage
-        id: repo
-        shell: bash
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VER="${GITHUB_REF_NAME#v}"
-            echo "stage=prod"                                   >> $GITHUB_OUTPUT
-            echo "ver=${VER}"                                   >> $GITHUB_OUTPUT
-            echo "maven_base=${{ env.BUCKET_BASE }}/releases/maven"   >> $GITHUB_OUTPUT
-          else
-            SHORT_SHA="$(git rev-parse --short HEAD)"
-            BRANCH="${GITHUB_REF_NAME//\//-}"
-            echo "stage=dev"                                     >> $GITHUB_OUTPUT
-            echo "ver=${{ env.SNAPSHOT_VERSION }}"               >> $GITHUB_OUTPUT
-            echo "maven_base=${{ env.BUCKET_BASE }}/snapshots/maven"   >> $GITHUB_OUTPUT
-          fi
-
-      # gradlew 실행 권한 부여
-      - name: Grant gradlew executable
-        run: chmod +x ./gradlew
-
-      # Gradle 캐시 추가 -> clean(캐시 무효화)
-      - name: Setup Gradle (build cache + config cache)
-        uses: gradle/actions/setup-gradle@v3
-
-      # Maven 퍼블리시만 수행, prod 환경을 가정하여 test 없앰, clean(캐시 무효화) 삭제
-      - name: Publish common-api to S3 Maven (fast)
-        run: |
-          ./gradlew \
-            "${GRADLE_PROJECT}:publishMavenJavaPublicationToMavenRepository" \
-            -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
-            -PlibVersion='${{ steps.repo.outputs.ver }}' \
-            --configuration-cache \
-            --parallel -Dorg.gradle.workers.max=2 \
-            -x javadoc -x test
-
-      # S3 경로에 알맞게 artifact가 저장된지 검증
-      - name: Verify artifact path exists
-        shell: bash
-        run: |
-          set -euo pipefail
-          GROUP_PATH="com/memecommerce"
-          ARTIFACT_ID="api"
-          GAV_PATH="${GROUP_PATH}/${ARTIFACT_ID}/${{ steps.repo.outputs.ver }}/"
-          PREFIX="${{ steps.repo.outputs.maven_base }}/${GAV_PATH}"
-          
-          echo "Expecting artifacts under: ${PREFIX}"
-          aws s3 ls "${PREFIX}" >/dev/null
-          
-          if ! aws s3 ls "${PREFIX}" | grep -E "^.*${ARTIFACT_ID}-.*\.jar$" >/dev/null; then
-            echo "ERROR: ${ARTIFACT_ID} jar not found under ${PREFIX}"
-            exit 1
-          fi
-          echo "OK: Found ${ARTIFACT_ID} artifacts under ${PREFIX}"
+#name: Deploy common-api-lambda
+#
+##1 전체 배포 테스트
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'common/api/build.gradle*'
+#      - 'common/api/**'
+#      - '.github/workflows/common-api-setup.yml'
+#    tags: [ 'v*' ]
+#  workflow_dispatch:
+#    inputs:
+#      module_dir: # ← 수동 실행 시 모듈 디렉토리 주입 가능
+#        description: "Module directory (e.g. user/triggers/api-auth)"
+#        required: false
+#        default: common/api
+#
+## OIDC 권한 추가
+#permissions:
+#  contents: read
+#  id-token: write
+#
+#jobs:
+#  publish-common-api-s3-maven:
+#    runs-on: ubuntu-latest
+#    env:
+#      AWS_REGION: ${{ secrets.AWS_REGION }}
+#      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+#      BUCKET_BASE: s3://maven-meme-commerce-apne2
+#      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
+#      DOMAIN_COMMON_VERSION: 1.0.0-SNAPSHOT
+#      DOMAIN_USER_VERSION: 1.0.0-SNAPSHOT
+#      LAMBDA_CORE_VERSION: 1.0.0-SNAPSHOT
+#      LAMBDA_FUNCTION_NAME: common-api
+#      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+#      MODULE_DIR: ${{ inputs.module_dir || 'common/api' }}
+#    concurrency:
+#      group: lambda-${{ github.workflow }}-${{ inputs.stage || 'prod' }}-${{ github.ref_name }}
+#      cancel-in-progress: true
+#
+#    steps:
+#      - name: Checkout
+#        uses: actions/checkout@v4
+#        with:
+#          fetch-depth: 0
+#
+#      - name: Derive Gradle project path & artifact name
+#        id: derive
+#        shell: bash
+#        run: |
+#          GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
+#          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
+#
+#          ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
+#          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
+#
+#      - name: Set up JDK 17 (Gradle cache)
+#        uses: actions/setup-java@v4
+#        with:
+#          distribution: temurin
+#          java-version: 17
+#          cache: gradle
+#
+#      - name: Configure AWS credentials (OIDC)
+#        uses: aws-actions/configure-aws-credentials@v4
+#        with:
+#          aws-region: ${{ env.AWS_REGION }}
+#          role-to-assume: ${{ env.AWS_ROLE }}
+#          role-session-name: publishAndDeploy
+#
+#      # 채널(releases/snapshots) + maven/lambda prefix 일관화
+#      - name: Select repo bases & stage
+#        id: repo
+#        shell: bash
+#        run: |
+#          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+#            VER="${GITHUB_REF_NAME#v}"
+#            echo "stage=prod"                                   >> $GITHUB_OUTPUT
+#            echo "ver=${VER}"                                   >> $GITHUB_OUTPUT
+#            echo "maven_base=${{ env.BUCKET_BASE }}/releases/maven"   >> $GITHUB_OUTPUT
+#          else
+#            SHORT_SHA="$(git rev-parse --short HEAD)"
+#            BRANCH="${GITHUB_REF_NAME//\//-}"
+#            echo "stage=dev"                                     >> $GITHUB_OUTPUT
+#            echo "ver=${{ env.SNAPSHOT_VERSION }}"               >> $GITHUB_OUTPUT
+#            echo "maven_base=${{ env.BUCKET_BASE }}/snapshots/maven"   >> $GITHUB_OUTPUT
+#          fi
+#
+#      # gradlew 실행 권한 부여
+#      - name: Grant gradlew executable
+#        run: chmod +x ./gradlew
+#
+#      # Gradle 캐시 추가 -> clean(캐시 무효화)
+#      - name: Setup Gradle (build cache + config cache)
+#        uses: gradle/actions/setup-gradle@v3
+#
+#      # Maven 퍼블리시만 수행, prod 환경을 가정하여 test 없앰, clean(캐시 무효화) 삭제
+#      - name: Publish common-api to S3 Maven (fast)
+#        run: |
+#          ./gradlew \
+#            "${GRADLE_PROJECT}:publishMavenJavaPublicationToMavenRepository" \
+#            -PmavenRepoUrl='${{ steps.repo.outputs.maven_base }}' \
+#            -PlibVersion='${{ steps.repo.outputs.ver }}' \
+#            --configuration-cache \
+#            --parallel -Dorg.gradle.workers.max=2 \
+#            -x javadoc -x test
+#
+#      # S3 경로에 알맞게 artifact가 저장된지 검증
+#      - name: Verify artifact path exists
+#        shell: bash
+#        run: |
+#          set -euo pipefail
+#          GROUP_PATH="com/memecommerce"
+#          ARTIFACT_ID="api"
+#          GAV_PATH="${GROUP_PATH}/${ARTIFACT_ID}/${{ steps.repo.outputs.ver }}/"
+#          PREFIX="${{ steps.repo.outputs.maven_base }}/${GAV_PATH}"
+#
+#          echo "Expecting artifacts under: ${PREFIX}"
+#          aws s3 ls "${PREFIX}" >/dev/null
+#
+#          if ! aws s3 ls "${PREFIX}" | grep -E "^.*${ARTIFACT_ID}-.*\.jar$" >/dev/null; then
+#            echo "ERROR: ${ARTIFACT_ID} jar not found under ${PREFIX}"
+#            exit 1
+#          fi
+#          echo "OK: Found ${ARTIFACT_ID} artifacts under ${PREFIX}"
