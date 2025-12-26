@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 
 public interface OrderServiceV1 {
   PrepareOrderResult prepare(
-      String productId, String orderedNickname,
+      String productId, String orderedSub,
       BigDecimal productPrice, Long orderedProductQuantity);
   PrepareOrderResult prepare(
       String productId, String orderedSub, boolean overwriteExisting,
@@ -21,6 +21,6 @@ public interface OrderServiceV1 {
   void markCancelled(String id, String reason);
   Order cancelOne(OrderSpec.Cancel spec);
   PageResult<Order> getMyOrderPage(
-      String orderNickname, String status, PageRequest pageRequest);
+      String orderedSub, String status, PageRequest pageRequest);
   void softDeleteOrRestore(String orderId, String nickname, boolean isDeleted);
 }

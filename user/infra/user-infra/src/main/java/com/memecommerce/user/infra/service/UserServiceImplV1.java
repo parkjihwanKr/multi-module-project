@@ -84,4 +84,10 @@ public class UserServiceImplV1 implements UserServiceV1 {
   public String getPubId(String sub) {
     return userRepository.getPubIdBySubOrThrow(sub);
   }
+
+  @Override
+  public void validateUserOrThrow(String sub) {
+    userRepository.findBySub(sub).orElseThrow(
+        () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
+  }
 }

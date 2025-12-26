@@ -12,4 +12,5 @@ public interface UserServiceV1 {
   PatchRoleResult patchRoleAndReturn(String sub, String requestRole);
   String isAllowedRoleAndGetNickname(String sub);
   String getPubId(String sub);
+  void validateUserOrThrow(String sub);
 }

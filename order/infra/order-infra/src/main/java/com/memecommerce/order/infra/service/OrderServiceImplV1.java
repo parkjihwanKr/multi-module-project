@@ -32,10 +32,10 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   private final OrderRepositoryV1 orderRepository;
 
   @Override
-  public PrepareOrderResult prepare(String productId, String orderedNickname,
+  public PrepareOrderResult prepare(String productId, String orderedSub,
       BigDecimal productPrice, Long orderedProductQuantity) {
     return prepare(
-        productId, orderedNickname, false,
+        productId, orderedSub, false,
         productPrice, orderedProductQuantity);
   }
 
@@ -211,34 +211,22 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
   @Override
   public PageResult<Order> getMyOrderPage(
-      String orderedNickname, String status, PageRequest pageRequest) {
-
-    // 1) orderedNickname, pageRequest 검증
-    DomainAssert.requireNonBlank("orderedNickname", orderedNickname);
+      String orderedSub, String status, PageRequest pageRequest) {
+    // 1) 인자 검증
+    DomainAssert.requireNonBlank("orderedSub", orderedSub);
     DomainAssert.requireNonNull("pageRequest", pageRequest);
 
-    // 2) size clamp
-    int size = pageRequest.clampSizeMax100(1);
- 
-    // 3) status 정규화/검증: (저장값이 enum name() 기준이라고 가정)
-    String normalizedStatus = null;
-    if (status != null && !status.isBlank()) {
-      try {
-        normalizedStatus
-            = OrderStatus.valueOf(status.trim().toUpperCase()).name();
-      } catch (IllegalArgumentException e) {
-        throw new OrderCustomException(
-            OrderExceptionCode.INVALID_STATUS, "invalid status: " + status);
-      }
-    }
+    // 2) 정규화
+    String normalizedSub = orderedSub.trim();
+    int clampedSize = pageRequest.clampSizeMax100(1);
+    String normalizedStatus = normalizeStatusOrNull(status);
 
-    PageRequest normalized = PageRequest.builder()
-        .size(size)
-        .cursor(pageRequest.getCursor()) // 그대로 사용
-        .build();
+    PageRequest normalizedPageRequest
+        = PageRequest.of(clampedSize, pageRequest.getCursor());
 
+    // 3) 저장소 위임
     return orderRepository.findMyOrderPage(
-        orderedNickname.trim(), normalizedStatus, normalized);
+        normalizedSub, normalizedStatus, normalizedPageRequest);
   }
 
   @Override
@@ -273,5 +261,23 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     if(!currentOrder.getIdempotencyKey().equals(idempotencyKey))
       throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDER_KEY);
     return currentOrder;
+  }
+
+  private String normalizeStatusOrNull(String rawStatus) {
+    if (rawStatus == null) return null;
+
+    String trimmed = rawStatus.trim();
+    if (trimmed.isEmpty()) return null;
+
+    try {
+      // 저장값이 enum name() 기준이라면 name() 사용
+      // 만약 DDB에 getCode()로 저장 중이면 .getCode()로 바꾸면 됨
+      return OrderStatus.valueOf(trimmed.toUpperCase()).name();
+    } catch (IllegalArgumentException e) {
+      throw new OrderCustomException(
+          OrderExceptionCode.INVALID_STATUS,
+          "invalid status: " + rawStatus
+      );
+    }
   }
 }

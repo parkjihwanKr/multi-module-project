@@ -15,6 +15,7 @@ import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.ErrorCode;
+import com.memecommerce.platform.adapters.lambda.GatewayRequestParams;
 import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
 import java.util.Optional;
 
@@ -31,21 +32,18 @@ public class GetOrderDetailsHandler
     // 1) sub 검증
     long t0 = System.nanoTime();
     var request = new ApiGwV2RequestAdapter(event);
+
+    // 2) sub 추출
     String sub = AuthClaims.extractSub(request);
     if (sub == null || sub.isBlank())
-      return ApiErrorResponses.forbidden("UNAUTHORIZED", "유효한 사용자 정보가 없습니다.", t0);
+      return ApiErrorResponses.forbidden(
+          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
 
     try {
-      // 2) route path parameter orderId 추출
-      String orderId = Optional.ofNullable(request.pathParam("orderId"))
-          .map(String::trim)
-          .orElse("");
-      if (orderId.isEmpty())
-        return ApiErrorResponses.badRequest(
-            ErrorCode.BAD_REQUEST.getCode(),
-            "route path에 orderId가 비어 있습니다.", t0);
+      // 3) route path parameter orderId 추출
+      String orderId = GatewayRequestParams.requirePathParam(request, "orderId");
 
-      // 3) Order 찾기
+      // 4) Order 찾기
       Order order = orderService.findById(orderId);
 
       // 4) OrderView 생성
