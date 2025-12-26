@@ -11,7 +11,6 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmut
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
-import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @AllArgsConstructor
 @DynamoDbImmutable(builder = Order.Builder.class)
@@ -27,8 +26,8 @@ public final class Order {
   private final Instant updatedAt;    // GSI: UpdatedAtIndex의 SK
   private final Instant paidAt;
   private final Long ver;
-  private final String orderedNickname;       // 주문한 사람의 닉네임
-  private final String productOwnerNickname;  // 상품 소유자 닉네임
+  private final String orderedSub;            // 주문한 사람의 닉네임
+  private final String productOwnerSub;       // 상품 소유자 닉네임
   private final String idempotencyKey;        // GSI 1 partitionKey
 
   private final String paymentKey;
@@ -37,6 +36,7 @@ public final class Order {
 
   private final Instant cancelledAt;
   private final String cancelReason;
+  private final Boolean isDeleted;            // soft delete flag
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
@@ -45,13 +45,13 @@ public final class Order {
   @DynamoDbAttribute("productId")
   @DynamoDbSecondarySortKey(
       indexNames = {
-          "orderedNicknameProductIdIndex" })
+          "orderedSubProductIdIndex" })
   public String getProductId() { return productId; }
 
   @DynamoDbAttribute("createdAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   @DynamoDbSecondarySortKey(
-      indexNames = {"orderedNicknameCreatedAtIndex"})
+      indexNames = {"orderedSubCreatedAtIndex"})
   public Instant getCreatedAt() { return createdAt; }
 
   @DynamoDbAttribute("paidAt")
@@ -78,18 +78,18 @@ public final class Order {
   @DynamoDbVersionAttribute
   public Long getVer(){ return this.ver; }
 
-  @DynamoDbAttribute("orderedNickname")
+  @DynamoDbAttribute("orderedSub")
   @DynamoDbSecondaryPartitionKey(
       indexNames = {
-          "orderedNicknameProductIdIndex",
-          "orderedNicknameCreatedAtIndex" })
-  public String getOrderedNickname(){
-    return orderedNickname;
+          "orderedSubProductIdIndex",
+          "orderedSubCreatedAtIndex" })
+  public String getOrderedSub(){
+    return orderedSub;
   }
 
-  @DynamoDbAttribute("productOwnerNickname")
-  public String getProductOwnerNickname(){
-    return productOwnerNickname;
+  @DynamoDbAttribute("productOwnerSub")
+  public String getProductOwnerSub(){
+    return productOwnerSub;
   }
 
   @DynamoDbAttribute("idempotencyKey")
@@ -117,6 +117,8 @@ public final class Order {
   public String getCancelReason(){
     return cancelReason;
   }
+  @DynamoDbAttribute("isDeleted")
+  public Boolean getIsDeleted() { return isDeleted; }
   public static final class Builder {
     private String id;            // 테이블 PK (HASH)
     private String productId;     // 상품 ID
@@ -127,8 +129,8 @@ public final class Order {
     private Instant createdAt;    // 여러 GSI의 SK (NameIndex, StatusCreatedAtIndex)
     private Instant updatedAt;    // GSI: UpdatedAtIndex의 SK
     private Long ver;
-    private String orderedNickname;       // 주문한 사람의 닉네임
-    private String productOwnerNickname;  // 상품 소유자 닉네임
+    private String orderedSub;       // 주문한 사람의 닉네임
+    private String productOwnerSub;  // 상품 소유자 닉네임
     private Instant paidAt;
     private String idempotencyKey;
     private String paymentKey;
@@ -136,6 +138,7 @@ public final class Order {
     private String paymentMethod;
     private Instant cancelledAt;
     private String cancelReason;
+    private Boolean isDeleted;
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
@@ -149,14 +152,15 @@ public final class Order {
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder paidAt(Instant v) { this.paidAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this;}
-    public Builder orderedNickname(String v) { this.orderedNickname = v; return this;}
-    public Builder productOwnerNickname(String v) { this.productOwnerNickname = v; return this;}
+    public Builder orderedSub(String v) { this.orderedSub = v; return this;}
+    public Builder productOwnerSub(String v) { this.productOwnerSub = v; return this;}
     public Builder idempotencyKey(String v) {this.idempotencyKey = v; return this;}
     public Builder paymentKey(String v) {this.paymentKey = v; return this;}
     public Builder paymentProvider(String v) {this.paymentProvider = v; return this;}
     public Builder paymentMethod(String v) {this.paymentMethod = v; return this;}
     public Builder cancelledAt(Instant v) {this.cancelledAt = v; return this;}
     public Builder cancelReason(String v) {this.cancelReason = v; return this;}
+    public Builder isDeleted(Boolean v) {this.isDeleted = v; return this;}
     public static Builder builder() {
       return new Builder();
     }
@@ -165,10 +169,32 @@ public final class Order {
       return new Order(
           id, productId, price, totalPrice, quantity,
           status, createdAt, updatedAt, paidAt, ver,
-          orderedNickname, productOwnerNickname, idempotencyKey,
+          orderedSub, productOwnerSub, idempotencyKey,
           paymentKey, paymentProvider, paymentMethod,
-          cancelledAt, cancelReason);
+          cancelledAt, cancelReason, isDeleted);
     }
   }
 
+  public Builder toBuilder() {
+    return Builder.builder()
+        .id(id)
+        .productId(productId)
+        .price(price)
+        .totalPrice(totalPrice)
+        .quantity(quantity)
+        .status(status)
+        .createdAt(createdAt)
+        .updatedAt(updatedAt)
+        .paidAt(paidAt)
+        .ver(ver)
+        .orderedSub(orderedSub)
+        .productOwnerSub(productOwnerSub)
+        .idempotencyKey(idempotencyKey)
+        .paymentKey(paymentKey)
+        .paymentProvider(paymentProvider)
+        .paymentMethod(paymentMethod)
+        .cancelledAt(cancelledAt)
+        .cancelReason(cancelReason)
+        .isDeleted(isDeleted);
+  }
 }

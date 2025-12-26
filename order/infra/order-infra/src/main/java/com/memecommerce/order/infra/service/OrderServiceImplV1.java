@@ -41,11 +41,11 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
   @Override
   public PrepareOrderResult prepare(
-      String productId, String orderedNickname, boolean overwriteExisting,
+      String productId, String orderedSub, boolean overwriteExisting,
       BigDecimal productPrice, Long orderedProductQuantity) {
 
     Optional<Order> existingOrderOpt =
-        orderRepository.existingOrderOpt(productId, orderedNickname);
+        orderRepository.existingOrderOpt(productId, orderedSub);
 
     // 1) 기존 PREPARE 주문 O + overwrite=false → 그대로 알려주고 모달 띄우기 용
     if (existingOrderOpt.isPresent() && !overwriteExisting) {
@@ -66,7 +66,7 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
     // 3) 기존 주문 X → 새 주문 생성
     Order newOrder = orderFactory.from(
-        productId, productPrice, orderedProductQuantity, orderedNickname);
+        productId, productPrice, orderedProductQuantity, orderedSub);
     orderRepository.prepare(newOrder);
     return new PrepareOrderResult(newOrder, false);
   }
@@ -239,6 +239,27 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
     return orderRepository.findMyOrderPage(
         orderedNickname.trim(), normalizedStatus, normalized);
+  }
+
+  @Override
+  public void softDeleteOrRestore(String orderId, String sub, boolean isDeleted) {
+    // 1) 삭제하려는 주문이 존재하는지?
+    Order order = findById(orderId);
+
+    // 2) 주문 요청자와 주문한 사람이 일치하는지?
+    // 이미 삭제/복구된 상태인 주문을 똑같은 요청을 하였는지?
+    // 상태가 완료된 상태인지?
+    if(!order.getOrderedSub().equals(sub))
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDERED_SUB);
+    if(order.getIsDeleted().equals(isDeleted))
+      throw new OrderCustomException(OrderExceptionCode.SAME_REQUEST_FLAG);
+    if(!OrderStatus.isDeletedStatus(order.getStatus()))
+      throw new OrderCustomException(OrderExceptionCode.UNCOMPLETED_STATUS);
+
+    Order partial = orderFactory.toSoftDeleted(order, isDeleted);
+
+    // 3) 검증을 마친 주문은 isDeleted 필드를 update
+    orderRepository.markDeleted(partial);
   }
 
   private Order findOrderAndEqualToIdempotencyKey(String id, String idempotencyKey){

@@ -104,7 +104,7 @@ public class CreateOrderHandler
       StandardResponse<OrderView> payload
           = StandardResponse.ok(OrderView.toView(
               order.getId(), order.getProductId(), order.getQuantity(),
-              order.getProductOwnerNickname(), order.getOrderedNickname(),
+              order.getProductOwnerSub(), order.getOrderedSub(),
               order.getIdempotencyKey(), order.getStatus().getCode()));
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
 
@@ -122,7 +122,7 @@ public class CreateOrderHandler
           DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
           de.getErrorCode(), de.getMessage(), t0);
     } catch (ConditionalCheckFailedException e) {
-      log.warn("CREATE-ORDER [COND-FAIL] orderId={} idemKey={} reqId={}",
+      log.warn("CreateOrderHandler orderId={} idemKey={} reqId={}",
           orderId != null ? orderId : "orderId가 공란입니다.",
           idempotencyKey != null ? idempotencyKey : "idempotencyKey가 공란입니다.",
           context.getAwsRequestId(), e);

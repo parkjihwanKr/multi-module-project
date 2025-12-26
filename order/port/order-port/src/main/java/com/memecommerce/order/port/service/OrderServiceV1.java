@@ -12,7 +12,7 @@ public interface OrderServiceV1 {
       String productId, String orderedNickname,
       BigDecimal productPrice, Long orderedProductQuantity);
   PrepareOrderResult prepare(
-      String productId, String orderedNickname, boolean overwriteExisting,
+      String productId, String orderedSub, boolean overwriteExisting,
       BigDecimal productPrice, Long orderedProductQuantity);
   Order createOne(OrderSpec.Create spec);
   Order findByIdAndValidIdempotencyKey(String orderId, String idempotencyKey);
@@ -22,4 +22,5 @@ public interface OrderServiceV1 {
   Order cancelOne(OrderSpec.Cancel spec);
   PageResult<Order> getMyOrderPage(
       String orderNickname, String status, PageRequest pageRequest);
+  void softDeleteOrRestore(String orderId, String nickname, boolean isDeleted);
 }

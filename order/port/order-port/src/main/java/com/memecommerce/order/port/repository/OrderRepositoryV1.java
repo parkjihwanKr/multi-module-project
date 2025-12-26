@@ -7,7 +7,7 @@ import java.util.Optional;
 
 public interface OrderRepositoryV1 {
   Optional<Order> existingOrderOpt(
-      String productId, String orderedNickname);
+      String productId, String orderedSub);
   void prepare(Order order);
   void prepareAndDeleteExisting(Order cur, String deleteId);
   Optional<Order> findByIdempotencyKey(String key);
@@ -17,4 +17,6 @@ public interface OrderRepositoryV1 {
   Order markCancelled(Order order);
   PageResult<Order> findMyOrderPage(
       String orderedNickname, String status, PageRequest pageRequest);
+  void deleteById(String orderId);
+  void markDeleted(Order order);
 }
