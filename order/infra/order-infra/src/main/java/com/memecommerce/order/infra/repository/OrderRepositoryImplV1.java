@@ -25,7 +25,7 @@ import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
 
   private static final String IDEMPOTENCY_KEY_INDEX = "idempotencyKeyIndex";
-  private static final String ORDERED_NICKNAME_PRODUCT_ID_INDEX = "orderedNicknameProductIdIndex";
+  private static final String ORDERED_SUB_PRODUCT_ID_INDEX = "orderedSubProductIdIndex";
   private final DynamoDbTable<Order> table;
 
   public OrderRepositoryImplV1(DynamoDbEnhancedClient enhanced, String tableName) {
@@ -34,17 +34,17 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
   }
 
   @Override
-  public Optional<Order> existingOrderOpt(String productId, String orderedNickname) {
+  public Optional<Order> existingOrderOpt(String productId, String orderedSub) {
     Objects.requireNonNull(productId, "productId");
-    Objects.requireNonNull(orderedNickname, "orderedNickname");
+    Objects.requireNonNull(orderedSub, "orderedSub");
 
     DynamoDbIndex<Order> index
-        = table.index(ORDERED_NICKNAME_PRODUCT_ID_INDEX);
+        = table.index(ORDERED_SUB_PRODUCT_ID_INDEX);
 
     SdkIterable<Page<Order>> pages = index.query(q -> q
         .queryConditional(
             QueryConditional.keyEqualTo(k -> k
-                .partitionValue(orderedNickname)
+                .partitionValue(orderedSub)
                 .sortValue(productId))));
 
     for (Page<Order> page : pages) {
@@ -75,6 +75,28 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
   public void deleteById(String deleteId){
     assertKeys(deleteId);
     table.deleteItem(initKey(deleteId));
+  }
+
+  @Override
+  public void markDeleted(@NotNull Order order){
+    assertKeys(order.getId());
+
+    Expression condition = Expression.builder()
+        .expression("#status IN (:completed, :refunded, :rejected)")
+        .putExpressionName("#status", "status")
+        .putExpressionValue(":completed",
+            AttributeValue.builder().s(OrderStatus.COMPLETED.getCode()).build())
+        .putExpressionValue(":refunded",
+            AttributeValue.builder().s(OrderStatus.REFUNDED.getCode()).build())
+        .putExpressionValue(":rejected",
+            AttributeValue.builder().s(OrderStatus.REJECTED.getCode()).build())
+        .build();
+
+    table.updateItem(r -> r
+        .item(order)
+        .ignoreNulls(true)
+        .conditionExpression(condition)
+    );
   }
 
   @Override
@@ -162,7 +184,7 @@ public class OrderRepositoryImplV1 implements OrderRepositoryV1 {
 
   @Override
   public PageResult<Order> findMyOrderPage(
-      String orderedNickname, String status, PageRequest pageRequest){
+      String orderedSub, String status, PageRequest pageRequest){
     return null;
   }
 

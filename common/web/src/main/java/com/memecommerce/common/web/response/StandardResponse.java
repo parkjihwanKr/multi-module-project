@@ -22,5 +22,7 @@ public class StandardResponse<T> {
     return new StandardResponse<>(200, true, data);
   }
 
-
+//  public static StandardResponse<Void> noContent(){
+//    return new StandardResponse<>(204, true, null);
+//  }
 }

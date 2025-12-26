@@ -99,8 +99,8 @@ public class ConfirmTossPaymentHandler implements RequestHandler<APIGatewayV2HTT
 
       // 6) 주문한 닉네임과 로그인한 닉네임이 일치하는지?
       String nickname = userService.getNickname(sub);
-      if(!order.getOrderedNickname().equals(nickname))
-        throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDERED_NICKNAME);
+      if(!order.getOrderedSub().equals(sub))
+        throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDERED_SUB);
 
       // 7) orderId, order.getId 검증
       if(!order.getId().equals(orderId))

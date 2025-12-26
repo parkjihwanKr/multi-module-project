@@ -26,7 +26,7 @@ public final class OrderSpec {
     private final BigDecimal totalPrice;
     private final String productStatus;      // "ON_SALE" 등
     private final String idempotencyKey;
-    private final String orderedNickname;
+    private final String orderedSub;
 
     // 결제 연동 값
     private final String paymentKey;
@@ -37,7 +37,7 @@ public final class OrderSpec {
     private Create(
         String id, String productId, BigDecimal price, Long quantity,
         BigDecimal totalPrice, String productStatus, String idempotencyKey,
-        String orderedNickname, String paymentKey, String paymentProvider,
+        String orderedSub, String paymentKey, String paymentProvider,
         String paymentMethod) {
 
       this.id = id;
@@ -46,7 +46,7 @@ public final class OrderSpec {
       this.quantity = DomainAssert.requireNonNull("quantity", quantity);
       this.productStatus = DomainAssert.requireNonBlank("productStatus", productStatus);
       this.idempotencyKey = DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
-      this.orderedNickname = DomainAssert.requireNonBlank("orderedNickname", orderedNickname);
+      this.orderedSub = DomainAssert.requireNonBlank("orderedSub", orderedSub);
 
       if (this.quantity <= 0)
         throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
@@ -77,14 +77,14 @@ public final class OrderSpec {
     private final BigDecimal totalPrice;
     private final String productStatus;
     private final String idempotencyKey;
-    private final String orderedNickname;
+    private final String orderedSub;
     private final String reason;
 
     @Builder(toBuilder = true)
     private Cancel(
         String id, String productId, BigDecimal price, Long quantity,
         BigDecimal totalPrice, String productStatus, String idempotencyKey,
-        String orderedNickname, String reason) {
+        String orderedSub, String reason) {
 
       this.id = DomainAssert.requireNonBlank("id", id);
       this.productId = DomainAssert.requireNonBlank("productId", productId);
@@ -92,7 +92,7 @@ public final class OrderSpec {
       this.quantity = DomainAssert.requireNonNull("quantity", quantity);
       this.productStatus = DomainAssert.requireNonBlank("productStatus", productStatus);
       this.idempotencyKey = DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
-      this.orderedNickname = DomainAssert.requireNonBlank("orderedNickname", orderedNickname);
+      this.orderedSub = DomainAssert.requireNonBlank("orderedSub", orderedSub);
       this.reason = DomainAssert.requireNonBlank("reason", reason);
 
       if (this.quantity <= 0)

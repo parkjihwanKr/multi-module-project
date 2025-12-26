@@ -15,6 +15,7 @@ import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.ErrorCode;
+import com.memecommerce.platform.adapters.lambda.GatewayRequestParams;
 import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
 import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.platform.adapters.lambda.reservation.ReservationPorts;
@@ -59,15 +60,13 @@ public class PrepareOrderHandler
 
     try {
       // 2-1) route path parameter productId 추출
-      String productId = extractParam(request, "productId");
+      String productId = GatewayRequestParams.requirePathParam(request, "productId");
       isEmpty(productId, t0);
 
-      // 2-2) route query Param 추출
-      String overwriteParam = extractQueryParam(request, "overwriteExisting");
-      // productPrice
-      String price = extractQueryParam(request, "price");
-      // orderedProductQuantity
-      String quantity = extractQueryParam(request, "qty");
+      // 2-2) route query Param overwriteParam, price, quantity 추출
+      String overwriteParam = GatewayRequestParams.requirePathParam(request, "overwriteExisting");
+      String price = GatewayRequestParams.requirePathParam(request, "price");
+      String quantity = GatewayRequestParams.requirePathParam(request, "qty");
 
       isEmpty(overwriteParam, t0); isEmpty(price, t0); isEmpty(quantity, t0);
 
@@ -76,11 +75,10 @@ public class PrepareOrderHandler
       Long orderedProductQuantity = Long.parseLong(quantity);
 
       // 3) Order 약식 준비 검증(orderId, idempotencyKey, orderStatus)
-      String orderedNickname = userService.getNickname(sub);
       productService.findOnSaleById(productId);
       PrepareOrderResult por
           = orderService.prepare(
-              productId, orderedNickname, overwriteExisting, productPrice, orderedProductQuantity);
+              productId, sub, overwriteExisting, productPrice, orderedProductQuantity);
 
       // 4) 상품 주문에 대한 재고 락 10분 -> 15분 상향 조정
       ReservationSnapshotView reservationViewSnapshot
@@ -125,17 +123,5 @@ public class PrepareOrderHandler
     if (parameter.isEmpty())
       ApiErrorResponses.badRequest(
           "BAD_REQUEST", "productId path parameter가 비어 있습니다.", t0);
-  }
-
-  private String extractParam(ApiGwV2RequestAdapter request, String myParamName){
-    return Optional.ofNullable(request.pathParam(myParamName))
-        .map(String::trim)
-        .orElse("");
-  }
-
-  private String extractQueryParam(ApiGwV2RequestAdapter request, String myParamName) {
-    return Optional.ofNullable(request.queryParam(myParamName))
-        .map(String::trim)
-        .orElse("");
   }
 }

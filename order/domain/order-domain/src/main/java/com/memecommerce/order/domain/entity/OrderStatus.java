@@ -3,6 +3,7 @@ package com.memecommerce.order.domain.entity;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Locale;
+import java.util.Set;
 
 public enum OrderStatus {
 
@@ -101,5 +102,16 @@ public enum OrderStatus {
 
   public static boolean isTerminal(OrderStatus status) {
     return status != null && status.isTerminal();
+  }
+
+  // softDelete 상태가 될 수 있는지?
+  public static boolean isDeletedStatus(OrderStatus currentStatus){
+    Set<OrderStatus> allowDeletedStatus = Set.of(
+        OrderStatus.REJECTED, OrderStatus.COMPLETED, OrderStatus.REFUNDED);
+    for (OrderStatus orderStatus : allowDeletedStatus) {
+      if(orderStatus.equals(currentStatus))
+        return true;
+    }
+    return false;
   }
 }

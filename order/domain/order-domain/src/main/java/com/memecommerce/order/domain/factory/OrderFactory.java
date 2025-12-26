@@ -24,7 +24,7 @@ public class OrderFactory {
    * PREPARE 단계 주문 초안 생성.
    */
   public Order from(
-      String productId, BigDecimal productPrice, Long productQuantity, String orderedNickname) {
+      String productId, BigDecimal productPrice, Long productQuantity, String orderedSub) {
     Instant now = Instant.now(clock);
     return Order.Builder.builder()
         .id(UUID.randomUUID().toString())
@@ -33,9 +33,10 @@ public class OrderFactory {
         .status(OrderStatus.PREPARE)
         .price(productPrice)
         .quantity(productQuantity)
-        .orderedNickname(orderedNickname)
+        .orderedSub(orderedSub)
         .createdAt(now)
         .updatedAt(now)
+        .isDeleted(Boolean.FALSE)
         .build();
   }
 
@@ -56,7 +57,7 @@ public class OrderFactory {
     return Order.Builder.builder()
         .id(prepared.getId())
         .productId(prepared.getProductId())
-        .orderedNickname(prepared.getOrderedNickname())
+        .orderedSub(prepared.getOrderedSub())
         .price(prepared.getPrice())
         .status(OrderStatus.PAID)
         .totalPrice(totalPrice)
@@ -67,6 +68,7 @@ public class OrderFactory {
         .ver(prepared.getVer())
         .paidAt(now)
         .updatedAt(now)
+        .isDeleted(Boolean.FALSE)
         .build();
   }
 
@@ -114,7 +116,7 @@ public class OrderFactory {
     return Order.Builder.builder()
         .id(current.getId())
         .productId(current.getProductId())
-        .orderedNickname(current.getOrderedNickname())
+        .orderedSub(current.getOrderedSub())
         // 필요한 필드는 그대로 복사
         .price(newPrice)
         .quantity(newQuantity)
@@ -123,6 +125,15 @@ public class OrderFactory {
         .ver(current.getVer())
         .idempotencyKey(current.getIdempotencyKey())
         .createdAt(current.getCreatedAt())
+        .updatedAt(now)
+        .build();
+  }
+
+  public Order toSoftDeleted(Order partial, boolean isDeleted){
+    Instant now = Instant.now(clock);
+    return partial.toBuilder()
+        .isDeleted(isDeleted)
+        .ver(partial.getVer())
         .updatedAt(now)
         .build();
   }

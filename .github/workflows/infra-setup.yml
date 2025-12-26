@@ -237,7 +237,7 @@
 #              AttributeName=id,AttributeType=S \
 #              AttributeName=idempotencyKey,AttributeType=S \
 #              AttributeName=productId,AttributeType=S \
-#              AttributeName=orderedNickname,AttributeType=S \
+#              AttributeName=orderedSub,AttributeType=S \
 #              AttributeName=createdAt,AttributeType=N \
 #            --key-schema \
 #              AttributeName=id,KeyType=HASH \
@@ -252,18 +252,18 @@
 #                "ProvisionedThroughput": { "ReadCapacityUnits": 1, "WriteCapacityUnits": 1 }
 #              },
 #              {
-#                "IndexName": "orderedNicknameCreatedAtIndex",
+#                "IndexName": "orderedSubCreatedAtIndex",
 #                "KeySchema": [
-#                  { "AttributeName": "orderedNickname", "KeyType": "HASH" },
+#                  { "AttributeName": "orderedSub", "KeyType": "HASH" },
 #                  { "AttributeName": "createdAt", "KeyType": "RANGE" }
 #                ],
 #                "Projection": { "ProjectionType": "ALL" },
 #                "ProvisionedThroughput": { "ReadCapacityUnits": 1, "WriteCapacityUnits": 1 }
 #              },
 #              {
-#                "IndexName": "orderedNicknameProductIdIndex",
+#                "IndexName": "orderedSubProductIdIndex",
 #                "KeySchema": [
-#                  { "AttributeName": "orderedNickname", "KeyType": "HASH" },
+#                  { "AttributeName": "orderedSub", "KeyType": "HASH" },
 #                  { "AttributeName": "productId", "KeyType": "RANGE" }
 #                ],
 #                "Projection": { "ProjectionType": "ALL" },

@@ -52,7 +52,7 @@ public class GetOrderDetailsHandler
       StandardResponse<OrderView> payload
           = StandardResponse.ok(OrderView.toView(
           order.getId(), order.getProductId(), order.getQuantity(),
-          order.getProductOwnerNickname(), order.getOrderedNickname(),
+          order.getProductOwnerSub(), order.getOrderedSub(),
           order.getIdempotencyKey(), order.getStatus().getCode()));
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {

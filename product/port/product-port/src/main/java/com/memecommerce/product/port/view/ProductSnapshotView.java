@@ -7,16 +7,16 @@ import lombok.Getter;
 public final class ProductSnapshotView {
 
   private final String id;
-  private final String ownerNickname;
+  private final String ownerSub;
   private final BigDecimal price;
   private final Long quantity;
   private final String status;
 
   public ProductSnapshotView(
-      String id, String ownerNickname, BigDecimal price,
+      String id, String ownerSub, BigDecimal price,
       Long quantity, String status) {
     this.id = id;
-    this.ownerNickname = ownerNickname;
+    this.ownerSub = ownerSub;
     this.price = price;
     this.quantity = quantity;
     this.status = status;
@@ -29,7 +29,7 @@ public final class ProductSnapshotView {
 
   public static final class Builder {
     private String id;
-    private String ownerNickname;
+    private String ownerSub;
     private BigDecimal price;
     private Long quantity;
     private String status;
@@ -39,8 +39,8 @@ public final class ProductSnapshotView {
       return this;
     }
 
-    public Builder ownerNickname(String ownerNickname) {
-      this.ownerNickname = ownerNickname;
+    public Builder ownerSub(String ownerSub) {
+      this.ownerSub = ownerSub;
       return this;
     }
 
@@ -61,7 +61,7 @@ public final class ProductSnapshotView {
 
     public ProductSnapshotView build() {
       return new ProductSnapshotView(
-          id, ownerNickname, price, quantity, status);
+          id, ownerSub, price, quantity, status);
     }
   }
 }

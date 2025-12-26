@@ -29,9 +29,9 @@ public enum OrderExceptionCode{
   ALLOWED_PRODUCT_STATUS_PAID(
       HttpStatusCode.BAD_REQUEST, "ORDER-007",
       "상품의 상태는 'PAID'만 허용 가능합니다."),
-  NOT_MATCH_ORDERED_NICKNAME(
+  NOT_MATCH_ORDERED_SUB(
       HttpStatusCode.BAD_REQUEST, "ORDER-008",
-      "주문을 요청한 사람과 로그인한 사람의 닉네임이 일치하지 않습니다."),
+      "주문을 요청한 사람과 로그인한 사람과 일치하지 않습니다."),
   ALLOWED_PRODUCT_STATUS_PREPARE(
       HttpStatusCode.BAD_REQUEST, "ORDER-009",
       "상품의 상태는 'PREPARE'만 허용 가능합니다."),
@@ -62,6 +62,13 @@ public enum OrderExceptionCode{
   FAILED_PARSING_JSON(
       500, "ORDER-018",
       "Failed to json parsing error to SQS"),
+  UNCOMPLETED_STATUS(
+      400, "ORDER-019",
+      "해당 주문은 미완료 상태입니다."),
+  SAME_REQUEST_FLAG(
+      400, "ORDER-020",
+      "해당 주문은 이미 원하는 요청을 진행된 상태입니다."
+  ),
   ;
 
   private final int httpStatus;
