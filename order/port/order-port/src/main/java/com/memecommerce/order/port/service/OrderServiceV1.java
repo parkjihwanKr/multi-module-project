@@ -23,4 +23,5 @@ public interface OrderServiceV1 {
   PageResult<Order> getMyOrderPage(
       String orderedSub, String status, PageRequest pageRequest);
   void softDeleteOrRestore(String orderId, String nickname, boolean isDeleted);
+  Order findByIdAndSub(String id, String sub);
 }

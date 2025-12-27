@@ -141,6 +141,14 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   }
 
   @Override
+  public Order findByIdAndSub(String id, String sub){
+    Order order = findById(id);
+    if (!order.getOrderedSub().equals(sub))
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDERED_SUB);
+    return order;
+  }
+
+  @Override
   public void markPaid(OrderSpec.Payment spec) {
     // 1) 최신 Order 가져오기
     Order order = orderRepository.findById(spec.getOrderId()).orElseThrow(

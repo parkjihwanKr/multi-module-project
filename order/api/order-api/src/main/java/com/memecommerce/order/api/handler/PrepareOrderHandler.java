@@ -86,11 +86,11 @@ public class PrepareOrderHandler
           por.order().getId(), por.order().getProductId(), por.order().getQuantity(),
           sub, por.order().getIdempotencyKey(), Duration.ofMinutes(15L));
 
-      // 5) OrderView
+      // 5) TODO : OrderView - nickname은 변경될 수도 있기에, user 처리가 필요
       OrderView view = OrderView.toIdempotencyKeyView(
           por.order().getId(), por.order().getIdempotencyKey(),
           por.order().getStatus().getCode(), reservationViewSnapshot.getExpiresAt(),
-          por.hasExisting());
+          por.hasExisting(), userService.getNickname(sub));
 
       // 6) 응답 반환
       StandardResponse<OrderView> payload = StandardResponse.ok(view);

@@ -12,9 +12,11 @@ import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.support.ProductAssert;
 import com.memecommerce.product.infra.mapper.ProductSnapshotViewMapper;
+import com.memecommerce.product.infra.mapper.ProductThumbnailViewMapper;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.view.ProductSnapshotView;
+import com.memecommerce.product.port.view.ProductThumbnailView;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -74,7 +76,12 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     return ProductSnapshotViewMapper.from(product);
   }
 
-  // 업데이트: 모든 검증/정책 결정을 여기서 완료 → Factory는 조립만
+  @Override
+  public ProductThumbnailView findThumbnailById(String productId) {
+    Product product = findById(productId);
+    return ProductThumbnailViewMapper.from(product);
+  }
+
   @Override
   public Product update(ProductUpdateSpec spec) {
     // 0) 필수값 검증
