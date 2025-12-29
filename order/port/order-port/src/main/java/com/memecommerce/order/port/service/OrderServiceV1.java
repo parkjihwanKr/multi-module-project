@@ -6,6 +6,7 @@ import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.dto.PrepareOrderResult;
 import com.memecommerce.order.port.spec.OrderSpec;
 import java.math.BigDecimal;
+import software.amazon.awssdk.services.dynamodb.endpoints.internal.Value.Str;
 
 public interface OrderServiceV1 {
   PrepareOrderResult prepare(
@@ -24,4 +25,6 @@ public interface OrderServiceV1 {
       String orderedSub, String status, PageRequest pageRequest);
   void softDeleteOrRestore(String orderId, String nickname, boolean isDeleted);
   Order findByIdAndSub(String id, String sub);
+  PageResult<Order> getMyProductOrderPage(
+      String productOwnerSub, String status, PageRequest pageRequest);
 }

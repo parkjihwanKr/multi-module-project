@@ -17,6 +17,8 @@ public interface OrderRepositoryV1 {
   Order markCancelled(Order order);
   PageResult<Order> findMyOrderPage(
       String orderedSub, String status, PageRequest pageRequest);
+  PageResult<Order> findMyProductOrderPage(
+      String orderedSub, String status, PageRequest pageRequest);
   void deleteById(String orderId);
   void markDeleted(Order order);
 }

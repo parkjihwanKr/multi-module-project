@@ -15,15 +15,15 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 @AllArgsConstructor
 @DynamoDbImmutable(builder = Order.Builder.class)
 public final class Order {
-  private final String id;            // 테이블 PK (HASH)
-  private final String productId;     // 상품 ID
-  private final BigDecimal price;     // GSI: StatusPriceIndex의 SK
+  private final String id;                    // 테이블 PK (HASH)
+  private final String productId;             // 상품 ID
+  private final BigDecimal price;             // GSI: StatusPriceIndex의 SK
   private final BigDecimal totalPrice;
   private final Long quantity;
 
-  private final OrderStatus status;   // PAYMENT_PENDING, ORDER_REJECTED, ORDER_SUCCEED
-  private final Instant createdAt;    // 여러 GSI의 SK (NameIndex, StatusCreatedAtIndex)
-  private final Instant updatedAt;    // GSI: UpdatedAtIndex의 SK
+  private final OrderStatus status;           // PAYMENT_PENDING, ORDER_REJECTED, ORDER_SUCCEED
+  private final Instant createdAt;            // 여러 GSI의 SK (NameIndex, StatusCreatedAtIndex)
+  private final Instant updatedAt;            // GSI: UpdatedAtIndex의 SK
   private final Instant paidAt;
   private final Long ver;
   private final String orderedSub;            // 주문한 사람의 닉네임
@@ -80,14 +80,13 @@ public final class Order {
 
   @DynamoDbAttribute("orderedSub")
   @DynamoDbSecondaryPartitionKey(
-      indexNames = {
-          "orderedSubProductIdIndex",
-          "orderedSubCreatedAtIndex" })
+      indexNames = {"orderedSubProductIdIndex", "orderedSubCreatedAtIndex" })
   public String getOrderedSub(){
     return orderedSub;
   }
 
   @DynamoDbAttribute("productOwnerSub")
+  @DynamoDbSecondaryPartitionKey(indexNames = { "productOwnerSubIndex" })
   public String getProductOwnerSub(){
     return productOwnerSub;
   }

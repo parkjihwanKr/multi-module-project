@@ -2,6 +2,10 @@ package com.memecommerce.order.api.view;
 
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.product.port.view.ProductThumbnailView;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -25,5 +29,30 @@ public class OrderDetailsView {
             order.getIdempotencyKey(), order.getStatus().getCode()))
         .productThumbnail(productThumbnailView)
         .build();
+  }
+
+  public static List<OrderDetailsView> from(
+      List<Order> orders, List<ProductThumbnailView> productThumbnailViews) {
+    if (orders == null || orders.isEmpty()) {
+      return List.of();
+    }
+
+    // productId -> thumbnail 매핑
+    Map<String, ProductThumbnailView> thumbnailMap = new HashMap<>();
+    if (productThumbnailViews != null) {
+      for (ProductThumbnailView thumbnail : productThumbnailViews) {
+        if (thumbnail == null || thumbnail.getId() == null) continue;
+        thumbnailMap.put(thumbnail.getId(), thumbnail);
+      }
+    }
+
+    List<OrderDetailsView> result = new ArrayList<>(orders.size());
+    for (Order order : orders) {
+      if (order == null) continue;
+      ProductThumbnailView thumbnail = thumbnailMap.get(order.getProductId());
+      result.add(from(order, thumbnail));
+    }
+
+    return result;
   }
 }

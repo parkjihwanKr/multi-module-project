@@ -8,7 +8,6 @@ import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.domain.factory.OrderFactory;
-import com.memecommerce.order.infra.exception.OrderQueuePublishException;
 import com.memecommerce.order.port.dto.PrepareOrderResult;
 import com.memecommerce.order.port.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
@@ -256,6 +255,26 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
     // 3) 검증을 마친 주문은 isDeleted 필드를 update
     orderRepository.markDeleted(partial);
+  }
+
+  @Override
+  public PageResult<Order> getMyProductOrderPage(
+      String productOwnerSub, String status, PageRequest pageRequest) {
+    // 1) 인자 검증
+    DomainAssert.requireNonBlank("productOwnerSub", productOwnerSub);
+    DomainAssert.requireNonNull("pageRequest", pageRequest);
+
+    // 2) 정규화
+    String normalizedSub = productOwnerSub.trim();
+    int clampedSize = pageRequest.clampSizeMax100(1);
+    String normalizedStatus = normalizeStatusOrNull(status);
+
+    PageRequest normalizedPageRequest
+        = PageRequest.of(clampedSize, pageRequest.getCursor());
+
+    // 3) 저장소 위임
+    return orderRepository.findMyOrderPage(
+        normalizedSub, normalizedStatus, normalizedPageRequest);
   }
 
   private Order findOrderAndEqualToIdempotencyKey(String id, String idempotencyKey){

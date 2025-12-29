@@ -13,4 +13,5 @@ public interface UserServiceV1 {
   String isAllowedRoleAndGetNickname(String sub);
   String getPubId(String sub);
   void validateUserOrThrow(String sub);
+  void validateSellerOrAdminOrThrow(String sub);
 }

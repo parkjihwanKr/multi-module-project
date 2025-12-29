@@ -6,10 +6,12 @@ import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import lombok.NonNull;
 import software.amazon.awssdk.annotations.NotNull;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -18,10 +20,14 @@ import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.model.BatchGetItemEnhancedRequest;
+import software.amazon.awssdk.enhanced.dynamodb.model.BatchGetResultPage;
+import software.amazon.awssdk.enhanced.dynamodb.model.BatchGetResultPageIterable;
 import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import software.amazon.awssdk.enhanced.dynamodb.model.PageIterable;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
+import software.amazon.awssdk.enhanced.dynamodb.model.ReadBatch;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
@@ -32,11 +38,13 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
   private final DynamoDbTable<Product> table;
   // low-level client 추가
   private final DynamoDbClient dynamoDb;
+  private final DynamoDbEnhancedClient enhanced;
 
   public ProductRepositoryImplV1(
       DynamoDbEnhancedClient enhanced, String tableName, DynamoDbClient dynamoDb) {
     this.table = enhanced.table(tableName, TableSchema.fromImmutableClass(Product.class));
     this.dynamoDb = dynamoDb;
+    this.enhanced = enhanced;
   }
 
   @Override
@@ -65,12 +73,12 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
 
     switch (q.getIndex()) {
       case USER_SUB -> {
-        idx = table.index("UserSubCreatedAtIndex"); // PK=userSub, SK=createdAt
-        keyCond = buildUserSubCreatedAtKeyCond(q);   // 상태 필터 없음 = 모든 상태 허용
+        idx = table.index("UserSubCreatedAtIndex");  // PK=userSub, SK=createdAt
+        keyCond = buildUserSubCreatedAtKeyCond(q);      // 상태 필터 없음 = 모든 상태 허용
       }
       case STATUS_CREATED_AT -> {
         idx = table.index("StatusCreatedAtIndex");   // PK=status, SK=createdAt
-        keyCond = buildStatusCreatedAtKeyCond(q);    // status는 필수 (ON_SALE 기본)
+        keyCond = buildStatusCreatedAtKeyCond(q);       // status는 필수 (ON_SALE 기본)
       }
       default -> throw new IllegalArgumentException("Unsupported index hint: " + q.getIndex());
     }
@@ -116,8 +124,7 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
   @Override
   public Optional<Product> getOne(@NotNull String productId) {
     assertKeys(productId);
-    return Optional.ofNullable(
-        table.getItem(Key.builder().partitionValue(productId).build()));
+    return Optional.ofNullable(table.getItem(keyOf(productId)));
   }
 
   @Override
@@ -194,6 +201,47 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
     }
   }
 
+  @Override
+  public List<Product> findByIds(Set<String> ids) {
+    if (ids == null || ids.isEmpty()) return List.of();
+
+    // 1) key 검증
+    ids.forEach(ProductRepositoryImplV1::assertKeys);
+
+    // 2) 키 리스트 생성 (지금 만들어둔 keyOfList 사용)
+    List<Key> keys = keyOfList(ids);
+
+    // 3) BatchGetItemEnhancedRequest 구성
+    var readBatchBuilder = ReadBatch.builder(Product.class)
+        .mappedTableResource(table);
+
+    for (Key key : keys) readBatchBuilder.addGetItem(r -> r.key(key));
+
+    BatchGetItemEnhancedRequest request = BatchGetItemEnhancedRequest.builder()
+        .addReadBatch(readBatchBuilder.build())
+        .build();
+
+    // 4) 배치 조회 실행
+    BatchGetResultPageIterable pages = enhanced.batchGetItem(request);
+
+    // 5) 결과를 id -> Product 맵으로 모으기
+    Map<String, Product> productMap = new HashMap<>();
+    for (BatchGetResultPage page : pages) {
+      // page.resultsForTable(table) 로 현재 테이블의 결과만 뽑음
+      for (Product p : page.resultsForTable(table)) productMap.put(p.getId(), p);
+    }
+
+    // 6) 호출 순서 유지해서 List<Product> 반환
+    List<Product> result = new ArrayList<>(ids.size());
+    for (String id : ids) {
+      Product p = productMap.get(id);
+      if (p != null) result.add(p);
+    }
+
+    return result;
+  }
+
+
   private static QueryConditional buildUserSubCreatedAtKeyCond(ProductPageQuery q) {
     // PK=userSub, SK=createdAt
     if (q.getCreatedFrom() != null && q.getCreatedTo() != null) {
@@ -247,5 +295,16 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
   private static void assertKeys(String productId) {
     if (productId == null || productId.isBlank())
       throw new IllegalArgumentException("productId is required");
+  }
+
+  private static Key keyOf(String productId){
+    return Key.builder().partitionValue(productId).build();
+  }
+
+  // 상품이 많아질 것을 대비해, stream은 지양
+  private static List<Key> keyOfList(Set<String> ids){
+    List<Key> result = new ArrayList<>(ids.size());
+    for (String id : ids) result.add(keyOf(id));
+    return result;
   }
 }

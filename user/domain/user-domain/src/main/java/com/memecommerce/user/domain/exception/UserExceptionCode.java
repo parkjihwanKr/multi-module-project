@@ -20,6 +20,9 @@ public enum UserExceptionCode {
   REQUEST_NOT_BLANK(
       HttpStatusCode.BAD_REQUEST, "USER-005",
       "필수 입력란입니다."),
+  UNAUTHORIZED_USER(
+      HttpStatusCode.BAD_REQUEST, "USER-006",
+      "유저 권한으로 접근할 수 없습니다.")
   ;
   private final int httpStatus;
   private final String errorCode;

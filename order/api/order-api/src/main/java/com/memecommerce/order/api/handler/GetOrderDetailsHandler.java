@@ -22,7 +22,7 @@ import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.view.ProductThumbnailView;
 
 // Lambda Func name : orders-api-get-details
-// Route Path : /v1/orders/{orderId}
+// Route Path : GET /v1/orders/{orderId}
 public class GetOrderDetailsHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 

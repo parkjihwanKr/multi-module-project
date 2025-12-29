@@ -6,7 +6,9 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
+import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
@@ -23,13 +25,9 @@ import com.memecommerce.user.port.service.UserServiceV1;
 import java.util.Map;
 
 // Lambda Func name : orders-api-get-my-page
-// Route Path : /v1/orders/me
+// Route Path : GET /v1/orders/me?cursor=xxx&size=20&status=PREPARE
 public class GetMyOrderPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
-  private static final int DEFAULT_SIZE = 20;
-  private static final int MIN_SIZE = 1;
-  private static final int MAX_SIZE = 100;
   private static final UserServiceV1 userService = UserPorts.userService();
   private static final OrderServiceV1 orderService = OrderPorts.orderService();
 
@@ -48,11 +46,14 @@ public class GetMyOrderPageHandler
       // 2) QueryStringParameters 파싱 (cursor 기반)
       Map<String, String> qs = event.getQueryStringParameters();
 
-      String cursor = qs == null ? null : trimToNull(qs.get("cursor"));
+      String cursor = qs == null ? null : PageRequest.trimToNull(qs.get(PageQueryParamNames.CURSOR));
       int size = PageRequest.parseIntOrClamp(
-          qs == null ? null : qs.get("size"), DEFAULT_SIZE, MIN_SIZE, MAX_SIZE);
+          qs == null ? null : qs.get(PageQueryParamNames.SIZE),
+          PageRequestDefaults.DEFAULT_SIZE,
+          PageRequestDefaults.MIN_SIZE,
+          PageRequestDefaults.MAX_SIZE);
 
-      String status = qs == null ? null : trimToNull(qs.get("status"));
+      String status = qs == null ? null : PageRequest.trimToNull(qs.get(PageQueryParamNames.STATUS));
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
       // 3) 유저 확인
@@ -77,11 +78,5 @@ public class GetMyOrderPageHandler
       return ApiErrorResponses.serverError(
           ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);
     }
-  }
-
-  private static String trimToNull(String s) {
-    if (s == null) return null;
-    String t = s.trim();
-    return t.isEmpty() ? null : t;
   }
 }

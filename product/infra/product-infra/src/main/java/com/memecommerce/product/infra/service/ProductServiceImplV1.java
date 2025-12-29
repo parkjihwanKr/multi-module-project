@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -70,6 +71,11 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
   }
 
   @Override
+  public List<Product> findByIds(Set<String> ids){
+    return productRepository.findByIds(ids);
+  }
+
+  @Override
   public ProductSnapshotView findOnSaleById(String productId) {
     Product product = findById(productId);
     ProductStatus.isOnSale(product.getStatus());
@@ -80,6 +86,14 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
   public ProductThumbnailView findThumbnailById(String productId) {
     Product product = findById(productId);
     return ProductThumbnailViewMapper.from(product);
+  }
+
+  @Override
+  public List<ProductThumbnailView> batchFindThumbnailsByIds(Set<String> productIds) {
+    List<Product> products = findByIds(productIds);
+    // 굳이 ViewMapper로 이동시키지 않고 바로 빈 배열 반환
+    if (products == null) return List.of();
+    return ProductThumbnailViewMapper.from(products);
   }
 
   @Override

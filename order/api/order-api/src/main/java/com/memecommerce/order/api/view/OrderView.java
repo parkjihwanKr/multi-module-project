@@ -89,6 +89,7 @@ public class OrderView {
         .id(order.getId())
         .productId(order.getProductId())
         .quantity(order.getQuantity())
+        // TODO : 여기 sub로 바꿔놨는데, 이후에 확인해봐야함.
         .productOwnerNickname(order.getProductOwnerSub())
         .orderedNickname(order.getOrderedSub())
         .orderStatus(order.getStatus() != null ? order.getStatus().name() : null)

@@ -67,9 +67,11 @@ public enum OrderExceptionCode{
       "해당 주문은 미완료 상태입니다."),
   SAME_REQUEST_FLAG(
       400, "ORDER-020",
-      "해당 주문은 이미 원하는 요청을 진행된 상태입니다."
-  ),
-  ;
+      "해당 주문은 이미 원하는 요청을 진행된 상태입니다."),
+  NOT_MATCH_REQUEST_ORDER_AND_PRODUCT(
+      400, "ORDER-021",
+          "요청한 나의 상품 주문 페이지와 해당 상품의 ")
+  ,;
 
   private final int httpStatus;
   private final String errorCode;
