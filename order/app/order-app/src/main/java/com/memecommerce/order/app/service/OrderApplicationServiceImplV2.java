@@ -6,8 +6,9 @@ import com.memecommerce.order.app.usecase.CreateOrderCommand;
 import com.memecommerce.order.app.usecase.PrepareOrderCommand;
 import com.memecommerce.order.app.usecase.PrepareOrderResult;
 import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.exception.OrderCustomException;
+import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.domain.spec.OrderSpec;
-import com.memecommerce.order.port.dto.PrepareOrderPortResult;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.order.port.usecase.PrepareTxnCommand;
@@ -43,14 +44,22 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2{
     Optional<Order> orderOpt
         = orderService.getOrderOpt(command.getProductId(), command.getOrderedSub());
 
-    // orderOpt.isPresent() : 신규 생성 (overwriting : false)
+    // 3-1) orderOpt.isPresent() 미존재
     PrepareTxnCommand txnCmd = null;
-    if (orderOpt.isPresent() && !command.isOverwriteExisting()) {
+    if(!orderOpt.isPresent()) {
       txnCmd = PrepareOrderCommand.toPrepareTxnCommand(
-          orderOpt.get().getId(), orderOpt.get().getIdempotencyKey(),
-          command, productSnapshot.getId());
+          generateId(), generateKey(), command, productSnapshot.getId());
+    } else {
+      throw new OrderCustomException(OrderExceptionCode.NOT_ALLOWED_OVERWRITE);
     }
-    if(!orderOpt.isPresent() && command.isOverwriteExisting()){
+
+    // 3-2) orderOpt.isPresent 존재 / 덮어쓰지 않기로함.
+    // 3-3) orderOpt.isPresent 존재 / 새로운 주문 내역을 처리하기로 함.
+    if(orderOpt.isPresent() && !command.isOverwriteExisting()){
+      txnCmd = PrepareOrderCommand.toPrepareTxnCommand(
+          orderOpt.get().getId(), orderOpt.get().getId(),
+          command, productSnapshot.getId());
+    } else if (orderOpt.isPresent() && command.isOverwriteExisting()) {
       txnCmd = PrepareOrderCommand.toPrepareTxnCommand(
           generateId(), generateKey(), command, productSnapshot.getId());
     }

@@ -1,0 +1,195 @@
+name: Global - Build & Publish ALL libs
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'build.gradle*'
+      - 'settings.gradle*'
+      - 'gradle/**'
+      - '.github/workflows/global-setup.yml'
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # user
+          - id: user-domain
+            gradlePath: ':user:domain:user-domain'
+            dir: 'user/domain/user-domain'
+          - id: user-port
+            gradlePath: ':user:port:user-port'
+            dir: 'user/port/user-port'
+          - id: user-infra
+            gradlePath: ':user:infra:user-infra'
+            dir: 'user/infra/user-infra'
+
+          # file
+          - id: file-domain
+            gradlePath: ':file:domain:file-domain'
+            dir: 'file/domain/file-domain'
+          - id: file-infra
+            gradlePath: ':file:infra:file-infra'
+            dir: 'file/infra/file-infra'
+
+          # product
+          - id: product-domain
+            gradlePath: ':product:domain:product-domain'
+            dir: 'product/domain/product-domain'
+          - id: product-port
+            gradlePath: ':product:port:product-port'
+            dir: 'product/port/product-port'
+          - id: product-infra
+            gradlePath: ':product:infra:product-infra'
+            dir: 'product/infra/product-infra'
+
+          # order (+ app)
+          - id: order-domain
+            gradlePath: ':order:domain:order-domain'
+            dir: 'order/domain/order-domain'
+          - id: order-port
+            gradlePath: ':order:port:order-port'
+            dir: 'order/port/order-port'
+          - id: order-app
+            gradlePath: ':order:app:order-app'
+            dir: 'order/app/order-app'
+          - id: order-infra
+            gradlePath: ':order:infra:order-infra'
+            dir: 'order/infra/order-infra'
+
+          # payment (port가 있으면 포함)
+          - id: payment-domain
+            gradlePath: ':payment:domain:payment-domain'
+            dir: 'payment/domain/payment-domain'
+          - id: payment-port
+            gradlePath: ':payment:port:payment-port'
+            dir: 'payment/port/payment-port'
+          - id: payment-infra
+            gradlePath: ':payment:infra:payment-infra'
+            dir: 'payment/infra/payment-infra'
+
+          # reservation
+          - id: reservation-domain
+            gradlePath: ':reservation:domain:reservation-domain'
+            dir: 'reservation/domain/reservation-domain'
+          - id: reservation-port
+            gradlePath: ':reservation:port:reservation-port'
+            dir: 'reservation/port/reservation-port'
+          - id: reservation-infra
+            gradlePath: ':reservation:infra:reservation-infra'
+            dir: 'reservation/infra/reservation-infra'
+
+          # inventory
+          - id: inventory-domain
+            gradlePath: ':inventory:domain:inventory-domain'
+            dir: 'inventory/domain/inventory-domain'
+          - id: inventory-port
+            gradlePath: ':inventory:port:inventory-port'
+            dir: 'inventory/port/inventory-port'
+          - id: inventory-infra
+            gradlePath: ':inventory:infra:inventory-infra'
+            dir: 'inventory/infra/inventory-infra'
+
+          # common libs
+          - id: common-api
+            gradlePath: ':common:api'
+            dir: 'common/api'
+          - id: common-domain
+            gradlePath: ':common:domain'
+            dir: 'common/domain'
+          - id: common-web
+            gradlePath: ':common:web'
+            dir: 'common/web'
+          - id: common-session-store
+            gradlePath: ':common:session-store'
+            dir: 'common/session-store'
+          - id: common-infra
+            gradlePath: ':common:infra'
+            dir: 'common/infra'
+          - id: common-warmup
+            gradlePath: ':common:warmup'
+            dir: 'common/warmup'
+          - id: common-utils
+            gradlePath: ':common:utils'
+            dir: 'common/utils'
+
+          # platform
+          - id: platform
+            gradlePath: ':platform:adapters:lambda'
+            dir: 'platform/adapters/lambda'
+
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      BUCKET_BASE: s3://maven-meme-commerce-apne2
+      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
+      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Init submodules (use PAT)
+        run: |
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+
+      - name: Set up JDK 17 (Gradle cache)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: github-actions-ci
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Verify module
+        run: ./gradlew ${{ matrix.gradlePath }}:help
+
+      - name: Compile & Test
+        run: ./gradlew ${{ matrix.gradlePath }}:clean ${{ matrix.gradlePath }}:test -x javadoc --no-daemon --info
+
+      - name: Upload test reports (only on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.id }}-test-reports
+          retention-days: 3
+          path: |
+            ${{ matrix.dir }}/build/test-results/test/**
+            ${{ matrix.dir }}/build/reports/tests/test/**
+          if-no-files-found: ignore
+
+      - name: Publish to S3 Maven repository
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            REPO="s3://maven-meme-commerce-apne2/releases/maven"
+          else
+            VERSION="${SNAPSHOT_VERSION}"
+            REPO="s3://maven-meme-commerce-apne2/snapshots/maven"
+          fi
+          ./gradlew ${{ matrix.gradlePath }}:publish -PmavenRepoUrl="${REPO}" -PlibVersion="${VERSION}" -x javadoc

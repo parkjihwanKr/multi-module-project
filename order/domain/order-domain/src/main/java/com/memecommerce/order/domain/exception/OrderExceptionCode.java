@@ -73,6 +73,9 @@ public enum OrderExceptionCode{
           "요청한 나의 상품 주문 페이지와 해당 상품의 "),
   CONFLICT(
       409, "ORDER-022", "Prepare Order Conflict"),
+  NOT_ALLOWED_OVERWRITE(
+      400, "ORDER-023", "해당 주문이 없어서 덮어쓰기를 할 수 없습니다."
+  ),
   ;
 
   private final int httpStatus;
