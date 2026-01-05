@@ -61,4 +61,15 @@ public final class InventoryReservationFactory {
         .ver(existing.getVer())
         .build();
   }
+  
+  public InventoryReservation updateStatus(InventoryReservation current){
+    Instant now = Instant.now(clock);
+    
+    return current.toBuilder()
+        // ver 유심히 확인
+        // .ver(current.getVer())
+        .expiresAt(now)
+        .status(InventoryReservationStatus.CONSUME)
+        .build();
+  }
 }

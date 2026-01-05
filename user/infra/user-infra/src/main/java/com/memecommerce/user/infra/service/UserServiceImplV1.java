@@ -2,6 +2,7 @@ package com.memecommerce.user.infra.service;
 
 import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.dto.PatchRoleResult;
+import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
@@ -83,5 +84,19 @@ public class UserServiceImplV1 implements UserServiceV1 {
   @Override
   public String getPubId(String sub) {
     return userRepository.getPubIdBySubOrThrow(sub);
+  }
+
+  @Override
+  public void validateUserOrThrow(String sub) {
+    userRepository.findBySub(sub).orElseThrow(
+        () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
+  }
+
+  @Override
+  public void validateSellerOrAdminOrThrow(String sub){
+    User admin = userRepository.findBySub(sub).orElseThrow(
+        () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
+    if(admin.getRole().equals(Role.USER))
+      throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
   }
 }

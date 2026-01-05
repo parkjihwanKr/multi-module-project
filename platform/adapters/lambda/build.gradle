@@ -4,6 +4,7 @@ dependencies {
 
     // 주문
     api project(":order:port:order-port")
+    implementation project(":order:app:order-app")
     implementation project(":order:infra:order-infra")
     implementation project(':order:domain:order-domain')
 
@@ -27,4 +28,9 @@ dependencies {
     api project(":reservation:port:reservation-port")
     implementation project(":reservation:infra:reservation-infra")
     implementation project(':reservation:domain:reservation-domain')
+
+    // 재고 예약
+    api project(":inventory:port:inventory-port")
+    implementation project(":inventory:infra:inventory-infra")
+    implementation project(':inventory:domain:inventory-domain')
 }

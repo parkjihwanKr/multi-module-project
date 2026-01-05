@@ -103,7 +103,6 @@ public final class InventoryReservation {
   @DynamoDbAttribute("idempotencyKey")
   public String getIdempotencyKey() { return idempotencyKey; }
 
-  // ---------- Builder (Product와 동일 스타일) ----------
   public static final class Builder {
     private String orderId, productId, orderedSub, idempotencyKey;
     private Long quantity, ttl, ver;
@@ -131,5 +130,19 @@ public final class InventoryReservation {
           status, createdAt, expiresAt, ttl,
           ver, orderedSub, idempotencyKey);
     }
+  }
+
+  public Builder toBuilder() {
+    return Builder.builder()
+        .orderId(orderId)
+        .productId(productId)
+        .quantity(quantity)
+        .status(status)
+        .createdAt(createdAt)
+        .expiresAt(expiresAt)
+        .ttl(ttl)
+        .ver(ver)
+        .orderedSub(orderedSub)
+        .idempotencyKey(idempotencyKey);
   }
 }

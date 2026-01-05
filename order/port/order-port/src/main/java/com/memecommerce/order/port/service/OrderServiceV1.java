@@ -3,17 +3,11 @@ package com.memecommerce.order.port.service;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.port.dto.PrepareOrderResult;
-import com.memecommerce.order.port.spec.OrderSpec;
-import java.math.BigDecimal;
+import com.memecommerce.order.domain.spec.OrderSpec;
+import com.memecommerce.order.port.dto.PrepareOrderPortResult;
 
 public interface OrderServiceV1 {
-  PrepareOrderResult prepare(
-      String productId, String orderedNickname,
-      BigDecimal productPrice, Long orderedProductQuantity);
-  PrepareOrderResult prepare(
-      String productId, String orderedSub, boolean overwriteExisting,
-      BigDecimal productPrice, Long orderedProductQuantity);
+  PrepareOrderPortResult prepare(OrderSpec.Prepare spec);
   Order createOne(OrderSpec.Create spec);
   Order findByIdAndValidIdempotencyKey(String orderId, String idempotencyKey);
   Order findById(String id);
@@ -21,6 +15,10 @@ public interface OrderServiceV1 {
   void markCancelled(String id, String reason);
   Order cancelOne(OrderSpec.Cancel spec);
   PageResult<Order> getMyOrderPage(
-      String orderNickname, String status, PageRequest pageRequest);
+      String orderedSub, String status, PageRequest pageRequest);
   void softDeleteOrRestore(String orderId, String nickname, boolean isDeleted);
+  Order findByIdAndSub(String id, String sub);
+  PageResult<Order> getMyProductOrderPage(
+      String productOwnerSub, String status, PageRequest pageRequest);
+  Order findByProductIdAndOrderSub(String productId, String orderedSub);
 }

@@ -2,10 +2,8 @@ package com.memecommerce.product.infra.factory;
 
 import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.infra.repository.ProductRepositoryImplV1;
-import com.memecommerce.product.infra.service.InventoryServiceImplV1;
 import com.memecommerce.product.infra.service.ProductServiceImplV1;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
-import com.memecommerce.product.port.service.InventoryServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import java.net.URI;
 import java.time.Clock;
@@ -26,7 +24,6 @@ public class ProductServiceFactory {
       = System.getenv("DYNAMO_ENDPOINT");
 
   private static volatile ProductServiceV1 SINGLETON;
-  private static volatile InventoryServiceV1 SINGLETON_INVENTORY;
 
   private ProductServiceFactory() {}
 
@@ -41,21 +38,6 @@ public class ProductServiceFactory {
       }
     }
     return SINGLETON;
-  }
-
-  public static InventoryServiceV1 inventoryFromEnv(){
-    if (SINGLETON_INVENTORY == null) {
-      synchronized (ProductServiceFactory.class) {
-        synchronized (ProductServiceFactory.class) {
-          if (SINGLETON_INVENTORY == null) {
-            DynamoDbClient db = defaultDbClient();
-            DynamoDbEnhancedClient enhanced = defaultEnhanced(db);
-            SINGLETON_INVENTORY = build(enhanced, db, ENV_TABLE);
-          }
-        }
-      }
-    }
-    return SINGLETON_INVENTORY;
   }
 
   public static ProductServiceV1 from(
@@ -78,13 +60,6 @@ public class ProductServiceFactory {
     ProductFactory factory
         = new ProductFactory(clock);
     return new ProductServiceImplV1(factory, repo);
-  }
-
-  private static InventoryServiceV1 build(
-      DynamoDbEnhancedClient enhanced, DynamoDbClient dynamoDbClient, String tableName) {
-    ProductRepositoryV1 repo
-        = new ProductRepositoryImplV1(enhanced, tableName, dynamoDbClient);
-    return new InventoryServiceImplV1(repo);
   }
 
   private static DynamoDbClient defaultDbClient(){

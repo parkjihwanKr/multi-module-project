@@ -8,16 +8,15 @@ import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.domain.factory.OrderFactory;
-import com.memecommerce.order.infra.exception.OrderQueuePublishException;
-import com.memecommerce.order.port.dto.PrepareOrderResult;
+import com.memecommerce.order.domain.spec.OrderSpec;
+import com.memecommerce.order.port.dto.PrepareOrderPortResult;
 import com.memecommerce.order.port.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.order.port.spec.OrderMessageSpec;
-import com.memecommerce.order.port.spec.OrderSpec;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
-import java.math.BigDecimal;
+import java.beans.Expression;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -26,51 +25,39 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 @RequiredArgsConstructor
 public class OrderServiceImplV1 implements OrderServiceV1 {
   private final OrderFactory orderFactory;
-  private final InventoryReservationServiceV1 inventoryReservationService;
+  // private final InventoryReservationServiceV1 inventoryReservationService;
   private final OrderMessageFactoryV1 orderMessageFactory;
   private final OrderQueueServiceV1 orderQueueService;
   private final OrderRepositoryV1 orderRepository;
 
   @Override
-  public PrepareOrderResult prepare(String productId, String orderedNickname,
-      BigDecimal productPrice, Long orderedProductQuantity) {
-    return prepare(
-        productId, orderedNickname, false,
-        productPrice, orderedProductQuantity);
-  }
-
-  @Override
-  public PrepareOrderResult prepare(
-      String productId, String orderedSub, boolean overwriteExisting,
-      BigDecimal productPrice, Long orderedProductQuantity) {
-
+  public PrepareOrderPortResult prepare(OrderSpec.Prepare spec) {
     Optional<Order> existingOrderOpt =
-        orderRepository.existingOrderOpt(productId, orderedSub);
+        orderRepository.existingOrderOpt(spec.getProductId(), spec.getOrderedSub());
 
-    // 1) 기존 PREPARE 주문 O + overwrite=false → 그대로 알려주고 모달 띄우기 용
-    if (existingOrderOpt.isPresent() && !overwriteExisting) {
-      return new PrepareOrderResult(existingOrderOpt.get(), true);
-    }
+    // 1) 기존 PREPARE 주문 + overwrite=false / 그대로 알려주고 모달 띄우기 용
+    if (existingOrderOpt.isPresent() && !spec.getOverwriteExisting())
+      return PrepareOrderPortResult.from(existingOrderOpt.get(), true);
 
     // 2) 기존 PREPARE 주문 O + overwrite=true → updateOnCreate로 갱신
-    if (existingOrderOpt.isPresent() && overwriteExisting) {
+    if (existingOrderOpt.isPresent() && spec.getOverwriteExisting()) {
       Order existing = existingOrderOpt.get();
 
       // newPrice, newQauntity
       Order toUpdate = orderFactory.overwriteOnPrepare(
-          existing, productPrice, orderedProductQuantity);
+          existing, spec.getPrice(), spec.getQuantity(), spec.getRecipientName(),
+          spec.getRecipientAddress(), spec.getRecipientPhoneNumber(), spec.getShippingMemo());
 
       Order updated = orderRepository.updateOnCreate(toUpdate);
-      return new PrepareOrderResult(updated, true);
+      return PrepareOrderPortResult.from(updated, true);
     }
 
-    // 3) 기존 주문 X → 새 주문 생성
+    // 3) 새 주문 생성
     Order newOrder = orderFactory.from(
-        productId, productPrice, orderedProductQuantity, orderedSub);
+        spec.getProductId(), spec.getPrice(), spec.getQuantity(), spec.getOrderedSub());
     orderRepository.prepare(newOrder);
-    return new PrepareOrderResult(newOrder, false);
+    return PrepareOrderPortResult.from(newOrder, false);
   }
-
 
   @Override
   public Order createOne(OrderSpec.Create spec) {
@@ -79,7 +66,7 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
         spec.getId(), spec.getIdempotencyKey());
 
     // 2) 재고 예약 상태 확인 (HELD 아니면 예외)
-    inventoryReservationService.findByIdHeldStatus(spec.getId());
+    // inventoryReservationService.findByIdHeldStatus(spec.getId());
 
     // 3) 현재 상태가 PREPARE 가 아니면, 멱등성 / 상태 검증
     if (!prepared.getStatus().equals(OrderStatus.PREPARE)) {
@@ -138,6 +125,14 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   public Order findById(String id) {
     return orderRepository.findById(id).orElseThrow(
         ()-> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+  }
+
+  @Override
+  public Order findByIdAndSub(String id, String sub){
+    Order order = findById(id);
+    if (!order.getOrderedSub().equals(sub))
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDERED_SUB);
+    return order;
   }
 
   @Override
@@ -211,34 +206,22 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
   @Override
   public PageResult<Order> getMyOrderPage(
-      String orderedNickname, String status, PageRequest pageRequest) {
-
-    // 1) orderedNickname, pageRequest 검증
-    DomainAssert.requireNonBlank("orderedNickname", orderedNickname);
+      String orderedSub, String status, PageRequest pageRequest) {
+    // 1) 인자 검증
+    DomainAssert.requireNonBlank("orderedSub", orderedSub);
     DomainAssert.requireNonNull("pageRequest", pageRequest);
 
-    // 2) size clamp
-    int size = pageRequest.clampSizeMax100(1);
- 
-    // 3) status 정규화/검증: (저장값이 enum name() 기준이라고 가정)
-    String normalizedStatus = null;
-    if (status != null && !status.isBlank()) {
-      try {
-        normalizedStatus
-            = OrderStatus.valueOf(status.trim().toUpperCase()).name();
-      } catch (IllegalArgumentException e) {
-        throw new OrderCustomException(
-            OrderExceptionCode.INVALID_STATUS, "invalid status: " + status);
-      }
-    }
+    // 2) 정규화
+    String normalizedSub = orderedSub.trim();
+    int clampedSize = pageRequest.clampSizeMax100(1);
+    String normalizedStatus = normalizeStatusOrNull(status);
 
-    PageRequest normalized = PageRequest.builder()
-        .size(size)
-        .cursor(pageRequest.getCursor()) // 그대로 사용
-        .build();
+    PageRequest normalizedPageRequest
+        = PageRequest.of(clampedSize, pageRequest.getCursor());
 
+    // 3) 저장소 위임
     return orderRepository.findMyOrderPage(
-        orderedNickname.trim(), normalizedStatus, normalized);
+        normalizedSub, normalizedStatus, normalizedPageRequest);
   }
 
   @Override
@@ -262,6 +245,35 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     orderRepository.markDeleted(partial);
   }
 
+  @Override
+  public PageResult<Order> getMyProductOrderPage(
+      String productOwnerSub, String status, PageRequest pageRequest) {
+    // 1) 인자 검증
+    DomainAssert.requireNonBlank("productOwnerSub", productOwnerSub);
+    DomainAssert.requireNonNull("pageRequest", pageRequest);
+
+    // 2) 정규화
+    String normalizedSub = productOwnerSub.trim();
+    int clampedSize = pageRequest.clampSizeMax100(1);
+    String normalizedStatus = normalizeStatusOrNull(status);
+
+    PageRequest normalizedPageRequest
+        = PageRequest.of(clampedSize, pageRequest.getCursor());
+
+    // 3) 저장소 위임
+    return orderRepository.findMyOrderPage(
+        normalizedSub, normalizedStatus, normalizedPageRequest);
+  }
+
+  @Override
+  public Order findByProductIdAndOrderSub(String productId, String orderedSub) {
+    Order order =  orderRepository.existingOrderOpt(productId, orderedSub)
+        .orElseGet(null);
+    if(order == null) return null;
+
+    return orderFactory.from(null, null, null, null);
+  }
+
   private Order findOrderAndEqualToIdempotencyKey(String id, String idempotencyKey){
     Order currentOrder
         = orderRepository.findByIdempotencyKey(idempotencyKey).orElseThrow(
@@ -273,5 +285,23 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     if(!currentOrder.getIdempotencyKey().equals(idempotencyKey))
       throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDER_KEY);
     return currentOrder;
+  }
+
+  private String normalizeStatusOrNull(String rawStatus) {
+    if (rawStatus == null) return null;
+
+    String trimmed = rawStatus.trim();
+    if (trimmed.isEmpty()) return null;
+
+    try {
+      // 저장값이 enum name() 기준이라면 name() 사용
+      // 만약 DDB에 getCode()로 저장 중이면 .getCode()로 바꾸면 됨
+      return OrderStatus.valueOf(trimmed.toUpperCase()).name();
+    } catch (IllegalArgumentException e) {
+      throw new OrderCustomException(
+          OrderExceptionCode.INVALID_STATUS,
+          "invalid status: " + rawStatus
+      );
+    }
   }
 }

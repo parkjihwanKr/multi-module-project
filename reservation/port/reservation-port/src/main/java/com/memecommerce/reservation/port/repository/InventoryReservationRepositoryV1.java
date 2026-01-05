@@ -9,4 +9,5 @@ public interface InventoryReservationRepositoryV1 {
   void overwriteHeldByIdem(
       InventoryReservation reservation, Long expectedVer, String expectedIdempotencyKey);
   void hold(InventoryReservation inventoryReservation);
+  void consume(InventoryReservation inventoryReservation);
 }

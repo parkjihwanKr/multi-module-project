@@ -34,16 +34,15 @@ public class OrderPaidProcessorServiceImplV1 implements OrderPaidProcessorServic
     //   return;
 
     try {
-      reservationService.findByIdHeldStatus(message.getOrderId());
-      productService.decreaseStock(
-          message.getProductId(), message.getRequestQuantity());
+      // 해당 부분 책임 위반
+      return;
+      // reservationService.findByIdHeldStatus(message.getOrderId());
+      // productService.decreaseStock(
+      //    message.getProductId(), message.getRequestQuantity());
     } catch (IllegalStateException ise) {
       // 임시 ise exception throw 대응
       log.warn("error message : {}",ise.getMessage());
       throw new OrderCustomException(OrderExceptionCode.STOCK_LOCK);
     }
-
-    log.info("ORDER-PAID process done orderId={}, productId={}",
-        message.getOrderId(), message.getProductId());
   }
 }

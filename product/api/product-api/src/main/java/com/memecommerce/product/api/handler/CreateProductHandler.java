@@ -121,7 +121,7 @@ public class CreateProductHandler
       // 4) CreateSpec 조립 → 서비스(서비스가 비즈니스 검증/정책 최종 보장)
       ProductCreateSpec spec = ProductApiConverter.toCreateSpec(
           userSub, nickname, dto.getName(), dto.getDescription(),
-          dto.getQuantity(), dto.getCoverImageKey(), dto.getImageKeyList(),
+          dto.getCoverImageKey(), dto.getImageKeyList(),
           dto.getCertificateKeyList(), dto.getPrice(), fileRefs);
 
       Product product = productService.create(spec);
@@ -129,7 +129,7 @@ public class CreateProductHandler
       // 5) 응답
       ProductView view = ProductView.toView(
           product.getId(), product.getName(), product.getDescription(),
-          product.getOwnerNickname(), product.getQuantity(), product.getPrice(),
+          product.getOwnerNickname(), product.getPrice(),
           product.getStatus(), product.getCoverImageKey(), product.getImageKeyList(),
           product.getCreatedAt(), product.getCertificates(), product.getImageList(),
           product.isCertVisibility());

@@ -44,7 +44,6 @@ public final class Product {
   private final String description;
 
   private final BigDecimal price;           // GSI: StatusPriceIndex의 SK
-  private final Long quantity;
 
   private final ProductStatus status;        // 여러 GSI의 PK (Status* 계열, UpdatedAtIndex 등)
   private final Instant createdAt;    // 여러 GSI의 SK (NameIndex, StatusCreatedAtIndex)
@@ -61,7 +60,7 @@ public final class Product {
   private final String ownerNickname;
   public Product(
       String id, String userSub, String name,
-      String description, BigDecimal price, Long quantity,
+      String description, BigDecimal price,
       ProductStatus status, Instant createdAt, Instant updatedAt,
       boolean certVisibility, List<FileRef> imageList,
       List<FileRef> certificates, String coverImageKey,
@@ -72,7 +71,6 @@ public final class Product {
     this.name = name;
     this.description = description;
     this.price = price;
-    this.quantity = quantity;
     this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
@@ -127,9 +125,6 @@ public final class Product {
   @DynamoDbAttribute("description")
   public String getDescription() { return description; }
 
-  @DynamoDbAttribute("quantity")
-  public Long getQuantity() { return quantity; }
-
   @DynamoDbAttribute("certVisibility")
   public boolean isCertVisibility() { return certVisibility; }
 
@@ -165,7 +160,7 @@ public final class Product {
     private String id, userSub, name, description, statusCreatedAt;
     private ProductStatus status;
     private BigDecimal price;
-    private Long quantity, ver;
+    private Long ver;
     private Instant createdAt, updatedAt;
     private boolean certVisibility;
     private List<FileRef> imageList, certificates;
@@ -180,7 +175,6 @@ public final class Product {
     public Builder name(String v) { this.name = v; return this; }
     public Builder description(String v) { this.description = v; return this; }
     public Builder price(BigDecimal v) { this.price = v; return this; }
-    public Builder quantity(Long v) { this.quantity = v; return this; }
     public Builder status(ProductStatus v) { this.status = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
@@ -207,7 +201,7 @@ public final class Product {
     public Product build() {
       String derived = (this.statusCreatedAt != null) ? this.statusCreatedAt : buildStatusCreatedAt();
       return new Product(
-          id, userSub, name, description, price, quantity, status,
+          id, userSub, name, description, price, status,
           createdAt, updatedAt, certVisibility, imageList, certificates,
           coverImageKey, imageKeyList, certificateKeyList, derived, ver, ownerNickname);
     }

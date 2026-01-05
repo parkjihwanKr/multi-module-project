@@ -11,15 +11,18 @@ import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.support.ProductAssert;
-import com.memecommerce.product.infra.mapper.ProductSnapshotViewMapper;
+import com.memecommerce.product.infra.mapper.ProductSnapshotMapper;
+import com.memecommerce.product.infra.mapper.ProductThumbnailSnapshotMapper;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
-import com.memecommerce.product.port.view.ProductSnapshotView;
+import com.memecommerce.product.port.snapshot.ProductSnapshot;
+import com.memecommerce.product.port.snapshot.ProductThumbnailSnapshot;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -38,9 +41,6 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     ProductAssert.require(
         spec.getPrice() == null || spec.getPrice().longValue() >= 0L,
         "price는 양수여야합니다.");
-    ProductAssert.require(
-        spec.getQuantity() == null || spec.getQuantity() >= 0L,
-        "quantity는 양수여야합니다.");
 
     // (선택) 표지 규칙: cover -> images
     if (spec.getCoverImageKey() != null && spec.getImageKeyList() != null) {
@@ -68,13 +68,39 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
   }
 
   @Override
-  public ProductSnapshotView findOnSaleById(String productId) {
-    Product product = findById(productId);
-    ProductStatus.isOnSale(product.getStatus());
-    return ProductSnapshotViewMapper.from(product);
+  public ProductSnapshot findSnapshotById(String productId) {
+    ProductAssert.requireNonBlank("productId", productId);
+    Product product = productRepository.getOne(productId)
+        .orElseThrow(() -> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
+    return ProductSnapshotMapper.from(product);
   }
 
-  // 업데이트: 모든 검증/정책 결정을 여기서 완료 → Factory는 조립만
+  @Override
+  public List<Product> findByIds(Set<String> ids){
+    return productRepository.findByIds(ids);
+  }
+
+  @Override
+  public ProductSnapshot findOnSaleById(String productId) {
+    Product product = findById(productId);
+    ProductStatus.isOnSale(product.getStatus());
+    return ProductSnapshotMapper.from(product);
+  }
+
+  @Override
+  public ProductThumbnailSnapshot findThumbnailById(String productId) {
+    Product product = findById(productId);
+    return ProductThumbnailSnapshotMapper.from(product);
+  }
+
+  @Override
+  public List<ProductThumbnailSnapshot> batchFindThumbnailsByIds(Set<String> productIds) {
+    List<Product> products = findByIds(productIds);
+    // 굳이 ViewMapper로 이동시키지 않고 바로 빈 배열 반환
+    if (products == null) return List.of();
+    return ProductThumbnailSnapshotMapper.from(products);
+  }
+
   @Override
   public Product update(ProductUpdateSpec spec) {
     // 0) 필수값 검증
@@ -95,8 +121,6 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     String description =
         ProductAssert.coalesce(spec.getDescription(), before.getDescription());
     BigDecimal price = spec.getPrice();
-    Long quantity =
-        ProductAssert.coalesce(spec.getQuantity(), before.getQuantity());
     Boolean certVis =
         ProductAssert.coalesce(spec.getIsCertVisibility(), before.isCertVisibility());
 
@@ -105,9 +129,6 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     ProductAssert.require(
         price == null || price.longValue() >= 0,
         "price는 양수여야합니다.");
-    ProductAssert.require(
-        quantity == null || quantity >= 0,
-        "quantity는 양수여야합니다.");
 
     // 3) 리스트 병합 정책
     //  - null이면 미변경, 값이 오면 "전체 교체"
@@ -154,7 +175,6 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
         .name(name)
         .description(description)
         .price(price)
-        .quantity(quantity)
         .isCertVisibility(certVis)
         .coverImageKey(cover)
         .imageKeyList(images)
@@ -174,13 +194,6 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     ProductAssert.requireNonBlank("productId", productId);
     findById(productId); // 존재 확인
     productRepository.deleteById(productId);
-  }
-
-  @Override
-  public void decreaseStock(String productId, Long requestQuantity) {
-    if (requestQuantity == null || requestQuantity <= 0)
-      throw new IllegalArgumentException("requestQuantity must be positive");
-    productRepository.decreaseQuantity(productId, requestQuantity);
   }
 
   private static List<String> dedupPreserveOrder(List<String> in) {

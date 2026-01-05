@@ -30,9 +30,6 @@ public class ProductRequestDto {
     @Size(max = 1000)
     private String description;
 
-    @Min(10)
-    private Long quantity;
-
     private BigDecimal price;
 
     private String coverImageKey;
@@ -97,9 +94,6 @@ public class ProductRequestDto {
 
     @Size(max = 1000)
     private String description;
-
-    @Min(10)
-    private Long quantity;
 
     private BigDecimal price;
 

@@ -2,7 +2,7 @@ package com.memecommerce.reservation.domain.entity;
 
 public enum InventoryReservationStatus {
   HELD("HELD"),
-  CONFIRMED("CONFIRMED"),
+  CONSUME("CONSUME"),
   RELEASED("RELEASED");
 
   private final String code;

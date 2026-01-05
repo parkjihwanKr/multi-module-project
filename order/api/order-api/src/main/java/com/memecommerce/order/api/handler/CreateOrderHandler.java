@@ -13,38 +13,32 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.domain.exception.DomainException;
-import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.view.OrderView;
+import com.memecommerce.order.app.service.OrderApplicationServiceV2;
+import com.memecommerce.order.app.usecase.CreateOrderCommand;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.port.service.OrderServiceV1;
-import com.memecommerce.order.port.spec.OrderSpec;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
-import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
-import com.memecommerce.platform.adapters.lambda.user.UserPorts;
-import com.memecommerce.product.port.service.ProductServiceV1;
-import com.memecommerce.product.port.view.ProductSnapshotView;
-import com.memecommerce.user.port.service.UserServiceV1;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
-// test
+// Lambda Func name : orders-api-create
 // Route Path : POST /v1/orders/one
 @Slf4j
 public class CreateOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final UserServiceV1 userService = UserPorts.userService();
-  private static final ProductServiceV1 productService = ProductPorts.productService();
-  private static final OrderServiceV1 orderService = OrderPorts.orderService();
+
+  private static final OrderApplicationServiceV2 orderApplicationService
+      = OrderPorts.orderApplicationService();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapper.builder()
@@ -85,20 +79,24 @@ public class CreateOrderHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
       // 4) 주문한 사람, 상품이 존재하는지? -> orderedProduct에 ON_SALE 상태인지 확인
-      String orderNickname = userService.getNickname(sub);
-      ProductSnapshotView orderedProduct
-          = productService.findOnSaleById(dto.getProductId());
+      CreateOrderCommand command =
+          OrderApiConverter.toCreateCommand(dto, sub);
+      Order order = orderApplicationService.create(command);
 
-      // 5) 주문 멱등성키 검증 후, 생성 및 SQS 주문 큐 메세지 발송
-      log.info("CREATE-ORDER orderId={} idemKey={} awsRequestId={}",
-          dto.getOrderId(), dto.getIdempotencyKey(), context.getAwsRequestId());
-      orderId = dto.getOrderId();
-      idempotencyKey = dto.getIdempotencyKey();
-      log.info("amount : {}, qty : {}",dto.getAmount(), dto.getQuantity());
-      OrderSpec.Create createSpec
-          = OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct);
-      log.info("createSpec : {}", GatewayHttpResponse.toJson(createSpec));
-      Order order = orderService.createOne(createSpec);
+//      String orderNickname = userService.getNickname(sub);
+//      ProductSnapshot orderedProduct
+//          = productService.findOnSaleById(dto.getProductId());
+//
+//      // 5) 주문 멱등성키 검증 후, 생성 및 SQS 주문 큐 메세지 발송
+//      log.info("CREATE-ORDER orderId={} idemKey={} awsRequestId={}",
+//          dto.getOrderId(), dto.getIdempotencyKey(), context.getAwsRequestId());
+//      orderId = dto.getOrderId();
+//      idempotencyKey = dto.getIdempotencyKey();
+//      log.info("amount : {}, qty : {}",dto.getAmount(), dto.getQuantity());
+//      OrderSpec.Create createSpec
+//          = OrderApiConverter.toCreateSpec(dto, orderNickname, orderedProduct);
+//      log.info("createSpec : {}", GatewayHttpResponse.toJson(createSpec));
+//      Order order = orderService.createOne(createSpec);
 
       // 6) 주문 뷰 생성,  응답 구성
       StandardResponse<OrderView> payload

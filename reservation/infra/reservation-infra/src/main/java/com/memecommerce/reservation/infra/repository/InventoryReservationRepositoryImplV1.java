@@ -71,7 +71,7 @@ public class InventoryReservationRepositoryImplV1 implements InventoryReservatio
   public void hold(InventoryReservation inventoryReservation) {
     Expression condition = Expression.builder()
         .expression("attribute_not_exists(#pk)")
-        .putExpressionName("#pk", "reservationId")
+        .putExpressionName("#pk", "orderId")
         .build();
 
     PutItemEnhancedRequest<InventoryReservation> req = PutItemEnhancedRequest
@@ -81,6 +81,26 @@ public class InventoryReservationRepositoryImplV1 implements InventoryReservatio
         .build();
 
     table.putItem(req);
+  }
+
+  @Override
+  public void consume(InventoryReservation partial) {
+    keyOf(partial.getOrderId());
+
+    Expression condition = Expression.builder()
+        .expression("attribute_exists(#pk) AND #status = :held")
+        .putExpressionName("#pk", "orderId")
+        .putExpressionName("#status", "status")
+        .putExpressionValue(":held", AttributeValue.builder().s("HELD").build())
+        .build();
+
+    UpdateItemEnhancedRequest<InventoryReservation> req =
+        UpdateItemEnhancedRequest.builder(InventoryReservation.class)
+            .item(partial)
+            .conditionExpression(condition)
+            .build();
+
+    table.updateItem(req);
   }
 
   private static Key keyOf(String reservationId){

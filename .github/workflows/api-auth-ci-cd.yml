@@ -1,8 +1,16 @@
-#name: Deploy api-auth-lambda
-#
-## 변경 감지 안된.
-#on:
-#  push:
+name: Deploy api-auth-lambda
+
+# 변경 감지 안된.
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'user/triggers/api-auth/**'
+      - 'common/web/**'
+      - 'common/session-store/**'
+      - 'platform/ops/**'
+      - '.github/workflows/api-auth-ci-cd.yml'
+#  pull_request:
 #    branches: [ master ]
 #    paths:
 #      - 'user/triggers/api-auth/**'
@@ -10,504 +18,496 @@
 #      - 'common/session-store/**'
 #      - 'platform/ops/**'
 #      - '.github/workflows/api-auth-ci-cd.yml'
-##  pull_request:
-##    branches: [ master ]
-##    paths:
-##      - 'user/triggers/api-auth/**'
-##      - 'common/web/**'
-##      - 'common/session-store/**'
-##      - 'platform/ops/**'
-##      - '.github/workflows/api-auth-ci-cd.yml'
-#  workflow_dispatch:
-#
-#jobs:
-#  build:
-#    name: Build & Upload JARs to S3
-#    runs-on: ubuntu-latest
-#    permissions:
-#      id-token: write
-#      contents: read
-#
-#    env:
-#      AWS_REGION: ${{ secrets.AWS_REGION }}
-#      AWS_ROLE: ${{ secrets.AWS_ROLE }}
-#      S3_BUCKET: maven-meme-commerce-apne2
-#      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-#
-#    outputs:
-#      api_auth_s3_key: ${{ steps.upload_api_auth.outputs.s3_key }}
-#      ops_s3_key: ${{ steps.upload_ops.outputs.s3_key }}
-#
-#    steps:
-#      # 저장소 코드를 가져오는 단계
-#      - name: Checkout
-#        uses: actions/checkout@v4
-#
-#      # 자바 런타임 설정 단계
-#      - name: Set up JDK 17
-#        uses: actions/setup-java@v4
-#        with:
-#          distribution: temurin
-#          java-version: '17'
-#
-#      # 그래들 캐시를 재사용하는 단계
-#      - name: Gradle cache
-#        uses: actions/cache@v4
-#        with:
-#          path: |
-#            ~/.gradle/caches
-#            ~/.gradle/wrapper
-#          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*','**/gradle-wrapper.properties') }}
-#
-#      # 오아이디씨로 AWS 임시 자격 증명을 구성하는 단계
-#      - name: Configure AWS credentials
-#        uses: aws-actions/configure-aws-credentials@v4
-#        with:
-#          role-to-assume: ${{ env.AWS_ROLE }}
-#          aws-region: ${{ env.AWS_REGION }}
-#
-#      # 그래들 실행 파일 권한을 부여하는 단계
-#      - name: Grant execute permission for gradlew
-#        run: chmod +x ./gradlew
-#
-#      # 인증 트리거 모듈 섀도우 자르 빌드 단계
-#      - name: Build api-auth shadow jar
-#        run: ./gradlew :user:triggers:api-auth:shadowJar -x javadoc
-#
-#      # 인증 트리거 자르를 저장소로 업로드하는 단계
-#      - name: Upload api-auth jar to S3
-#        id: upload_api_auth
-#        run: |
-#          JAR_PATH=$(ls user/triggers/api-auth/build/libs/*.jar | head -n1)
-#          KEY="snapshots/lambda/api-auth/${GITHUB_REF_NAME}/${GITHUB_SHA::7}/api-auth.jar"
-#          aws s3 cp "$JAR_PATH" "s3://${S3_BUCKET}/${KEY}"
-#          echo "s3_key=${KEY}" >> $GITHUB_OUTPUT
-#
-#      # 운영 보조 람다 모듈 섀도우 자르 빌드 단계
-#      - name: Build ops shadow jar
-#        run: ./gradlew :platform:ops:shadowJar -x javadoc
-#
-#      # 운영 보조 자르를 저장소로 업로드하는 단계
-#      - name: Upload ops jar to S3
-#        id: upload_ops
-#        run: |
-#          JAR_PATH=$(ls platform/ops/build/libs/*.jar | head -n1)
-#          KEY="snapshots/lambda/ops/${GITHUB_REF_NAME}/${GITHUB_SHA::7}/ops.jar"
-#          aws s3 cp "$JAR_PATH" "s3://${S3_BUCKET}/${KEY}"
-#          echo "s3_key=${KEY}" >> $GITHUB_OUTPUT
-#
-#  deploy:
-#    name: Deploy Lambdas
-#    needs: build
-#    runs-on: ubuntu-latest
-#    permissions:
-#      id-token: write
-#      contents: read
-#
-#    strategy:
-#      fail-fast: false
-#      matrix:
-#        include:
-#          # 콜백 처리 함수
-#          - function: api-auth-callback
-#            handler: com.memecommerce.api.auth.AuthCallbackHandler::handleRequest
-#            s3_key: ${{ needs.build.outputs.api_auth_s3_key }}
-#          # 리프레시 처리 함수
-#          - function: api-auth-refresh
-#            handler: com.memecommerce.api.auth.RefreshHandler::handleRequest
-#            s3_key: ${{ needs.build.outputs.api_auth_s3_key }}
-#          # 로그아웃 처리 함수
-#          - function: api-auth-logout
-#            handler: com.memecommerce.api.auth.LogoutHandler::handleRequest
-#            s3_key: ${{ needs.build.outputs.api_auth_s3_key }}
-#          # 보조 도구 함수
-#          - function: api-auth-callback-helper
-#            handler: com.memecommerce.ops.ProvisionedConcurrencySetter::handleRequest
-#            s3_key: ${{ needs.build.outputs.ops_s3_key }}
-#
-#    env:
-#      AWS_REGION: ${{ secrets.AWS_REGION }}
-#      AWS_ROLE: ${{ secrets.AWS_ROLE }}
-#      S3_BUCKET: maven-meme-commerce-apne2
-#      API_ID: ${{ secrets.API_ID }}
-#      CUSTOM_DOMAIN: api.dev.baegobiseu.com
-#      STAGE: dev
-#      # 라우트 키 집합
-#      ROUTE_KEY_CALLBACK: "GET /callback"
-#      ROUTE_KEY_REFRESH:  "POST /refresh"
-#      ROUTE_KEY_LOGOUT:   "POST /logout"
-#
-#    steps:
-#      # 저장소 코드를 가져오는 단계
-#      - name: Checkout
-#        uses: actions/checkout@v4
-#
-#      # 오아이디씨로 AWS 임시 자격 증명을 구성하는 단계
-#      - name: Configure AWS credentials
-#        uses: aws-actions/configure-aws-credentials@v4
-#        with:
-#          role-to-assume: ${{ env.AWS_ROLE }}
-#          aws-region: ${{ env.AWS_REGION }}
-#
-#      # 이전 업데이트가 끝날 때까지 대기하는 단계
-#      - name: Wait if previous update in progress
-#        run: aws lambda wait function-updated --function-name "${{ matrix.function }}"
-#
-#      # 람다 코드 업데이트 단계
-#      - name: Update Lambda code from S3
-#        run: |
-#          aws lambda update-function-code \
-#            --function-name "${{ matrix.function }}" \
-#            --s3-bucket "${S3_BUCKET}" \
-#            --s3-key "${{ matrix.s3_key }}"
-#
-#      # 코드 업데이트 완료까지 대기하는 단계
-#      - name: Wait for code update
-#        run: aws lambda wait function-updated --function-name "${{ matrix.function }}"
-#
-#      # 별칭 전환 전 기존 버전을 기록하는 단계
-#      - name: Capture current alias version
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build & Upload JARs to S3
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      S3_BUCKET: maven-meme-commerce-apne2
+      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+
+    outputs:
+      api_auth_s3_key: ${{ steps.upload_api_auth.outputs.s3_key }}
+      ops_s3_key: ${{ steps.upload_ops.outputs.s3_key }}
+
+    steps:
+      # 저장소 코드를 가져오는 단계
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 자바 런타임 설정 단계
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # 그래들 캐시를 재사용하는 단계
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*','**/gradle-wrapper.properties') }}
+
+      # 오아이디씨로 AWS 임시 자격 증명을 구성하는 단계
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # 그래들 실행 파일 권한을 부여하는 단계
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      # 인증 트리거 모듈 섀도우 자르 빌드 단계
+      - name: Build api-auth shadow jar
+        run: ./gradlew :user:triggers:api-auth:shadowJar -x javadoc
+
+      # 인증 트리거 자르를 저장소로 업로드하는 단계
+      - name: Upload api-auth jar to S3
+        id: upload_api_auth
+        run: |
+          JAR_PATH=$(ls user/triggers/api-auth/build/libs/*.jar | head -n1)
+          KEY="snapshots/lambda/api-auth/${GITHUB_REF_NAME}/${GITHUB_SHA::7}/api-auth.jar"
+          aws s3 cp "$JAR_PATH" "s3://${S3_BUCKET}/${KEY}"
+          echo "s3_key=${KEY}" >> $GITHUB_OUTPUT
+
+      # 운영 보조 람다 모듈 섀도우 자르 빌드 단계
+      - name: Build ops shadow jar
+        run: ./gradlew :platform:ops:shadowJar -x javadoc
+
+      # 운영 보조 자르를 저장소로 업로드하는 단계
+      - name: Upload ops jar to S3
+        id: upload_ops
+        run: |
+          JAR_PATH=$(ls platform/ops/build/libs/*.jar | head -n1)
+          KEY="snapshots/lambda/ops/${GITHUB_REF_NAME}/${GITHUB_SHA::7}/ops.jar"
+          aws s3 cp "$JAR_PATH" "s3://${S3_BUCKET}/${KEY}"
+          echo "s3_key=${KEY}" >> $GITHUB_OUTPUT
+
+  deploy:
+    name: Deploy Lambdas
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 콜백 처리 함수
+          - function: api-auth-callback
+            handler: com.memecommerce.api.auth.AuthCallbackHandler::handleRequest
+            s3_key: ${{ needs.build.outputs.api_auth_s3_key }}
+          # 리프레시 처리 함수
+          - function: api-auth-refresh
+            handler: com.memecommerce.api.auth.RefreshHandler::handleRequest
+            s3_key: ${{ needs.build.outputs.api_auth_s3_key }}
+          # 로그아웃 처리 함수
+          - function: api-auth-logout
+            handler: com.memecommerce.api.auth.LogoutHandler::handleRequest
+            s3_key: ${{ needs.build.outputs.api_auth_s3_key }}
+          # 보조 도구 함수
+          - function: api-auth-callback-helper
+            handler: com.memecommerce.ops.ProvisionedConcurrencySetter::handleRequest
+            s3_key: ${{ needs.build.outputs.ops_s3_key }}
+
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      S3_BUCKET: maven-meme-commerce-apne2
+      API_ID: ${{ secrets.API_ID }}
+      CUSTOM_DOMAIN: api.dev.baegobiseu.com
+      STAGE: dev
+      # 라우트 키 집합
+      ROUTE_KEY_CALLBACK: "GET /callback"
+      ROUTE_KEY_REFRESH:  "POST /refresh"
+      ROUTE_KEY_LOGOUT:   "POST /logout"
+
+    steps:
+      # 저장소 코드를 가져오는 단계
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 오아이디씨로 AWS 임시 자격 증명을 구성하는 단계
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # 이전 업데이트가 끝날 때까지 대기하는 단계
+      - name: Wait if previous update in progress
+        run: aws lambda wait function-updated --function-name "${{ matrix.function }}"
+
+      # 람다 코드 업데이트 단계
+      - name: Update Lambda code from S3
+        run: |
+          aws lambda update-function-code \
+            --function-name "${{ matrix.function }}" \
+            --s3-bucket "${S3_BUCKET}" \
+            --s3-key "${{ matrix.s3_key }}"
+
+      # 코드 업데이트 완료까지 대기하는 단계
+      - name: Wait for code update
+        run: aws lambda wait function-updated --function-name "${{ matrix.function }}"
+
+      # 별칭 전환 전 기존 버전을 기록하는 단계
+      - name: Capture current alias version
+        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' || matrix.function == 'api-auth-logout' }}
+        run: |
+          # 조건 목적
+          # 세 인증 함수에만 별칭과 버전 전환 로직을 적용하기 위한 제한
+          # 보조 도구 함수에는 적용하지 않음
+          set -euo pipefail
+          FN=${{ matrix.function }}
+          ALIAS=${{ env.STAGE }}
+          if aws lambda get-alias --function-name "$FN" --name "$ALIAS" >/dev/null 2>&1; then
+            # 기존 별칭이 가리키는 버전을 환경 변수에 보관
+            echo "OLD_VERSION=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS" | jq -r '.FunctionVersion')" >> $GITHUB_ENV
+          else
+            # 기존 별칭이 없으면 빈 값 기록
+            echo "OLD_VERSION=" >> $GITHUB_ENV
+          fi
+
+      # 새 버전을 발행하는 단계
+      - name: Publish new version
+        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' || matrix.function == 'api-auth-logout' }}
+        run: |
+          # 조건 목적
+          # 인증 관련 세 함수에만 버전 발행 수행
+          set -euo pipefail
+          FN=${{ matrix.function }}
+          PUB=$(aws lambda publish-version --function-name "$FN")
+          VER=$(echo "$PUB" | jq -r '.Version')
+          echo "VERSION=$VER" >> $GITHUB_ENV
+
+      # 별칭을 단일 버전에 고정하는 단계
+      - name: Point alias to new version
+        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' || matrix.function == 'api-auth-logout' }}
+        run: |
+          # 조건 목적
+          # 추가 가중치가 없는 단일 버전 별칭 보장
+          # 기존에 트래픽 분할이 남아 있으면 별칭을 재작성하여 깨끗한 상태로 복원
+          set -euo pipefail
+          FN=${{ matrix.function }}
+          VER=${{ env.VERSION }}
+          ALIAS=${{ env.STAGE }}
+          aws lambda create-alias \
+            --function-name "$FN" \
+            --name "$ALIAS" \
+            --function-version "$VER" \
+            --routing-config 'AdditionalVersionWeights={}' \
+            || aws lambda update-alias \
+            --function-name "$FN" \
+            --name "$ALIAS" \
+            --function-version "$VER" \
+            --routing-config 'AdditionalVersionWeights={}'
+          OUT=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS")
+          CNT=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | length // 0')
+          if [ "$CNT" != "0" ]; then
+            aws lambda delete-alias --function-name "$FN" --name "$ALIAS" || true
+            aws lambda create-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
+          fi
+
+# dev 단계에서는 프로비저닝 동시성 테스트를 마쳤기에, 요금 문제로 임시 주석
+#      # 프로비저닝 동시성 설정 단계
+#      - name: Apply Provisioned Concurrency
 #        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' || matrix.function == 'api-auth-logout' }}
 #        run: |
 #          # 조건 목적
-#          # 세 인증 함수에만 별칭과 버전 전환 로직을 적용하기 위한 제한
-#          # 보조 도구 함수에는 적용하지 않음
+#          # 인증 세 함수에만 프로비저닝 동시성 적용
+#          # 함수별 기본 동시성 수는 스크립트 내부 분기에서 관리
 #          set -euo pipefail
 #          FN=${{ matrix.function }}
 #          ALIAS=${{ env.STAGE }}
-#          if aws lambda get-alias --function-name "$FN" --name "$ALIAS" >/dev/null 2>&1; then
-#            # 기존 별칭이 가리키는 버전을 환경 변수에 보관
-#            echo "OLD_VERSION=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS" | jq -r '.FunctionVersion')" >> $GITHUB_ENV
-#          else
-#            # 기존 별칭이 없으면 빈 값 기록
-#            echo "OLD_VERSION=" >> $GITHUB_ENV
-#          fi
-#
-#      # 새 버전을 발행하는 단계
-#      - name: Publish new version
-#        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' || matrix.function == 'api-auth-logout' }}
-#        run: |
-#          # 조건 목적
-#          # 인증 관련 세 함수에만 버전 발행 수행
-#          set -euo pipefail
-#          FN=${{ matrix.function }}
-#          PUB=$(aws lambda publish-version --function-name "$FN")
-#          VER=$(echo "$PUB" | jq -r '.Version')
-#          echo "VERSION=$VER" >> $GITHUB_ENV
-#
-#      # 별칭을 단일 버전에 고정하는 단계
-#      - name: Point alias to new version
-#        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' || matrix.function == 'api-auth-logout' }}
-#        run: |
-#          # 조건 목적
-#          # 추가 가중치가 없는 단일 버전 별칭 보장
-#          # 기존에 트래픽 분할이 남아 있으면 별칭을 재작성하여 깨끗한 상태로 복원
-#          set -euo pipefail
-#          FN=${{ matrix.function }}
-#          VER=${{ env.VERSION }}
-#          ALIAS=${{ env.STAGE }}
-#          aws lambda create-alias \
+#          PC=1
+#          if [ "$FN" = "api-auth-refresh" ]; then PC=1; fi
+#          if [ "$FN" = "api-auth-logout"  ]; then PC=1; fi
+#          aws lambda put-provisioned-concurrency-config \
 #            --function-name "$FN" \
-#            --name "$ALIAS" \
-#            --function-version "$VER" \
-#            --routing-config 'AdditionalVersionWeights={}' \
-#            || aws lambda update-alias \
-#            --function-name "$FN" \
-#            --name "$ALIAS" \
-#            --function-version "$VER" \
-#            --routing-config 'AdditionalVersionWeights={}'
-#          OUT=$(aws lambda get-alias --function-name "$FN" --name "$ALIAS")
-#          CNT=$(echo "$OUT" | jq -r '.RoutingConfig.AdditionalVersionWeights | length // 0')
-#          if [ "$CNT" != "0" ]; then
-#            aws lambda delete-alias --function-name "$FN" --name "$ALIAS" || true
-#            aws lambda create-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
-#          fi
-#
-## dev 단계에서는 프로비저닝 동시성 테스트를 마쳤기에, 요금 문제로 임시 주석
-##      # 프로비저닝 동시성 설정 단계
-##      - name: Apply Provisioned Concurrency
-##        if: ${{ matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' || matrix.function == 'api-auth-logout' }}
-##        run: |
-##          # 조건 목적
-##          # 인증 세 함수에만 프로비저닝 동시성 적용
-##          # 함수별 기본 동시성 수는 스크립트 내부 분기에서 관리
-##          set -euo pipefail
-##          FN=${{ matrix.function }}
-##          ALIAS=${{ env.STAGE }}
-##          PC=1
-##          if [ "$FN" = "api-auth-refresh" ]; then PC=1; fi
-##          if [ "$FN" = "api-auth-logout"  ]; then PC=1; fi
-##          aws lambda put-provisioned-concurrency-config \
-##            --function-name "$FN" \
-##            --qualifier "$ALIAS" \
-##            --provisioned-concurrent-executions $PC
-#
-#      # 별칭 전환 후 이전 버전을 안전하게 제거하는 단계
-#      - name: Delete old version after switch
-#        if: ${{ (matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' || matrix.function == 'api-auth-logout') && env.OLD_VERSION }}
-#        run: |
-#          # 조건 목적
-#          # 첫 조건은 인증 세 함수에만 정리 로직을 적용
-#          # 두 번째 조건은 환경 변수에 이전 버전 값이 존재할 때만 삭제 시도를 수행
-#          # 방어 조건
-#          # 이전 버전이 비어 있거나 널이거나 새 버전과 동일하면 삭제를 건너뜀
-#          # 추가 확인
-#          # 어떤 별칭이라도 이전 버전을 참조하면 삭제를 중단하여 트래픽 손실을 예방
-#          set -euo pipefail
-#          FN=${{ matrix.function }}
-#          OLD_VER=${{ env.OLD_VERSION }}
-#          NEW_VER=${{ env.VERSION }}
-#          if [ -z "$OLD_VER" ] || [ "$OLD_VER" = "null" ] || [ "$OLD_VER" = "$NEW_VER" ]; then
-#            echo "No old version to delete."; exit 0
-#          fi
-#          ALIASES=$(aws lambda list-aliases --function-name "$FN" | jq -r '.Aliases[] | select(.FunctionVersion=="'"$OLD_VER"'") | .Name')
-#          if [ -n "$ALIASES" ]; then
-#            echo "Old version still referenced by aliases."
-#            exit 0
-#          fi
-#          aws lambda delete-function --function-name "$FN" --qualifier "$OLD_VER" || true
-#
-#      # 콜백 라우트 통합을 보장하는 단계
-#      - name: Ensure integration for callback route
-#        if: ${{ matrix.function == 'api-auth-callback' }}
-#        run: |
-#          # 조건 목적
-#          # 콜백 함수일 때에만 콜백 라우트 통합을 점검하고 보정
-#          # 라우트 키에는 스테이지 프리픽스가 없음
-#          # 목적
-#          # 별칭이 가리키는 버전으로 API 통합이 항상 연결되도록 보장
-#          set -euo pipefail
-#          API_ID=${{ env.API_ID }}
-#          FN=${{ matrix.function }}
-#          ALIAS=${{ env.STAGE }}
-#          REGION=${{ env.AWS_REGION }}
-#          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-#          INTEG_ID=$(aws apigatewayv2 get-integrations --api-id "${API_ID}" \
-#            --query "Items[?contains(IntegrationUri, ':function:${FN}:${ALIAS}/')].IntegrationId | [0]" \
-#            --output text)
-#          if [ -z "${INTEG_ID}" ] || [ "${INTEG_ID}" = "None" ]; then
-#            INTEG_ID=$(aws apigatewayv2 create-integration --api-id "${API_ID}" \
-#              --integration-type AWS_PROXY \
-#              --integration-uri "arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations" \
-#              --payload-format-version "2.0" \
-#              --query 'IntegrationId' --output text)
-#          fi
-#          ROUTE_ID=$(aws apigatewayv2 get-routes --api-id "${API_ID}" \
-#            --query "Items[?RouteKey=='${{ env.ROUTE_KEY_CALLBACK }}'].RouteId | [0]" \
-#            --output text)
-#          if [ -z "$ROUTE_ID" ] || [ "$ROUTE_ID" = "None" ]; then
-#            aws apigatewayv2 create-route \
-#              --api-id "${API_ID}" \
-#              --route-key "${{ env.ROUTE_KEY_CALLBACK }}" \
-#              --target "integrations/${INTEG_ID}"
-#          else
-#            aws apigatewayv2 update-route \
-#              --api-id "${API_ID}" \
-#              --route-id "$ROUTE_ID" \
-#              --target "integrations/${INTEG_ID}"
-#          fi
-#
-#      # 콜백 함수에 정확한 권한을 부여하는 단계
-#      - name: Add permission for callback route
-#        if: ${{ matrix.function == 'api-auth-callback' }}
-#        run: |
-#          # 조건 목적
-#          # 콜백 함수일 때에만 권한을 정리하고 정확한 소스 경로로 다시 부여
-#          # 정리 기준
-#          # 현재 API가 아닌 다른 API에서 온 권한은 제거
-#          # 경로가 부정확한 항목은 제거
-#          # 재부여
-#          # 현재 스테이지와 메서드와 경로에 한정된 소스 경로로 부여
-#          set -euo pipefail
-#          FN=${{ matrix.function }}
-#          REGION=${{ env.AWS_REGION }}
-#          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-#          API_ID=${{ env.API_ID }}
-#          ALIAS=${{ env.STAGE }}
-#          POLICY=$(aws lambda get-policy --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-#                   --query 'Policy' --output text 2>/dev/null || echo "")
-#          if [ -n "$POLICY" ] && [ "$POLICY" != "None" ]; then
-#            echo "$POLICY" | jq -r '.Statement[] | select(.Principal.Service=="apigateway.amazonaws.com") | .Sid' \
-#            | while read -r SID; do
-#                SRC=$(echo "$POLICY" | jq -r ".Statement[] | select(.Sid==\"$SID\") | .Condition.\"ArnLike\".\"AWS:SourceArn\"")
-#                if ! echo "$SRC" | grep -q ":${API_ID}/"; then
-#                  aws lambda remove-permission \
-#                    --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-#                    --statement-id "$SID" || true
-#                fi
-#              done
-#          fi
-#          aws lambda add-permission \
-#            --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-#            --statement-id apigw-${ALIAS}-$(date +%s) \
-#            --action lambda:InvokeFunction \
-#            --principal apigateway.amazonaws.com \
-#            --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/${ALIAS}/GET/callback"
-#
-#      # 콜백 스테이지를 재배포하는 단계
-#      - name: Redeploy API stage for callback
-#        if: ${{ matrix.function == 'api-auth-callback' }}
-#        run: |
-#          # 조건 목적
-#          # 콜백 함수 변경 시점에만 스테이지 배포 수행
-#          aws apigatewayv2 create-deployment --api-id "${{ env.API_ID }}" --stage-name "${{ env.STAGE }}"
-#
-#      # 리프레시 라우트 통합을 보장하는 단계
-#      - name: Ensure integration for refresh route
-#        if: ${{ matrix.function == 'api-auth-refresh' }}
-#        run: |
-#          # 조건 목적
-#          # 리프레시 함수일 때에만 리프레시 라우트 통합을 점검하고 보정
-#          # 별칭을 포함한 통합 경로를 강제하여 항상 최신 별칭을 참조
-#          set -euo pipefail
-#          API_ID=${{ env.API_ID }}
-#          FN=${{ matrix.function }}
-#          ALIAS=${{ env.STAGE }}
-#          REGION=${{ env.AWS_REGION }}
-#          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-#          INTEG_ID=$(aws apigatewayv2 get-integrations --api-id "${API_ID}" \
-#            --query "Items[?contains(IntegrationUri, ':function:${FN}:${ALIAS}/')].IntegrationId | [0]" \
-#            --output text)
-#          if [ -z "${INTEG_ID}" ] || [ "${INTEG_ID}" = "None" ]; then
-#            INTEG_ID=$(aws apigatewayv2 create-integration --api-id "${API_ID}" \
-#              --integration-type AWS_PROXY \
-#              --integration-uri "arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations" \
-#              --payload-format-version "2.0" \
-#              --query 'IntegrationId' --output text)
-#          fi
-#          ROUTE_ID=$(aws apigatewayv2 get-routes --api-id "${API_ID}" \
-#            --query "Items[?RouteKey=='${{ env.ROUTE_KEY_REFRESH }}'].RouteId | [0]" \
-#            --output text)
-#          if [ -z "$ROUTE_ID" ] || [ "$ROUTE_ID" = "None" ]; then
-#            aws apigatewayv2 create-route \
-#              --api-id "${API_ID}" \
-#              --route-key "${{ env.ROUTE_KEY_REFRESH }}" \
-#              --target "integrations/${INTEG_ID}"
-#          else
-#            aws apigatewayv2 update-route \
-#              --api-id "${API_ID}" \
-#              --route-id "$ROUTE_ID" \
-#              --target "integrations/${INTEG_ID}"
-#          fi
-#
-#      # 리프레시 함수에 정확한 권한을 부여하는 단계
-#      - name: Add permission for refresh route
-#        if: ${{ matrix.function == 'api-auth-refresh' }}
-#        run: |
-#          # 조건 목적
-#          # 리프레시 함수일 때에만 권한을 정리하고 재부여
-#          # 불필요하거나 다른 API 소스 경로는 제거
-#          # 현재 스테이지와 메서드와 경로로 한정하여 권한을 재부여
-#          set -euo pipefail
-#          FN=${{ matrix.function }}
-#          REGION=${{ env.AWS_REGION }}
-#          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-#          API_ID=${{ env.API_ID }}
-#          ALIAS=${{ env.STAGE }}
-#          POLICY=$(aws lambda get-policy --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-#                   --query 'Policy' --output text 2>/dev/null || echo "")
-#          if [ -n "$POLICY" ] && [ "$POLICY" != "None" ]; then
-#            echo "$POLICY" | jq -r '.Statement[] | select(.Principal.Service=="apigateway.amazonaws.com") | .Sid' \
-#            | while read -r SID; do
-#                SRC=$(echo "$POLICY" | jq -r ".Statement[] | select(.Sid==\"$SID\") | .Condition.\"ArnLike\".\"AWS:SourceArn\"")
-#                if ! echo "$SRC" | grep -q ":${API_ID}/"; then
-#                  aws lambda remove-permission \
-#                    --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-#                    --statement-id "$SID" || true
-#                fi
-#              done
-#          fi
-#          aws lambda add-permission \
-#            --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-#            --statement-id apigw-${ALIAS}-$(date +%s) \
-#            --action lambda:InvokeFunction \
-#            --principal apigateway.amazonaws.com \
-#            --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/${ALIAS}/POST/refresh"
-#
-#      # 리프레시 스테이지를 재배포하는 단계
-#      - name: Redeploy API stage for refresh
-#        if: ${{ matrix.function == 'api-auth-refresh' }}
-#        run: |
-#          # 조건 목적
-#          # 리프레시 함수 변경 시점에만 스테이지 배포 수행
-#          aws apigatewayv2 create-deployment --api-id "${{ env.API_ID }}" --stage-name "${{ env.STAGE }}"
-#
-#      # 로그아웃 라우트 통합을 보장하는 단계
-#      - name: Ensure integration for logout route
-#        if: ${{ matrix.function == 'api-auth-logout' }}
-#        run: |
-#          # 조건 목적
-#          # 로그아웃 함수일 때에만 로그아웃 라우트 통합을 점검하고 보정
-#          # 별칭 기반 통합을 강제하여 롤백과 점진 배포에 안전하게 동작
-#          set -euo pipefail
-#          API_ID=${{ env.API_ID }}
-#          FN=${{ matrix.function }}
-#          ALIAS=${{ env.STAGE }}
-#          REGION=${{ env.AWS_REGION }}
-#          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-#          INTEG_ID=$(aws apigatewayv2 get-integrations --api-id "${API_ID}" \
-#            --query "Items[?contains(IntegrationUri, ':function:${FN}:${ALIAS}/')].IntegrationId | [0]" \
-#            --output text)
-#          if [ -z "${INTEG_ID}" ] || [ "${INTEG_ID}" = "None" ]; then
-#            INTEG_ID=$(aws apigatewayv2 create-integration --api-id "${API_ID}" \
-#              --integration-type AWS_PROXY \
-#              --integration-uri "arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations" \
-#              --payload-format-version "2.0" \
-#              --query 'IntegrationId' --output text)
-#          fi
-#          ROUTE_ID=$(aws apigatewayv2 get-routes --api-id "${API_ID}" \
-#            --query "Items[?RouteKey=='${{ env.ROUTE_KEY_LOGOUT }}'].RouteId | [0]" \
-#            --output text)
-#          if [ -z "$ROUTE_ID" ] || [ "$ROUTE_ID" = "None" ]; then
-#            aws apigatewayv2 create-route \
-#              --api-id "${API_ID}" \
-#              --route-key "${{ env.ROUTE_KEY_LOGOUT }}" \
-#              --target "integrations/${INTEG_ID}"
-#          else
-#            aws apigatewayv2 update-route \
-#              --api-id "${API_ID}" \
-#              --route-id "$ROUTE_ID" \
-#              --target "integrations/${INTEG_ID}"
-#          fi
-#
-#      # 로그아웃 함수에 정확한 권한을 부여하는 단계
-#      - name: Add permission for logout route
-#        if: ${{ matrix.function == 'api-auth-logout' }}
-#        run: |
-#          # 조건 목적
-#          # 로그아웃 함수일 때에만 권한을 정리하고 재부여
-#          # 현재 API가 아닌 다른 API 소스 권한은 제거
-#          # 현재 스테이지와 메서드와 경로에만 한정하여 권한을 부여
-#          set -euo pipefail
-#          FN=${{ matrix.function }}
-#          REGION=${{ env.AWS_REGION }}
-#          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-#          API_ID=${{ env.API_ID }}
-#          ALIAS=${{ env.STAGE }}
-#          POLICY=$(aws lambda get-policy --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-#                   --query 'Policy' --output text 2>/dev/null || echo "")
-#          if [ -n "$POLICY" ] && [ "$POLICY" != "None" ]; then
-#            echo "$POLICY" | jq -r '.Statement[] | select(.Principal.Service=="apigateway.amazonaws.com") | .Sid' \
-#            | while read -r SID; do
-#                SRC=$(echo "$POLICY" | jq -r ".Statement[] | select(.Sid==\"$SID\") | .Condition.\"ArnLike\".\"AWS:SourceArn\"")
-#                if ! echo "$SRC" | grep -q ":${API_ID}/"; then
-#                  aws lambda remove-permission \
-#                    --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-#                    --statement-id "$SID" || true
-#                fi
-#              done
-#          fi
-#          aws lambda add-permission \
-#            --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
-#            --statement-id apigw-${ALIAS}-$(date +%s) \
-#            --action lambda:InvokeFunction \
-#            --principal apigateway.amazonaws.com \
-#            --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/${ALIAS}/POST/logout"
-#
-#      # 로그아웃 스테이지를 재배포하는 단계
-#      - name: Redeploy API stage for logout
-#        if: ${{ matrix.function == 'api-auth-logout' }}
-#        run: |
-#          # 조건 목적
-#          # 로그아웃 함수 변경 시점에만 스테이지 배포 수행
-#          aws apigatewayv2 create-deployment --api-id "${{ env.API_ID }}" --stage-name "${{ env.STAGE }}"
+#            --qualifier "$ALIAS" \
+#            --provisioned-concurrent-executions $PC
+
+      # 별칭 전환 후 이전 버전을 안전하게 제거하는 단계
+      - name: Delete old version after switch
+        if: ${{ (matrix.function == 'api-auth-callback' || matrix.function == 'api-auth-refresh' || matrix.function == 'api-auth-logout') && env.OLD_VERSION }}
+        run: |
+          # 조건 목적
+          # 첫 조건은 인증 세 함수에만 정리 로직을 적용
+          # 두 번째 조건은 환경 변수에 이전 버전 값이 존재할 때만 삭제 시도를 수행
+          # 방어 조건
+          # 이전 버전이 비어 있거나 널이거나 새 버전과 동일하면 삭제를 건너뜀
+          # 추가 확인
+          # 어떤 별칭이라도 이전 버전을 참조하면 삭제를 중단하여 트래픽 손실을 예방
+          set -euo pipefail
+          FN=${{ matrix.function }}
+          OLD_VER=${{ env.OLD_VERSION }}
+          NEW_VER=${{ env.VERSION }}
+          if [ -z "$OLD_VER" ] || [ "$OLD_VER" = "null" ] || [ "$OLD_VER" = "$NEW_VER" ]; then
+            echo "No old version to delete."; exit 0
+          fi
+          ALIASES=$(aws lambda list-aliases --function-name "$FN" | jq -r '.Aliases[] | select(.FunctionVersion=="'"$OLD_VER"'") | .Name')
+          if [ -n "$ALIASES" ]; then
+            echo "Old version still referenced by aliases."
+            exit 0
+          fi
+          aws lambda delete-function --function-name "$FN" --qualifier "$OLD_VER" || true
+
+      # 콜백 라우트 통합을 보장하는 단계
+      - name: Ensure integration for callback route
+        if: ${{ matrix.function == 'api-auth-callback' }}
+        run: |
+          # 조건 목적
+          # 콜백 함수일 때에만 콜백 라우트 통합을 점검하고 보정
+          # 라우트 키에는 스테이지 프리픽스가 없음
+          # 목적
+          # 별칭이 가리키는 버전으로 API 통합이 항상 연결되도록 보장
+          set -euo pipefail
+          API_ID=${{ env.API_ID }}
+          FN=${{ matrix.function }}
+          ALIAS=${{ env.STAGE }}
+          REGION=${{ env.AWS_REGION }}
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          INTEG_ID=$(aws apigatewayv2 get-integrations --api-id "${API_ID}" \
+            --query "Items[?contains(IntegrationUri, ':function:${FN}:${ALIAS}/')].IntegrationId | [0]" \
+            --output text)
+          if [ -z "${INTEG_ID}" ] || [ "${INTEG_ID}" = "None" ]; then
+            INTEG_ID=$(aws apigatewayv2 create-integration --api-id "${API_ID}" \
+              --integration-type AWS_PROXY \
+              --integration-uri "arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations" \
+              --payload-format-version "2.0" \
+              --query 'IntegrationId' --output text)
+          fi
+          ROUTE_ID=$(aws apigatewayv2 get-routes --api-id "${API_ID}" \
+            --query "Items[?RouteKey=='${{ env.ROUTE_KEY_CALLBACK }}'].RouteId | [0]" \
+            --output text)
+          if [ -z "$ROUTE_ID" ] || [ "$ROUTE_ID" = "None" ]; then
+            aws apigatewayv2 create-route \
+              --api-id "${API_ID}" \
+              --route-key "${{ env.ROUTE_KEY_CALLBACK }}" \
+              --target "integrations/${INTEG_ID}"
+          else
+            aws apigatewayv2 update-route \
+              --api-id "${API_ID}" \
+              --route-id "$ROUTE_ID" \
+              --target "integrations/${INTEG_ID}"
+          fi
+
+      # 콜백 함수에 정확한 권한을 부여하는 단계
+      - name: Add permission for callback route
+        if: ${{ matrix.function == 'api-auth-callback' }}
+        run: |
+          # 조건 목적
+          # 콜백 함수일 때에만 권한을 정리하고 정확한 소스 경로로 다시 부여
+          # 정리 기준
+          # 현재 API가 아닌 다른 API에서 온 권한은 제거
+          # 경로가 부정확한 항목은 제거
+          # 재부여
+          # 현재 스테이지와 메서드와 경로에 한정된 소스 경로로 부여
+          set -euo pipefail
+          FN=${{ matrix.function }}
+          REGION=${{ env.AWS_REGION }}
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          API_ID=${{ env.API_ID }}
+          ALIAS=${{ env.STAGE }}
+          POLICY=$(aws lambda get-policy --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+                   --query 'Policy' --output text 2>/dev/null || echo "")
+          if [ -n "$POLICY" ] && [ "$POLICY" != "None" ]; then
+            echo "$POLICY" | jq -r '.Statement[] | select(.Principal.Service=="apigateway.amazonaws.com") | .Sid' \
+            | while read -r SID; do
+                SRC=$(echo "$POLICY" | jq -r ".Statement[] | select(.Sid==\"$SID\") | .Condition.\"ArnLike\".\"AWS:SourceArn\"")
+                if ! echo "$SRC" | grep -q ":${API_ID}/"; then
+                  aws lambda remove-permission \
+                    --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+                    --statement-id "$SID" || true
+                fi
+              done
+          fi
+          aws lambda add-permission \
+            --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+            --statement-id apigw-${ALIAS}-$(date +%s) \
+            --action lambda:InvokeFunction \
+            --principal apigateway.amazonaws.com \
+            --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/${ALIAS}/GET/callback"
+
+      # 콜백 스테이지를 재배포하는 단계
+      - name: Redeploy API stage for callback
+        if: ${{ matrix.function == 'api-auth-callback' }}
+        run: |
+          # 조건 목적
+          # 콜백 함수 변경 시점에만 스테이지 배포 수행
+          aws apigatewayv2 create-deployment --api-id "${{ env.API_ID }}" --stage-name "${{ env.STAGE }}"
+
+      # 리프레시 라우트 통합을 보장하는 단계
+      - name: Ensure integration for refresh route
+        if: ${{ matrix.function == 'api-auth-refresh' }}
+        run: |
+          # 조건 목적
+          # 리프레시 함수일 때에만 리프레시 라우트 통합을 점검하고 보정
+          # 별칭을 포함한 통합 경로를 강제하여 항상 최신 별칭을 참조
+          set -euo pipefail
+          API_ID=${{ env.API_ID }}
+          FN=${{ matrix.function }}
+          ALIAS=${{ env.STAGE }}
+          REGION=${{ env.AWS_REGION }}
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          INTEG_ID=$(aws apigatewayv2 get-integrations --api-id "${API_ID}" \
+            --query "Items[?contains(IntegrationUri, ':function:${FN}:${ALIAS}/')].IntegrationId | [0]" \
+            --output text)
+          if [ -z "${INTEG_ID}" ] || [ "${INTEG_ID}" = "None" ]; then
+            INTEG_ID=$(aws apigatewayv2 create-integration --api-id "${API_ID}" \
+              --integration-type AWS_PROXY \
+              --integration-uri "arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations" \
+              --payload-format-version "2.0" \
+              --query 'IntegrationId' --output text)
+          fi
+          ROUTE_ID=$(aws apigatewayv2 get-routes --api-id "${API_ID}" \
+            --query "Items[?RouteKey=='${{ env.ROUTE_KEY_REFRESH }}'].RouteId | [0]" \
+            --output text)
+          if [ -z "$ROUTE_ID" ] || [ "$ROUTE_ID" = "None" ]; then
+            aws apigatewayv2 create-route \
+              --api-id "${API_ID}" \
+              --route-key "${{ env.ROUTE_KEY_REFRESH }}" \
+              --target "integrations/${INTEG_ID}"
+          else
+            aws apigatewayv2 update-route \
+              --api-id "${API_ID}" \
+              --route-id "$ROUTE_ID" \
+              --target "integrations/${INTEG_ID}"
+          fi
+
+      # 리프레시 함수에 정확한 권한을 부여하는 단계
+      - name: Add permission for refresh route
+        if: ${{ matrix.function == 'api-auth-refresh' }}
+        run: |
+          # 조건 목적
+          # 리프레시 함수일 때에만 권한을 정리하고 재부여
+          # 불필요하거나 다른 API 소스 경로는 제거
+          # 현재 스테이지와 메서드와 경로로 한정하여 권한을 재부여
+          set -euo pipefail
+          FN=${{ matrix.function }}
+          REGION=${{ env.AWS_REGION }}
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          API_ID=${{ env.API_ID }}
+          ALIAS=${{ env.STAGE }}
+          POLICY=$(aws lambda get-policy --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+                   --query 'Policy' --output text 2>/dev/null || echo "")
+          if [ -n "$POLICY" ] && [ "$POLICY" != "None" ]; then
+            echo "$POLICY" | jq -r '.Statement[] | select(.Principal.Service=="apigateway.amazonaws.com") | .Sid' \
+            | while read -r SID; do
+                SRC=$(echo "$POLICY" | jq -r ".Statement[] | select(.Sid==\"$SID\") | .Condition.\"ArnLike\".\"AWS:SourceArn\"")
+                if ! echo "$SRC" | grep -q ":${API_ID}/"; then
+                  aws lambda remove-permission \
+                    --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+                    --statement-id "$SID" || true
+                fi
+              done
+          fi
+          aws lambda add-permission \
+            --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+            --statement-id apigw-${ALIAS}-$(date +%s) \
+            --action lambda:InvokeFunction \
+            --principal apigateway.amazonaws.com \
+            --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/${ALIAS}/POST/refresh"
+
+      # 리프레시 스테이지를 재배포하는 단계
+      - name: Redeploy API stage for refresh
+        if: ${{ matrix.function == 'api-auth-refresh' }}
+        run: |
+          # 조건 목적
+          # 리프레시 함수 변경 시점에만 스테이지 배포 수행
+          aws apigatewayv2 create-deployment --api-id "${{ env.API_ID }}" --stage-name "${{ env.STAGE }}"
+
+      # 로그아웃 라우트 통합을 보장하는 단계
+      - name: Ensure integration for logout route
+        if: ${{ matrix.function == 'api-auth-logout' }}
+        run: |
+          # 조건 목적
+          # 로그아웃 함수일 때에만 로그아웃 라우트 통합을 점검하고 보정
+          # 별칭 기반 통합을 강제하여 롤백과 점진 배포에 안전하게 동작
+          set -euo pipefail
+          API_ID=${{ env.API_ID }}
+          FN=${{ matrix.function }}
+          ALIAS=${{ env.STAGE }}
+          REGION=${{ env.AWS_REGION }}
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          INTEG_ID=$(aws apigatewayv2 get-integrations --api-id "${API_ID}" \
+            --query "Items[?contains(IntegrationUri, ':function:${FN}:${ALIAS}/')].IntegrationId | [0]" \
+            --output text)
+          if [ -z "${INTEG_ID}" ] || [ "${INTEG_ID}" = "None" ]; then
+            INTEG_ID=$(aws apigatewayv2 create-integration --api-id "${API_ID}" \
+              --integration-type AWS_PROXY \
+              --integration-uri "arn:aws:apigateway:${REGION}:lambda:path/2015-03-31/functions/arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}/invocations" \
+              --payload-format-version "2.0" \
+              --query 'IntegrationId' --output text)
+          fi
+          ROUTE_ID=$(aws apigatewayv2 get-routes --api-id "${API_ID}" \
+            --query "Items[?RouteKey=='${{ env.ROUTE_KEY_LOGOUT }}'].RouteId | [0]" \
+            --output text)
+          if [ -z "$ROUTE_ID" ] || [ "$ROUTE_ID" = "None" ]; then
+            aws apigatewayv2 create-route \
+              --api-id "${API_ID}" \
+              --route-key "${{ env.ROUTE_KEY_LOGOUT }}" \
+              --target "integrations/${INTEG_ID}"
+          else
+            aws apigatewayv2 update-route \
+              --api-id "${API_ID}" \
+              --route-id "$ROUTE_ID" \
+              --target "integrations/${INTEG_ID}"
+          fi
+
+      # 로그아웃 함수에 정확한 권한을 부여하는 단계
+      - name: Add permission for logout route
+        if: ${{ matrix.function == 'api-auth-logout' }}
+        run: |
+          # 조건 목적
+          # 로그아웃 함수일 때에만 권한을 정리하고 재부여
+          # 현재 API가 아닌 다른 API 소스 권한은 제거
+          # 현재 스테이지와 메서드와 경로에만 한정하여 권한을 부여
+          set -euo pipefail
+          FN=${{ matrix.function }}
+          REGION=${{ env.AWS_REGION }}
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          API_ID=${{ env.API_ID }}
+          ALIAS=${{ env.STAGE }}
+          POLICY=$(aws lambda get-policy --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+                   --query 'Policy' --output text 2>/dev/null || echo "")
+          if [ -n "$POLICY" ] && [ "$POLICY" != "None" ]; then
+            echo "$POLICY" | jq -r '.Statement[] | select(.Principal.Service=="apigateway.amazonaws.com") | .Sid' \
+            | while read -r SID; do
+                SRC=$(echo "$POLICY" | jq -r ".Statement[] | select(.Sid==\"$SID\") | .Condition.\"ArnLike\".\"AWS:SourceArn\"")
+                if ! echo "$SRC" | grep -q ":${API_ID}/"; then
+                  aws lambda remove-permission \
+                    --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+                    --statement-id "$SID" || true
+                fi
+              done
+          fi
+          aws lambda add-permission \
+            --function-name "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:${FN}:${ALIAS}" \
+            --statement-id apigw-${ALIAS}-$(date +%s) \
+            --action lambda:InvokeFunction \
+            --principal apigateway.amazonaws.com \
+            --source-arn "arn:aws:execute-api:${REGION}:${ACCOUNT_ID}:${API_ID}/${ALIAS}/POST/logout"
+
+      # 로그아웃 스테이지를 재배포하는 단계
+      - name: Redeploy API stage for logout
+        if: ${{ matrix.function == 'api-auth-logout' }}
+        run: |
+          # 조건 목적
+          # 로그아웃 함수 변경 시점에만 스테이지 배포 수행
+          aws apigatewayv2 create-deployment --api-id "${{ env.API_ID }}" --stage-name "${{ env.STAGE }}"

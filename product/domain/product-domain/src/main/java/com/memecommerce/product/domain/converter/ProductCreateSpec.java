@@ -13,7 +13,6 @@ public class ProductCreateSpec {
   private String ownerNickname;
   private String name;
   private String description;
-  private Long quantity;
   private BigDecimal price;
   private String coverImageKey;
   private List<String> imageKeyList;
@@ -24,7 +23,7 @@ public class ProductCreateSpec {
   @Builder(toBuilder = true)
   private ProductCreateSpec(
       String userSub, String ownerNickname, String name, String description,
-      long quantity, BigDecimal price, String coverImageKey,
+      BigDecimal price, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList,
       List<FileRef> fileRefs){
     if (ownerNickname == null || ownerNickname.isBlank())
@@ -35,8 +34,6 @@ public class ProductCreateSpec {
       throw new IllegalArgumentException("name must not be blank");
     if (coverImageKey == null || coverImageKey.isBlank())
       throw new IllegalArgumentException("coverImageKey must not be blank");
-    if (quantity < 0)
-      throw new IllegalArgumentException("quantity must be >= 0");
     if (price.longValue() < 0)
       throw new IllegalArgumentException("price must be >= 0");
 
@@ -44,7 +41,6 @@ public class ProductCreateSpec {
     this.ownerNickname = ownerNickname;
     this.name = name;
     this.description = (description == null ? "" : description);
-    this.quantity = quantity;
     this.price = price;
     this.coverImageKey = coverImageKey;
 

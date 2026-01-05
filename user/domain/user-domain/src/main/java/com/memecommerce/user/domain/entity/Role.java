@@ -1,5 +1,7 @@
 package com.memecommerce.user.domain.entity;
 
+import com.memecommerce.user.domain.exception.UserCustomException;
+import com.memecommerce.user.domain.exception.UserExceptionCode;
 import java.util.Locale;
 import lombok.Getter;
 

@@ -34,6 +34,12 @@ public class PageRequest {
     }
   }
 
+  public static String trimToNull(String s) {
+    if (s == null) return null;
+    String t = s.trim();
+    return t.isEmpty() ? null : t;
+  }
+
   public static PageRequest of(int size, String cursor) {
     return PageRequest.builder()
         .size(size)

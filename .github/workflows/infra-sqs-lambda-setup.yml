@@ -1,231 +1,231 @@
-#name: infra-sqs-and-lambda
-#
-#on:
-#  push:
+name: infra-sqs-and-lambda
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - '.github/workflows/infra-sqs-lambda-setup.yml'
+#  pull_request:
 #    branches: [ master ]
 #    paths:
 #      - '.github/workflows/infra-sqs-lambda-setup.yml'
-##  pull_request:
-##    branches: [ master ]
-##    paths:
-##      - '.github/workflows/infra-sqs-lambda-setup.yml'
-#
-#permissions:
-#  id-token: write
-#  contents: read
-#
-#jobs:
-#  deploy:
-#    runs-on: ubuntu-latest
-#    env:
-#      AWS_REGION: ${{ secrets.AWS_REGION }}
-#      AWS_ROLE: ${{ secrets.AWS_ROLE }}
-#      LAMBDA_FN: orders-api-create-one
-#      LAMBDA_ALIAS: dev
-#      QUEUE_NAME: orders.fifo
-#      DLQ_NAME: orders-dlq.fifo
-#      VISIBILITY: '60'        # seconds
-#      RETENTION: '345600'     # 4 days
-#      MAX_RC: '5'             # SQS redrive maxReceiveCount
-#      USE_KMS: 'false'        # KMS 암호화 확장성을 위해 추가
-#      KMS_KEY_ID: ''
-#
-#    steps:
-#      - name: Checkout
-#        uses: actions/checkout@v4
-#
-#      - uses: aws-actions/configure-aws-credentials@v4
-#        with:
-#          aws-region: ${{ env.AWS_REGION }}
-#          role-to-assume: ${{ env.AWS_ROLE }}
-#
-#      - name: Install deps
-#        run: |
-#          sudo apt-get update -y
-#          sudo apt-get install -y jq
-#
-#      # DLQ 생성
-#      - name: Create or ensure DLQ (FIFO)
-#        id: dlq
-#        shell: bash
-#        run: |
-#          set -euo pipefail
-#          ATTRS=$(jq -nc --arg vis "$VISIBILITY" --arg ret "$RETENTION" '{
-#            FifoQueue: "true",
-#            ContentBasedDeduplication: "false",
-#            VisibilityTimeout: $vis,
-#            MessageRetentionPeriod: $ret
-#          }')
-#          if [[ "${USE_KMS}" == "true" ]]; then
-#            if [[ -z "${KMS_KEY_ID}" ]]; then
-#              echo "KMS enabled but KMS_KEY_ID is empty" >&2
-#              exit 1
-#            fi
-#            ATTRS=$(jq -nc --argjson base "$ATTRS" --arg key "$KMS_KEY_ID" '$base + {KmsMasterKeyId: $key}')
-#          fi
-#
-#          set +e
-#          EXIST_URL=$(aws sqs get-queue-url --queue-name "${DLQ_NAME}" --output text --query 'QueueUrl' 2>/dev/null)
-#          RC=$?
-#          set -e
-#
-#          if [[ $RC -ne 0 || -z "${EXIST_URL}" ]]; then
-#            echo "Creating DLQ ${DLQ_NAME}"
-#            aws sqs create-queue --queue-name "${DLQ_NAME}" --attributes "${ATTRS}" >/dev/null
-#            EXIST_URL=$(aws sqs get-queue-url --queue-name "${DLQ_NAME}" --output text --query 'QueueUrl')
-#          else
-#            echo "DLQ exists: ${EXIST_URL}"
-#            aws sqs set-queue-attributes --queue-url "${EXIST_URL}" --attributes "${ATTRS}"
-#          fi
-#
-#          DLQ_URL="${EXIST_URL}"
-#          DLQ_ARN=$(aws sqs get-queue-attributes --queue-url "${DLQ_URL}" --attribute-names QueueArn --query 'Attributes.QueueArn' --output text)
-#          echo "dlq_url=${DLQ_URL}" >> $GITHUB_OUTPUT
-#          echo "dlq_arn=${DLQ_ARN}" >> $GITHUB_OUTPUT
-#
-#      # 메인 FIFO 큐 생성/보장 + DLQ 연결
-#      - name: Create or ensure main FIFO queue
-#        id: mainq
-#        shell: bash
-#        run: |
-#          set -euo pipefail
-#
-#          # 1) DLQ ARN으로 RedrivePolicy JSON 문자열을 먼저 안전하게 생성
-#          DLQ_ARN="${{ steps.dlq.outputs.dlq_arn }}"
-#          RP=$(jq -nc --arg arn "$DLQ_ARN" --arg rc "${MAX_RC}" \
-#            '{deadLetterTargetArn:$arn, maxReceiveCount: ($rc|tonumber)}')
-#
-#          # 2) 기본 속성 구성 (RedrivePolicy는 "문자열"로 들어가야 하므로 --arg 로 주입)
-#          ATTRS=$(jq -nc --arg vis "$VISIBILITY" --arg ret "$RETENTION" --arg rp "$RP" '{
-#            FifoQueue: "true",
-#            ContentBasedDeduplication: "false",
-#            VisibilityTimeout: $vis,
-#            MessageRetentionPeriod: $ret,
-#            RedrivePolicy: $rp
-#          }')
-#
-#          # (옵션) KMS 사용 시 추가
-#          if [[ "${USE_KMS}" == "true" ]]; then
-#            ATTRS=$(jq -nc --argjson base "$ATTRS" --arg key "${KMS_KEY_ID}" '$base + {KmsMasterKeyId: $key}')
-#          fi
-#
-#          # 3) 큐 생성/업데이트
-#          set +e
-#          EXIST_URL=$(aws sqs get-queue-url --queue-name "${QUEUE_NAME}" --output text --query 'QueueUrl' 2>/dev/null)
-#          RC=$?
-#          set -e
-#
-#          if [[ $RC -ne 0 || -z "${EXIST_URL}" ]]; then
-#            echo "Creating main queue ${QUEUE_NAME}"
-#            aws sqs create-queue --queue-name "${QUEUE_NAME}" --attributes "${ATTRS}" >/dev/null
-#            EXIST_URL=$(aws sqs get-queue-url --queue-name "${QUEUE_NAME}" --output text --query 'QueueUrl')
-#          else
-#            echo "Main queue exists: ${EXIST_URL}"
-#            aws sqs set-queue-attributes --queue-url "${EXIST_URL}" --attributes "${ATTRS}"
-#          fi
-#
-#          echo "queue_url=${EXIST_URL}" >> $GITHUB_OUTPUT
-#
-#      # Lambda 환경변수 ORDER_QUEUE_URL 업데이트 (JSON 전체 형식)
-#      - name: Update Lambda environment (ORDER_QUEUE_URL)
-#        shell: bash
-#        run: |
-#          set -euo pipefail
-#          QURL="${{ steps.mainq.outputs.queue_url }}"
-#          RAW=$(aws lambda get-function-configuration --function-name "${LAMBDA_FN}")
-#          VARS=$(echo "$RAW" | jq -r '.Environment.Variables // {}')
-#          NEW=$(echo "$VARS" | jq --arg q "$QURL" '. + {ORDER_QUEUE_URL: $q}')
-#          aws lambda update-function-configuration \
-#            --function-name "${LAMBDA_FN}" \
-#            --environment "$(jq -nc --argjson m "$NEW" '{Variables:$m}')"
-#          echo "ORDER_QUEUE_URL set to ${QURL}"
-#
-#      # 기존 PC 설정 제거: alias 및 가중치 버전들
-#      - name: Delete Provisioned Concurrency if exists (alias & weighted versions)
-#        shell: bash
-#        run: |
-#          set -euo pipefail
-#          # alias의 PC 제거
-#          set +e
-#          aws lambda delete-provisioned-concurrency-config \
-#            --function-name "${LAMBDA_FN}" \
-#            --qualifier "${LAMBDA_ALIAS}"
-#          set -e
-#
-#          # 가중치 버전들의 PC 제거
-#          ALIAS_JSON=$(aws lambda get-alias \
-#            --function-name "${LAMBDA_FN}" \
-#            --name "${LAMBDA_ALIAS}")
-#          WEIGHTS=$(echo "$ALIAS_JSON" | jq -c '.RoutingConfig.AdditionalVersionWeights // {}')
-#          if [[ "$WEIGHTS" != "{}" ]]; then
-#            for VER in $(echo "$WEIGHTS" | jq -r 'keys[]'); do
-#              set +e
-#              aws lambda delete-provisioned-concurrency-config \
-#                --function-name "${LAMBDA_FN}" \
-#                --qualifier "${VER}"
-#              set -e
-#            done
-#          fi
-#          echo "[info] All existing PC configs cleared (if any)."
-#
-#      #  SnapStart 활성화 (PublishedVersions)
-#      - name: Enable SnapStart (PublishedVersions)
-#        shell: bash
-#        run: |
-#          set -euo pipefail
-#          CUR=$(aws lambda get-function-configuration \
-#            --function-name "${LAMBDA_FN}" \
-#            --query 'SnapStart.ApplyOn' --output text)
-#
-#          if [[ "$CUR" != "PublishedVersions" ]]; then
-#            echo "[info] Enabling SnapStart=PublishedVersions"
-#            aws lambda update-function-configuration \
-#              --function-name "${LAMBDA_FN}" \
-#              --snap-start ApplyOn=PublishedVersions
-#            aws lambda wait function-updated --function-name "${LAMBDA_FN}"
-#          else
-#            echo "[info] SnapStart already ON (PublishedVersions)"
-#          fi
-#
-#      # 새 버전 publish & alias 갱신 (SnapStart는 '발행된 버전'에만 적용)
-#      - name: Publish new version and update alias (SnapStart-active)
-#        id: alias
-#        shell: bash
-#        run: |
-#          set -euo pipefail
-#          VER=$(aws lambda publish-version \
-#            --function-name "${LAMBDA_FN}" \
-#            --query 'Version' --output text)
-#          echo "Published version with SnapStart: $VER"
-#
-#          set +e
-#          CUR=$(aws lambda get-alias \
-#            --function-name "${LAMBDA_FN}" \
-#            --name "${LAMBDA_ALIAS}" \
-#            --query 'FunctionVersion' --output text 2>/dev/null)
-#          RC=$?
-#          set -e
-#
-#          if [[ $RC -ne 0 || -z "$CUR" || "$CUR" == "None" ]]; then
-#            aws lambda create-alias \
-#              --function-name "${LAMBDA_FN}" \
-#              --name "${LAMBDA_ALIAS}" \
-#              --function-version "$VER" >/dev/null
-#          else
-#            aws lambda update-alias \
-#              --function-name "${LAMBDA_FN}" \
-#              --name "${LAMBDA_ALIAS}" \
-#              --function-version "$VER" >/dev/null
-#          fi
-#
-#          echo "ver=${VER}" >> $GITHUB_OUTPUT
-#
-#      # 확인용 출력
-#      - name: Show alias target after SnapStart rollout
-#        shell: bash
-#        run: |
-#          set -euo pipefail
-#          aws lambda get-alias \
-#            --function-name "${LAMBDA_FN}" \
-#            --name "${LAMBDA_ALIAS}" \
-#            --output json || true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      LAMBDA_FN: orders-api-create-one
+      LAMBDA_ALIAS: dev
+      QUEUE_NAME: orders.fifo
+      DLQ_NAME: orders-dlq.fifo
+      VISIBILITY: '60'        # seconds
+      RETENTION: '345600'     # 4 days
+      MAX_RC: '5'             # SQS redrive maxReceiveCount
+      USE_KMS: 'false'        # KMS 암호화 확장성을 위해 추가
+      KMS_KEY_ID: ''
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+
+      - name: Install deps
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y jq
+
+      # DLQ 생성
+      - name: Create or ensure DLQ (FIFO)
+        id: dlq
+        shell: bash
+        run: |
+          set -euo pipefail
+          ATTRS=$(jq -nc --arg vis "$VISIBILITY" --arg ret "$RETENTION" '{
+            FifoQueue: "true",
+            ContentBasedDeduplication: "false",
+            VisibilityTimeout: $vis,
+            MessageRetentionPeriod: $ret
+          }')
+          if [[ "${USE_KMS}" == "true" ]]; then
+            if [[ -z "${KMS_KEY_ID}" ]]; then
+              echo "KMS enabled but KMS_KEY_ID is empty" >&2
+              exit 1
+            fi
+            ATTRS=$(jq -nc --argjson base "$ATTRS" --arg key "$KMS_KEY_ID" '$base + {KmsMasterKeyId: $key}')
+          fi
+
+          set +e
+          EXIST_URL=$(aws sqs get-queue-url --queue-name "${DLQ_NAME}" --output text --query 'QueueUrl' 2>/dev/null)
+          RC=$?
+          set -e
+
+          if [[ $RC -ne 0 || -z "${EXIST_URL}" ]]; then
+            echo "Creating DLQ ${DLQ_NAME}"
+            aws sqs create-queue --queue-name "${DLQ_NAME}" --attributes "${ATTRS}" >/dev/null
+            EXIST_URL=$(aws sqs get-queue-url --queue-name "${DLQ_NAME}" --output text --query 'QueueUrl')
+          else
+            echo "DLQ exists: ${EXIST_URL}"
+            aws sqs set-queue-attributes --queue-url "${EXIST_URL}" --attributes "${ATTRS}"
+          fi
+
+          DLQ_URL="${EXIST_URL}"
+          DLQ_ARN=$(aws sqs get-queue-attributes --queue-url "${DLQ_URL}" --attribute-names QueueArn --query 'Attributes.QueueArn' --output text)
+          echo "dlq_url=${DLQ_URL}" >> $GITHUB_OUTPUT
+          echo "dlq_arn=${DLQ_ARN}" >> $GITHUB_OUTPUT
+
+      # 메인 FIFO 큐 생성/보장 + DLQ 연결
+      - name: Create or ensure main FIFO queue
+        id: mainq
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # 1) DLQ ARN으로 RedrivePolicy JSON 문자열을 먼저 안전하게 생성
+          DLQ_ARN="${{ steps.dlq.outputs.dlq_arn }}"
+          RP=$(jq -nc --arg arn "$DLQ_ARN" --arg rc "${MAX_RC}" \
+            '{deadLetterTargetArn:$arn, maxReceiveCount: ($rc|tonumber)}')
+
+          # 2) 기본 속성 구성 (RedrivePolicy는 "문자열"로 들어가야 하므로 --arg 로 주입)
+          ATTRS=$(jq -nc --arg vis "$VISIBILITY" --arg ret "$RETENTION" --arg rp "$RP" '{
+            FifoQueue: "true",
+            ContentBasedDeduplication: "false",
+            VisibilityTimeout: $vis,
+            MessageRetentionPeriod: $ret,
+            RedrivePolicy: $rp
+          }')
+
+          # (옵션) KMS 사용 시 추가
+          if [[ "${USE_KMS}" == "true" ]]; then
+            ATTRS=$(jq -nc --argjson base "$ATTRS" --arg key "${KMS_KEY_ID}" '$base + {KmsMasterKeyId: $key}')
+          fi
+
+          # 3) 큐 생성/업데이트
+          set +e
+          EXIST_URL=$(aws sqs get-queue-url --queue-name "${QUEUE_NAME}" --output text --query 'QueueUrl' 2>/dev/null)
+          RC=$?
+          set -e
+
+          if [[ $RC -ne 0 || -z "${EXIST_URL}" ]]; then
+            echo "Creating main queue ${QUEUE_NAME}"
+            aws sqs create-queue --queue-name "${QUEUE_NAME}" --attributes "${ATTRS}" >/dev/null
+            EXIST_URL=$(aws sqs get-queue-url --queue-name "${QUEUE_NAME}" --output text --query 'QueueUrl')
+          else
+            echo "Main queue exists: ${EXIST_URL}"
+            aws sqs set-queue-attributes --queue-url "${EXIST_URL}" --attributes "${ATTRS}"
+          fi
+
+          echo "queue_url=${EXIST_URL}" >> $GITHUB_OUTPUT
+
+      # Lambda 환경변수 ORDER_QUEUE_URL 업데이트 (JSON 전체 형식)
+      - name: Update Lambda environment (ORDER_QUEUE_URL)
+        shell: bash
+        run: |
+          set -euo pipefail
+          QURL="${{ steps.mainq.outputs.queue_url }}"
+          RAW=$(aws lambda get-function-configuration --function-name "${LAMBDA_FN}")
+          VARS=$(echo "$RAW" | jq -r '.Environment.Variables // {}')
+          NEW=$(echo "$VARS" | jq --arg q "$QURL" '. + {ORDER_QUEUE_URL: $q}')
+          aws lambda update-function-configuration \
+            --function-name "${LAMBDA_FN}" \
+            --environment "$(jq -nc --argjson m "$NEW" '{Variables:$m}')"
+          echo "ORDER_QUEUE_URL set to ${QURL}"
+
+      # 기존 PC 설정 제거: alias 및 가중치 버전들
+      - name: Delete Provisioned Concurrency if exists (alias & weighted versions)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # alias의 PC 제거
+          set +e
+          aws lambda delete-provisioned-concurrency-config \
+            --function-name "${LAMBDA_FN}" \
+            --qualifier "${LAMBDA_ALIAS}"
+          set -e
+
+          # 가중치 버전들의 PC 제거
+          ALIAS_JSON=$(aws lambda get-alias \
+            --function-name "${LAMBDA_FN}" \
+            --name "${LAMBDA_ALIAS}")
+          WEIGHTS=$(echo "$ALIAS_JSON" | jq -c '.RoutingConfig.AdditionalVersionWeights // {}')
+          if [[ "$WEIGHTS" != "{}" ]]; then
+            for VER in $(echo "$WEIGHTS" | jq -r 'keys[]'); do
+              set +e
+              aws lambda delete-provisioned-concurrency-config \
+                --function-name "${LAMBDA_FN}" \
+                --qualifier "${VER}"
+              set -e
+            done
+          fi
+          echo "[info] All existing PC configs cleared (if any)."
+
+      #  SnapStart 활성화 (PublishedVersions)
+      - name: Enable SnapStart (PublishedVersions)
+        shell: bash
+        run: |
+          set -euo pipefail
+          CUR=$(aws lambda get-function-configuration \
+            --function-name "${LAMBDA_FN}" \
+            --query 'SnapStart.ApplyOn' --output text)
+
+          if [[ "$CUR" != "PublishedVersions" ]]; then
+            echo "[info] Enabling SnapStart=PublishedVersions"
+            aws lambda update-function-configuration \
+              --function-name "${LAMBDA_FN}" \
+              --snap-start ApplyOn=PublishedVersions
+            aws lambda wait function-updated --function-name "${LAMBDA_FN}"
+          else
+            echo "[info] SnapStart already ON (PublishedVersions)"
+          fi
+
+      # 새 버전 publish & alias 갱신 (SnapStart는 '발행된 버전'에만 적용)
+      - name: Publish new version and update alias (SnapStart-active)
+        id: alias
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER=$(aws lambda publish-version \
+            --function-name "${LAMBDA_FN}" \
+            --query 'Version' --output text)
+          echo "Published version with SnapStart: $VER"
+
+          set +e
+          CUR=$(aws lambda get-alias \
+            --function-name "${LAMBDA_FN}" \
+            --name "${LAMBDA_ALIAS}" \
+            --query 'FunctionVersion' --output text 2>/dev/null)
+          RC=$?
+          set -e
+
+          if [[ $RC -ne 0 || -z "$CUR" || "$CUR" == "None" ]]; then
+            aws lambda create-alias \
+              --function-name "${LAMBDA_FN}" \
+              --name "${LAMBDA_ALIAS}" \
+              --function-version "$VER" >/dev/null
+          else
+            aws lambda update-alias \
+              --function-name "${LAMBDA_FN}" \
+              --name "${LAMBDA_ALIAS}" \
+              --function-version "$VER" >/dev/null
+          fi
+
+          echo "ver=${VER}" >> $GITHUB_OUTPUT
+
+      # 확인용 출력
+      - name: Show alias target after SnapStart rollout
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws lambda get-alias \
+            --function-name "${LAMBDA_FN}" \
+            --name "${LAMBDA_ALIAS}" \
+            --output json || true

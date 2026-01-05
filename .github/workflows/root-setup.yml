@@ -1,182 +1,348 @@
-#name: Build & Publish common modules
-#
-#on:
-#  push:
-#    branches: [ master ]
-#    paths:
-#      - 'build.gradle*'
-#      - 'settings.gradle*'
-#      - 'gradle/**'
-#      - 'common/domain/**'
-#      - 'user/domain/user-domain/**'
-#      - 'user/infra/user-infra/**'
-#      - 'file/domain/file-domain/**'
-#      - 'file/infra/file-infra/**'
-#      - 'product/domain/product-domain/**'
-#      - 'product/infra/product-infra/**'
-#      - 'order/domain/order-domain/**'
-#      - 'order/infra/order-infra/**'
-#      - 'payment/domain/payment-domain/**'
-#      - 'payment/infra/payment-infra/**'
-#      - 'reservation/domain/reservation-domain/**'
-#      - 'reservation/infra/reservation-infra/**'
-#      - 'common/web/**'
-#      - 'common/session-store/**'
-#      - 'common/api/**'
-#      - 'common/infra/**'
-#      - 'common/warmup/**'
-#      - 'common/utils/**'
-#      - 'platform/adapters/lambda/**'
-#      - '.github/workflows/root-setup.yml'
-#    tags: [ 'v*' ]
-#  workflow_dispatch:
-#
-#permissions:
-#  contents: read
-#  id-token: write
-#
-#jobs:
-#  build-and-publish:
-#    runs-on: ubuntu-latest
-#    strategy:
-#      fail-fast: false
-#      matrix:
-#        include:
-#          - id: user-domain
-#            gradlePath: ':user:domain:user-domain'
-#            dir: 'user/domain/user-domain'
-#          - id: user-infra
-#            gradlePath: ':user:infra:user-infra'
-#            dir: 'user/infra/user-infra'
-#          - id: file-domain
-#            gradlePath: ':file:domain:file-domain'
-#            dir: 'file/domain/file-domain'
-#          - id: file-infra
-#            gradlePath: ':file:infra:file-infra'
-#            dir: 'file/infra/file-infra'
-#          - id: product-domain
-#            gradlePath: ':product:domain:product-domain'
-#            dir: 'product/domain/product-domain'
-#          - id: product-infra
-#            gradlePath: ':product:infra:product-infra'
-#            dir: 'product/infra/product-infra'
-#          - id: order-domain
-#            gradlePath: ':order:domain:order-domain'
-#            dir: 'order/domain/order-domain'
-#          - id: order-infra
-#            gradlePath: ':order:infra:order-infra'
-#            dir: 'order/infra/order-infra'
-#          - id: payment-domain
-#            gradlePath: ':payment:domain:payment-domain'
-#            dir: 'payment/domain/payment-domain'
-#          - id: payment-infra
-#            gradlePath: ':payment:infra:payment-infra'
-#            dir: 'payment/infra/payment-infra'
-#          - id: reservation-domain
-#            gradlePath: ':reservation:domain:reservation-domain'
-#            dir: 'reservation/domain/reservation-domain'
-#          - id: reservation-infra
-#            gradlePath: ':reservation:infra:reservation-infra'
-#            dir: 'reservation/infra/reservation-infra'
-#          - id: api
-#            gradlePath: ':common:api'
-#            dir: 'common/api'
-#          - id: domain
-#            gradlePath: ':common:domain'
-#            dir: 'common/domain'
-#          - id: web
-#            gradlePath: ':common:web'
-#            dir: 'common/web'
-#          - id: session-store
-#            gradlePath: ':common:session-store'
-#            dir: 'common/session-store'
-#          - id: infra
-#            gradlePath: ':common:infra'
-#            dir: 'common/infra'
-#          - id: warmup
-#            gradlePath: ':common:warmup'
-#            dir: 'common/warmup'
-#          - id: utils
-#            gradlePath: ':common:utils'
-#            dir: 'common/utils'
-#          - id: platform
-#            gradlePath: ':platform:adapters:lambda'
-#            dir: 'platform/adapters/lambda'
-#    env:
-#      AWS_REGION: ${{ secrets.AWS_REGION }}
-#      AWS_ROLE: ${{ secrets.AWS_ROLE }}
-#      BUCKET_BASE: s3://maven-meme-commerce-apne2
-#      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
-#      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-#
-#    steps:
-#      - name: Checkout
-#        uses: actions/checkout@v4
-#        with:
-#          fetch-depth: 0
-#
-#      - name: Init submodules (use PAT)
-#        run: |
-#          git submodule sync --recursive
-#          AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
-#          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
-#
-#      - name: Set up JDK 17 (Gradle cache)
-#        uses: actions/setup-java@v4
-#        with:
-#          distribution: temurin
-#          java-version: 17
-#          cache: gradle
-#
-#      - name: Configure AWS credentials (OIDC)
-#        uses: aws-actions/configure-aws-credentials@v4
-#        with:
-#          role-to-assume: ${{ env.AWS_ROLE }}
-#          role-session-name: github-actions-ci
-#          aws-region: ${{ env.AWS_REGION }}
-#
-#      - name: Verify AWS identity
-#        run: aws sts get-caller-identity
-#
-#      - name: Make gradlew executable
-#        run: chmod +x ./gradlew
-#
-#      - name: Verify multi-project & module
-#        run: |
-#          ./gradlew projects
-#          ./gradlew ${{ matrix.gradlePath }}:help
-#
-#      - name: Compile & Test
-#        run: |
-#          ./gradlew ${{ matrix.gradlePath }}:clean ${{ matrix.gradlePath }}:test -x javadoc --no-daemon --info
-#
-#      - name: Upload test reports (always)
-#        if: always()
-#        uses: actions/upload-artifact@v4
-#        with:
-#          name: ${{ matrix.id }}-test-reports
-#          path: |
-#            ${{ matrix.dir }}/build/test-results/test/**
-#            ${{ matrix.dir }}/build/reports/tests/test/**
-#          if-no-files-found: ignore
-#
-#      - name: Show plugins & tasks
-#        run: |
-#          ./gradlew ${{ matrix.gradlePath }}:properties
-#          ./gradlew ${{ matrix.gradlePath }}:tasks --all
-#
-#      - name: Publish to S3 Maven repository
-#        run: |
-#          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-#            VERSION="${GITHUB_REF_NAME#v}"
-#            REPO="s3://maven-meme-commerce-apne2/releases/maven"
-#          else
-#            VERSION="${SNAPSHOT_VERSION}"
-#            REPO="s3://maven-meme-commerce-apne2/snapshots/maven"
-#          fi
-#          ./gradlew ${{ matrix.gradlePath }}:publish -PmavenRepoUrl="${REPO}" -PlibVersion="${VERSION}" -x javadoc
-#
-#      # 모든 아티팩트가 배포가 되는지 확인
-#      - name: Verify uploaded artifact
-#        run: |
-#          aws s3 ls "${BUCKET_BASE}/snapshots/maven" --recursive | grep "${{ matrix.id }}" || true
+name: Build & Publish common modules
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'build.gradle*'
+      - 'settings.gradle*'
+      - 'gradle/**'
+      - '.github/workflows/root-setup.yml'
+
+      # common은 전부 라이브러리 성격이라 common/** 그대로 둠
+      - 'common/**'
+
+      # user LIB only (api 제외)
+      - 'user/domain/**'
+      - 'user/port/**'
+      - 'user/infra/**'
+
+      # file LIB only
+      - 'file/domain/**'
+      - 'file/infra/**'
+      # (file/port가 있으면 추가)
+      # - 'file/port/**'
+
+      # product LIB only
+      - 'product/domain/**'
+      - 'product/port/**'
+      - 'product/infra/**'
+
+      # order LIB only (+ app 포함)
+      - 'order/domain/**'
+      - 'order/port/**'
+      - 'order/infra/**'
+      - 'order/app/**'
+
+      # payment LIB only
+      - 'payment/domain/**'
+      - 'payment/infra/**'
+      - 'payment/port/**'
+      # - 'payment/app/**'
+
+      # reservation LIB only
+      - 'reservation/domain/**'
+      - 'reservation/port/**'
+      - 'reservation/infra/**'
+
+      # inventory LIB only
+      - 'inventory/domain/**'
+      - 'inventory/port/**'
+      - 'inventory/infra/**'
+
+      # platform (어댑터/런타임 라이브러리)
+      - 'platform/**'
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed paths
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            workflows:
+              - '.github/workflows/**'
+            gradle:
+              - 'build.gradle*'
+              - 'settings.gradle*'
+              - 'gradle/**'
+            common_lib:
+              - 'common/**'
+
+            user_lib:
+              - 'user/domain/**'
+              - 'user/port/**'
+              - 'user/infra/**'
+            user_api:
+              - 'user/api/**'
+
+            file_lib:
+              - 'file/domain/**'
+              - 'file/infra/**'
+            file_api:
+              - 'file/api/**'
+
+            product_lib:
+              - 'product/domain/**'
+              - 'product/port/**'
+              - 'product/infra/**'
+            product_api:
+              - 'product/api/**'
+
+            order_lib:
+              - 'order/domain/**'
+              - 'order/port/**'
+              - 'order/infra/**'
+              - 'order/app/**'
+            order_api:
+              - 'order/api/**'
+
+            payment_lib:
+              - 'payment/domain/**'
+              - 'payment/infra/**'
+              - 'payment/port/**'
+            payment_api:
+              - 'payment/api/**'
+
+            reservation_lib:
+              - 'reservation/domain/**'
+              - 'reservation/port/**'
+              - 'reservation/infra/**'
+            reservation_api:
+              - 'reservation/api/**'
+
+            inventory_lib:
+              - 'inventory/domain/**'
+              - 'inventory/port/**'
+              - 'inventory/infra/**'
+            inventory_api:
+              - 'inventory/api/**'
+
+            platform_lib:
+              - 'platform/**'
+
+      - name: Build dynamic matrix
+        id: set-matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          items=()
+          add_item () {
+            local id="$1"
+            local gradlePath="$2"
+            local dir="$3"
+            items+=("{\"id\":\"${id}\",\"gradlePath\":\"${gradlePath}\",\"dir\":\"${dir}\"}")
+          }
+
+          # gradle/workflow 변경 또는 tag면 전체(라이브러리만) 빌드/퍼블리시
+          if [[ "${{ steps.filter.outputs.gradle }}" == "true" || "${{ steps.filter.outputs.workflows }}" == "true" || "${GITHUB_REF}" == refs/tags/v* ]]; then
+            add_item "user-domain" ":user:domain:user-domain" "user/domain/user-domain"
+            add_item "user-infra" ":user:infra:user-infra" "user/infra/user-infra"
+            add_item "user-port" ":user:port:user-port" "user/port/user-port"
+
+            add_item "file-domain" ":file:domain:file-domain" "file/domain/file-domain"
+            add_item "file-infra" ":file:infra:file-infra" "file/infra/file-infra"
+
+            add_item "product-domain" ":product:domain:product-domain" "product/domain/product-domain"
+            add_item "product-infra" ":product:infra:product-infra" "product/infra/product-infra"
+            add_item "product-port" ":product:port:product-port" "product/port/product-port"
+
+            add_item "order-domain" ":order:domain:order-domain" "order/domain/order-domain"
+            add_item "order-infra" ":order:infra:order-infra" "order/infra/order-infra"
+            add_item "order-port" ":order:port:order-port" "order/port/order-port"
+            add_item "order-app" ":order:app:order-app" "order/app/order-app"
+
+            add_item "payment-domain" ":payment:domain:payment-domain" "payment/domain/payment-domain"
+            add_item "payment-infra" ":payment:infra:payment-infra" "payment/infra/payment-infra"
+
+            add_item "reservation-domain" ":reservation:domain:reservation-domain" "reservation/domain/reservation-domain"
+            add_item "reservation-infra" ":reservation:infra:reservation-infra" "reservation/infra/reservation-infra"
+            add_item "reservation-port" ":reservation:port:reservation-port" "reservation/port/reservation-port"
+
+            add_item "inventory-domain" ":inventory:domain:inventory-domain" "inventory/domain/inventory-domain"
+            add_item "inventory-infra" ":inventory:infra:inventory-infra" "inventory/infra/inventory-infra"
+            add_item "inventory-port" ":inventory:port:inventory-port" "inventory/port/inventory-port"
+
+            add_item "api" ":common:api" "common/api"
+            add_item "domain" ":common:domain" "common/domain"
+            add_item "web" ":common:web" "common/web"
+            add_item "session-store" ":common:session-store" "common/session-store"
+            add_item "infra" ":common:infra" "common/infra"
+            add_item "warmup" ":common:warmup" "common/warmup"
+            add_item "utils" ":common:utils" "common/utils"
+
+            add_item "platform" ":platform:adapters:lambda" "platform/adapters/lambda"
+          else
+            if [[ "${{ steps.filter.outputs.user_lib }}" == "true" ]]; then
+              add_item "user-domain" ":user:domain:user-domain" "user/domain/user-domain"
+              add_item "user-infra" ":user:infra:user-infra" "user/infra/user-infra"
+              add_item "user-port" ":user:port:user-port" "user/port/user-port"
+            fi
+
+            if [[ "${{ steps.filter.outputs.file_lib }}" == "true" ]]; then
+              add_item "file-domain" ":file:domain:file-domain" "file/domain/file-domain"
+              add_item "file-infra" ":file:infra:file-infra" "file/infra/file-infra"
+            fi
+
+            if [[ "${{ steps.filter.outputs.product_lib }}" == "true" ]]; then
+              add_item "product-domain" ":product:domain:product-domain" "product/domain/product-domain"
+              add_item "product-infra" ":product:infra:product-infra" "product/infra/product-infra"
+              add_item "product-port" ":product:port:product-port" "product/port/product-port"
+            fi
+
+            if [[ "${{ steps.filter.outputs.order_lib }}" == "true" ]]; then
+              add_item "order-domain" ":order:domain:order-domain" "order/domain/order-domain"
+              add_item "order-infra" ":order:infra:order-infra" "order/infra/order-infra"
+              add_item "order-port" ":order:port:order-port" "order/port/order-port"
+              add_item "order-app" ":order:app:order-app" "order/app/order-app"
+            fi
+
+            if [[ "${{ steps.filter.outputs.payment_lib }}" == "true" ]]; then
+              add_item "payment-domain" ":payment:domain:payment-domain" "payment/domain/payment-domain"
+              add_item "payment-infra" ":payment:infra:payment-infra" "payment/infra/payment-infra"
+              add_item "payment-port" ":payment:infra:payment-port" "payment/infra/payment-port"
+            fi
+
+            if [[ "${{ steps.filter.outputs.reservation_lib }}" == "true" ]]; then
+              add_item "reservation-domain" ":reservation:domain:reservation-domain" "reservation/domain/reservation-domain"
+              add_item "reservation-infra" ":reservation:infra:reservation-infra" "reservation/infra/reservation-infra"
+              add_item "reservation-port" ":reservation:port:reservation-port" "reservation/port/reservation-port"
+            fi
+
+            if [[ "${{ steps.filter.outputs.inventory_lib }}" == "true" ]]; then
+              add_item "inventory-domain" ":inventory:domain:inventory-domain" "inventory/domain/inventory-domain"
+              add_item "inventory-infra" ":inventory:infra:inventory-infra" "inventory/infra/inventory-infra"
+              add_item "inventory-port" ":inventory:port:inventory-port" "inventory/port/inventory-port"
+            fi
+
+            if [[ "${{ steps.filter.outputs.common_lib }}" == "true" ]]; then
+              add_item "api" ":common:api" "common/api"
+              add_item "domain" ":common:domain" "common/domain"
+              add_item "web" ":common:web" "common/web"
+              add_item "session-store" ":common:session-store" "common/session-store"
+              add_item "infra" ":common:infra" "common/infra"
+              add_item "warmup" ":common:warmup" "common/warmup"
+              add_item "utils" ":common:utils" "common/utils"
+            fi
+
+            if [[ "${{ steps.filter.outputs.platform_lib }}" == "true" ]]; then
+              add_item "platform" ":platform:adapters:lambda" "platform/adapters/lambda"
+            fi
+          fi
+
+          json='{"include":['
+          for i in "${!items[@]}"; do
+            json+="${items[$i]}"
+            if [[ "$i" -lt "$(( ${#items[@]} - 1 ))" ]]; then
+              json+=','
+            fi
+          done
+          json+=']}'
+
+          echo "matrix=$json" >> "$GITHUB_OUTPUT"
+          echo "Dynamic matrix: $json"
+
+  build-and-publish:
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.matrix != '{"include":[]}' }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.detect-changes.outputs.matrix) }}
+
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      BUCKET_BASE: s3://maven-meme-commerce-apne2
+      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
+      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Init submodules (use PAT)
+        run: |
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+
+      - name: Set up JDK 17 (Gradle cache)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: github-actions-ci
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Verify multi-project & module
+        run: |
+          ./gradlew projects
+          ./gradlew ${{ matrix.gradlePath }}:help
+
+      - name: Compile & Test
+        run: |
+          ./gradlew ${{ matrix.gradlePath }}:clean ${{ matrix.gradlePath }}:test -x javadoc --no-daemon --info
+
+      - name: Upload test reports (only on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.id }}-test-reports
+          retention-days: 3
+          path: |
+            ${{ matrix.dir }}/build/test-results/test/**
+            ${{ matrix.dir }}/build/reports/tests/test/**
+          if-no-files-found: ignore
+
+      - name: Show plugins & tasks
+        run: |
+          ./gradlew ${{ matrix.gradlePath }}:properties
+          ./gradlew ${{ matrix.gradlePath }}:tasks --all
+
+      - name: Publish to S3 Maven repository
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            REPO="s3://maven-meme-commerce-apne2/releases/maven"
+          else
+            VERSION="${SNAPSHOT_VERSION}"
+            REPO="s3://maven-meme-commerce-apne2/snapshots/maven"
+          fi
+          ./gradlew ${{ matrix.gradlePath }}:publish -PmavenRepoUrl="${REPO}" -PlibVersion="${VERSION}" -x javadoc
+
+      - name: Verify uploaded artifact
+        run: |
+          aws s3 ls "${BUCKET_BASE}/snapshots/maven" --recursive | grep "${{ matrix.id }}" || true
