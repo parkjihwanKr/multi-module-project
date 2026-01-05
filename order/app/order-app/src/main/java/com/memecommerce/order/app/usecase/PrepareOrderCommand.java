@@ -51,6 +51,7 @@ public class PrepareOrderCommand {
         .idempotencyKey(idempotencyKey)
         .orderedSub(command.getOrderedSub())
         .quantity(command.getQuantity())
+        .overwriteExisting(command.isOverwriteExisting())
         .build();
   }
 }

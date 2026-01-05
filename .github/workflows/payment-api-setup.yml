@@ -9,14 +9,14 @@ on:
       - 'common/domain/**'
       - 'payment/domain/payment-domain/**'
       - '.github/workflows/payment-api-setup.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'payment/api/payment-api/**'
-      - 'common/api/**'
-      - 'common/domain/**'
-      - 'payment/domain/payment-domain/**'
-      - '.github/workflows/payment-api-setup.yml'
+#  pull_request:
+#    branches: [ master ]
+#    paths:
+#      - 'payment/api/payment-api/**'
+#      - 'common/api/**'
+#      - 'common/domain/**'
+#      - 'payment/domain/payment-domain/**'
+#      - '.github/workflows/payment-api-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
     inputs:
