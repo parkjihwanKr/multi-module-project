@@ -16,6 +16,8 @@ import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 import com.memecommerce.user.port.service.UserServiceV1;
+import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -38,15 +40,21 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2{
         = productService.findSnapshotById(command.getProductId());
 
     // 3) 요청한 상품에 대한 중복 요청이 있었는지 확인
-    PrepareOrderPortResult prepareOrderPortResult
-        = orderService.prepare(PrepareOrderCommand.toPrepareSpec(command, productSnapshot));
+    Optional<Order> orderOpt
+        = orderService.getOrderOpt(command.getProductId(), command.getOrderedSub());
 
-    // 4) 중복 여부에 따른 분기
-    PrepareTxnCommand txnCmd =
-        PrepareOrderCommand.toPrepareTxnCommand(
-            prepareOrderPortResult.getId(),
-            prepareOrderPortResult.getIdempotencyKey(),
-            command, productSnapshot.getId());
+    // orderOpt.isPresent() : 신규 생성 (overwriting : false)
+    PrepareTxnCommand txnCmd = null;
+    if (orderOpt.isPresent() && !command.isOverwriteExisting()) {
+      txnCmd = PrepareOrderCommand.toPrepareTxnCommand(
+          orderOpt.get().getId(), orderOpt.get().getIdempotencyKey(),
+          command, productSnapshot.getId());
+    }
+    if(!orderOpt.isPresent() && command.isOverwriteExisting()){
+      txnCmd = PrepareOrderCommand.toPrepareTxnCommand(
+          generateId(), generateKey(), command, productSnapshot.getId());
+    }
+
     PrepareTxnResult prepareTxnResult = orderTxnRepository.prepare(txnCmd);
     return PrepareOrderResult.from(prepareTxnResult);
   }
@@ -89,5 +97,13 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2{
         null, null, 0L, null,
         null, null);
     return order;
+  }
+
+  private String generateKey(){
+    return UUID.randomUUID().toString();
+  }
+
+  private String generateId(){
+    return UUID.randomUUID().toString();
   }
 }

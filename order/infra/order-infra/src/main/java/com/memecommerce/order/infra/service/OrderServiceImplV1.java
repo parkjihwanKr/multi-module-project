@@ -266,12 +266,8 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   }
 
   @Override
-  public Order findByProductIdAndOrderSub(String productId, String orderedSub) {
-    Order order =  orderRepository.existingOrderOpt(productId, orderedSub)
-        .orElseGet(null);
-    if(order == null) return null;
-
-    return orderFactory.from(null, null, null, null);
+  public Optional<Order> getOrderOpt(String productId, String orderedSub) {
+    return orderRepository.existingOrderOpt(productId, orderedSub);
   }
 
   private Order findOrderAndEqualToIdempotencyKey(String id, String idempotencyKey){

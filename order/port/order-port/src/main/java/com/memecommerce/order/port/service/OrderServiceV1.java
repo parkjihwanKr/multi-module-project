@@ -5,6 +5,7 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.spec.OrderSpec;
 import com.memecommerce.order.port.dto.PrepareOrderPortResult;
+import java.util.Optional;
 
 public interface OrderServiceV1 {
   PrepareOrderPortResult prepare(OrderSpec.Prepare spec);
@@ -20,5 +21,5 @@ public interface OrderServiceV1 {
   Order findByIdAndSub(String id, String sub);
   PageResult<Order> getMyProductOrderPage(
       String productOwnerSub, String status, PageRequest pageRequest);
-  Order findByProductIdAndOrderSub(String productId, String orderedSub);
+  Optional<Order> getOrderOpt(String productId, String orderedSub);
 }
