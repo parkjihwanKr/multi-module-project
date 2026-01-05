@@ -31,7 +31,6 @@ import software.amazon.awssdk.enhanced.dynamodb.model.ReadBatch;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
-import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
 
@@ -86,7 +85,7 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
     Map<String, AttributeValue> lastKey = decodeCursorSafe(q.getPage().getCursor());
 
     String[] projection = new String[] {
-        "id", "name", "description", "price", "quantity",
+        "id", "name", "description", "price",
         "status", "createdAt", "userSub", "coverImageKey"
     };
 
@@ -144,61 +143,6 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
     assertKeys(productId);
     table.deleteItem(
         Key.builder().partitionValue(productId).build());
-  }
-
-  @Override
-  public void increaseQuantity(String productId, Long parameter) {
-    // 1) key, name, values 정의
-    Map<String, AttributeValue> key = Map.of(
-        "id", AttributeValue.builder().s(productId).build());
-    Map<String, String> names = Map.of("#q", "quantity");
-    Map<String, AttributeValue> values = Map.of(
-        ":delta", AttributeValue.builder().n(String.valueOf(parameter)).build());
-
-    // 2) low-level UpdateItemRequest 설정
-    UpdateItemRequest request = UpdateItemRequest.builder()
-        .tableName(table.tableName())
-        .key(key)
-        .updateExpression("SET #q = #q + :delta")
-        .expressionAttributeNames(names)
-        .expressionAttributeValues(values)
-        .build();
-
-    dynamoDb.updateItem(request);
-  }
-
-
-  @Override
-  public void decreaseQuantity(String productId, Long parameter) {
-    if (parameter == null || parameter <= 0)
-      throw new IllegalArgumentException("parameter must be positive");
-
-    // 1) key, name, values 정의
-    Map<String, AttributeValue> key = Map.of(
-        "id", AttributeValue.builder().s(productId).build());
-    Map<String, String> names = Map.of("#q", "quantity");
-    Map<String, AttributeValue> values = Map.of(
-        ":delta", AttributeValue.builder().n(String.valueOf(parameter)).build()
-    );
-
-    // 2) quantity >= 요청 수량일 때만 감소하도록 조건 걸기
-    UpdateItemRequest request = UpdateItemRequest.builder()
-        .tableName(table.tableName())
-        .key(key)
-        .updateExpression("SET #q = #q - :delta")
-        .conditionExpression("#q >= :delta")
-        .expressionAttributeNames(names)
-        .expressionAttributeValues(values)
-        .build();
-
-    try {
-      dynamoDb.updateItem(request);
-    } catch (ConditionalCheckFailedException e) {
-      // 재고 부족 → 도메인 예외나 IllegalStateException으로 래핑
-      throw new IllegalStateException(
-          "Insufficient stock for productId=" + productId
-              + ", requested=" + parameter, e);
-    }
   }
 
   @Override

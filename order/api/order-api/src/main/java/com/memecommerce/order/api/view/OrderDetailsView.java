@@ -1,7 +1,7 @@
 package com.memecommerce.order.api.view;
 
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.product.port.view.ProductThumbnailView;
+import com.memecommerce.product.port.snapshot.ProductThumbnailSnapshot;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -18,10 +18,10 @@ import lombok.NoArgsConstructor;
 public class OrderDetailsView {
 
   private OrderView order;
-  private ProductThumbnailView productThumbnail;
+  private ProductThumbnailSnapshot productThumbnail;
 
   public static OrderDetailsView from(
-      Order order, ProductThumbnailView productThumbnailView) {
+      Order order, ProductThumbnailSnapshot productThumbnailView) {
     return OrderDetailsView.builder()
         .order(OrderView.toView(
             order.getId(), order.getProductId(), order.getQuantity(),
@@ -32,15 +32,15 @@ public class OrderDetailsView {
   }
 
   public static List<OrderDetailsView> from(
-      List<Order> orders, List<ProductThumbnailView> productThumbnailViews) {
+      List<Order> orders, List<ProductThumbnailSnapshot> productThumbnailViews) {
     if (orders == null || orders.isEmpty()) {
       return List.of();
     }
 
     // productId -> thumbnail 매핑
-    Map<String, ProductThumbnailView> thumbnailMap = new HashMap<>();
+    Map<String, ProductThumbnailSnapshot> thumbnailMap = new HashMap<>();
     if (productThumbnailViews != null) {
-      for (ProductThumbnailView thumbnail : productThumbnailViews) {
+      for (ProductThumbnailSnapshot thumbnail : productThumbnailViews) {
         if (thumbnail == null || thumbnail.getId() == null) continue;
         thumbnailMap.put(thumbnail.getId(), thumbnail);
       }
@@ -49,7 +49,7 @@ public class OrderDetailsView {
     List<OrderDetailsView> result = new ArrayList<>(orders.size());
     for (Order order : orders) {
       if (order == null) continue;
-      ProductThumbnailView thumbnail = thumbnailMap.get(order.getProductId());
+      ProductThumbnailSnapshot thumbnail = thumbnailMap.get(order.getProductId());
       result.add(from(order, thumbnail));
     }
 

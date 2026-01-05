@@ -38,6 +38,12 @@ public final class Order {
   private final String cancelReason;
   private final Boolean isDeleted;            // soft delete flag
 
+  private final String recipientName;
+  private final String recipientPhoneNumber;
+  private final String recipientAddress;
+  private final String shippingMemo;
+
+
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
   public String getId() { return id; }
@@ -118,6 +124,15 @@ public final class Order {
   }
   @DynamoDbAttribute("isDeleted")
   public Boolean getIsDeleted() { return isDeleted; }
+  @DynamoDbAttribute("recipientName")
+  public String getRecipientName() { return recipientName; }
+  @DynamoDbAttribute("recipientPhoneNumber")
+  public String getRecipientPhoneNumber() { return recipientPhoneNumber; }
+  @DynamoDbAttribute("recipientAddress")
+  public String getRecipientAddress() { return recipientAddress; }
+  @DynamoDbAttribute("shippingMemo")
+  public String getShippingMemo() { return shippingMemo; }
+
   public static final class Builder {
     private String id;            // 테이블 PK (HASH)
     private String productId;     // 상품 ID
@@ -138,6 +153,11 @@ public final class Order {
     private Instant cancelledAt;
     private String cancelReason;
     private Boolean isDeleted;
+    private String recipientName;
+    private String recipientPhoneNumber;
+    private String recipientAddress;
+    private String shippingMemo;
+    private Boolean useProfileShippingInfo;
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
@@ -160,6 +180,11 @@ public final class Order {
     public Builder cancelledAt(Instant v) {this.cancelledAt = v; return this;}
     public Builder cancelReason(String v) {this.cancelReason = v; return this;}
     public Builder isDeleted(Boolean v) {this.isDeleted = v; return this;}
+    public Builder recipientName(String v) { this.recipientName = v; return this; }
+    public Builder recipientPhoneNumber(String v) { this.recipientPhoneNumber = v; return this; }
+    public Builder recipientAddress(String v) { this.recipientAddress = v; return this; }
+    public Builder shippingMemo(String v) { this.shippingMemo = v; return this; }
+
     public static Builder builder() {
       return new Builder();
     }
@@ -170,7 +195,8 @@ public final class Order {
           status, createdAt, updatedAt, paidAt, ver,
           orderedSub, productOwnerSub, idempotencyKey,
           paymentKey, paymentProvider, paymentMethod,
-          cancelledAt, cancelReason, isDeleted);
+          cancelledAt, cancelReason, isDeleted,
+          recipientName, recipientPhoneNumber, recipientAddress, shippingMemo);
     }
   }
 
@@ -194,6 +220,10 @@ public final class Order {
         .paymentMethod(paymentMethod)
         .cancelledAt(cancelledAt)
         .cancelReason(cancelReason)
-        .isDeleted(isDeleted);
+        .isDeleted(isDeleted)
+        .recipientName(recipientName)
+        .recipientPhoneNumber(recipientPhoneNumber)
+        .recipientAddress(recipientAddress)
+        .shippingMemo(shippingMemo);
   }
 }

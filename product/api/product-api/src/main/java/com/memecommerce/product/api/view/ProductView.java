@@ -21,7 +21,6 @@ public class ProductView {
   private String id;
   private String name;
   private String description;
-  private Long quantity;
   private BigDecimal price;
   private String status;
   private String ownerNickname;
@@ -37,7 +36,7 @@ public class ProductView {
    */
   public static ProductView toView(
       String id, String name, String description, String ownerNickname,
-      Long quantity, BigDecimal price, ProductStatus status, String coverImageKey,
+      BigDecimal price, ProductStatus status, String coverImageKey,
       List<String> imageKeyList, Instant createdAt,
       List<FileRef> certificates, List<FileRef> imageList,
       boolean certVisibility) {
@@ -46,7 +45,6 @@ public class ProductView {
         .name(name)
         .description(description)
         .ownerNickname(ownerNickname)
-        .quantity(quantity)
         .price(price)
         .status(status.getCode())
         .coverImageKey(coverImageKey)
@@ -60,13 +58,12 @@ public class ProductView {
 
   public static ProductView toViewByNotOwner(
       String id, String name, String description,
-      Long quantity, BigDecimal price, ProductStatus status, String coverImageKey,
+      BigDecimal price, ProductStatus status, String coverImageKey,
       List<String> imageKeyList, Instant createdAt) {
     return ProductView.builder()
         .id(id)
         .name(name)
         .description(description)
-        .quantity(quantity)
         .price(price)
         .status(status.getCode())
         .coverImageKey(coverImageKey)

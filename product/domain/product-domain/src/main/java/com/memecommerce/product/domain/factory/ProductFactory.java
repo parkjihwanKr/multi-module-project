@@ -36,7 +36,6 @@ public final class ProductFactory {
         .name(spec.getName())
         .description(spec.getDescription())
         .price(spec.getPrice())
-        .quantity(spec.getQuantity())
         .status(ProductStatus.REVIEW_PENDING)
         .coverImageKey(spec.getCoverImageKey())
         .imageKeyList(spec.getImageKeyList())
@@ -63,7 +62,6 @@ public final class ProductFactory {
         = coalesce(u.getDescription(), before.getDescription());
     final BigDecimal price
         = coalesce(u.getPrice(), before.getPrice());
-    final Long quantity = coalesce(u.getQuantity(), before.getQuantity());
     final Boolean certVisibility
         = coalesce(u.getIsCertVisibility(), before.isCertVisibility());
 
@@ -113,7 +111,7 @@ public final class ProductFactory {
     final String statusCreatedAt = status.getCode() + "#" + createdAtMs;
 
     // 7) 유효성 (필요 시 세부 규칙 추가)
-    validateBasics(name, description, quantity);
+    validateBasics(name, description);
     validateKeys(imageKeys, certKeys, coverImageKey);
 
     // 8) 빌드(널 대신 빈 리스트로 정규화)
@@ -123,7 +121,6 @@ public final class ProductFactory {
         .name(name)
         .description(description)
         .price(price)
-        .quantity(quantity)
         .status(status)
         .statusCreatedAt(statusCreatedAt)
         .coverImageKey(coverImageKey)
@@ -148,11 +145,9 @@ public final class ProductFactory {
 
   /** 필수 규칙/제약을 여기에: 가격/수량 범위, 길이 제한 등 */
   private static void validateBasics(
-      String name, String description, Long quantity) {
+      String name, String description) {
     if (name == null || name.isBlank())
       throw new IllegalArgumentException("name is required");
-    if (quantity != null && quantity < 0)
-      throw new IllegalArgumentException("quantity must be >= 0");
   }
 
   /** S3 키 포맷/개수/커버 포함성 등 */

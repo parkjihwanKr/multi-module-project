@@ -19,7 +19,7 @@ import com.memecommerce.platform.adapters.lambda.GatewayRequestParams;
 import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
 import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.product.port.service.ProductServiceV1;
-import com.memecommerce.product.port.view.ProductThumbnailView;
+import com.memecommerce.product.port.snapshot.ProductThumbnailSnapshot;
 
 // Lambda Func name : orders-api-get-details
 // Route Path : GET /v1/orders/{orderId}
@@ -50,7 +50,7 @@ public class GetOrderDetailsHandler
       Order order = orderService.findByIdAndSub(orderId, sub);
 
       // 4) 주문한 상품의 썸네일 정보 조회
-      ProductThumbnailView productThumbnailView =
+      ProductThumbnailSnapshot productThumbnailView =
           productService.findThumbnailById(order.getProductId());
 
       // 5) OrderDetailsView 생성

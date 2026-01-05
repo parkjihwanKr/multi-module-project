@@ -1,0 +1,24 @@
+package com.memecommerce.order.app.usecase;
+
+import com.memecommerce.order.port.usecase.PrepareTxnResult;
+import java.time.Instant;
+import lombok.Builder;
+import lombok.Getter;
+
+@Getter
+@Builder
+public class PrepareOrderResult {
+  private final String orderId;
+  private final String idempotencyKey;
+  private final Instant expiresAt;
+  private final boolean duplicated;
+
+  public static PrepareOrderResult from(PrepareTxnResult prepareTxnResult){
+    return PrepareOrderResult.builder()
+        .orderId(prepareTxnResult.getOrderId())
+        .idempotencyKey(prepareTxnResult.getIdempotencyKey())
+        .expiresAt(prepareTxnResult.getExpiresAt())
+        .duplicated(prepareTxnResult.isDuplicated())
+        .build();
+  }
+}

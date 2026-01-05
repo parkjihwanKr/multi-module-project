@@ -4,34 +4,35 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.order.api.converter.OrderApiConverter;
+import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.view.OrderView;
-import com.memecommerce.order.port.dto.PrepareOrderResult;
-import com.memecommerce.order.port.service.OrderServiceV1;
+import com.memecommerce.order.app.service.OrderApplicationServiceV1;
+import com.memecommerce.order.app.service.OrderApplicationServiceV2;
+import com.memecommerce.order.app.usecase.PrepareOrderCommand;
+import com.memecommerce.order.app.usecase.PrepareOrderResult;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.GatewayRequestParams;
 import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
-import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
-import com.memecommerce.platform.adapters.lambda.reservation.ReservationPorts;
-import com.memecommerce.platform.adapters.lambda.user.UserPorts;
-import com.memecommerce.product.port.service.ProductServiceV1;
-import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
-import com.memecommerce.reservation.port.view.ReservationSnapshotView;
-import com.memecommerce.user.port.service.UserServiceV1;
-import java.math.BigDecimal;
-import java.time.Duration;
-import java.util.Optional;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 // Lambda Func name : orders-api-prepare
-// Route Path : /v1/products/{productId}/orders/prepare
+// Route Path : /v1/orders/prepare
 /**
  * orders-api이지만, API GATEWAY는 product-api로 정의함.
  * 이유 : order-api base url : `/v1` product-api base url : `/v1/products`
@@ -42,11 +43,15 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 public class PrepareOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final UserServiceV1 userService = UserPorts.userService();
-  private static final ProductServiceV1 productService = ProductPorts.productService();
-  private static final OrderServiceV1 orderService = OrderPorts.orderService();
-  private static final InventoryReservationServiceV1 inventoryReservationService
-      = ReservationPorts.inventoryReservationService();
+  private final OrderApplicationServiceV2 orderApplicationService
+      = OrderPorts.orderApplicationService();
+
+  private static final Validator VALIDATOR =
+      Validation.buildDefaultValidatorFactory().getValidator();
+  private static final ObjectMapper OM = JsonMapper.builder()
+      .serializationInclusion(JsonInclude.Include.NON_NULL)
+      .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+      .build().registerModule(new JavaTimeModule());
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
@@ -59,38 +64,24 @@ public class PrepareOrderHandler
       return ApiErrorResponses.forbidden("UNAUTHORIZED", "유효한 사용자 정보가 없습니다.", t0);
 
     try {
-      // 2-1) route path parameter productId 추출
-      String productId = GatewayRequestParams.requirePathParam(request, "productId");
-      isEmpty(productId, t0);
+      // 3) OrderRequestDto 정합성 확인
+      OrderRequestDto.PrepareDto dto
+          = OM.readValue(request.body(), OrderRequestDto.PrepareDto.class);
+      var violations = VALIDATOR.validate(dto);
+      if (!violations.isEmpty())
+        return ApiErrorResponses.badRequest(
+            ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
-      // 2-2) route query Param overwriteParam, price, quantity 추출
-      String overwriteParam = GatewayRequestParams.requirePathParam(request, "overwriteExisting");
-      String price = GatewayRequestParams.requirePathParam(request, "price");
-      String quantity = GatewayRequestParams.requirePathParam(request, "qty");
+      // 4) ApplicationService에게 전체 prepare 유스케이스 위임
+      PrepareOrderCommand command = OrderApiConverter.toPrepareCommand(dto, sub);
+      PrepareOrderResult result = orderApplicationService.prepareOrder(command);
 
-      isEmpty(overwriteParam, t0); isEmpty(price, t0); isEmpty(quantity, t0);
-
-      boolean overwriteExisting = "true".equalsIgnoreCase(overwriteParam);
-      BigDecimal productPrice = BigDecimal.valueOf(Long.parseLong(price));
-      Long orderedProductQuantity = Long.parseLong(quantity);
-
-      // 3) Order 약식 준비 검증(orderId, idempotencyKey, orderStatus)
-      productService.findOnSaleById(productId);
-      PrepareOrderResult por
-          = orderService.prepare(
-              productId, sub, overwriteExisting, productPrice, orderedProductQuantity);
-
-      // 4) 상품 주문에 대한 재고 락 10분 -> 15분 상향 조정
-      ReservationSnapshotView reservationViewSnapshot
-          = inventoryReservationService.hold(
-          por.order().getId(), por.order().getProductId(), por.order().getQuantity(),
-          sub, por.order().getIdempotencyKey(), Duration.ofMinutes(15L));
-
-      // 5) TODO : OrderView - nickname은 변경될 수도 있기에, user 처리가 필요
+      // 5) Order 응답 뷰 구성
       OrderView view = OrderView.toIdempotencyKeyView(
-          por.order().getId(), por.order().getIdempotencyKey(),
-          por.order().getStatus().getCode(), reservationViewSnapshot.getExpiresAt(),
-          por.hasExisting(), userService.getNickname(sub));
+          result.getOrderId(),
+          result.getIdempotencyKey(),
+          result.getExpiresAt(),
+          result.isDuplicated());
 
       // 6) 응답 반환
       StandardResponse<OrderView> payload = StandardResponse.ok(view);
@@ -98,14 +89,6 @@ public class PrepareOrderHandler
 
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
-    } catch (NullPointerException npe) {
-      log.error("NPE in PrepareOrderHandler", npe);
-      return ApiErrorResponses.serverError(
-          ErrorCode.SERVER_ERROR.getCode(), "Internal server error", t0);
-    } catch (IllegalStateException ise) {
-      log.error("state error", ise);
-      return ApiErrorResponses.serverError(
-          ErrorCode.SERVER_ERROR.getCode(), ise.getMessage(), t0);
     } catch (ConditionalCheckFailedException ccfe) {
       return ApiErrorResponses.conflict(
           ErrorCode.CONFLICT.getCode(), ccfe.getMessage(), t0);
@@ -117,11 +100,5 @@ public class PrepareOrderHandler
       log.error("create order error", e);
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
-  }
-
-  private void isEmpty(String parameter, long t0){
-    if (parameter.isEmpty())
-      ApiErrorResponses.badRequest(
-          "BAD_REQUEST", "productId path parameter가 비어 있습니다.", t0);
   }
 }

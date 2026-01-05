@@ -13,7 +13,5 @@ public interface ProductRepositoryV1 {
   Optional<Product> getOne(String productId);
   Product updateOne(Product product);
   void deleteById(String productId);
-  void increaseQuantity(String productId, Long stock);
-  void decreaseQuantity(String productId, Long stock);
   List<Product> findByIds(Set<String> ids);
 }

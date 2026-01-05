@@ -3,18 +3,11 @@ package com.memecommerce.order.port.service;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.port.dto.PrepareOrderResult;
-import com.memecommerce.order.port.spec.OrderSpec;
-import java.math.BigDecimal;
-import software.amazon.awssdk.services.dynamodb.endpoints.internal.Value.Str;
+import com.memecommerce.order.domain.spec.OrderSpec;
+import com.memecommerce.order.port.dto.PrepareOrderPortResult;
 
 public interface OrderServiceV1 {
-  PrepareOrderResult prepare(
-      String productId, String orderedSub,
-      BigDecimal productPrice, Long orderedProductQuantity);
-  PrepareOrderResult prepare(
-      String productId, String orderedSub, boolean overwriteExisting,
-      BigDecimal productPrice, Long orderedProductQuantity);
+  PrepareOrderPortResult prepare(OrderSpec.Prepare spec);
   Order createOne(OrderSpec.Create spec);
   Order findByIdAndValidIdempotencyKey(String orderId, String idempotencyKey);
   Order findById(String id);
@@ -27,4 +20,5 @@ public interface OrderServiceV1 {
   Order findByIdAndSub(String id, String sub);
   PageResult<Order> getMyProductOrderPage(
       String productOwnerSub, String status, PageRequest pageRequest);
+  Order findByProductIdAndOrderSub(String productId, String orderedSub);
 }

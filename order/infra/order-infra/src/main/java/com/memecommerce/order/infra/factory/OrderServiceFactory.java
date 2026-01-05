@@ -56,7 +56,7 @@ public class OrderServiceFactory {
 
     return new OrderServiceImplV1(
         orderFactory,
-        reservationService,
+        // reservationService,
         orderMessageFactory,
         orderQueueService,
         repo

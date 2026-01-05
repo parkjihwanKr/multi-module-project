@@ -90,15 +90,14 @@ public class GetProductDetailsHandler implements
       ProductView view = isOwner
           ? ProductView.toView(
           product.getId(), product.getName(), product.getDescription(),
-          product.getOwnerNickname(), toLong(product.getQuantity()),
-          product.getPrice(), product.getStatus(), product.getCoverImageKey(),
+          product.getOwnerNickname(), product.getPrice(),
+          product.getStatus(), product.getCoverImageKey(),
           product.getImageKeyList(), product.getCreatedAt(),
           product.getCertificates(), product.getImageList(), product.isCertVisibility())
           : ProductView.toViewByNotOwner(
               product.getId(), product.getName(), product.getDescription(),
-              toLong(product.getQuantity()), product.getPrice(),
-              product.getStatus(), product.getCoverImageKey(), product.getImageKeyList(),
-              product.getCreatedAt());
+              product.getPrice(), product.getStatus(), product.getCoverImageKey(),
+              product.getImageKeyList(), product.getCreatedAt());
 
       var resp = OM.createObjectNode();
       resp.put("ok", true);

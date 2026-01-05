@@ -23,7 +23,7 @@ import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
 import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.platform.adapters.lambda.user.UserPorts;
 import com.memecommerce.product.port.service.ProductServiceV1;
-import com.memecommerce.product.port.view.ProductThumbnailView;
+import com.memecommerce.product.port.snapshot.ProductThumbnailSnapshot;
 import com.memecommerce.user.port.service.UserServiceV1;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -80,7 +80,7 @@ public class GetMyProductOrderSummaryPageHandler
                 .map(Order::getProductId)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
 
-            List<ProductThumbnailView> thumbnails =
+            List<ProductThumbnailSnapshot> thumbnails =
                 productService.batchFindThumbnailsByIds(distinctProductIds);
 
             return OrderDetailsView.from(orders, thumbnails);

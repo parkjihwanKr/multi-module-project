@@ -70,8 +70,10 @@ public enum OrderExceptionCode{
       "해당 주문은 이미 원하는 요청을 진행된 상태입니다."),
   NOT_MATCH_REQUEST_ORDER_AND_PRODUCT(
       400, "ORDER-021",
-          "요청한 나의 상품 주문 페이지와 해당 상품의 ")
-  ,;
+          "요청한 나의 상품 주문 페이지와 해당 상품의 "),
+  CONFLICT(
+      409, "ORDER-022", "Prepare Order Conflict"),
+  ;
 
   private final int httpStatus;
   private final String errorCode;

@@ -4,7 +4,7 @@ plugins {
 
 dependencies {
     implementation project(':order:domain:order-domain')
-
+    implementation project(':order:app:order-app')
     implementation project(':platform:adapters:lambda')
     implementation project(':common:warmup')
     implementation project(':common:web')

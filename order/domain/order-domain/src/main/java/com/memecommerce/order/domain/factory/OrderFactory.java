@@ -107,9 +107,9 @@ public class OrderFactory {
         .build();
   }
 
-  // TODO : CCFE exception은 ver(@DynamoDbVersionAttribute) 조건 불일치 문제
   public Order overwriteOnPrepare(
-      Order current, BigDecimal newPrice, long newQuantity) {
+      Order current, BigDecimal newPrice, long newQuantity, String recipientName,
+      String recipientAddress, String recipientPhoneNumber, String shippingMemo) {
     Instant now = Instant.now(clock);
     BigDecimal total = newPrice.multiply(BigDecimal.valueOf(newQuantity));
 
@@ -117,7 +117,6 @@ public class OrderFactory {
         .id(current.getId())
         .productId(current.getProductId())
         .orderedSub(current.getOrderedSub())
-        // 필요한 필드는 그대로 복사
         .price(newPrice)
         .quantity(newQuantity)
         .totalPrice(total)
@@ -125,6 +124,10 @@ public class OrderFactory {
         .ver(current.getVer())
         .idempotencyKey(current.getIdempotencyKey())
         .createdAt(current.getCreatedAt())
+        .recipientName(recipientName)
+        .recipientAddress(recipientAddress)
+        .recipientPhoneNumber(recipientPhoneNumber)
+        .shippingMemo(shippingMemo)
         .updatedAt(now)
         .build();
   }

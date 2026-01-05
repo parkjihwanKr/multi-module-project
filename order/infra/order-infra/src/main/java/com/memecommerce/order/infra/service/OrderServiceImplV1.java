@@ -8,15 +8,15 @@ import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.domain.factory.OrderFactory;
-import com.memecommerce.order.port.dto.PrepareOrderResult;
+import com.memecommerce.order.domain.spec.OrderSpec;
+import com.memecommerce.order.port.dto.PrepareOrderPortResult;
 import com.memecommerce.order.port.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.order.port.spec.OrderMessageSpec;
-import com.memecommerce.order.port.spec.OrderSpec;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
-import java.math.BigDecimal;
+import java.beans.Expression;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -25,51 +25,39 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 @RequiredArgsConstructor
 public class OrderServiceImplV1 implements OrderServiceV1 {
   private final OrderFactory orderFactory;
-  private final InventoryReservationServiceV1 inventoryReservationService;
+  // private final InventoryReservationServiceV1 inventoryReservationService;
   private final OrderMessageFactoryV1 orderMessageFactory;
   private final OrderQueueServiceV1 orderQueueService;
   private final OrderRepositoryV1 orderRepository;
 
   @Override
-  public PrepareOrderResult prepare(String productId, String orderedSub,
-      BigDecimal productPrice, Long orderedProductQuantity) {
-    return prepare(
-        productId, orderedSub, false,
-        productPrice, orderedProductQuantity);
-  }
-
-  @Override
-  public PrepareOrderResult prepare(
-      String productId, String orderedSub, boolean overwriteExisting,
-      BigDecimal productPrice, Long orderedProductQuantity) {
-
+  public PrepareOrderPortResult prepare(OrderSpec.Prepare spec) {
     Optional<Order> existingOrderOpt =
-        orderRepository.existingOrderOpt(productId, orderedSub);
+        orderRepository.existingOrderOpt(spec.getProductId(), spec.getOrderedSub());
 
-    // 1) 기존 PREPARE 주문 O + overwrite=false → 그대로 알려주고 모달 띄우기 용
-    if (existingOrderOpt.isPresent() && !overwriteExisting) {
-      return new PrepareOrderResult(existingOrderOpt.get(), true);
-    }
+    // 1) 기존 PREPARE 주문 + overwrite=false / 그대로 알려주고 모달 띄우기 용
+    if (existingOrderOpt.isPresent() && !spec.getOverwriteExisting())
+      return PrepareOrderPortResult.from(existingOrderOpt.get(), true);
 
     // 2) 기존 PREPARE 주문 O + overwrite=true → updateOnCreate로 갱신
-    if (existingOrderOpt.isPresent() && overwriteExisting) {
+    if (existingOrderOpt.isPresent() && spec.getOverwriteExisting()) {
       Order existing = existingOrderOpt.get();
 
       // newPrice, newQauntity
       Order toUpdate = orderFactory.overwriteOnPrepare(
-          existing, productPrice, orderedProductQuantity);
+          existing, spec.getPrice(), spec.getQuantity(), spec.getRecipientName(),
+          spec.getRecipientAddress(), spec.getRecipientPhoneNumber(), spec.getShippingMemo());
 
       Order updated = orderRepository.updateOnCreate(toUpdate);
-      return new PrepareOrderResult(updated, true);
+      return PrepareOrderPortResult.from(updated, true);
     }
 
-    // 3) 기존 주문 X → 새 주문 생성
+    // 3) 새 주문 생성
     Order newOrder = orderFactory.from(
-        productId, productPrice, orderedProductQuantity, orderedSub);
+        spec.getProductId(), spec.getPrice(), spec.getQuantity(), spec.getOrderedSub());
     orderRepository.prepare(newOrder);
-    return new PrepareOrderResult(newOrder, false);
+    return PrepareOrderPortResult.from(newOrder, false);
   }
-
 
   @Override
   public Order createOne(OrderSpec.Create spec) {
@@ -78,7 +66,7 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
         spec.getId(), spec.getIdempotencyKey());
 
     // 2) 재고 예약 상태 확인 (HELD 아니면 예외)
-    inventoryReservationService.findByIdHeldStatus(spec.getId());
+    // inventoryReservationService.findByIdHeldStatus(spec.getId());
 
     // 3) 현재 상태가 PREPARE 가 아니면, 멱등성 / 상태 검증
     if (!prepared.getStatus().equals(OrderStatus.PREPARE)) {
@@ -275,6 +263,15 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     // 3) 저장소 위임
     return orderRepository.findMyOrderPage(
         normalizedSub, normalizedStatus, normalizedPageRequest);
+  }
+
+  @Override
+  public Order findByProductIdAndOrderSub(String productId, String orderedSub) {
+    Order order =  orderRepository.existingOrderOpt(productId, orderedSub)
+        .orElseGet(null);
+    if(order == null) return null;
+
+    return orderFactory.from(null, null, null, null);
   }
 
   private Order findOrderAndEqualToIdempotencyKey(String id, String idempotencyKey){

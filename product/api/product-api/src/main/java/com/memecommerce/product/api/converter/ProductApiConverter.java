@@ -31,14 +31,13 @@ public final class ProductApiConverter {
 
   public static ProductCreateSpec toCreateSpec(
       String userSub, String ownerNickname, String name, String description,
-      long quantity, String coverImageKey, List<String> imageKeyList,
+       String coverImageKey, List<String> imageKeyList,
       List<String> certificateKeyList, BigDecimal price, List<FileRef> fileRefs){
     return ProductCreateSpec.builder()
         .userSub(userSub)
         .ownerNickname(ownerNickname)
         .name(name)
         .description(description)
-        .quantity(quantity)
         .price(price)
         .coverImageKey(coverImageKey)
         .imageKeyList(imageKeyList)
@@ -49,7 +48,7 @@ public final class ProductApiConverter {
 
   public static ProductUpdateSpec toUpdateSpec(
       String productId, String userSub, String name, String description,
-      Long quantity, String coverImageKey, List<String> imageKeyList,
+       String coverImageKey, List<String> imageKeyList,
       List<String> certificateKeyList, BigDecimal price,
       List<FileRef> newFileRefs, Boolean isCertVisibility) {
     // 1) 문자열 정규화
@@ -76,7 +75,6 @@ public final class ProductApiConverter {
         .userSub(userSub)
         .name(normName)
         .description(normDesc)
-        .quantity(quantity)
         .price(price)
         .coverImageKey(normCover)
         .imageKeyList(images)

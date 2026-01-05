@@ -123,7 +123,6 @@ public class PatchProductHandler
           userSub,
           dto.getName(),
           dto.getDescription(),
-          dto.getQuantity(),
           dto.getCoverImageKey(),
           dto.getImageKeyList(),
           dto.getCertificateKeyList(),
@@ -163,7 +162,7 @@ public class PatchProductHandler
       // 8) 응답 뷰
       ProductView view = ProductView.toView(
           after.getId(), after.getName(), after.getDescription(), after.getOwnerNickname(),
-          after.getQuantity(), after.getPrice(), after.getStatus(), after.getCoverImageKey(),
+          after.getPrice(), after.getStatus(), after.getCoverImageKey(),
           after.getImageKeyList(), after.getCreatedAt(),
           after.getCertificates(), after.getImageList(), after.isCertVisibility());
 

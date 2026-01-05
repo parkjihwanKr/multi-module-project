@@ -12,6 +12,42 @@ import lombok.NoArgsConstructor;
 
 public class OrderRequestDto {
 
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class PrepareDto {
+
+    @NotNull(message = "productId는 필수 입력란입니다.")
+    private String productId;
+
+    @NotNull(message = "price는 필수 입력란입니다.")
+    @Positive(message = "price는 양수만 가능합니다.")
+    private Long price;
+
+    @NotNull(message = "quantity는 필수 입력란입니다.")
+    @Positive(message = "quantity는 양수만 가능합니다.")
+    private Long quantity;
+
+    @NotNull(message = "overwriteExisting은 필수 입력란입니다.")
+    private Boolean overwriteExisting;
+
+    @NotNull(message = "useProfileShippingInfo는 필수 입력란입니다.")
+    private Boolean useProfileShippingInfo;
+
+    @Size(max = 64, message = "recipientName은 최대 64자까지 가능합니다.")
+    private String recipientName;
+
+    @Size(max = 32, message = "recipientPhoneNumber는 최대 32자까지 가능합니다.")
+    private String recipientPhoneNumber;
+
+    @Size(max = 255, message = "recipientAddress는 최대 255자까지 가능합니다.")
+    private String recipientAddress;
+
+    @Size(max = 255, message = "shippingMemo는 최대 255자까지 가능합니다.")
+    private String shippingMemo;
+  }
+
   // CreateOneDto v1
   @Getter
   @Builder

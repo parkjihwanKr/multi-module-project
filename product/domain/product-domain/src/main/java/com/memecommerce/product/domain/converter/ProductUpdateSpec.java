@@ -13,7 +13,6 @@ public class ProductUpdateSpec {
   private String userSub;
   private String name;
   private String description;
-  private Long quantity;
   private BigDecimal price;
   private String coverImageKey;
   private List<String> imageKeyList;
@@ -25,7 +24,7 @@ public class ProductUpdateSpec {
   @Builder(toBuilder = true)
   private ProductUpdateSpec(
       String id, String userSub, String name, String description,
-      long quantity, BigDecimal price, String coverImageKey,
+      BigDecimal price, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList,
       List<FileRef> fileRefs, Boolean isCertVisibility){
     // update이기에 null 허용
@@ -37,8 +36,6 @@ public class ProductUpdateSpec {
       throw new IllegalArgumentException("name must not be blank");
     if (coverImageKey == null || coverImageKey.isBlank())
       throw new IllegalArgumentException("coverImageKey must not be blank");
-    if (quantity < 0)
-      throw new IllegalArgumentException("quantity must be >= 0");
     if (price.longValue() < 0)
       throw new IllegalArgumentException("price must be >= 0");
 
@@ -46,7 +43,6 @@ public class ProductUpdateSpec {
     this.userSub = userSub;
     this.name = name;
     this.description = (description == null ? "" : description);
-    this.quantity = quantity;
     this.price = price;
     this.coverImageKey = coverImageKey;
     this.isCertVisibility = isCertVisibility;

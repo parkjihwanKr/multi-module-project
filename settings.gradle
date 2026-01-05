@@ -31,13 +31,15 @@ include(
         "order:infra:order-infra",
         "order:api:order-api",
         // 최상단 port 모듈 추가(순환 참조 방지)
-        "order:port:order-port")
+        "order:port:order-port",
+        "order:app:order-app")
 
 // 상품 모듈
 include(
         "product:domain:product-domain",
         "product:infra:product-infra",
         "product:api:product-api",
+        "product:app:product-app",
         "product:port:product-port")
 
 // 결제 모듈
@@ -53,6 +55,14 @@ include(
         "reservation:domain:reservation-domain",
         "reservation:port:reservation-port",
         "reservation:infra:reservation-infra"
+)
+
+include(
+        "inventory:api:inventory-api",
+        "inventory:app:inventory-app",
+        "inventory:domain:inventory-domain",
+        "inventory:port:inventory-port",
+        "inventory:infra:inventory-infra"
 )
 
 // 플랫폼 모듈
