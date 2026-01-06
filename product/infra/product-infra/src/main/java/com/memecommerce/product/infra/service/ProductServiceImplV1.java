@@ -76,6 +76,15 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
   }
 
   @Override
+  public ProductSnapshot findOnSaleSnapshotById(String productId) {
+    ProductAssert.requireNonBlank("productId", productId);
+    Product product = productRepository.getOne(productId)
+        .orElseThrow(() -> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
+    ProductStatus.isOnSale(product.getStatus());
+    return ProductSnapshotMapper.from(product);
+  }
+
+  @Override
   public List<Product> findByIds(Set<String> ids){
     return productRepository.findByIds(ids);
   }

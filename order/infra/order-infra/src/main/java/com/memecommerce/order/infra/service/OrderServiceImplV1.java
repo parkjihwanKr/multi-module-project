@@ -268,7 +268,18 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   @Override
   public Optional<Order> getOrderOpt(String productId, String orderedSub) {
     return orderRepository.existingOrderOpt(productId, orderedSub);
+//    if(orderOpt.isPresent())
+//      orderOpt.get().getStatus().
   }
+
+  @Override
+  public Optional<Order> getPrepareOrderOpt(String productId, String orderedSub) {
+    Optional<Order> orderOpt = getOrderOpt(productId, orderedSub);
+    if(orderOpt.isPresent() && orderOpt.get().getStatus().equals(OrderStatus.PREPARE))
+      return orderOpt;
+    return Optional.empty();
+  }
+
 
   private Order findOrderAndEqualToIdempotencyKey(String id, String idempotencyKey){
     Order currentOrder

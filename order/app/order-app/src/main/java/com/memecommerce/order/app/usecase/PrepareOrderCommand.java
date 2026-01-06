@@ -1,5 +1,6 @@
 package com.memecommerce.order.app.usecase;
 
+import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.spec.OrderSpec;
 import com.memecommerce.order.port.usecase.PrepareTxnCommand;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
@@ -41,6 +42,18 @@ public class PrepareOrderCommand {
         .build();
   }
 
+  public static PrepareTxnCommand toPrepareTxnCommandNotOverwrite(Order existOrder) {
+    return PrepareTxnCommand.builder()
+        .orderId(existOrder.getId())
+        .productId(existOrder.getProductId())
+        // 재초기화
+        .holdTtl(Duration.ofMinutes(15L))
+        .idempotencyKey(existOrder.getIdempotencyKey())
+        .orderedSub(existOrder.getOrderedSub())
+        .quantity(existOrder.getQuantity())
+        .build();
+  }
+
   // TTL 15분
   public static PrepareTxnCommand toPrepareTxnCommand(
       String orderId, String idempotencyKey, PrepareOrderCommand command, String productId) {
@@ -51,7 +64,6 @@ public class PrepareOrderCommand {
         .idempotencyKey(idempotencyKey)
         .orderedSub(command.getOrderedSub())
         .quantity(command.getQuantity())
-        .overwriteExisting(command.isOverwriteExisting())
         .build();
   }
 }

@@ -1,6 +1,7 @@
 package com.memecommerce.order.app.factory;
 
 import com.memecommerce.inventory.port.service.InventoryServiceV1;
+import com.memecommerce.order.app.policy.PrepareOrderPolicyV1;
 import com.memecommerce.order.app.service.OrderApplicationServiceImplV2;
 import com.memecommerce.order.app.service.OrderApplicationServiceV2;
 import com.memecommerce.order.port.service.OrderServiceV1;
@@ -16,8 +17,8 @@ public final class OrderApplicationServiceFactory {
   private OrderApplicationServiceFactory() {}
 
   public static OrderApplicationServiceV2 create(
-      OrderServiceV1 orderService, UserServiceV1 userService,
-      ProductServiceV1 productService, InventoryServiceV1 inventoryService,
+      PrepareOrderPolicyV1 prepareOrderPolicy, OrderServiceV1 orderService,
+      UserServiceV1 userService, ProductServiceV1 productService, InventoryServiceV1 inventoryService,
       InventoryReservationServiceV1 reservationService, OrderTxnRepositoryV1 orderTxnRepository) {
     OrderApplicationServiceV2 local = SINGLETON;
     if (local == null) {
@@ -25,7 +26,7 @@ public final class OrderApplicationServiceFactory {
         local = SINGLETON;
         if (local == null) {
           local = new OrderApplicationServiceImplV2(
-              orderService, userService, productService,
+              prepareOrderPolicy, orderService, userService, productService,
               inventoryService, reservationService, orderTxnRepository);
           SINGLETON = local;
         }

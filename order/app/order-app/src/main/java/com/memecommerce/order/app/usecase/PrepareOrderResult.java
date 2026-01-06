@@ -13,12 +13,12 @@ public class PrepareOrderResult {
   private final Instant expiresAt;
   private final boolean duplicated;
 
-  public static PrepareOrderResult from(PrepareTxnResult prepareTxnResult){
+  public static PrepareOrderResult from(PrepareTxnResult prepareTxnResult, boolean isDuplicated){
     return PrepareOrderResult.builder()
         .orderId(prepareTxnResult.getOrderId())
         .idempotencyKey(prepareTxnResult.getIdempotencyKey())
         .expiresAt(prepareTxnResult.getExpiresAt())
-        .duplicated(prepareTxnResult.isDuplicated())
+        .duplicated(isDuplicated)
         .build();
   }
 }

@@ -1,6 +1,7 @@
 package com.memecommerce.reservation.port.repository;
 
 import com.memecommerce.reservation.domain.entity.InventoryReservation;
+import java.time.Instant;
 import java.util.Optional;
 
 public interface InventoryReservationRepositoryV1 {
@@ -10,4 +11,5 @@ public interface InventoryReservationRepositoryV1 {
       InventoryReservation reservation, Long expectedVer, String expectedIdempotencyKey);
   void hold(InventoryReservation inventoryReservation);
   void consume(InventoryReservation inventoryReservation);
+  Instant getTtl(String productId, String orderId);
 }

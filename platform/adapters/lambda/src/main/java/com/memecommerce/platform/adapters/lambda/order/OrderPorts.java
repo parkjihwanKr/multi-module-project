@@ -2,6 +2,9 @@ package com.memecommerce.platform.adapters.lambda.order;
 
 import com.memecommerce.inventory.port.service.InventoryServiceV1;
 import com.memecommerce.order.app.factory.OrderApplicationServiceFactory;
+import com.memecommerce.order.app.factory.PrepareOrderPolicyFactory;
+import com.memecommerce.order.app.policy.PrepareOrderPolicyImplV1;
+import com.memecommerce.order.app.policy.PrepareOrderPolicyV1;
 import com.memecommerce.order.app.service.OrderApplicationServiceV2;
 import com.memecommerce.order.infra.factory.OrderPaidProcessorServiceFactory;
 import com.memecommerce.order.infra.factory.OrderQueueServiceFactory;
@@ -21,6 +24,7 @@ import com.memecommerce.user.port.service.UserServiceV1;
 
 public final class OrderPorts {
   private static final OrderServiceV1 ORDER_SERVICE = create();
+  private static final PrepareOrderPolicyV1 PREPARE_ORDER_POLICY = createPrepareOrderPolicy();
   private static final OrderPaidProcessorServiceV1 ORDER_PAID_PROCESSOR_SERVICE = createPaidProcessorService();
   private static final OrderQueueServiceV1 ORDER_QUEUE_SERVICE = createOrderQueueService();
   private static final OrderApplicationServiceV2 ORDER_APPLICATION_SERVICE = createOrderApplicationService();
@@ -30,6 +34,12 @@ public final class OrderPorts {
     InventoryReservationServiceV1 reservationService
         = ReservationPorts.inventoryReservationService();
     return OrderServiceFactory.fromEnv(reservationService);
+  }
+
+  private static PrepareOrderPolicyV1 createPrepareOrderPolicy() {
+    InventoryReservationServiceV1 reservationService
+        = ReservationPorts.inventoryReservationService();
+    return PrepareOrderPolicyFactory.fromEnv(reservationService);
   }
 
   private static OrderTxnRepositoryV1 createOrderTxnRepository() {
@@ -58,10 +68,9 @@ public final class OrderPorts {
     OrderTxnRepositoryV1 orderTxnRepository = createOrderTxnRepository();
 
     return OrderApplicationServiceFactory.create(
-        ORDER_SERVICE, userService, productService,
+        PREPARE_ORDER_POLICY, ORDER_SERVICE, userService, productService,
         inventoryService, reservationService, orderTxnRepository);
   }
-
 
   public static OrderServiceV1 orderService() {
     return ORDER_SERVICE;
@@ -74,6 +83,10 @@ public final class OrderPorts {
   }
   public static OrderApplicationServiceV2 orderApplicationService() {
     return ORDER_APPLICATION_SERVICE;
+  }
+
+  public static PrepareOrderPolicyV1 prepareOrderPolicy() {
+    return PREPARE_ORDER_POLICY;
   }
 }
 
