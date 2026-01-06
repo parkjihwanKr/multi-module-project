@@ -1,6 +1,6 @@
-package com.memecommerce.order.app.usecase;
+package com.memecommerce.order.app.usecase.result;
 
-import com.memecommerce.order.port.usecase.PrepareTxnResult;
+import com.memecommerce.order.port.usecase.result.PrepareTxnResult;
 import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;

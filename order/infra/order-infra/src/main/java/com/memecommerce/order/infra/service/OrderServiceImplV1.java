@@ -280,6 +280,13 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     return Optional.empty();
   }
 
+  @Override
+  public Optional<Order> getPrepareOrderOpt(String orderId) {
+    Optional<Order> orderOpt = orderRepository.findById(orderId);
+    if(orderOpt.isPresent() && orderOpt.get().getStatus().equals(OrderStatus.PREPARE))
+      return orderOpt;
+    return Optional.empty();
+  }
 
   private Order findOrderAndEqualToIdempotencyKey(String id, String idempotencyKey){
     Order currentOrder

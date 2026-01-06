@@ -1,4 +1,4 @@
-package com.memecommerce.order.port.usecase;
+package com.memecommerce.order.port.usecase.command;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.order.domain.exception.OrderCustomException;

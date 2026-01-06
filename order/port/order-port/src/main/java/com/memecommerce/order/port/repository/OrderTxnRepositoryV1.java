@@ -1,11 +1,13 @@
 package com.memecommerce.order.port.repository;
 
-import com.memecommerce.order.port.usecase.PrepareTxnCommand;
-import com.memecommerce.order.port.usecase.PrepareTxnResult;
+import com.memecommerce.order.port.usecase.command.CreateTxnCommand;
+import com.memecommerce.order.port.usecase.result.CreateTxnResult;
+import com.memecommerce.order.port.usecase.command.PrepareTxnCommand;
+import com.memecommerce.order.port.usecase.result.PrepareTxnResult;
 
 public interface OrderTxnRepositoryV1 {
    PrepareTxnResult prepare(PrepareTxnCommand command);
-   // CreateTxnResult create(CreateTxnCommand cmd);
+   CreateTxnResult create(CreateTxnCommand command);
    // CancelTxnResult cancel(CancelTxnCommand cmd);
 }
 

@@ -1,0 +1,12 @@
+package com.memecommerce.order.app.policy;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@Getter
+@RequiredArgsConstructor
+public class OrderPolicies {
+  private final PrepareOrderPolicyV1 prepare;
+  private final CreateOrderPolicyV1 create;
+  private final CancelOrderPolicyV1 cancel;
+}

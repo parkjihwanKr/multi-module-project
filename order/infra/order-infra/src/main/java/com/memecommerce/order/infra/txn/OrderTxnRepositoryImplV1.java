@@ -3,8 +3,10 @@ package com.memecommerce.order.infra.txn;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV1;
-import com.memecommerce.order.port.usecase.PrepareTxnCommand;
-import com.memecommerce.order.port.usecase.PrepareTxnResult;
+import com.memecommerce.order.port.usecase.command.CreateTxnCommand;
+import com.memecommerce.order.port.usecase.command.PrepareTxnCommand;
+import com.memecommerce.order.port.usecase.result.CreateTxnResult;
+import com.memecommerce.order.port.usecase.result.PrepareTxnResult;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
@@ -240,6 +242,136 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
     }
   }
 
+  @Override
+  public CreateTxnResult create(CreateTxnCommand command) {
+    Instant now = Instant.now(clock);
+
+    // 1) 주문 PREPARE -> CONFIRM
+    Update confirmOrder = Update.builder()
+        .tableName(orderTable)
+        .key(Map.of("id", s(command.getOrderId())))
+        .updateExpression(
+            "SET #st = :confirm, #paymentKey = :pk, #paymentProvider = :pp, #paymentMethod = :pm, #updatedAt = :now")
+        .conditionExpression(
+            "attribute_exists(#id) AND #st = :prepare AND #pid = :pid AND #sub = :sub AND #idem = :idem")
+        .expressionAttributeNames(Map.of(
+            "#id", "id", "#st", "status",
+            "#pid", "productId", "#sub", "orderedSub",
+            "#idem", "idempotencyKey", "#paymentKey", "paymentKey",
+            "#paymentProvider", "paymentProvider", "#paymentMethod", "paymentMethod",
+            "#updatedAt", "updatedAt"))
+        .expressionAttributeValues(Map.of(
+            ":prepare", s("PREPARE"),
+            ":confirm", s("CONFIRM"),
+            ":pid", s(command.getProductId()),
+            ":sub", s(command.getOrderedSub()),
+            ":idem", s(command.getIdempotencyKey()),
+            ":pk", s(command.getPaymentKey()),
+            ":pp", s(command.getPaymentProvider() == null ? "" : command.getPaymentProvider()),
+            ":pm", s(command.getPaymentMethod() == null ? "" : command.getPaymentMethod()),
+            ":now", n(now.toEpochMilli())
+        ))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    // 2) Reservation HELD -> CONSUMED
+    Update consumeReservation = Update.builder()
+        .tableName(reservationTable)
+        .key(Map.of("orderId", s(command.getOrderId())))
+        .updateExpression("SET #st = :consumed")
+        .conditionExpression(
+            "attribute_exists(#pk) "
+                + "AND #st = :held "
+                + "AND #expiresAt > :now "
+                + "AND #pid = :pid "
+                + "AND #sub = :sub "
+                + "AND #idem = :idem")
+        .expressionAttributeNames(Map.of(
+            "#pk", "orderId", "#st", "status",
+            "#expiresAt", "expiresAt", "#pid", "productId",
+            "#sub", "orderedSub", "#idem", "idempotencyKey"))
+        .expressionAttributeValues(Map.of(
+            ":held", s("HELD"), ":consumed", s("CONSUMED"),
+            ":now", n(now.toEpochMilli()), ":pid", s(command.getProductId()),
+            ":sub", s(command.getOrderedSub()), ":idem", s(command.getIdempotencyKey())))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    TransactWriteItemsRequest req = TransactWriteItemsRequest.builder()
+        .transactItems(
+            TransactWriteItem.builder().update(consumeReservation).build(),
+            TransactWriteItem.builder().update(confirmOrder).build()
+        )
+        .build();
+
+    try {
+      dynamoDb.transactWriteItems(req);
+
+      // 트랜잭션 성공 → order/reservation 재조회해서 응답 필드 채움
+      Map<String, AttributeValue> order = getOrderOrNull(command.getOrderId());
+      Map<String, AttributeValue> res = getReservationOrNull(command.getOrderId());
+      if (order == null || res == null) throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+
+      return CreateTxnResult.builder()
+          .orderId(command.getOrderId())
+          .idempotencyKey(command.getIdempotencyKey())
+          .expiresAt(Instant.ofEpochMilli(Long.parseLong(res.get("expiresAt").n())))
+          .productId(getS(order, "productId"))
+          .quantity(Long.parseLong(order.get("quantity").n()))
+          .productOwnerSub(getS(order, "productOwnerSub")) // 없으면 null
+          .orderedSub(getS(order, "orderedSub"))
+          .orderStatus(getS(order, "status"))
+          .duplicated(false)
+          .build();
+
+    } catch (TransactionCanceledException tce) {
+      // idempotent 재시도 처리:
+      // 이미 (order=CONFIRM + reservation=CONSUMED) 상태로 확정돼 있고,
+      // idemKey + paymentKey까지 동일하면 "멱등 성공"으로 간주한다.
+      Map<String, AttributeValue> order = getOrderOrNull(command.getOrderId());
+      Map<String, AttributeValue> res = getReservationOrNull(command.getOrderId());
+
+      if (order != null && res != null) {
+        String orderStatus = getS(order, "status");
+        String resStatus = getS(res, "status");
+
+        String orderIdem = getS(order, "idempotencyKey");
+        String resIdem = getS(res, "idempotencyKey");
+
+        String orderPaymentKey = getS(order, "paymentKey");
+
+        boolean idemOk = command.getIdempotencyKey() != null
+            && command.getIdempotencyKey().equals(orderIdem)
+            && command.getIdempotencyKey().equals(resIdem);
+
+        boolean paymentOk = command.getPaymentKey() != null
+            && command.getPaymentKey().equals(orderPaymentKey);
+
+        if ("CONFIRM".equals(orderStatus) && "CONSUMED".equals(resStatus) && idemOk && paymentOk) {
+          return CreateTxnResult.builder()
+              .orderId(command.getOrderId())
+              .idempotencyKey(command.getIdempotencyKey())
+              .expiresAt(Instant.ofEpochMilli(Long.parseLong(res.get("expiresAt").n())))
+              .productId(getS(order, "productId"))
+              .quantity(Long.parseLong(order.get("quantity").n()))
+              .productOwnerSub(getS(order, "productOwnerSub")) // 없으면 null
+              .orderedSub(getS(order, "orderedSub"))
+              .orderStatus(getS(order, "status"))
+              .duplicated(true)
+              .build();
+        }
+      }
+
+      throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+    }
+  }
+
+  private static String getS(Map<String, AttributeValue> m, String k) {
+    AttributeValue v = m.get(k);
+    if (v == null || v.s() == null) return null;
+    return v.s();
+  }
+
   private Map<String, AttributeValue> getReservationOrNull(String orderId) {
     var req = software.amazon.awssdk.services.dynamodb.model.GetItemRequest.builder()
         .tableName(reservationTable)
@@ -278,6 +410,17 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
     m.put("status", s("HELD"));
     m.put("expiresAt", n(expiresAt.toEpochMilli()));
     return m;
+  }
+
+  private Map<String, AttributeValue> getOrderOrNull(String orderId) {
+    var req = software.amazon.awssdk.services.dynamodb.model.GetItemRequest.builder()
+        .tableName(orderTable)
+        .key(Map.of("id", s(orderId)))
+        .consistentRead(true)
+        .build();
+    var resp = dynamoDb.getItem(req);
+    if (!resp.hasItem() || resp.item().isEmpty()) return null;
+    return resp.item();
   }
 
   private static AttributeValue s(String v) {

@@ -23,4 +23,5 @@ public interface OrderServiceV1 {
       String productOwnerSub, String status, PageRequest pageRequest);
   Optional<Order> getOrderOpt(String productId, String orderedSub);
   Optional<Order> getPrepareOrderOpt(String productId, String orderedSub);
+  Optional<Order> getPrepareOrderOpt(String orderId);
 }

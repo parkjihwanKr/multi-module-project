@@ -1,17 +1,20 @@
 package com.memecommerce.order.app.service;
 
 import com.memecommerce.inventory.port.service.InventoryServiceV1;
+import com.memecommerce.order.app.plan.CreateOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
-import com.memecommerce.order.app.policy.PrepareOrderPolicyV1;
-import com.memecommerce.order.app.usecase.CancelOrderCommand;
-import com.memecommerce.order.app.usecase.CreateOrderCommand;
-import com.memecommerce.order.app.usecase.PrepareOrderCommand;
-import com.memecommerce.order.app.usecase.PrepareOrderResult;
+import com.memecommerce.order.app.policy.OrderPolicies;
+import com.memecommerce.order.app.usecase.command.CancelOrderCommand;
+import com.memecommerce.order.app.usecase.command.CreateOrderCommand;
+import com.memecommerce.order.app.usecase.command.PrepareOrderCommand;
+import com.memecommerce.order.app.usecase.result.CreateOrderResult;
+import com.memecommerce.order.app.usecase.result.PrepareOrderResult;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.spec.OrderSpec;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
-import com.memecommerce.order.port.usecase.PrepareTxnResult;
+import com.memecommerce.order.port.usecase.result.CreateTxnResult;
+import com.memecommerce.order.port.usecase.result.PrepareTxnResult;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
@@ -23,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2{
 
-  private final PrepareOrderPolicyV1 prepareOrderPolicy;
+  private final OrderPolicies policies;
   private final OrderServiceV1 orderService;
   private final UserServiceV1 userService;
   private final ProductServiceV1 productService;
@@ -38,13 +41,13 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2{
     userService.validateUserOrThrow(command.getOrderedSub());
 
     // 2) 오케스트레이션: 판매중 스냅샷 확보(판매중 규칙은 productService 안으로)
-    ProductSnapshot snapshot = productService.findOnSaleSnapshotById(command.getProductId());
+    ProductSnapshot productSnapshot = productService.findOnSaleSnapshotById(command.getProductId());
 
     // 3) 오케스트레이션: 중복 여부 조회(UX/정책 분기용)
     Optional<Order> existingOpt = orderService.getPrepareOrderOpt(command.getProductId(), command.getOrderedSub());
 
     // 4) 정책(규칙): 30초/overwrite/duplicated 결정을 policy가 전담
-    PrepareOrderPlan plan = prepareOrderPolicy.plan(command, snapshot, existingOpt);
+    PrepareOrderPlan plan = policies.getPrepare().plan(command, productSnapshot, existingOpt);
 
     // 5) 오케스트레이션: 트랜잭션 실행은 repo가 담당
     PrepareTxnResult result = orderTxnRepository.prepare(plan.getTxnCommand());
@@ -54,22 +57,24 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2{
   }
 
   @Override
-  public Order create(CreateOrderCommand command){
+  public CreateOrderResult create(CreateOrderCommand command){
     // 1) 사용자 검증
     userService.validateUserOrThrow(command.getOrderedSub());
 
     // 2) 해당하는 상품 존재하는지?
-    ProductSnapshot productSnapshotView
-        = productService.findOnSaleById(command.getProductId());
+    ProductSnapshot productSnapshot = productService.findOnSaleSnapshotById(command.getProductId());
 
-    // 3) 해당 주문에 대한 재고락 해제
-    inventoryReservationService.consume(
-        command.getId(), productSnapshotView.getId(), command.getQuantity(),
-        command.getOrderedSub(), command.getIdempotencyKey());
+    // 3) 오케스트레이션: 중복 여부 조회(UX/정책 분기용)
+    Optional<Order> existingOpt = orderService.getPrepareOrderOpt(command.getId());
 
-    // 4) 해당 주문 생성
-    OrderSpec.Create createSpec = CreateOrderCommand.toCreateSpec(command);
-    return orderService.createOne(createSpec);
+    // 4) 주문 생성 정책에 맞는지?
+    CreateOrderPlan plan = policies.getCreate().plan(command, productSnapshot, existingOpt);
+
+    // 5) 오케스트레이션: 트랜잭션 실행은 repo가 담당
+    CreateTxnResult result = orderTxnRepository.create(plan.getTxnCommand());
+
+    // 6) 응답
+    return CreateOrderResult.from(result);
   }
 
   @Override

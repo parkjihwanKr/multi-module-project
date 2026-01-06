@@ -1,4 +1,4 @@
-package com.memecommerce.order.port.usecase;
+package com.memecommerce.order.port.usecase.result;
 
 import java.time.Instant;
 import lombok.Builder;

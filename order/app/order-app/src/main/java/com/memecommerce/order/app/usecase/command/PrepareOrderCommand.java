@@ -1,8 +1,8 @@
-package com.memecommerce.order.app.usecase;
+package com.memecommerce.order.app.usecase.command;
 
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.spec.OrderSpec;
-import com.memecommerce.order.port.usecase.PrepareTxnCommand;
+import com.memecommerce.order.port.usecase.command.PrepareTxnCommand;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import java.math.BigDecimal;
 import java.time.Duration;
