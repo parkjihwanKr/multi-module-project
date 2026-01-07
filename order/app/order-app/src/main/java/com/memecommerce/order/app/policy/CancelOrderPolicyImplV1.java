@@ -1,13 +1,41 @@
 package com.memecommerce.order.app.policy;
 
-import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
-import java.time.Duration;
+import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.order.app.plan.CancelOrderPlan;
+import com.memecommerce.order.app.usecase.command.CancelOrderCommand;
+import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.entity.OrderStatus;
+import com.memecommerce.order.domain.exception.OrderCustomException;
+import com.memecommerce.order.domain.exception.OrderExceptionCode;
+import com.memecommerce.order.port.usecase.command.CancelTxnCommand;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class CancelOrderPolicyImplV1 implements CancelOrderPolicyV1{
-  private static final Duration REUSE_MIN_REMAINING = Duration.ofSeconds(30);
+public class CancelOrderPolicyImplV1 implements CancelOrderPolicyV1 {
 
-  private final InventoryReservationServiceV1 inventoryReservationService;
+  @Override
+  public CancelOrderPlan plan(CancelOrderCommand cmd, Order order) {
 
+    DomainAssert.requireNonNull("cmd", cmd);
+    DomainAssert.requireNonNull("order", order);
+
+    // 1) 기본 파라미터 검증(정책 관점)
+    DomainAssert.requireNonBlank("orderedSub", cmd.getOrderedSub());
+    DomainAssert.requireNonBlank("productId", cmd.getProductId());
+    DomainAssert.requireNonBlank("orderId", cmd.getId());
+    DomainAssert.requireNonBlank("idempotencyKey", cmd.getIdempotencyKey());
+    if (cmd.getQuantity() <= 0)
+      throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
+
+    // 2) 정책: PREPARE만 취소 허용 (PAID/SHIPPING은 환불 워크플로우 필요)
+    if (order.getStatus() != OrderStatus.PREPARE)
+      throw new OrderCustomException(OrderExceptionCode.NOT_CANCELLABLE_STATUS);
+
+    // 3) 최종 트랜잭션 명세(포트 커맨드) 조립
+    CancelTxnCommand txn = CancelTxnCommand.of(
+        cmd.getId(), cmd.getIdempotencyKey(), cmd.getProductId(),
+        cmd.getQuantity(), cmd.getOrderedSub(), cmd.getReason());
+
+    return CancelOrderPlan.from(txn);
+  }
 }

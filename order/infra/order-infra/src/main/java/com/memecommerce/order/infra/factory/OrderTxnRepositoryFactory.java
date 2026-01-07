@@ -1,5 +1,6 @@
 package com.memecommerce.order.infra.factory;
 
+import com.memecommerce.common.aws.AwsClients;
 import com.memecommerce.order.infra.txn.OrderTxnRepositoryImplV1;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV1;
 import java.time.Clock;
@@ -21,15 +22,18 @@ public final class OrderTxnRepositoryFactory {
       .orElse("memecommerce-inventory");
   private static volatile OrderTxnRepositoryV1 SINGLETON;
 
+  // 공유
+  private static volatile DynamoDbClient DDB;
+
   private OrderTxnRepositoryFactory() {}
 
+  private static DynamoDbClient ddb() {
+    return AwsClients.DDB;
+  }
+
   public static OrderTxnRepositoryV1 create(
-      DynamoDbClient dynamoDb,
-      Clock clock,
-      String orderTable,
-      String reservationTable,
-      String inventoryTable
-  ) {
+      DynamoDbClient dynamoDb, Clock clock, String orderTable,
+      String reservationTable, String inventoryTable) {
     OrderTxnRepositoryV1 local = SINGLETON;
     if (local == null) {
       synchronized (OrderTxnRepositoryFactory.class) {
@@ -45,11 +49,8 @@ public final class OrderTxnRepositoryFactory {
   }
 
   public static OrderTxnRepositoryV1 fromEnv() {
-    DynamoDbClient dynamoDb = DynamoDbClient.create();
-    Clock clock = Clock.systemUTC();
-
     return new OrderTxnRepositoryImplV1(
-        dynamoDb, clock, ORDER_ENV_TABLE,
+        ddb(), Clock.systemUTC(), ORDER_ENV_TABLE,
         INVENTORY_RESERVATION_ENV_TABLE, INVENTORY_ENV_TABLE);
   }
 }

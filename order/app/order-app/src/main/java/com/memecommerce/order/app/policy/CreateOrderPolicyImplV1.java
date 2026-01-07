@@ -52,16 +52,10 @@ public class CreateOrderPolicyImplV1 implements CreateOrderPolicyV1 {
         cmd.getId(), cmd.getProductId(), REUSE_MIN_REMAINING);
 
     // 3) 최종 트랜잭션 명세(포트 커맨드) 조립
-    CreateTxnCommand txn = CreateTxnCommand.builder()
-        .orderId(cmd.getId())
-        .productId(cmd.getProductId())
-        .quantity(cmd.getQuantity())
-        .orderedSub(cmd.getOrderedSub())
-        .idempotencyKey(cmd.getIdempotencyKey())
-        .paymentKey(cmd.getPaymentKey())
-        .paymentProvider(cmd.getPaymentProvider())
-        .paymentMethod(cmd.getPaymentMethod())
-        .build();
+    CreateTxnCommand txn = CreateTxnCommand.of(
+        cmd.getId(), cmd.getProductId(), cmd.getQuantity(),
+        cmd.getOrderedSub(), cmd.getIdempotencyKey(), cmd.getPaymentKey(),
+        cmd.getPaymentProvider(), cmd.getPaymentMethod());
 
     return CreateOrderPlan.from(txn, false);
   }

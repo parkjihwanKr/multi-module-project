@@ -15,7 +15,7 @@ public final class OrderPolicyFactory {
   public static OrderPolicies fromEnv(InventoryReservationServiceV1 reservationService){
     PrepareOrderPolicyV1 prepareOrderPolicy = fromPrepareEnv(reservationService);
     CreateOrderPolicyV1 createOrderPolicy = fromCreateEnv(reservationService);
-    CancelOrderPolicyV1 cancelOrderPolicy = fromCancelEnv(reservationService);
+    CancelOrderPolicyV1 cancelOrderPolicy = fromCancelEnv();
     return new OrderPolicies(prepareOrderPolicy, createOrderPolicy, cancelOrderPolicy);
   }
 
@@ -27,8 +27,8 @@ public final class OrderPolicyFactory {
     return new CreateOrderPolicyImplV1(reservationService);
   }
 
-  public static CancelOrderPolicyV1 fromCancelEnv(InventoryReservationServiceV1 reservationService) {
-    return new CancelOrderPolicyImplV1(reservationService);
+  public static CancelOrderPolicyV1 fromCancelEnv() {
+    return new CancelOrderPolicyImplV1();
   }
 }
 

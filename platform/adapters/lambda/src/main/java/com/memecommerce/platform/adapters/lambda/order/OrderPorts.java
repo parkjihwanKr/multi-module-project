@@ -1,6 +1,5 @@
 package com.memecommerce.platform.adapters.lambda.order;
 
-import com.memecommerce.inventory.port.service.InventoryServiceV1;
 import com.memecommerce.order.app.factory.OrderApplicationServiceFactory;
 import com.memecommerce.order.app.factory.OrderPolicyFactory;
 import com.memecommerce.order.app.policy.OrderPolicies;
@@ -13,7 +12,6 @@ import com.memecommerce.order.port.repository.OrderTxnRepositoryV1;
 import com.memecommerce.order.port.service.OrderPaidProcessorServiceV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
-import com.memecommerce.platform.adapters.lambda.inventory.InventoryPorts;
 import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
 import com.memecommerce.platform.adapters.lambda.reservation.ReservationPorts;
 import com.memecommerce.platform.adapters.lambda.user.UserPorts;
@@ -62,14 +60,10 @@ public final class OrderPorts {
   private static OrderApplicationServiceV2 createOrderApplicationService() {
     UserServiceV1 userService = UserPorts.userService();
     ProductServiceV1 productService = ProductPorts.productService();
-    InventoryServiceV1 inventoryService = InventoryPorts.inventoryService();
-
     OrderTxnRepositoryV1 orderTxnRepository = createOrderTxnRepository();
 
     return OrderApplicationServiceFactory.create(
-        ORDER_POLICIES, ORDER_SERVICE, userService, productService,
-        inventoryService, RESERVATION_SERVICE, orderTxnRepository
-    );
+        ORDER_POLICIES, ORDER_SERVICE, userService, productService, orderTxnRepository);
   }
 
   public static OrderServiceV1 orderService() {

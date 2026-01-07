@@ -2,17 +2,22 @@ package com.memecommerce.order.domain.entity;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.memecommerce.order.domain.exception.OrderCustomException;
+import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import java.util.Locale;
 import java.util.Set;
 
 public enum OrderStatus {
-
+  // SUCCESS Status
   PREPARE("PREPARE"),       // 주문 초안(예약 HOLD 등 선행 가능)
   PAID("PAID"),             // 결제 검증 완료 + 주문 결제 확정
   SHIPPING("SHIPPING"),     // 배송 시작
   COMPLETED("COMPLETED"),   // 배송 완료/구매 확정
 
+  // FAIL Status
   REJECTED("REJECTED"),     // 결제 실패/재고 문제 등으로 거절(종결)
+
+  // CANCEL Status
   CANCELLED("CANCELLED"),   // 사용자/시스템 취소(종결)
   REFUNDED("REFUNDED");     // 환불 완료(종결)
 
@@ -113,5 +118,15 @@ public enum OrderStatus {
         return true;
     }
     return false;
+  }
+
+  public static void isUncompleted(OrderStatus status){
+    Set<OrderStatus> uncompeletedStatusSet = Set.of(
+        OrderStatus.PREPARE, OrderStatus.PREPARE, OrderStatus.SHIPPING);
+    for (OrderStatus orderStatus : uncompeletedStatusSet) {
+      if (orderStatus.equals(status))
+        return;
+    }
+    throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_COMPLETED);
   }
 }

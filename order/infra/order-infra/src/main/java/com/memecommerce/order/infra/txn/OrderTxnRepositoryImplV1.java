@@ -3,8 +3,10 @@ package com.memecommerce.order.infra.txn;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV1;
+import com.memecommerce.order.port.usecase.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.order.port.usecase.command.PrepareTxnCommand;
+import com.memecommerce.order.port.usecase.result.CancelTxnResult;
 import com.memecommerce.order.port.usecase.result.CreateTxnResult;
 import com.memecommerce.order.port.usecase.result.PrepareTxnResult;
 import java.time.Clock;
@@ -46,8 +48,15 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
 
     Put putOrder = Put.builder()
         .tableName(orderTable)
-        .item(orderItemForPrepare(cmd.getOrderId(), cmd.getIdempotencyKey(), cmd.getProductId(),
-            cmd.getQuantity(), cmd.getOrderedSub(), now))
+        .item(
+            orderItemForPrepare(
+                cmd.getOrderId(), cmd.getIdempotencyKey(), cmd.getProductId(),
+                cmd.getQuantity(), cmd.getOrderedSub(), now,
+                cmd.getUseProfileShippingInfo(),
+                cmd.getRecipientName(),
+                cmd.getRecipientPhoneNumber(),
+                cmd.getRecipientAddress(),
+                cmd.getShippingMemo()))
         .conditionExpression("attribute_not_exists(#pk)")
         .expressionAttributeNames(Map.of("#pk", "id"))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
@@ -202,8 +211,12 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
     // 4) 신규 Order Put
     Put putNewOrder = Put.builder()
         .tableName(orderTable)
-        .item(orderItemForPrepare(cmd.getOrderId(), cmd.getIdempotencyKey(), cmd.getProductId(),
-            cmd.getQuantity(), cmd.getOrderedSub(), now))
+        .item(orderItemForPrepare(
+            cmd.getOrderId(), cmd.getIdempotencyKey(), cmd.getProductId(),
+            cmd.getQuantity(), cmd.getOrderedSub(), now,
+            cmd.getUseProfileShippingInfo(), cmd.getRecipientName(),
+            cmd.getRecipientPhoneNumber(), cmd.getRecipientAddress(),
+            cmd.getShippingMemo()))
         .conditionExpression("attribute_not_exists(#pk)")
         .expressionAttributeNames(Map.of("#pk", "id"))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
@@ -304,6 +317,7 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
         )
         .build();
 
+    // 3) 트랜잭션 쓰기 처리
     try {
       dynamoDb.transactWriteItems(req);
 
@@ -366,6 +380,140 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
     }
   }
 
+  @Override
+  public CancelTxnResult cancel(CancelTxnCommand command) {
+    Instant now = Instant.now(clock);
+
+    // 1) Order: PREPARE -> CANCELLED
+    Update cancelOrder = Update.builder()
+        .tableName(orderTable)
+        .key(Map.of("id", s(command.getId())))
+        .updateExpression("SET #st = :cancel, #updatedAt = :now")
+        .conditionExpression(
+            "attribute_exists(#id) AND #st = :prepare AND #pid = :pid AND #sub = :sub AND #idem = :idem")
+        .expressionAttributeNames(Map.of(
+            "#id", "id",
+            "#st", "status",
+            "#pid", "productId",
+            "#sub", "orderedSub",
+            "#idem", "idempotencyKey",
+            "#updatedAt", "updatedAt"
+        ))
+        .expressionAttributeValues(Map.of(
+            ":prepare", s("PREPARE"),
+            ":cancel", s("CANCELLED"),
+            ":pid", s(command.getProductId()),
+            ":sub", s(command.getOrderedSub()),
+            ":idem", s(command.getIdempotencyKey()),
+            ":now", n(now.toEpochMilli())
+        ))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    // 2) Reservation: HELD -> RELEASED (미만료)
+    Update releaseReservation = Update.builder()
+        .tableName(reservationTable)
+        .key(Map.of("orderId", s(command.getId())))
+        .updateExpression("SET #st = :released")
+        .conditionExpression(
+            "attribute_exists(#pk) "
+                + "AND #st = :held "
+                + "AND #expiresAt > :now "
+                + "AND #pid = :pid "
+                + "AND #sub = :sub "
+                + "AND #idem = :idem")
+        .expressionAttributeNames(Map.of(
+            "#pk", "orderId",
+            "#st", "status",
+            "#expiresAt", "expiresAt",
+            "#pid", "productId",
+            "#sub", "orderedSub",
+            "#idem", "idempotencyKey"
+        ))
+        .expressionAttributeValues(Map.of(
+            ":held", s("HELD"),
+            ":released", s("RELEASED"),
+            ":now", n(now.toEpochMilli()),
+            ":pid", s(command.getProductId()),
+            ":sub", s(command.getOrderedSub()),
+            ":idem", s(command.getIdempotencyKey())
+        ))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    // 3) Inventory: available += qty
+    Update incInventory = Update.builder()
+        .tableName(inventoryTable)
+        .key(Map.of("productId", s(command.getProductId())))
+        .updateExpression("SET #avail = #avail + :q, #updatedAt = :now")
+        .conditionExpression("attribute_exists(#pk)")
+        .expressionAttributeNames(Map.of(
+            "#pk", "productId",
+            "#avail", "available",
+            "#updatedAt", "updatedAt"
+        ))
+        .expressionAttributeValues(Map.of(
+            ":q", n(command.getQuantity()),
+            ":now", n(now.toEpochMilli())
+        ))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    TransactWriteItemsRequest req = TransactWriteItemsRequest.builder()
+        .transactItems(
+            TransactWriteItem.builder().update(cancelOrder).build(),
+            TransactWriteItem.builder().update(releaseReservation).build(),
+            TransactWriteItem.builder().update(incInventory).build()
+        )
+        .build();
+
+    try {
+      dynamoDb.transactWriteItems(req);
+
+      return CancelTxnResult.builder()
+          .orderId(command.getId())
+          .productId(command.getProductId())
+          .orderedSub(command.getOrderedSub())
+          .orderStatus("CANCELLED")
+          .duplicated(false)
+          .build();
+
+    } catch (TransactionCanceledException tce) {
+      // 멱등 재시도(이미 취소 완료된 경우): cancel을 두 번 눌러도 "성공" 처리해주는 편이 실무적으로 편함
+      Map<String, AttributeValue> order = getOrderOrNull(command.getId());
+      Map<String, AttributeValue> res = getReservationOrNull(command.getId());
+
+      if (order != null && res != null) {
+        String orderStatus = getS(order, "status");
+        String resStatus = getS(res, "status");
+
+        boolean idemOk =
+            command.getIdempotencyKey().equals(getS(order, "idempotencyKey"))
+                && command.getIdempotencyKey().equals(getS(res, "idempotencyKey"));
+
+        boolean subOk =
+            command.getOrderedSub().equals(getS(order, "orderedSub"))
+                && command.getOrderedSub().equals(getS(res, "orderedSub"));
+
+        boolean pidOk =
+            command.getProductId().equals(getS(order, "productId"))
+                && command.getProductId().equals(getS(res, "productId"));
+
+        if ("CANCELLED".equals(orderStatus) && "RELEASED".equals(resStatus) && idemOk && subOk && pidOk) {
+          return CancelTxnResult.builder()
+              .orderId(command.getId())
+              .productId(command.getProductId())
+              .orderedSub(command.getOrderedSub())
+              .orderStatus("CANCELLED")
+              .duplicated(true)
+              .build();
+        }
+      }
+
+      throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+    }
+  }
+
   private static String getS(Map<String, AttributeValue> m, String k) {
     AttributeValue v = m.get(k);
     if (v == null || v.s() == null) return null;
@@ -385,7 +533,10 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
 
   // 기존 helper를 시그니처만 살짝 분리해 재사용
   private Map<String, AttributeValue> orderItemForPrepare(
-      String orderId, String idemKey, String productId, long qty, String sub, Instant now) {
+      String orderId, String idemKey, String productId,
+      long qty, String sub, Instant now,
+      boolean useProfile, String recipientName,
+      String recipientPhoneNumber, String recipientAddress, String shippingMemo) {
     Map<String, AttributeValue> m = new HashMap<>();
     m.put("id", s(orderId));
     m.put("idempotencyKey", s(idemKey));
@@ -395,6 +546,12 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
     m.put("status", s("PREPARE"));
     m.put("createdAt", n(now.toEpochMilli()));
     m.put("updatedAt", n(now.toEpochMilli()));
+    if (useProfile) {
+      m.put("recipientName", s(recipientName));
+      m.put("recipientPhoneNumber", s(recipientPhoneNumber));
+      m.put("recipientAddress", s(recipientAddress));
+    }
+    m.put("shippingMemo", s(shippingMemo));
     m.put("isDeleted", bool(false));
     return m;
   }

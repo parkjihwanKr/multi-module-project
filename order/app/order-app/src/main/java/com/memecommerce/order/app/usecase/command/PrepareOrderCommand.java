@@ -64,6 +64,11 @@ public class PrepareOrderCommand {
         .idempotencyKey(idempotencyKey)
         .orderedSub(command.getOrderedSub())
         .quantity(command.getQuantity())
+        .useProfileShippingInfo(command.getUseProfileShippingInfo())
+        .recipientName(command.getRecipientName())
+        .recipientPhoneNumber(command.getRecipientPhoneNumber())
+        .recipientAddress(command.getRecipientAddress())
+        .shippingMemo(command.getShippingMemo())
         .build();
   }
 }

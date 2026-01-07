@@ -39,4 +39,19 @@ public class CreateTxnCommand {
     this.paymentProvider = paymentProvider;
     this.paymentMethod = paymentMethod;
   }
+
+  public static CreateTxnCommand of(
+      String orderId, String productId, long quantity, String orderedSub,
+      String idempotencyKey, String paymentKey, String paymentProvider, String paymentMethod) {
+    return CreateTxnCommand.builder()
+        .orderId(orderId)
+        .productId(productId)
+        .quantity(quantity)
+        .orderedSub(orderedSub)
+        .idempotencyKey(idempotencyKey)
+        .paymentKey(paymentKey)
+        .paymentProvider(paymentProvider)
+        .paymentMethod(paymentMethod)
+        .build();
+  }
 }
