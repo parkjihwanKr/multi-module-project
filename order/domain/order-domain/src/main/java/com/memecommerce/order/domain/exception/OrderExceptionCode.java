@@ -81,6 +81,9 @@ public enum OrderExceptionCode{
   NOT_CANCELLABLE_STATUS(
       HttpStatusCode.BAD_REQUEST, "ORDER-025",
       "해당 주문은 취소할 수 없는 상태입니다."),
+  NOT_FOUND_CANCEL_REASON(
+      HttpStatusCode.BAD_REQUEST, "ORDER-026",
+      "선택한 주문 취소 사유는 존재하지 않는 사유입니다."),
   ;
 
   private final int httpStatus;

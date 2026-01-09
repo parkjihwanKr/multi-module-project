@@ -41,7 +41,7 @@ public class PostAuthenticationHandler
   static {
     try {
       // 0) JIT 등에 건드려서 JVM 기본 유틸 예열
-      WarmupCore.base(); // 아주 가볍고 안전 :contentReference[oaicite:4]{index=4}
+      WarmupCore.base(); // 아주 가볍고 안전
 
       // 1) OIDC/JWKS/토큰 엔드포인트 비동기 터치(비차단)
       //    - Issuer → /.well-known/openid-configuration
@@ -52,18 +52,18 @@ public class PostAuthenticationHandler
           ? COGNITO_ISSUER + ".well-known/openid-configuration"
           : COGNITO_ISSUER + "/.well-known/openid-configuration")
           : null;
-      if (oidcCfg != null) WarmupHttp.touch(oidcCfg);     // 400ms 요청, 800ms 전체 제한 :contentReference[oaicite:5]{index=5}
+      if (oidcCfg != null) WarmupHttp.touch(oidcCfg);     // 400ms 요청, 800ms 전체 제한
 
       if (COGNITO_DOMAIN != null && !COGNITO_DOMAIN.isBlank()) {
         String base = COGNITO_DOMAIN.endsWith("/") ? COGNITO_DOMAIN
             .substring(0, COGNITO_DOMAIN.length()-1) : COGNITO_DOMAIN;
-        WarmupHttp.touch(URI.create(base + "/oauth2/jwks")); // JWKS touch :contentReference[oaicite:6]{index=6}
+        WarmupHttp.touch(URI.create(base + "/oauth2/jwks")); // JWKS touch
       }
       if (TOKEN_URL != null && !TOKEN_URL.isBlank()) {
-        WarmupHttp.touch(URI.create(TOKEN_URL)); // Token endpoint touch :contentReference[oaicite:7]{index=7}
+        WarmupHttp.touch(URI.create(TOKEN_URL)); // Token endpoint touch
       }
       if (!WARM_TOUCH.isBlank()) {
-        WarmupHttp.touch(URI.create(WARM_TOUCH)); // 필요시 커스텀 터치(옵션) :contentReference[oaicite:8]{index=8}
+        WarmupHttp.touch(URI.create(WARM_TOUCH)); // 필요시 커스텀 터치(옵션)
       }
 
       // 2) DDB 경로 예열: describeTable 실패 시 key 읽기

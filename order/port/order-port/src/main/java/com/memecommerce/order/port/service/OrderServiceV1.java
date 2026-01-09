@@ -22,7 +22,7 @@ public interface OrderServiceV1 {
   PageResult<Order> getMyProductOrderPage(
       String productOwnerSub, String status, PageRequest pageRequest);
   Optional<Order> getOrderOpt(String productId, String orderedSub);
-  Optional<Order> getPrepareOrderOpt(String productId, String orderedSub);
+  Optional<Order> findPrepareByProductIdAndSub(String productId, String orderedSub);
   Optional<Order> getPrepareOrderOpt(String orderId);
   Order getPrepareOrderById(String orderId, String orderSub);
 }

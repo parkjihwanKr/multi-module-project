@@ -271,7 +271,7 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   }
 
   @Override
-  public Optional<Order> getPrepareOrderOpt(String productId, String orderedSub) {
+  public Optional<Order> findPrepareByProductIdAndSub(String productId, String orderedSub) {
     Optional<Order> orderOpt = getOrderOpt(productId, orderedSub);
     if(orderOpt.isPresent() && orderOpt.get().getStatus().equals(OrderStatus.PREPARE))
       return orderOpt;

@@ -49,7 +49,7 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2{
 
     // 3) 오케스트레이션: 중복 여부 조회(UX/정책 분기용)
     Optional<Order> existingOpt
-        = orderService.getPrepareOrderOpt(command.getProductId(), command.getOrderedSub());
+        = orderService.findPrepareByProductIdAndSub(command.getProductId(), command.getOrderedSub());
 
     // 4) 정책(규칙): 30초/overwrite/duplicated 결정을 policy가 전담
     PrepareOrderPlan plan
@@ -89,7 +89,7 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2{
     userService.validateUserOrThrow(command.getOrderedSub());
 
     // 2) 주문이 PREPARE 상태인지 + orderedSub 소유자 검증까지 포함해서 조회
-    Order preparedOrder = orderService.getPrepareOrderById(command.getId(), command.getOrderedSub());
+    Order preparedOrder = orderService.findByIdAndSub(command.getId(), command.getOrderedSub());
 
     // 3) 취소 정책 (PREPARE만 허용 + txnCmd 조립)
     CancelOrderPlan plan = policies.getCancel().plan(command, preparedOrder);

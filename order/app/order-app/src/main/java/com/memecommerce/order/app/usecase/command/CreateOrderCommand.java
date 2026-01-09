@@ -19,6 +19,8 @@ public final class CreateOrderCommand {
   private final String paymentKey;
   private final String paymentProvider;
   private final String paymentMethod;
+  private final Long amount;
+  private final String currency;
 
   public static OrderSpec.Create toCreateSpec(CreateOrderCommand command){
     return OrderSpec.Create.builder()
@@ -28,8 +30,8 @@ public final class CreateOrderCommand {
         .quantity(command.getQuantity())
         .idempotencyKey(command.getIdempotencyKey())
         .paymentKey(command.getPaymentKey())
-        .paymentProvider(command.paymentProvider)
-        .paymentMethod(command.paymentMethod)
+        .paymentProvider(command.getPaymentProvider())
+        .paymentMethod(command.getPaymentMethod())
         .build();
   }
 }

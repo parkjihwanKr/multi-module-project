@@ -16,4 +16,6 @@ public class CancelTxnResult {
   private final String orderedSub;
   private final String orderStatus;
   private final boolean duplicated;
+  private final Instant cancelledAt;
+  private final String cancelReason;
 }

@@ -35,7 +35,7 @@ public final class Order {
   private final String paymentMethod;
 
   private final Instant cancelledAt;
-  private final String cancelReason;
+  private final CancelReason cancelReason;
   private final Boolean isDeleted;            // soft delete flag
 
   private final String recipientName;
@@ -119,7 +119,8 @@ public final class Order {
     return cancelledAt;
   }
   @DynamoDbAttribute("cancelReason")
-  public String getCancelReason(){
+  @DynamoDbConvertedBy(OrderCancelReasonConverter.class)
+  public CancelReason getCancelReason(){
     return cancelReason;
   }
   @DynamoDbAttribute("isDeleted")
@@ -151,7 +152,7 @@ public final class Order {
     private String paymentProvider;
     private String paymentMethod;
     private Instant cancelledAt;
-    private String cancelReason;
+    private CancelReason cancelReason;
     private Boolean isDeleted;
     private String recipientName;
     private String recipientPhoneNumber;
@@ -178,7 +179,7 @@ public final class Order {
     public Builder paymentProvider(String v) {this.paymentProvider = v; return this;}
     public Builder paymentMethod(String v) {this.paymentMethod = v; return this;}
     public Builder cancelledAt(Instant v) {this.cancelledAt = v; return this;}
-    public Builder cancelReason(String v) {this.cancelReason = v; return this;}
+    public Builder cancelReason(CancelReason v) {this.cancelReason = v; return this;}
     public Builder isDeleted(Boolean v) {this.isDeleted = v; return this;}
     public Builder recipientName(String v) { this.recipientName = v; return this; }
     public Builder recipientPhoneNumber(String v) { this.recipientPhoneNumber = v; return this; }

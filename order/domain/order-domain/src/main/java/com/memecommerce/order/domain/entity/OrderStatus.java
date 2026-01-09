@@ -10,6 +10,7 @@ import java.util.Set;
 public enum OrderStatus {
   // SUCCESS Status
   PREPARE("PREPARE"),       // 주문 초안(예약 HOLD 등 선행 가능)
+  CONFIRM("CONFIRM"),
   PAID("PAID"),             // 결제 검증 완료 + 주문 결제 확정
   SHIPPING("SHIPPING"),     // 배송 시작
   COMPLETED("COMPLETED"),   // 배송 완료/구매 확정
@@ -75,7 +76,7 @@ public enum OrderStatus {
         // 완료 후 환불 허용 여부는 정책에 따라:
           target == REFUNDED;
 
-      case REJECTED, CANCELLED, REFUNDED ->
+      case REJECTED, CANCELLED, REFUNDED, CONFIRM ->
           false;
     };
   }

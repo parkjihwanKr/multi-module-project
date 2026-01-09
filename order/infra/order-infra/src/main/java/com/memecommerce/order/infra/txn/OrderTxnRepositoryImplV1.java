@@ -3,6 +3,7 @@ package com.memecommerce.order.infra.txn;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV1;
+import com.memecommerce.order.port.usecase.command.CancelPaidTxnCommand;
 import com.memecommerce.order.port.usecase.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.order.port.usecase.command.PrepareTxnCommand;
@@ -12,6 +13,7 @@ import com.memecommerce.order.port.usecase.result.PrepareTxnResult;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -30,6 +32,9 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
   private final String orderTable;
   private final String reservationTable;
   private final String inventoryTable;
+  // 추가
+  private final String paymentTable;
+  private final String refundOutboxTable;
 
   @Override
   public PrepareTxnResult prepare(PrepareTxnCommand cmd) {
@@ -106,7 +111,7 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
 
   /**
    * REUSE: 기존 reservation이 아직 HELD & 미만료면 그대로 반환 (쓰기 없음)
-   * - Policy에서 30초 규칙 검증을 이미 하고 있어도 :contentReference[oaicite:7]{index=7}
+   * - Policy에서 30초 규칙 검증을 이미 하고 있어도
    *   repo에서 "최종 진실"을 한 번 더 확인하는 게 안전.
    */
   private PrepareTxnResult prepareReuse(PrepareTxnCommand cmd, Instant now) {
@@ -259,6 +264,50 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
   public CreateTxnResult create(CreateTxnCommand command) {
     Instant now = Instant.now(clock);
 
+    // 0) Payment upsert (id = orderId)
+    // - 없으면 생성, 있으면 갱신
+    // - 멱등 재시도: 동일 paymentKey면 허용
+    Map<String, String> names = new HashMap<>();
+    names.put("#id", "id");
+    names.put("#paymentKeyId", "paymentKeyId");
+    names.put("#orderId", "orderId");
+    names.put("#productId", "productId");
+    names.put("#orderedSub", "orderedSub");
+    names.put("#idem", "idempotencyKey");
+    names.put("#provider", "provider");
+    names.put("#method", "method");
+    names.put("#status", "status");
+    names.put("#providerStatus", "providerStatus");
+    names.put("#createdAt", "createdAt");
+    names.put("#updatedAt", "updatedAt");
+
+    Update upsertPayment = Update.builder()
+        .tableName(paymentTable)
+        .key(Map.of("id", s(command.getOrderId())))
+        .updateExpression(
+            "SET #orderId = :oid, #productId = :pid, #orderedSub = :sub, #idem = :idem, " +
+                "    #paymentKeyId = :pk, #provider = :prov, #method = :mth, " +
+                "    #status = :st, #providerStatus = :ps, " +
+                "    #updatedAt = :now, " +
+                "    #createdAt = if_not_exists(#createdAt, :now)"
+        )
+        .conditionExpression("attribute_not_exists(#id) OR #paymentKeyId = :pk")
+        .expressionAttributeNames(names)
+        .expressionAttributeValues(Map.of(
+            ":oid", s(command.getOrderId()),
+            ":pid", s(command.getProductId()),
+            ":sub", s(command.getOrderedSub()),
+            ":idem", s(command.getIdempotencyKey()),
+            ":pk", s(command.getPaymentKey()),
+            ":prov", s(command.getPaymentProvider() == null ? "" : command.getPaymentProvider()),
+            ":mth", s(command.getPaymentMethod() == null ? "" : command.getPaymentMethod()),
+            ":st", s("SUCCEEDED"),
+            ":ps", s("DONE"),
+            ":now", n(now.toEpochMilli())
+        ))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
     // 1) 주문 PREPARE -> CONFIRM
     Update confirmOrder = Update.builder()
         .tableName(orderTable)
@@ -310,18 +359,18 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
+    // 3) 트랜잭션: payment upsert + reservation consume + order confirm
     TransactWriteItemsRequest req = TransactWriteItemsRequest.builder()
         .transactItems(
+            TransactWriteItem.builder().update(upsertPayment).build(),
             TransactWriteItem.builder().update(consumeReservation).build(),
             TransactWriteItem.builder().update(confirmOrder).build()
         )
         .build();
 
-    // 3) 트랜잭션 쓰기 처리
     try {
       dynamoDb.transactWriteItems(req);
 
-      // 트랜잭션 성공 → order/reservation 재조회해서 응답 필드 채움
       Map<String, AttributeValue> order = getOrderOrNull(command.getOrderId());
       Map<String, AttributeValue> res = getReservationOrNull(command.getOrderId());
       if (order == null || res == null) throw new OrderCustomException(OrderExceptionCode.CONFLICT);
@@ -339,9 +388,7 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
           .build();
 
     } catch (TransactionCanceledException tce) {
-      // idempotent 재시도 처리:
-      // 이미 (order=CONFIRM + reservation=CONSUMED) 상태로 확정돼 있고,
-      // idemKey + paymentKey까지 동일하면 "멱등 성공"으로 간주한다.
+      // 기존 멱등 재시도 처리 유지 (order+reservation 기준)
       Map<String, AttributeValue> order = getOrderOrNull(command.getOrderId());
       Map<String, AttributeValue> res = getReservationOrNull(command.getOrderId());
 
@@ -384,11 +431,14 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
   public CancelTxnResult cancel(CancelTxnCommand command) {
     Instant now = Instant.now(clock);
 
-    // 1) Order: PREPARE -> CANCELLED
+    String cancelReason = command.getReason();
+    if (cancelReason == null || cancelReason.isBlank()) cancelReason = "OTHER";
+
+    // 1) Order: PREPARE -> CANCELLED (+ cancelledAt, cancelReason)
     Update cancelOrder = Update.builder()
         .tableName(orderTable)
         .key(Map.of("id", s(command.getId())))
-        .updateExpression("SET #st = :cancel, #updatedAt = :now")
+        .updateExpression("SET #st = :cancel, #updatedAt = :now, #cancelledAt = :now, #cancelReason = :cr")
         .conditionExpression(
             "attribute_exists(#id) AND #st = :prepare AND #pid = :pid AND #sub = :sub AND #idem = :idem")
         .expressionAttributeNames(Map.of(
@@ -397,7 +447,9 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
             "#pid", "productId",
             "#sub", "orderedSub",
             "#idem", "idempotencyKey",
-            "#updatedAt", "updatedAt"
+            "#updatedAt", "updatedAt",
+            "#cancelledAt", "cancelledAt",
+            "#cancelReason", "cancelReason"
         ))
         .expressionAttributeValues(Map.of(
             ":prepare", s("PREPARE"),
@@ -405,7 +457,8 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
             ":pid", s(command.getProductId()),
             ":sub", s(command.getOrderedSub()),
             ":idem", s(command.getIdempotencyKey()),
-            ":now", n(now.toEpochMilli())
+            ":now", n(now.toEpochMilli()),
+            ":cr", s(cancelReason)
         ))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
@@ -463,8 +516,7 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
         .transactItems(
             TransactWriteItem.builder().update(cancelOrder).build(),
             TransactWriteItem.builder().update(releaseReservation).build(),
-            TransactWriteItem.builder().update(incInventory).build()
-        )
+            TransactWriteItem.builder().update(incInventory).build())
         .build();
 
     try {
@@ -511,6 +563,113 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
       }
 
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+    }
+  }
+
+  @Override
+  public CancelTxnResult cancelPaidAsync(CancelPaidTxnCommand command) {
+    Instant now = Instant.now(clock);
+    String cr = (command.getCancelReason() == null || command.getCancelReason().isBlank())
+        ? "OTHER" : command.getCancelReason();
+
+    // 1) Order: (CONFIRM/PAID) -> CANCEL_PROCESSING (+ cancelReason, cancelledAt=요청시각)
+    Update markCancelProcessing = Update.builder()
+        .tableName(orderTable)
+        .key(Map.of("id", s(command.getOrderId())))
+        .updateExpression("SET #st = :cp, #updatedAt = :now, #cancelledAt = :now, #cancelReason = :cr")
+        .conditionExpression(
+            "attribute_exists(#id) "
+                + "AND (#st = :confirm OR #st = :paid) "
+                + "AND #pid = :pid AND #sub = :sub AND #idem = :idem")
+        .expressionAttributeNames(Map.of(
+            "#id", "id",
+            "#st", "status",
+            "#pid", "productId",
+            "#sub", "orderedSub",
+            "#idem", "idempotencyKey",
+            "#updatedAt", "updatedAt",
+            "#cancelledAt", "cancelledAt",
+            "#cancelReason", "cancelReason"
+        ))
+        .expressionAttributeValues(Map.of(
+            ":confirm", s("CONFIRM"),
+            ":paid", s("PAID"),
+            ":cp", s("CANCEL_PROCESSING"),
+            ":pid", s(command.getProductId()),
+            ":sub", s(command.getOrderedSub()),
+            ":idem", s(command.getIdempotencyKey()),
+            ":now", n(now.toEpochMilli()),
+            ":cr", s(cr)
+        ))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    // 2) Payment: refundStatus -> REQUESTED (멱등: 이미 REQUESTED/PROCESSING/SUCCEEDED면 막거나 흡수)
+    Update markRefundRequested = Update.builder()
+        .tableName(paymentTable)
+        .key(Map.of("id", s(command.getPaymentId())))
+        .updateExpression("SET #rs = :req, #refundRequestedAt = :now, #refundReason = :cr")
+        .conditionExpression(
+            "attribute_exists(#id) "
+                + "AND #paymentKey = :pk "
+                + "AND (#rs = :none OR attribute_not_exists(#rs))") // 최초 요청만 허용(정책에 따라 완화 가능)
+        .expressionAttributeNames(Map.of(
+            "#id", "id",
+            "#paymentKey", "paymentKeyId",    // 너희 payment pk/attr명에 맞춰 수정
+            "#rs", "refundStatus",
+            "#refundRequestedAt", "refundRequestedAt",
+            "#refundReason", "refundReason"
+        ))
+        .expressionAttributeValues(Map.of(
+            ":pk", s(command.getPaymentKey()),
+            ":none", s("NONE"),
+            ":req", s("REQUESTED"),
+            ":now", n(now.toEpochMilli()),
+            ":cr", s(cr)
+        ))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    // 3) Outbox put: eventId=orderId (멱등)
+    Put putOutbox = Put.builder()
+        .tableName(refundOutboxTable)
+        .item(Map.of(
+            "eventId", s(command.getOrderId()),
+            "type", s("REFUND_REQUESTED"),
+            "orderId", s(command.getOrderId()),
+            "paymentId", s(command.getPaymentId()),
+            "paymentKey", s(command.getPaymentKey()),
+            "amount", n(command.getAmount()),
+            "cancelReason", s(cr),
+            "createdAt", n(now.toEpochMilli())
+        ))
+        .conditionExpression("attribute_not_exists(#id)")
+        .expressionAttributeNames(Map.of("#id", "eventId"))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    try {
+      dynamoDb.transactWriteItems(r -> r.transactItems(List.of(
+          TransactWriteItem.builder().update(markCancelProcessing).build(),
+          TransactWriteItem.builder().update(markRefundRequested).build(),
+          TransactWriteItem.builder().put(putOutbox).build()
+      )));
+      return CancelTxnResult.builder()
+          .orderId(command.getOrderId())
+          .cancelledAt(now)
+          .cancelReason(cr)
+          .duplicated(false)
+          .build();
+
+    } catch (TransactionCanceledException e) {
+      // 멱등 처리(이미 CANCEL_PROCESSING / 이미 REQUESTED / outbox 존재 등)
+      // 여기서는 "이미 요청됨"이면 duplicated=true로 응답하는 식으로 처리 추천
+      return CancelTxnResult.builder()
+          .orderId(command.getOrderId())
+          .cancelledAt(now)
+          .cancelReason(cr)
+          .duplicated(true)
+          .build();
     }
   }
 
@@ -588,5 +747,8 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
   }
   private static AttributeValue bool(boolean v) {
     return AttributeValue.builder().bool(v).build();
+  }
+  private static String addPrefixKey(String field){
+    return "#"+field;
   }
 }

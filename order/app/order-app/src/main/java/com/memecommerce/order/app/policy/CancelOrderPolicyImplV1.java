@@ -3,6 +3,7 @@ package com.memecommerce.order.app.policy;
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.order.app.plan.CancelOrderPlan;
 import com.memecommerce.order.app.usecase.command.CancelOrderCommand;
+import com.memecommerce.order.domain.entity.CancelReason;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
@@ -24,6 +25,7 @@ public class CancelOrderPolicyImplV1 implements CancelOrderPolicyV1 {
     DomainAssert.requireNonBlank("productId", cmd.getProductId());
     DomainAssert.requireNonBlank("orderId", cmd.getId());
     DomainAssert.requireNonBlank("idempotencyKey", cmd.getIdempotencyKey());
+    DomainAssert.requireNonBlank("reason", cmd.getReason());
     if (cmd.getQuantity() <= 0)
       throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
 
@@ -31,7 +33,11 @@ public class CancelOrderPolicyImplV1 implements CancelOrderPolicyV1 {
     if (order.getStatus() != OrderStatus.PREPARE)
       throw new OrderCustomException(OrderExceptionCode.NOT_CANCELLABLE_STATUS);
 
-    // 3) 최종 트랜잭션 명세(포트 커맨드) 조립
+    // 3) 취소 사유에 대해 처리할 수 있는지
+    if (!CancelReason.exist(CancelReason.fromCode(cmd.getReason())))
+      throw new OrderCustomException(OrderExceptionCode.NOT_FOUND_CANCEL_REASON);
+
+    // 4) 최종 트랜잭션 명세(포트 커맨드) 조립
     CancelTxnCommand txn = CancelTxnCommand.of(
         cmd.getId(), cmd.getIdempotencyKey(), cmd.getProductId(),
         cmd.getQuantity(), cmd.getOrderedSub(), cmd.getReason());

@@ -20,13 +20,16 @@ public class CreateTxnCommand {
   private final String paymentKey;
   private final String paymentProvider;
   private final String paymentMethod;
+  private final Long amount;
+  private final String currency;
 
   @Builder
   public CreateTxnCommand(
       String orderId, String idempotencyKey, String productId,
       long quantity, String orderedSub, String prevOrderId,
       long prevQuantity, String expectedPrevIdempotencyKey,
-      String paymentKey, String paymentProvider, String paymentMethod) {
+      String paymentKey, String paymentProvider, String paymentMethod,
+      Long amount, String currency) {
     this.orderId = orderId;
     this.idempotencyKey = idempotencyKey;
     this.productId = productId;
@@ -38,11 +41,14 @@ public class CreateTxnCommand {
     this.paymentKey = paymentKey;
     this.paymentProvider = paymentProvider;
     this.paymentMethod = paymentMethod;
+    this.amount = amount;
+    this.currency = currency;
   }
 
   public static CreateTxnCommand of(
       String orderId, String productId, long quantity, String orderedSub,
-      String idempotencyKey, String paymentKey, String paymentProvider, String paymentMethod) {
+      String idempotencyKey, String paymentKey, String paymentProvider, String paymentMethod,
+      Long amount, String currency) {
     return CreateTxnCommand.builder()
         .orderId(orderId)
         .productId(productId)
@@ -52,6 +58,8 @@ public class CreateTxnCommand {
         .paymentKey(paymentKey)
         .paymentProvider(paymentProvider)
         .paymentMethod(paymentMethod)
+        .amount(amount)
+        .currency(currency)
         .build();
   }
 }

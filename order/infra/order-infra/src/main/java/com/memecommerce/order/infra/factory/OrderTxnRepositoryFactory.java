@@ -20,6 +20,12 @@ public final class OrderTxnRepositoryFactory {
   private static final String INVENTORY_ENV_TABLE
       = Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
       .orElse("memecommerce-inventory");
+  private static final String PAYMENT_ENV_TABLE
+      = Optional.ofNullable(System.getenv("PAYMENT_TABLE"))
+      .orElse("memecommerce-payments");
+  private static final String REFUND_OUTBOX_ENV_TABLE
+      = Optional.ofNullable(System.getenv("REFUND_OUTBOX_TABLE"))
+      .orElse("memecommerce-refund-outbox-table");
   private static volatile OrderTxnRepositoryV1 SINGLETON;
 
   // 공유
@@ -33,14 +39,16 @@ public final class OrderTxnRepositoryFactory {
 
   public static OrderTxnRepositoryV1 create(
       DynamoDbClient dynamoDb, Clock clock, String orderTable,
-      String reservationTable, String inventoryTable) {
+      String reservationTable, String inventoryTable,
+      String paymentTable, String refundOutboxTable) {
     OrderTxnRepositoryV1 local = SINGLETON;
     if (local == null) {
       synchronized (OrderTxnRepositoryFactory.class) {
         local = SINGLETON;
         if (local == null) {
           local = new OrderTxnRepositoryImplV1(
-              dynamoDb, clock, orderTable, reservationTable, inventoryTable);
+              dynamoDb, clock, orderTable, reservationTable,
+              inventoryTable, paymentTable, refundOutboxTable);
           SINGLETON = local;
         }
       }
@@ -51,6 +59,7 @@ public final class OrderTxnRepositoryFactory {
   public static OrderTxnRepositoryV1 fromEnv() {
     return new OrderTxnRepositoryImplV1(
         ddb(), Clock.systemUTC(), ORDER_ENV_TABLE,
-        INVENTORY_RESERVATION_ENV_TABLE, INVENTORY_ENV_TABLE);
+        INVENTORY_RESERVATION_ENV_TABLE, INVENTORY_ENV_TABLE,
+        PAYMENT_ENV_TABLE, REFUND_OUTBOX_ENV_TABLE);
   }
 }
