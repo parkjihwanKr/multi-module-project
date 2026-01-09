@@ -55,6 +55,17 @@ public class OrderView {
         .build();
   }
 
+  public static OrderView toCancelView(
+      String id, String productId, Long quantity, String orderStatus) {
+
+    return OrderView.builder()
+        .id(id)
+        .productId(productId)
+        .orderStatus(orderStatus)
+        .quantity(quantity)
+        .build();
+  }
+
   public static OrderView toIdempotencyKeyView(
       String id, String idempotencyKey,
       Instant reservationExpiredAt, boolean overwriteExisting) {

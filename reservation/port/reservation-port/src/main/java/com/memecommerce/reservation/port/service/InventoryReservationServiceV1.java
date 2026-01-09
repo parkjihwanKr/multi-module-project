@@ -2,6 +2,7 @@ package com.memecommerce.reservation.port.service;
 
 import com.memecommerce.reservation.port.view.ReservationSnapshotView;
 import java.time.Duration;
+import java.time.Instant;
 
 public interface InventoryReservationServiceV1 {
   /**
@@ -24,4 +25,6 @@ public interface InventoryReservationServiceV1 {
       String orderedSub, String idempotencyKey);
   ReservationSnapshotView findByIdHeldStatus(String orderId);
   // ReservationSnapshotView findByOrderIdHeldStatus(String orderId);
+
+  void assertReusableTtl(String productId, String orderId, Duration minRemaining);
 }

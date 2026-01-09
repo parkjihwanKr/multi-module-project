@@ -73,6 +73,14 @@ public enum OrderExceptionCode{
           "요청한 나의 상품 주문 페이지와 해당 상품의 "),
   CONFLICT(
       409, "ORDER-022", "Prepare Order Conflict"),
+  NOT_ALLOWED_OVERWRITE(
+      400, "ORDER-023", "해당 주문이 없어서 덮어쓰기를 할 수 없습니다."),
+  NEED_TO_WRITE_RECIPIENT_FIELDS(
+      HttpStatusCode.BAD_REQUEST, "ORDER-024",
+      "해당 주문에는 수령인 필드를 표기해야 주문을 할 수 있습니다."),
+  NOT_CANCELLABLE_STATUS(
+      HttpStatusCode.BAD_REQUEST, "ORDER-025",
+      "해당 주문은 취소할 수 없는 상태입니다."),
   ;
 
   private final int httpStatus;

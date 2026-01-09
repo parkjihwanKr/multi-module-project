@@ -2,6 +2,7 @@ package com.memecommerce.reservation.infra.repository;
 
 import com.memecommerce.reservation.domain.entity.InventoryReservation;
 import com.memecommerce.reservation.port.repository.InventoryReservationRepositoryV1;
+import java.time.Instant;
 import java.util.Optional;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
@@ -103,7 +104,17 @@ public class InventoryReservationRepositoryImplV1 implements InventoryReservatio
     table.updateItem(req);
   }
 
-  private static Key keyOf(String reservationId){
-    return Key.builder().partitionValue(reservationId).build();
+  @Override
+  public Instant getTtl(String productId, String orderId) {
+    Key key = keyOf(orderId);
+    var item = table.getItem(key);
+    if (item == null) return null;
+
+    long ttlSeconds = item.getTtl();
+    return Instant.ofEpochSecond(ttlSeconds);
+  }
+
+  private static Key keyOf(String orderId){
+    return Key.builder().partitionValue(orderId).build();
   }
 }

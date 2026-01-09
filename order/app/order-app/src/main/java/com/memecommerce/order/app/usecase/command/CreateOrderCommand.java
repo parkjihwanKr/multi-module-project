@@ -1,4 +1,4 @@
-package com.memecommerce.order.app.usecase;
+package com.memecommerce.order.app.usecase.command;
 
 import com.memecommerce.order.domain.spec.OrderSpec;
 import lombok.Builder;

@@ -3,6 +3,7 @@ package com.memecommerce.user.port.service;
 import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.dto.PatchRoleResult;
 import com.memecommerce.user.domain.entity.User;
+import com.memecommerce.user.port.snapshot.UserSnapshot;
 
 public interface UserServiceV1 {
   User getUserInfo(String sub);
@@ -14,4 +15,5 @@ public interface UserServiceV1 {
   String getPubId(String sub);
   void validateUserOrThrow(String sub);
   void validateSellerOrAdminOrThrow(String sub);
+  UserSnapshot getUserSnapshot(String sub);
 }

@@ -178,7 +178,19 @@ public class InventoryReservationServiceImplV1 implements InventoryReservationSe
         updated.getOrderId(), updated.getProductId(), updated.getQuantity(),
         updated.getStatus().getCode(), updated.getExpiresAt());
   }
-  
+
+  @Override
+  public void assertReusableTtl(String productId, String orderId, Duration minRemaining) {
+    Instant ttl = inventoryReservationRepository.getTtl(productId, orderId);
+
+    Instant now = Instant.now();
+    long leftSec = Duration.between(now, ttl).getSeconds();
+
+    if (leftSec < minRemaining.getSeconds())
+      throw new InventoryReservationCustomException(
+          InventoryReservationExceptionCode.REUSE_FORBIDDEN_NEAR_EXPIRY);
+  }
+
   private InventoryReservation findById(String orderId){
     return inventoryReservationRepository.findById(orderId).orElseThrow(
         ()-> new InventoryReservationCustomException(InventoryReservationExceptionCode.NOT_FOUND));

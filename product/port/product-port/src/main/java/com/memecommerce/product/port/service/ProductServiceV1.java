@@ -21,4 +21,5 @@ public interface ProductServiceV1 {
   List<ProductThumbnailSnapshot> batchFindThumbnailsByIds(Set<String> productIds);
   Product update(ProductUpdateSpec updateSpec);
   void deleteById(String productId);
+  ProductSnapshot findOnSaleSnapshotById(String productId);
 }

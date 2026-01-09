@@ -2,10 +2,10 @@ package com.memecommerce.order.app.service;
 
 import com.memecommerce.inventory.port.service.InventoryServiceV1;
 import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
-import com.memecommerce.order.app.usecase.CancelOrderCommand;
-import com.memecommerce.order.app.usecase.CreateOrderCommand;
-import com.memecommerce.order.app.usecase.PrepareOrderCommand;
-import com.memecommerce.order.app.usecase.PrepareOrderResult;
+import com.memecommerce.order.app.usecase.command.CancelOrderCommand;
+import com.memecommerce.order.app.usecase.command.CreateOrderCommand;
+import com.memecommerce.order.app.usecase.command.PrepareOrderCommand;
+import com.memecommerce.order.app.usecase.result.PrepareOrderResult;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.spec.OrderSpec;
 import com.memecommerce.order.port.dto.PrepareOrderPortResult;

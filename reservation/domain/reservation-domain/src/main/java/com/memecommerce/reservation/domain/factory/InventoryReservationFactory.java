@@ -4,7 +4,6 @@ import com.memecommerce.reservation.domain.converter.CreateInventoryReservationS
 import com.memecommerce.reservation.domain.entity.InventoryReservation;
 import com.memecommerce.reservation.domain.entity.InventoryReservationStatus;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 

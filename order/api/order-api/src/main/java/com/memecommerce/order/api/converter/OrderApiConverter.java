@@ -4,9 +4,9 @@ import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.CancelOneDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.CreateOneDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.PrepareDto;
-import com.memecommerce.order.app.usecase.CancelOrderCommand;
-import com.memecommerce.order.app.usecase.CreateOrderCommand;
-import com.memecommerce.order.app.usecase.PrepareOrderCommand;
+import com.memecommerce.order.app.usecase.command.CancelOrderCommand;
+import com.memecommerce.order.app.usecase.command.CreateOrderCommand;
+import com.memecommerce.order.app.usecase.command.PrepareOrderCommand;
 import com.memecommerce.order.domain.spec.OrderSpec;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 

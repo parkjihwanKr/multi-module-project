@@ -15,8 +15,6 @@ import com.memecommerce.order.port.repository.OrderRepositoryV1;
 import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.order.port.spec.OrderMessageSpec;
-import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
-import java.beans.Expression;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -268,6 +266,40 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   @Override
   public Optional<Order> getOrderOpt(String productId, String orderedSub) {
     return orderRepository.existingOrderOpt(productId, orderedSub);
+//    if(orderOpt.isPresent())
+//      orderOpt.get().getStatus().
+  }
+
+  @Override
+  public Optional<Order> getPrepareOrderOpt(String productId, String orderedSub) {
+    Optional<Order> orderOpt = getOrderOpt(productId, orderedSub);
+    if(orderOpt.isPresent() && orderOpt.get().getStatus().equals(OrderStatus.PREPARE))
+      return orderOpt;
+    return Optional.empty();
+  }
+
+  @Override
+  public Optional<Order> getPrepareOrderOpt(String orderId) {
+    Optional<Order> orderOpt = orderRepository.findById(orderId);
+    if(orderOpt.isPresent() && orderOpt.get().getStatus().equals(OrderStatus.PREPARE))
+      return orderOpt;
+    return Optional.empty();
+  }
+
+  @Override
+  public Order getPrepareOrderById(String orderId, String orderSub) {
+    // 1) 주문 찾기
+    Order order = orderRepository.findById(orderId).orElseThrow(
+        () -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+
+    // 2) 미완성 상태의 주문인지 확인 : PREPARE
+    if (!OrderStatus.isPrepare(order.getStatus()))
+      throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_PREPARE);
+
+    // 3) 특정 유저가 주문한 것이 맞는지도 확인
+    if (order.getOrderedSub().equals(orderSub))
+      return order;
+    throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDERED_SUB);
   }
 
   private Order findOrderAndEqualToIdempotencyKey(String id, String idempotencyKey){

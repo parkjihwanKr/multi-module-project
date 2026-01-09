@@ -8,6 +8,7 @@ import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.port.repository.UserRepositoryV1;
 import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.user.port.snapshot.UserSnapshot;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -98,5 +99,12 @@ public class UserServiceImplV1 implements UserServiceV1 {
         () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
     if(admin.getRole().equals(Role.USER))
       throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
+  }
+
+  @Override
+  public UserSnapshot getUserSnapshot(String sub) {
+    User user = userRepository.findBySub(sub).orElseThrow(
+        ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
+    return UserSnapshot.of(user);
   }
 }

@@ -5,11 +5,11 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
@@ -17,10 +17,9 @@ import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.view.OrderView;
-import com.memecommerce.order.app.service.OrderApplicationServiceV1;
 import com.memecommerce.order.app.service.OrderApplicationServiceV2;
-import com.memecommerce.order.app.usecase.PrepareOrderCommand;
-import com.memecommerce.order.app.usecase.PrepareOrderResult;
+import com.memecommerce.order.app.usecase.command.PrepareOrderCommand;
+import com.memecommerce.order.app.usecase.result.PrepareOrderResult;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
@@ -29,7 +28,6 @@ import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
-import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 // Lambda Func name : orders-api-prepare
 // Route Path : /v1/orders/prepare
@@ -87,18 +85,36 @@ public class PrepareOrderHandler
       StandardResponse<OrderView> payload = StandardResponse.ok(view);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
 
-    } catch (IllegalArgumentException e) {
-      return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
-    } catch (ConditionalCheckFailedException ccfe) {
-      return ApiErrorResponses.conflict(
-          ErrorCode.CONFLICT.getCode(), ccfe.getMessage(), t0);
+    } catch (JsonProcessingException jpe) {
+      return ApiErrorResponses.badRequest(
+          "BAD_REQUEST", "요청 JSON 형식이 올바르지 않습니다.", t0);
+    } catch (IllegalArgumentException iae) {
+      // converter/command 생성 중 잘못된 인자 등: 400 확정
+      return ApiErrorResponses.badRequest("BAD_REQUEST", iae.getMessage(), t0);
     } catch (DomainException de) {
-      String errorCode = de.getErrorCode();
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, de.getMessage(), t0);
+      String errorCode = safe(de.getErrorCode());
+      if (isConflict(errorCode)) {
+        return ApiErrorResponses.conflict(errorCode, de.getMessage(), t0);
+      }
+      log.warn("domain error (mapped to 500): code={}, msg={}", errorCode, de.getMessage());
+      return ApiErrorResponses.serverError(
+          errorCode.isBlank() ? "SERVER-ERROR" : errorCode, de.getMessage(), t0);
     } catch (Exception e) {
-      log.error("create order error", e);
+      log.error("prepare order error", e);
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
+  }
+
+  private static boolean isConflict(String errorCode) {
+    if (errorCode == null) return false;
+    String c = errorCode.trim().toUpperCase();
+    return c.equals("CONFLICT")
+        || c.equals(ErrorCode.CONFLICT.getCode())
+        || c.contains("CONFLICT")
+        || c.contains("DUPLICATE");
+  }
+
+  private static String safe(String v) {
+    return v == null ? "" : v;
   }
 }

@@ -32,6 +32,10 @@ public enum InventoryReservationExceptionCode {
   ALREADY_COMPLETED_STATUS(
       HttpStatusCode.BAD_REQUEST, "INVENTORY-RESERVATION-008",
       "해당 상품 재고 예약은 이미 완료된 상태입니다."),
+  REUSE_FORBIDDEN_NEAR_EXPIRY(
+      HttpStatusCode.BAD_REQUEST, "INVENTORY-RESERVATION-009",
+      "해당 상품 재고 예약이 얼마 남지 않아, 처리가 불가능합니다. 재요청해주세요."
+  ),
   ;
   private final int httpStatus;
   private final String errorCode;
