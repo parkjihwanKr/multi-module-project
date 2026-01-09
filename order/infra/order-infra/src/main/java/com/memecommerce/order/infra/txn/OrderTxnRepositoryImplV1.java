@@ -82,7 +82,7 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
         .updateExpression("SET #avail = #avail - :q, #updatedAt = :now")
         .conditionExpression("attribute_exists(#pk) AND #avail >= :q")
         .expressionAttributeNames(
-            Map.of("#pk", "productId", "#avail", "available", "#updatedAt", "updatedAt"))
+            Map.of("#pk", "productId", "#avail", "availableQty", "#updatedAt", "updatedAt"))
         .expressionAttributeValues(
             Map.of(":q", n(cmd.getQuantity()), ":now", n(now.toEpochMilli())))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
@@ -191,7 +191,7 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
-    // 3) 재고 보정: available = available + prevQty - newQty
+    // 3) 재고 보정: availableQty = availableQty + prevQty - newQty
     long oldQ = cmd.getPrevQuantity();
     long newQ = cmd.getQuantity();
 
@@ -202,7 +202,7 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
         .conditionExpression("attribute_exists(#pk) AND (#avail + :oldq) >= :newq")
         .expressionAttributeNames(Map.of(
             "#pk", "productId",
-            "#avail", "available",
+            "#avail", "availableQty",
             "#updatedAt", "updatedAt"
         ))
         .expressionAttributeValues(Map.of(
@@ -494,7 +494,7 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
-    // 3) Inventory: available += qty
+    // 3) Inventory: availableQty += qty
     Update incInventory = Update.builder()
         .tableName(inventoryTable)
         .key(Map.of("productId", s(command.getProductId())))
@@ -502,7 +502,7 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
         .conditionExpression("attribute_exists(#pk)")
         .expressionAttributeNames(Map.of(
             "#pk", "productId",
-            "#avail", "available",
+            "#avail", "availableQty",
             "#updatedAt", "updatedAt"
         ))
         .expressionAttributeValues(Map.of(

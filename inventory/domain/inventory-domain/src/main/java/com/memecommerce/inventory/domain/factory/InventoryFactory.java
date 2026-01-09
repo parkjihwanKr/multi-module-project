@@ -9,6 +9,6 @@ public class InventoryFactory {
   private InventoryFactory(){}
 
   public static Inventory from(){
-    return Inventory.builder().build();
+    return Inventory.Builder.builder().build();
   }
 }
