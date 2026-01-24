@@ -4,6 +4,7 @@ import com.memecommerce.reservation.domain.converter.CreateInventoryReservationS
 import com.memecommerce.reservation.domain.entity.InventoryReservation;
 import com.memecommerce.reservation.domain.entity.InventoryReservationStatus;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -12,6 +13,28 @@ public final class InventoryReservationFactory {
     this.clock = Objects.requireNonNull(clock);
   }
   private final Clock clock;
+
+  public InventoryReservation of(
+      String orderId, String productId, Long quantity,
+      Duration ttl, String orderedSub, String idempotencyKey) {
+    Instant now = Instant.now(clock);
+    Instant expiresAt = now.plus(ttl);
+    long ttlToLong = expiresAt.getEpochSecond();
+
+    return InventoryReservation.Builder.builder()
+        .orderId(orderId)
+        .productId(productId)
+        .quantity(quantity)
+        .status(InventoryReservationStatus.HELD)
+        .createdAt(now)
+        .expiresAt(expiresAt)
+        .ttl(ttlToLong)
+        .orderedSub(orderedSub)
+        .idempotencyKey(idempotencyKey)
+        // ver: 최초는 null(Enhanced가 자동으로 1 세팅 or 저장 시 생성) 가정
+        .ver(null)
+        .build();
+  }
 
   public InventoryReservation holdFrom(CreateInventoryReservationSpec spec) {
     Instant now = Instant.now(clock);

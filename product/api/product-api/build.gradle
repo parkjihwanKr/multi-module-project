@@ -3,13 +3,16 @@ plugins {
 }
 
 dependencies {
-    implementation project(':product:infra:product-infra')
-    implementation project(':file:infra:file-infra')
+    implementation project(':product:wiring:product-wiring')
+    implementation project(':product:app:product-app')
+    implementation project(':product:port:product-port')
+    implementation project(':product:domain:product-domain')
 
-    implementation project(':platform:adapters:lambda')
+    implementation project(':platform:adapters:core')
     implementation project(':common:warmup')
     implementation project(':common:api')
     implementation project(':common:web')
+    implementation project(':common:error')
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly   'org.slf4j:slf4j-simple:2.0.13'

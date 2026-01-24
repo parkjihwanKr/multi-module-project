@@ -12,84 +12,61 @@ import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.order.api.view.OrderDetailsView;
-import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.port.service.OrderServiceV1;
-import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
-import com.memecommerce.platform.adapters.lambda.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
-import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
-import com.memecommerce.platform.adapters.lambda.user.UserPorts;
-import com.memecommerce.product.port.service.ProductServiceV1;
-import com.memecommerce.product.port.snapshot.ProductThumbnailSnapshot;
-import com.memecommerce.user.port.service.UserServiceV1;
-import java.util.LinkedHashSet;
-import java.util.List;
+import com.memecommerce.order.api.converter.OrderApiConverter;
+import com.memecommerce.order.port.service.OrderApplicationServiceV2;
+import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
+import com.memecommerce.order.wiring.OrderWiring;
+import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 // Lambda Func name : orders-api-get-summarized
 // Route Path : GET /v1/orders/summarized?cursor=xxx&size=20&status=PREPARE
 public class GetMyProductOrderSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final UserServiceV1 userService = UserPorts.userService();
-  private static final ProductServiceV1 productService = ProductPorts.productService();
-  private static final OrderServiceV1 orderService = OrderPorts.orderService();
+  private static final OrderApplicationServiceV2 orderApplicationService =
+      OrderWiring.orderApplicationService();
+
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
       APIGatewayV2HTTPEvent event, Context context) {
-    // 1) productOwnerSub 검증
+
     long t0 = System.nanoTime();
     var request = new ApiGwV2RequestAdapter(event);
 
-    // 2) productOwnerSub 추출
-    String productOwnerSub = AuthClaims.extractSub(request);
-    if (productOwnerSub == null || productOwnerSub.isBlank())
-      return ApiErrorResponses.forbidden(
-          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
     try {
-      // 3) 사용자 검증
-      userService.validateSellerOrAdminOrThrow(productOwnerSub);
+      // 1) 사용자 검증
+      String sub = AuthClaims.extractSub(request);
+      if (sub == null || sub.isBlank()) {
+        return ApiErrorResponses.forbidden(
+            ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
+      }
 
-      // 4) queryStringParam 추출
-      Map<String, String> qs = event.getQueryStringParameters();
+      // 2) queryStringParam 추출
+      Map<String, String> qs =
+          event.getQueryStringParameters() == null ? Map.of() : event.getQueryStringParameters();
+      String cursor = PageRequest.trimToNull(qs.get(PageQueryParamNames.CURSOR));
 
-      String cursor = qs == null ? null : PageRequest.trimToNull(qs.get(PageQueryParamNames.CURSOR));
       int size = PageRequest.parseIntOrClamp(
-          qs == null ? null : qs.get(PageQueryParamNames.SIZE),
-          PageRequestDefaults.DEFAULT_SIZE,
-          PageRequestDefaults.MIN_SIZE,
-          PageRequestDefaults.MAX_SIZE);
+          qs.get(PageQueryParamNames.SIZE), PageRequestDefaults.DEFAULT_SIZE,
+          PageRequestDefaults.MIN_SIZE, PageRequestDefaults.MAX_SIZE);
 
-      String status = qs == null ? null : PageRequest.trimToNull(qs.get(PageQueryParamNames.STATUS));
+      // status는 여기서는 trim만.
+      String status = PageRequest.trimToNull(qs.get(PageQueryParamNames.STATUS));
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
-      // 5) myProductOrderPage 생성 
-      // 즉, 내가 주문한 상품을 보는게 아니라, 내 상품을 주문한 사람들의 페이지를 요약해서 보여주는 페이지
-      PageResult<Order> myProductOrderPage
-          = orderService.getMyProductOrderPage(productOwnerSub, status, pageRequest);
+      // 3) 오케스트레이션
+      PageResult<GetMyProductOrderResult> myPageResult =
+          orderApplicationService.getMyProductSummarizedPage(
+              OrderApiConverter.toGetMyProductOrderPageCommand(sub, status, pageRequest));
 
-      // 6) 해당 주문의 상품 Thumbnail 생성
-      PageResult<OrderDetailsView> viewPage =
-          myProductOrderPage.flatMapItems(orders -> {
-            Set<String> distinctProductIds = orders.stream()
-                .map(Order::getProductId)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-
-            List<ProductThumbnailSnapshot> thumbnails =
-                productService.batchFindThumbnailsByIds(distinctProductIds);
-
-            return OrderDetailsView.from(orders, thumbnails);
-          });
-
-      // 7) 응답 뷰 생성
-      StandardResponse<PageResult<OrderDetailsView>> view = StandardResponse.ok(viewPage);
-      return ApiSuccessResponses.ok(view, t0, event.getRequestContext().getRequestId());
-    }catch (IllegalArgumentException iae) {
+      // 4) 응답
+      StandardResponse<PageResult<GetMyProductOrderResult>> payload = StandardResponse.ok(myPageResult);
+      return ApiSuccessResponses.ok(payload, t0, event.getRequestContext().getRequestId());
+    } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
     } catch (DomainException de) {

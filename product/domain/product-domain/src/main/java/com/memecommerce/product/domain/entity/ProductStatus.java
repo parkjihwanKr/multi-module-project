@@ -8,6 +8,7 @@ import java.util.Locale;
 
 public enum ProductStatus {
   // 판매 중
+  ACTIVE("ACTIVE"),
   ON_SALE("ON_SALE"),
   // 심사/검수 대기, 노출 불가, 판매자 자신한테만 보이는 페이지에서만 노출
   REVIEW_PENDING("REVIEW_PENDING"),
@@ -45,7 +46,7 @@ public enum ProductStatus {
   public boolean canTransitTo(ProductStatus target) {
     return switch (this) {
       // 검수 대기 → 판매중 / 반려 / 판매예정
-      case REVIEW_PENDING
+      case REVIEW_PENDING, ACTIVE
           -> target == ON_SALE || target == REJECTED || target == COMING_SOON;
       // 판매 예정 → 판매중 / 반려
       case COMING_SOON -> target == ON_SALE || target == REJECTED;

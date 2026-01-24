@@ -1,31 +1,33 @@
 package com.memecommerce.file.domain.entity;
 
-import lombok.Builder;
-import lombok.Getter;
+import lombok.AllArgsConstructor;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
-@Getter
-@Builder(toBuilder = true)
-@DynamoDbBean
-@DynamoDbImmutable(builder = UploadFile.UploadFileBuilder.class)
-public class UploadFile {
-  private String userSub;     // PK
-  private String fileId;      // SK: e.g. "role-doc#2025-10-22#uuid"
-  private String fileType;    // e.g. "role-doc", "product-image", "product-certificates"
-  private String bucket;      // "meme-commerce-bucket"
-  private String key;         // "users/{nickname}/roles/credentials/..."
-  private String contentType; // "application/pdf"
-  private Long   size;        // bytes
-  private Long   createdAt;   // epoch millis
-  private String nickname;    // GSI 관련 활용 가능성 존재하여 추가
-  private Boolean isDeleted;  // soft delete, S3 lifecycle 처리
-  private String userId;      // TODO : 추후, 프로필 이미지 확장 가능성
-  private String productId;   // productId
-  private Long deletedAt;     // epoct millis
+@AllArgsConstructor
+@DynamoDbImmutable(builder = UploadFile.Builder.class)
+public final class UploadFile {
+
+  // PK / SK
+  private final String userSub;   // PK
+  private final String fileId;    // SK (권장: 유지)
+
+  // meta
+  private final FileType fileType;  // enum
+  private final String bucket;
+  private final String key;
+  private final String contentType;
+  private final Long size;
+  private final Long createdAt;     // epoch millis
+
+  // optional
+  private final String nickname;
+  private final Boolean isDeleted;
+  private final String productId;
+  private final Long deletedAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("userSub")
@@ -36,7 +38,8 @@ public class UploadFile {
   public String getFileId() { return fileId; }
 
   @DynamoDbAttribute("fileType")
-  public String getFileType() { return fileType; }
+  @DynamoDbConvertedBy(FileTypeConverter.class)
+  public FileType getFileType() { return fileType; }
 
   @DynamoDbAttribute("bucket")
   public String getBucket() { return bucket; }
@@ -53,9 +56,76 @@ public class UploadFile {
   @DynamoDbAttribute("createdAt")
   public Long getCreatedAt() { return createdAt; }
 
+  @DynamoDbAttribute("nickname")
+  public String getNickname() { return nickname; }
+
   @DynamoDbAttribute("isDeleted")
   public Boolean getIsDeleted() { return isDeleted; }
 
+  @DynamoDbAttribute("productId")
+  public String getProductId() { return productId; }
+
   @DynamoDbAttribute("deletedAt")
   public Long getDeletedAt() { return deletedAt; }
+
+  // ===== Builder (Order 스타일) =====
+  public static final class Builder {
+    private String userSub;
+    private String fileId;
+
+    private FileType fileType;
+    private String bucket;
+    private String key;
+    private String contentType;
+    private Long size;
+    private Long createdAt;
+
+    private String nickname;
+    private Boolean isDeleted;
+    private String productId;
+    private Long deletedAt;
+
+    public Builder() {}
+
+    public static Builder builder() { return new Builder(); }
+
+    public Builder userSub(String v) { this.userSub = v; return this; }
+    public Builder fileId(String v) { this.fileId = v; return this; }
+
+    public Builder fileType(FileType v) { this.fileType = v; return this; }
+    public Builder bucket(String v) { this.bucket = v; return this; }
+    public Builder key(String v) { this.key = v; return this; }
+    public Builder contentType(String v) { this.contentType = v; return this; }
+    public Builder size(Long v) { this.size = v; return this; }
+    public Builder createdAt(Long v) { this.createdAt = v; return this; }
+
+    public Builder nickname(String v) { this.nickname = v; return this; }
+    public Builder isDeleted(Boolean v) { this.isDeleted = v; return this; }
+    public Builder productId(String v) { this.productId = v; return this; }
+    public Builder deletedAt(Long v) { this.deletedAt = v; return this; }
+
+    public UploadFile build() {
+      return new UploadFile(
+          userSub, fileId,
+          fileType, bucket, key, contentType, size, createdAt,
+          nickname, isDeleted, productId, deletedAt
+      );
+    }
+  }
+
+  public Builder toBuilder() {
+    return Builder.builder()
+        .userSub(userSub)
+        .fileId(fileId)
+        .fileType(fileType)
+        .bucket(bucket)
+        .key(key)
+        .contentType(contentType)
+        .size(size)
+        .createdAt(createdAt)
+        .nickname(nickname)
+        .isDeleted(isDeleted)
+        .productId(productId)
+        .deletedAt(deletedAt);
+  }
 }

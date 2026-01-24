@@ -33,7 +33,7 @@ public class PaymentFactory {
         .approvedAt(approvedAt)
         .currency(spec.getCurrency())
         .paymentIntentId(spec.getIdempotencyKey())
-        .totalPrice(spec.getTotalPrice())
+        //.totalPrice(spec.getTotalPrice())
         .productQuantity(spec.getProductQuantity())
         .provider(PaymentProvider.from(result.getProvider()))
         .createdAt(Instant.now(clock))

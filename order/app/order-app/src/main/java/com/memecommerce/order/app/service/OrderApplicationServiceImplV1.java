@@ -2,14 +2,14 @@ package com.memecommerce.order.app.service;
 
 import com.memecommerce.inventory.port.service.InventoryServiceV1;
 import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
-import com.memecommerce.order.app.usecase.command.CancelOrderCommand;
-import com.memecommerce.order.app.usecase.command.CreateOrderCommand;
-import com.memecommerce.order.app.usecase.command.PrepareOrderCommand;
-import com.memecommerce.order.app.usecase.result.PrepareOrderResult;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.spec.OrderSpec;
 import com.memecommerce.order.port.dto.PrepareOrderPortResult;
 import com.memecommerce.order.port.service.OrderServiceV1;
+import com.memecommerce.order.port.usecase.general.command.CancelOrderCommand;
+import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
+import com.memecommerce.order.port.usecase.general.command.PrepareOrderCommand;
+import com.memecommerce.order.port.usecase.general.result.PrepareOrderResult;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
@@ -36,8 +36,8 @@ public class OrderApplicationServiceImplV1 implements OrderApplicationServiceV1{
         = productService.findOnSaleById(command.getProductId());
 
     // 3) 주문 중복 여부 확인
-    OrderSpec.Prepare prepareSpec
-        = PrepareOrderCommand.toPrepareSpec(command, productSnapshotView);
+    OrderSpec.Prepare prepareSpec = null;
+    // = PrepareOrderCommand.toPrepareSpec(command, productSnapshotView);
     PrepareOrderPortResult orderPortResult = orderService.prepare(prepareSpec);
 
     // 4) 준비 로직의 검증이 끝난 뒤, 해당 재고락을 허용
@@ -89,7 +89,7 @@ public class OrderApplicationServiceImplV1 implements OrderApplicationServiceV1{
     Order order = orderService.cancelOne(cancelSpec);
 
     // 4) 이에 따른 보상 로직
-    inventoryService.increaseStock(cancelSpec.getProductId(), cancelSpec.getQuantity());
+    // inventoryService.increaseStock(cancelSpec.getProductId(), cancelSpec.getQuantity());
     inventoryReservationService.release(
         null, null, 0L, null,
         null, null);

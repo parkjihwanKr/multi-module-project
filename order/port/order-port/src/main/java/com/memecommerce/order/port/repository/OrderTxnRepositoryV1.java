@@ -1,17 +1,25 @@
 package com.memecommerce.order.port.repository;
 
-import com.memecommerce.order.port.usecase.command.CancelPaidTxnCommand;
-import com.memecommerce.order.port.usecase.command.CancelTxnCommand;
-import com.memecommerce.order.port.usecase.command.CreateTxnCommand;
-import com.memecommerce.order.port.usecase.command.PrepareTxnCommand;
-import com.memecommerce.order.port.usecase.result.CancelTxnResult;
-import com.memecommerce.order.port.usecase.result.CreateTxnResult;
-import com.memecommerce.order.port.usecase.result.PrepareTxnResult;
+import com.memecommerce.order.port.usecase.txn.command.OrderDraftPrepareCommand;
+import com.memecommerce.order.port.usecase.txn.command.PrepareOutboxCommand;
+import com.memecommerce.order.port.usecase.txn.result.PrepareTxnResult;
 
 public interface OrderTxnRepositoryV1 {
-   PrepareTxnResult prepare(PrepareTxnCommand command);
-   CreateTxnResult create(CreateTxnCommand command);
-   CancelTxnResult cancel(CancelTxnCommand command);
-   CancelTxnResult cancelPaidAsync(CancelPaidTxnCommand command);
+//   PrepareTxnResult prepare(PrepareTxnCommand command);
+   PrepareTxnResult prepare(OrderDraftPrepareCommand command);
+//   CreateTxnResult create(CreateTxnCommand command);
+//   // CancelTxnResult cancel(CancelTxnCommand command);
+//   CancelTxnResult cancelSync(CancelTxnCommand command);
+//   void cancelAsync(CancelPrepareOutboxEvent event);
+//   UpdateTxnResult update(UpdateTxnCommand command);
+
+   // outbox: REQUESTED 생성(멱등)
+   void putPrepareOutboxRequested(PrepareOutboxCommand command);
+
+   // outbox: REQUESTED -> PUBLISHED (멱등/조건)
+   void markOutboxPublished(String outboxId);
+
+   // outbox: PUBLISHED -> DONE (멱등/조건)
+   void markOutboxDone(String outboxId);
 }
 

@@ -1,0 +1,5 @@
+dependencies {
+    implementation project(":reservation:port:reservation-port")
+    implementation project(":reservation:infra:reservation-infra")
+    implementation project(":reservation:domain:reservation-domain")
+}

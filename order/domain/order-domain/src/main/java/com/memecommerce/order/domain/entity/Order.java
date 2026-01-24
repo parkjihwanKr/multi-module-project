@@ -27,7 +27,14 @@ public final class Order {
   private final Instant paidAt;
   private final Long ver;
   private final String orderedSub;            // 주문한 사람의 닉네임
+
+  // product snapshot info
   private final String productOwnerSub;       // 상품 소유자 닉네임
+  private final String productOwnerNickname;
+  private final String productCoverImageKey;
+  private final String productName;
+  private final String productDescription;
+
   private final String idempotencyKey;        // GSI 1 partitionKey
 
   private final String paymentKey;
@@ -133,7 +140,22 @@ public final class Order {
   public String getRecipientAddress() { return recipientAddress; }
   @DynamoDbAttribute("shippingMemo")
   public String getShippingMemo() { return shippingMemo; }
-
+  @DynamoDbAttribute("productOwnerNickname")
+  public String getProductOwnerNickname(){
+    return productOwnerNickname;
+  }
+  @DynamoDbAttribute("productCoverImageKey")
+  public String getProductCoverImageKey(){
+    return productCoverImageKey;
+  }
+  @DynamoDbAttribute("productName")
+  public String getProductName(){
+    return productName;
+  }
+  @DynamoDbAttribute("productDescription")
+  public String getProductDescription(){
+    return productDescription;
+  }
   public static final class Builder {
     private String id;            // 테이블 PK (HASH)
     private String productId;     // 상품 ID
@@ -158,7 +180,10 @@ public final class Order {
     private String recipientPhoneNumber;
     private String recipientAddress;
     private String shippingMemo;
-    private Boolean useProfileShippingInfo;
+    private String productOwnerNickname;
+    private String productCoverImageKey;
+    private String productName;
+    private String productDescription;
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
@@ -185,7 +210,10 @@ public final class Order {
     public Builder recipientPhoneNumber(String v) { this.recipientPhoneNumber = v; return this; }
     public Builder recipientAddress(String v) { this.recipientAddress = v; return this; }
     public Builder shippingMemo(String v) { this.shippingMemo = v; return this; }
-
+    public Builder productOwnerNickname(String v) { this.productOwnerNickname = v; return this; }
+    public Builder productCoverImageKey(String v) { this.productCoverImageKey = v; return this; }
+    public Builder productName(String v) { this.productName = v; return this; }
+    public Builder productDescription(String v) { this.productDescription = v; return this; }
     public static Builder builder() {
       return new Builder();
     }
@@ -194,10 +222,12 @@ public final class Order {
       return new Order(
           id, productId, price, totalPrice, quantity,
           status, createdAt, updatedAt, paidAt, ver,
-          orderedSub, productOwnerSub, idempotencyKey,
-          paymentKey, paymentProvider, paymentMethod,
-          cancelledAt, cancelReason, isDeleted,
-          recipientName, recipientPhoneNumber, recipientAddress, shippingMemo);
+          orderedSub, productOwnerSub, productOwnerNickname,
+          idempotencyKey, paymentKey, paymentProvider, paymentMethod,
+          productCoverImageKey, productName, productDescription,
+          cancelledAt, cancelReason, isDeleted, recipientName,
+          recipientPhoneNumber, recipientAddress, shippingMemo
+      );
     }
   }
 
@@ -225,6 +255,8 @@ public final class Order {
         .recipientName(recipientName)
         .recipientPhoneNumber(recipientPhoneNumber)
         .recipientAddress(recipientAddress)
-        .shippingMemo(shippingMemo);
+        .shippingMemo(shippingMemo)
+        .productOwnerNickname(productOwnerNickname)
+        .productCoverImageKey(productCoverImageKey);
   }
 }

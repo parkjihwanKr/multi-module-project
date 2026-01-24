@@ -1,0 +1,17 @@
+dependencies {
+    implementation project(":product:app:product-app")
+    implementation project(":product:infra:product-infra")
+    implementation project(":product:port:product-port")
+    implementation project(":product:domain:product-domain")
+
+    implementation project(":user:port:user-port")
+    implementation project(":user:wiring:user-wiring")
+
+    implementation project(":file:port:file-port")
+    implementation project(":file:wiring:file-wiring")
+
+    implementation project(":inventory:port:inventory-port")
+    implementation project(":inventory:wiring:inventory-wiring")
+
+    implementation project(":common:infra")
+}

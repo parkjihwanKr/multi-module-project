@@ -3,12 +3,15 @@ plugins {
 }
 
 dependencies {
-    implementation project(':order:domain:order-domain')
     implementation project(':order:app:order-app')
-    implementation project(':platform:adapters:lambda')
+    implementation project(':order:wiring:order-wiring')
+    implementation project(':order:port:order-port')
+    implementation project(':platform:adapters:core')
+
     implementation project(':common:warmup')
     implementation project(':common:web')
     implementation project(':common:api')
+    implementation project(':common:error')
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly   'org.slf4j:slf4j-simple:2.0.13'

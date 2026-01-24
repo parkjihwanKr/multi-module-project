@@ -5,30 +5,29 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.BaseException;
 import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.service.OrderServiceV1;
-import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
-import com.memecommerce.platform.adapters.lambda.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
-import com.memecommerce.platform.adapters.lambda.user.UserPorts;
-import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.order.port.usecase.general.result.GetMyOrderResult;
+import com.memecommerce.order.wiring.OrderWiring;
+import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import java.util.Map;
 
 // Lambda Func name : orders-api-get-my-page
 // Route Path : GET /v1/orders/me?cursor=xxx&size=20&status=PREPARE
 public class GetMyOrderPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final UserServiceV1 userService = UserPorts.userService();
-  private static final OrderServiceV1 orderService = OrderPorts.orderService();
+
+  private static final OrderServiceV1 orderService = OrderWiring.orderService();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
@@ -52,27 +51,28 @@ public class GetMyOrderPageHandler
           PageRequestDefaults.MIN_SIZE,
           PageRequestDefaults.MAX_SIZE);
 
-      String status = qs == null ? null : PageRequest.trimToNull(qs.get(PageQueryParamNames.STATUS));
+      // 3) OrderApplicationServiceImplV2#getMyOrderPage 요청 커멘드 구성
+      String status = qs == null ? null :
+          PageRequest.trimToNull(qs.get(PageQueryParamNames.STATUS));
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
-      // 3) 유저 확인
-      userService.validateUserOrThrow(sub);
-
-      // 4) 서비스 호출
-      PageResult<Order> result
-          = orderService.getMyOrderPage(sub, status, pageRequest);
+      // 4) 나의 주문 페이지 조회
+      PageResult<Order> orderPageResult =
+          orderService.getMyOrderPage(sub, status, pageRequest);
+      PageResult<GetMyOrderResult> getMyOrderResultPageResult =
+          orderPageResult.mapItems(GetMyOrderResult::toGetMyOrderResult);
 
       // 5) 응답
-      return ApiSuccessResponses.ok(
-          OrderView.toMyPageView(result), t0, context.getAwsRequestId());
-
+      StandardResponse<PageResult<GetMyOrderResult>> payload
+          = StandardResponse.ok(getMyOrderResultPageResult);
+      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
-    } catch (DomainException de) {
+    } catch (BaseException be) {
       return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
-          de.getErrorCode(), de.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
+          be.getErrorCode(), be.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError(
           ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);

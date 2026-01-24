@@ -17,7 +17,13 @@ public enum ProductExceptionCode {
   NOT_MATCH_ON_SALE_STATUS(
       HttpStatusCode.NOT_FOUND, "PRODUCT-004", "현재 상품은 판매 중이지 않습니다."),
   INSUFFICIENT_STOCK(
-      HttpStatusCode.BAD_REQUEST, "PRODUCT-005", "현재 상품의 재고량보다 더 많이 요청하였습니다."
+      HttpStatusCode.BAD_REQUEST, "PRODUCT-005", "현재 상품의 재고량보다 더 많이 요청하였습니다."),
+  DUPLICATE_NAME(
+      HttpStatusCode.BAD_REQUEST, "PRODUCT-006",
+      "중복되는 상품명이 존재합니다."),
+  NOT_MATCH_OWNER(
+      HttpStatusCode.BAD_REQUEST, "PRODUCT-007",
+      "해당 상품의 주인과 로그인한 사람은 일치하지 않습니다."
   ),
   ;
   private final int httpStatus;

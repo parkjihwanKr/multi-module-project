@@ -3,6 +3,7 @@ package com.memecommerce.payment.infra.toss.service;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.payment.domain.converter.PaymentCancelSpec;
 import com.memecommerce.payment.domain.converter.TossPaymentConfirmSpec;
+import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.domain.port.ProviderCancelResult;
 import com.memecommerce.payment.domain.port.ProviderConfirmResult;
 import com.memecommerce.payment.port.service.PaymentProviderServiceV1;
@@ -16,18 +17,24 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
   @Override
   public ProviderConfirmResult confirm(
       TossPaymentConfirmSpec spec, String orderId, BigDecimal totalPrice) {
+
     ObjectNode resp;
     try {
-      resp = http.confirm(
-          spec.getPaymentKey(), orderId, spec.getAmount());
-    }catch (Exception e) {
-      throw new RuntimeException("에러");
+      resp = http.confirm(spec.getPaymentKey(), orderId, spec.getAmount());
+    } catch (Exception e) {
+      return new ProviderConfirmResult(
+          PaymentProvider.TOSS.getCode(), spec.getPaymentKey(), "",
+          "", "FAILED");
     }
-    // Toss 오류 → 도메인 표준 예외/코드로 매핑
+
+    // Toss 응답 → ProviderConfirmResult로 변환
     return new ProviderConfirmResult(
-        "TOSS", spec.getPaymentKey(),
-        resp.get("receipt").asText(), resp.get("approvedAt").asText(),
-        resp.get("status").asText());
+        PaymentProvider.TOSS.getCode(),
+        spec.getPaymentKey(),
+        resp.get("receipt").asText(),
+        resp.get("approvedAt").asText(),
+        resp.get("status").asText()
+    );
   }
 
   @Override
@@ -35,12 +42,14 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
     ObjectNode resp;
     try {
       resp = http.cancel(
-          spec.getPaymentKey(), spec.getCancelAmount().longValue(),
-          spec.getCancelReason());
-    }catch (Exception e) {
+          spec.getPaymentKey(),
+          spec.getCancelAmount().longValue(),
+          spec.getCancelReason()
+      );
+    } catch (Exception e) {
       throw new RuntimeException("에러");
     }
-    return new ProviderCancelResult(
-        "TOSS", spec.getPaymentKey(), resp.asText());
+
+    return new ProviderCancelResult("TOSS", spec.getPaymentKey(), resp.asText());
   }
 }

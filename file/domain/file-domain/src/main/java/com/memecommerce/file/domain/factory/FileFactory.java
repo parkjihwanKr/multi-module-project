@@ -23,7 +23,7 @@ public final class FileFactory {
     long nowMs = now.toEpochMilli();
     String fileId = buildFileId("role-doc", now, UUID.randomUUID());
 
-    return UploadFile.builder()
+    return UploadFile.Builder.builder()
         .userSub(userSub)
         .fileId(fileId)
         .key(key)
@@ -41,7 +41,7 @@ public final class FileFactory {
     long nowMs = now.toEpochMilli();
     String fileId = buildFileId(fixedType, now, UUID.randomUUID());
 
-    return UploadFile.builder()
+    return UploadFile.Builder.builder()
         .userSub(userSub)
         .fileId(fileId)
         .key(meta.getKey())
@@ -55,7 +55,7 @@ public final class FileFactory {
   public UploadFile from(
       String sub, String fileId, String key,
       Long now, String ownerNickname){
-    return UploadFile.builder()
+    return UploadFile.Builder.builder()
         .userSub(sub)
         .fileId(fileId)
         .key(key)
@@ -67,7 +67,7 @@ public final class FileFactory {
   public UploadFile from(
       String sub, String fileId, String key,
       Long now, String ownerNickname, String contentType, Long size){
-    return UploadFile.builder()
+    return UploadFile.Builder.builder()
         .userSub(sub)
         .fileId(fileId)
         .key(key)

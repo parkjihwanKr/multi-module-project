@@ -4,7 +4,7 @@ rootProject.name = 'multi-module-project'
 include(
         "common:domain", "common:web", "common:api",
         "common:session-store", "common:infra", "common:warmup",
-        "common:utils", "common:types")
+        "common:utils", "common:types", "common:error", "common:contract")
 
 // 유저 모듈
 include(
@@ -12,6 +12,7 @@ include(
         "user:api:user-api",
         "user:domain:user-domain",
         "user:port:user-port",
+        "user:wiring:user-wiring",
         "user:triggers:pre-auth",
         "user:triggers:post-auth",
         "user:triggers:pre-signup",
@@ -23,6 +24,9 @@ include(
 include(
         "file:domain:file-domain",
         "file:infra:file-infra",
+        "file:port:file-port",
+        "file:app:file-app",
+        "file:wiring:file-wiring",
         "file:api:file-api")
 
 // 주문 모듈
@@ -30,6 +34,7 @@ include(
         "order:domain:order-domain",
         "order:infra:order-infra",
         "order:api:order-api",
+        "order:wiring:order-wiring",
         // 최상단 port 모듈 추가(순환 참조 방지)
         "order:port:order-port",
         "order:app:order-app")
@@ -39,6 +44,7 @@ include(
         "product:domain:product-domain",
         "product:infra:product-infra",
         "product:api:product-api",
+        "product:wiring:product-wiring",
         "product:app:product-app",
         "product:port:product-port")
 
@@ -47,13 +53,15 @@ include(
         "payment:domain:payment-domain",
         "payment:infra:payment-infra",
         "payment:api:payment-api",
+        "payment:app:payment-app",
+        "payment:wiring:payment-wiring",
         "payment:port:payment-port",
-        "payment:api:toss-payment-api",
         "payment:infra:toss")
 
 include(
         "reservation:domain:reservation-domain",
         "reservation:port:reservation-port",
+        "reservation:wiring:reservation-wiring",
         "reservation:infra:reservation-infra"
 )
 
@@ -61,10 +69,11 @@ include(
         "inventory:api:inventory-api",
         "inventory:app:inventory-app",
         "inventory:domain:inventory-domain",
+        "inventory:wiring:inventory-wiring",
         "inventory:port:inventory-port",
         "inventory:infra:inventory-infra"
 )
 
 // 플랫폼 모듈
 include(
-        "platform:adapters:lambda", "platform:adapters:s3", "platform:ops")
+        "platform:adapters:s3", "platform:ops", "platform:adapters:core")

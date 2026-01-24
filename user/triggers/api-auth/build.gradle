@@ -5,7 +5,6 @@ plugins {
 dependencies {
     implementation project(":common:session-store")
     implementation project(':user:port:user-port')
-    implementation project(':platform:adapters:lambda')
 
     implementation project(":common:web")
     implementation project(":common:infra")

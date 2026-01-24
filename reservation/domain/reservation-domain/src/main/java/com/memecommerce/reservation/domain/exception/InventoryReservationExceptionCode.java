@@ -34,7 +34,13 @@ public enum InventoryReservationExceptionCode {
       "해당 상품 재고 예약은 이미 완료된 상태입니다."),
   REUSE_FORBIDDEN_NEAR_EXPIRY(
       HttpStatusCode.BAD_REQUEST, "INVENTORY-RESERVATION-009",
-      "해당 상품 재고 예약이 얼마 남지 않아, 처리가 불가능합니다. 재요청해주세요."
+      "해당 상품 재고 예약이 얼마 남지 않아, 처리가 불가능합니다. 재요청해주세요."),
+  NOT_SUPPORTED_MODE(
+      HttpStatusCode.BAD_REQUEST, "INVENTORY-RESERVATION-010",
+      "지원되지 않는 주문 예약 모드입니다."),
+  TRANS_WRITE_CONFLICT(
+      409, "INVENTORY-RESERVATION-011",
+      "제고 에약 트랜잭션 쓰기 충돌 오류."
   ),
   ;
   private final int httpStatus;

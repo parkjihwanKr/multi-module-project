@@ -1,0 +1,6 @@
+dependencies {
+    // implementation project(":user:app:user-app")
+    implementation project(":user:infra:user-infra")
+    implementation project(":user:port:user-port")
+    implementation project(":user:domain:user-domain")
+}

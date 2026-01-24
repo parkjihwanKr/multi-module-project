@@ -1,6 +1,6 @@
 package com.memecommerce.payment.infra.toss.factory;
 
-import com.memecommerce.payment.infra.factory.PaymentServiceFactory;
+import com.memecommerce.payment.infra.factory.PaymentCommandServiceFactory;
 import com.memecommerce.payment.infra.toss.service.TossPaymentServiceImplV1;
 import com.memecommerce.payment.infra.toss.service.TossPaymentsClient;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
@@ -44,6 +44,6 @@ public final class TossPaymentServiceFactory {
     PaymentProviderServiceV1 provider = new TossPaymentServiceImplV1(http);
 
     // 3) payment-infra의 공통 Factory + provider 주입
-    return PaymentServiceFactory.fromEnv(provider);
+    return PaymentCommandServiceFactory.fromEnv(provider);
   }
 }

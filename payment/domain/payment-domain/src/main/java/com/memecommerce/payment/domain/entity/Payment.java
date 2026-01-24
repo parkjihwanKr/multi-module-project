@@ -18,20 +18,26 @@ public final class Payment {
   private final Instant updatedAt;
   private final Long ver;
 
+  // === 결제의 도메인 연결(최소) ===
   private final String orderId;
   private final String productId;
-  private final BigDecimal productPrice;
   private final Long productQuantity;
-  private final BigDecimal totalPrice;
+
+  // === 결제 원장(ledger) ===
+  private final BigDecimal amount;        // 결제 승인/환불 기준 금액
   private final String currency;
 
+  // === PG 정보 ===
   private final PaymentProvider provider;
+  private final String paymentMethod;
+
   private final String paymentIntentId;
   private final String receiptUrl;
   private final String paymentKeyId;
   private final String providerStatus;
   private final Instant approvedAt;
 
+  // === 환불 상태 ===
   private final RefundStatus refundStatus;
   private final Instant refundRequestedAt;
   private final Instant refundProcessedAt;   // PROCESSING으로 전이한 시각(락 역할)
@@ -63,14 +69,11 @@ public final class Payment {
   @DynamoDbAttribute("productId")
   public String getProductId() { return productId; }
 
-  @DynamoDbAttribute("productPrice")
-  public BigDecimal getProductPrice() { return productPrice; }
-
   @DynamoDbAttribute("productQuantity")
   public Long getProductQuantity() { return productQuantity; }
 
-  @DynamoDbAttribute("totalPrice")
-  public BigDecimal getTotalPrice() { return totalPrice; }
+  @DynamoDbAttribute("amount")
+  public BigDecimal getAmount() { return amount; }
 
   @DynamoDbAttribute("currency")
   public String getCurrency() { return currency; }
@@ -82,14 +85,15 @@ public final class Payment {
   @DynamoDbAttribute("paymentIntentId")
   public String getPaymentIntentId() { return paymentIntentId; }
 
+  @DynamoDbAttribute("paymentMethod")
+  public String getPaymentMethod() { return paymentMethod; }
+
   @DynamoDbAttribute("receiptUrl")
   public String getReceiptUrl() { return receiptUrl; }
 
   @DynamoDbAttribute("paymentKeyId")
   public String getPaymentKeyId() { return paymentKeyId; }
 
-  // ⚠️ 기존 코드에 "receiptUrl"로 잘못 어노테이션 되어있음.
-  // 원래 의도대로라면 아래는 "providerStatus"가 맞음. (기존 파일 버그로 보임)
   @DynamoDbAttribute("providerStatus")
   public String getProviderStatus() { return providerStatus; }
 
@@ -117,26 +121,48 @@ public final class Payment {
   public String getRefundReason() { return refundReason; }
 
   public Payment(
-      String id, PaymentStatus status, Instant createdAt, Instant updatedAt,
-      Long ver, String orderId, String productId, BigDecimal productPrice,
-      Long productQuantity, BigDecimal totalPrice, String currency, PaymentProvider provider,
-      String paymentIntentId, String receiptUrl, String paymentKeyId,
-      Instant approvedAt, String providerStatus,
-      RefundStatus refundStatus, Instant refundRequestedAt, Instant refundProcessedAt,
-      Instant refundCompletedAt, String refundReason
+      String id,
+      PaymentStatus status,
+      Instant createdAt,
+      Instant updatedAt,
+      Long ver,
+
+      String orderId,
+      String productId,
+      Long productQuantity,
+
+      BigDecimal amount,
+      String currency,
+
+      PaymentProvider provider,
+      String paymentMethod,
+      String paymentIntentId,
+      String receiptUrl,
+      String paymentKeyId,
+      Instant approvedAt,
+      String providerStatus,
+
+      RefundStatus refundStatus,
+      Instant refundRequestedAt,
+      Instant refundProcessedAt,
+      Instant refundCompletedAt,
+      String refundReason
   ) {
     this.id = id;
     this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
     this.ver = ver;
+
     this.orderId = orderId;
     this.productId = productId;
-    this.productPrice = productPrice;
     this.productQuantity = productQuantity;
-    this.totalPrice = totalPrice;
+
+    this.amount = amount;
     this.currency = currency;
+
     this.provider = provider;
+    this.paymentMethod = paymentMethod;
     this.paymentIntentId = paymentIntentId;
     this.receiptUrl = receiptUrl;
     this.paymentKeyId = paymentKeyId;
@@ -156,13 +182,16 @@ public final class Payment {
     private Instant createdAt;
     private Instant updatedAt;
     private Long ver;
+
     private String orderId;
     private String productId;
-    private BigDecimal productPrice;
     private Long productQuantity;
-    private BigDecimal totalPrice;
+
+    private BigDecimal amount;
     private String currency;
+
     private PaymentProvider provider;
+    private String paymentMethod;
     private String paymentIntentId;
     private String receiptUrl;
     private String paymentKeyId;
@@ -180,14 +209,17 @@ public final class Payment {
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
+
     public Builder orderId(String v) { this.orderId = v; return this; }
     public Builder productId(String v) { this.productId = v; return this; }
-    public Builder productPrice(BigDecimal v) { this.productPrice = v; return this; }
     public Builder productQuantity(Long v) { this.productQuantity = v; return this; }
-    public Builder totalPrice(BigDecimal v) { this.totalPrice = v; return this; }
+
+    public Builder amount(BigDecimal v) { this.amount = v; return this; }
     public Builder currency(String v) { this.currency = v; return this; }
+
     public Builder provider(PaymentProvider v) { this.provider = v; return this; }
     public Builder paymentIntentId(String v) { this.paymentIntentId = v; return this; }
+    public Builder paymentMethod(String v) { this.paymentMethod = v; return this; }
     public Builder receiptUrl(String v) { this.receiptUrl = v; return this; }
     public Builder paymentKeyId(String v) { this.paymentKeyId = v; return this; }
     public Builder providerStatus(String v) { this.providerStatus = v; return this; }
@@ -203,11 +235,12 @@ public final class Payment {
 
     public Payment build() {
       return new Payment(
-          id, status, createdAt, updatedAt, ver, orderId,
-          productId, productPrice, productQuantity, totalPrice,
-          currency, provider, paymentIntentId, receiptUrl, paymentKeyId,
-          approvedAt, providerStatus,
-          refundStatus, refundRequestedAt, refundProcessedAt, refundCompletedAt, refundReason
+          id, status, createdAt, updatedAt, ver,
+          orderId, productId, productQuantity,
+          amount, currency,
+          provider, paymentIntentId, receiptUrl, paymentKeyId, paymentMethod,
+          approvedAt, providerStatus, refundStatus, refundRequestedAt,
+          refundProcessedAt, refundCompletedAt, refundReason
       );
     }
   }

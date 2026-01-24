@@ -11,20 +11,19 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.utils.ValidationMessages;
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.BaseException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.view.OrderView;
-import com.memecommerce.order.app.service.OrderApplicationServiceV2;
-import com.memecommerce.order.app.usecase.command.PrepareOrderCommand;
-import com.memecommerce.order.app.usecase.result.PrepareOrderResult;
-import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
-import com.memecommerce.platform.adapters.lambda.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
+import com.memecommerce.order.port.service.OrderApplicationServiceV2;
+import com.memecommerce.order.port.usecase.general.result.PrepareOrderResult;
+import com.memecommerce.order.wiring.OrderWiring;
+import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -42,7 +41,7 @@ public class PrepareOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final OrderApplicationServiceV2 orderApplicationService
-      = OrderPorts.orderApplicationService();
+      = OrderWiring.orderApplicationService();
 
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
@@ -71,8 +70,9 @@ public class PrepareOrderHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
       // 4) ApplicationService에게 전체 prepare 유스케이스 위임
-      PrepareOrderCommand command = OrderApiConverter.toPrepareCommand(dto, sub);
-      PrepareOrderResult result = orderApplicationService.prepareOrder(command);
+      PrepareOrderResult result
+          = orderApplicationService.prepare(
+              OrderApiConverter.toPrepareCommand(dto, sub));
 
       // 5) Order 응답 뷰 구성
       OrderView view = OrderView.toIdempotencyKeyView(
@@ -91,7 +91,7 @@ public class PrepareOrderHandler
     } catch (IllegalArgumentException iae) {
       // converter/command 생성 중 잘못된 인자 등: 400 확정
       return ApiErrorResponses.badRequest("BAD_REQUEST", iae.getMessage(), t0);
-    } catch (DomainException de) {
+    } catch (BaseException de) {
       String errorCode = safe(de.getErrorCode());
       if (isConflict(errorCode)) {
         return ApiErrorResponses.conflict(errorCode, de.getMessage(), t0);

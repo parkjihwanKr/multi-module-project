@@ -1,0 +1,9 @@
+dependencies {
+    implementation project(":payment:port:payment-port")
+    implementation project(":payment:infra:payment-infra")
+    implementation project(":payment:app:payment-app")
+    implementation project(":payment:infra:toss")
+
+    implementation project(":order:wiring:order-wiring")
+    implementation project(":order:port:order-port")
+}

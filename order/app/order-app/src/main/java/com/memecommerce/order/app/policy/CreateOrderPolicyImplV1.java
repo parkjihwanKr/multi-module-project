@@ -2,23 +2,25 @@ package com.memecommerce.order.app.policy;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.order.app.plan.CreateOrderPlan;
-import com.memecommerce.order.app.usecase.command.CreateOrderCommand;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.port.usecase.command.CreateTxnCommand;
+import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
+import com.memecommerce.order.port.usecase.txn.command.CreateTxnCommand;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
+import com.memecommerce.reservation.port.export.InventoryReservationOutboundPortV1;
 import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 import java.time.Duration;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
+@Deprecated
 @RequiredArgsConstructor
 public class CreateOrderPolicyImplV1 implements CreateOrderPolicyV1 {
 
   private static final Duration REUSE_MIN_REMAINING = Duration.ofSeconds(30);
 
-  private final InventoryReservationServiceV1 inventoryReservationService;
+  private final InventoryReservationOutboundPortV1 inventoryReservationOutboundPort;
 
   @Override
   public CreateOrderPlan plan(
@@ -48,14 +50,15 @@ public class CreateOrderPolicyImplV1 implements CreateOrderPolicyV1 {
 
     // 2) Hold TTL 여유 검증(최소 30초 남아있어야 create 진행)
     //    - consume/txn 사이 TTL 경계 실패 UX를 줄임
-    inventoryReservationService.assertReusableTtl(
-        cmd.getId(), cmd.getProductId(), REUSE_MIN_REMAINING);
+    inventoryReservationOutboundPort.assertReusableTtl(
+        cmd.getId(), cmd.getProductId());
 
     // 3) 최종 트랜잭션 명세(포트 커맨드) 조립
     CreateTxnCommand txn = CreateTxnCommand.of(
         cmd.getId(), cmd.getProductId(), cmd.getQuantity(),
-        cmd.getOrderedSub(), cmd.getIdempotencyKey(), cmd.getPaymentKey(),
-        cmd.getPaymentProvider(), cmd.getPaymentMethod());
+        cmd.getOrderedSub(), cmd.getIdempotencyKey(),
+        cmd.getPaymentKey(), cmd.getPaymentProvider(),
+        cmd.getPaymentMethod(), cmd.getAmount(), cmd.getCurrency());
 
     return CreateOrderPlan.from(txn, false);
   }

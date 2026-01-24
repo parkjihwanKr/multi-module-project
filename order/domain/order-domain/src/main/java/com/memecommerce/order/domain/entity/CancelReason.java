@@ -1,7 +1,9 @@
 package com.memecommerce.order.domain.entity;
 
 import java.util.Set;
+import lombok.Getter;
 
+@Getter
 public enum CancelReason {
   USER_CHANGED_MIND("USER_CHANGED_MIND", "단순 변심"),
   PAYMENT_FAILED("PAYMENT_FAILED", "결제 실패"),

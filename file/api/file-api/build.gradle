@@ -4,17 +4,16 @@ plugins {
 
 dependencies {
     // domain, infra
-    implementation project(':user:port:user-port')
-    implementation project(':product:port:product-port')
-    implementation project(':file:domain:file-domain')
-    implementation project(':file:infra:file-infra')
+    implementation project(':file:port:file-port')
+    implementation project(':file:wiring:file-wiring')
+    implementation project(':file:app:file-app')
 
-    implementation project(':platform:adapters:lambda')
+    implementation project(':platform:adapters:core')
     implementation project(':common:warmup')
     implementation project(':common:web')
     implementation project(':common:utils')
     implementation project(':common:api')
-    implementation project(':common:infra')
+    implementation project(':common:error')
 
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
     implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'

@@ -122,11 +122,6 @@ jobs:
             gradlePath: ':common:utils'
             dir: 'common/utils'
 
-          # platform
-          - id: platform
-            gradlePath: ':platform:adapters:lambda'
-            dir: 'platform/adapters/lambda'
-
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ROLE }}

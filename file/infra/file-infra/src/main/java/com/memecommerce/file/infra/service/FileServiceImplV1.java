@@ -4,14 +4,20 @@ import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.common.types.FileMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.common.utils.FileExts;
+import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.factory.FileFactory;
-import com.memecommerce.file.domain.repository.FileRepositoryV1;
-import com.memecommerce.file.domain.service.FileServiceV1;
+import com.memecommerce.file.domain.outbox.FileCleanupOutbox;
 import com.memecommerce.file.domain.support.FileAssert;
+import com.memecommerce.file.infra.factory.FileServiceFactory;
+import com.memecommerce.file.port.model.ProductFileCleanupHandle;
+import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
+import com.memecommerce.file.port.repository.FileRepositoryV1;
+import com.memecommerce.file.port.service.FileServiceV1;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -20,11 +26,15 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class FileServiceImplV1 implements FileServiceV1 {
+  private static final String TYPE_PRODUCT_IMAGE = FileConstant.PRODUCT_IMAGE;
+  private static final String TYPE_PRODUCT_CERT = FileConstant.PRODUCT_CERT;
 
   private final FileFactory fileFactory;
   private final FileRepositoryV1 fileRepository;
   private final ObjectStoragePort objectStorage;
   private final String bucket;
+
+  private final FileCleanupOutboxRepositoryV1 fileCleanupOutboxRepository;
 
   @Override
   public void replaceRoleProof(
@@ -72,17 +82,53 @@ public class FileServiceImplV1 implements FileServiceV1 {
   }
 
   @Override
+  public ProductFileCleanupHandle createProductTask(
+      List<FileMeta> certificates, List<FileMeta> images, String userSub, String nickname){
+    // 결과로 생성된 파일들의 fileId(SK) 수집
+    List<String> skList = new ArrayList<>();
+
+    // 1) certificates 처리
+    if (certificates != null && !certificates.isEmpty()) {
+      // 기존 createProductCert가 type 검증을 하고 있으니 그대로 재사용
+      List<StoredFileRef> certRefs = createProductCert(
+          certificates, userSub, TYPE_PRODUCT_CERT, nickname);
+
+      for (StoredFileRef ref : certRefs) {
+        if (ref != null && ref.getFileId() != null && !ref.getFileId().isBlank()) {
+          skList.add(ref.getFileId());
+        }
+      }
+    }
+
+    // 2) images 처리
+    if (images != null && !images.isEmpty()) {
+      List<StoredFileRef> imgRefs = createProductImage(images, userSub, nickname);
+
+      for (StoredFileRef ref : imgRefs) {
+        if (ref != null && ref.getFileId() != null && !ref.getFileId().isBlank()) {
+          skList.add(ref.getFileId());
+        }
+      }
+    }
+
+    if (skList.isEmpty())
+      return ProductFileCleanupHandle.of(userSub);
+
+    List<String> pkList = Collections.nCopies(skList.size(), userSub);
+    return ProductFileCleanupHandle.of(userSub, pkList, skList);
+  }
+
+  @Override
   public List<StoredFileRef> createProductCert(
       List<FileMeta> fileMetaList, String userSub, String type, String ownerNickname) {
 
-    final String TYPE_CERT = "product-certificates";
     FileAssert.require(
-        TYPE_CERT.equals(type),
+        FileConstant.PRODUCT_CERT.equals(type),
         "상품 증명(type=" + type + ")만 업로드 가능합니다.");
 
     // PDF만 허용, 10MB 제한
     return createProductFiles(
-        fileMetaList, userSub, ownerNickname, TYPE_CERT, 10L * 1024 * 1024,
+        fileMetaList, userSub, ownerNickname, FileConstant.PRODUCT_CERT, 10L * 1024 * 1024,
         ct -> ct != null && ct.equalsIgnoreCase("application/pdf"));
   }
 
@@ -90,11 +136,9 @@ public class FileServiceImplV1 implements FileServiceV1 {
   public List<StoredFileRef> createProductImage(
       List<FileMeta> fileMetaList, String userSub, String ownerNickname) {
 
-    final String TYPE_IMG = "product-images";
-
     // 이미지 MIME만 허용, 5MB 제한
     return createProductFiles(
-        fileMetaList, userSub, ownerNickname, TYPE_IMG,
+        fileMetaList, userSub, ownerNickname, TYPE_PRODUCT_IMAGE,
         5L * 1024 * 1024, FileExts::isAllowedImageMime);
   }
 
@@ -116,7 +160,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
             .toList();
 
     objectStorage.deleteAllBatch(bucket, productFilesKeyList);
-    fileRepository.deleteAllByPkAndPk(pkList, skList);
+    fileRepository.deleteAllByPkAndSk(pkList, skList);
   }
 
   /** 타입/용량/MIME 정책을 주입받아 공통 업로드 처리 */
@@ -185,6 +229,59 @@ public class FileServiceImplV1 implements FileServiceV1 {
               fm.getContentType(), fm.getSize()));
     }
     return list;
+  }
+
+  @Override
+  public void enqueueCleanupForProductCreateFailed(
+      ProductFileCleanupHandle cleanupHandle){
+    fileCleanupOutboxRepository.put(
+        FileCleanupOutbox.pendingProductCreateFailed(
+            cleanupHandle.getUserSub(), cleanupHandle.getPkList(),
+            cleanupHandle.getSkList(), Instant.now()));
+  }
+
+  @Override
+  public void deleteProductFilesByKeys(String sub, List<String> keyList) {
+    // 0) 입력 검증/정규화
+    FileAssert.requireNonBlank("sub", sub);
+    FileAssert.requireNonNull("keyList", keyList);
+    FileAssert.require(!keyList.isEmpty(), "삭제할 keyList가 비어있습니다.");
+
+    var cleaned = keyList.stream()
+        .filter(k -> k != null && !k.isBlank())
+        .map(String::trim)
+        .distinct()
+        .toList();
+    FileAssert.require(!cleaned.isEmpty(), "삭제할 keyList가 비어있습니다.");
+
+    // 1) sub + keyList로 UploadFile 메타 조회 (소유권 검증의 핵심)
+    List<UploadFile> files = fileRepository.findAllByUserAndKeys(sub, cleaned);
+    if (files == null || files.isEmpty()) {
+      // 소유권 확인된 메타가 없으면, S3도 지우지 않는다(안전)
+      return;
+    }
+
+    // 2) "검증된 key"만 S3 삭제
+    List<String> verifiedKeys = files.stream()
+        .map(UploadFile::getKey)
+        .filter(k -> k != null && !k.isBlank())
+        .distinct()
+        .toList();
+
+    if (!verifiedKeys.isEmpty()) {
+      objectStorage.deleteAllBatch(bucket, verifiedKeys);
+    }
+
+    // 3) DDB 메타 삭제는 "존재하는 메타"만(fileId 기준)
+    List<String> fileIds = files.stream()
+        .map(UploadFile::getFileId)
+        .filter(Objects::nonNull)
+        .distinct()
+        .toList();
+
+    if (!fileIds.isEmpty()) {
+      fileRepository.deleteAll(sub, fileIds);
+    }
   }
 
   private static String buildFileId(String type, Instant ts, UUID uuid) {

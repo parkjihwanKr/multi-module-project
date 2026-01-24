@@ -5,8 +5,9 @@ plugins {
 dependencies {
     api project(':payment:domain:payment-domain')
     api project(':payment:infra:payment-infra')
-    api project(':user:infra:user-infra')
-    api project(':file:infra:file-infra')
+    implementation project(':payment:port:payment-port')
+    // api project(':user:infra:user-infra')
+    // api project(':file:infra:file-infra')
 
     implementation project(':common:warmup')
     api project(':common:infra')

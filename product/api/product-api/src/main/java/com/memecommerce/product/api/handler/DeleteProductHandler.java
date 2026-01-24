@@ -5,18 +5,14 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.BaseException;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
-import com.memecommerce.file.domain.service.FileServiceV1;
-import com.memecommerce.file.infra.factory.FileServiceFactory;
-import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
-import com.memecommerce.platform.adapters.lambda.product.ProductPorts;
-import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.domain.entity.Product.FileRef;
-import com.memecommerce.product.port.service.ProductServiceV1;
-import java.util.List;
+import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
+import com.memecommerce.product.api.converter.ProductApiConverter;
+import com.memecommerce.product.port.service.ProductApplicationServiceV1;
+import com.memecommerce.product.wiring.ProductWiring;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -25,9 +21,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class DeleteProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final ProductServiceV1 productService = ProductPorts.productService();
-  private static final FileServiceV1 fileService
-      = FileServiceFactory.fromEnv();
+  private static final ProductApplicationServiceV1 productApplicationService
+      = ProductWiring.productApplicationService();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
@@ -40,46 +35,19 @@ public class DeleteProductHandler
           .map(m -> m.get("id")).map(String::trim).orElse("");
       if (productId.isEmpty())
         throw new IllegalArgumentException("productId를 전달 받지 못했습니다.");
-      // 1) 소유자 검증
-      Product product = productService.findById(productId);
-      if(!product.getUserSub().equals(userSub)){
-        return ApiErrorResponses.forbidden("FORBIDDEN", "현재 사용자와 소유자가 일치하지 않습니다.", t0);
-      }
 
-      // 2) S3 오브젝트 삭제, File Entity 삭제
-      List<FileRef> productImages = product.getImageList();
-      List<FileRef> productCertificates = product.getCertificates();
+      // 1) 상품 삭제
+      productApplicationService.delete(
+          ProductApiConverter.toDeleteCommand(userSub, productId));
 
-      if(product.getImageKeyList().size() != productImages.size()){
-        throw new NoSuchElementException(
-            "현재 서버에 등록된 이미지 파일과 S3 Bucket에 등록된 오브젝트의 숫자가 다릅니다.");
-      }
-      if(product.getCertificateKeyList().size() != productCertificates.size()){
-        throw new NoSuchElementException(
-            "현재 서버에 등록된 증명서 파일과 S3 Bucket에 등록된 오브젝트의 숫자가 다릅니다.");
-      }
-
-      List<String> productImagePkList
-          = productImages.stream().map(FileRef::getFilePk).toList();
-      List<String> productImageSkList
-          = productImages.stream().map(FileRef::getFileSk).toList();
-      List<String> certDocPkList
-          = productCertificates.stream().map(FileRef::getFilePk).toList();
-      List<String> certDocSkList
-          = productCertificates.stream().map(FileRef::getFileSk).toList();
-
-      fileService.deleteProductFiles(userSub, productImagePkList, productImageSkList);
-      fileService.deleteProductFiles(userSub, certDocPkList, certDocSkList);
-
-      // 3) Product Entity 삭제
-      productService.deleteById(productId);
+      // 2) 상품 삭제에 대한 응답뷰
       return ApiSuccessResponses.noContents(t0, event.getRequestContext().getRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
-    } catch (DomainException de) {
-      String errorCode = de.getErrorCode();
+    } catch (BaseException be) {
+      String errorCode = be.getErrorCode();
       return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, de.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, be.getMessage(), t0);
     } catch (NoSuchElementException nee) {
       return ApiErrorResponses.notFound("NOT_FOUND", nee.getMessage(), t0);
     } catch (Exception e) {

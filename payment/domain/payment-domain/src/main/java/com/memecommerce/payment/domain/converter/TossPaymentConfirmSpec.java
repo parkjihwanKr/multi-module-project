@@ -13,23 +13,23 @@ import lombok.Getter;
 public final class TossPaymentConfirmSpec {
 
   private final String paymentKey;
-  private final String productId;
+  private final String orderId;
   private final String idempotencyKey;
   private final Long amount;
   private final String currency;           // ISO-4217 ("KRW")
 
   @Builder(toBuilder = true)
   private TossPaymentConfirmSpec(
-      String paymentKey, String productId, String idempotencyKey,
+      String paymentKey, String orderId, String idempotencyKey,
       Long amount, String currency) {
     DomainAssert.requireNonBlank("paymentKey", paymentKey);
     DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
-    DomainAssert.requireNonBlank("productId", productId);
+    DomainAssert.requireNonBlank("orderId", orderId);
     DomainAssert.requireNonBlank("currency", currency);
     if (amount == null || amount <= 0)
       throw new IllegalArgumentException("productPrice must be >= 1");
 
-    this.productId = productId;
+    this.orderId = orderId;
     this.paymentKey = paymentKey;
     this.idempotencyKey = idempotencyKey;
     this.amount = amount;
@@ -38,7 +38,7 @@ public final class TossPaymentConfirmSpec {
 
   public static TossPaymentConfirmSpec convertToTossConfirmSpec(PaymentConfirmSpec pcs){
     return TossPaymentConfirmSpec.builder()
-        .productId(pcs.getProductId())
+        .orderId(pcs.getOrderId())
         .amount(pcs.getTotalPrice().longValue())
         .paymentKey(pcs.getPaymentKey())
         .idempotencyKey(pcs.getIdempotencyKey())

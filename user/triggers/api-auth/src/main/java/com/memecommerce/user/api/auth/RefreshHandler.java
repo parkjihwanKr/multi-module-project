@@ -8,7 +8,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.memecommerce.common.aws.AwsClients;
+import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.common.jwt.CookieUtils;
 import com.memecommerce.common.sessions.entity.Session;
 import com.memecommerce.common.sessions.entity.SessionDto;

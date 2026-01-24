@@ -2,6 +2,7 @@ dependencies {
     // 전파해야할 dynamoDB
     // api "software.amazon.awssdk:dynamodb"
     // 나의 모듈만 알아야할 의존성
+    implementation project(":common:contract")
     api "software.amazon.awssdk:regions"
     api "software.amazon.awssdk:s3"
 

@@ -12,17 +12,14 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
-import com.memecommerce.common.aws.AwsClients;
-import com.memecommerce.common.warmup.core.WarmupCore;
-import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.response.StandardResponse;
-import com.memecommerce.file.domain.service.FileServiceV1;
-import com.memecommerce.file.infra.factory.FileServiceFactory;
+import com.memecommerce.file.port.service.FileServiceV1;
 import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.ErrorCode;
+import com.memecommerce.platform.adapters.lambda.file.FilePorts;
 import com.memecommerce.platform.adapters.lambda.user.UserPorts;
 import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
@@ -52,7 +49,7 @@ public class PatchRoleHandler implements
   private static final UserServiceV1 userService
       = UserPorts.userService();
   private static final FileServiceV1 fileService
-      = FileServiceFactory.fromEnv();
+      = FilePorts.fileService();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   // JavaTimeModule 확인
@@ -60,29 +57,6 @@ public class PatchRoleHandler implements
       .serializationInclusion(JsonInclude.Include.NON_NULL)
       .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
       .build().registerModule(new JavaTimeModule());
-
-  static {
-    try {
-      WarmupCore.base();
-      String usersTable
-          = System.getenv().getOrDefault(
-          "USERS_TABLE", "memecommerce-users");
-      String fileTable
-          = System.getenv().getOrDefault(
-          "FILES_TABLE", "memecommerce-files");
-      if (usersTable != null && !usersTable.isBlank()) {
-        WarmupDdb.warmup(AwsClients.DDB, usersTable, "sub");
-      }
-      if (fileTable != null && !fileTable.isBlank()) {
-        WarmupDdb.warmup(AwsClients.DDB, fileTable, "userSub", "fileId");
-      }
-
-      log.info("PatchRoleHandler primed: usersTable={}", usersTable);
-      log.info("PatchRoleHandler primed: fileTable={}", fileTable);
-    } catch (Throwable t) {
-      log.warn("PatchRoleHandler priming failed: {}", t.toString());
-    }
-  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {

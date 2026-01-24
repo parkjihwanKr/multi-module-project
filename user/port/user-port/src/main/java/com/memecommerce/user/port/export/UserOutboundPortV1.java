@@ -1,0 +1,12 @@
+package com.memecommerce.user.port.export;
+
+import com.memecommerce.user.port.snapshot.UserSnapshot;
+
+public interface UserOutboundPortV1 {
+  void validateUserOrThrow(String sub);
+  UserSnapshot getUserSnapshot(String sub);
+  void validateSellerOrAdminOrThrow(String sub);
+  void validateSellerOrThrow(String sub);
+  String isAllowedRoleAndGetNickname(String sub);
+  String getPubId(String sub);
+}

@@ -1,114 +1,149 @@
 package com.memecommerce.product.api.converter;
 
-import com.memecommerce.common.api.utils.NormalizerUtils;
-import com.memecommerce.common.types.StoredFileRef;
-import com.memecommerce.product.domain.converter.ProductCreateSpec;
-import com.memecommerce.product.domain.converter.ProductUpdateSpec;
-import com.memecommerce.product.domain.entity.Product.FileRef;
-import java.math.BigDecimal;
+import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.product.api.dto.ProductRequestDto.CreateDto;
+import com.memecommerce.product.api.dto.ProductRequestDto.UpdateOneDto;
+import com.memecommerce.product.api.view.ProductPageView;
+import com.memecommerce.product.api.view.ProductPageView.ItemView;
+import com.memecommerce.product.api.view.ProductView;
+import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.port.usecase.command.CreateProductCommand;
+import com.memecommerce.product.port.usecase.command.DeleteProductCommand;
+import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
+import com.memecommerce.product.port.usecase.result.CreateProductResult;
+import com.memecommerce.product.port.usecase.result.GetProductResult;
+import com.memecommerce.product.port.usecase.result.UpdateProductResult;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 
 public final class ProductApiConverter {
   private ProductApiConverter(){}
 
-  public static List<FileRef> toFileRefList(
-      List<StoredFileRef> storedFileRefs, String userSub, String type){
-    return storedFileRefs.stream().map(
-        storedFileRef -> toFileRef(
-            storedFileRef.getFileId(), userSub, type)).toList();
-  }
-
-  public static FileRef toFileRef(
-      String fileId, String userSub, String type){
-    return FileRef.Builder.builder()
-        .filePk(userSub)
-        .fileSk(fileId)
-        .type(type)
-        .build();
-  }
-
-  public static ProductCreateSpec toCreateSpec(
-      String userSub, String ownerNickname, String name, String description,
-       String coverImageKey, List<String> imageKeyList,
-      List<String> certificateKeyList, BigDecimal price, List<FileRef> fileRefs){
-    return ProductCreateSpec.builder()
+  public static CreateProductCommand toCreateCommand(CreateDto dto, String userSub) {
+    return CreateProductCommand.builder()
+        .name(dto.getName())
+        .description(dto.getDescription())
+        .quantity(dto.getQuantity())
+        .imageKeyList(dto.getImageKeyList())
+        .coverImageKey(dto.getCoverImageKey())
+        //.certificates(dto.getCertificates())
+        //.images(dto.getCertificates())
         .userSub(userSub)
-        .ownerNickname(ownerNickname)
-        .name(name)
-        .description(description)
-        .price(price)
-        .coverImageKey(coverImageKey)
-        .imageKeyList(imageKeyList)
-        .certificateKeyList(certificateKeyList)
-        .fileRefs(fileRefs)
         .build();
   }
 
-  public static ProductUpdateSpec toUpdateSpec(
-      String productId, String userSub, String name, String description,
-       String coverImageKey, List<String> imageKeyList,
-      List<String> certificateKeyList, BigDecimal price,
-      List<FileRef> newFileRefs, Boolean isCertVisibility) {
-    // 1) 문자열 정규화
-    String normName = NormalizerUtils.normalizeOptional(name);
-    String normDesc = NormalizerUtils.normalizeOptional(description);
-
-    // 2) 리스트 정규화(순서 보존 + dedup + 공백 제거)
-    List<String> images = NormalizerUtils.normalizeKeys(imageKeyList);
-    List<String> certs  = NormalizerUtils.normalizeKeys(certificateKeyList);
-
-    // 3) cover 정책
-    String normCover = normalizeCover(coverImageKey, images);
-
-    // 4) 안전한 상한선 (필요시 조정)
-    images = NormalizerUtils.clamp(images, 0, 20);
-    certs  = NormalizerUtils.clamp(certs,  0, 20);
-
-    // 5) 신규 FileRef 정규화 (null → [], 중복 제거)
-    List<FileRef> normNewRefs = normalizeFileRefs(newFileRefs);
-
-    // 6) 스펙 빌드: null 값은 "미변경" 의미, 서비스에서 기존값 유지
-    return ProductUpdateSpec.builder()
+  public static DeleteProductCommand toDeleteCommand(String userSub, String productId) {
+    return DeleteProductCommand.builder()
         .id(productId)
         .userSub(userSub)
-        .name(normName)
-        .description(normDesc)
-        .price(price)
-        .coverImageKey(normCover)
-        .imageKeyList(images)
-        .certificateKeyList(certs)
-        .fileRefs(normNewRefs)
-        .isCertVisibility(isCertVisibility)
         .build();
   }
 
-  private static List<FileRef> normalizeFileRefs(List<FileRef> in) {
-    if (in == null) return List.of();
-    // FileRef equals/hashCode가 정의되어 있다면 Set으로 dedup 가능
-    LinkedHashSet<FileRef> set = new LinkedHashSet<>();
-    for (FileRef r : in) {
-      if (r != null) set.add(r);
-    }
-    return new ArrayList<>(set);
+  public static UpdateProductCommand toUpdateCommand(UpdateOneDto dto) {
+    return UpdateProductCommand.builder().name(dto.getName()).build();
   }
 
-  private static String normalizeCover(String cover, List<String> images) {
-    String c = NormalizerUtils.normalizeOptional(cover);
-    if (c != null) {
-      // cover가 존재하되 목록에 없으면 맨 앞에 추가
-      if (!images.contains(c)) {
-        ArrayList<String> tmp = new ArrayList<>();
-        tmp.add(c);
-        tmp.addAll(images);
-        images.clear();
-        images.addAll(tmp);
-      }
-      return c;
+  private static final Method GET_COVER_IMAGE_KEY = resolveCoverGetter();
+
+  private static Method resolveCoverGetter() {
+    try {
+      return Product.class.getMethod("getCoverImageKey");
+    } catch (Exception ignore) {
+      return null;
     }
-    // cover 없고 이미지가 있다면 첫 번째를 커버로
-    if (!images.isEmpty()) return images.get(0);
-    return null;
+  }
+
+  public static ProductPageView.PageView toPageView(PageResult<Product> page) {
+    List<ItemView> items = new ArrayList<>();
+    List<Product> list = page.getItems();
+
+    if (list != null) {
+      for (Product p : list) {
+        items.add(toItemView(p));
+      }
+    }
+
+    return ProductPageView.PageView.from(
+        page.isHasMore(),
+        page.getNextCursor(),
+        items
+    );
+  }
+
+  public static ItemView toItemView(Product p) {
+    String createdAt = p.getCreatedAt() == null
+        ? null
+        : p.getCreatedAt().toString();
+
+    String coverImageKey = null;
+    try {
+      Object v = (GET_COVER_IMAGE_KEY == null) ? null : GET_COVER_IMAGE_KEY.invoke(p);
+      if (v != null) {
+        coverImageKey = v.toString();
+      }
+    } catch (Exception ignore) {
+      // log.debug("coverImageKey invoke ignored: {}", ignore.toString());
+    }
+
+    return ItemView.builder()
+        .id(safeStr(p.getId()))
+        .name(safeStr(p.getName()))
+        .price(p.getPrice())
+        .status(safeStr(p.getStatus()))
+        .description(safeStr(p.getDescription()))
+        .createdAt(createdAt)
+        .userSub(safeStr(p.getUserSub()))
+        .coverImageKey(coverImageKey)
+        .build();
+  }
+
+  public static ProductView toAvailNameView(String name, boolean isAvail) {
+    return ProductView.builder()
+        .name(name)
+        .isAvailName(isAvail)
+        .build();
+  }
+
+  public static ProductView toView(CreateProductResult productResult) {
+    return ProductView.builder()
+        .id(productResult.getId())
+        .name(productResult.getName())
+        .description(productResult.getDescription())
+        .ownerNickname(productResult.getOwnerNickname())
+        .price(productResult.getPrice())
+        // .status(productResult.getStatus())
+        .coverImageKey(productResult.getCoverImageKey())
+        .imageKeyList(productResult.getImageKeyList())
+        // .createdAt(productResult.getCreatedAt())
+        //.certificates(productResult.getCertificatesToString())
+        //.imageList(productResult.getImageList())
+        .certVisibility(productResult.isCertVisibility())
+        .build();
+  }
+
+  public static ProductView toView(GetProductResult productResult) {
+    return ProductView.builder()
+        .id(productResult.getId())
+        .name(productResult.getName())
+        .description(productResult.getDescription())
+        .ownerNickname(productResult.getOwnerNickname())
+        .price(productResult.getPrice())
+        // .status(productResult.getStatus())
+        .coverImageKey(productResult.getCoverImageKey())
+        .imageKeyList(productResult.getImageKeyList())
+        // .createdAt(productResult.getCreatedAt())
+        //.certificates(productResult.getCertificatesToString())
+        //.imageList(productResult.getImageList())
+        .certVisibility(productResult.isCertVisibility())
+        .build();
+  }
+
+  public static ProductView toView(UpdateProductResult productResult){
+    return ProductView.builder().build();
+  }
+
+  private static String safeStr(Object v) {
+    return v == null ? null : v.toString();
   }
 }

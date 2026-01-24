@@ -1,0 +1,6 @@
+dependencies {
+    implementation project(":payment:port:payment-port")
+    implementation project(":payment:domain:payment-domain")
+
+    implementation project(":order:port:order-port")
+}

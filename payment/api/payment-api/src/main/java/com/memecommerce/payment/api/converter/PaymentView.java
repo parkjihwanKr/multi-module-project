@@ -1,7 +1,6 @@
 package com.memecommerce.payment.api.converter;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.payment.domain.entity.Payment;
 import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
@@ -26,9 +25,8 @@ public class PaymentView {
     return PaymentView.builder()
         .productId(payment.getProductId())
         .orderId(payment.getOrderId())
-        .orderStatus(OrderStatus.PAID.getCode())
         .paymentKey(payment.getPaymentKeyId())
-        .amount(payment.getTotalPrice())
+        .amount(payment.getAmount())
         .build();
   }
 }

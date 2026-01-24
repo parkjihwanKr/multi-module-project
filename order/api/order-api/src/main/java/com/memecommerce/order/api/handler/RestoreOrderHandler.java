@@ -8,14 +8,12 @@ import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.port.service.OrderServiceV1;
-import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
-import com.memecommerce.platform.adapters.lambda.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.GatewayRequestParams;
-import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
-import com.memecommerce.platform.adapters.lambda.user.UserPorts;
-import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.order.wiring.OrderWiring;
+import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.adapters.core.response.GatewayRequestParams;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
@@ -28,8 +26,7 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 @Slf4j
 public class RestoreOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final OrderServiceV1 orderService = OrderPorts.orderService();
-  private static final UserServiceV1 userService = UserPorts.userService();
+  private static final OrderServiceV1 orderService = OrderWiring.orderService();
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
       APIGatewayV2HTTPEvent event, Context context) {
@@ -45,9 +42,7 @@ public class RestoreOrderHandler
 
     try {
       String orderId = GatewayRequestParams.requirePathParam(request, "orderId");
-
-      String nickname = userService.getNickname(sub);
-      orderService.softDeleteOrRestore(orderId, nickname, false);
+      orderService.softDeleteOrRestore(orderId, sub, false);
 
       return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {

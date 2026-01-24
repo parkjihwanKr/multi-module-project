@@ -36,6 +36,7 @@ public final class InventoryReservation {
 
   private final Instant createdAt;
   private final Instant expiresAt;
+  private final Instant updatedAt;
 
   private final Long ttl;                 // TTL epoch seconds (DynamoDB TTL attribute)
   private final Long ver;                 // optimistic lock
@@ -46,13 +47,14 @@ public final class InventoryReservation {
   public InventoryReservation(
       String orderId, String productId,
       Long quantity, InventoryReservationStatus status,
-      Instant createdAt, Instant expiresAt, Long ttl,
+      Instant createdAt, Instant updatedAt, Instant expiresAt, Long ttl,
       Long ver, String orderedSub, String idempotencyKey) {
     this.orderId = orderId;
     this.productId = productId;
     this.quantity = quantity;
     this.status = status;
     this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
     this.expiresAt = expiresAt;
     this.ttl = ttl;
     this.ver = ver;
@@ -80,6 +82,10 @@ public final class InventoryReservation {
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() { return createdAt; }
 
+  @DynamoDbAttribute("updatedAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getUpdatedAt() { return updatedAt; }
+
   @DynamoDbAttribute("expiresAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   @DynamoDbSecondarySortKey(indexNames = { "ProductIdExpiresAtIndex", "StatusExpiresAtIndex" })
@@ -105,7 +111,7 @@ public final class InventoryReservation {
     private String orderId, productId, orderedSub, idempotencyKey;
     private Long quantity, ttl, ver;
     private InventoryReservationStatus status;
-    private Instant createdAt, expiresAt;
+    private Instant createdAt, updatedAt, expiresAt;
 
     public Builder() {}
 
@@ -114,6 +120,7 @@ public final class InventoryReservation {
     public Builder quantity(Long v) { this.quantity = v; return this; }
     public Builder status(InventoryReservationStatus v) { this.status = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
+    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder expiresAt(Instant v) { this.expiresAt = v; return this; }
     public Builder ttl(Long v) { this.ttl = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
@@ -125,7 +132,7 @@ public final class InventoryReservation {
     public InventoryReservation build() {
       return new InventoryReservation(
           orderId, productId, quantity,
-          status, createdAt, expiresAt, ttl,
+          status, createdAt, updatedAt, expiresAt, ttl,
           ver, orderedSub, idempotencyKey);
     }
   }
@@ -137,6 +144,7 @@ public final class InventoryReservation {
         .quantity(quantity)
         .status(status)
         .createdAt(createdAt)
+        .updatedAt(updatedAt)
         .expiresAt(expiresAt)
         .ttl(ttl)
         .ver(ver)

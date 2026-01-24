@@ -1,0 +1,140 @@
+name: Payment Outbox - Event Source Mapping
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - '.github/workflows/payment-outbox-esm.yml'
+      - 'payment/**'
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  payment-outbox-esm:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+
+      # 고정 테이블명 (요청대로)
+      OUTBOX_TABLE_NAME: memecommerce-payment-outbox
+
+      # 연결할 Lambda 함수명(또는 ARN)
+      # - 아래 secret 이름은 예시. 네 레포에 맞춰 바꿔도 됨.
+      OUTBOX_TRIGGER_LAMBDA: ${{ secrets.PAYMENT_OUTBOX_TRIGGER_LAMBDA }}
+
+      # 튜닝 파라미터
+      BATCH_SIZE: "10"
+      MAX_BATCHING_WINDOW_SECONDS: "1"
+      STARTING_POSITION: LATEST
+
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: github-actions-ci
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Resolve Outbox Stream ARN
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TABLE_NAME="${OUTBOX_TABLE_NAME}"
+          echo "Resolving DynamoDB Stream ARN for table: ${TABLE_NAME}"
+
+          STREAM_ARN="$(aws dynamodb describe-table \
+            --table-name "${TABLE_NAME}" \
+            --region "${AWS_REGION}" \
+            --query "Table.LatestStreamArn" \
+            --output text)"
+
+          if [ -z "${STREAM_ARN}" ] || [ "${STREAM_ARN}" = "None" ]; then
+            echo "ERROR: Stream ARN not found. Ensure DynamoDB Streams is enabled (NEW_IMAGE) on table: ${TABLE_NAME}"
+            exit 1
+          fi
+
+          echo "STREAM_ARN=${STREAM_ARN}" >> "${GITHUB_ENV}"
+          echo "Stream ARN: ${STREAM_ARN}"
+
+      - name: Create or Update Event Source Mapping (idempotent)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -z "${OUTBOX_TRIGGER_LAMBDA}" ]; then
+            echo "ERROR: OUTBOX_TRIGGER_LAMBDA is empty. Set secrets.PAYMENT_OUTBOX_TRIGGER_LAMBDA to Lambda name or ARN."
+            exit 1
+          fi
+
+          echo "Ensuring Event Source Mapping:"
+          echo " - Lambda: ${OUTBOX_TRIGGER_LAMBDA}"
+          echo " - Stream: ${STREAM_ARN}"
+          echo " - BatchSize: ${BATCH_SIZE}"
+          echo " - MaxBatchingWindowInSeconds: ${MAX_BATCHING_WINDOW_SECONDS}"
+          echo " - StartingPosition: ${STARTING_POSITION}"
+
+          # 기존 매핑 조회 (있으면 UUID 가져옴)
+          UUID="$(aws lambda list-event-source-mappings \
+            --function-name "${OUTBOX_TRIGGER_LAMBDA}" \
+            --event-source-arn "${STREAM_ARN}" \
+            --region "${AWS_REGION}" \
+            --query "EventSourceMappings[0].UUID" \
+            --output text)"
+
+          # DynamoDB Streams "event filtering" (선택)
+          # - INSERT만 + status=PENDING + eventType=PAYMENT_CONFIRMED 만 통과시키고 싶을 때 사용
+          # - Lambda 코드에서 필터링해도 되면 이 블록은 제거 가능
+          FILTER_CRITERIA_JSON='{
+            "Filters": [
+              {
+                "Pattern": "{\"eventName\":[\"INSERT\"],\"dynamodb\":{\"NewImage\":{\"status\":{\"S\":[\"PENDING\"]},\"eventType\":{\"S\":[\"PAYMENT_CONFIRMED\"]}}}}"
+              }
+            ]
+          }'
+
+          if [ -z "${UUID}" ] || [ "${UUID}" = "None" ]; then
+            echo "No existing mapping found. Creating a new mapping..."
+
+            aws lambda create-event-source-mapping \
+              --function-name "${OUTBOX_TRIGGER_LAMBDA}" \
+              --event-source-arn "${STREAM_ARN}" \
+              --starting-position "${STARTING_POSITION}" \
+              --batch-size "${BATCH_SIZE}" \
+              --maximum-batching-window-in-seconds "${MAX_BATCHING_WINDOW_SECONDS}" \
+              --enabled \
+              --filter-criteria "${FILTER_CRITERIA_JSON}" \
+              --region "${AWS_REGION}"
+
+            echo "Created."
+          else
+            echo "Existing mapping found. Updating UUID=${UUID} ..."
+
+            aws lambda update-event-source-mapping \
+              --uuid "${UUID}" \
+              --batch-size "${BATCH_SIZE}" \
+              --maximum-batching-window-in-seconds "${MAX_BATCHING_WINDOW_SECONDS}" \
+              --enabled \
+              --filter-criteria "${FILTER_CRITERIA_JSON}" \
+              --region "${AWS_REGION}"
+
+            echo "Updated."
+          fi
+
+      - name: Show mapping status
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws lambda list-event-source-mappings \
+            --function-name "${OUTBOX_TRIGGER_LAMBDA}" \
+            --event-source-arn "${STREAM_ARN}" \
+            --region "${AWS_REGION}" \
+            --output table

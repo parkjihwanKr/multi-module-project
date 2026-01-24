@@ -25,7 +25,6 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
    */
   @Override
   public Payment confirmAndApply(PaymentConfirmSpec spec) {
-
     // 1) provider 문자열을 enum 으로 정규화
     PaymentProvider provider = PaymentProvider.from(spec.getProvider());
 

@@ -4,12 +4,8 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.domain.exception.DomainException;
@@ -18,13 +14,14 @@ import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.view.OrderView;
-import com.memecommerce.order.app.service.OrderApplicationServiceV2;
-import com.memecommerce.order.app.usecase.result.CancelOrderResult;
-import com.memecommerce.platform.adapters.lambda.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.ApiSuccessResponses;
-import com.memecommerce.platform.adapters.lambda.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.order.OrderPorts;
+import com.memecommerce.order.port.service.OrderApplicationServiceV2;
+import com.memecommerce.order.port.usecase.general.result.CancelOrderResult;
+import com.memecommerce.order.wiring.OrderWiring;
+import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -36,12 +33,9 @@ public class CancelOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final OrderApplicationServiceV2 orderApplicationService
-      = OrderPorts.orderApplicationService();
+      = OrderWiring.orderApplicationService();
 
-  private static final ObjectMapper OM = JsonMapper.builder()
-      .serializationInclusion(JsonInclude.Include.NON_NULL)
-      .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-      .build().registerModule(new JavaTimeModule());
+  private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
@@ -85,8 +79,9 @@ public class CancelOrderHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
       // 4) cancel 실행
-      CancelOrderResult result = orderApplicationService.cancel(
-          OrderApiConverter.toCancelCommand(dto, sub));
+      CancelOrderResult result
+          = orderApplicationService.cancel(
+              OrderApiConverter.toCancelCommand(dto, orderId, sub));
 
       // 5) 응답 뷰 반환
       StandardResponse<OrderView> payload = StandardResponse.ok(

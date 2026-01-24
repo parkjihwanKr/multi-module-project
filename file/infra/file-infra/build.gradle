@@ -1,5 +1,6 @@
 dependencies {
     api project(':file:domain:file-domain')
+    api project(':file:port:file-port')
     implementation project(':common:infra')
     implementation project(':platform:adapters:s3')
 

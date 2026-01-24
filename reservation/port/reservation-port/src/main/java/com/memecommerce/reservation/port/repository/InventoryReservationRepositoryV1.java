@@ -12,4 +12,5 @@ public interface InventoryReservationRepositoryV1 {
   void hold(InventoryReservation inventoryReservation);
   void consume(InventoryReservation inventoryReservation);
   Instant getTtl(String productId, String orderId);
+  void rehold(String prevId, InventoryReservation inventoryReservation);
 }

@@ -84,6 +84,19 @@ public enum OrderExceptionCode{
   NOT_FOUND_CANCEL_REASON(
       HttpStatusCode.BAD_REQUEST, "ORDER-026",
       "선택한 주문 취소 사유는 존재하지 않는 사유입니다."),
+  NOT_FOUND_STATUS(
+      HttpStatusCode.BAD_REQUEST, "ORDER-027",
+      "존재하지 않는 상태입니다."),
+  NOT_ALLOWED_TO_UPDATE_ORDER(
+      HttpStatusCode.BAD_REQUEST, "ORDER-028",
+      "상태가 완료된 주문은 수정이 불가능합니다."),
+  REFUND_RATE_IS_POSITIVE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-029",
+      "환불 수치는 0~100까지 설정 가능합니다."),
+  NOT_EXIST_REASON_CODE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-030",
+      "존재하지 않는 취소 사유 코드입니다."
+  ),
   ;
 
   private final int httpStatus;

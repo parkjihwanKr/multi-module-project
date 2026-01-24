@@ -1,104 +1,214 @@
 package com.memecommerce.order.app.service;
 
+import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.order.app.plan.CancelOrderPlan;
 import com.memecommerce.order.app.plan.CreateOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
+import com.memecommerce.order.app.plan.PrepareOrderPlan.InventoryAction;
+import com.memecommerce.order.app.plan.UpdateOrderPlan;
 import com.memecommerce.order.app.policy.OrderPolicies;
-import com.memecommerce.order.app.usecase.command.CancelOrderCommand;
-import com.memecommerce.order.app.usecase.command.CreateOrderCommand;
-import com.memecommerce.order.app.usecase.command.PrepareOrderCommand;
-import com.memecommerce.order.app.usecase.result.CancelOrderResult;
-import com.memecommerce.order.app.usecase.result.CreateOrderResult;
-import com.memecommerce.order.app.usecase.result.PrepareOrderResult;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV1;
+import com.memecommerce.order.port.service.OrderApplicationServiceV2;
+import com.memecommerce.order.port.service.OrderOutboxProcessorApplicationServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
-import com.memecommerce.order.port.usecase.result.CancelTxnResult;
-import com.memecommerce.order.port.usecase.result.CreateTxnResult;
-import com.memecommerce.order.port.usecase.result.PrepareTxnResult;
-import com.memecommerce.product.port.service.ProductServiceV1;
+import com.memecommerce.order.port.usecase.general.command.CancelOrderCommand;
+import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
+import com.memecommerce.order.port.usecase.general.command.GetMyProductOrderPageCommand;
+import com.memecommerce.order.port.usecase.general.command.PrepareOrderCommand;
+import com.memecommerce.order.port.usecase.general.command.UpdateOrderCommand;
+import com.memecommerce.order.port.usecase.general.result.CancelOrderResult;
+import com.memecommerce.order.port.usecase.general.result.CreateOrderResult;
+import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
+import com.memecommerce.order.port.usecase.general.result.PrepareOrderResult;
+import com.memecommerce.order.port.usecase.general.result.UpdateOrderResult;
+import com.memecommerce.order.port.usecase.outbox.command.OutboxConsumeCommand;
+import com.memecommerce.order.port.usecase.outbox.command.OutboxStreamCommand;
+import com.memecommerce.order.port.usecase.txn.result.CancelTxnResult;
+import com.memecommerce.order.port.usecase.txn.result.CreateTxnResult;
+import com.memecommerce.order.port.usecase.txn.result.PrepareTxnResult;
+import com.memecommerce.order.port.usecase.txn.result.UpdateTxnResult;
+import com.memecommerce.product.port.export.ProductOutboundPortV1;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
-import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.reservation.port.export.InventoryReservationOutboundPortV1;
+import com.memecommerce.user.port.export.UserOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserSnapshot;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2{
+public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2 {
 
+  // 영역 내의 서비스
   private final OrderPolicies policies;
   private final OrderServiceV1 orderService;
-  private final UserServiceV1 userService;
-  private final ProductServiceV1 productService;
-
   private final OrderTxnRepositoryV1 orderTxnRepository;
+  private final OrderOutboxProcessorApplicationServiceV1 orderOutboxProcessorService;
+
+  // 외부 영역 포트
+  private final UserOutboundPortV1 userOutboundPort;
+  private final ProductOutboundPortV1 productOutboundPort;
+  private final InventoryReservationOutboundPortV1 inventoryReservationOutboundPort;
+  private final InventoryCommandOutboundPortV1 inventoryOutboundPort;
 
   @Override
-  public PrepareOrderResult prepareOrder(PrepareOrderCommand command) {
-    // 1) 오케스트레이션: 사용자 검증,
-    // userService#getUserSnapshot에서 validateUserOrThrow와 같은 처리가 있음.
+  public PrepareOrderResult prepare(PrepareOrderCommand command) {
+
+    // 1) 사용자 검증 + 프로필 스냅샷
     UserSnapshot userSnapshot = null;
-    if (command.getUseProfileShippingInfo())
-      userSnapshot = userService.getUserSnapshot(command.getOrderedSub());
+    if (Boolean.TRUE.equals(command.getUseProfileShippingInfo()))
+      userSnapshot = userOutboundPort.getUserSnapshot(command.getOrderedSub());
     else
-      userService.validateUserOrThrow(command.getOrderedSub());
+      userOutboundPort.validateUserOrThrow(command.getOrderedSub());
 
-    // 2) 오케스트레이션: 판매중 스냅샷 확보(판매중 규칙은 productService 안으로)
-    ProductSnapshot productSnapshot
-        = productService.findOnSaleSnapshotById(command.getProductId());
+    // 2) 상품 스냅샷(판매중)
+    ProductSnapshot productSnapshot =
+        productOutboundPort.findOnSaleSnapshotById(command.getProductId());
 
-    // 3) 오케스트레이션: 중복 여부 조회(UX/정책 분기용)
-    Optional<Order> existingOpt
-        = orderService.findPrepareByProductIdAndSub(command.getProductId(), command.getOrderedSub());
+    // 3) 중복 PREPARE 여부(정책 분기용)
+    Optional<Order> existingOpt =
+        orderService.findPrepareByProductIdAndSub(command.getProductId(), command.getOrderedSub());
 
-    // 4) 정책(규칙): 30초/overwrite/duplicated 결정을 policy가 전담
-    PrepareOrderPlan plan
-        = policies.getPrepare().plan(command, productSnapshot, existingOpt, userSnapshot);
+    // 4) plan
+    PrepareOrderPlan plan =
+        policies.getPrepare().plan(command, productSnapshot, existingOpt, userSnapshot);
 
-    // 5) 오케스트레이션: 트랜잭션 실행은 repo가 담당
-    PrepareTxnResult result = orderTxnRepository.prepare(plan.getTxnCommand());
+    boolean holdDone = false;
+    boolean inventoryApplied = false;
+    long appliedDelta = 0L;
+    String productId = command.getProductId();
 
-    // 6) 응답: duplicated도 policy 결과를 반영
-    return PrepareOrderResult.from(result, plan.isDuplicated());
+    try {
+      // 1) reservation hold
+      if (plan.getReservationCommand() != null) {
+        inventoryReservationOutboundPort.hold(
+            plan.getReservationCommand(),
+            plan.getPrepareMode().name()
+        );
+        holdDone = true;
+      }
+
+      // 2) inventory delta
+      if (plan.getInventoryAction() == InventoryAction.APPLY_DELTA) {
+        long delta = plan.getInventoryDelta();
+        if (delta != 0L) {
+          inventoryOutboundPort.applyReservedDelta(productId, delta);
+          inventoryApplied = true;
+          appliedDelta = delta;
+        }
+      }
+
+      // 3) order draft write
+      PrepareTxnResult orderTxnResult =
+          orderTxnRepository.prepare(plan.getOrderCommand());
+
+      return PrepareOrderResult.from(orderTxnResult, plan.isDuplicated());
+
+    } catch (Exception e) {
+      // 보상 로직
+      boolean invRollbackFailed = false;
+      boolean holdRollbackFailed = false;
+
+      // (A) inventory rollback
+      if (inventoryApplied && appliedDelta != 0L) {
+        try {
+          inventoryOutboundPort.applyReservedDelta(productId, -appliedDelta);
+        } catch (Exception ignore) {
+          invRollbackFailed = true;
+        }
+      }
+
+      // reservation rollback
+      if (holdDone) {
+        try {
+          inventoryReservationOutboundPort.release(plan.getReservationCommand());
+        } catch (Exception ignore) {
+          holdRollbackFailed = true;
+        }
+      }
+
+      // 핵심 추가: best-effort 보상이 “하나라도 실패”하면 outbox put
+      if (invRollbackFailed || holdRollbackFailed) {
+        orderOutboxProcessorService.requestPrepareCompensate(
+            plan.getOrderCommand(),
+            plan.getReservationCommand().getReserveQty(),
+            plan.getPrepareMode(),
+            productId,
+            appliedDelta,
+            holdDone,
+            inventoryApplied,
+            invRollbackFailed,
+            holdRollbackFailed
+        );
+      }
+
+      throw e;
+    }
   }
 
+  @Deprecated
   @Override
   public CreateOrderResult create(CreateOrderCommand command){
-    // 1) 사용자 검증
-    userService.validateUserOrThrow(command.getOrderedSub());
+    userOutboundPort.validateUserOrThrow(command.getOrderedSub());
 
-    // 2) 해당하는 상품 존재하는지?
-    ProductSnapshot productSnapshot = productService.findOnSaleSnapshotById(command.getProductId());
+    ProductSnapshot productSnapshot
+        = productOutboundPort.findOnSaleSnapshotById(command.getProductId());
 
-    // 3) 오케스트레이션: 중복 여부 조회(UX/정책 분기용), 'PREPARE' 상태의 주문만 생성 가능
     Optional<Order> existingOpt = orderService.getPrepareOrderOpt(command.getId());
 
-    // 4) 주문 생성 정책에 맞는지?
     CreateOrderPlan plan = policies.getCreate().plan(command, productSnapshot, existingOpt);
 
-    // 5) 오케스트레이션: 트랜잭션 실행은 repo가 담당
-    CreateTxnResult result = orderTxnRepository.create(plan.getTxnCommand());
+    CreateTxnResult result = null;
+    //orderTxnRepository.create(plan.getTxnCommand());
 
-    // 6) 응답
     return CreateOrderResult.from(result);
   }
 
   @Override
   public CancelOrderResult cancel(CancelOrderCommand command) {
-    // 1) 사용자 검증
-    userService.validateUserOrThrow(command.getOrderedSub());
+    userOutboundPort.validateUserOrThrow(command.getOrderedSub());
 
-    // 2) 주문이 PREPARE 상태인지 + orderedSub 소유자 검증까지 포함해서 조회
     Order preparedOrder = orderService.findByIdAndSub(command.getId(), command.getOrderedSub());
 
-    // 3) 취소 정책 (PREPARE만 허용 + txnCmd 조립)
     CancelOrderPlan plan = policies.getCancel().plan(command, preparedOrder);
 
-    // 4) 트랜잭션 실행
-    CancelTxnResult result = orderTxnRepository.cancel(plan.getTxnCommand());
+    CancelTxnResult result = null;
+    //orderTxnRepository.cancelSync(plan.getTxnCommand());
 
-    // 5) 응답
     return CancelOrderResult.from(result);
   }
 
+  @Override
+  public PageResult<GetMyProductOrderResult> getMyProductSummarizedPage(
+      GetMyProductOrderPageCommand command) {
+
+    userOutboundPort.validateSellerOrThrow(command.getSub());
+
+    PageResult<Order> myProductOrderPageResult
+        = orderService.getMyProductOrderPage(
+        command.getSub(), command.getStatus(), command.getPageRequest());
+
+    return myProductOrderPageResult.mapItems(
+        GetMyProductOrderResult::toGetMyProductOrderResult);
+  }
+
+  @Override
+  public UpdateOrderResult update(UpdateOrderCommand command) {
+    userOutboundPort.validateUserOrThrow(command.getOrderedSub());
+
+    Order order = orderService.findValidOrder(
+        command.getId(), command.getIdempotencyKey(), command.getOrderedSub());
+
+    ProductSnapshot productSnapshot
+        = productOutboundPort.findOnSaleSnapshotById(order.getProductId());
+
+    UpdateOrderPlan plan
+        = policies.getUpdate().plan(command, order, productSnapshot);
+
+    UpdateTxnResult result = null;
+    // orderTxnRepository.update(plan.getTxnCommand());
+
+    return UpdateOrderResult.from(result);
+  }
 }

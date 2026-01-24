@@ -1,6 +1,6 @@
 package com.memecommerce.common.sessions.factory;
 
-import com.memecommerce.common.aws.AwsClients;
+import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.common.sessions.constant.SessionConstants;
 import com.memecommerce.common.sessions.repository.SessionRepositoryImplV1;
 import com.memecommerce.common.sessions.service.SessionServiceImplV1;

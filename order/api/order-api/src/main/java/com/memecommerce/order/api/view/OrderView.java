@@ -1,12 +1,7 @@
 package com.memecommerce.order.api.view;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.order.domain.entity.Order;
 import java.time.Instant;
-import java.util.Collections;
-import java.util.List;
-import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -38,6 +33,8 @@ public class OrderView {
   private String paymentMethod;
 
   private String productName;
+  private String productDescription;
+  private String productCoverImageKey;
 
   public static OrderView toView(
       String id, String productId, Long quantity,
@@ -75,39 +72,6 @@ public class OrderView {
         .idempotencyKey(idempotencyKey)
         .reservationExpiredAt(reservationExpiredAt)
         .overwriteExisting(overwriteExisting)
-        .build();
-  }
-
-  public static PageResult<OrderView> toMyPageView(PageResult<Order> currentPage) {
-    if (currentPage == null || currentPage.getItems() == null) {
-      return PageResult.of(Collections.emptyList(), null);
-    }
-
-    List<OrderView> items = currentPage.getItems().stream()
-        .map(OrderView::fromMyPageOrder)
-        .collect(Collectors.toList());
-
-    return PageResult.of(items, currentPage.getNextCursor());
-  }
-
-  private static OrderView fromMyPageOrder(Order order) {
-    if (order == null) return null;
-
-    return OrderView.builder()
-        .id(order.getId())
-        .productId(order.getProductId())
-        .quantity(order.getQuantity())
-        // TODO : 여기 sub로 바꿔놨는데, 이후에 확인해봐야함.
-        .productOwnerNickname(order.getProductOwnerSub())
-        .orderedNickname(order.getOrderedSub())
-        .orderStatus(order.getStatus() != null ? order.getStatus().name() : null)
-        .totalPrice(order.getTotalPrice())
-        .createdAt(order.getCreatedAt())
-        .paidAt(order.getPaidAt())
-        .cancelledAt(order.getCancelledAt())
-        .cancelReason(order.getCancelReason())
-        .paymentProvider(order.getPaymentProvider())
-        .paymentMethod(order.getPaymentMethod())
         .build();
   }
 }

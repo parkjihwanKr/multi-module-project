@@ -3,7 +3,6 @@ plugins {
 }
 dependencies {
     api project(':user:port:user-port')
-    api project(':platform:adapters:lambda')
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
     implementation 'com.amazonaws:aws-lambda-java-events:3.11.4'
 

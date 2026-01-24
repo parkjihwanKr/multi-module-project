@@ -1,0 +1,6 @@
+dependencies {
+    // 포트는 외부 공개하되, infra는 내부에서만 사용
+    implementation project(":common:web")
+    // AWS SQS
+    implementation "software.amazon.awssdk:sqs"
+}

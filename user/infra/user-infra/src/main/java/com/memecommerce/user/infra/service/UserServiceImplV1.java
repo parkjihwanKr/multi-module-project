@@ -75,14 +75,6 @@ public class UserServiceImplV1 implements UserServiceV1 {
   }
 
   @Override
-  public String isAllowedRoleAndGetNickname(String sub) {
-    User allowedUser = userRepository.getUser(sub);
-    if(allowedUser.getRole().getAuthority().equals("ROLE_USER"))
-      throw new IllegalStateException("해당 유저는 권한이 없습니다.");
-    return allowedUser.getNickname();
-  }
-
-  @Override
   public String getPubId(String sub) {
     return userRepository.getPubIdBySubOrThrow(sub);
   }
@@ -91,14 +83,6 @@ public class UserServiceImplV1 implements UserServiceV1 {
   public void validateUserOrThrow(String sub) {
     userRepository.findBySub(sub).orElseThrow(
         () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
-  }
-
-  @Override
-  public void validateSellerOrAdminOrThrow(String sub){
-    User admin = userRepository.findBySub(sub).orElseThrow(
-        () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
-    if(admin.getRole().equals(Role.USER))
-      throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
   }
 
   @Override

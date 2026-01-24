@@ -8,6 +8,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConve
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 
+// Enhanced ddb table -> @DynamoDbVersionAttribute으로 버저닝 가능.
 @DynamoDbImmutable(builder = Inventory.Builder.class)
 public final class Inventory {
 

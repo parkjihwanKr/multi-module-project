@@ -1,8 +1,8 @@
 package com.memecommerce.order.domain.exception;
 
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.BaseException;
 
-public class OrderCustomException extends DomainException {
+public class OrderCustomException extends BaseException {
   private final OrderExceptionCode code;
   public OrderCustomException(OrderExceptionCode code) {
     super(code.getErrorCode(), code.getMessage());

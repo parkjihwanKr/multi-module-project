@@ -1,11 +1,12 @@
 package com.memecommerce.order.app.plan;
 
-import com.memecommerce.order.port.usecase.command.CreateTxnCommand;
+import com.memecommerce.order.port.usecase.txn.command.CreateTxnCommand;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
 @Builder
+@Deprecated
 public class CreateOrderPlan {
 
   private final CreateTxnCommand txnCommand;

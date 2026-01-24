@@ -1,11 +1,9 @@
 package com.memecommerce.product.domain.converter;
 
-import com.memecommerce.product.domain.entity.Product.FileRef;
 import java.math.BigDecimal;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
-import lombok.Singular;
 
 @Getter
 public class ProductCreateSpec {
@@ -17,15 +15,15 @@ public class ProductCreateSpec {
   private String coverImageKey;
   private List<String> imageKeyList;
   private List<String> certificateKeyList;
-  @Singular("fileRef")
-  List<FileRef> fileRefs;
+  // @Singular("fileRef")
+  // List<FileRef> fileRefs;
 
   @Builder(toBuilder = true)
   private ProductCreateSpec(
       String userSub, String ownerNickname, String name, String description,
       BigDecimal price, String coverImageKey,
-      List<String> imageKeyList, List<String> certificateKeyList,
-      List<FileRef> fileRefs){
+      List<String> imageKeyList, List<String> certificateKeyList
+      /*List<FileRef> fileRefs*/){
     if (ownerNickname == null || ownerNickname.isBlank())
       throw new IllegalArgumentException("ownerNickname must not be blank");
     if (userSub == null || userSub.isBlank())
@@ -51,8 +49,8 @@ public class ProductCreateSpec {
         = (certificateKeyList == null || certificateKeyList.isEmpty())
         ? List.of()
         : List.copyOf(certificateKeyList);
-    this.fileRefs = (fileRefs == null || fileRefs.isEmpty())
-        ? List.of()
-        : List.copyOf(fileRefs);
+//    this.fileRefs = (fileRefs == null || fileRefs.isEmpty())
+//        ? List.of()
+//        : List.copyOf(fileRefs);
   }
 }
