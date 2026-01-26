@@ -19,7 +19,7 @@ public final class CancelOrderCommand {
   // private final BigDecimal price;
   // private final String status;
 
-  @Deprecated
+  @Deprecated(since = "2026-01-24", forRemoval = true)
   public static OrderSpec.Cancel toCancelSpec(CancelOrderCommand command){
     return OrderSpec.Cancel.builder()
         .id(command.getId())

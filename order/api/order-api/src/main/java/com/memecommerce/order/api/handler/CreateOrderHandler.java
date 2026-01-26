@@ -9,7 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 // Lambda Func name : orders-api-create
 // Route Path : POST /v1/orders/one
 @Slf4j
-@Deprecated
+@Deprecated(since = "2026-01-24", forRemoval = true)
 public class CreateOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   @Override

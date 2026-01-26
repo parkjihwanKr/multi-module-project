@@ -78,7 +78,7 @@ public class PrepareOrderHandler
       OrderView view = OrderView.toIdempotencyKeyView(
           result.getOrderId(),
           result.getIdempotencyKey(),
-          result.getExpiresAt(),
+          result.getReservedAt(),
           result.isDuplicated());
 
       // 6) 응답 반환

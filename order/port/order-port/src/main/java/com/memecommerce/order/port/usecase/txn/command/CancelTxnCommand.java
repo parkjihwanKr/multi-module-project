@@ -1,5 +1,9 @@
 package com.memecommerce.order.port.usecase.txn.command;
 
+import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.order.domain.entity.CancelReason;
+import com.memecommerce.order.domain.exception.OrderCustomException;
+import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -19,6 +23,24 @@ public class CancelTxnCommand {
   private CancelTxnCommand(
       String id, String idempotencyKey, String productId,
       Long quantity, String orderedSub, String reason, String reasonCode){
+    // 1) 검증
+    DomainAssert.requireNonBlank("id", id);
+    DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    DomainAssert.requireNonBlank("productId", productId);
+    DomainAssert.requireNonNull("quantity", quantity);
+
+    if (quantity <= 0)
+      throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
+
+    DomainAssert.requireNonBlank("orderedSub", orderedSub);
+    DomainAssert.requireNonBlank("reason", reason);
+    DomainAssert.requireNonBlank("reasonCode", reasonCode);
+
+    // 2) 서버에 부합하는 삭제 사유 코드가 있는지? -> Client에서 이상한 코드 공격 방지
+    CancelReason cr = CancelReason.fromCode(reasonCode);
+    if (!CancelReason.exist(cr))
+      throw new OrderCustomException(OrderExceptionCode.NOT_EXIST_REASON_CODE);
+
     this.id = id;
     this.idempotencyKey = idempotencyKey;
     this.productId = productId;

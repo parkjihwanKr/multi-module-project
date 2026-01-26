@@ -22,6 +22,7 @@ import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.port.service.PaymentApplicationServiceV1;
 import com.memecommerce.payment.port.usecase.result.ConfirmTossPaymentResult;
 import com.memecommerce.payment.wiring.PaymentWiring;
+import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
@@ -53,10 +54,7 @@ public class ConfirmTossPaymentHandler
 
   private static final Validator VALIDATOR
       = Validation.buildDefaultValidatorFactory().getValidator();
-  private static final ObjectMapper OM = JsonMapper.builder()
-      .serializationInclusion(JsonInclude.Include.NON_NULL)
-      .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-      .build().registerModule(new JavaTimeModule());
+  private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){

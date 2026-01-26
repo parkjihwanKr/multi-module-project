@@ -50,7 +50,7 @@ public class OrderRequestDto {
   }
 
   // CreateOneDto v1
-  @Deprecated
+  @Deprecated(since = "2026-01-24", forRemoval = true)
   @Getter
   @Builder
   @AllArgsConstructor

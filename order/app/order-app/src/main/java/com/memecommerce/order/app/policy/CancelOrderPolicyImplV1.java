@@ -26,21 +26,29 @@ public class CancelOrderPolicyImplV1 implements CancelOrderPolicyV1 {
     DomainAssert.requireNonBlank("orderId", cmd.getId());
     DomainAssert.requireNonBlank("idempotencyKey", cmd.getIdempotencyKey());
     DomainAssert.requireNonBlank("reason", cmd.getReason());
+
     if (cmd.getQuantity() <= 0)
       throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
 
-    // 2) 정책: PREPARE만 취소 허용 (PAID/SHIPPING은 환불 워크플로우 필요)
+    // 2) 정책: PREPARE만 취소 허용 (PAID/SHIPPING은 환불 워크플로우)
     if (order.getStatus() != OrderStatus.PREPARE)
       throw new OrderCustomException(OrderExceptionCode.NOT_CANCELLABLE_STATUS);
 
-    // 3) 취소 사유에 대해 처리할 수 있는지
-    if (!CancelReason.exist(CancelReason.fromCode(cmd.getReason())))
+    // 3) 취소 사유 유효성
+    CancelReason reason = CancelReason.fromCode(cmd.getReason());
+    if (!CancelReason.exist(reason))
       throw new OrderCustomException(OrderExceptionCode.NOT_FOUND_CANCEL_REASON);
 
-    // 4) 최종 트랜잭션 명세(포트 커맨드) 조립
+    // 4) 트랜잭션 명세 조립
     CancelTxnCommand txn = CancelTxnCommand.of(
-        cmd.getId(), cmd.getIdempotencyKey(), cmd.getProductId(),
-        cmd.getQuantity(), cmd.getOrderedSub(), cmd.getReason(), cmd.getReasonCode());
+        cmd.getId(),
+        cmd.getIdempotencyKey(),
+        cmd.getProductId(),
+        cmd.getQuantity(),
+        cmd.getOrderedSub(),
+        cmd.getReason(),
+        cmd.getReasonCode()
+    );
 
     return CancelOrderPlan.from(txn);
   }

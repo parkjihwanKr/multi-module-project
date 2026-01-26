@@ -8,19 +8,16 @@ import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
 import com.memecommerce.order.port.usecase.txn.command.CreateTxnCommand;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
-import com.memecommerce.reservation.port.export.InventoryReservationOutboundPortV1;
-import com.memecommerce.reservation.port.service.InventoryReservationServiceV1;
 import java.time.Duration;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
-@Deprecated
 @RequiredArgsConstructor
 public class CreateOrderPolicyImplV1 implements CreateOrderPolicyV1 {
 
   private static final Duration REUSE_MIN_REMAINING = Duration.ofSeconds(30);
 
-  private final InventoryReservationOutboundPortV1 inventoryReservationOutboundPort;
+  // private final InventoryReservationOutboundPortV1 inventoryReservationOutboundPort;
 
   @Override
   public CreateOrderPlan plan(
@@ -50,8 +47,8 @@ public class CreateOrderPolicyImplV1 implements CreateOrderPolicyV1 {
 
     // 2) Hold TTL 여유 검증(최소 30초 남아있어야 create 진행)
     //    - consume/txn 사이 TTL 경계 실패 UX를 줄임
-    inventoryReservationOutboundPort.assertReusableTtl(
-        cmd.getId(), cmd.getProductId());
+    // inventoryReservationOutboundPort.assertReusableTtl(
+    //     cmd.getId(), cmd.getProductId());
 
     // 3) 최종 트랜잭션 명세(포트 커맨드) 조립
     CreateTxnCommand txn = CreateTxnCommand.of(

@@ -20,7 +20,7 @@ import software.amazon.awssdk.services.dynamodb.model.ReturnValuesOnConditionChe
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
-@Deprecated
+@Deprecated(since = "2026-01-24", forRemoval = true)
 public class InventoryRepositoryImplV1 implements InventoryRepositoryV1 {
 
   private static final String PRODUCT_ID = "productId";

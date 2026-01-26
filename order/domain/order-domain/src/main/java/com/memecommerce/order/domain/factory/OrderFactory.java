@@ -41,6 +41,37 @@ public class OrderFactory {
         .build();
   }
 
+  // OrderFactory 내부에 추가
+  public Order fromDraft(
+      String orderId,
+      String idempotencyKey,
+      String productId,
+      long quantity,
+      String orderedSub,
+      String recipientName,
+      String recipientAddress,
+      String recipientPhoneNumber,
+      String shippingMemo
+  ) {
+    Instant now = Instant.now(clock);
+
+    return Order.Builder.builder()
+        .id(orderId)
+        .idempotencyKey(idempotencyKey)
+        .productId(productId)
+        .status(OrderStatus.PREPARE)
+        .quantity(quantity)
+        .orderedSub(orderedSub)
+        .recipientName(recipientName)
+        .recipientAddress(recipientAddress)
+        .recipientPhoneNumber(recipientPhoneNumber)
+        .shippingMemo(shippingMemo)
+        .createdAt(now)
+        .updatedAt(now)
+        .isDeleted(Boolean.FALSE)
+        .build();
+  }
+
   /**
    * PREPARE 상태의 주문을 결제 완료(PAID) 상태로 전이시킬 때 사용할 partial 엔티티.
    *

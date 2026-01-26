@@ -10,5 +10,5 @@ import java.util.Optional;
 public interface PrepareOrderPolicyV1 {
   PrepareOrderPlan plan(
       PrepareOrderCommand cmd, ProductSnapshot snapshot,
-      Optional<Order> existingOrderOpt, UserSnapshot userSnapshot);
+      Optional<Order> order, UserSnapshot userSnapshot);
 }

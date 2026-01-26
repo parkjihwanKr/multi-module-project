@@ -1,11 +1,11 @@
-package com.memecommerce.order.infra.txn;
+package com.memecommerce.order.infra.repository;
 
-import static com.memecommerce.order.infra.txn.OrderTxnConstants.*;
+import static com.memecommerce.order.infra.constants.OrderTxnConstants.*;
 
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV1;
-import com.memecommerce.order.port.usecase.txn.command.OrderDraftPrepareCommand;
+import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareOutboxCommand;
 import com.memecommerce.order.port.usecase.txn.result.PrepareTxnResult;
 import java.time.Clock;
@@ -22,6 +22,7 @@ import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
 import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
 import software.amazon.awssdk.services.dynamodb.model.Update;
 
+@Deprecated
 @RequiredArgsConstructor
 public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
 
@@ -33,7 +34,7 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
 
   // PREPARE (Order + Outbox 전용으로 축소)
   @Override
-  public PrepareTxnResult prepare(OrderDraftPrepareCommand cmd) {
+  public PrepareTxnResult prepare(DraftPrepareCommand cmd) {
     Instant now = Instant.now(clock);
 
     boolean overwrite = cmd.isOverwrite();
@@ -218,7 +219,7 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
   }
 
   // ===== item builders =====
-  private Map<String, AttributeValue> orderItemForPrepare(OrderDraftPrepareCommand cmd, Instant now) {
+  private Map<String, AttributeValue> orderItemForPrepare(DraftPrepareCommand cmd, Instant now) {
     Map<String, AttributeValue> m = new HashMap<>();
     m.put(ID, s(cmd.getCurrentOrderId()));
     m.put(IDEM, s(cmd.getIdempotencyKey()));
@@ -242,7 +243,8 @@ public class OrderTxnRepositoryImplV1 implements OrderTxnRepositoryV1 {
 
   private Map<String, AttributeValue> prepareOutboxItem(PrepareOutboxCommand c, Instant now) {
     Map<String, AttributeValue> m = new HashMap<>();
-    m.put("id", s(c.getOutboxId()));            // 멱등 키
+    m.put("id", s(c.getOutboxId()));           // 멱등 키
+    m.put("idempotencyKey", s(c.getIdempotencyKey()));
     m.put("type", s(c.getType()));             // 예: "PREPARE_COMPENSATE"
     m.put("status", s("REQUESTED"));
     m.put("payload", s(c.getPayloadJson()));   // JSON 문자열

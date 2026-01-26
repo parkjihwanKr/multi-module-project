@@ -11,7 +11,7 @@ import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
 import com.memecommerce.inventory.port.usecase.command.InventoryDecreaseCommand;
 import lombok.RequiredArgsConstructor;
 
-@Deprecated
+@Deprecated(since = "2026-01-24", forRemoval = true)
 @RequiredArgsConstructor
 public class InventoryOutboundPortImplV1 implements InventoryOutboundPortV1 {
 

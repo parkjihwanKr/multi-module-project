@@ -6,7 +6,6 @@ import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import java.util.Optional;
 
-@Deprecated
 public interface CreateOrderPolicyV1 {
   CreateOrderPlan plan(
       CreateOrderCommand cmd, ProductSnapshot snapshot, Optional<Order> existingOrderOpt);

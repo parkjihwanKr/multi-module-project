@@ -1,6 +1,6 @@
 package com.memecommerce.order.app.plan;
 
-import com.memecommerce.order.port.usecase.txn.command.OrderDraftPrepareCommand;
+import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.PrepareMode;
 import com.memecommerce.reservation.port.usecase.command.InventoryReservationHoldCommand;
 import lombok.Builder;
@@ -16,7 +16,7 @@ public class PrepareOrderPlan {
   }
 
   // 1) Order BC
-  private final OrderDraftPrepareCommand orderCommand;
+  private final DraftPrepareCommand orderCommand;
 
   // 2) InventoryReservation BC (REUSE면 null 가능)
   private final InventoryReservationHoldCommand reservationCommand;
@@ -38,7 +38,7 @@ public class PrepareOrderPlan {
   private final boolean duplicated;
 
   public static PrepareOrderPlan of(
-      OrderDraftPrepareCommand orderCommand,
+      DraftPrepareCommand orderCommand,
       InventoryReservationHoldCommand reservationCommand,
       InventoryAction inventoryAction,
       long inventoryDelta,

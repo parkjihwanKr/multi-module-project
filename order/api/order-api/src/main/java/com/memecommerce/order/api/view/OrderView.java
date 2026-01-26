@@ -65,12 +65,12 @@ public class OrderView {
 
   public static OrderView toIdempotencyKeyView(
       String id, String idempotencyKey,
-      Instant reservationExpiredAt, boolean overwriteExisting) {
+      String reservationExpiredAt, boolean overwriteExisting) {
 
     return OrderView.builder()
         .id(id)
         .idempotencyKey(idempotencyKey)
-        .reservationExpiredAt(reservationExpiredAt)
+        .reservationExpiredAt(null)
         .overwriteExisting(overwriteExisting)
         .build();
   }

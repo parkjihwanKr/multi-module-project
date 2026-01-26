@@ -261,8 +261,6 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
   @Override
   public Optional<Order> getOrderOpt(String productId, String orderedSub) {
     return orderRepository.existingOrderOpt(productId, orderedSub);
-//    if(orderOpt.isPresent())
-//      orderOpt.get().getStatus().
   }
 
   @Override

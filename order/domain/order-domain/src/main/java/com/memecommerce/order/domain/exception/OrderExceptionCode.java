@@ -95,8 +95,19 @@ public enum OrderExceptionCode{
       "환불 수치는 0~100까지 설정 가능합니다."),
   NOT_EXIST_REASON_CODE(
       HttpStatusCode.BAD_REQUEST, "ORDER-030",
-      "존재하지 않는 취소 사유 코드입니다."
-  ),
+      "존재하지 않는 취소 사유 코드입니다."),
+  NOT_EXIST_OUTBOX_ORDER_STATUS(
+      HttpStatusCode.BAD_REQUEST, "ORDER-031",
+      "존재하지 않는 아웃박스 상태 코드입니다."),
+  NOT_EXIST_OUTBOX_ORDER_TYPE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-032",
+      "존재하지 않는 아웃박스 타입 코드입니다."),
+  ALREADY_DONE_OR_PROCESSING(
+      HttpStatusCode.BAD_REQUEST, "ORDER-033",
+      "이미 프로세스 진행 중이거나 이미 작업이 끝난 주문 후처리 작업입니다."),
+  NOT_NULL_SNAPSHOT(
+      HttpStatusCode.BAD_REQUEST, "ORDER-034",
+      "처리를 할 수 있는 스냅샷이 없습니다."),
   ;
 
   private final int httpStatus;

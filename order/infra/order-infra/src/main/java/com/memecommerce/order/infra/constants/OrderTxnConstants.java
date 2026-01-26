@@ -1,4 +1,4 @@
-package com.memecommerce.order.infra.txn;
+package com.memecommerce.order.infra.constants;
 
 public final class OrderTxnConstants {
   private OrderTxnConstants() {}
@@ -13,21 +13,14 @@ public final class OrderTxnConstants {
   public static final String CREATED_AT = "createdAt";
   public static final String UPDATED_AT = "updatedAt";
 
-  public static final String PAYMENT_KEY = "paymentKey";
-  public static final String PAYMENT_PROVIDER = "paymentProvider";
-  public static final String PAYMENT_METHOD = "paymentMethod";
-
   public static final String RECIPIENT_NAME = "recipientName";
   public static final String RECIPIENT_PHONE = "recipientPhoneNumber";
   public static final String RECIPIENT_ADDRESS = "recipientAddress";
   public static final String SHIPPING_MEMO = "shippingMemo";
 
-  public static final String OWNER_SUB = "productOwnerSub";
-  public static final String OWNER_NICKNAME = "productOwnerNickname";
-
   public static final String IS_DELETED = "isDeleted";
 
-  // Reservation table keys
-  public static final String ORDER_ID = "orderId";
-  public static final String EXPIRES_AT = "expiresAt";
+  public static final String CANCELLED_AT = "cancelledAt";
+  public static final String CANCEL_REASON = "cancelReason";
+  public static final String CANCEL_REASON_CODE = "cancelReasonCode";
 }

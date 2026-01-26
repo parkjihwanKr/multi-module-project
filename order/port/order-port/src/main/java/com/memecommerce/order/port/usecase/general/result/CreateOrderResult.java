@@ -1,5 +1,6 @@
 package com.memecommerce.order.port.usecase.general.result;
 
+import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.usecase.txn.result.CreateTxnResult;
 import java.time.Instant;
 import lombok.Builder;
@@ -15,18 +16,17 @@ public class CreateOrderResult {
   private final String orderedSub;
   private final String idempotencyKey;
   private final String orderStatus;
-  private final Instant expiresAt;
+  private final String expiresAt;
 
-  public static CreateOrderResult from(CreateTxnResult createTxnResult){
+  public static CreateOrderResult from(Order order){
     return CreateOrderResult.builder()
-        .orderId(createTxnResult.getOrderId())
-        .productId(createTxnResult.getProductId())
-        .quantity(createTxnResult.getQuantity())
-        .orderedSub(createTxnResult.getOrderedSub())
-        .productOwnerSub(createTxnResult.getProductOwnerSub())
-        .idempotencyKey(createTxnResult.getIdempotencyKey())
-        .orderStatus(createTxnResult.getOrderStatus())
-        .expiresAt(createTxnResult.getExpiresAt())
+        .orderId(order.getId())
+        .productId(order.getProductId())
+        .quantity(order.getQuantity())
+        .orderedSub(order.getOrderedSub())
+        .productOwnerSub(order.getProductOwnerSub())
+        .idempotencyKey(order.getIdempotencyKey())
+        .orderStatus(order.getStatus().getCode())
         .build();
   }
 }

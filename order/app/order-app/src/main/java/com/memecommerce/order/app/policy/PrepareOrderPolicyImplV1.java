@@ -7,7 +7,7 @@ import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.usecase.general.command.PrepareOrderCommand;
-import com.memecommerce.order.port.usecase.txn.command.OrderDraftPrepareCommand;
+import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.PrepareMode;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.reservation.port.usecase.command.InventoryReservationHoldCommand;
@@ -56,15 +56,15 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
               newIdempotencyKey
           );
 
-      // ✅ OrderDraftPrepareCommand 변경 반영 (orderedSub/productId/quantity 포함)
-      OrderDraftPrepareCommand orderDraftPrepareCommand =
-          OrderDraftPrepareCommand.of(
+      DraftPrepareCommand orderDraftPrepareCommand =
+          DraftPrepareCommand.of(
               newOrderId,
               newOrderId,
               newIdempotencyKey,
               cmd.getOrderedSub(),
               cmd.getProductId(),
               cmd.getQuantity(),
+              Long.parseLong(cmd.getTotalPrice().toString()),
               recipient.recipientName,
               recipient.recipientAddress,
               recipient.recipientPhoneNumber,
@@ -88,14 +88,15 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
 
     if (!cmd.isOverwriteExisting()) {
       // REUSE
-      OrderDraftPrepareCommand orderDraftPrepareCommand =
-          OrderDraftPrepareCommand.of(
+      DraftPrepareCommand orderDraftPrepareCommand =
+          DraftPrepareCommand.of(
               existing.getId(),
               existing.getId(),
               existing.getIdempotencyKey(),
               cmd.getOrderedSub(),
               cmd.getProductId(),
               cmd.getQuantity(),
+              Long.parseLong(cmd.getTotalPrice().toString()),
               recipient.recipientName,
               recipient.recipientAddress,
               recipient.recipientPhoneNumber,
@@ -118,14 +119,15 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
     long delta = newQty - oldQty;
 
     // order draft
-    OrderDraftPrepareCommand orderDraftPrepareCommand =
-        OrderDraftPrepareCommand.of(
+    DraftPrepareCommand orderDraftPrepareCommand =
+        DraftPrepareCommand.of(
             existing.getId(),         // prevOrderId
             newOrderId,               // currentOrderId
             existing.getIdempotencyKey(),
             cmd.getOrderedSub(),
             cmd.getProductId(),
             cmd.getQuantity(),
+            Long.parseLong(cmd.getTotalPrice().toString()),
             recipient.recipientName,
             recipient.recipientAddress,
             recipient.recipientPhoneNumber,

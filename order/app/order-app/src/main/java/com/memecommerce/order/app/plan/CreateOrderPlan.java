@@ -6,7 +6,6 @@ import lombok.Getter;
 
 @Getter
 @Builder
-@Deprecated
 public class CreateOrderPlan {
 
   private final CreateTxnCommand txnCommand;

@@ -3,10 +3,8 @@ package com.memecommerce.product.app.service;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.model.ProductFileCleanupHandle;
 import com.memecommerce.inventory.port.export.InventoryOutboundPortV1;
-import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
-import com.memecommerce.product.port.service.ProductOutboxProcessorServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.txn.ProductCatalogTxnRepositoryV1;
 import com.memecommerce.product.port.usecase.command.CreateProductCommand;
@@ -60,7 +58,6 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
           fileOutboundPort.enqueueCleanupForProductCreateFailed(cleanupHandle);
         } catch (Exception ignore) {
           // outbox put 실패는 운영 알람 대상(CloudWatch 등)
-          // 여기서 더 할 수 있는 건 없음
         }
       }
       throw e;

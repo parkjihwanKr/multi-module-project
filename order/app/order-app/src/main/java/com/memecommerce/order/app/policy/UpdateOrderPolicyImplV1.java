@@ -19,7 +19,7 @@ public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
 
   // private static final Duration REUSE_MIN_REMAINING = Duration.ofSeconds(30);
 
-  private final InventoryReservationOutboundPortV1 inventoryReservationOutboundPort;
+  // private final InventoryReservationOutboundPortV1 inventoryReservationOutboundPort;
 
   @Override
   public UpdateOrderPlan plan(UpdateOrderCommand command, Order order, ProductSnapshot productSnapshot) {
@@ -46,8 +46,8 @@ public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
 
       case PREPARE -> {
         // PREPARE: 결제 미완료 -> TTL 여유만 있으면 수정 허용
-        inventoryReservationOutboundPort.assertReusableTtl(
-            command.getId(), order.getProductId()/*, REUSE_MIN_REMAINING*/);
+        // inventoryReservationOutboundPort.assertReusableTtl(
+        //     command.getId(), order.getProductId()/*, REUSE_MIN_REMAINING*/);
 
         UpdateTxnCommand txn = UpdateTxnCommand.of(
             command.getId(),

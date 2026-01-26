@@ -5,6 +5,7 @@ import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.spec.OrderSpec;
 import com.memecommerce.order.port.dto.PrepareOrderPortResult;
+import com.memecommerce.order.port.service.OrderApplicationServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.order.port.usecase.general.command.CancelOrderCommand;
 import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
@@ -18,8 +19,9 @@ import com.memecommerce.user.port.service.UserServiceV1;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 
+@Deprecated(since = "2026-01-24", forRemoval = true)
 @RequiredArgsConstructor
-public class OrderApplicationServiceImplV1 implements OrderApplicationServiceV1{
+public class OrderApplicationServiceImplV1 implements OrderApplicationServiceV1 {
   private final OrderServiceV1 orderService;
   private final UserServiceV1 userService;
   private final ProductServiceV1 productService;

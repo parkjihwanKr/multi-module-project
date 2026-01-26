@@ -2,4 +2,7 @@ dependencies {
     implementation project(":file:infra:file-infra")
     implementation project(":file:port:file-port")
     implementation project(":file:domain:file-domain")
+
+    implementation project(":platform:adapters:s3")
+    implementation project(":common:infra")
 }

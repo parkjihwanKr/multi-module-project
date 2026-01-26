@@ -5,7 +5,7 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class OrderDraftPrepareCommand {
+public class DraftPrepareCommand {
 
   // 주문
   private final String prevOrderId;
@@ -16,6 +16,7 @@ public class OrderDraftPrepareCommand {
   // 상품
   private final String productId;
   private final long quantity;
+  private final long amount;
 
   // 수령인 정보
   private final String recipientName;
@@ -23,24 +24,26 @@ public class OrderDraftPrepareCommand {
   private final String recipientPhoneNumber;
   private final String shippingMemo;
 
-  public static OrderDraftPrepareCommand of(
+  public static DraftPrepareCommand of(
       String prevOrderId,
       String currentOrderId,
       String idempotencyKey,
       String orderedSub,
       String productId,
+      long amount,
       long quantity,
       String recipientName,
       String recipientAddress,
       String recipientPhoneNumber,
       String shippingMemo
   ) {
-    return OrderDraftPrepareCommand.builder()
+    return DraftPrepareCommand.builder()
         .prevOrderId(prevOrderId)
         .currentOrderId(currentOrderId)
         .idempotencyKey(idempotencyKey)
         .orderedSub(orderedSub)
         .productId(productId)
+        .amount(amount)
         .quantity(quantity)
         .recipientName(recipientName)
         .recipientAddress(recipientAddress)

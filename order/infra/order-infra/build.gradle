@@ -1,6 +1,7 @@
 dependencies {
     implementation project(':order:domain:order-domain')
     implementation project(':product:port:product-port')
+    implementation project(':inventory:port:inventory-port')
     implementation project(':reservation:port:reservation-port')
     implementation project(':order:port:order-port')
 
