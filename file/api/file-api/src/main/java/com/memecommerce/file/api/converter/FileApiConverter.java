@@ -2,7 +2,7 @@ package com.memecommerce.file.api.converter;
 
 import com.memecommerce.file.api.dto.FileRequestDto.PresignDto;
 import com.memecommerce.file.api.dto.FileRequestDto.PresignFileDto;
-import com.memecommerce.file.port.usecase.PresignUploadsCommand;
+import com.memecommerce.file.port.usecase.command.PresignUploadsCommand;
 import java.util.List;
 import java.util.stream.Collectors;
 

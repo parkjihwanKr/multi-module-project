@@ -20,7 +20,7 @@ import com.memecommerce.file.api.converter.FileApiConverter;
 import com.memecommerce.file.api.dto.FileRequestDto;
 import com.memecommerce.file.api.view.FileView;
 import com.memecommerce.file.port.service.FileApplicationServiceV1;
-import com.memecommerce.file.port.usecase.PresignResult;
+import com.memecommerce.file.port.usecase.result.PresignResult;
 import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;

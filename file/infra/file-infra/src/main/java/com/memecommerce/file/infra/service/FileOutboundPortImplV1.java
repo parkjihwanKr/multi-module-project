@@ -7,12 +7,13 @@ import com.memecommerce.common.utils.FileExts;
 import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.factory.FileFactory;
-import com.memecommerce.file.domain.outbox.FileCleanupOutbox;
 import com.memecommerce.file.domain.support.FileAssert;
+import com.memecommerce.file.infra.outbox.FileOutbox;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.model.ProductFileCleanupHandle;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
 import com.memecommerce.file.port.repository.FileRepositoryV1;
+import com.memecommerce.file.port.usecase.command.CreateFileCleanupOutboxCommand;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -246,7 +247,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   public void enqueueCleanupForProductCreateFailed(
       ProductFileCleanupHandle cleanupHandle) {
     fileCleanupOutboxRepository.put(
-        FileCleanupOutbox.pendingProductCreateFailed(
+        CreateFileCleanupOutboxCommand.of(
             cleanupHandle.getUserSub(), cleanupHandle.getPkList(),
             cleanupHandle.getSkList(), Instant.now()));
   }

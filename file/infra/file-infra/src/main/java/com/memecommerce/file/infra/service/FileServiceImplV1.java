@@ -7,9 +7,7 @@ import com.memecommerce.common.utils.FileExts;
 import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.factory.FileFactory;
-import com.memecommerce.file.domain.outbox.FileCleanupOutbox;
 import com.memecommerce.file.domain.support.FileAssert;
-import com.memecommerce.file.infra.factory.FileServiceFactory;
 import com.memecommerce.file.port.model.ProductFileCleanupHandle;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
 import com.memecommerce.file.port.repository.FileRepositoryV1;
@@ -234,10 +232,10 @@ public class FileServiceImplV1 implements FileServiceV1 {
   @Override
   public void enqueueCleanupForProductCreateFailed(
       ProductFileCleanupHandle cleanupHandle){
-    fileCleanupOutboxRepository.put(
-        FileCleanupOutbox.pendingProductCreateFailed(
-            cleanupHandle.getUserSub(), cleanupHandle.getPkList(),
-            cleanupHandle.getSkList(), Instant.now()));
+//    fileCleanupOutboxRepository.put(
+//        FileOutbox.pendingProductCreateFailed(
+//            cleanupHandle.getUserSub(), cleanupHandle.getPkList(),
+//            cleanupHandle.getSkList(), Instant.now()));
   }
 
   @Override

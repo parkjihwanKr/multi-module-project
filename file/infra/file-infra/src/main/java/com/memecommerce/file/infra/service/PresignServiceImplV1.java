@@ -1,7 +1,7 @@
 package com.memecommerce.file.infra.service;
 
 import com.memecommerce.file.port.service.PresignServiceV1;
-import com.memecommerce.file.port.usecase.PresignResult;
+import com.memecommerce.file.port.usecase.result.PresignResult;
 import java.time.Duration;
 import java.util.Map;
 import java.util.stream.Collectors;

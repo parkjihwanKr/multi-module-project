@@ -3,7 +3,7 @@ package com.memecomerce.file.wiring;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.file.domain.factory.FileFactory;
-import com.memecommerce.file.infra.repository.FileCleanupOutboxRepositoryImplV1;
+import com.memecommerce.file.infra.repository.FileOutboxRepositoryImplV1;
 import com.memecommerce.file.infra.repository.FileRepositoryImplV1;
 import com.memecommerce.file.infra.service.FileOutboundPortImplV1;
 import com.memecommerce.file.infra.service.FileServiceImplV1;
@@ -66,7 +66,7 @@ public final class FileWiring {
       if (cachedCleanupOutboxRepository != null)
         return cachedCleanupOutboxRepository;
       cachedCleanupOutboxRepository
-          = new FileCleanupOutboxRepositoryImplV1(ddb(), FILES_OUTBOX_TABLE);
+          = new FileOutboxRepositoryImplV1(ddb(), FILES_OUTBOX_TABLE);
       return cachedCleanupOutboxRepository;
     }
   }

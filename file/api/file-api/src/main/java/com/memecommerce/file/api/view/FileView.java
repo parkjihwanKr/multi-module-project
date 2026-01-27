@@ -1,6 +1,6 @@
 package com.memecommerce.file.api.view;
 
-import com.memecommerce.file.port.usecase.PresignResult;
+import com.memecommerce.file.port.usecase.result.PresignResult;
 import lombok.Builder;
 
 @Builder

@@ -1,4 +1,4 @@
-package com.memecommerce.file.port.usecase;
+package com.memecommerce.file.port.usecase.command;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.file.domain.constant.FileConstant;

@@ -272,8 +272,11 @@ public class OrderWiring {
 
       cachedOutboxInfraService = new OrderOutboxProcessorServiceV1(
           ORDER_OUTBOX_QUEUE_URL,
-          publisher
-      );
+          publisher,
+          JsonMapperFactory.defaultMapper(),
+          InventoryWiring.useCommandOutboundPort(),
+          InventoryReservationWiring.useOutboundPort(),
+          orderTxnRepository());
       return cachedOutboxInfraService;
     }
   }

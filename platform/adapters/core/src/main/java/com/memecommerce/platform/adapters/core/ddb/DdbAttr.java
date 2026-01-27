@@ -1,6 +1,9 @@
 package com.memecommerce.platform.adapters.core.ddb;
 
 import com.amazonaws.services.lambda.runtime.events.models.dynamodb.AttributeValue;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 public final class DdbAttr {
@@ -43,5 +46,17 @@ public final class DdbAttr {
     AttributeValue v = item.get(key);
     if (v == null) return null;
     return v.getM();
+  }
+
+  public static List<String> ss(Map<String, AttributeValue> item, String key) {
+    if (item == null) return Collections.emptyList();
+    AttributeValue v = item.get(key);
+    if (v == null || v.getL() == null) return Collections.emptyList();
+
+    List<String> out = new ArrayList<>();
+    for (AttributeValue av : v.getL()) {
+      if (av != null && av.getS() != null) out.add(av.getS());
+    }
+    return out;
   }
 }

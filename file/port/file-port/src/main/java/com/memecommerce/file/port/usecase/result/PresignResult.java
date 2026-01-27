@@ -1,4 +1,4 @@
-package com.memecommerce.file.port.usecase;
+package com.memecommerce.file.port.usecase.result;
 
 import java.util.List;
 import java.util.Map;

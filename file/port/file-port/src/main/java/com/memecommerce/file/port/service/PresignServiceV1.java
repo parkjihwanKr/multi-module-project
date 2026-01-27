@@ -1,6 +1,6 @@
 package com.memecommerce.file.port.service;
 
-import com.memecommerce.file.port.usecase.PresignResult;
+import com.memecommerce.file.port.usecase.result.PresignResult;
 import java.time.Duration;
 
 public interface PresignServiceV1 {
