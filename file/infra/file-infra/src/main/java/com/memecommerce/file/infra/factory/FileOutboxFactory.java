@@ -24,7 +24,7 @@ public class FileOutboxFactory {
   public static FileOutbox of(
       String id, String userSub, List<String> pkList,
       List<String> skList, long attempts){
-    FileOutbox.builder()
+    return FileOutbox.builder()
         .id(id)
         .status(FileOutboxStatus.PENDING)
         .userSub(userSub == null ? "" : userSub)
