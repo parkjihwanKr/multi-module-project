@@ -1,8 +1,8 @@
 package com.memecommerce.product.app.service;
 
+import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.model.ProductFileCleanupHandle;
-import com.memecommerce.inventory.port.export.InventoryOutboundPortV1;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
@@ -13,10 +13,12 @@ import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
 import com.memecommerce.product.port.usecase.result.CreateProductResult;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
 import com.memecommerce.product.port.usecase.result.GetProductResult;
+import com.memecommerce.product.port.usecase.result.GetSummarizedProductResult;
 import com.memecommerce.product.port.usecase.result.UpdateProductResult;
 import com.memecommerce.user.port.export.UserOutboundPortV1;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -28,7 +30,7 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
   // 외부 영역 인프라
   private final UserOutboundPortV1 userOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
-  private final InventoryOutboundPortV1 inventoryOutboundPort;
+  // private final InventoryOutboundPortV1 inventoryOutboundPort;
 
   @Override
   public CreateProductResult create(CreateProductCommand command) {
@@ -46,7 +48,7 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
           command.getCertificates(), command.getImages(), userSub, nickname);
       fileTaskDone = (cleanupHandle != null && !cleanupHandle.isEmpty());
 
-      // 2-2) "상품 + 재고 + 유니크"는 강한 트랜잭션
+      // 2-2) "상품 + 재고 + 유니크"는 강한 트랜잭션 : 같이 묶여서 처리가 가능해야함.
       CreateTxnResult productResult =
           productCatalogTxnRepository.create(CreateProductCommand.toTxnCommand(command, nickname));
 
@@ -138,5 +140,15 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
     boolean isOwner = (sub != null && sub.equals(product.getUserSub()));
     return isOwner ? GetProductResult.fromOwner(product)
         : GetProductResult.fromPublic(product);
+  }
+
+  @Override
+  public PageResult<GetSummarizedProductResult> getProductsPage(
+      Map<String, String> query, String sub) {
+    PageResult<Product> productPageResult = productService.getProductsPage(query, sub);
+    return GetSummarizedProductResult.listOf(
+        productPageResult.getItems(),
+        productPageResult.getNextCursor(),
+        productPageResult.isHasMore());
   }
 }

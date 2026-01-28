@@ -3,13 +3,11 @@ package com.memecommerce.order.api.converter;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.api.dto.OrderRequestDto.CancelOneDto;
-import com.memecommerce.order.api.dto.OrderRequestDto.CreateOneDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.PrepareDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.UpdateOneDto;
 import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.usecase.general.command.CancelOrderCommand;
-import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
 import com.memecommerce.order.port.usecase.general.command.GetMyOrderPageCommand;
 import com.memecommerce.order.port.usecase.general.command.GetMyProductOrderPageCommand;
 import com.memecommerce.order.port.usecase.general.command.PrepareOrderCommand;
@@ -38,18 +36,18 @@ public class OrderApiConverter {
         .build();
   }
 
-  public static CreateOrderCommand toCreateCommand(CreateOneDto dto, String orderedSub){
-    return CreateOrderCommand.builder()
-        .id(dto.getOrderId())
-        .orderedSub(orderedSub)
-        .idempotencyKey(dto.getIdempotencyKey())
-        .paymentMethod(dto.getPaymentMethod())
-        .paymentProvider(dto.getPaymentProvider())
-        .amount(dto.getAmount())
-        .currency(dto.getCurrency())
-        .quantity(dto.getQuantity())
-        .build();
-  }
+//  public static CreateOrderCommand toCreateCommand(CreateOneDto dto, String orderedSub){
+//    return CreateOrderCommand.builder()
+//        .id(dto.getOrderId())
+//        .orderedSub(orderedSub)
+//        .idempotencyKey(dto.getIdempotencyKey())
+//        .paymentMethod(dto.getPaymentMethod())
+//        .paymentProvider(dto.getPaymentProvider())
+//        .amount(dto.getAmount())
+//        .currency(dto.getCurrency())
+//        .quantity(dto.getQuantity())
+//        .build();
+//  }
 
   public static UpdateOrderCommand toUpdateCommand(String sub, String orderId, UpdateOneDto dto){
     return UpdateOrderCommand.builder()

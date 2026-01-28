@@ -1,6 +1,7 @@
 package com.memecommerce.payment.api.converter;
 
 import com.memecommerce.payment.api.dto.PaymentRequestDto.CreateOneDto;
+import com.memecommerce.payment.api.view.PaymentView;
 import com.memecommerce.payment.port.usecase.command.ConfirmCommand;
 import com.memecommerce.payment.port.usecase.result.ConfirmTossPaymentResult;
 

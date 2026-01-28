@@ -96,14 +96,12 @@ public final class ProductWiring {
 
       var userOutboundPort = UserWiring.useOutboundPort();
       var fileOutboundPort = FileWiring.useOutboundPort();
-      // ※ create가 “원자 트랜잭션(Product+Inventory)”로 바뀌면
+      // create가 “원자 트랜잭션(Product+Inventory)”로 바뀌면
       //    InventoryOutboundPort 의존은 app에서 제거 가능
-      var inventoryOutboundPort = InventoryWiring.useOutboundPort();
+      // var inventoryOutboundPort = InventoryWiring.useOutboundPort();
 
       cachedApplicationService = new ProductApplicationServiceImplV1(
-          productService, catalogRepo,
-          userOutboundPort, fileOutboundPort, inventoryOutboundPort
-      );
+          productService, catalogRepo, userOutboundPort, fileOutboundPort);
       return cachedApplicationService;
     }
   }

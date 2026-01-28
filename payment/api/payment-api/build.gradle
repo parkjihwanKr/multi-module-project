@@ -3,28 +3,8 @@ plugins {
 }
 
 dependencies {
-    implementation project(':payment:domain:payment-domain')
     implementation project(':payment:port:payment-port')
-    implementation project(':payment:wiring:payment-wiring')
-    // implementation project(':payment:app:payment-app')
-
-    implementation project(':platform:adapters:core')
-    implementation project(':common:warmup')
-    implementation project(':common:api')
-    implementation project(':common:web')
-    implementation project(':common:utils')
-    implementation project(':common:error')
-
-    implementation 'org.slf4j:slf4j-api:2.0.13'
-    runtimeOnly   'org.slf4j:slf4j-simple:2.0.13'
-
-    // AWS Lambda
-    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
-    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
-
-    // Jackson
-    implementation "com.fasterxml.jackson.core:jackson-databind:2.17.+"
-    implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.+"
+    api project(':common:api')
 
     implementation "com.fasterxml.jackson.core:jackson-databind:2.17.+"
     implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.+"

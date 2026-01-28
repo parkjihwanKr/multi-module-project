@@ -6,14 +6,13 @@ import com.memecommerce.product.api.dto.ProductRequestDto.UpdateOneDto;
 import com.memecommerce.product.api.view.ProductPageView;
 import com.memecommerce.product.api.view.ProductPageView.ItemView;
 import com.memecommerce.product.api.view.ProductView;
-import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.port.usecase.command.CreateProductCommand;
 import com.memecommerce.product.port.usecase.command.DeleteProductCommand;
 import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
 import com.memecommerce.product.port.usecase.result.CreateProductResult;
 import com.memecommerce.product.port.usecase.result.GetProductResult;
+import com.memecommerce.product.port.usecase.result.GetSummarizedProductResult;
 import com.memecommerce.product.port.usecase.result.UpdateProductResult;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,22 +43,22 @@ public final class ProductApiConverter {
     return UpdateProductCommand.builder().name(dto.getName()).build();
   }
 
-  private static final Method GET_COVER_IMAGE_KEY = resolveCoverGetter();
+//  private static final Method GET_COVER_IMAGE_KEY = resolveCoverGetter();
 
-  private static Method resolveCoverGetter() {
-    try {
-      return Product.class.getMethod("getCoverImageKey");
-    } catch (Exception ignore) {
-      return null;
-    }
-  }
+//  private static Method resolveCoverGetter() {
+//    try {
+//      return Product.class.getMethod("getCoverImageKey");
+//    } catch (Exception ignore) {
+//      return null;
+//    }
+//  }
 
-  public static ProductPageView.PageView toPageView(PageResult<Product> page) {
+  public static ProductPageView.PageView toPageView(PageResult<GetSummarizedProductResult> page) {
     List<ItemView> items = new ArrayList<>();
-    List<Product> list = page.getItems();
+    List<GetSummarizedProductResult> list = page.getItems();
 
     if (list != null) {
-      for (Product p : list) {
+      for (GetSummarizedProductResult p : list) {
         items.add(toItemView(p));
       }
     }
@@ -71,29 +70,19 @@ public final class ProductApiConverter {
     );
   }
 
-  public static ItemView toItemView(Product p) {
+  public static ItemView toItemView(GetSummarizedProductResult p) {
     String createdAt = p.getCreatedAt() == null
         ? null
         : p.getCreatedAt().toString();
 
     String coverImageKey = null;
-    try {
-      Object v = (GET_COVER_IMAGE_KEY == null) ? null : GET_COVER_IMAGE_KEY.invoke(p);
-      if (v != null) {
-        coverImageKey = v.toString();
-      }
-    } catch (Exception ignore) {
-      // log.debug("coverImageKey invoke ignored: {}", ignore.toString());
-    }
 
     return ItemView.builder()
         .id(safeStr(p.getId()))
         .name(safeStr(p.getName()))
         .price(p.getPrice())
-        .status(safeStr(p.getStatus()))
         .description(safeStr(p.getDescription()))
         .createdAt(createdAt)
-        .userSub(safeStr(p.getUserSub()))
         .coverImageKey(coverImageKey)
         .build();
   }

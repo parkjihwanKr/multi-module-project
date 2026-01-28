@@ -1,0 +1,19 @@
+dependencies {
+    implementation project(":platform:adapters:core")
+
+    implementation project(":file:wiring:file-wiring")
+    implementation project(":file:port:file-port")
+
+    implementation project(":order:wiring:order-wiring")
+    implementation project(":order:port:order-port")
+
+    // Lambda handler (DDB Streams)
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+
+    // AWS SDK v2 (DynamoDB models)
+    implementation 'software.amazon.awssdk:dynamodb'
+
+    // Publisher uses SQS
+    implementation 'software.amazon.awssdk:sqs'
+}

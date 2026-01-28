@@ -21,17 +21,17 @@ import com.memecommerce.order.infra.repository.OrderRepositoryImplV1;
 import com.memecommerce.order.infra.repository.OrderTxnRepositoryImplV2;
 import com.memecommerce.order.infra.service.OrderCommandServiceImplV1;
 import com.memecommerce.order.infra.service.OrderOutboxCompensateServiceImplV1;
-import com.memecommerce.order.infra.service.OrderOutboxProcessorServiceV1;
+import com.memecommerce.order.infra.service.OrderOutboxProcessorServiceImplV1;
 import com.memecommerce.order.infra.service.OrderQueryServiceImplV1;
 import com.memecommerce.order.infra.service.OrderServiceImplV1;
 import com.memecommerce.order.port.export.OrderOutboundPortV1;
 import com.memecommerce.order.port.repository.OrderCrudRepositoryV1;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
-import com.memecommerce.order.port.repository.OrderTxnRepositoryV1;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderApplicationServiceV2;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;
 import com.memecommerce.order.port.service.OrderOutboxCompensateServiceV1;
+import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
 import com.memecommerce.order.port.service.OrderQueryServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
@@ -270,7 +270,7 @@ public class OrderWiring {
       SqsEventPublisher publisher = new SqsEventPublisher(
           SqsClient.builder().build(), objectMapper());
 
-      cachedOutboxInfraService = new OrderOutboxProcessorServiceV1(
+      cachedOutboxInfraService = new OrderOutboxProcessorServiceImplV1(
           ORDER_OUTBOX_QUEUE_URL,
           publisher,
           JsonMapperFactory.defaultMapper(),

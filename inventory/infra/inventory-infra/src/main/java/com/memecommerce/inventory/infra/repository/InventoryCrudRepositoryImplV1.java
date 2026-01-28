@@ -10,16 +10,14 @@ import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 public class InventoryCrudRepositoryImplV1 implements InventoryCrudRepositoryV1 {
-
-  private static final String PRODUCT_ID = "productId";
-
   private final DynamoDbTable<Inventory> table;
 
   public InventoryCrudRepositoryImplV1(
       DynamoDbEnhancedClient enhanced, String inventoryTable) {
-    if (enhanced == null) throw new IllegalArgumentException("enhanced is required");
+    if (enhanced == null)
+      throw new InventoryCustomException(InventoryExceptionCode.REQUIRED_ENH_DDB);
     if (inventoryTable == null || inventoryTable.isBlank())
-      throw new IllegalArgumentException("inventoryTable is required");
+      throw new InventoryCustomException(InventoryExceptionCode.REQUIRED_TABLE);
 
     this.table = enhanced.table(inventoryTable, TableSchema.fromImmutableClass(Inventory.class));
   }
@@ -27,21 +25,20 @@ public class InventoryCrudRepositoryImplV1 implements InventoryCrudRepositoryV1 
   @Override
   public Optional<Inventory> findById(String productId) {
     if (productId == null || productId.isBlank())
-      throw new IllegalArgumentException("productId is required");
-    Inventory item = table.getItem(Key.builder().partitionValue(productId).build());
+      throw new InventoryCustomException(
+          InventoryExceptionCode.REQUIRED_FIELDS, "productId");
+    Inventory item = table.getItem(keyOf(productId));
     return Optional.ofNullable(item);
   }
 
   @Override
   public void create(Inventory inventory) {
-    if (inventory == null) throw new IllegalArgumentException("inventory is required");
-    if (inventory.getProductId() == null || inventory.getProductId().isBlank())
-      throw new IllegalArgumentException("productId is required");
+    validObject(inventory);
 
     // attribute_not_exists(productId)
     Expression condition = Expression.builder()
         .expression("attribute_not_exists(#pk)")
-        .putExpressionName("#pk", PRODUCT_ID)
+        .putExpressionName("#pk", "productId")
         .build();
 
     PutItemEnhancedRequest<Inventory> req = PutItemEnhancedRequest.builder(Inventory.class)
@@ -58,9 +55,20 @@ public class InventoryCrudRepositoryImplV1 implements InventoryCrudRepositoryV1 
 
   @Override
   public void put(Inventory inventory) {
-    if (inventory == null) throw new IllegalArgumentException("inventory is required");
-    if (inventory.getProductId() == null || inventory.getProductId().isBlank())
-      throw new IllegalArgumentException("productId is required");
+    validObject(inventory);
     table.putItem(inventory);
+  }
+
+  private void validObject(Inventory inventory){
+    if (inventory == null)
+      throw new InventoryCustomException(
+          InventoryExceptionCode.REQUIRED_OBJECT, "inventory");
+    if (inventory.getProductId() == null || inventory.getProductId().isBlank())
+      throw new InventoryCustomException(
+          InventoryExceptionCode.REQUIRED_FIELDS, "productId");
+  }
+
+  private Key keyOf(String partitionKey){
+    return Key.builder().partitionValue(partitionKey).build();
   }
 }

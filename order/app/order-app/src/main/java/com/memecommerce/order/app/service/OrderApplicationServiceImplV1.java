@@ -87,7 +87,7 @@ public class OrderApplicationServiceImplV1 implements OrderApplicationServiceV1 
         = productService.findSnapshotById(command.getProductId());
 
     // 3) 해당 주문 취소
-    OrderSpec.Cancel cancelSpec = CancelOrderCommand.toCancelSpec(command);
+    OrderSpec.Cancel cancelSpec = null; //  = CancelOrderCommand.toCancelSpec(command);
     Order order = orderService.cancelOne(cancelSpec);
 
     // 4) 이에 따른 보상 로직

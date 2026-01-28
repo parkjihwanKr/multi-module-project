@@ -29,6 +29,18 @@ public enum InventoryExceptionCode {
   BAD_REQUEST_COMMAND_PORT(
       HttpStatusCode.BAD_REQUEST, "INVENTORY-007",
       "변경된 수량이 없음에도, 명령 포트로 잘못 접근되었습니다."),
+  REQUIRED_ENH_DDB(
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "INVENTORY-008",
+      "EnhancedDynamoDBClient 미연결 에러입니다."),
+  REQUIRED_TABLE(
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "INVENTORY-009",
+      "Inventory 테이블 이름과 현재 연결이 되지 않았습니다."),
+  REQUIRED_FIELDS(
+      HttpStatusCode.BAD_REQUEST, "INVENTORY-010",
+      "아래와 같은 필드가 미입력되었습니다 : "),
+  REQUIRED_OBJECT(
+      HttpStatusCode.BAD_REQUEST, "INVENTORY-011",
+      "아래의 객체가 미입력되었습니다 : "),
   ;
 
   private final int httpStatus;

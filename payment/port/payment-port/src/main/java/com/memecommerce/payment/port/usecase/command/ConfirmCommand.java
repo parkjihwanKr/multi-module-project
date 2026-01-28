@@ -2,8 +2,6 @@ package com.memecommerce.payment.port.usecase.command;
 
 import com.memecommerce.payment.domain.converter.PaymentConfirmSpec;
 import com.memecommerce.payment.domain.entity.Payment;
-import com.memecommerce.payment.domain.entity.PaymentProvider;
-import com.memecommerce.payment.domain.entity.PaymentStatus;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;

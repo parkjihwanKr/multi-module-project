@@ -10,9 +10,11 @@ include(
 include(
         "user:infra:user-infra",
         "user:api:user-api",
+        "user:adapters:lambda",
         "user:domain:user-domain",
         "user:port:user-port",
         "user:wiring:user-wiring",
+        // "user:adapters:lambda" 역할을 trigger가 대체
         "user:triggers:pre-auth",
         "user:triggers:post-auth",
         "user:triggers:pre-signup",
@@ -23,6 +25,7 @@ include(
 // 파일 모듈
 include(
         "file:domain:file-domain",
+        "file:adapters:lambda",
         "file:infra:file-infra",
         "file:port:file-port",
         "file:app:file-app",
@@ -33,6 +36,7 @@ include(
 include(
         "order:domain:order-domain",
         "order:infra:order-infra",
+        "order:adapters:lambda",
         "order:api:order-api",
         "order:wiring:order-wiring",
         // 최상단 port 모듈 추가(순환 참조 방지)
@@ -43,6 +47,7 @@ include(
 include(
         "product:domain:product-domain",
         "product:infra:product-infra",
+        "product:adapters:lambda",
         "product:api:product-api",
         "product:wiring:product-wiring",
         "product:app:product-app",
@@ -52,6 +57,7 @@ include(
 include(
         "payment:domain:payment-domain",
         "payment:infra:payment-infra",
+        "payment:adapters:lambda",
         "payment:api:payment-api",
         "payment:app:payment-app",
         "payment:wiring:payment-wiring",
@@ -67,6 +73,7 @@ include(
 
 include(
         "inventory:api:inventory-api",
+        // "inventory:adapters:lambda",
         "inventory:app:inventory-app",
         "inventory:domain:inventory-domain",
         "inventory:wiring:inventory-wiring",
@@ -76,4 +83,5 @@ include(
 
 // 플랫폼 모듈
 include(
-        "platform:adapters:s3", "platform:ops", "platform:adapters:core")
+        "platform:adapters:s3", "platform:ops",
+        "platform:adapters:core", "platform:adapters:lambda")

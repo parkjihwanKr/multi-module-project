@@ -15,7 +15,7 @@ public class PrepareOutboxCommand {
   private final String payloadJson;
 
   private PrepareOutboxCommand(
-      String outboxId, String idempotencyKey, String type, String payloadJson) {
+      String outboxId, String orderId, String idempotencyKey, String type, String payloadJson) {
     DomainAssert.requireNonBlank("outboxId", outboxId);
     DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
     DomainAssert.requireNonBlank("type", type);

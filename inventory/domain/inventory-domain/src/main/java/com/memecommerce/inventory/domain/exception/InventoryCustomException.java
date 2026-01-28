@@ -9,4 +9,9 @@ public class InventoryCustomException extends DomainException {
     super(code.getErrorCode(), code.getMessage());
     this.code = code;
   }
+
+  public InventoryCustomException(InventoryExceptionCode code, String fields){
+    super(code.getErrorCode(), code.getMessage() + fields);
+    this.code = code;
+  }
 }
