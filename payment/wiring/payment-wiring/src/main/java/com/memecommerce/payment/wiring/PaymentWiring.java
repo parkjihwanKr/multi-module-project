@@ -1,7 +1,6 @@
 package com.memecommerce.payment.wiring;
 
 import com.memecommerce.order.port.export.OrderOutboundPortV1;
-import com.memecommerce.order.wiring.OrderWiring;
 import com.memecommerce.payment.app.service.PaymentApplicationServiceImplV1;
 import com.memecommerce.payment.infra.factory.PaymentTxnRepositoryFactory;
 import com.memecommerce.payment.infra.toss.factory.TossPaymentServiceFactory;
@@ -34,15 +33,14 @@ public class PaymentWiring {
     }
   }
 
-  public static PaymentApplicationServiceV1 paymentApplicationService() {
+  public static PaymentApplicationServiceV1 paymentApplicationService(
+      OrderOutboundPortV1 orderOutboundPort
+  ) {
     PaymentApplicationServiceV1 local = paymentApplicationService;
     if (local != null) return local;
 
     synchronized (PaymentWiring.class) {
       if (paymentApplicationService != null) return paymentApplicationService;
-
-      // 다른 BC 의존은 wiring에서만 해결
-      OrderOutboundPortV1 orderOutboundPort = OrderWiring.useOutboundPort();
 
       PaymentCommandServiceV1 cmd = paymentCommandService();
       PaymentTxnRepositoryV1 paymentTxnRepository

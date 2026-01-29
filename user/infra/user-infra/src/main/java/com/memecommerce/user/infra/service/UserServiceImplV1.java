@@ -1,24 +1,20 @@
 package com.memecommerce.user.infra.service;
 
 import com.memecommerce.user.domain.converter.UserPatchSpec;
-import com.memecommerce.user.domain.dto.PatchRoleResult;
-import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
+import com.memecommerce.user.infra.factory.UserFactory;
 import com.memecommerce.user.port.repository.UserRepositoryV1;
 import com.memecommerce.user.port.service.UserServiceV1;
-import com.memecommerce.user.port.snapshot.UserSnapshot;
-import java.time.Clock;
-import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.core.exception.SdkException;
 
 @RequiredArgsConstructor
 public class UserServiceImplV1 implements UserServiceV1 {
 
+  private final UserFactory userFactory;
   private final UserRepositoryV1 userRepository;
-  private final Clock clock = Clock.systemUTC();
 
   @Override
   public User getUserInfo(String sub){
@@ -38,7 +34,9 @@ public class UserServiceImplV1 implements UserServiceV1 {
 
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        userRepository.updateLastLoginAt(sub, Instant.now(clock));
+        // draft : user의 최소 정보 : sub, lastLoginAt만 가지는 정보
+        User user = userFactory.draft(sub);
+        userRepository.updateLastLoginAt(user);
         return;
       } catch (SdkException e) {
         if (attempt == maxAttempts) {
@@ -66,7 +64,7 @@ public class UserServiceImplV1 implements UserServiceV1 {
   }
 
   @Override
-  public PatchRoleResult patchRoleAndReturn(String sub, String requestRole) {
+  public User patchRoleAndReturn(String sub, String requestRole) {
     if(sub == null || sub.isEmpty())
       throw new IllegalArgumentException("sub is required");
     if(requestRole == null || requestRole.isEmpty())
@@ -75,20 +73,8 @@ public class UserServiceImplV1 implements UserServiceV1 {
   }
 
   @Override
-  public String getPubId(String sub) {
-    return userRepository.getPubIdBySubOrThrow(sub);
-  }
-
-  @Override
   public void validateUserOrThrow(String sub) {
     userRepository.findBySub(sub).orElseThrow(
         () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
-  }
-
-  @Override
-  public UserSnapshot getUserSnapshot(String sub) {
-    User user = userRepository.findBySub(sub).orElseThrow(
-        ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
-    return UserSnapshot.of(user);
   }
 }

@@ -22,7 +22,7 @@ public class FileApplicationServiceImplV1 implements FileApplicationServiceV1 {
   private final UserOutboundPortV1 userOutboundPort;
   private final PresignServiceV1 presignService;
   private final FileServiceV1 fileService;
-  private final FileRepositoryV1 fileRepository;
+  // private final FileRepositoryV1 fileRepository;
 
   @Override
   public PresignResult presign(PresignUploadsCommand command) {

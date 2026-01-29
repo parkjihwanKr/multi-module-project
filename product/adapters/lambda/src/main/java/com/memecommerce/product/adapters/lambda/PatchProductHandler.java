@@ -13,9 +13,11 @@ import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.BaseException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.dto.ProductRequestDto.UpdateOneDto;
 import com.memecommerce.product.api.view.ProductView;
@@ -35,12 +37,8 @@ import lombok.extern.slf4j.Slf4j;
 public class PatchProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private static final ProductApplicationServiceV1 productApplicationService
-      = ProductWiring.productApplicationService();
-  private static final ObjectMapper OM = JsonMapper.builder()
-      .serializationInclusion(JsonInclude.Include.NON_NULL)
-      .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-      .build()
-      .registerModule(new JavaTimeModule());
+      = PlatformWiring.productApplicationService();
+  private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
 

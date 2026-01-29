@@ -16,12 +16,12 @@ import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.port.service.OrderApplicationServiceV2;
 import com.memecommerce.order.port.usecase.general.result.CancelOrderResult;
-import com.memecommerce.order.wiring.OrderWiring;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -31,9 +31,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class CancelOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
   private static final OrderApplicationServiceV2 orderApplicationService
-      = OrderWiring.orderApplicationService();
+      = PlatformWiring.orderApplicationService();
 
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 

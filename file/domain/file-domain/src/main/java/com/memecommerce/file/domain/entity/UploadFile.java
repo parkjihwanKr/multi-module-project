@@ -1,5 +1,6 @@
 package com.memecommerce.file.domain.entity;
 
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
@@ -21,13 +22,13 @@ public final class UploadFile {
   private final String key;
   private final String contentType;
   private final Long size;
-  private final Long createdAt;     // epoch millis
+  private final Instant createdAt;     // epoch millis
 
   // optional
   private final String nickname;
   private final Boolean isDeleted;
   private final String productId;
-  private final Long deletedAt;
+  private final Instant deletedAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("userSub")
@@ -54,7 +55,7 @@ public final class UploadFile {
   public Long getSize() { return size; }
 
   @DynamoDbAttribute("createdAt")
-  public Long getCreatedAt() { return createdAt; }
+  public Instant getCreatedAt() { return createdAt; }
 
   @DynamoDbAttribute("nickname")
   public String getNickname() { return nickname; }
@@ -66,9 +67,9 @@ public final class UploadFile {
   public String getProductId() { return productId; }
 
   @DynamoDbAttribute("deletedAt")
-  public Long getDeletedAt() { return deletedAt; }
+  public Instant getDeletedAt() { return deletedAt; }
 
-  // ===== Builder (Order 스타일) =====
+  // Builder
   public static final class Builder {
     private String userSub;
     private String fileId;
@@ -78,12 +79,12 @@ public final class UploadFile {
     private String key;
     private String contentType;
     private Long size;
-    private Long createdAt;
+    private Instant createdAt;
 
     private String nickname;
     private Boolean isDeleted;
     private String productId;
-    private Long deletedAt;
+    private Instant deletedAt;
 
     public Builder() {}
 
@@ -97,12 +98,12 @@ public final class UploadFile {
     public Builder key(String v) { this.key = v; return this; }
     public Builder contentType(String v) { this.contentType = v; return this; }
     public Builder size(Long v) { this.size = v; return this; }
-    public Builder createdAt(Long v) { this.createdAt = v; return this; }
+    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
 
     public Builder nickname(String v) { this.nickname = v; return this; }
     public Builder isDeleted(Boolean v) { this.isDeleted = v; return this; }
     public Builder productId(String v) { this.productId = v; return this; }
-    public Builder deletedAt(Long v) { this.deletedAt = v; return this; }
+    public Builder deletedAt(Instant v) { this.deletedAt = v; return this; }
 
     public UploadFile build() {
       return new UploadFile(

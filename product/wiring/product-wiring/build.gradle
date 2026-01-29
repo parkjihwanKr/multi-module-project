@@ -5,13 +5,10 @@ dependencies {
     implementation project(":product:domain:product-domain")
 
     implementation project(":user:port:user-port")
-    implementation project(":user:wiring:user-wiring")
 
     implementation project(":file:port:file-port")
-    implementation project(":file:wiring:file-wiring")
 
     implementation project(":inventory:port:inventory-port")
-    implementation project(":inventory:wiring:inventory-wiring")
 
     implementation project(":common:infra")
 }

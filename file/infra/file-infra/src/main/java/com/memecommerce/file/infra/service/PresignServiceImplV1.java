@@ -26,7 +26,7 @@ public class PresignServiceImplV1 implements PresignServiceV1 {
   private final S3Presigner presigner;
   private final String BUCKET;
   private final String SSE;
-  private final String KEY_ARN;
+  // private final String KEY_ARN;
 
   @Override
   public PresignResult presignPutObject(String key, String contentType, Duration ttl) {

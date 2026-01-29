@@ -12,6 +12,7 @@ import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.view.ProductPageView.PageView;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
@@ -23,8 +24,8 @@ import lombok.extern.slf4j.Slf4j;
 public class GetSummarizedProductsHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final ProductApplicationServiceV1 productApplicationService =
-      ProductWiring.productApplicationService();
+  private static final ProductApplicationServiceV1 productApplicationService
+      = PlatformWiring.productApplicationService();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(

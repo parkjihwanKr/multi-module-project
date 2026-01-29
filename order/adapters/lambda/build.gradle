@@ -1,9 +1,9 @@
 dependencies {
     api project(":order:api:order-api")
-    implementation project(":order:wiring:order-wiring")
     implementation project(":order:port:order-port")
 
     implementation project(':platform:adapters:core')
+    implementation project(':platform:wiring')
     implementation project(':common:error')
     implementation project(':common:web')
 

@@ -9,12 +9,13 @@ include(
 // 유저 모듈
 include(
         "user:infra:user-infra",
+        "user:app:user-app",
         "user:api:user-api",
         "user:adapters:lambda",
         "user:domain:user-domain",
         "user:port:user-port",
         "user:wiring:user-wiring",
-        // "user:adapters:lambda" 역할을 trigger가 대체
+        "user:adapters:lambda",
         "user:triggers:pre-auth",
         "user:triggers:post-auth",
         "user:triggers:pre-signup",
@@ -83,5 +84,5 @@ include(
 
 // 플랫폼 모듈
 include(
-        "platform:adapters:s3", "platform:ops",
+        "platform:adapters:s3", "platform:ops", "platform:wiring",
         "platform:adapters:core", "platform:adapters:lambda")

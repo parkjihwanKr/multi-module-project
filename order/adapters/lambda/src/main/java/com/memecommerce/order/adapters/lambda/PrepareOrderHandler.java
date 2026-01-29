@@ -24,6 +24,7 @@ import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -39,9 +40,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class PrepareOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
-  private final OrderApplicationServiceV2 orderApplicationService
-      = OrderWiring.orderApplicationService();
+  private static final OrderApplicationServiceV2 orderApplicationService
+      = PlatformWiring.orderApplicationService();
 
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();

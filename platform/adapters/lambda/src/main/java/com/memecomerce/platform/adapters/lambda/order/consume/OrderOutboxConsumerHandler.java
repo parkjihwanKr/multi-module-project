@@ -3,6 +3,7 @@ package com.memecomerce.platform.adapters.lambda.order.consume;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
+import com.memecomerce.platform.adapters.lambda.order.converter.OrderOutboxConsumeConverter;
 import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
 import com.memecommerce.order.wiring.OrderWiring;
 import java.util.ArrayList;
@@ -24,7 +25,8 @@ public class OrderOutboxConsumerHandler implements RequestHandler<SQSEvent, Void
       }
     }
 
-    // orderOutboxProcessorService.consume(event);
+    var cmd = OrderOutboxConsumeConverter.toCommand(event);
+    orderOutboxProcessorService.consume(cmd);
     return null;
   }
 }

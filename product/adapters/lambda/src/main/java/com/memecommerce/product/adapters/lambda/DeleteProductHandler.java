@@ -10,6 +10,7 @@ import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
 import com.memecommerce.product.wiring.ProductWiring;
@@ -22,7 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private static final ProductApplicationServiceV1 productApplicationService
-      = ProductWiring.productApplicationService();
+      = PlatformWiring.productApplicationService();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(

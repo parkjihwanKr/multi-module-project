@@ -14,6 +14,7 @@ import com.memecommerce.file.port.model.ProductFileCleanupHandle;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
 import com.memecommerce.file.port.repository.FileRepositoryV1;
 import com.memecommerce.file.port.usecase.command.CreateFileCleanupOutboxCommand;
+import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   private final FileCleanupOutboxRepositoryV1 fileCleanupOutboxRepository;
 
   @Override
-  public void replaceRoleProof(
+  public List<FileSnapshot> replaceRoleProof(
       String sub, List<String> fileKeyList, String ownerNickname) {
 
     // 0) 입력 검증
@@ -74,14 +75,15 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
 
     // 4) 신규 메타 저장
     var now = Instant.now();
-    var nowEpochMillis = now.toEpochMilli();
+    // var nowEpochMillis = now.toEpochMilli();
     List<UploadFile> newItems = new ArrayList<>(cleaned.size());
     for (String key : cleaned) {
       String fileId = buildFileId("role-doc", now, UUID.randomUUID());
       newItems.add(
-          fileFactory.from(sub, fileId, key, nowEpochMillis, ownerNickname));
+          fileFactory.from(sub, fileId, key, ownerNickname));
     }
     fileRepository.putAll(newItems);
+    return FileSnapshot.ofList(newItems);
   }
 
   @Override
@@ -231,13 +233,13 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
       String userSub, String ownerNickname, String type, List<FileMeta> metas) {
 
     var now = Instant.now();
-    var nowMs = now.toEpochMilli();
+    // var nowMs = now.toEpochMilli();
     List<UploadFile> list = new ArrayList<>(metas.size());
     for (var fm : metas) {
       String fileId = buildFileId(type, now, UUID.randomUUID());
       list.add(
           fileFactory.from(
-              userSub, fileId, fm.getKey(), nowMs, ownerNickname,
+              userSub, fileId, fm.getKey(), ownerNickname,
               fm.getContentType(), fm.getSize()));
     }
     return list;

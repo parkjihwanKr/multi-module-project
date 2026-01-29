@@ -11,8 +11,6 @@ import com.memecommerce.order.port.usecase.general.result.CreateOrderResult;
 import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
 import com.memecommerce.order.port.usecase.general.result.PrepareOrderResult;
 import com.memecommerce.order.port.usecase.general.result.UpdateOrderResult;
-import com.memecommerce.order.port.usecase.outbox.command.OutboxConsumeCommand;
-import com.memecommerce.order.port.usecase.outbox.command.OutboxStreamCommand;
 
 public interface OrderApplicationServiceV2 {
   PrepareOrderResult prepare(PrepareOrderCommand command);

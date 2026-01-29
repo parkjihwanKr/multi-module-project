@@ -2,6 +2,7 @@ package com.memecommerce.user.domain.entity;
 
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
+import java.util.List;
 import java.util.Locale;
 import lombok.Getter;
 
@@ -51,5 +52,14 @@ public enum Role {
       if (r.getAuthority().equals(norm)) return norm;
     }
     throw new IllegalArgumentException("알 수 없는 권한입니다. : " + role);
+  }
+
+  public static boolean isRole(String requestRole){
+    Role[] roleList = Role.values();
+    for(Role role : roleList) {
+      if (role.getAuthority().equals(requestRole))
+        return true;
+    }
+    return false;
   }
 }

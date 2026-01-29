@@ -7,6 +7,7 @@ import com.memecommerce.file.infra.constants.FileOutboxConstants;
 import com.memecommerce.file.infra.factory.FileOutboxFactory;
 import com.memecommerce.file.infra.outbox.FileOutbox;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
+import com.memecommerce.file.port.service.FileOutboxProcessorServiceV1;
 import com.memecommerce.file.port.service.FileServiceV1;
 import com.memecommerce.file.port.usecase.result.GetFileOutboxResult;
 import com.memecommerce.platform.adapters.core.ddb.DdbAttr;
@@ -16,7 +17,7 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class FileOutboxProcessorServiceImplV1 {
+public class FileOutboxProcessorServiceImplV1 implements FileOutboxProcessorServiceV1 {
 
   private final FileCleanupOutboxRepositoryV1 outboxRepo;
   private final FileServiceV1 fileService;
@@ -44,6 +45,7 @@ public class FileOutboxProcessorServiceImplV1 {
     }
   }
 
+  @Override
   public void consume() {
     Instant now = Instant.now();
 

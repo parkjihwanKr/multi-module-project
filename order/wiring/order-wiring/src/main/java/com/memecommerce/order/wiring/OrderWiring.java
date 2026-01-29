@@ -3,7 +3,6 @@ package com.memecommerce.order.wiring;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
-import com.memecommerce.inventory.wiring.InventoryWiring;
 import com.memecommerce.order.app.policy.CancelOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.CancelOrderPolicyV1;
 import com.memecommerce.order.app.policy.CreateOrderPolicyImplV1;
@@ -37,11 +36,8 @@ import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.core.sqs.SqsEventPublisher;
 import com.memecommerce.product.port.export.ProductOutboundPortV1;
-import com.memecommerce.product.wiring.ProductWiring;
 import com.memecommerce.reservation.port.export.InventoryReservationOutboundPortV1;
-import com.memecommerce.reservation.wiring.InventoryReservationWiring;
 import com.memecommerce.user.port.export.UserOutboundPortV1;
-import com.memecommerce.user.wiring.UserWiring;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -189,21 +185,21 @@ public class OrderWiring {
     synchronized (OrderWiring.class) {
       if (cachedQueryService != null) return cachedQueryService;
 
-      OrderFactory orderFactory = new OrderFactory(clock());
       cachedQueryService = new OrderQueryServiceImplV1(orderCrudRepository());
       return cachedQueryService;
     }
   }
 
-  public static OrderApplicationServiceV2 orderApplicationService() {
+  public static OrderApplicationServiceV2 orderApplicationService(
+      UserOutboundPortV1 userOutboundPort,
+      ProductOutboundPortV1 productOutboundPort,
+      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
+      InventoryReservationOutboundPortV1 inventoryReservationOutboundPort) {
     OrderApplicationServiceV2 local = cachedApplicationService;
     if (local != null) return local;
 
     synchronized (OrderWiring.class) {
       if (cachedApplicationService != null) return cachedApplicationService;
-
-      InventoryReservationOutboundPortV1 inventoryReservationOutboundPort
-          = InventoryReservationWiring.useOutboundPort();
 
       // OrderPolicy 조립
       PrepareOrderPolicyV1 preparePolicy = new PrepareOrderPolicyImplV1();
@@ -212,11 +208,6 @@ public class OrderWiring {
       UpdateOrderPolicyV1 updatePolicy = new UpdateOrderPolicyImplV1();
       OrderPolicies policies
           = new OrderPolicies(preparePolicy, createPolicy, cancelPolicy, updatePolicy);
-
-      UserOutboundPortV1 userOutboundPort = UserWiring.useOutboundPort();
-      ProductOutboundPortV1 productOutboundPort = ProductWiring.useOutboundPort();
-      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort
-          = InventoryWiring.useCommandOutboundPort();
 
       cachedApplicationService = new OrderApplicationServiceImplV2(
           policies,
@@ -260,7 +251,9 @@ public class OrderWiring {
     }
   }
 
-  public static OrderOutboxProcessorServiceV1 orderOutboxProcessorService() {
+  public static OrderOutboxProcessorServiceV1 orderOutboxProcessorService(
+      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
+      InventoryReservationOutboundPortV1 inventoryReservationOutboundPort) {
     OrderOutboxProcessorServiceV1 local = cachedOutboxInfraService;
     if (local != null) return local;
 
@@ -274,8 +267,8 @@ public class OrderWiring {
           ORDER_OUTBOX_QUEUE_URL,
           publisher,
           JsonMapperFactory.defaultMapper(),
-          InventoryWiring.useCommandOutboundPort(),
-          InventoryReservationWiring.useOutboundPort(),
+          inventoryCommandOutboundPort,
+          inventoryReservationOutboundPort,
           orderTxnRepository());
       return cachedOutboxInfraService;
     }

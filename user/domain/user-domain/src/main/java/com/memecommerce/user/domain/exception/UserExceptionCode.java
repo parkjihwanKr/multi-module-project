@@ -22,7 +22,13 @@ public enum UserExceptionCode {
       "필수 입력란입니다."),
   UNAUTHORIZED_USER(
       HttpStatusCode.BAD_REQUEST, "USER-006",
-      "유저 권한으로 접근할 수 없습니다.")
+      "유저 권한으로 접근할 수 없습니다."),
+  NOT_EXIST_ROLE(
+      HttpStatusCode.BAD_REQUEST, "USER-006",
+      "존재하지 않는 역할을 요청하였습니다."),
+  NOT_FIND_CERT_OR_IMAGE(
+      HttpStatusCode.BAD_REQUEST, "USER-007",
+      "바꾸려는 파일을 찾지 못했습니다."),
   ;
   private final int httpStatus;
   private final String errorCode;

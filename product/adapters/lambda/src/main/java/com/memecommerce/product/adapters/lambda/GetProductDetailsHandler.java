@@ -12,6 +12,7 @@ import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
@@ -25,7 +26,7 @@ public class GetProductDetailsHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final ProductApplicationServiceV1 productApplicationService
-      = ProductWiring.productApplicationService();
+      = PlatformWiring.productApplicationService();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(

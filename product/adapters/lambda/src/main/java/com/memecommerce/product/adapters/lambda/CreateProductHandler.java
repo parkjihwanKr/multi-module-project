@@ -16,12 +16,12 @@ import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.dto.ProductRequestDto;
 import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
 import com.memecommerce.product.port.usecase.result.CreateProductResult;
-import com.memecommerce.product.wiring.ProductWiring;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -34,7 +34,7 @@ public class CreateProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final ProductApplicationServiceV1 productApplicationService
-      = ProductWiring.productApplicationService();
+      = PlatformWiring.productApplicationService();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();

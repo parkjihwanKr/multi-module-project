@@ -6,8 +6,8 @@ import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostAuthentic
 import com.memecommerce.common.warmup.core.WarmupCore;
 import com.memecommerce.common.warmup.ddb.WarmupDdb;
 import com.memecommerce.common.warmup.http.WarmupHttp;
-import com.memecommerce.platform.adapters.lambda.user.UserPorts;
 import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.user.wiring.UserWiring;
 import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,7 +37,7 @@ public class PostAuthenticationHandler
   private static final String WARM_TOUCH
       = System.getenv().getOrDefault("WARMUP_TOUCH_URL", "");
   // 테스트
-  private static final UserServiceV1 userService = UserPorts.userService();
+  private static final UserServiceV1 userService = UserWiring.userService();
   static {
     try {
       // 0) JIT 등에 건드려서 JVM 기본 유틸 예열

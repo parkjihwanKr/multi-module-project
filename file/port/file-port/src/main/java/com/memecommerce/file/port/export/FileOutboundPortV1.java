@@ -3,10 +3,11 @@ package com.memecommerce.file.port.export;
 import com.memecommerce.common.types.FileMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.port.model.ProductFileCleanupHandle;
+import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import java.util.List;
 
 public interface FileOutboundPortV1 {
-  void replaceRoleProof(
+  List<FileSnapshot> replaceRoleProof(
       String userSub, List<String> fileKeys, String ownerNickname);
   List<StoredFileRef> createProductCert(
       List<FileMeta> fileMetaList, String userSub,

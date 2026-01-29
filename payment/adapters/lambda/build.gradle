@@ -1,9 +1,9 @@
 dependencies {
     api project(":payment:api:payment-api")
-    implementation project(":payment:wiring:payment-wiring")
     implementation project(":payment:port:payment-port")
 
     implementation project(':platform:adapters:core')
+    implementation project(':platform:wiring')
     implementation project(':common:error')
     implementation project(':common:web')
 

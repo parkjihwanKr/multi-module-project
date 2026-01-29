@@ -36,6 +36,7 @@ public class OrderView {
   private String productDescription;
   private String productCoverImageKey;
 
+  @Deprecated(since = "2026-01-29", forRemoval = true)
   public static OrderView toView(
       String id, String productId, Long quantity,
       String productOwnerNickname, String orderedNickname,

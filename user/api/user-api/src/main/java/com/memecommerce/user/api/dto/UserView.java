@@ -3,6 +3,7 @@ package com.memecommerce.user.api.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.memecommerce.user.api.utils.FileUtils.UploadedFile;
 import com.memecommerce.user.api.utils.MaskingUtils;
+import com.memecommerce.user.port.usecase.result.UserFileSnapshotResult;
 import java.time.Instant;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -33,6 +34,7 @@ public class UserView {
   private String newRole;       // "변경될 role"
   private String message;       // "역할 변경 알림을 위한 메세지 "
   private List<UserFileView> userFileViews;
+  private List<UserFileSnapshotResult> fileSnapshotResultList;
 
   @Getter
   @Builder
@@ -85,6 +87,17 @@ public class UserView {
         .status(status)
         .message(message)
         .userFileViews(toUserFileViews(uploadFiles))
+        .build();
+  }
+
+  public static UserView toRoleView(
+      String nickname, String newRole, String status,
+      List<UserFileSnapshotResult> fileSnapshotResultList){
+    return UserView.builder()
+        .nickname(nickname)
+        .newRole(newRole)
+        .status(status)
+        .fileSnapshotResultList(fileSnapshotResultList)
         .build();
   }
 

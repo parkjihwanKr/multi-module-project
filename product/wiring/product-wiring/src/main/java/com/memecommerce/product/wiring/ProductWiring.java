@@ -1,8 +1,7 @@
 package com.memecommerce.product.wiring;
 
-import com.memecomerce.file.wiring.FileWiring;
 import com.memecommerce.common.infra.aws.AwsClients;
-import com.memecommerce.inventory.wiring.InventoryWiring;
+import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.product.app.service.ProductApplicationServiceImplV1;
 import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.infra.export.ProductOutboundPortImplV1;
@@ -14,7 +13,7 @@ import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.txn.ProductCatalogTxnRepositoryV1;
-import com.memecommerce.user.wiring.UserWiring;
+import com.memecommerce.user.port.export.UserOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -84,7 +83,9 @@ public final class ProductWiring {
   }
 
   // 4) app service
-  public static ProductApplicationServiceV1 productApplicationService() {
+  public static ProductApplicationServiceV1 productApplicationService(
+      UserOutboundPortV1 userOutboundPort,
+      FileOutboundPortV1 fileOutboundPort) {
     ProductApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -94,8 +95,6 @@ public final class ProductWiring {
       ProductServiceV1 productService = productService();
       ProductCatalogTxnRepositoryV1 catalogRepo = productCatalogTxnRepository();
 
-      var userOutboundPort = UserWiring.useOutboundPort();
-      var fileOutboundPort = FileWiring.useOutboundPort();
       // create가 “원자 트랜잭션(Product+Inventory)”로 바뀌면
       //    InventoryOutboundPort 의존은 app에서 제거 가능
       // var inventoryOutboundPort = InventoryWiring.useOutboundPort();

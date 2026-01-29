@@ -4,6 +4,5 @@ dependencies {
     implementation project(":payment:app:payment-app")
     implementation project(":payment:infra:toss")
 
-    implementation project(":order:wiring:order-wiring")
     implementation project(":order:port:order-port")
 }

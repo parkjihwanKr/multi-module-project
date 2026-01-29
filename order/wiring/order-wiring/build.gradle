@@ -3,16 +3,12 @@ dependencies {
     implementation project(":order:app:order-app")
     implementation project(":order:infra:order-infra")
 
-    implementation project(":user:wiring:user-wiring")
     implementation project(":user:port:user-port")
 
-    implementation project(":product:wiring:product-wiring")
     implementation project(":product:port:product-port")
 
-    implementation project(":inventory:wiring:inventory-wiring")
     implementation project(":inventory:port:inventory-port")
 
-    implementation project(":reservation:wiring:reservation-wiring")
     implementation project(":reservation:port:reservation-port")
 
     implementation project(':platform:adapters:core')

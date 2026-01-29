@@ -20,15 +20,15 @@ import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Map;
 
 // Lambda Func name : orders-api-get-summarized
 // Route Path : GET /v1/orders/summarized?cursor=xxx&size=20&status=PREPARE
 public class GetMyProductOrderSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
-  private static final OrderApplicationServiceV2 orderApplicationService =
-      OrderWiring.orderApplicationService();
+  private static final OrderApplicationServiceV2 orderApplicationService
+      = PlatformWiring.orderApplicationService();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(

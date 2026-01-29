@@ -69,12 +69,12 @@ public class FileServiceImplV1 implements FileServiceV1 {
 
     // 4) 신규 메타 저장
     var now = Instant.now();
-    var nowEpochMillis = now.toEpochMilli();
+    // var nowEpochMillis = now.toEpochMilli();
     List<UploadFile> newItems = new ArrayList<>(cleaned.size());
     for (String key : cleaned) {
       String fileId = buildFileId("role-doc", now, UUID.randomUUID());
       newItems.add(
-          fileFactory.from(sub, fileId, key, nowEpochMillis, ownerNickname));
+          fileFactory.from(sub, fileId, key, ownerNickname));
     }
     fileRepository.putAll(newItems);
   }
@@ -217,13 +217,13 @@ public class FileServiceImplV1 implements FileServiceV1 {
       String userSub,String ownerNickname, String type, List<FileMeta> metas) {
 
     var now = Instant.now();
-    var nowMs = now.toEpochMilli();
+    // var nowMs = now.toEpochMilli();
     List<UploadFile> list = new ArrayList<>(metas.size());
     for (var fm : metas) {
       String fileId = buildFileId(type, now, UUID.randomUUID());
       list.add(
           fileFactory.from(
-              userSub, fileId, fm.getKey(), nowMs, ownerNickname,
+              userSub, fileId, fm.getKey(), ownerNickname,
               fm.getContentType(), fm.getSize()));
     }
     return list;

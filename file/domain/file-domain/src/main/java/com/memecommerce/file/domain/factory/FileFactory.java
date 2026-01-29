@@ -20,14 +20,13 @@ public final class FileFactory {
 
   public UploadFile fromRoleProof(String userSub, String key, String ownerNickname) {
     Instant now = Instant.now(clock);
-    long nowMs = now.toEpochMilli();
     String fileId = buildFileId("role-doc", now, UUID.randomUUID());
 
     return UploadFile.Builder.builder()
         .userSub(userSub)
         .fileId(fileId)
         .key(key)
-        .createdAt(nowMs)
+        .createdAt(now)
         .nickname(ownerNickname)
         .build();
   }
@@ -38,14 +37,14 @@ public final class FileFactory {
       throw new IllegalArgumentException("meta 또는 key가 null 입니다.");
 
     Instant now = Instant.now(clock);
-    long nowMs = now.toEpochMilli();
+    //long nowMs = now.toEpochMilli();
     String fileId = buildFileId(fixedType, now, UUID.randomUUID());
 
     return UploadFile.Builder.builder()
         .userSub(userSub)
         .fileId(fileId)
         .key(meta.getKey())
-        .createdAt(nowMs)
+        .createdAt(now)
         .contentType(meta.getContentType())
         .size(meta.getSize())
         .nickname(ownerNickname)
@@ -53,8 +52,8 @@ public final class FileFactory {
   }
 
   public UploadFile from(
-      String sub, String fileId, String key,
-      Long now, String ownerNickname){
+      String sub, String fileId, String key, String ownerNickname){
+    Instant now = Instant.now(clock);
     return UploadFile.Builder.builder()
         .userSub(sub)
         .fileId(fileId)
@@ -66,7 +65,8 @@ public final class FileFactory {
 
   public UploadFile from(
       String sub, String fileId, String key,
-      Long now, String ownerNickname, String contentType, Long size){
+      String ownerNickname, String contentType, Long size){
+    Instant now = Instant.now(clock);
     return UploadFile.Builder.builder()
         .userSub(sub)
         .fileId(fileId)

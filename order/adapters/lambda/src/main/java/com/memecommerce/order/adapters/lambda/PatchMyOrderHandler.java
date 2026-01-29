@@ -25,6 +25,7 @@ import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.core.response.GatewayRequestParams;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
@@ -32,9 +33,8 @@ import jakarta.validation.Validator;
 // Route Path : PATCH /v1/orders/{orderId}
 public class PatchMyOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
   private static final OrderApplicationServiceV2 orderApplicationService
-      = OrderWiring.orderApplicationService();
+      = PlatformWiring.orderApplicationService();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapper.builder()

@@ -1,0 +1,28 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    implementation project(":user:wiring:user-wiring")
+    implementation project(":product:wiring:product-wiring")
+    implementation project(":file:wiring:file-wiring")
+    implementation project(":order:wiring:order-wiring")
+    implementation project(":inventory:wiring:inventory-wiring")
+    implementation project(":payment:wiring:payment-wiring")
+    implementation project(":reservation:wiring:reservation-wiring")
+
+    implementation project(":user:port:user-port")
+    implementation project(":product:port:product-port")
+    implementation project(":file:port:file-port")
+    implementation project(":order:port:order-port")
+    implementation project(":inventory:port:inventory-port")
+    implementation project(":payment:port:payment-port")
+    implementation project(":reservation:port:reservation-port")
+
+    implementation project(":common:domain")
+    implementation project(":common:infra")
+
+    implementation platform("software.amazon.awssdk:bom:2.25.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:sqs"
+}

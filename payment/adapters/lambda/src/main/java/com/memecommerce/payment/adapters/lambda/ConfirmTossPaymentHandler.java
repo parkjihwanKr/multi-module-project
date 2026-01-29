@@ -16,12 +16,12 @@ import com.memecommerce.payment.api.dto.PaymentRequestDto;
 import com.memecommerce.payment.api.view.PaymentView;
 import com.memecommerce.payment.port.service.PaymentApplicationServiceV1;
 import com.memecommerce.payment.port.usecase.result.ConfirmTossPaymentResult;
-import com.memecommerce.payment.wiring.PaymentWiring;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.NoSuchElementException;
@@ -44,7 +44,7 @@ public class ConfirmTossPaymentHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   // 도메인 서비스: 내부에서 PaymentProvider(포트) 사용
   private static final PaymentApplicationServiceV1 paymentApplicationService
-      = PaymentWiring.paymentApplicationService();
+      = PlatformWiring.paymentApplicationService();
 
   private static final Validator VALIDATOR
       = Validation.buildDefaultValidatorFactory().getValidator();

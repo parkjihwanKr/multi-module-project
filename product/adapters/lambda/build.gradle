@@ -3,6 +3,7 @@ dependencies {
     implementation project(":product:wiring:product-wiring")
     implementation project(":product:port:product-port")
 
+    implementation project(":platform:wiring")
     implementation project(':platform:adapters:core')
     implementation project(':common:error')
     implementation project(':common:web')

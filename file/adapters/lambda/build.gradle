@@ -1,11 +1,10 @@
 dependencies {
     api project(":file:api:file-api")
-    implementation project(":file:wiring:file-wiring")
     implementation project(":file:port:file-port")
 
     implementation project(':platform:adapters:core')
+    implementation project(':platform:wiring')
     implementation project(':common:error')
-    // implementation project(':common:api')
     implementation project(':common:web')
 
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
