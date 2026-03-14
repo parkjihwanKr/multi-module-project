@@ -1,0 +1,83 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "memecommerce inventory infrastructure"
+
+Parameters:
+  InventoryTableName:
+    Type: String
+    Default: memecommerce-inventory
+    Description: "DynamoDB table name for inventory"
+
+Resources:
+  # Inventory DynamoDB Table
+  # - PK: productId
+  # - optimistic lock: ver
+  InventoryTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref InventoryTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: productId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: productId
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: inventory
+
+  # IAM Managed Policy
+  # - inventory domain/application/infra 에서 사용 가능한 DDB 권한
+  InventoryDynamoDbPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "${AWS::StackName}-inventory-dynamodb-policy"
+      Description: "Policy for accessing memecommerce inventory dynamodb table"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: InventoryTableCrud
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:DeleteItem
+              - dynamodb:Query
+              - dynamodb:BatchGetItem
+              - dynamodb:BatchWriteItem
+              - dynamodb:ConditionCheckItem
+            Resource:
+              - !GetAtt InventoryTable.Arn
+
+          - Sid: InventoryTableScan
+            Effect: Allow
+            Action:
+              - dynamodb:Scan
+            Resource:
+              - !GetAtt InventoryTable.Arn
+
+Outputs:
+  InventoryTableName:
+    Description: "Inventory DynamoDB table name"
+    Value: !Ref InventoryTable
+    Export:
+      Name: !Sub "${AWS::StackName}-InventoryTableName"
+
+  InventoryTableArn:
+    Description: "Inventory DynamoDB table arn"
+    Value: !GetAtt InventoryTable.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-InventoryTableArn"
+
+  InventoryDynamoDbPolicyArn:
+    Description: "Managed policy arn for inventory dynamodb access"
+    Value: !Ref InventoryDynamoDbPolicy
+    Export:
+      Name: !Sub "${AWS::StackName}-InventoryDynamoDbPolicyArn"

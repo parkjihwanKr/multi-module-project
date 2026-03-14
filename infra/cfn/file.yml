@@ -1,0 +1,328 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce File - HTTP API + Lambda + DynamoDB"
+
+Parameters:
+  ApiName:
+    Type: String
+    Description: "Base name for API Gateway HTTP API"
+    Default: "api-file"
+
+  DeployEnv:
+    Type: String
+    Description: "Environment name used for stage and naming (dev|prod)"
+    Default: "dev"
+
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing lambda jar"
+
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing lambda jar"
+
+  Runtime:
+    Type: String
+    Default: "java17"
+
+  MemorySize:
+    Type: Number
+    Default: 1024
+
+  Timeout:
+    Type: Number
+    Default: 30
+
+  UploadBucketName:
+    Type: String
+    Description: "S3 bucket used for file upload presign"
+
+Resources:
+  UploadBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "memecommerce-upload-${DeployEnv}-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+              - "*"
+            AllowedMethods:
+              - PUT
+              - GET
+              - HEAD
+            AllowedOrigins:
+              - "*"
+            ExposedHeaders:
+              - ETag
+            MaxAge: 3000
+  # UploadFile entity 기준
+  # - PK : userSub
+  # - SK : fileId
+  FilesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: memecommerce-files
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userSub
+          AttributeType: S
+        - AttributeName: fileId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userSub
+          KeyType: HASH
+        - AttributeName: fileId
+          KeyType: RANGE
+
+  # 현재 업로드된 파일에는 FileOutbox entity가 없어서
+  FileOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: memecommerce-file-outbox
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+
+  FileLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-file-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: [lambda.amazonaws.com]
+            Action: ["sts:AssumeRole"]
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: file-dynamodb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: FilesTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt FilesTable.Arn
+
+              - Sid: FileOutboxCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt FileOutboxTable.Arn
+
+              - Sid: FileTxn
+                Effect: Allow
+                Action:
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:TransactGetItems
+                Resource:
+                  - !GetAtt FilesTable.Arn
+                  - !GetAtt FileOutboxTable.Arn
+
+              - Sid: FileOutboxStreamRead
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource:
+                  - !GetAtt FileOutboxTable.StreamArn
+
+        # UploadsPresignHandler가 presign 기능을 수행하므로
+        # 업로드 버킷에 대한 최소 S3 권한을 파라미터 기반으로 부여
+        - PolicyName: file-s3-presign
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: FileBucketAccess
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:AbortMultipartUpload
+                  - s3:ListBucket
+                Resource:
+                  - !Sub "arn:aws:s3:::${UploadBucketName}"
+                  - !Sub "arn:aws:s3:::${UploadBucketName}/*"
+
+  FileHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+
+  FileHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref FileHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  # UploadsPresignHandler 기준
+  UploadsPresignFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "uploads-presign-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.file.adapters.lambda.UploadsPresignHandler::handleRequest"
+      Role: !GetAtt FileLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          FILE_TABLE_NAME: !Ref FilesTable
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
+          UPLOAD_BUCKET_NAME: !Ref UploadBucketName
+
+  # FileOutboxStreamHandler 기준
+  # DDB Stream -> command 변환 -> fileOutboxProcessorService.stream(cmd)
+  FileOutboxStreamFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "file-outbox-stream-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.platform.adapters.lambda.file.stream.FileOutboxStreamHandler::handleRequest"
+      Role: !GetAtt FileLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: 1024
+      Timeout: 30
+      Environment:
+        Variables:
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
+
+  FileOutboxStreamEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      BatchSize: 10
+      StartingPosition: LATEST
+      EventSourceArn: !GetAtt FileOutboxTable.StreamArn
+      FunctionName: !Ref FileOutboxStreamFn
+      Enabled: true
+      MaximumRetryAttempts: 3
+
+  # FileOutboxConsumeHandler
+  FileOutboxConsumeFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "file-outbox-consume-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.platform.adapters.lambda.file.consume.FileOutboxConsumeHandler::handleRequest"
+      Role: !GetAtt FileLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: 1024
+      Timeout: 30
+      Environment:
+        Variables:
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
+
+  FileOutboxConsumeEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      BatchSize: 10
+      StartingPosition: LATEST
+      EventSourceArn: !GetAtt FileOutboxTable.StreamArn
+      FunctionName: !Ref FileOutboxConsumeFn
+      Enabled: false
+
+  # handler 이름상 presign API
+  IntegUploadsPresign:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref FileHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${UploadsPresignFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # route key는 handler
+  RouteUploadsPresign:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref FileHttpApi
+      RouteKey: "POST /uploads/presign"
+      Target: !Sub "integrations/${IntegUploadsPresign}"
+
+  PermApiInvokeUploadsPresign:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref UploadsPresignFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${FileHttpApi}/*/*/*"
+
+Outputs:
+  FileApiId:
+    Description: "HTTP API id for file"
+    Value: !Ref FileHttpApi
+
+  FileApiStage:
+    Description: "HTTP API stage name"
+    Value: !Ref DeployEnv
+
+  FilesTableName:
+    Description: "Files DynamoDB table name"
+    Value: !Ref FilesTable
+
+  FilesTableArn:
+    Description: "Files DynamoDB table ARN"
+    Value: !GetAtt FilesTable.Arn
+
+  FileOutboxTableName:
+    Description: "File outbox DynamoDB table name"
+    Value: !Ref FileOutboxTable
+
+  FileOutboxTableArn:
+    Description: "File outbox DynamoDB table ARN"
+    Value: !GetAtt FileOutboxTable.Arn
+
+  FileOutboxTableStreamArn:
+    Description: "File outbox DynamoDB stream ARN"
+    Value: !GetAtt FileOutboxTable.StreamArn
+
+  UploadsPresignFnName:
+    Description: "Uploads presign lambda function name"
+    Value: !Ref UploadsPresignFn
+
+  FileOutboxStreamFnName:
+    Description: "File outbox stream lambda function name"
+    Value: !Ref FileOutboxStreamFn
+
+  FileOutboxConsumeFnName:
+    Description: "File outbox consume lambda function name"
+    Value: !Ref FileOutboxConsumeFn

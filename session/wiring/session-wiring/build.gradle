@@ -1,0 +1,8 @@
+dependencies {
+    implementation project(":session:port:session-port")
+    implementation project(":session:infra:session-infra")
+    implementation project(":session:domain:session-domain")
+
+    implementation project(':platform:adapters:core')
+    implementation project(':common:infra')
+}

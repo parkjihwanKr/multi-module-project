@@ -1,0 +1,46 @@
+name: aws-infra-env-dev
+
+on:
+  workflow_dispatch:
+
+jobs:
+  write-auth-dev-params:
+    name: Write auth-dev.json
+    runs-on: ubuntu-latest
+    environment: dev
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Write auth-dev.json
+        run: |
+          mkdir -p infra/cfn
+
+          cat > infra/cfn/auth-dev.json <<EOF
+          [
+            { "ParameterKey": "DeployEnv", "ParameterValue": "dev" },
+            { "ParameterKey": "CognitoUserPoolName", "ParameterValue": "memecommerce-auth-dev" },
+            { "ParameterKey": "CognitoUserPoolClientName", "ParameterValue": "memecommerce-auth-client-dev" },
+            { "ParameterKey": "CognitoDomainPrefix", "ParameterValue": "memecommerce-auth-dev" },
+
+            { "ParameterKey": "CallbackUrl", "ParameterValue": "https://api.dev.baegobiseu.com/v1/auth/callback" },
+            { "ParameterKey": "LogoutUrl", "ParameterValue": "https://api.dev.baegobiseu.com/v1/auth/logout" },
+
+            { "ParameterKey": "PreSignupTriggerArn", "ParameterValue": "${{ secrets.PRE_SIGNUP_TRIGGER_ARN }}" },
+            { "ParameterKey": "PostConfirmationTriggerArn", "ParameterValue": "${{ secrets.POST_CONFIRMATION_TRIGGER_ARN }}" },
+            { "ParameterKey": "PostAuthenticationTriggerArn", "ParameterValue": "${{ secrets.POST_AUTHENTICATION_TRIGGER_ARN }}" },
+            { "ParameterKey": "PreTokenGenerationTriggerArn", "ParameterValue": "${{ secrets.PRE_TOKEN_GENERATION_TRIGGER_ARN }}" },
+
+            { "ParameterKey": "KakaoClientId", "ParameterValue": "${{ secrets.KAKAO_CLIENT_ID }}" },
+            { "ParameterKey": "KakaoClientSecret", "ParameterValue": "${{ secrets.KAKAO_CLIENT_SECRET }}" }
+          ]
+          EOF
+
+      - name: Validate generated json
+        run: |
+          python -m json.tool infra/cfn/auth-dev.json > /dev/null
+
+      - name: Show generated file path
+        run: |
+          echo "Generated: infra/cfn/auth-dev.json"

@@ -1,0 +1,439 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Product - DDB + HTTP API + Lambdas (product adapters)"
+
+Parameters:
+  ApiName:
+    Type: String
+    Default: "api-product"
+  DeployEnv:
+    Type: String
+    Default: "dev"
+
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing initial jar"
+  ArtifactKey:
+    Type: String
+    Description: "S3 key for initial jar"
+
+  Runtime:
+    Type: String
+    Default: "java17"
+  MemorySize:
+    Type: Number
+    Default: 1024
+  Timeout:
+    Type: Number
+    Default: 30
+
+Resources:
+  # 0) DynamoDB: memecommerce-products (Entity의 indexNames 그대로 반영)
+  ProductsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: memecommerce-products
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: userSub
+          AttributeType: S
+        - AttributeName: statusCreatedAt
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: price
+          AttributeType: N
+        - AttributeName: updatedAt
+          AttributeType: N
+        - AttributeName: name
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+      GlobalSecondaryIndexes:
+        # 1) UserSubIndex: PK=userSub, SK=statusCreatedAt
+        - IndexName: UserSubIndex
+          KeySchema:
+            - AttributeName: userSub
+              KeyType: HASH
+            - AttributeName: statusCreatedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+        # 2) UserSubCreatedAtIndex: PK=userSub, SK=createdAt
+        - IndexName: UserSubCreatedAtIndex
+          KeySchema:
+            - AttributeName: userSub
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+        # 3) StatusCreatedAtIndex: PK=status, SK=createdAt
+        - IndexName: StatusCreatedAtIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+        # 4) StatusPriceIndex: PK=status, SK=price
+        - IndexName: StatusPriceIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: price
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+        # 5) UpdatedAtIndex: PK=status, SK=updatedAt
+        - IndexName: UpdatedAtIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: updatedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+        # 6) NameIndex: PK=name
+        - IndexName: NameIndex
+          KeySchema:
+            - AttributeName: name
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  # 1) Lambda execution role
+  ProductLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-product-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: [lambda.amazonaws.com]
+            Action: ["sts:AssumeRole"]
+      Policies:
+        - PolicyName: product-lambda-basic-logs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: Logs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: "*"
+
+        - PolicyName: product-dynamodb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ProductTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt ProductsTable.Arn
+                  - !Sub "${ProductsTable.Arn}/index/*"
+
+                # 추가 여지가 존재함.
+#              - Sid: ProductTableTxnOptional
+#                Effect: Allow
+#                Action:
+#                  - dynamodb:TransactWriteItems
+#                  - dynamodb:TransactGetItems
+#                Resource:
+#                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memecommerce-products"
+#                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memecommerce-products-outbox"
+
+  # 2) HTTP API
+  ProductHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+
+  ProductHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  # 3) Lambdas (handlers) - 업로드한 핸들러 클래스 기준
+  HealthCheckProductFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "health-check-product-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.HealthCheckProductHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  CreateProductFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "create-product-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.CreateProductHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  PatchProductFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "patch-product-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.PatchProductHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  DeleteProductFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "delete-product-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.DeleteProductHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  GetProductDetailsFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "get-product-details-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.GetProductDetailsHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  GetSummarizedProductsFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "get-summarized-products-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.GetSummarizedProductsHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  CheckProductNameAvailabilityFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "api-check-product-name-availability"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.CheckProductNameAvailabilityHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  # 4) Integrations + Routes
+  #    (RouteKey는 handler 주석/일반 REST 관례 기반으로 매핑)
+  IntegHealthCheckProduct:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${HealthCheckProductFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteHealthCheckProduct:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      RouteKey: "GET /v1/products/health"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${IntegHealthCheckProduct}"
+
+  IntegCreateProduct:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreateProductFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteCreateProduct:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      RouteKey: "POST /v1/products"
+      Target: !Sub "integrations/${IntegCreateProduct}"
+
+  IntegPatchProduct:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchProductFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RoutePatchProduct:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      RouteKey: "PATCH /v1/products/{id}"
+      Target: !Sub "integrations/${IntegPatchProduct}"
+
+  IntegDeleteProduct:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${DeleteProductFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteDeleteProduct:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      RouteKey: "DELETE /v1/products/{id}"
+      Target: !Sub "integrations/${IntegDeleteProduct}"
+
+  IntegGetProductDetails:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetProductDetailsFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetProductDetails:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      RouteKey: "GET /v1/products/{id}"
+      Target: !Sub "integrations/${IntegGetProductDetails}"
+
+  IntegGetSummarizedProducts:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetSummarizedProductsFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetSummarizedProducts:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      RouteKey: "GET /v1/products/summarized"
+      Target: !Sub "integrations/${IntegGetSummarizedProducts}"
+
+  IntegCheckProductNameAvailability:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CheckProductNameAvailabilityFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteCheckProductNameAvailability:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      RouteKey: "GET /v1/products/name/duplicate"
+      Target: !Sub "integrations/${IntegCheckProductNameAvailability}"
+
+  # 5) Lambda invoke permissions (API Gateway -> Lambda)
+  PermInvokeHealthCheckProduct:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref HealthCheckProductFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
+
+  PermInvokeCreateProduct:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CreateProductFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
+
+  PermInvokePatchProduct:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PatchProductFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
+
+  PermInvokeDeleteProduct:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref DeleteProductFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
+
+  PermInvokeGetProductDetails:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetProductDetailsFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
+
+  PermInvokeGetSummarizedProducts:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetSummarizedProductsFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
+
+  PermInvokeCheckProductNameAvailability:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CheckProductNameAvailabilityFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
+
+Outputs:
+  ProductApiId:
+    Description: "HTTP API id for product"
+    Value: !Ref ProductHttpApi
+
+  ProductApiStage:
+    Description: "HTTP API stage name"
+    Value: !Ref DeployEnv
+
+  ProductsTableName:
+    Description: "DynamoDB products table name"
+    Value: !Ref ProductsTable
