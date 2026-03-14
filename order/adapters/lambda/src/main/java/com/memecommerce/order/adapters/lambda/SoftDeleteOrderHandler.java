@@ -8,16 +8,16 @@ import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.port.service.OrderServiceV1;
-import com.memecommerce.order.wiring.OrderWiring;
-import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.core.response.GatewayRequestParams;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
-// Lambda Func name : orders-api-soft-delete
+// Lambda Func name : orders-adapters-soft-delete
 // Route Path : DELETE /v1/orders/{orderId}
 
 /**
@@ -26,7 +26,7 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 @Slf4j
 public class SoftDeleteOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final OrderServiceV1 orderService = OrderWiring.orderService();
+  private static final OrderServiceV1 orderService = PlatformWiring.orderService();
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
       APIGatewayV2HTTPEvent event, Context context) {

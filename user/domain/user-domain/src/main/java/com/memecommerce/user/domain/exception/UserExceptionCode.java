@@ -29,6 +29,15 @@ public enum UserExceptionCode {
   NOT_FIND_CERT_OR_IMAGE(
       HttpStatusCode.BAD_REQUEST, "USER-007",
       "바꾸려는 파일을 찾지 못했습니다."),
+  UNSUPPORTED_PROVIDER(
+      HttpStatusCode.BAD_REQUEST, "USER-008",
+      "지원되지 않는 OAUTH2 서비스를 요청하였습니다."),
+  INVALID_EMAIL_FORMAT(
+      HttpStatusCode.BAD_REQUEST, "USER-009",
+      "지원되지 않는 이메일 형식입니다."),
+  INVALID_FORMAT(
+      HttpStatusCode.BAD_REQUEST, "USER-010",
+      "지원되지 않는 형식입니다. 필드 명 : ")
   ;
   private final int httpStatus;
   private final String errorCode;

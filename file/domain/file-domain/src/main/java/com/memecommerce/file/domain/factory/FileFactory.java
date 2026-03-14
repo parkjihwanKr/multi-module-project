@@ -1,6 +1,6 @@
 package com.memecommerce.file.domain.factory;
 
-import com.memecommerce.common.types.FileMeta;
+import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.domain.entity.UploadFile;
 import java.time.Clock;
@@ -32,7 +32,7 @@ public final class FileFactory {
   }
 
   public UploadFile fromMeta(
-      String userSub, String ownerNickname, String fixedType, FileMeta meta) {
+      String userSub, String ownerNickname, String fixedType, S3ObjectMeta meta) {
     if (meta == null || meta.getKey() == null)
       throw new IllegalArgumentException("meta 또는 key가 null 입니다.");
 

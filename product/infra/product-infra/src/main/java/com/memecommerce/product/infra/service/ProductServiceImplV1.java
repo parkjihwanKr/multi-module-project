@@ -10,7 +10,6 @@ import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.domain.support.ProductAssert;
-import com.memecommerce.product.infra.mapper.ProductSnapshotMapper;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
@@ -28,6 +27,7 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
   private final ProductFactory productFactory;
   private final ProductRepositoryV1 productRepository;
 
+  @Deprecated
   @Override
   public Product create(ProductCreateSpec spec) {
     ProductAssert.requireNonNull("createSpec", spec);
@@ -70,7 +70,7 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     ProductAssert.requireNonBlank("productId", productId);
     Product product = productRepository.getOne(productId)
         .orElseThrow(() -> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
-    return ProductSnapshotMapper.from(product);
+    return ProductSnapshot.from(product);
   }
 
   @Override
@@ -79,7 +79,7 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
     Product product = productRepository.getOne(productId)
         .orElseThrow(() -> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
     ProductStatus.isOnSale(product.getStatus());
-    return ProductSnapshotMapper.from(product);
+    return ProductSnapshot.from(product);
   }
 
   @Override
@@ -91,7 +91,7 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
   public ProductSnapshot findOnSaleById(String productId) {
     Product product = findById(productId);
     ProductStatus.isOnSale(product.getStatus());
-    return ProductSnapshotMapper.from(product);
+    return ProductSnapshot.from(product);
   }
 
   @Override

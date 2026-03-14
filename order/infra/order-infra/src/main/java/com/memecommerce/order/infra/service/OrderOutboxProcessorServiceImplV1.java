@@ -2,41 +2,38 @@ package com.memecommerce.order.infra.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.infra.outbox.OrderOutboxStatus;
 import com.memecommerce.order.infra.outbox.OrderOutboxType;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
-import com.memecommerce.order.port.usecase.outbox.command.ConsumeOrderOutboxCommand;
+import com.memecommerce.order.port.usecase.outbox.reqeust.ConsumeOrderOutboxRequest;
 import com.memecommerce.order.port.usecase.outbox.command.OrderOutboxConsumeMessage;
 import com.memecommerce.order.port.usecase.outbox.command.OrderOutboxStreamRecord;
 import com.memecommerce.order.port.usecase.outbox.command.PublishOrderOutboxToQueueCommand;
+import com.memecommerce.order.port.usecase.outbox.result.ConsumeOrderOutboxMessageResult;
 import com.memecommerce.platform.adapters.core.map.ObjMapAttr;
-import com.memecommerce.platform.adapters.core.sqs.SqsEventPublisher;
 import com.memecommerce.platform.adapters.core.sqs.SqsPublishTargets;
-import com.memecommerce.reservation.port.export.InventoryReservationOutboundPortV1;
-import com.memecommerce.reservation.port.usecase.command.InventoryReservationHoldCommand;
-import java.time.Duration;
+import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
+// 외부 인프라의 조합이 이루어져있는 상황이기에, Transactional 위치는 Repository로 한정
 @RequiredArgsConstructor
 public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorServiceV1 {
 
+  private final Clock clock;
   private final String queueUrl;
   private final SqsEventPublisher publisher;
   private final ObjectMapper om;
-
-  // 외부 포트
-  private final InventoryCommandOutboundPortV1 inventoryOutboundPort;
-  private final InventoryReservationOutboundPortV1 inventoryReservationOutboundPort;
-
   // outbox 상태 마킹용
   private final OrderTxnRepositoryV2 orderTxnRepository;
 
+  // 타입이 String, Object라는 것을 명시
   private static final TypeReference<Map<String, Object>> MAP_REF2 = new TypeReference<>() {};
 
   @Override
@@ -77,7 +74,9 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
       // payload: 변환 단계에서 이미 구성해온 것을 그대로 사용
       Map<String, Object> payload = r.payload();
       if (payload == null)
-        payload = Map.of("id", id, "orderId", orderId, "type", type, "status", status);
+        payload = Map.of(
+            "id", id, "orderId", orderId,
+            "type", type, "status", status);
 
       // FIFO: type+orderId로 그룹 분리
       String groupId = SqsPublishTargets.group(type, orderId);
@@ -87,12 +86,12 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
       publisher.publish(queueUrl, payload, groupId, dedupId);
 
       // 2) publish 성공 후 outbox 상태 변경
-      orderTxnRepository.markOutboxProcessing(id);
+      orderTxnRepository.markOutboxProcessing(id, Instant.now(clock));
     }
   }
 
   @Override
-  public void consume(ConsumeOrderOutboxCommand cmd) {
+  public void consume(ConsumeOrderOutboxRequest cmd) {
     if (cmd == null || cmd.messages() == null || cmd.messages().isEmpty())
       return;
 
@@ -108,7 +107,7 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
 
       if (ObjMapAttr.isBlank(type) || ObjMapAttr.isBlank(id) || ObjMapAttr.isBlank(orderId)) {
         if (!ObjMapAttr.isBlank(id)) {
-          orderTxnRepository.markOutboxFailed(id, "Invalid envelope fields");
+          orderTxnRepository.markOutboxFailed(id, "Invalid envelope fields", Instant.now(clock));
         }
         continue;
       }
@@ -131,16 +130,38 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
 
         // 타입별 처리 (모르는 타입이면 예외)
         checkTypeAndProcessing(type, payload);
-        orderTxnRepository.markOutboxDone(id);
+
+        // 여기 안 쓸 듯?
+        // orderTxnRepository.markOutboxDone(id);
 
       } catch (Exception ex) {
         orderTxnRepository.markOutboxFailed(id,
-            ex.getClass().getSimpleName() + ": " + ex.getMessage());
+            ex.getClass().getSimpleName() + ": " + ex.getMessage(), Instant.now(clock));
         throw new RuntimeException(ex);
       }
     }
   }
 
+  @Override
+  public boolean tryMarkProcessing(String outboxId) {
+    return orderTxnRepository.tryMarkOutboxProcessing(outboxId, Instant.now(clock));
+  }
+
+  @Override
+  public ConsumeOrderOutboxMessageResult convertToMessageResult(
+      OrderOutboxConsumeMessage message) {
+    Map<String, Object> payload = message.envelope();
+
+    // 필수 필드
+    String outboxId = ObjMapAttr.s(payload, "id");
+    String orderId = ObjMapAttr.s(payload, "orderId");
+    String productId = ObjMapAttr.s(payload, "productId");
+
+    return ConsumeOrderOutboxMessageResult.of(outboxId, orderId, productId);
+  }
+
+  // 여기도 외부 포트와의 연결 단계를 infra에서 끊고 app 단계(orchestration layer 이전)
+  // app이 알아볼 수 있는 Map 형태 또는, port 모듈의 객체로 수정해서 보여주기
   private void checkTypeAndProcessing(String type, Map<String, Object> payload) {
     switch (OrderOutboxType.fromCode(type)) {
       case TYPE_PREPARE_COMPENSATE -> handlePrepareCompensate(payload);
@@ -177,10 +198,10 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
         throw new IllegalArgumentException("reservedQty missing for hold rollback. id=" + outboxId);
       }
 
-      inventoryReservationOutboundPort.release(
-          InventoryReservationHoldCommand.of(
-              orderId, orderId, productId, reservedQty,
-              Duration.ofMinutes(15L), orderedSub, idempotencyKey));
+//      inventoryReservationOutboundPort.release(
+//          InventoryReservationHoldCommand.of(
+//              orderId, orderId, productId, reservedQty,
+//              Duration.ofMinutes(15L), orderedSub, idempotencyKey));
     }
 
     // 2) Inventory 보상(Delta 되돌리기) 재시도
@@ -192,7 +213,7 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
       long compensateDelta = -appliedDelta;
 
       // TODO(추천): applyReservedDelta에 outboxId를 넘겨 멱등 처리하는게 안전
-      inventoryOutboundPort.applyReservedDelta(productId, compensateDelta);
+      // inventoryOutboundPort.applyReservedDelta(productId, compensateDelta);
     }
   }
 

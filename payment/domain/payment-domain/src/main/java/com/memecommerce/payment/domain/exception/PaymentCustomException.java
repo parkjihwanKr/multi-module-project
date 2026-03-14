@@ -12,5 +12,10 @@ public class PaymentCustomException extends DomainException {
       super(code.getErrorCode(), code.getMessage());
       this.code = code;
   }
+
+  public PaymentCustomException(PaymentExceptionCode code, String customMessage){
+    super(code.getErrorCode(), code.getMessage() + customMessage);
+    this.code = code;
+  }
 }
 

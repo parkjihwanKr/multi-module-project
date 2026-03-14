@@ -4,12 +4,11 @@ import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.exception.FileCustomException;
 import com.memecommerce.file.domain.exception.FileExceptionCode;
 import com.memecommerce.file.domain.strategy.KeyStrategy;
-import com.memecommerce.file.port.repository.FileRepositoryV1;
 import com.memecommerce.file.port.service.FileApplicationServiceV1;
 import com.memecommerce.file.port.service.FileServiceV1;
 import com.memecommerce.file.port.service.PresignServiceV1;
-import com.memecommerce.file.port.usecase.result.PresignResult;
 import com.memecommerce.file.port.usecase.command.PresignUploadsCommand;
+import com.memecommerce.file.port.usecase.result.PresignResult;
 import com.memecommerce.user.port.export.UserOutboundPortV1;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +21,6 @@ public class FileApplicationServiceImplV1 implements FileApplicationServiceV1 {
   private final UserOutboundPortV1 userOutboundPort;
   private final PresignServiceV1 presignService;
   private final FileServiceV1 fileService;
-  // private final FileRepositoryV1 fileRepository;
 
   @Override
   public PresignResult presign(PresignUploadsCommand command) {

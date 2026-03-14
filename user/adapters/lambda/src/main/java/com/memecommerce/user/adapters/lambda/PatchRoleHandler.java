@@ -10,29 +10,25 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
-import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto.FileMeta;
-import com.memecommerce.user.api.dto.UserView;
-import com.memecommerce.user.domain.exception.UserCustomException;
-import com.memecommerce.user.port.service.UserApplicationServiceV1;
-import com.memecommerce.user.port.usecase.result.PatchRoleResult;
+import com.memecommerce.user.api.view.UserView;
+import com.memecommerce.user.port.app.UserApplicationServiceV1;
+import com.memecommerce.user.port.usecase.general.result.PatchRoleResult;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -47,10 +43,7 @@ public class PatchRoleHandler implements
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   // JavaTimeModule 확인
-  private static final ObjectMapper OM = JsonMapper.builder()
-      .serializationInclusion(JsonInclude.Include.NON_NULL)
-      .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-      .build().registerModule(new JavaTimeModule());
+  private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
@@ -68,16 +61,9 @@ public class PatchRoleHandler implements
         return ApiErrorResponses.badRequest(
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
-      // 3) 파일 메타 존재 여부
-      List<FileMeta> fileMetas
-          = Optional.ofNullable(dto.getFileMetas())
-          .orElseGet(List::of);
-
       // 6) 역할 변경 성공이 확정된 뒤 파일 메타 교체
-      List<String> fileKeys
-          = fileMetas.stream().map(FileMeta::getKey).toList();
-      PatchRoleResult result = userApplicationService.patchRoleAndReturn(
-          UserApiConverter.toPatchRoleCommand(sub, dto, fileKeys));
+      PatchRoleResult result = userApplicationService.requestPatchRoleAndReturn(
+          UserApiConverter.toPatchRoleCommand(sub, dto));
 
       // 7) 응답 구성
       UserView view = UserView.toRoleView(
@@ -86,26 +72,13 @@ public class PatchRoleHandler implements
 
       StandardResponse<UserView> payload = StandardResponse.ok(view); 
 
-      // TODO 알림 생성을 Queue를 통해 비동기적으로 관리자에게 보내줄 것
       return ApiSuccessResponses.ok(payload, t0, event.getRequestContext().getRequestId());
-    } catch (UserCustomException ce) {
-      String errorCode = ce.getErrorCode();
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(errorCode),
-          errorCode, ce.getMessage(), t0);
-    } catch (JsonProcessingException jpe) {
+    }  catch (JsonProcessingException jpe) {
       return ApiErrorResponses.badRequest("INVALID_JSON", "요청 본문 JSON 파싱 오류", t0);
     } catch (ConditionalCheckFailedException ccfe) {
       return ApiErrorResponses.conflict("USER-CONDITION-FAILED","유저를 찾을 수 없거나 버전 미매칭 오류", t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
-  }
-
-  private static String joinMessages(
-      Set<ConstraintViolation<PatchRoleDto>> v) {
-    return v.stream()
-        .map(cv -> cv.getPropertyPath() + " " + cv.getMessage())
-        .collect(Collectors.joining("; "));
   }
 }

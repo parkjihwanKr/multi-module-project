@@ -2,6 +2,7 @@ package com.memecommerce.order.infra.repository;
 
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
+import com.memecommerce.order.infra.constants.OrderIndexHint;
 import com.memecommerce.order.port.repository.OrderCrudRepositoryV1;
 import java.util.Objects;
 import java.util.Optional;
@@ -15,10 +16,6 @@ import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 
 public class OrderCrudRepositoryImplV1 implements OrderCrudRepositoryV1 {
-  private static final String IDEMPOTENCY_KEY_INDEX = "idempotencyKeyIndex";
-  private static final String ORDERED_SUB_PRODUCT_ID_INDEX = "orderedSubProductIdIndex";
-  private static final String ORDERED_SUB_CREATED_AT_INDEX = "orderedSubCreatedAtIndex";
-  private static final String PRODUCT_OWNER_SUB_INDEX = "productOwnerSubIndex";
   private final DynamoDbTable<Order> table;
 
   public OrderCrudRepositoryImplV1(DynamoDbEnhancedClient enhanced, String tableName) {
@@ -32,7 +29,7 @@ public class OrderCrudRepositoryImplV1 implements OrderCrudRepositoryV1 {
     Objects.requireNonNull(orderedSub, "orderedSub");
 
     DynamoDbIndex<Order> index
-        = table.index(ORDERED_SUB_PRODUCT_ID_INDEX);
+        = table.index(OrderIndexHint.ORDERED_SUB_PRODUCT_ID_INDEX);
 
     SdkIterable<Page<Order>> pages = index.query(q -> q
         .queryConditional(
@@ -42,7 +39,7 @@ public class OrderCrudRepositoryImplV1 implements OrderCrudRepositoryV1 {
 
     for (Page<Order> page : pages) {
       for (Order order : page.items()) {
-        if (OrderStatus.isPrepare(order.getStatus()))
+        if (OrderStatus.isPaymentPending(order.getStatus()))
           return Optional.of(order);
       }
     }
@@ -53,6 +50,11 @@ public class OrderCrudRepositoryImplV1 implements OrderCrudRepositoryV1 {
   @Override
   public Optional<Order> findById(String id) {
     return Optional.ofNullable(table.getItem(keyOf(id)));
+  }
+
+  @Override
+  public Optional<Order> findByIdempotencyKey(String idempotencyKey) {
+    return Optional.ofNullable(table.getItem(keyOf(idempotencyKey)));
   }
 
   private Key keyOf(String partitionKey) {

@@ -7,7 +7,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
-import com.memecommerce.common.error.BaseException;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
@@ -17,10 +17,10 @@ import com.memecommerce.file.api.view.FileView;
 import com.memecommerce.file.port.service.FileApplicationServiceV1;
 import com.memecommerce.file.port.usecase.result.PresignResult;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -64,7 +64,7 @@ public class UploadsPresignHandler implements
       FileView view = FileView.toView(uploadsPresignResult);
       StandardResponse<FileView> payload = StandardResponse.ok(view);
       return ApiSuccessResponses.ok(payload, t0, ctx.getAwsRequestId());
-    } catch (BaseException be) {
+    } catch (DomainException be) {
       String errorCode = be.getErrorCode();
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, be.getMessage(), t0);

@@ -6,6 +6,7 @@ import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderOutboxCompensateServiceV1;
 import com.memecommerce.order.port.usecase.event.OrderOutboxPrepareCompensateRequest;
 import com.memecommerce.order.port.usecase.txn.command.PrepareOutboxCommand;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -13,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class OrderOutboxCompensateServiceImplV1 implements OrderOutboxCompensateServiceV1 {
+  private final Clock clock;
   private final ObjectMapper om;
   private final OrderTxnRepositoryV2 orderTxnRepository;
 
@@ -42,12 +44,9 @@ public class OrderOutboxCompensateServiceImplV1 implements OrderOutboxCompensate
 
       orderTxnRepository.putPrepareOutboxRequested(
           PrepareOutboxCommand.of(
-              id,
-              req.getIdempotencyKey(),
-              OrderOutboxType.TYPE_PREPARE_COMPENSATE.getCode(),
-              payloadJson
-          )
-      );
+              id, req.getIdempotencyKey(),
+              OrderOutboxType.TYPE_PREPARE_COMPENSATE.getCode(), payloadJson),
+          Instant.now(clock));
     } catch (Exception ignore) {
       // outbox put 실패는 마지막 안전장치 실패 -> 로그/알람으로 추적
     }

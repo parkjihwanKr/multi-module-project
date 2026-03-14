@@ -37,7 +37,7 @@ public enum OrderExceptionCode{
       "상품의 상태는 'PREPARE'만 허용 가능합니다."),
   QUANTITY_IS_POSITIVE(
       HttpStatusCode.BAD_REQUEST, "ORDER-010",
-      "수량은 1 이상이어야 합니다."),
+      "요청하는 수량은 1 이상이어야 합니다."),
   ORDER_IS_NOT_ON_SALE(
       HttpStatusCode.BAD_REQUEST, "ORDER-011",
       "판매 중이지 않은 상품을 주문할 수 없습니다."),
@@ -108,6 +108,25 @@ public enum OrderExceptionCode{
   NOT_NULL_SNAPSHOT(
       HttpStatusCode.BAD_REQUEST, "ORDER-034",
       "처리를 할 수 있는 스냅샷이 없습니다."),
+  NOT_MATCH_IDEMPOTENCY_KEY(
+      HttpStatusCode.BAD_REQUEST, "ORDER-035",
+      "조회한 주문과 멱등성 키가 일치하지 않습니다."),
+  STATUS_IS_NOT_PREPARE(
+      HttpStatusCode.FORBIDDEN, "ORDER-036",
+      "준비된 상태의 주문(재고 예약이 된 상태)만 허용됩니다."),
+  NOT_ALLOWED_TO_REFUND_STATUS(
+      HttpStatusCode.FORBIDDEN, "ORDER-037",
+      "환불이 불가능한 주문 상품에 요청하였습니다."),
+  WRITE_DETAILS(
+      HttpStatusCode.BAD_REQUEST, "ORDER-038",
+      "사유 코드가 '기타'면, 사유를 작성해야합니다."),
+  NOT_BLANK_REASON_CODE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-039",
+      "사유 코드는 필수로 작성되어야합니다."),
+  NOT_MATCH_STATUS(
+      HttpStatusCode.BAD_REQUEST, "ORDER-040",
+      "요청하신 상태와 일치하지 않습니다. : "
+  ),
   ;
 
   private final int httpStatus;

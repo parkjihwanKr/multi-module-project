@@ -9,14 +9,10 @@ import java.time.Instant;
 import java.util.Objects;
 
 public final class InventoryReservationFactory {
-  public InventoryReservationFactory(Clock clock) {
-    this.clock = Objects.requireNonNull(clock);
-  }
-  private final Clock clock;
 
   public InventoryReservation of(
       String orderId, String productId, Long quantity,
-      Duration ttl, String orderedSub, String idempotencyKey) {
+      Duration ttl, String orderedSub, String idempotencyKey, Clock clock) {
     Instant now = Instant.now(clock);
     Instant expiresAt = now.plus(ttl);
     long ttlToLong = expiresAt.getEpochSecond();
@@ -37,7 +33,7 @@ public final class InventoryReservationFactory {
   }
 
   public InventoryReservation holdFrom(CreateInventoryReservationSpec spec) {
-    Instant now = Instant.now(clock);
+    Instant now = null; // Instant.now(clock);
     Instant expiresAt = now.plus(spec.getHoldTtl());
     long ttl = expiresAt.getEpochSecond();
 
@@ -65,7 +61,7 @@ public final class InventoryReservationFactory {
    */
   public InventoryReservation reholdFrom(
       InventoryReservation existing, CreateInventoryReservationSpec spec) {
-    Instant now = Instant.now(clock);
+    Instant now = null; // Instant.now(clock);
 
     Instant expiresAt = now.plus(spec.getHoldTtl());
     long ttl = expiresAt.getEpochSecond();
@@ -85,13 +81,23 @@ public final class InventoryReservationFactory {
   }
   
   public InventoryReservation updateStatus(InventoryReservation current){
-    Instant now = Instant.now(clock);
+    Instant now = null; // Instant.now(clock);
     
     return current.toBuilder()
         // ver 유심히 확인
         // .ver(current.getVer())
         .expiresAt(now)
-        .status(InventoryReservationStatus.CONSUME)
+        .status(InventoryReservationStatus.CONSUMED)
+        .build();
+  }
+
+  public InventoryReservation of(
+      InventoryReservation current, String idempotencyKey, Clock clock) {
+    return current.toBuilder()
+        .status(InventoryReservationStatus.RELEASED)
+        .releasedAt(Instant.now(clock))
+        .idempotencyKey(idempotencyKey)
+        .ttl(0L)
         .build();
   }
 }

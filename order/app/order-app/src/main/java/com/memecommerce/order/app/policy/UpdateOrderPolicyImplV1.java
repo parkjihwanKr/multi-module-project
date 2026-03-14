@@ -5,13 +5,9 @@ import com.memecommerce.order.app.plan.UpdateOrderPlan;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.port.usecase.general.command.UpdateOrderCommand;
-import com.memecommerce.order.port.usecase.txn.command.RefundOutboxCommand;
+import com.memecommerce.order.port.usecase.general.request.UpdateOrderRequest;
 import com.memecommerce.order.port.usecase.txn.command.UpdateTxnCommand;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
-import com.memecommerce.reservation.port.export.InventoryReservationOutboundPortV1;
-import java.time.Duration;
-import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -22,7 +18,7 @@ public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
   // private final InventoryReservationOutboundPortV1 inventoryReservationOutboundPort;
 
   @Override
-  public UpdateOrderPlan plan(UpdateOrderCommand command, Order order, ProductSnapshot productSnapshot) {
+  public UpdateOrderPlan plan(UpdateOrderRequest command, Order order, ProductSnapshot productSnapshot) {
     DomainAssert.requireNonNull("command", command);
     DomainAssert.requireNonNull("order", order);
     DomainAssert.requireNonNull("productSnapshot", productSnapshot);
@@ -140,7 +136,7 @@ public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
     }
   }
 
-  private static void requireRefundFields(UpdateOrderCommand command) {
+  private static void requireRefundFields(UpdateOrderRequest command) {
     DomainAssert.requireNonBlank("paymentKey", command.getPaymentKey());
     DomainAssert.requireNonBlank("paymentProvider", command.getPaymentProvider());
     DomainAssert.requireNonBlank("paymentMethod", command.getPaymentMethod());

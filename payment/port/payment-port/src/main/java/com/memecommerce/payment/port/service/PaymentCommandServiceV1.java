@@ -1,8 +1,9 @@
 package com.memecommerce.payment.port.service;
 
-import com.memecommerce.payment.domain.converter.PaymentConfirmSpec;
 import com.memecommerce.payment.domain.entity.Payment;
+import com.memecommerce.payment.port.usecase.command.ConfirmPaymentCommand;
 
 public interface PaymentCommandServiceV1 {
-  Payment confirmAndApply(PaymentConfirmSpec spec);
+  Payment confirmSync(ConfirmPaymentCommand command);
+  void confirmAsync(String orderId, String outboxId);
 }

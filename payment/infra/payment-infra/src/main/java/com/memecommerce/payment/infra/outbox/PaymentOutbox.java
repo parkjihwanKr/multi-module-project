@@ -3,23 +3,23 @@ package com.memecommerce.payment.infra.outbox;
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
+import java.util.UUID;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
 
 @DynamoDbImmutable(builder = PaymentOutbox.Builder.class)
 public final class PaymentOutbox {
-
-  private final String id;                // HASH key (eventId)
+  private final String id;                // HASH key UUID
   private final PaymentOutboxEventType eventType;
   private final PaymentOutboxStatus status;
   private final Instant createdAt;
   private final Instant updatedAt;
   private final Long ver;
   private final String orderId;
-  private final String paymentId;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
@@ -45,22 +45,20 @@ public final class PaymentOutbox {
   public Long getVer() { return ver; }
 
   @DynamoDbAttribute("orderId")
+  @DynamoDbSecondaryPartitionKey(indexNames = {"orderIdIndex"})
   public String getOrderId() { return orderId; }
 
-  @DynamoDbAttribute("paymentId")
-  public String getPaymentId() { return paymentId; }
 
   // Command 처리가 없기에, ArgConstructor의 최소 조건을 Entity 안에서 처리
   public PaymentOutbox(
       String id, PaymentOutboxEventType eventType, PaymentOutboxStatus status,
-      Instant createdAt, Instant updatedAt, Long ver, String orderId, String paymentId) {
+      Instant createdAt, Instant updatedAt, Long ver, String orderId) {
     DomainAssert.requireNonBlank("id", id);
     DomainAssert.requireNonNull("eventType", eventType);
     DomainAssert.requireNonNull("status", status);
     DomainAssert.requireNonNull("createdAt", createdAt);
     DomainAssert.requireNonNull("updatedAt", updatedAt);
     DomainAssert.requireNonBlank("orderId", orderId);
-    DomainAssert.requireNonBlank("paymentId", paymentId);
 
     this.id = id;
     this.eventType = eventType;
@@ -69,16 +67,12 @@ public final class PaymentOutbox {
     this.updatedAt = updatedAt;
     this.ver = ver;
     this.orderId = orderId;
-    this.paymentId = paymentId;
   }
 
-  public static PaymentOutbox newPaymentConfirmed(String orderId, String paymentId) {
+  public static PaymentOutbox newPaymentConfirmed(String orderId) {
     DomainAssert.requireNonBlank("orderId", orderId);
-    DomainAssert.requireNonBlank("paymentId", paymentId);
-
     Instant now = Instant.now();
-    String id = PaymentOutboxEventType.PAYMENT_CONFIRMED.name()
-        + "#" + orderId + "#" + paymentId;
+    String id = UUID.randomUUID().toString();
 
     return Builder.builder()
         .id(id)
@@ -87,7 +81,6 @@ public final class PaymentOutbox {
         .createdAt(now)
         .updatedAt(now)
         .orderId(orderId)
-        .paymentId(paymentId)
         .build();
   }
 
@@ -99,7 +92,6 @@ public final class PaymentOutbox {
     private Instant updatedAt;
     private Long ver;
     private String orderId;
-    private String paymentId;
 
     public Builder id(String v) { this.id = v; return this; }
     public Builder eventType(PaymentOutboxEventType v) { this.eventType = v; return this; }
@@ -108,13 +100,12 @@ public final class PaymentOutbox {
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
     public Builder orderId(String v) { this.orderId = v; return this; }
-    public Builder paymentId(String v) { this.paymentId = v; return this; }
 
     public static Builder builder() { return new Builder(); }
 
     public PaymentOutbox build() {
       return new PaymentOutbox(
-          id, eventType, status, createdAt, updatedAt, ver, orderId, paymentId
+          id, eventType, status, createdAt, updatedAt, ver, orderId
       );
     }
   }

@@ -1,5 +1,6 @@
 package com.memecommerce.product.port.usecase.result;
 
+import com.memecommerce.product.domain.entity.Product;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -26,21 +27,21 @@ public class CreateProductResult {
   private final long totalQty;
 
   public static CreateProductResult from(
-      CreateTxnResult productTxnResult){
+      Product product, Long availQty, Long reservedQty, Long totalQty){
     return CreateProductResult.builder()
-        .id(productTxnResult.getId())
-        .name(productTxnResult.getName())
-        .description(productTxnResult.getDescription())
-        .price(productTxnResult.getPrice())
-        .ownerNickname(productTxnResult.getOwnerNickname())
-        .createdAt(productTxnResult.getCreatedAt())
-        .imageKeyList(productTxnResult.getImageKeyList())
-        .certificatesToString(productTxnResult.getCertificateKeyList())
-        .imageListToString(productTxnResult.getImageKeyList())
-        .coverImageKey(productTxnResult.getCoverImageKey())
-        .availableQty(productTxnResult.getAvailQty())
-        .reservedQty(productTxnResult.getReservedQty())
-        .totalQty(productTxnResult.getTotalQty())
+        .id(product.getId())
+        .name(product.getName())
+        .description(product.getDescription())
+        .price(product.getPrice())
+        .ownerNickname(product.getOwnerNickname())
+        .createdAt(product.getCreatedAt())
+        .imageKeyList(product.getImageKeyList())
+        .certificatesToString(product.getCertificateKeyList())
+        .imageListToString(product.getImageKeyList())
+        .coverImageKey(product.getCoverImageKey())
+        .availableQty(availQty)
+        .reservedQty(reservedQty)
+        .totalQty(totalQty)
         .build();
   }
 }

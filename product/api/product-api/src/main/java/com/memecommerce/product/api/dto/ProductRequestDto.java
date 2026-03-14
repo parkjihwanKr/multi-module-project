@@ -1,6 +1,6 @@
 package com.memecommerce.product.api.dto;
 
-import com.memecommerce.common.types.FileMeta;
+import com.memecommerce.common.types.S3ObjectMeta;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
@@ -38,9 +38,9 @@ public class ProductRequestDto {
     private List<@Size(min = 1, max = 512) String> certificateKeyList;  // S3 키
 
     @Valid
-    private List<FileMeta> images;        // 업로드 메타(선택)
+    private List<S3ObjectMeta> images;        // 업로드 메타(선택)
     @Valid
-    private List<FileMeta> certificates;  // 업로드 메타(선택)
+    private List<S3ObjectMeta> certificates;  // 업로드 메타(선택)
   }
 
   @Getter
@@ -65,10 +65,10 @@ public class ProductRequestDto {
 
     private static final long MAX_FILE_SIZE_BYTES = 10L * 1024 * 1024;
 
-    @Size(min = 1, max = 80)
+    // null 가능
     private String name;
 
-    @Size(max = 1000)
+    // null 가능
     private String description;
 
     private Long quantity;
@@ -80,9 +80,9 @@ public class ProductRequestDto {
     private List<@Size(min = 1, max = 512) String> certificateKeyList;  // S3 키
 
     @Valid
-    private List<FileMeta> images;
+    private List<S3ObjectMeta> images;
     @Valid
-    private List<FileMeta> certificates;
+    private List<S3ObjectMeta> certificates;
 
     private Boolean isCertVisibility;
 

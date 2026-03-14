@@ -17,19 +17,18 @@ import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.view.OrderView;
-import com.memecommerce.order.port.service.OrderApplicationServiceV2;
-import com.memecommerce.order.port.usecase.general.result.UpdateOrderResult;
-import com.memecommerce.order.wiring.OrderWiring;
-import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
+import com.memecommerce.order.port.app.OrderApplicationServiceV2;
+import com.memecommerce.order.port.usecase.general.response.UpdateOrderResponse;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.core.response.GatewayRequestParams;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
-// Lambda Func name : orders-api-patch
+// Lambda Func name : orders-adapters-patch
 // Route Path : PATCH /v1/orders/{orderId}
 public class PatchMyOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -69,7 +68,7 @@ public class PatchMyOrderHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
       // 5) Order 오케스트레이션 레벨 처리
-      UpdateOrderResult orderResult
+      UpdateOrderResponse orderResult
           = orderApplicationService.update(
               OrderApiConverter.toUpdateCommand(sub, orderId, dto));
 

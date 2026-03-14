@@ -2,14 +2,13 @@ package com.memecommerce.order.domain.entity;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import com.memecommerce.order.domain.exception.OrderCustomException;
-import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import java.util.Locale;
 import java.util.Set;
 
 public enum OrderStatus {
   // SUCCESS Status
   PREPARE("PREPARE"),       // 주문 초안(예약 HOLD 등 선행 가능)
+  PAYMENT_PENDING("PAYMENT_PENDING"),     // 주문 초안 생성 시, 초기 상태
   // CONFIRM("CONFIRM"),
   PAID("PAID"),             // 결제 검증 완료 + 주문 결제 확정
   SHIPPING("SHIPPING"),     // 배송 시작
@@ -19,6 +18,7 @@ public enum OrderStatus {
   REJECTED("REJECTED"),     // 결제 실패/재고 문제 등으로 거절(종결)
 
   // CANCEL Status
+  REFUNDING("REFUNDING"),     // PG사의 환불 요청
   CANCELLED("CANCELLED"),   // 사용자/시스템 취소(종결)
   REFUNDED("REFUNDED");     // 환불 완료(종결)
 
@@ -40,7 +40,7 @@ public enum OrderStatus {
    */
   @JsonCreator
   public static OrderStatus from(String v) {
-    if (v == null) return PREPARE;
+    if (v == null) return PAYMENT_PENDING;
     String s = v.trim().toUpperCase(Locale.ROOT);
 
     for (OrderStatus st : values()) {
@@ -49,9 +49,10 @@ public enum OrderStatus {
 
     if ("ORDER_SUCCEED".equals(s)) return PAID;
     if ("ORDER_REJECTED".equals(s)) return REJECTED;
-    if ("PAYMENT_PENDING".equals(s)) return PREPARE;
+    // if ("PAYMENT_PENDING".equals(s)) return PREPARE;
+    if (PREPARE.getCode().equals(s)) return PAYMENT_PENDING;
 
-    return PREPARE;
+    return PAYMENT_PENDING;
   }
 
   public boolean isTerminal() {
@@ -63,7 +64,7 @@ public enum OrderStatus {
     if (this == target) return true; // 멱등 호출 허용(원하면 false로 바꿔도 됨)
 
     return switch (this) {
-      case PREPARE ->
+      case PREPARE, PAYMENT_PENDING ->
           target == PAID || target == CANCELLED || target == REJECTED;
 
       case PAID ->
@@ -76,7 +77,7 @@ public enum OrderStatus {
         // 완료 후 환불 허용 여부는 정책에 따라:
           target == REFUNDED;
 
-      case REJECTED, CANCELLED, REFUNDED ->
+      case REJECTED, CANCELLED, REFUNDED, REFUNDING ->
           false;
     };
   }
@@ -87,6 +88,10 @@ public enum OrderStatus {
 
   public static boolean isPrepare(OrderStatus requestStatus) {
     return PREPARE.equals(requestStatus);
+  }
+
+  public static boolean isPaymentPending(OrderStatus requestStatus) {
+    return PAYMENT_PENDING.equals(requestStatus);
   }
 
   public static boolean isAllowedPaid(OrderStatus currentStatus) {
@@ -121,13 +126,27 @@ public enum OrderStatus {
     return false;
   }
 
-  public static void isUncompleted(OrderStatus status){
+  public static boolean isUncompleted(OrderStatus status){
     Set<OrderStatus> uncompeletedStatusSet = Set.of(
         OrderStatus.PREPARE, OrderStatus.SHIPPING);
     for (OrderStatus orderStatus : uncompeletedStatusSet) {
       if (orderStatus.equals(status))
-        return;
+        return true;
     }
-    throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_COMPLETED);
+    return false;
+  }
+
+  public static boolean isAllowedRefundStatus(String status){
+    Set<OrderStatus> uncompeletedStatusSet = Set.of(
+        OrderStatus.PAID, OrderStatus.SHIPPING);
+    for (OrderStatus orderStatus : uncompeletedStatusSet) {
+      if (orderStatus.getCode().equals(status))
+        return true;
+    }
+    return false;
+  }
+
+  public static boolean isRefundingStatus(OrderStatus status){
+    return REFUNDING.equals(status);
   }
 }

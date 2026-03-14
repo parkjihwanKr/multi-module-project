@@ -10,7 +10,16 @@ import java.util.UUID;
 
 public interface KeyStrategy {
 
-  String keyFor(String pubIdOrNickname, String filename);
+  /**
+   * 업로드 key 생성 (presign 단계에서 사용)
+   */
+  String keyFor(String pubId, String filename);
+
+  /**
+   * 업로드 key 검증용 prefix 반환 (replaceRoleProof 같은 “클라가 준 key 검증”에서 사용)
+   * - keyFor는 ymPath/randName 때문에 매번 달라지므로, 검증은 prefixFor로 해야 함
+   */
+  String prefixFor(String pubId);
 
   String PUBLIC_ROOT  = "public";
   String PRIVATE_ROOT = "private";
@@ -60,10 +69,9 @@ public interface KeyStrategy {
   static String sanitizeProductName(String raw) {
     if (raw == null) return "";
     String s = raw.trim().toLowerCase(Locale.ROOT);
-    // “연속 공백”을 하나로, 슬래시/역슬래시 제거 등 최소한의 경로 안전화
     s = s.replaceAll("\\s+", " ");
     s = s.replace("/", " ").replace("\\", " ");
-    s = s.replaceAll("[^a-z0-9\\- _]", ""); // 필요하면 규칙 강화
+    s = s.replaceAll("[^a-z0-9\\- _]", "");
     s = s.trim().replaceAll("\\s+", "_");
     return s;
   }
@@ -75,6 +83,11 @@ public interface KeyStrategy {
       return "%s/images/profiles/%s/%s"
           .formatted(PUBLIC_ROOT, pubId, KeyStrategy.randName(ext));
     }
+
+    @Override
+    public String prefixFor(String pubId) {
+      return "%s/images/profiles/%s/".formatted(PUBLIC_ROOT, pubId);
+    }
   }
 
   final class PostAssetKeyStrategy implements KeyStrategy {
@@ -83,6 +96,11 @@ public interface KeyStrategy {
       String ext = KeyStrategy.extOf(filename);
       return "%s/images/posts/%s/%s/%s"
           .formatted(PUBLIC_ROOT, pubId, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+    }
+
+    @Override
+    public String prefixFor(String pubId) {
+      return "%s/images/posts/%s/".formatted(PUBLIC_ROOT, pubId);
     }
   }
 
@@ -104,6 +122,13 @@ public interface KeyStrategy {
           .formatted(PUBLIC_ROOT, pubId, hashProductName,
               KeyStrategy.ymPath(), KeyStrategy.randName(ext));
     }
+
+    @Override
+    public String prefixFor(String pubId) {
+      String normalized = KeyStrategy.sanitizeProductName(productName);
+      String hashProductName = KeyHash.hashId(normalized, PEPPER_ENV, 10);
+      return "%s/users/%s/products/%s/images/".formatted(PUBLIC_ROOT, pubId, hashProductName);
+    }
   }
 
   final class ProductCertKeyStrategy implements KeyStrategy {
@@ -124,6 +149,13 @@ public interface KeyStrategy {
           .formatted(PRIVATE_ROOT, pubId, hashProductName,
               KeyStrategy.ymPath(), KeyStrategy.randName(ext));
     }
+
+    @Override
+    public String prefixFor(String pubId) {
+      String normalized = KeyStrategy.sanitizeProductName(productName);
+      String hashProductName = KeyHash.hashId(normalized, PEPPER_ENV, 10);
+      return "%s/certs/users/%s/products/%s/".formatted(PRIVATE_ROOT, pubId, hashProductName);
+    }
   }
 
   final class RoleDocKeyStrategy implements KeyStrategy {
@@ -132,6 +164,11 @@ public interface KeyStrategy {
       String ext = KeyStrategy.extOf(filename);
       return "%s/roles/users/%s/credentials/%s/%s"
           .formatted(PRIVATE_ROOT, pubId, KeyStrategy.ymPath(), KeyStrategy.randName(ext));
+    }
+
+    @Override
+    public String prefixFor(String pubId) {
+      return "%s/roles/users/%s/credentials/".formatted(PRIVATE_ROOT, pubId);
     }
   }
 }

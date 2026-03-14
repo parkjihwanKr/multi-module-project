@@ -1,8 +1,8 @@
 package com.memecommerce.payment.infra.publisher;
 
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.sqs.SqsEventPublisher;
 import com.memecommerce.platform.adapters.core.sqs.SqsPublishTargets;
+import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
 import java.util.Objects;
 import software.amazon.awssdk.services.sqs.SqsClient;
 

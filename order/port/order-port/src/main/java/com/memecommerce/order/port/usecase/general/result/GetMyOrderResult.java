@@ -28,10 +28,6 @@ public class GetMyOrderResult {
         .productId(order.getProductId())
         .orderStatus(order.getStatus().getCode())
         .quantity(order.getQuantity())
-        .paymentProvider(
-            order.getPaymentProvider() != null ? order.getPaymentProvider() : null)
-        .paymentMethod(
-            order.getPaymentMethod() != null ? order.getPaymentMethod() : null)
         .cancelReason(
             order.getCancelReason().getCode() != null ? order.getCancelReason().getCode() : null)
         .cancelledAt(

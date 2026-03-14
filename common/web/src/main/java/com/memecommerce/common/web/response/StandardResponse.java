@@ -21,8 +21,4 @@ public class StandardResponse<T> {
   public static <T> StandardResponse<T> ok(T data) {
     return new StandardResponse<>(200, true, data);
   }
-
-//  public static StandardResponse<Void> noContent(){
-//    return new StandardResponse<>(204, true, null);
-//  }
 }

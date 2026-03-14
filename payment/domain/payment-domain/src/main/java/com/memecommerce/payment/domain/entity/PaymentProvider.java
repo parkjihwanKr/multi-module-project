@@ -2,6 +2,8 @@ package com.memecommerce.payment.domain.entity;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.memecommerce.payment.domain.exception.PaymentCustomException;
+import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import java.util.Locale;
 
 public enum PaymentProvider {
@@ -34,17 +36,16 @@ public enum PaymentProvider {
     return TOSS; // 폴백
   }
 
-//  /** 더 이상 상태 전이가 없는 종단 상태인지 */
-//  public boolean isTerminal() {
-//    return this == SUCCEEDED || this == FAILED || this == CANCELED || this == REFUNDED;
-//  }
-//
-//  /** 유효한 상태 전이인지 검사(서비스 레이어에서 보조적으로 사용) */
-//  public boolean canTransitTo(PaymentProvider target) {
-//    return switch (this) {
-//      case PENDING    -> target == AUTHORIZED || target == SUCCEEDED || target == FAILED || target == CANCELED;
-//      case AUTHORIZED -> target == SUCCEEDED || target == FAILED || target == CANCELED;
-//      case SUCCEEDED, FAILED, CANCELED, REFUNDED -> false;
-//    };
-//  }
+  public static PaymentProvider parsePaymentProvider(String code) {
+    if (code == null || code.isBlank()) return null;
+    for (PaymentProvider v : PaymentProvider.values()) {
+      try {
+        if (code.equals(v.getCode())) return v;
+      } catch (Exception ignore) {
+        throw new PaymentCustomException(PaymentExceptionCode.NOT_EXIST_PROVIDER);
+      }
+      if (code.equals(v.name())) return v;
+    }
+    return null;
+  }
 }

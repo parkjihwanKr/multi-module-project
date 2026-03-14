@@ -7,7 +7,10 @@ import com.memecommerce.inventory.port.repository.InventoryCrudRepositoryV1;
 import java.util.Optional;
 import software.amazon.awssdk.enhanced.dynamodb.*;
 import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
+import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 
 public class InventoryCrudRepositoryImplV1 implements InventoryCrudRepositoryV1 {
   private final DynamoDbTable<Inventory> table;
@@ -32,7 +35,7 @@ public class InventoryCrudRepositoryImplV1 implements InventoryCrudRepositoryV1 
   }
 
   @Override
-  public void create(Inventory inventory) {
+  public void restock(Inventory inventory) {
     validObject(inventory);
 
     // attribute_not_exists(productId)

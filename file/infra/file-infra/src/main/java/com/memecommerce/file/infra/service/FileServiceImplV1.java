@@ -1,7 +1,7 @@
 package com.memecommerce.file.infra.service;
 
 import com.memecommerce.common.port.ObjectStoragePort;
-import com.memecommerce.common.types.FileMeta;
+import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.common.utils.FileExts;
 import com.memecommerce.file.domain.constant.FileConstant;
@@ -81,7 +81,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
 
   @Override
   public ProductFileCleanupHandle createProductTask(
-      List<FileMeta> certificates, List<FileMeta> images, String userSub, String nickname){
+      List<S3ObjectMeta> certificates, List<S3ObjectMeta> images, String userSub, String nickname){
     // 결과로 생성된 파일들의 fileId(SK) 수집
     List<String> skList = new ArrayList<>();
 
@@ -118,7 +118,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
 
   @Override
   public List<StoredFileRef> createProductCert(
-      List<FileMeta> fileMetaList, String userSub, String type, String ownerNickname) {
+      List<S3ObjectMeta> fileMetaList, String userSub, String type, String ownerNickname) {
 
     FileAssert.require(
         FileConstant.PRODUCT_CERT.equals(type),
@@ -132,7 +132,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
 
   @Override
   public List<StoredFileRef> createProductImage(
-      List<FileMeta> fileMetaList, String userSub, String ownerNickname) {
+      List<S3ObjectMeta> fileMetaList, String userSub, String ownerNickname) {
 
     // 이미지 MIME만 허용, 5MB 제한
     return createProductFiles(
@@ -163,7 +163,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
 
   /** 타입/용량/MIME 정책을 주입받아 공통 업로드 처리 */
   private List<StoredFileRef> createProductFiles(
-      List<FileMeta> fileMetaList, String userSub, String ownerNickname,
+      List<S3ObjectMeta> fileMetaList, String userSub, String ownerNickname,
       String fixedType, long maxBytes, Predicate<String> mimeAllowed) {
 
     // 0) 공통 입력 검증
@@ -185,10 +185,10 @@ public class FileServiceImplV1 implements FileServiceV1 {
   }
 
   /** key/contentType trim, null 제거, 중복 제거 */
-  private static List<FileMeta> normalizeAndFilter(List<FileMeta> fileMetaList) {
+  private static List<S3ObjectMeta> normalizeAndFilter(List<S3ObjectMeta> fileMetaList) {
     return fileMetaList.stream()
         .filter(Objects::nonNull)
-        .map(m -> new FileMeta(
+        .map(m -> new S3ObjectMeta(
             m.getKey() == null ? null : m.getKey().trim(),
             m.getContentType() == null ? null : m.getContentType().trim(),
             m.getSize()))
@@ -199,7 +199,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
 
   /** 사이즈/허용 MIME 검증 */
   private static void validatePolicy(
-      List<FileMeta> metas, long maxBytes, Predicate<String> mimeAllowed) {
+      List<S3ObjectMeta> metas, long maxBytes, Predicate<String> mimeAllowed) {
 
     for (var fm : metas) {
       FileAssert.require(
@@ -214,7 +214,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
 
   /** UploadFile 리스트로 변환 */
   private List<UploadFile> toUploadFiles(
-      String userSub,String ownerNickname, String type, List<FileMeta> metas) {
+      String userSub,String ownerNickname, String type, List<S3ObjectMeta> metas) {
 
     var now = Instant.now();
     // var nowMs = now.toEpochMilli();

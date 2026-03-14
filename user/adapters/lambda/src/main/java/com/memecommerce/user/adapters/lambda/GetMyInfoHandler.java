@@ -5,26 +5,24 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.error.BaseException;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.response.StandardResponse;
-import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
-import com.memecommerce.platform.adapters.core.response.GatewayResponsesV2;
-import com.memecommerce.user.api.dto.UserView;
-import com.memecommerce.user.domain.entity.User;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.adapters.lambda.response.GatewayResponsesV2;
+import com.memecommerce.platform.wiring.PlatformWiring;
+import com.memecommerce.user.api.view.UserView;
 import com.memecommerce.user.port.service.UserServiceV1;
-import com.memecommerce.user.wiring.UserWiring;
+import com.memecommerce.user.port.usecase.general.result.UserResult;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final UserServiceV1 userService = UserWiring.userService();
+  private static final UserServiceV1 userService = PlatformWiring.userService();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
@@ -46,20 +44,12 @@ public class GetMyInfoHandler
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
       // 3) 유저 조회
-      User user = userService.getUserInfo(sub);
+      UserResult userResult = userService.getUserInfo(sub);
 
       // 4) 응답 구성
-      UserView view = UserView.toView(
-          user.getId(), user.getName(), user.getNickname(),
-          user.getPhoneNumber(), user.getEmail(), user.getAddress(),
-          user.getRole().getAuthority(), user.getSub(), user.getStatus(), user.getCreatedAt());
+      UserView view = UserView.from(userResult);
       StandardResponse<UserView> payload = StandardResponse.ok(view);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    } catch (BaseException ce) {
-      String errorCode = ce.getErrorCode();
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(errorCode),
-          errorCode, ce.getMessage(), t0);
     } catch (Exception e) {
       log.info("GetMyInfo error: " + e.getMessage());
       return ApiErrorResponses.serverError(

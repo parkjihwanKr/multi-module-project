@@ -1,5 +1,6 @@
 package com.memecommerce.file.domain.entity;
 
+import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
 import lombok.AllArgsConstructor;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
@@ -55,6 +56,7 @@ public final class UploadFile {
   public Long getSize() { return size; }
 
   @DynamoDbAttribute("createdAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() { return createdAt; }
 
   @DynamoDbAttribute("nickname")
@@ -67,6 +69,7 @@ public final class UploadFile {
   public String getProductId() { return productId; }
 
   @DynamoDbAttribute("deletedAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getDeletedAt() { return deletedAt; }
 
   // Builder

@@ -1,6 +1,7 @@
 package com.memecommerce.payment.port.usecase.result;
 
 import com.memecommerce.payment.domain.entity.Payment;
+import com.memecommerce.payment.port.usecase.projection.CreatePaymentProjection;
 import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.Builder;
@@ -12,7 +13,7 @@ public class ConfirmTossPaymentResult {
 
   private final String orderId;
   private final String paymentId;
-  private final String outboxId;
+  // private final String outboxId;
   private final String idempotencyKey;
   private final String orderStatus;
   private final String reservationStatus;
@@ -21,23 +22,22 @@ public class ConfirmTossPaymentResult {
   private final BigDecimal price;
 
   public static ConfirmTossPaymentResult of(
-      ConfirmTxnResult txnResult, String paymentMethod, BigDecimal price) {
+      Payment payment, String orderStatus, String reservationStatus) {
     return ConfirmTossPaymentResult.builder()
-        .orderId(txnResult.getOrderId())
-        .paymentId(txnResult.getPaymentId())
-        .outboxId(txnResult.getOutboxId())
-        .idempotencyKey(txnResult.getIdempotencyKey())
-        .orderStatus(txnResult.getOrderStatus())
-        .reservationStatus(txnResult.getReservationStatus())
-        .approvedAt(txnResult.getApprovedAt())
-        .paymentMethod(paymentMethod)
-        .price(price)
+        .orderId(payment.getId())
+        .paymentId(payment.getPaymentKeyId())
+        .idempotencyKey(payment.getPaymentIntentId())
+        .orderStatus(orderStatus)
+        .reservationStatus(reservationStatus)
+        .approvedAt(payment.getApprovedAt())
+        .paymentMethod(payment.getPaymentMethod())
+        .price(payment.getAmount())
         .build();
   }
 
   public static ConfirmTossPaymentResult failedFrom(Payment payment) {
     return ConfirmTossPaymentResult.builder()
-        .orderId(payment.getOrderId())
+        .orderId(payment.getId())
         .paymentId(payment.getPaymentKeyId())
         // .outboxId(null)
         .idempotencyKey(payment.getPaymentIntentId())
@@ -46,6 +46,21 @@ public class ConfirmTossPaymentResult {
         // .approvedAt(txnResult.getApprovedAt())
         .paymentMethod(payment.getPaymentMethod())
         .price(payment.getAmount())
+        .build();
+  }
+
+  public static ConfirmTossPaymentResult failedFrom(
+      CreatePaymentProjection createPaymentProjection) {
+    return ConfirmTossPaymentResult.builder()
+//        .orderId(payment.getOrderId())
+//        .paymentId(payment.getPaymentKeyId())
+//        // .outboxId(null)
+//        .idempotencyKey(payment.getPaymentIntentId())
+//        // .orderStatus(null)
+//        // .reservationStatus(txnResult.getReservationStatus())
+//        // .approvedAt(txnResult.getApprovedAt())
+//        .paymentMethod(payment.getPaymentMethod())
+//        .price(payment.getAmount())
         .build();
   }
 }

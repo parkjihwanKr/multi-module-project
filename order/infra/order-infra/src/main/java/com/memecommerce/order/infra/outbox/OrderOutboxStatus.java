@@ -11,6 +11,8 @@ import lombok.Getter;
 public enum OrderOutboxStatus {
   PENDING("PENDING"),
   PROCESSING("PROCESSING"),
+  REFUNDING("REFUNDING"),
+  REFUNDED("REFUNDED"),
   DONE("DONE"),
   FAILED("FAILED");
 

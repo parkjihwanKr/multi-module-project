@@ -2,15 +2,26 @@ package com.memecommerce.product.wiring;
 
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
+import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.product.app.service.ProductApplicationServiceImplV1;
 import com.memecommerce.product.domain.factory.ProductFactory;
+import com.memecommerce.product.infra.export.ProductCommandOutboundPortImplV1;
 import com.memecommerce.product.infra.export.ProductOutboundPortImplV1;
+import com.memecommerce.product.infra.export.ProductQueryOutboundPortImplV1;
+import com.memecommerce.product.infra.repository.ProductAtomicRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductCatalogTxnRepositoryImplV1;
+import com.memecommerce.product.infra.repository.ProductCrudRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductRepositoryImplV1;
+import com.memecommerce.product.infra.service.ProductQueryServiceImplV1;
 import com.memecommerce.product.infra.service.ProductServiceImplV1;
+import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.ProductOutboundPortV1;
+import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
+import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
+import com.memecommerce.product.port.repository.ProductCrudRepositoryV1;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
+import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.txn.ProductCatalogTxnRepositoryV1;
 import com.memecommerce.user.port.export.UserOutboundPortV1;
@@ -36,10 +47,26 @@ public final class ProductWiring {
 
   private static volatile ProductRepositoryV1 cachedRepository;
   private static volatile ProductCatalogTxnRepositoryV1 cachedCatalogTxnRepository;
-
+  private static volatile ProductCrudRepositoryV1 cachedCrudRepository;
+  private static volatile ProductAtomicRepositoryV1 cachedAtomicRepository;
+  private static volatile ProductFactory cachedFactory;
   private static volatile ProductServiceV1 cachedService;
+  private static volatile ProductQueryServiceV1 cachedQueryService;
   private static volatile ProductApplicationServiceV1 cachedApplicationService;
-  private static volatile ProductOutboundPortV1 cachedOutboundPort;
+  private static volatile ProductQueryOutboundPortV1 cachedQueryOutboundPort;
+  private static volatile ProductCommandOutboundPortV1 cachedCommandOutboundPort;
+
+  // 1) product factory
+  private static ProductFactory productFactory() {
+    ProductFactory local = cachedFactory;
+    if (local != null) return local;
+
+    synchronized (ProductWiring.class) {
+      if (cachedFactory != null) return cachedFactory;
+      cachedFactory = new ProductFactory(clock());
+      return cachedFactory;
+    }
+  }
 
   // 1) product 내부 repo
   private static ProductRepositoryV1 productRepository() {
@@ -74,48 +101,91 @@ public final class ProductWiring {
     synchronized (ProductWiring.class) {
       if (cachedService != null) return cachedService;
 
-      ProductFactory productFactory = new ProductFactory(clock());
-      ProductRepositoryV1 repo = productRepository();
-
-      cachedService = new ProductServiceImplV1(productFactory, repo);
+      cachedService = new ProductServiceImplV1(productFactory(), productRepository());
       return cachedService;
+    }
+  }
+
+  // 3) domain service
+  public static ProductQueryServiceV1 productQueryService() {
+    ProductQueryServiceV1 local = cachedQueryService;
+    if (local != null) return local;
+
+    synchronized (ProductWiring.class) {
+      if (cachedQueryService != null) return cachedQueryService;
+      cachedQueryService = new ProductQueryServiceImplV1(
+          productFactory(), productCrudRepository(), productAtomicRepository());
+      return cachedQueryService;
     }
   }
 
   // 4) app service
   public static ProductApplicationServiceV1 productApplicationService(
       UserOutboundPortV1 userOutboundPort,
-      FileOutboundPortV1 fileOutboundPort) {
+      FileOutboundPortV1 fileOutboundPort,
+      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort) {
     ProductApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
       if (cachedApplicationService != null) return cachedApplicationService;
 
-      ProductServiceV1 productService = productService();
-      ProductCatalogTxnRepositoryV1 catalogRepo = productCatalogTxnRepository();
-
-      // create가 “원자 트랜잭션(Product+Inventory)”로 바뀌면
-      //    InventoryOutboundPort 의존은 app에서 제거 가능
-      // var inventoryOutboundPort = InventoryWiring.useOutboundPort();
-
       cachedApplicationService = new ProductApplicationServiceImplV1(
-          productService, catalogRepo, userOutboundPort, fileOutboundPort);
+          productService(), productQueryService(),
+          userOutboundPort, fileOutboundPort, inventoryQueryOutboundPort);
       return cachedApplicationService;
     }
   }
 
   // 5) outbound port
-  public static ProductOutboundPortV1 useOutboundPort() {
-    ProductOutboundPortV1 local = cachedOutboundPort;
+  public static ProductQueryOutboundPortV1 useQueryOutboundPort() {
+    ProductQueryOutboundPortV1 local = cachedQueryOutboundPort;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
-      if (cachedOutboundPort != null) return cachedOutboundPort;
+      if (cachedQueryOutboundPort != null) return cachedQueryOutboundPort;
 
-      ProductRepositoryV1 repo = productRepository();
-      cachedOutboundPort = new ProductOutboundPortImplV1(repo);
-      return cachedOutboundPort;
+      cachedQueryOutboundPort = new ProductQueryOutboundPortImplV1(
+          productCrudRepository(), productAtomicRepository());
+      return cachedQueryOutboundPort;
     }
   }
+
+  // TODO : 클래스만 남겨둔 상황이기에, 당장에 연결할 필요가 없음.
+  public static ProductCommandOutboundPortV1 useCommandOutboundPort(){
+    ProductCommandOutboundPortV1 local = cachedCommandOutboundPort;
+    if (local != null) return local;
+
+    synchronized (ProductWiring.class) {
+      if (cachedCommandOutboundPort != null) return cachedCommandOutboundPort;
+
+      cachedCommandOutboundPort = new ProductCommandOutboundPortImplV1(null);
+      return cachedCommandOutboundPort;
+    }
+  }
+  public static ProductCrudRepositoryV1 productCrudRepository(){
+    ProductCrudRepositoryV1 local = cachedCrudRepository;
+    if (local != null) return local;
+
+    synchronized (ProductWiring.class) {
+      if (cachedCrudRepository != null) return cachedCrudRepository;
+
+      cachedCrudRepository = new ProductCrudRepositoryImplV1(enhancedDdb(), PRODUCT_TABLE);
+      return cachedCrudRepository;
+    }
+  }
+
+  public static ProductAtomicRepositoryV1 productAtomicRepository() {
+    ProductAtomicRepositoryV1 local = cachedAtomicRepository;
+    if (local != null) return local;
+
+    synchronized (ProductWiring.class) {
+      if (cachedAtomicRepository != null) return cachedAtomicRepository;
+
+      cachedAtomicRepository = new ProductAtomicRepositoryImplV1(PRODUCT_TABLE, ddb());
+      return cachedAtomicRepository;
+    }
+  }
+
+
 }

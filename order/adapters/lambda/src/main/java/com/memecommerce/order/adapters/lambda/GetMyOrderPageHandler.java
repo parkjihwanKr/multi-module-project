@@ -5,7 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.error.BaseException;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
@@ -15,19 +15,19 @@ import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.order.port.usecase.general.result.GetMyOrderResult;
-import com.memecommerce.order.wiring.OrderWiring;
-import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Map;
 
-// Lambda Func name : orders-api-get-my-page
-// Route Path : GET /v1/orders/me?cursor=xxx&size=20&status=PREPARE
+// Lambda Func name : orders-adapters-get-my-page
+// Route Path : GET /v1/orders/me?cursor=xxx&size=20&status=PAYMENT_PENDING
 public class GetMyOrderPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final OrderServiceV1 orderService = OrderWiring.orderService();
+  private static final OrderServiceV1 orderService = PlatformWiring.orderService();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
@@ -69,7 +69,7 @@ public class GetMyOrderPageHandler
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
-    } catch (BaseException be) {
+    } catch (DomainException be) {
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
           be.getErrorCode(), be.getMessage(), t0);

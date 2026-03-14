@@ -41,6 +41,13 @@ public enum InventoryExceptionCode {
   REQUIRED_OBJECT(
       HttpStatusCode.BAD_REQUEST, "INVENTORY-011",
       "아래의 객체가 미입력되었습니다 : "),
+  NOT_MATCH_RESERVED_QTY(
+      HttpStatusCode.BAD_REQUEST, "INVENTORY-012",
+      "예약된 수량과 주문에 필요한 수량과 일치하지 않습니다."),
+  NOT_ENOUGH_STOCK(
+      HttpStatusCode.BAD_REQUEST, "INVENTORY-013",
+      "현재 존재하는 재고의 양보다 더 많이 요청하셨습니다."
+  ),
   ;
 
   private final int httpStatus;

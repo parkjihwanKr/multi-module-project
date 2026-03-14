@@ -1,14 +1,17 @@
 package com.memecommerce.order.infra.repository;
 
-import com.memecommerce.order.domain.entity.CancelReason;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
+import com.memecommerce.order.domain.entity.OrderTerminationReason;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.infra.constants.OrderOutboxConstants;
 import com.memecommerce.order.infra.constants.OrderTxnConstants;
 import com.memecommerce.order.infra.outbox.OrderOutbox;
+import com.memecommerce.order.infra.outbox.OrderOutboxStatus;
+import com.memecommerce.order.infra.outbox.OrderOutboxType;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
+import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderCommand;
 import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareOutboxCommand;
@@ -20,6 +23,7 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.Put;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValuesOnConditionCheckFailure;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
@@ -31,7 +35,6 @@ import software.amazon.awssdk.services.dynamodb.model.Update;
 public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
 
   private final DynamoDbClient dynamoDb;
-  private final Clock clock;
 
   private final String orderTable;
   private final String orderOutboxTable;
@@ -40,8 +43,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
    * NEW: 신규 PREPARE Put만 수행 (조건: attribute_not_exists(pk))
    */
   @Override
-  public void prepareNew(DraftPrepareCommand cmd) {
-    Instant now = Instant.now(clock);
+  public void prepareNew(DraftPrepareCommand cmd, Instant now) {
 
     Put put = Put.builder()
         .tableName(orderTable)
@@ -55,7 +57,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
       dynamoDb.transactWriteItems(TransactWriteItemsRequest.builder()
           .transactItems(TransactWriteItem.builder().put(put).build())
           .build());
-    } catch (TransactionCanceledException e) {
+    } catch (TransactionCanceledException tce) {
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
     }
   }
@@ -65,14 +67,13 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
    * - 조건: attribute_exists(id) AND status=PREPARE AND idempotencyKey 일치
    */
   @Override
-  public void prepareReuse(DraftPrepareCommand cmd) {
-    Instant now = Instant.now(clock);
-
+  public void prepareReuse(DraftPrepareCommand cmd, Instant now) {
+    
     Update reuseUpdate = Update.builder()
         .tableName(orderTable)
         .key(Map.of(OrderTxnConstants.ID, s(cmd.getCurrentOrderId())))
         .updateExpression("SET #rn=:rn, #rp=:rp, #ra=:ra, #sm=:sm, #updatedAt=:now")
-        .conditionExpression("attribute_exists(#id) AND #st=:prepare AND #idem=:idem")
+        .conditionExpression("attribute_exists(#id) AND #st=:paymentPending AND #idem=:idem")
         .expressionAttributeNames(Map.of(
             "#id", OrderTxnConstants.ID,
             "#st", OrderTxnConstants.STATUS,
@@ -83,7 +84,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
             "#sm", OrderTxnConstants.SHIPPING_MEMO,
             "#updatedAt", OrderTxnConstants.UPDATED_AT))
         .expressionAttributeValues(Map.of(
-            ":prepare", s("PREPARE"),
+            ":paymentPending", s(OrderStatus.PAYMENT_PENDING.getCode()),
             ":idem", s(cmd.getIdempotencyKey()),
             ":rn", s(cmd.getRecipientName()),
             ":rp", s(cmd.getRecipientPhoneNumber()),
@@ -102,7 +103,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
           .expressionAttributeNames(reuseUpdate.expressionAttributeNames())
           .expressionAttributeValues(reuseUpdate.expressionAttributeValues())
       );
-    } catch (TransactionCanceledException e) {
+    } catch (TransactionCanceledException tce) {
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
     }
   }
@@ -112,21 +113,21 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
    * - 여기서 prevOrderId 비교/판단은 하지 않는다. (상위에서 이미 결정됨)
    */
   @Override
-  public void prepareOverwrite(DraftPrepareCommand cmd) {
-    Instant now = Instant.now(clock);
+  public void prepareOverwrite(DraftPrepareCommand cmd, Instant now) {
+    
 
     Update cancelOld = Update.builder()
         .tableName(orderTable)
         .key(Map.of(OrderTxnConstants.ID, s(cmd.getPrevOrderId())))
         .updateExpression("SET #st = :cancel, #updatedAt = :now")
-        .conditionExpression("attribute_exists(#id) AND #st = :prepare")
+        .conditionExpression("attribute_exists(#id) AND #st = :paymentPending")
         .expressionAttributeNames(Map.of(
             "#id", OrderTxnConstants.ID,
             "#st", OrderTxnConstants.STATUS,
             "#updatedAt", OrderTxnConstants.UPDATED_AT))
         .expressionAttributeValues(Map.of(
-            ":prepare", s("PREPARE"),
-            ":cancel", s("CANCELLED"),
+            ":paymentPending", s(OrderStatus.PAYMENT_PENDING.getCode()),
+            ":cancel", s(OrderStatus.CANCELLED.getCode()),
             ":now", n(now.toEpochMilli())))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
@@ -145,22 +146,20 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
               TransactWriteItem.builder().update(cancelOld).build(),
               TransactWriteItem.builder().put(putNew).build())
           .build());
-    } catch (TransactionCanceledException e) {
+    } catch (TransactionCanceledException tce) {
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
     }
   }
 
   @Override
-  public Order cancel(CancelTxnCommand cmd) {
-    Instant now = Instant.now(clock);
-
+  public Order cancel(CancelTxnCommand cmd, Instant now) {
     // 0) outbox id (멱등 키)
     String outboxId = OrderOutbox.cancelOutboxId(cmd.getId());
 
     // 1) Order Update 조건식: 존재 + 소유자 + (PREPARE 또는 (CANCELLED + idem 동일))
     String orderCond =
         "attribute_exists(#id) AND #orderedSub = :sub AND (" +
-            "(#st = :prepare AND #idem = :idem) OR " +
+            "(#st = :paymentPending AND #idem = :idem) OR " +
             "(#st = :cancelled AND #idem = :idem)" +
             ")";
 
@@ -185,8 +184,8 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
         ))
         .expressionAttributeValues(Map.of(
             ":sub", s(cmd.getOrderedSub()),
-            ":prepare", s("PREPARE"),
-            ":cancelled", s("CANCELLED"),
+            ":paymentPending", s(OrderStatus.PAYMENT_PENDING.getCode()),
+            ":cancelled", s(OrderStatus.CANCELLED.getCode()),
             ":idem", s(cmd.getIdempotencyKey()),
             ":reason", s(cmd.getReason()),
             ":reasonCode", s(cmd.getReasonCode() == null ? "" : cmd.getReasonCode()),
@@ -223,7 +222,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
 
       return mapToOrder(item);
 
-    } catch (TransactionCanceledException e) {
+    } catch (TransactionCanceledException tce) {
       // 트랜잭션 실패 = (Order cond 실패) OR (Outbox 중복 put) OR 레이스
       // 1) 먼저 cancel 실패를 세분화하여 "진짜 실패"면 throw
       // 2) 단, "이미 처리된 멱등 성공"이라면 성공처럼 반환
@@ -252,7 +251,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
         throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDERED_SUB);
       }
 
-      if (!"PREPARE".equals(storedStatus) && !"CANCELLED".equals(storedStatus)) {
+      if (!"PAYMENT_PENDING".equals(storedStatus) && !"CANCELLED".equals(storedStatus)) {
         throw new OrderCustomException(OrderExceptionCode.NOT_CANCELLABLE_STATUS);
       }
 
@@ -290,7 +289,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
     Map<String, AttributeValue> m = new HashMap<>();
     m.put(OrderTxnConstants.ID, s(cmd.getCurrentOrderId()));
     m.put(OrderTxnConstants.IDEM, s(cmd.getIdempotencyKey()));
-    m.put(OrderTxnConstants.STATUS, s("PREPARE"));
+    m.put(OrderTxnConstants.STATUS, s(OrderStatus.PAYMENT_PENDING.getCode()));
 
     m.put(OrderTxnConstants.PRODUCT_ID, s(cmd.getProductId()));
     m.put(OrderTxnConstants.ORDERED_SUB, s(cmd.getOrderedSub()));
@@ -330,8 +329,8 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
   }
 
   @Override
-  public void putPrepareOutboxRequested(PrepareOutboxCommand c) {
-    Instant now = Instant.now(clock);
+  public void putPrepareOutboxRequested(PrepareOutboxCommand c, Instant now) {
+    
 
     Put put = Put.builder()
         .tableName(orderOutboxTable)
@@ -345,14 +344,14 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
       dynamoDb.transactWriteItems(TransactWriteItemsRequest.builder()
           .transactItems(TransactWriteItem.builder().put(put).build())
           .build());
-    } catch (TransactionCanceledException e) {
+    } catch (TransactionCanceledException tce) {
       // 멱등: 이미 있으면 OK 처리(중복 put)
     }
   }
 
   @Override
-  public void markOutboxProcessing(String outboxId) {
-    Instant now = Instant.now(clock);
+  public void markOutboxProcessing(String outboxId, Instant now) {
+    
 
     Update upd = Update.builder()
         .tableName(orderOutboxTable)
@@ -362,8 +361,8 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
         .conditionExpression("attribute_exists(#id) AND #st=:pending")
         .expressionAttributeNames(Map.of("#id", "id", "#st", "status", "#updatedAt", "updatedAt"))
         .expressionAttributeValues(Map.of(
-            ":pending", s("PENDING"),
-            ":proc", s("PROCESSING"),
+            ":pending", s(OrderOutboxConstants.STATUS_PENDING),
+            ":proc", s(OrderOutboxConstants.STATUS_PROCESSING),
             ":now", n(now.toEpochMilli())))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
@@ -378,10 +377,29 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
   }
 
   @Override
-  public void markOutboxDone(String outboxId) {
-    Instant now = Instant.now(clock);
+  public void markOutboxDone(String orderId, String refundIdemKey, String outboxId, Instant now) {
+    
+    Update updOrder = Update.builder()
+        .tableName(orderTable)
+        .key(Map.of("id", s(orderId)))
+        .updateExpression("SET #st=:refunded, #updatedAt=:now")
+        // REFUNDING -> REFUNDED + idemKey 일치
+        .conditionExpression("attribute_exists(#id) AND (#st=:refunding) AND (#idem = :idem)")
+        .expressionAttributeNames(
+            Map.of(
+                "#id", "id",
+                "#st", "status",
+                "#updatedAt", "updatedAt",
+                "#idem", "idempotencyKey"))
+        .expressionAttributeValues(Map.of(
+            ":refunding", s(OrderStatus.REFUNDING.getCode()),
+            ":refunded", s(OrderStatus.REFUNDED.getCode()),
+            ":idem", s(refundIdemKey),
+            ":now", n(now.toEpochMilli())))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
 
-    Update upd = Update.builder()
+    Update updOutbox = Update.builder()
         .tableName(orderOutboxTable)
         .key(Map.of("id", s(outboxId)))
         .updateExpression("SET #st=:done, #updatedAt=:now")
@@ -389,25 +407,130 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
         .conditionExpression("attribute_exists(#id) AND (#st=:proc OR #st=:pending)")
         .expressionAttributeNames(Map.of("#id", "id", "#st", "status", "#updatedAt", "updatedAt"))
         .expressionAttributeValues(Map.of(
-            ":pending", s("PENDING"),
-            ":proc", s("PROCESSING"),
-            ":done", s("DONE"),
+            ":pending", s(OrderOutboxStatus.PENDING.getCode()),
+            ":proc", s(OrderOutboxStatus.PROCESSING.getCode()),
+            ":done", s(OrderOutboxStatus.DONE.getCode()),
             ":now", n(now.toEpochMilli())))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
     try {
       dynamoDb.transactWriteItems(TransactWriteItemsRequest.builder()
-          .transactItems(TransactWriteItem.builder().update(upd).build())
+          // cancel처럼 cancellationReasons 기반 분기를 하고 싶으면 아래 true 권장
+          // .returnCancellationReasons(true)
+          .transactItems(
+              TransactWriteItem.builder().update(updOrder).build(),
+              TransactWriteItem.builder().update(updOutbox).build())
           .build());
-    } catch (TransactionCanceledException ignore) {
-      // 멱등
+      return;
+
+    } catch (TransactionCanceledException tce) {
+      // 트랜잭션 아이템 순서:
+      //   0) updOrder
+      //   1) updOutbox
+
+      boolean orderCondFailed = false;
+      boolean outboxCondFailed = false;
+
+      Map<String, AttributeValue> oldOrder = null;
+      Map<String, AttributeValue> oldOutbox = null;
+
+      var reasons = tce.cancellationReasons();
+      if (reasons != null && reasons.size() >= 2) {
+        var r0 = reasons.get(0);
+        var r1 = reasons.get(1);
+
+        if (r0 != null && "ConditionalCheckFailed".equals(r0.code())) {
+          orderCondFailed = true;
+          oldOrder = r0.item();
+        }
+        if (r1 != null && "ConditionalCheckFailed".equals(r1.code())) {
+          outboxCondFailed = true;
+          oldOutbox = r1.item();
+        }
+
+        if ((r0 != null && r0.code() != null && !"ConditionalCheckFailed".equals(r0.code()))
+            || (r1 != null && r1.code() != null && !"ConditionalCheckFailed".equals(r1.code()))) {
+          throw tce;
+        }
+      } else {
+        // reasons가 없으면 원인 판별 불가 -> 안전하게 throw
+        throw tce;
+      }
+
+      // --- (A) 멱등 성공 판정: 이미 원하는 상태로 끝난 경우 ---
+      // 1) Order가 이미 REFUNDED (idem 일치)면 OK
+      if (oldOrder == null) {
+        oldOrder = dynamoDb.getItem(b -> b
+            .tableName(orderTable)
+            .key(Map.of("id", s(orderId)))
+            .projectionExpression("#st, #idem")
+            .expressionAttributeNames(Map.of(
+                "#st", "status",
+                "#idem", "idempotencyKey"))
+            .consistentRead(true)
+        ).item();
+      }
+
+      if (oldOrder == null || oldOrder.isEmpty()) {
+        // order가 없다면 이건 멱등이 아니라 진짜 이상상태에 가까움
+        throw tce;
+      }
+
+      String st = getS(oldOrder, "status");
+      String idem = getS(oldOrder, "idempotencyKey");
+
+      boolean orderAlreadyRefunded =
+          OrderStatus.REFUNDED.getCode().equals(st) && refundIdemKey.equals(idem);
+
+      // 2) Outbox가 이미 DONE이면 OK
+      if (oldOutbox == null) {
+        oldOutbox = dynamoDb.getItem(b -> b
+            .tableName(orderOutboxTable)
+            .key(Map.of("id", s(outboxId)))
+            .projectionExpression("#st")
+            .expressionAttributeNames(Map.of("#st", "status"))
+            .consistentRead(true)
+        ).item();
+      }
+
+      boolean outboxAlreadyDone = false;
+      if (oldOutbox != null && !oldOutbox.isEmpty()) {
+        String outboxSt = getS(oldOutbox, "status");
+        outboxAlreadyDone = OrderOutboxStatus.DONE.getCode().equals(outboxSt);
+      }
+
+      // 둘 중 하나라도 이미 완료 상태면 "멱등 성공"으로 보고 종료
+      // (둘 다 같이 DONE이어야만 성공으로 볼지 여부는 정책 선택인데, 여기서는 운영 안전을 위해 '하나라도 완료면'을 허용)
+      if ((orderCondFailed && orderAlreadyRefunded) || (outboxCondFailed && outboxAlreadyDone)) {
+        return;
+      }
+
+      // (B) 진짜 실패 케이스
+      // order 조건 실패인데 아직 REFUNDED가 아니라면:
+      // - 상태가 REFUNDING이 아닌 경우(이미 취소/배송 등)거나
+      // - idemKey가 다르거나
+      // => 상위 로직에서 재시도해도 안 될 수 있으니 구체 에러로 올리는게 베스트
+      if (orderCondFailed) {
+        if (!refundIdemKey.equals(idem)) {
+          throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+        }
+        throw new OrderCustomException(OrderExceptionCode.NOT_ALLOWED_TO_REFUND_STATUS);
+      }
+
+      // outbox 조건 실패인데 DONE도 아니라면(예: FAILED, 혹은 존재 X 등)
+      if (outboxCondFailed && !outboxAlreadyDone) {
+        throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+      }
+
+      // 그 외는 원인 미상 -> conflict
+      throw new OrderCustomException(OrderExceptionCode.CONFLICT);
     }
   }
 
   @Override
-  public void markOutboxFailed(String outboxId, String lastError) {
-    Instant now = Instant.now(clock);
+  public void markOutboxFailed(String outboxId, String lastError, Instant now) {
+    
 
     Update upd = Update.builder()
         .tableName(orderOutboxTable)
@@ -433,6 +556,192 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
     } catch (TransactionCanceledException ignore) {
       // 멱등
     }
+  }
+
+  @Override
+  public boolean tryMarkOutboxProcessing(String outboxId, Instant now) {
+    
+
+    try {
+      dynamoDb.updateItem(r -> r
+          .tableName(orderOutboxTable)
+          .key(Map.of(OrderOutboxConstants.OUTBOX_ID, s(outboxId))) // "id"
+          .updateExpression("SET #st=:proc, #updatedAt=:now")
+          // PENDING에서만 PROCESSING으로 선점
+          .conditionExpression("attribute_exists(#id) AND #st=:pending")
+          .expressionAttributeNames(Map.of(
+              "#id", OrderOutboxConstants.OUTBOX_ID,
+              "#st", OrderOutboxConstants.STATUS,
+              "#updatedAt", OrderOutboxConstants.UPDATED_AT
+          ))
+          .expressionAttributeValues(Map.of(
+              ":pending", s(OrderOutboxConstants.STATUS_PENDING),
+              ":proc", s(OrderOutboxConstants.STATUS_PROCESSING),
+              ":now", n(now.toEpochMilli())
+          ))
+      );
+      return true; // 선점 성공
+    } catch (ConditionalCheckFailedException e) {
+      return false;
+    }
+  }
+
+  @Override
+  public void refundSync(RefundSyncOrderCommand cmd, Instant now) {
+    
+    validRefundPrefix(cmd.getIdempotencyKey());
+    final String outboxId = generateOutboxId(
+        OrderOutboxType.TYPE_REFUND_REQUESTED.getCode(), cmd.getOrderId());
+    final String outboxPending = OrderOutboxStatus.PENDING.getCode();
+
+    // 1) Order 상태 업데이트 (PAID/SHIPPING -> REFUNDING)
+    Update updateOrder = Update.builder()
+        .tableName(orderTable)
+        .key(Map.of("id", s(cmd.getOrderId())))
+        .updateExpression(
+            "SET #status = :refunding, #cancelCode = :cancelCode, "
+                + "#cancelledAt = :now, #updatedAt = :now, "
+                + "#idem = :idem")
+        .conditionExpression(
+            "attribute_exists(#id) AND (#status = :shipping OR #status = :paid)")
+        .expressionAttributeNames(Map.of(
+            "#id", "id",
+            "#status", "status",
+            "#cancelledAt", "cancelledAt",
+            "#cancelCode", "cancelCode",
+            "#updatedAt", "updatedAt",
+            "#idem", "idempotencyKey"))
+        .expressionAttributeValues(Map.of(
+            ":refunding", s(OrderStatus.REFUNDING.getCode()),
+            ":shipping", s(OrderStatus.SHIPPING.getCode()),
+            ":paid", s(OrderStatus.PAID.getCode()),
+            ":cancelCode", s(cmd.getReasonCode()),
+            ":now", n(now.toEpochMilli()),
+            ":idem", s(cmd.getIdempotencyKey())))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    // 2) OrderOutbox Put (멱등: deterministic id)
+    Put putOrderOutbox = Put.builder()
+        .tableName(orderOutboxTable)
+        .item(Map.of(
+            "id", s(outboxId),
+            "orderId", s(cmd.getOrderId()),
+            "idempotencyKey", s(cmd.getIdempotencyKey()),
+            "productId", s(cmd.getProductId()),
+            "orderedSub", s(cmd.getSub()),
+            "type", s(OrderOutboxType.TYPE_REFUND_REQUESTED.getCode()),
+            "status", s(outboxPending),
+            "retryCount", n(0),
+            "createdAt", n(now.toEpochMilli()),
+            "updatedAt", n(now.toEpochMilli())
+        ))
+        .conditionExpression("attribute_not_exists(#id)")
+        .expressionAttributeNames(Map.of("#id", "id"))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    try {
+      dynamoDb.transactWriteItems(
+          TransactWriteItemsRequest.builder()
+              // cancellationReasons()를 받기 위해 켬
+              // .returnCancellationReasons(true)
+              .transactItems(
+                  TransactWriteItem.builder().update(updateOrder).build(),
+                  TransactWriteItem.builder().put(putOrderOutbox).build()
+              )
+              .build()
+      );
+      return; // 정상 성공
+
+    } catch (TransactionCanceledException tce) {
+      // 트랜잭션 아이템 순서:
+      //   1) updateOrder
+      //   2) putOrderOutbox
+      //
+      // 케이스:
+      //   a) putOrderOutbox가 ConditionalCheckFailed (이미 outbox 존재)  -> 멱등 성공 가능
+      //   b) updateOrder가 ConditionalCheckFailed
+      //     - Order가 이미 REFUNDING/REFUNDED -> 멱등 성공
+      //     - Order가 존재하지만 상태가 PAID/SHIPPING 아님 -> 환불 불가(에러)
+      //     - Order가 없음 -> NOT_FOUND(에러)
+
+      boolean outboxAlreadyExists = false;
+      boolean orderConditionFailed = false;
+      Map<String, AttributeValue> oldOrder = null;
+
+      // cancellationReasons가 없는 환경도 있을 수 있어 방어
+      var reasons = tce.cancellationReasons();
+      if (reasons != null && reasons.size() >= 2) {
+        var r0 = reasons.get(0); // order update
+        var r1 = reasons.get(1); // outbox put
+
+        // Update 실패 판별
+        if ("ConditionalCheckFailed".equals(r0.code())) {
+          orderConditionFailed = true;
+          oldOrder = r0.item(); // ALL_OLD로 내려올 수 있음(환경에 따라 null 가능)
+        }
+
+        // Put 실패 판별(이미 존재)
+        if ("ConditionalCheckFailed".equals(r1.code())) {
+          outboxAlreadyExists = true;
+        }
+      }
+
+      // 1) Outbox가 이미 있으면(동일 idem) => 대개 멱등 성공
+      //    단, Order가 실제로 REFUNDING/REFUNDED인지까지 확인하면 더 안전.
+      if (outboxAlreadyExists) {
+        // oldOrder를 받았으면 그걸로 확인, 없으면 GetItem로 확인(가벼운 1회)
+        if (oldOrder == null) {
+          oldOrder = dynamoDb.getItem(b -> b
+              .tableName(orderTable)
+              .key(Map.of("id", s(cmd.getOrderId())))
+              .consistentRead(true)
+          ).item();
+        }
+        String status = getS(oldOrder, "status");
+        if (OrderStatus.REFUNDING.getCode().equals(status)
+            || OrderStatus.REFUNDED.getCode().equals(status)) {
+          return; // 멱등 성공
+        }
+        // Outbox는 있는데 Order가 엉뚱한 상태면 데이터 불일치 가능 -> 에러로 올리는 게 안전
+        throw tce;
+      }
+
+      // 2) Order 조건 실패 케이스 처리
+      if (orderConditionFailed) {
+        // oldOrder가 없으면 조회해서 판단(가벼운 1회)
+        if (oldOrder == null) {
+          oldOrder = dynamoDb.getItem(b -> b
+              .tableName(orderTable)
+              .key(Map.of("id", s(cmd.getOrderId())))
+              .consistentRead(true)
+          ).item();
+        }
+
+        if (oldOrder == null || oldOrder.isEmpty())
+          throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
+
+        // 이미 환불 진행/완료 상태면 동일 요청 재시도는 성공 처리(멱등)
+        String status = getS(oldOrder, "status");
+        if (OrderStatus.REFUNDING.getCode().equals(status)
+            || OrderStatus.REFUNDED.getCode().equals(status)) {
+          return;
+        }
+
+        // 존재는 하지만 PAID/SHIPPING이 아님 => 환불 불가
+        throw new OrderCustomException(OrderExceptionCode.NOT_ALLOWED_TO_REFUND_STATUS);
+      }
+
+      // 3) 그 외(프로비저닝/용량/알 수 없는 취소 등)는 그대로 에러
+      throw tce;
+    }
+  }
+
+  private static String getS(Map<String, AttributeValue> item, String key) {
+    if (item == null) return null;
+    AttributeValue v = item.get(key);
+    return v == null ? null : v.s();
   }
 
   private Map<String, AttributeValue> prepareOutboxItem(
@@ -465,7 +774,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
         .id(readS(attrs, OrderTxnConstants.ID))
         .productId(readS(attrs, OrderTxnConstants.PRODUCT_ID))
         .quantity(readLong(attrs, OrderTxnConstants.QTY))
-        .status(OrderStatus.from(readS(attrs,OrderTxnConstants.STATUS))) // unknown -> PREPARE 방어 :contentReference[oaicite:3]{index=3}
+        .status(OrderStatus.from(readS(attrs,OrderTxnConstants.STATUS)))
 
         .orderedSub(readS(attrs, OrderTxnConstants.ORDERED_SUB))
         .idempotencyKey(readS(attrs, OrderTxnConstants.IDEM))
@@ -480,7 +789,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
         .updatedAt(readInstantEpochMillis(attrs, OrderTxnConstants.UPDATED_AT))
 
         .cancelledAt(readInstantEpochMillis(attrs, OrderTxnConstants.CANCELLED_AT))
-        .cancelReason(CancelReason.fromCode(cancelReasonCode)) // unknown -> OTHER 방어 :contentReference[oaicite:4]{index=4}
+        .cancelReason(OrderTerminationReason.fromCode(cancelReasonCode))
         .isDeleted(readBool(attrs, OrderTxnConstants.IS_DELETED))
 
         // 아래는 현재 TxnRepo에서는 세팅/업데이트 안 하는 필드들이라
@@ -598,5 +907,18 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
       return new OrderCustomException(OrderExceptionCode.CONFLICT);
 
     return new OrderCustomException(OrderExceptionCode.CONFLICT);
+  }
+
+  private String generateOutboxId(String status, String id){
+    return status + "#" + id;
+  }
+
+  private void validRefundPrefix(String idemKey){
+    int i = idemKey.indexOf('#');
+
+    if (i < 0) throw new IllegalArgumentException("Invalid format: " + idemKey);
+
+    if (!idemKey.substring(0, i).equals("REFUNDING"))
+      throw new OrderCustomException(OrderExceptionCode.NOT_ALLOWED_TO_REFUND_STATUS);
   }
 }

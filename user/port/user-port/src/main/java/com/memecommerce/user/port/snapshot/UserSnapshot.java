@@ -61,7 +61,7 @@ public class UserSnapshot {
     }
   }
 
-  public static UserSnapshot of(User user){
+  public static UserSnapshot from(User user){
     return UserSnapshot.builder()
         .id(user.getId())
         .address(user.getAddress())

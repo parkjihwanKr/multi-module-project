@@ -6,9 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
-import com.memecommerce.common.error.BaseException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.payment.api.converter.PaymentApiConverter;
@@ -17,10 +15,10 @@ import com.memecommerce.payment.api.view.PaymentView;
 import com.memecommerce.payment.port.service.PaymentApplicationServiceV1;
 import com.memecommerce.payment.port.usecase.result.ConfirmTossPaymentResult;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -29,8 +27,13 @@ import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Routing: POST /v1/orders/{orderId}/payments/confirm
- * Lambda: payment-api-confirm
+ * 단독적으로 해당 PG사의 결제 내용을 알 수 있게 함.
+ * 'ADMIN'만 사용할 수 있는 전용 루트
+ *
+ * Routing: GET /v1/payments/{paymentId}/confirm
+ * Lambda: confirm-payment-adapters
+ *
+ * TODO : 해당 핸들러는 body로 CreateOneDto를 받아 처리하는 POST 형태를 띄고 있지만, 수정해야함
  *
  * 역할:
  *  - Path의 orderId 추출/검증
@@ -101,12 +104,6 @@ public class ConfirmTossPaymentHandler
       log.warn(uoe.getMessage());
       return ApiErrorResponses.serverError(
           "NOT-SUPPORTED-PROVIDER-ERROR", uoe.getMessage(), t0);
-    } catch (BaseException de) {
-      log.warn(de.getMessage());
-      String errorCode = de.getErrorCode();
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(errorCode),
-          errorCode, de.getMessage(), t0);
     } catch (Exception e) {
       log.error("Unexpected error in ConfirmTossPaymentHandler", e);
       return ApiErrorResponses.serverError(

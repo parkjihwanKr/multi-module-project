@@ -1,12 +1,11 @@
 package com.memecommerce.order.port.usecase.txn.command;
 
+import com.memecommerce.common.domain.DomainAssert;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-@Builder
 public class DraftPrepareCommand {
-
   // 주문
   private final String prevOrderId;
   private final String currentOrderId;
@@ -24,19 +23,45 @@ public class DraftPrepareCommand {
   private final String recipientPhoneNumber;
   private final String shippingMemo;
 
+  @Builder
+  private DraftPrepareCommand(
+      String prevOrderId, String currentOrderId, String idempotencyKey,
+      String orderedSub, String productId, long quantity, long amount,
+      String recipientName, String recipientAddress, String recipientPhoneNumber,
+      String shippingMemo) {
+    DomainAssert.requireNonBlank("prevOrderId", prevOrderId);
+    DomainAssert.requireNonBlank("currentOrderId", currentOrderId);
+    DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    DomainAssert.requireNonBlank("orderedSub", orderedSub);
+
+    DomainAssert.requireNonBlank("productId", productId);
+    DomainAssert.requirePositive("quantity", quantity);
+    DomainAssert.requirePositive("amount", amount);
+
+    DomainAssert.requireNonBlank("recipientName", recipientName);
+    DomainAssert.requireNonBlank("recipientAddress", recipientAddress);
+    DomainAssert.requireNonBlank("recipientPhoneNumber", recipientPhoneNumber);
+
+    this.prevOrderId = prevOrderId;
+    this.currentOrderId = currentOrderId;
+    this.idempotencyKey = idempotencyKey;
+    this.orderedSub = orderedSub;
+
+    this.productId = productId;
+    this.quantity = quantity;
+    this.amount = amount;
+
+    this.recipientName = recipientName;
+    this.recipientAddress = recipientAddress;
+    this.recipientPhoneNumber = recipientPhoneNumber;
+    this.shippingMemo = shippingMemo;
+  }
+
   public static DraftPrepareCommand of(
-      String prevOrderId,
-      String currentOrderId,
-      String idempotencyKey,
-      String orderedSub,
-      String productId,
-      long amount,
-      long quantity,
-      String recipientName,
-      String recipientAddress,
-      String recipientPhoneNumber,
-      String shippingMemo
-  ) {
+      String prevOrderId, String currentOrderId, String idempotencyKey,
+      String orderedSub, String productId, long amount, long quantity,
+      String recipientName, String recipientAddress, String recipientPhoneNumber,
+      String shippingMemo) {
     return DraftPrepareCommand.builder()
         .prevOrderId(prevOrderId)
         .currentOrderId(currentOrderId)

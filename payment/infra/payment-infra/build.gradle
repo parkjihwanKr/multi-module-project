@@ -4,6 +4,7 @@ dependencies {
     implementation project(':common:infra')
     implementation project(':common:utils')
     implementation project(':platform:adapters:core')
+    implementation project(':platform:adapters:sqs')
 
     // Lambda handler (DDB Streams)
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'

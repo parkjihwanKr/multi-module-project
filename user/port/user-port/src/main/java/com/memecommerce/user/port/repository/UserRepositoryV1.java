@@ -2,7 +2,6 @@ package com.memecommerce.user.port.repository;
 
 import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.entity.User;
-import java.time.Instant;
 import java.util.Optional;
 
 public interface UserRepositoryV1{
@@ -13,4 +12,5 @@ public interface UserRepositoryV1{
   User patchRoleAndReturn(String sub, String requestRole);
   User getUser(String sub);
   String getPubIdBySubOrThrow(String sub);
+  void save(User user);
 }

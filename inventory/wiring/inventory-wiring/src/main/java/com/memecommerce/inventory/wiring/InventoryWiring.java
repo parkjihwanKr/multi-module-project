@@ -4,10 +4,12 @@ import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.inventory.domain.factory.InventoryFactory;
 import com.memecommerce.inventory.infra.export.InventoryCommandOutboundPortImplV1;
 import com.memecommerce.inventory.infra.export.InventoryQueryOutboundPortImplV1;
+import com.memecommerce.inventory.infra.repository.InventoryAtomicRepositoryImplV1;
 import com.memecommerce.inventory.infra.repository.InventoryCrudRepositoryImplV1;
 import com.memecommerce.inventory.infra.repository.InventoryTxnRepositoryImplV1;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
+import com.memecommerce.inventory.port.repository.InventoryAtomicRepositoryV1;
 import com.memecommerce.inventory.port.repository.InventoryCrudRepositoryV1;
 import com.memecommerce.inventory.port.repository.InventoryTxnRepositoryV1;
 import java.time.Clock;
@@ -37,6 +39,7 @@ public final class InventoryWiring {
   private static volatile InventoryQueryOutboundPortV1 cachedQueryPort;
   private static volatile InventoryCommandOutboundPortV1 cachedCommandPort;
   private static volatile InventoryCrudRepositoryV1 cachedCrudRepo;
+  private static volatile InventoryAtomicRepositoryV1 cachedAtomicRepo;
   private static volatile InventoryTxnRepositoryV1 cachedTxnRepo;
 
   public static InventoryFactory useFactory() {
@@ -71,8 +74,21 @@ public final class InventoryWiring {
       if (cachedQueryPort != null) return cachedQueryPort;
 
       cachedQueryPort =
-          new InventoryQueryOutboundPortImplV1(useFactory(), useCrudRepo());
+          new InventoryQueryOutboundPortImplV1(useFactory(), useCrudRepo(), useAtomicRepo());
       return cachedQueryPort;
+    }
+  }
+
+  public static InventoryAtomicRepositoryV1 useAtomicRepo() {
+    InventoryAtomicRepositoryV1 local = cachedAtomicRepo;
+    if (local != null) return local;
+
+    synchronized (InventoryWiring.class) {
+      if (cachedAtomicRepo != null) return cachedAtomicRepo;
+
+      cachedAtomicRepo =
+          new InventoryAtomicRepositoryImplV1(dynamoDbClient(), INVENTORY_TABLE);
+      return cachedAtomicRepo;
     }
   }
 
@@ -88,6 +104,7 @@ public final class InventoryWiring {
       return cachedCrudRepo;
     }
   }
+
 
   public static InventoryTxnRepositoryV1 useTxnRepo() {
     InventoryTxnRepositoryV1 local = cachedTxnRepo;

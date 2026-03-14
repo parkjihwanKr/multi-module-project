@@ -1,7 +1,7 @@
 package com.memecommerce.order.domain.spec;
 
 import com.memecommerce.common.domain.DomainAssert;
-import com.memecommerce.order.domain.entity.CancelReason;
+import com.memecommerce.order.domain.entity.OrderTerminationReason;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import java.math.BigDecimal;
@@ -159,7 +159,7 @@ public final class OrderSpec {
       this.idempotencyKey = DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
       this.orderedSub = DomainAssert.requireNonBlank("orderedSub", orderedSub);
       this.reason = DomainAssert.requireNonBlank("reason", reason);
-      if (!CancelReason.exist(CancelReason.fromCode(reasonCode)))
+      if (!OrderTerminationReason.exist(OrderTerminationReason.fromCode(reasonCode)))
         throw new OrderCustomException(OrderExceptionCode.NOT_EXIST_REASON_CODE);
       this.reasonCode = DomainAssert.requireNonBlank("reasonCode", reasonCode);
 

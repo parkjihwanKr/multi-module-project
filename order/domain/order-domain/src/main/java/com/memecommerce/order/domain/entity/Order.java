@@ -37,12 +37,8 @@ public final class Order {
 
   private final String idempotencyKey;        // GSI 1 partitionKey
 
-  private final String paymentKey;
-  private final String paymentProvider;
-  private final String paymentMethod;
-
   private final Instant cancelledAt;
-  private final CancelReason cancelReason;
+  private final OrderTerminationReason cancelReason;
   private final Boolean isDeleted;            // soft delete flag
 
   private final String recipientName;
@@ -109,25 +105,13 @@ public final class Order {
       indexNames = { "idempotencyKeyIndex" })
   public String getIdempotencyKey() { return idempotencyKey; }
 
-  @DynamoDbAttribute("paymentKey")
-  public String getPaymentKey(){
-    return paymentKey;
-  }
-  @DynamoDbAttribute("paymentProvider")
-  public String getPaymentProvider(){
-    return paymentProvider;
-  }
-  @DynamoDbAttribute("paymentMethod")
-  public String getPaymentMethod(){
-    return paymentMethod;
-  }
   @DynamoDbAttribute("cancelledAt")
   public Instant getCancelledAt(){
     return cancelledAt;
   }
   @DynamoDbAttribute("cancelReason")
   @DynamoDbConvertedBy(OrderCancelReasonConverter.class)
-  public CancelReason getCancelReason(){
+  public OrderTerminationReason getCancelReason(){
     return cancelReason;
   }
   @DynamoDbAttribute("isDeleted")
@@ -174,7 +158,7 @@ public final class Order {
     private String paymentProvider;
     private String paymentMethod;
     private Instant cancelledAt;
-    private CancelReason cancelReason;
+    private OrderTerminationReason cancelReason;
     private Boolean isDeleted;
     private String recipientName;
     private String recipientPhoneNumber;
@@ -204,7 +188,7 @@ public final class Order {
     public Builder paymentProvider(String v) {this.paymentProvider = v; return this;}
     public Builder paymentMethod(String v) {this.paymentMethod = v; return this;}
     public Builder cancelledAt(Instant v) {this.cancelledAt = v; return this;}
-    public Builder cancelReason(CancelReason v) {this.cancelReason = v; return this;}
+    public Builder cancelReason(OrderTerminationReason v) {this.cancelReason = v; return this;}
     public Builder isDeleted(Boolean v) {this.isDeleted = v; return this;}
     public Builder recipientName(String v) { this.recipientName = v; return this; }
     public Builder recipientPhoneNumber(String v) { this.recipientPhoneNumber = v; return this; }
@@ -223,8 +207,8 @@ public final class Order {
           id, productId, price, totalPrice, quantity,
           status, createdAt, updatedAt, paidAt, ver,
           orderedSub, productOwnerSub, productOwnerNickname,
-          idempotencyKey, paymentKey, paymentProvider, paymentMethod,
-          productCoverImageKey, productName, productDescription,
+          idempotencyKey, productCoverImageKey,
+          productName, productDescription,
           cancelledAt, cancelReason, isDeleted, recipientName,
           recipientPhoneNumber, recipientAddress, shippingMemo
       );
@@ -246,9 +230,6 @@ public final class Order {
         .orderedSub(orderedSub)
         .productOwnerSub(productOwnerSub)
         .idempotencyKey(idempotencyKey)
-        .paymentKey(paymentKey)
-        .paymentProvider(paymentProvider)
-        .paymentMethod(paymentMethod)
         .cancelledAt(cancelledAt)
         .cancelReason(cancelReason)
         .isDeleted(isDeleted)

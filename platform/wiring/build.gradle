@@ -10,6 +10,7 @@ dependencies {
     implementation project(":inventory:wiring:inventory-wiring")
     implementation project(":payment:wiring:payment-wiring")
     implementation project(":reservation:wiring:reservation-wiring")
+    implementation project(":session:wiring:session-wiring")
 
     implementation project(":user:port:user-port")
     implementation project(":product:port:product-port")
@@ -18,6 +19,7 @@ dependencies {
     implementation project(":inventory:port:inventory-port")
     implementation project(":payment:port:payment-port")
     implementation project(":reservation:port:reservation-port")
+    implementation project(":session:port:session-port")
 
     implementation project(":common:domain")
     implementation project(":common:infra")

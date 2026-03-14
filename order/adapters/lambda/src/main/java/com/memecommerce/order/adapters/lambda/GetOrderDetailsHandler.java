@@ -12,19 +12,19 @@ import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.service.OrderServiceV1;
-import com.memecommerce.order.wiring.OrderWiring;
-import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.core.response.GatewayRequestParams;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
 
-// Lambda Func name : orders-api-get-details
+// Lambda Func name : orders-adapters-get-details
 // Route Path : GET /v1/orders/{orderId}
 public class GetOrderDetailsHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final OrderServiceV1 orderService = OrderWiring.orderService();
+  private static final OrderServiceV1 orderService = PlatformWiring.orderService();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(

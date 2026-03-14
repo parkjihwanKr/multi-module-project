@@ -4,7 +4,6 @@ import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
-import com.memecommerce.product.infra.mapper.ProductSnapshotMapper;
 import com.memecommerce.product.infra.mapper.ProductThumbnailSnapshotMapper;
 import com.memecommerce.product.port.export.ProductOutboundPortV1;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
@@ -24,7 +23,7 @@ public class ProductOutboundPortImplV1 implements ProductOutboundPortV1 {
         ()-> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
     if (!product.getStatus().equals(ProductStatus.ON_SALE))
       throw new ProductCustomException(ProductExceptionCode.NOT_MATCH_ON_SALE_STATUS);
-    return ProductSnapshotMapper.from(product);
+    return ProductSnapshot.from(product);
   }
 
   @Override

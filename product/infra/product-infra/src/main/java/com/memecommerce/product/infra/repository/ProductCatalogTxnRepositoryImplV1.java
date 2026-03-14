@@ -23,6 +23,7 @@ import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
 import software.amazon.awssdk.services.dynamodb.model.Update;
 
+@Deprecated
 @RequiredArgsConstructor
 public class ProductCatalogTxnRepositoryImplV1 implements ProductCatalogTxnRepositoryV1 {
 

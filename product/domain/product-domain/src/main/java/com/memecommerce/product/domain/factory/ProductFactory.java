@@ -39,6 +39,28 @@ public final class ProductFactory {
         .build();
   }
 
+  public Product from(String userSub, String ownerNickname, String name,
+      String description, BigDecimal price, String coverImageKey,
+      List<String> imageKeyList, List<String> certificateKeyList) {
+    Instant now = Instant.now(clock);
+
+    return Product.Builder.builder()
+        .id(UUID.randomUUID().toString())
+        .userSub(userSub)
+        .ownerNickname(ownerNickname)
+        .name(name)
+        .description(description)
+        .price(price)
+        .status(ProductStatus.REVIEW_PENDING)
+        .coverImageKey(coverImageKey)
+        .imageKeyList(safeList(imageKeyList))
+        .certificateKeyList(safeList(certificateKeyList))
+        .createdAt(now)
+        .updatedAt(now)
+        .certVisibility(false)
+        .build();
+  }
+
   public Product update(ProductUpdateSpec u, Product before) {
     final Instant now = Instant.now(clock);
 

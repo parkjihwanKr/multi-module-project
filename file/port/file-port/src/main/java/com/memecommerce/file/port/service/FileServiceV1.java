@@ -1,6 +1,6 @@
 package com.memecommerce.file.port.service;
 
-import com.memecommerce.common.types.FileMeta;
+import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.port.model.ProductFileCleanupHandle;
 import java.util.List;
@@ -9,13 +9,13 @@ public interface FileServiceV1 {
   void replaceRoleProof(
       String userSub, List<String> fileKeys, String ownerNickname);
   List<StoredFileRef> createProductCert(
-      List<FileMeta> fileMetaList, String userSub,
+      List<S3ObjectMeta> fileMetaList, String userSub,
       String type, String ownerNickname);
   List<StoredFileRef> createProductImage(
-      List<FileMeta> fileMetaList, String userSub,
+      List<S3ObjectMeta> fileMetaList, String userSub,
       String ownerNickname);
   ProductFileCleanupHandle createProductTask(
-      List<FileMeta> certificates, List<FileMeta> images, String userSub, String nickname);
+      List<S3ObjectMeta> certificates, List<S3ObjectMeta> images, String userSub, String nickname);
   void deleteProductFiles(String sub, List<String> pkList, List<String> skList);
   void enqueueCleanupForProductCreateFailed(ProductFileCleanupHandle cleanupHandle);
   void deleteProductFilesByKeys(String userSub, List<String> fileKeyList);

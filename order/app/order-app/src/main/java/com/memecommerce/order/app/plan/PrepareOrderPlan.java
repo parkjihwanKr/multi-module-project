@@ -2,7 +2,7 @@ package com.memecommerce.order.app.plan;
 
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.PrepareMode;
-import com.memecommerce.reservation.port.usecase.command.InventoryReservationHoldCommand;
+import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -19,7 +19,7 @@ public class PrepareOrderPlan {
   private final DraftPrepareCommand orderCommand;
 
   // 2) InventoryReservation BC (REUSE면 null 가능)
-  private final InventoryReservationHoldCommand reservationCommand;
+  private final HoldInventoryReservationCommand reservationCommand;
 
   // 3) Inventory BC (write-only) - delta 기반
   private final InventoryAction inventoryAction;
@@ -39,7 +39,7 @@ public class PrepareOrderPlan {
 
   public static PrepareOrderPlan of(
       DraftPrepareCommand orderCommand,
-      InventoryReservationHoldCommand reservationCommand,
+      HoldInventoryReservationCommand reservationCommand,
       InventoryAction inventoryAction,
       long inventoryDelta,
       PrepareMode prepareMode,

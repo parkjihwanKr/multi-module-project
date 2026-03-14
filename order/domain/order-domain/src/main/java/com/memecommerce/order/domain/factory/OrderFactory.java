@@ -1,6 +1,6 @@
 package com.memecommerce.order.domain.factory;
 
-import com.memecommerce.order.domain.entity.CancelReason;
+import com.memecommerce.order.domain.entity.OrderTerminationReason;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import java.math.BigDecimal;
@@ -133,7 +133,7 @@ public class OrderFactory {
     return Order.Builder.builder()
         .id(current.getId())
         .status(OrderStatus.CANCELLED)
-        .cancelReason(CancelReason.fromCode(cancelReason))
+        .cancelReason(OrderTerminationReason.fromCode(cancelReason))
         .cancelledAt(cancelledAt != null ? cancelledAt : now)
         .updatedAt(now)
         .build();

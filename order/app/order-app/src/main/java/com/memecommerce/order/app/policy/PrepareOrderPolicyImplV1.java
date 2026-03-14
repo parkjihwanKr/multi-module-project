@@ -6,24 +6,22 @@ import com.memecommerce.order.app.plan.PrepareOrderPlan.InventoryAction;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.port.usecase.general.command.PrepareOrderCommand;
+import com.memecommerce.order.port.usecase.general.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.PrepareMode;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
-import com.memecommerce.reservation.port.usecase.command.InventoryReservationHoldCommand;
+import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
 import com.memecommerce.user.port.snapshot.UserSnapshot;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 
-@RequiredArgsConstructor
 public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
   private static final Duration HOLD_TTL = Duration.ofMinutes(15);
 
   @Override
   public PrepareOrderPlan plan(
-      PrepareOrderCommand cmd,
+      PrepareOrderRequest cmd,
       ProductSnapshot snapshot,
       Optional<Order> existingOrderOpt,
       UserSnapshot userSnapshot
@@ -45,8 +43,8 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
     String newIdempotencyKey = newKey();
 
     if (existingOrderOpt.isEmpty()) {
-      InventoryReservationHoldCommand reservationHoldCommand =
-          InventoryReservationHoldCommand.of(
+      HoldInventoryReservationCommand reservationHoldCommand =
+          HoldInventoryReservationCommand.of(
               newOrderId,
               newOrderId,
               cmd.getProductId(),
@@ -135,8 +133,8 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
         );
 
     // reservation hold (prev -> current)
-    InventoryReservationHoldCommand reservationHoldCommand =
-        InventoryReservationHoldCommand.of(
+    HoldInventoryReservationCommand reservationHoldCommand =
+        HoldInventoryReservationCommand.of(
             existing.getId(),      // prevOrderId
             newOrderId,            // currentOrderId
             cmd.getProductId(),
@@ -160,7 +158,7 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
     );
   }
 
-  private RecipientFields resolveRecipient(PrepareOrderCommand cmd, UserSnapshot userSnapshot) {
+  private RecipientFields resolveRecipient(PrepareOrderRequest cmd, UserSnapshot userSnapshot) {
     boolean useProfile = Boolean.TRUE.equals(cmd.getUseProfileShippingInfo());
 
     if (useProfile) {

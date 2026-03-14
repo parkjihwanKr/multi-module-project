@@ -1,11 +1,9 @@
 dependencies {
     implementation project(':order:domain:order-domain')
-    implementation project(':product:port:product-port')
-    implementation project(':inventory:port:inventory-port')
-    implementation project(':reservation:port:reservation-port')
     implementation project(':order:port:order-port')
 
     implementation project(':platform:adapters:core')
+    implementation project(':platform:adapters:sqs')
     implementation project(':common:infra')
     implementation project(':common:utils')
 

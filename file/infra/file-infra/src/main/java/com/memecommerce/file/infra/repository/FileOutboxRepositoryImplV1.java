@@ -50,7 +50,7 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
         .attempts(0L)
         .build();
 
-    // 기존 put(FileOutbox) 로직 재사용 (조건부 put + 멱등 처리) :contentReference[oaicite:2]{index=2}
+    // 기존 put(FileOutbox) 로직 재사용 (조건부 put + 멱등 처리)
     put(outbox);
   }
 

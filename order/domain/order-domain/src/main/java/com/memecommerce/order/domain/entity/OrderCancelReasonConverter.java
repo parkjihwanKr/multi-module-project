@@ -5,22 +5,22 @@ import software.amazon.awssdk.enhanced.dynamodb.AttributeValueType;
 import software.amazon.awssdk.enhanced.dynamodb.EnhancedType;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
-public class OrderCancelReasonConverter implements AttributeConverter<CancelReason> {
+public class OrderCancelReasonConverter implements AttributeConverter<OrderTerminationReason> {
   @Override
-  public AttributeValue transformFrom(CancelReason input) {
-    String s = (input == null ? CancelReason.OTHER : input).code();
+  public AttributeValue transformFrom(OrderTerminationReason input) {
+    String s = (input == null ? OrderTerminationReason.OTHER : input).code();
     return AttributeValue.fromS(s);
   }
 
   @Override
-  public CancelReason transformTo(AttributeValue av) {
-    if (av == null || av.s() == null) return CancelReason.OTHER;
-    return CancelReason.fromCode(av.s());
+  public OrderTerminationReason transformTo(AttributeValue av) {
+    if (av == null || av.s() == null) return OrderTerminationReason.OTHER;
+    return OrderTerminationReason.fromCode(av.s());
   }
 
   @Override
-  public EnhancedType<CancelReason> type() {
-    return EnhancedType.of(CancelReason.class);
+  public EnhancedType<OrderTerminationReason> type() {
+    return EnhancedType.of(OrderTerminationReason.class);
   }
 
   @Override

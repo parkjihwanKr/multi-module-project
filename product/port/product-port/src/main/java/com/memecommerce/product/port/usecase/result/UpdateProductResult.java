@@ -1,5 +1,6 @@
 package com.memecommerce.product.port.usecase.result;
 
+import com.memecommerce.product.domain.entity.Product;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -9,33 +10,35 @@ import lombok.Getter;
 @Getter
 @Builder
 public class UpdateProductResult {
-  private String id;
-  private String name;
-  private String description;
-  private BigDecimal price;
-  private String ownerNickname;
-  private Instant createdAt;
-  private List<String> certificatesToString;
-  private List<String> imageListToString;
-  private String coverImageKey;
-  private List<String> imageKeyList;
+  private final String id;
+  private final String name;
+  private final String description;
+  private final BigDecimal price;
+  private final String ownerNickname;
+  private final Instant createdAt;
+  private final List<String> certificatesToString;
+  private final List<String> imageListToString;
+  private final String coverImageKey;
+  private final List<String> imageKeyList;
   // Not Null
-  private boolean certVisibility;
-  private long availableQty;
+  private final boolean certVisibility;
+  private final long availableQty;
+  private final long totalQty;
 
-  public static UpdateProductResult from(UpdateTxnResult productTxnResult){
+  public static UpdateProductResult from(Product updated, long availableQty, long totalQty){
     return UpdateProductResult.builder()
-        .id(productTxnResult.getId())
-        .name(productTxnResult.getName())
-        .description(productTxnResult.getDescription())
-        .price(productTxnResult.getPrice())
-        .ownerNickname(productTxnResult.getOwnerNickname())
-        .createdAt(productTxnResult.getCreatedAt())
-        .imageKeyList(productTxnResult.getImageKeyList())
-        .certificatesToString(productTxnResult.getCertificateKeyList())
-        .imageListToString(productTxnResult.getImageKeyList())
-        .coverImageKey(productTxnResult.getCoverImageKey())
-        .availableQty(productTxnResult.getQuantity())
+        .id(updated.getId())
+        .name(updated.getName())
+        .description(updated.getDescription())
+        .price(updated.getPrice())
+        .ownerNickname(updated.getOwnerNickname())
+        .createdAt(updated.getCreatedAt())
+        .imageKeyList(updated.getImageKeyList())
+        .certificatesToString(updated.getCertificateKeyList())
+        .imageListToString(updated.getImageKeyList())
+        .coverImageKey(updated.getCoverImageKey())
+        .availableQty(availableQty)
+        .totalQty(totalQty)
         .build();
   }
 }

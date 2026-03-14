@@ -23,8 +23,13 @@ public enum ProductExceptionCode {
       "중복되는 상품명이 존재합니다."),
   NOT_MATCH_OWNER(
       HttpStatusCode.BAD_REQUEST, "PRODUCT-007",
-      "해당 상품의 주인과 로그인한 사람은 일치하지 않습니다."
-  ),
+      "해당 상품의 주인과 로그인한 사람은 일치하지 않습니다."),
+  REQUIRED_TABLE(
+      HttpStatusCode.NOT_FOUND, "PRODUCT-008",
+      "해당 상품의 테이블 이름이 등록되지 않았습니다."),
+  REQUIRED_DDB_CLIENT(
+      HttpStatusCode.NOT_FOUND, "PRODUCT-009",
+      "해당 상품의 DDB 클라이언트와 연결되지 않았습니다."),
   ;
   private final int httpStatus;
   private final String errorCode;

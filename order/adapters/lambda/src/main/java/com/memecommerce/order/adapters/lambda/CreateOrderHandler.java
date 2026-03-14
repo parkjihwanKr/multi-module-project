@@ -6,7 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import lombok.extern.slf4j.Slf4j;
 
-// Lambda Func name : orders-api-create
+// Lambda Func name : orders-adapters-create
 // Route Path : POST /v1/orders/one
 @Slf4j
 @Deprecated(since = "2026-01-24", forRemoval = true)
@@ -94,7 +94,7 @@ public class CreateOrderHandler
 //          iae.getMessage());
 //      return ApiErrorResponses.badRequest(
 //          ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
-//    } catch (BaseException be) {
+//    } catch (DomainException be) {
 //      int status = DomainErrorHttpMapper.toStatusCode(be.getErrorCode());
 //      log.warn("CreateOrderHandler domain error reqId={} sub={} orderId={} idemKey={} productId={} code={} msg={}",
 //          context.getAwsRequestId(), sub,

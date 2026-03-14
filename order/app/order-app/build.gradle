@@ -1,7 +1,10 @@
 dependencies {
-    implementation project(":order:domain:order-domain")
-    implementation project(":user:port:user-port")
     implementation project(":order:port:order-port")
+    implementation project(":order:domain:order-domain")
+    // api도 추가
+    implementation project(":order:api")
+
+    implementation project(":user:port:user-port")
     implementation project(":reservation:port:reservation-port")
     implementation project(":payment:port:payment-port")
     implementation project(":product:port:product-port")

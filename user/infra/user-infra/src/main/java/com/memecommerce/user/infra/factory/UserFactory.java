@@ -2,25 +2,39 @@ package com.memecommerce.user.infra.factory;
 
 import com.memecommerce.user.domain.converter.UserCreateSpec;
 import com.memecommerce.user.domain.converter.UserPatchSpec;
+import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
-import java.time.Clock;
+import com.memecommerce.user.port.generator.PubIdGenerator;
 import java.time.Instant;
 import java.util.Objects;
 
 /** Persistence와 Domain의 데이터 변환 */
 public class UserFactory {
-  private final Clock clock;
-  public UserFactory(Clock clock){
-    this.clock = Objects.requireNonNull(clock);
+  private final PubIdGenerator pubIdGenerator;
+  public UserFactory(PubIdGenerator pubIdGenerator){
+    this.pubIdGenerator = Objects.requireNonNull(pubIdGenerator);
   }
 
-  public User draft(String sub){
-    Instant now = Instant.now(clock);
+  public User draft(String sub, Instant now){
     return User.builder()
         .sub(sub)
         .lastLoginAt(now)
         .build();
   }
+
+  public User draft(String sub, String email, String providerName, Instant now){
+    return User.builder()
+        .sub(sub)
+        .email(email)
+        .provider(providerName)
+        .pubId(pubIdGenerator.generate())
+        .role(Role.USER)
+        .createdAt(now)
+        .updatedAt(now)
+        .lastLoginAt(now)
+        .build();
+  }
+
   public static User.UserBuilder merged(
       User current, UserCreateSpec userView){
     return current.toBuilder()

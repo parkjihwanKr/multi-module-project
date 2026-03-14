@@ -11,4 +11,8 @@ dependencies {
     api 'software.amazon.awssdk:dynamodb-enhanced'
 
     implementation "software.amazon.awssdk:apache-client"
+
+    // jackson
+    api "com.fasterxml.jackson.core:jackson-databind:2.17.+"
+    api "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.+"
 }

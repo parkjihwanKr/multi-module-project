@@ -1,17 +1,15 @@
 package com.memecommerce.file.infra.service;
 
-import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
-import com.amazonaws.services.lambda.runtime.events.models.dynamodb.AttributeValue;
-import com.amazonaws.services.lambda.runtime.events.models.dynamodb.StreamRecord;
-import com.memecommerce.file.infra.constants.FileOutboxConstants;
 import com.memecommerce.file.infra.factory.FileOutboxFactory;
 import com.memecommerce.file.infra.outbox.FileOutbox;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
 import com.memecommerce.file.port.service.FileOutboxProcessorServiceV1;
 import com.memecommerce.file.port.service.FileServiceV1;
+import com.memecommerce.file.port.usecase.command.FileOutboxStreamRecord;
+import com.memecommerce.file.port.usecase.command.PublishFileOutboxToQueueCommand;
 import com.memecommerce.file.port.usecase.result.GetFileOutboxResult;
-import com.memecommerce.platform.adapters.core.ddb.DdbAttr;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -22,26 +20,21 @@ public class FileOutboxProcessorServiceImplV1 implements FileOutboxProcessorServ
   private final FileCleanupOutboxRepositoryV1 outboxRepo;
   private final FileServiceV1 fileService;
 
-  public void stream(DynamodbEvent event) {
-    if (event == null || event.getRecords() == null || event.getRecords().isEmpty())
+  // Outbox 신규 생성(INSERT) 을 트리거로 “가능하면 즉시 처리”하는 fast-path
+  @Override
+  public void stream(PublishFileOutboxToQueueCommand command) {
+    if (command == null || command.records() == null || command.records().isEmpty())
       return;
 
-    for (DynamodbEvent.DynamodbStreamRecord r : event.getRecords()) {
-      if (r == null) continue;
+    Instant now = Instant.now();
 
-      String eventName = r.getEventName();
-      if (!"INSERT".equals(eventName) && !"MODIFY".equals(eventName)) continue;
+    for (FileOutboxStreamRecord r : command.records()) {
+      if (r == null || r.id() == null) continue;
 
-      StreamRecord db = r.getDynamodb();
-      if (db == null) continue;
-
-      Map<String, AttributeValue> newImg = db.getNewImage();
-      if (newImg == null || newImg.isEmpty()) continue;
-
-      FileOutbox outbox = toDomainFromStreamNewImage(newImg);
+      FileOutbox outbox = toDomainFromStreamRecord(r);
       if (outbox == null || outbox.getId() == null) continue;
 
-      processOne(outbox, Instant.now());
+      processOne(outbox, now);
     }
   }
 
@@ -56,7 +49,6 @@ public class FileOutboxProcessorServiceImplV1 implements FileOutboxProcessorServ
       processOne(outbox, now);
     }
   }
-
 
   private void processOne(FileOutbox item, Instant now) {
     try {
@@ -80,17 +72,41 @@ public class FileOutboxProcessorServiceImplV1 implements FileOutboxProcessorServ
     return m.length() > 500 ? m.substring(0, 500) : m;
   }
 
-  private static FileOutbox toDomainFromStreamNewImage(Map<String, AttributeValue> img) {
-    String id = DdbAttr.s(img, FileOutboxConstants.ATTR_ID);
-    if (id == null || id.isBlank()) return null;
+  /**
+   * Converter가 payload에 넣어준 표준키(userSub/pkList/skList/attempts)만 신뢰해서 복원.
+   */
+  @SuppressWarnings("unchecked")
+  private static FileOutbox toDomainFromStreamRecord(FileOutboxStreamRecord r) {
+    String id = r.id();
+    Map<String, Object> payload = r.payload();
+    if (payload == null) payload = Map.of();
 
-    String userSub = DdbAttr.s(img, FileOutboxConstants.ATTR_USER_SUB);
-    List<String> pkList = DdbAttr.ss(img, FileOutboxConstants.ATTR_PK_LIST);
-    List<String> skList = DdbAttr.ss(img, FileOutboxConstants.ATTR_SK_LIST);
-
-    Long attemptsL = DdbAttr.nLong(img, FileOutboxConstants.ATTR_ATTEMPTS);
-    long attempts = attemptsL == null ? 0L : attemptsL;
+    String userSub = asString(payload.get("userSub"));
+    List<String> pkList = asStringList(payload.get("pkList"));
+    List<String> skList = asStringList(payload.get("skList"));
+    long attempts = asLong(payload.get("attempts"), 0L);
 
     return FileOutboxFactory.of(id, userSub, pkList, skList, attempts);
+  }
+
+  private static String asString(Object v) {
+    return (v == null) ? null : String.valueOf(v);
+  }
+
+  private static long asLong(Object v, long defaultValue) {
+    if (v == null) return defaultValue;
+    if (v instanceof Number n) return n.longValue();
+    try { return Long.parseLong(String.valueOf(v)); }
+    catch (Exception ignore) { return defaultValue; }
+  }
+
+  private static List<String> asStringList(Object v) {
+    if (v == null) return List.of();
+    if (v instanceof List<?> list) {
+      List<String> out = new ArrayList<>();
+      for (Object x : list) if (x != null) out.add(String.valueOf(x));
+      return out;
+    }
+    return List.of(String.valueOf(v));
   }
 }

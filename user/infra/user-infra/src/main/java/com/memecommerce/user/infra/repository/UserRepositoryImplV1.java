@@ -6,12 +6,14 @@ import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.infra.factory.UserFactory;
 import com.memecommerce.user.port.repository.UserRepositoryV1;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
 import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
@@ -100,6 +102,24 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     String pubId = user.getPubId();
     if (pubId == null) throw new IllegalStateException("Nickname not set for sub=" + sub);
     return pubId;
+  }
+
+  @Override
+  public void save(User user) {
+    // 1) 필수키 검증
+    assertKeys(user.getSub());
+
+    // 2) 조건식 추가
+    Expression notExists = Expression.builder()
+        .expression("attribute_not_exists(#pk)")
+        .expressionNames(Map.of("#pk", "sub")) // PK attribute name
+        .build();
+
+    // 3) put
+    table.putItem(PutItemEnhancedRequest.builder(User.class)
+        .item(user)
+        .conditionExpression(notExists)
+        .build());
   }
 
   @Override

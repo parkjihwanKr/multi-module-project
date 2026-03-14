@@ -3,4 +3,7 @@ dependencies {
     implementation project(":payment:domain:payment-domain")
 
     implementation project(":order:port:order-port")
+    implementation project(":product:port:product-port")
+    implementation project(":inventory:port:inventory-port")
+    implementation project(":reservation:port:reservation-port")
 }

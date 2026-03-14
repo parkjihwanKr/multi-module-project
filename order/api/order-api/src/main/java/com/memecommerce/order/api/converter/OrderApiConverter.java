@@ -2,19 +2,23 @@ package com.memecommerce.order.api.converter;
 
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.CancelOneDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.PrepareDto;
+import com.memecommerce.order.api.dto.OrderRequestDto.RefundDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.UpdateOneDto;
 import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.port.usecase.general.command.CancelOrderCommand;
+import com.memecommerce.order.port.usecase.general.request.CancelOrderRequest;
 import com.memecommerce.order.port.usecase.general.command.GetMyOrderPageCommand;
-import com.memecommerce.order.port.usecase.general.command.GetMyProductOrderPageCommand;
-import com.memecommerce.order.port.usecase.general.command.PrepareOrderCommand;
-import com.memecommerce.order.port.usecase.general.command.UpdateOrderCommand;
+import com.memecommerce.order.port.usecase.general.request.GetMyProductOrderPageRequest;
+import com.memecommerce.order.port.usecase.general.request.PrepareOrderRequest;
+import com.memecommerce.order.port.usecase.general.request.RefundOrderRequest;
+import com.memecommerce.order.port.usecase.general.request.UpdateOrderRequest;
+import com.memecommerce.order.port.usecase.general.request.CheckoutOrderRequest;
 import com.memecommerce.order.port.usecase.general.result.GetMyOrderResult;
 import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
-import com.memecommerce.order.port.usecase.general.result.UpdateOrderResult;
+import com.memecommerce.order.port.usecase.general.response.UpdateOrderResponse;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -22,8 +26,8 @@ import java.util.stream.Collectors;
 public class OrderApiConverter {
   private OrderApiConverter(){}
 
-  public static PrepareOrderCommand toPrepareCommand(PrepareDto dto, String orderedSub){
-    return PrepareOrderCommand.builder()
+  public static PrepareOrderRequest toPrepareCommand(PrepareDto dto, String orderedSub){
+    return PrepareOrderRequest.builder()
         .quantity(dto.getQuantity())
         .recipientAddress(dto.getRecipientAddress())
         .recipientName(dto.getRecipientName())
@@ -33,6 +37,22 @@ public class OrderApiConverter {
         .shippingMemo(dto.getShippingMemo())
         .useProfileShippingInfo(dto.getUseProfileShippingInfo())
         .orderedSub(orderedSub)
+        .build();
+  }
+
+  public static CheckoutOrderRequest toCheckoutRequest(
+      OrderRequestDto.CheckoutDto dto, String sub, String idempotencyKey){
+    return CheckoutOrderRequest.builder()
+        .quantity(dto.getQuantity())
+        .idempotencyKey(idempotencyKey)
+        .recipientAddress(dto.getRecipientAddress())
+        .recipientName(dto.getRecipientName())
+        .recipientPhoneNumber(dto.getRecipientPhoneNumber())
+        .overwriteExisting(dto.getOverwriteExisting())
+        .productId(dto.getProductId())
+        .shippingMemo(dto.getShippingMemo())
+        .useProfileShippingInfo(dto.getUseProfileShippingInfo())
+        .orderedSub(sub)
         .build();
   }
 
@@ -49,8 +69,8 @@ public class OrderApiConverter {
 //        .build();
 //  }
 
-  public static UpdateOrderCommand toUpdateCommand(String sub, String orderId, UpdateOneDto dto){
-    return UpdateOrderCommand.builder()
+  public static UpdateOrderRequest toUpdateCommand(String sub, String orderId, UpdateOneDto dto){
+    return UpdateOrderRequest.builder()
         .id(orderId)
         .orderedSub(sub)
         .idempotencyKey(dto.getIdempotencyKey())
@@ -62,9 +82,9 @@ public class OrderApiConverter {
         .build();
   }
 
-  public static CancelOrderCommand toCancelCommand(
+  public static CancelOrderRequest toCancelRequest(
       CancelOneDto dto, String orderId, String orderedSub){
-    return CancelOrderCommand.builder()
+    return CancelOrderRequest.builder()
         .id(orderId)
         .productId(dto.getProductId())
         .amount(dto.getAmount())
@@ -152,9 +172,9 @@ public class OrderApiConverter {
         .build();
   }
 
-  public static GetMyProductOrderPageCommand toGetMyProductOrderPageCommand(
+  public static GetMyProductOrderPageRequest toGetMyProductOrderPageCommand(
       String sub, String status, PageRequest pageRequest){
-    return GetMyProductOrderPageCommand.builder()
+    return GetMyProductOrderPageRequest.builder()
         .sub(sub)
         .status(status)
         .pageRequest(pageRequest)
@@ -171,7 +191,7 @@ public class OrderApiConverter {
         .build();
   }
 
-  public static OrderView toUpdateView(UpdateOrderResult orderResult){
+  public static OrderView toUpdateView(UpdateOrderResponse orderResult){
     return OrderView.builder()
         .id(orderResult.getOrderId())
         .productId(orderResult.getProductId())
@@ -180,4 +200,17 @@ public class OrderApiConverter {
 //        .productOwnerNickname(orderResult.getProductOwnerNickname())
         .build();
   }
+
+  public static RefundOrderRequest toRefundOrderCommand(
+      RefundDto dto, String orderId, String sub){
+    return RefundOrderRequest.builder()
+        .sub(sub)
+        .orderId(orderId)
+        .productId(dto.getProductId())
+        .idempotencyKey(dto.getIdempotencyKey())
+        .paymentKey(dto.getPaymentKey())
+        .reasonCode(dto.getReasonCode())
+        .build();
+  }
+
 }

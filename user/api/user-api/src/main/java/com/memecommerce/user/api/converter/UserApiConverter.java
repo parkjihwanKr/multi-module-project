@@ -1,18 +1,73 @@
 package com.memecommerce.user.api.converter;
 
+import com.memecommerce.common.types.S3ObjectMeta;
+import com.memecommerce.user.api.dto.UserRequestDto.PatchOneDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
-import com.memecommerce.user.port.usecase.command.PatchRoleCommand;
+import com.memecommerce.user.port.usecase.general.command.PatchRoleCommand;
+import com.memecommerce.user.port.usecase.general.request.AuthCallbackRequest;
+import com.memecommerce.user.port.usecase.general.request.LogoutRequest;
+import com.memecommerce.user.port.usecase.general.request.PatchUserRequest;
+import com.memecommerce.user.port.usecase.general.request.PostConfirmRequest;
+import com.memecommerce.user.port.usecase.general.request.RefreshRequest;
 import java.util.List;
+import java.util.Map;
 
 public class UserApiConverter {
   private UserApiConverter(){}
 
   public static PatchRoleCommand toPatchRoleCommand(
-      String sub, PatchRoleDto dto, List<String> fileKeyList){
+      String sub, PatchRoleDto dto){
     return PatchRoleCommand.builder()
         .role(dto.getRole())
         .sub(sub)
-        .fileKeyList(fileKeyList)
+        .s3ObjectMetas(fromList(dto.getFileMetas()))
         .build();
+  }
+
+  public static S3ObjectMeta fromFileMeta(PatchRoleDto.FileMeta fileMeta){
+    return S3ObjectMeta.builder()
+        .key(fileMeta.getKey())
+        .contentType(fileMeta.getContentType())
+        .size(fileMeta.getSize())
+        .build();
+  }
+
+  public static List<S3ObjectMeta> fromList(List<PatchRoleDto.FileMeta> fileMetas){
+    return fileMetas.stream().map(UserApiConverter::fromFileMeta).toList();
+  }
+
+  public static PostConfirmRequest toPostConfirmRequest(
+      String sub, String email, String identitiesJson){
+    return PostConfirmRequest.builder()
+        .sub(sub)
+        .email(email)
+        .identitiesJson(identitiesJson)
+        .build();
+  }
+
+  public static AuthCallbackRequest toAuthCallbackRequest(
+      Map<String, String> queryParam, String funcVer, long startNano){
+    return AuthCallbackRequest.builder()
+        .queryParams(queryParam)
+        .functionVersion(funcVer)
+        .startNano(startNano)
+        .build();
+  }
+
+  public static LogoutRequest toLogoutRequest(
+      String sessionId, String refreshToken) {
+    return LogoutRequest.of(
+        sessionId, refreshToken);
+  }
+
+  public static RefreshRequest toRefreshRequest(String sessionId) {
+    return RefreshRequest.builder().sessionId(sessionId).build();
+  }
+
+  public static PatchUserRequest toPatchUserRequest(
+      String sub, PatchOneDto dto){
+    return PatchUserRequest.of(
+        sub, dto.getName(), dto.getNickname(),
+        dto.getPhoneNumber(), dto.getAddress(), dto.getEmail());
   }
 }

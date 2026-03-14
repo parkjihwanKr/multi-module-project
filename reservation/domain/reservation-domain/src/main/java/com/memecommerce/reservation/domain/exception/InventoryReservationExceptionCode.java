@@ -28,7 +28,7 @@ public enum InventoryReservationExceptionCode {
       "해당 상품 재고 예약 상태에 존재하지 않는 요청을 하였습니다."),
   NOT_MATCH_FIELDS(
       HttpStatusCode.BAD_REQUEST, "INVENTORY-RESERVATION-007",
-      "일치하지 않는 필드 존재."),
+      "일치하지 않는 필드 존재 : "),
   ALREADY_COMPLETED_STATUS(
       HttpStatusCode.BAD_REQUEST, "INVENTORY-RESERVATION-008",
       "해당 상품 재고 예약은 이미 완료된 상태입니다."),
@@ -40,8 +40,22 @@ public enum InventoryReservationExceptionCode {
       "지원되지 않는 주문 예약 모드입니다."),
   TRANS_WRITE_CONFLICT(
       409, "INVENTORY-RESERVATION-011",
-      "제고 에약 트랜잭션 쓰기 충돌 오류."
-  ),
+      "제고 에약 트랜잭션 쓰기 충돌 오류."),
+  RESERVED_QTY_IS_POSITIVE(
+      HttpStatusCode.BAD_REQUEST, "INVENTORY-RESERVATION-012",
+      "재고 예약 수량은 양수여야합니다."),
+  RESERVED_QTY_IS_NOT_EQUAL(
+      HttpStatusCode.BAD_REQUEST, "INVENTORY-RESERVATION-013",
+      "저장된 재고 예약 수량이 요구하는 예약 수량과 일치하지 않습니다."),
+  REQUIRED_FIELDS(
+      HttpStatusCode.BAD_REQUEST, "INVENTORY-RESERVATION-014",
+      "필수적으로 필요한 필드가 누락되었습니다 : "),
+  IDEMPOTENCY_MISMATCH(
+      HttpStatusCode.BAD_REQUEST, "INVENTORY-RESERVATION-015",
+      "멱등성 키 불일치 에러"),
+  CONFLICT(
+      409, "INVENTORY-RESERVATION-016",
+      "제고 에약 충돌 오류."),
   ;
   private final int httpStatus;
   private final String errorCode;

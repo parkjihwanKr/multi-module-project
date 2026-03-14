@@ -1,14 +1,14 @@
 package com.memecommerce.file.infra.service;
 
 import com.memecommerce.common.port.ObjectStoragePort;
-import com.memecommerce.common.types.FileMeta;
+import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.common.utils.FileExts;
 import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.factory.FileFactory;
+import com.memecommerce.file.domain.strategy.KeyStrategy;
 import com.memecommerce.file.domain.support.FileAssert;
-import com.memecommerce.file.infra.outbox.FileOutbox;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.model.ProductFileCleanupHandle;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
@@ -34,61 +34,87 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   private final FileFactory fileFactory;
   private final FileRepositoryV1 fileRepository;
   private final ObjectStoragePort objectStorage;
+  // 버킷 공통화해도 되는지? : 코드용 버킷과 업로드용 버킷은 따로 있기에 괜찮음.
   private final String bucket;
 
   private final FileCleanupOutboxRepositoryV1 fileCleanupOutboxRepository;
 
   @Override
   public List<FileSnapshot> replaceRoleProof(
-      String sub, List<String> fileKeyList, String ownerNickname) {
+      String sub, List<S3ObjectMeta> s3ObjectMetas, String pubId, String ownerNickname) {
 
     // 0) 입력 검증
     FileAssert.requireNonBlank("sub", sub);
-    FileAssert.requireNonNull("fileKeyList", fileKeyList);
-    FileAssert.require(!fileKeyList.isEmpty(), "1~3 fileKeys는 필수 입력란입니다.");
-    FileAssert.require(fileKeyList.size() <= 3, "fileKey는 3개보다 크면 안됩니다.");
+    FileAssert.requireNonBlank("pubId", pubId);
+    FileAssert.requireNonNull("s3ObjectMetas", s3ObjectMetas);
 
-    var cleaned = fileKeyList.stream()
-        .filter(k -> k != null && !k.isBlank())
-        .map(String::trim)
+    // 1) 정규화(키 추출)
+    List<String> newKeys = s3ObjectMetas.stream()
+        .filter(m -> m != null && m.getKey() != null && !m.getKey().isBlank())
+        .map(S3ObjectMeta::getKey)
         .distinct()
         .toList();
-    FileAssert.require(!cleaned.isEmpty(), "fileKeys가 비어있습니다.");
+    FileAssert.require(!newKeys.isEmpty(), "role-doc fileKeys가 비어있습니다.");
 
-    // 1) 기존 메타 조회
-    List<UploadFile> oldFileList = fileRepository.listByUserAndType(sub, "role-doc");
-    List<String> oldKeys = oldFileList.stream()
-        .map(UploadFile::getKey)
-        .filter(k -> k != null && !k.isBlank())
-        .toList();
-    List<String> oldIds = oldFileList.stream()
-        .map(UploadFile::getFileId)
-        .toList();
+    // 2) KeyStrategy 기반 prefix 검증 (presign 정책과 동일 강제)
+    KeyStrategy ks = KeyStrategy.defaultFor(FileConstant.ROLE_DOC, null);
+    String requiredPrefix = ks.prefixFor(pubId);
 
-    // 2) S3 삭제 (보수적 전략: 실패 시 예외 던져 중단)
-    if (!oldKeys.isEmpty())
-      objectStorage.deleteAll(bucket, oldKeys);
-
-    // 3) DDB 삭제
-    if (!oldIds.isEmpty())
-      fileRepository.deleteAll(sub, oldIds);
-
-    // 4) 신규 메타 저장
-    var now = Instant.now();
-    // var nowEpochMillis = now.toEpochMilli();
-    List<UploadFile> newItems = new ArrayList<>(cleaned.size());
-    for (String key : cleaned) {
-      String fileId = buildFileId("role-doc", now, UUID.randomUUID());
-      newItems.add(
-          fileFactory.from(sub, fileId, key, ownerNickname));
+    for (String key : newKeys) {
+      FileAssert.require(
+          key.startsWith(requiredPrefix),
+          "role-doc key prefix가 올바르지 않습니다. requiredPrefix=" + requiredPrefix + ", key=" + key
+      );
     }
-    fileRepository.putAll(newItems);
+
+    // 3) 기존 메타 조회 (삭제는 나중에)
+    List<UploadFile> oldFileList = fileRepository.listByUserAndType(sub, FileConstant.ROLE_DOC);
+
+    List<String> oldKeys = (oldFileList == null) ? List.of()
+        : oldFileList.stream()
+            .map(UploadFile::getKey)
+            .filter(k -> k != null && !k.isBlank())
+            .distinct()
+            .toList();
+
+    List<String> oldIds = (oldFileList == null) ? List.of()
+        : oldFileList.stream()
+            .map(UploadFile::getFileId)
+            .filter(id -> id != null && !id.isBlank())
+            .distinct()
+            .toList();
+
+    // 4) 신규 메타 조립
+    var now = Instant.now();
+    List<UploadFile> newItems = new ArrayList<>(newKeys.size());
+    for (String key : newKeys) {
+      String fileId = buildFileId(FileConstant.ROLE_DOC, now, UUID.randomUUID());
+      newItems.add(fileFactory.from(sub, fileId, key, ownerNickname));
+    }
+
+    // 5) 신규 메타 저장 먼저 (create-then-delete)
+    try {
+      fileRepository.putAll(newItems);
+    } catch (Exception e) {
+      try {
+        objectStorage.deleteAllBatch(bucket, newKeys);
+      } catch (Exception ignore) {
+
+      }
+      throw e;
+    }
+
+    // 6) 이제 기존 삭제
+    if (!oldKeys.isEmpty()) objectStorage.deleteAll(bucket, oldKeys);
+    if (!oldIds.isEmpty()) fileRepository.deleteAll(sub, oldIds);
+
+    // presign 기반이므로 서버가 putObject로 업로드하지 않는다.
     return FileSnapshot.ofList(newItems);
   }
 
   @Override
   public ProductFileCleanupHandle createProductTask(
-      List<FileMeta> certificates, List<FileMeta> images, String userSub, String nickname) {
+      List<S3ObjectMeta> certificates, List<S3ObjectMeta> images, String userSub, String nickname) {
     // 결과로 생성된 파일들의 fileId(SK) 수집
     List<String> skList = new ArrayList<>();
 
@@ -125,7 +151,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
 
   @Override
   public List<StoredFileRef> createProductCert(
-      List<FileMeta> fileMetaList, String userSub, String type, String ownerNickname) {
+      List<S3ObjectMeta> fileMetaList, String userSub, String type, String pub) {
 
     final String TYPE_CERT = "product-cert";
     FileAssert.require(
@@ -134,17 +160,17 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
 
     // PDF만 허용, 10MB 제한
     return createProductFiles(
-        fileMetaList, userSub, ownerNickname, TYPE_CERT, 10L * 1024 * 1024,
+        fileMetaList, userSub, pub, TYPE_CERT, 10L * 1024 * 1024,
         ct -> ct != null && ct.equalsIgnoreCase("application/pdf"));
   }
 
   @Override
   public List<StoredFileRef> createProductImage(
-      List<FileMeta> fileMetaList, String userSub, String ownerNickname) {
+      List<S3ObjectMeta> fileMetaList, String userSub, String pub) {
 
     // 이미지 MIME만 허용, 5MB 제한
     return createProductFiles(
-        fileMetaList, userSub, ownerNickname, TYPE_PRODUCT_IMAGE,
+        fileMetaList, userSub, pub, TYPE_PRODUCT_IMAGE,
         5L * 1024 * 1024, FileExts::isAllowedImageMime);
   }
 
@@ -173,7 +199,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
    * 타입/용량/MIME 정책을 주입받아 공통 업로드 처리
    */
   private List<StoredFileRef> createProductFiles(
-      List<FileMeta> fileMetaList, String userSub, String ownerNickname,
+      List<S3ObjectMeta> fileMetaList, String userSub, String pub,
       String fixedType, long maxBytes, Predicate<String> mimeAllowed) {
 
     // 0) 공통 입력 검증
@@ -189,7 +215,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
     validatePolicy(cleaned, maxBytes, mimeAllowed);
 
     // 3) 엔티티 변환 + 저장 + 반환
-    var uploadFileList = toUploadFiles(userSub, ownerNickname, fixedType, cleaned);
+    var uploadFileList = toUploadFiles(userSub, pub, fixedType, cleaned);
     fileRepository.putAll(uploadFileList);
     return fileFactory.fromStoredFileRefList(uploadFileList);
   }
@@ -197,10 +223,10 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   /**
    * key/contentType trim, null 제거, 중복 제거
    */
-  private static List<FileMeta> normalizeAndFilter(List<FileMeta> fileMetaList) {
+  private static List<S3ObjectMeta> normalizeAndFilter(List<S3ObjectMeta> fileMetaList) {
     return fileMetaList.stream()
         .filter(Objects::nonNull)
-        .map(m -> new FileMeta(
+        .map(m -> new S3ObjectMeta(
             m.getKey() == null ? null : m.getKey().trim(),
             m.getContentType() == null ? null : m.getContentType().trim(),
             m.getSize()))
@@ -213,7 +239,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
    * 사이즈/허용 MIME 검증
    */
   private static void validatePolicy(
-      List<FileMeta> metas, long maxBytes, Predicate<String> mimeAllowed) {
+      List<S3ObjectMeta> metas, long maxBytes, Predicate<String> mimeAllowed) {
 
     for (var fm : metas) {
       FileAssert.require(
@@ -230,7 +256,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
    * UploadFile 리스트로 변환
    */
   private List<UploadFile> toUploadFiles(
-      String userSub, String ownerNickname, String type, List<FileMeta> metas) {
+      String userSub, String pub, String type, List<S3ObjectMeta> metas) {
 
     var now = Instant.now();
     // var nowMs = now.toEpochMilli();
@@ -239,7 +265,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
       String fileId = buildFileId(type, now, UUID.randomUUID());
       list.add(
           fileFactory.from(
-              userSub, fileId, fm.getKey(), ownerNickname,
+              userSub, fileId, fm.getKey(), pub,
               fm.getContentType(), fm.getSize()));
     }
     return list;
@@ -300,7 +326,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
 
   @Override
   public ProductFileCleanupHandle deleteAndCreateProductTask(
-      List<FileMeta> certificates, List<FileMeta> images, String userSub, String nickname) {
+      List<S3ObjectMeta> certificates, List<S3ObjectMeta> images, String userSub, String nickname) {
 
     FileAssert.requireNonBlank("userSub", userSub);
     FileAssert.requireNonBlank("nickname", nickname);
@@ -406,5 +432,12 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   private static String buildFileId(String type, Instant ts, UUID uuid) {
     // UTC 고정폭 포맷(사전식 정렬 안전) — ISO_INSTANT 또는 epoch_ms 사용
     return type + "#" + DateTimeFormatter.ISO_INSTANT.format(ts) + "#" + uuid;
+  }
+
+  private static String roleDocPrefix(KeyStrategy ks, String pubIdOrNickname) {
+    // KeyStrategy에 ROLE_DOC prefix를 직접 노출하는 메서드가 없으니,
+    // RoleDocKeyStrategy 구현 규칙을 "공통 상수" 기준으로 prefix로 만든다.
+    // (KeyStrategy의 PUBLIC_ROOT/PRIVATE_ROOT 상수는 interface에 있음)
+    return KeyStrategy.PRIVATE_ROOT + "/roles/users/" + pubIdOrNickname + "/credentials/";
   }
 }

@@ -2,16 +2,16 @@ package com.memecommerce.payment.api.converter;
 
 import com.memecommerce.payment.api.dto.PaymentRequestDto.CreateOneDto;
 import com.memecommerce.payment.api.view.PaymentView;
-import com.memecommerce.payment.port.usecase.command.ConfirmCommand;
+import com.memecommerce.payment.port.usecase.command.ConfirmPaymentCommand;
 import com.memecommerce.payment.port.usecase.result.ConfirmTossPaymentResult;
 
 public class PaymentApiConverter {
 
   private PaymentApiConverter(){}
 
-  public static ConfirmCommand toConfirmCommand(
+  public static ConfirmPaymentCommand toConfirmCommand(
       CreateOneDto dto, String orderId, String provider){
-    return ConfirmCommand.builder()
+    return ConfirmPaymentCommand.builder()
         .orderId(orderId)
         .paymentKey(dto.getTossPaymentConfirmDto().getPaymentKey())
         .idempotencyKey(dto.getTossPaymentConfirmDto().getIdempotencyKey())

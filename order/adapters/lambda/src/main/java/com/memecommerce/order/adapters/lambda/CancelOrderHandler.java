@@ -9,24 +9,25 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.api.view.OrderView;
-import com.memecommerce.order.port.service.OrderApplicationServiceV2;
-import com.memecommerce.order.port.usecase.general.result.CancelOrderResult;
+import com.memecommerce.order.port.app.OrderApplicationServiceV2;
+import com.memecommerce.order.port.usecase.general.response.CancelOrderResponse;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
-// Lambda Func name : orders-api-cancel
+// Lambda Func name : orders-adapters-cancel
 // Route Path : PATCH /v1/orders/{orderId}/cancel
 @Slf4j
 public class CancelOrderHandler
@@ -44,7 +45,7 @@ public class CancelOrderHandler
       APIGatewayV2HTTPEvent event, Context context) {
 
     long t0 = System.nanoTime();
-    var request = new ApiGwV2RequestAdapter(event);
+    GatewayHttpRequest request = new ApiGwV2RequestAdapter(event);
 
     // 1) sub 추출
     String sub = AuthClaims.extractSub(request);
@@ -60,7 +61,6 @@ public class CancelOrderHandler
 
     try {
       // 2) PathParam에서 orderId 추출 (PATCH /v1/orders/{orderId}/cancel)
-      // ApiGwV2RequestAdapter에 해당 메서드가 없다면 event.getPathParameters()로 직접 읽어도 됨
       String pathOrderId = null;
       if (event.getPathParameters() != null)
         pathOrderId = event.getPathParameters().get("orderId");
@@ -78,15 +78,15 @@ public class CancelOrderHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
       // 4) cancel 실행
-      CancelOrderResult result
+      CancelOrderResponse response
           = orderApplicationService.cancel(
-              OrderApiConverter.toCancelCommand(dto, orderId, sub));
+              OrderApiConverter.toCancelRequest(dto, orderId, sub));
 
       // 5) 응답 뷰 반환
       StandardResponse<OrderView> payload = StandardResponse.ok(
           OrderView.toCancelView(
-              result.getOrderId(), result.getProductId(),
-              result.getQuantity(), result.getOrderStatus()));
+              response.getOrderId(), response.getProductId(),
+              response.getQuantity(), response.getOrderStatus()));
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
 
     } catch (JsonProcessingException jpe) {

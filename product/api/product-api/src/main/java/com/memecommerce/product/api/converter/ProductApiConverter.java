@@ -6,9 +6,9 @@ import com.memecommerce.product.api.dto.ProductRequestDto.UpdateOneDto;
 import com.memecommerce.product.api.view.ProductPageView;
 import com.memecommerce.product.api.view.ProductPageView.ItemView;
 import com.memecommerce.product.api.view.ProductView;
-import com.memecommerce.product.port.usecase.command.CreateProductCommand;
+import com.memecommerce.product.port.usecase.request.CreateProductRequest;
 import com.memecommerce.product.port.usecase.command.DeleteProductCommand;
-import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
+import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
 import com.memecommerce.product.port.usecase.result.CreateProductResult;
 import com.memecommerce.product.port.usecase.result.GetProductResult;
 import com.memecommerce.product.port.usecase.result.GetSummarizedProductResult;
@@ -19,8 +19,8 @@ import java.util.List;
 public final class ProductApiConverter {
   private ProductApiConverter(){}
 
-  public static CreateProductCommand toCreateCommand(CreateDto dto, String userSub) {
-    return CreateProductCommand.builder()
+  public static CreateProductRequest toCreateRequest(CreateDto dto, String userSub) {
+    return CreateProductRequest.builder()
         .name(dto.getName())
         .description(dto.getDescription())
         .quantity(dto.getQuantity())
@@ -39,8 +39,8 @@ public final class ProductApiConverter {
         .build();
   }
 
-  public static UpdateProductCommand toUpdateCommand(UpdateOneDto dto) {
-    return UpdateProductCommand.builder().name(dto.getName()).build();
+  public static UpdateProductRequest toUpdateCommand(UpdateOneDto dto) {
+    return UpdateProductRequest.builder().name(dto.getName()).build();
   }
 
 //  private static final Method GET_COVER_IMAGE_KEY = resolveCoverGetter();

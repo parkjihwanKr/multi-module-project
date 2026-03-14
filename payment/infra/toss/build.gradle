@@ -9,6 +9,7 @@ dependencies {
     // api project(':user:infra:user-infra')
     // api project(':file:infra:file-infra')
 
+    implementation project(':platform:adapters:core')
     implementation project(':common:warmup')
     api project(':common:infra')
     api project(':common:api')

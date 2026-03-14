@@ -42,7 +42,7 @@ public final class AwsClients {
   public static final DynamoDbEnhancedClient ENH
       = DynamoDbEnhancedClient.builder().dynamoDbClient(DDB).build();
 
-  // ---------- S3 (data plane) ----------
+  // S3
   private static final SdkHttpClient S3_HTTP = ApacheHttpClient.builder()
       .connectionTimeout(Duration.ofMillis(400))
       .socketTimeout(Duration.ofSeconds(3))

@@ -1,80 +1,82 @@
 package com.memecommerce.user.infra.service;
 
-import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.infra.factory.UserFactory;
-import com.memecommerce.user.port.repository.UserRepositoryV1;
+import com.memecommerce.user.port.repository.UserAtomicRepositoryV1;
+import com.memecommerce.user.port.repository.UserCrudRepositoryV1;
 import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.user.port.usecase.general.query.PatchUserQuery;
+import com.memecommerce.user.port.usecase.general.query.PostConfirmUserQuery;
+import com.memecommerce.user.port.usecase.general.request.PatchUserRequest;
+import com.memecommerce.user.port.usecase.general.request.PostConfirmRequest;
+import com.memecommerce.user.port.usecase.general.result.UserResult;
+import java.time.Clock;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
-import software.amazon.awssdk.core.exception.SdkException;
 
 @RequiredArgsConstructor
 public class UserServiceImplV1 implements UserServiceV1 {
-
+  private final Clock clock;
   private final UserFactory userFactory;
-  private final UserRepositoryV1 userRepository;
+  private final UserCrudRepositoryV1 userCrudRepository;
+  private final UserAtomicRepositoryV1 userAtomicRepository;
 
   @Override
-  public User getUserInfo(String sub){
-    return userRepository.findBySub(sub)
+  public UserResult getUserInfo(String sub){
+    User user = userCrudRepository.findBySub(sub)
         .orElseThrow(()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
+    return UserResult.from(user);
   }
 
   @Override
   public void touchLastLogin(String sub) {
-    if (sub == null || sub.isBlank()) {
-      throw new IllegalArgumentException("sub is required");
-    }
-
-    final int maxAttempts = 4;
-    // 가벼운 지수 백오프 -> throttlingException
-    long[] backoffMs = {60, 120, 240};
-
-    for (int attempt = 1; attempt <= maxAttempts; attempt++) {
-      try {
-        // draft : user의 최소 정보 : sub, lastLoginAt만 가지는 정보
-        User user = userFactory.draft(sub);
-        userRepository.updateLastLoginAt(user);
-        return;
-      } catch (SdkException e) {
-        if (attempt == maxAttempts) {
-          throw new IllegalStateException(
-              "Failed to touch lastLoginAt; check table name/PK('sub') and IAM permissions", e);
-        }
-        try {
-          Thread.sleep(backoffMs[Math.min(attempt - 1, backoffMs.length - 1)]);
-        } catch (InterruptedException ie) {
-          Thread.currentThread().interrupt();
-          throw new RuntimeException(ie);
-        }
-      }
-    }
+    User user = findBySub(sub);
+    userAtomicRepository.updateLastLoginAt(user);
   }
 
   @Override
-  public User patchMyInfo(String sub, UserPatchSpec spec) {
-    return userRepository.patchMyInfo(sub, spec);
+  public UserResult patchMyInfo(PatchUserRequest request) {
+    // 1) Query 구성
+    Instant now = Instant.now(clock);
+    PatchUserQuery query = PatchUserQuery.from(request, now);
+
+    // 2) User 수정 및 반환
+    User user = userAtomicRepository.patch(query);
+    return UserResult.from(user);
   }
 
   @Override
   public String getNickname(String sub) {
-    return userRepository.getNicknameBySubOrThrow(sub);
+    return userCrudRepository.getNicknameBySubOrThrow(sub);
   }
 
   @Override
-  public User patchRoleAndReturn(String sub, String requestRole) {
-    if(sub == null || sub.isEmpty())
-      throw new IllegalArgumentException("sub is required");
-    if(requestRole == null || requestRole.isEmpty())
-      throw new IllegalArgumentException("requestRole is required");
-    return userRepository.patchRoleAndReturn(sub, requestRole);
+  public User requestPatchRoleAndReturn(String sub, String requestRole) {
+    return userAtomicRepository.patchRoleAndReturn(sub, requestRole);
   }
 
   @Override
   public void validateUserOrThrow(String sub) {
-    userRepository.findBySub(sub).orElseThrow(
+    userCrudRepository.findBySub(sub).orElseThrow(
         () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
+  }
+
+  @Override
+  public User postConfirmAndReturn(PostConfirmRequest request, String providerName) {
+    Instant now = Instant.now(clock);
+    PostConfirmUserQuery query = PostConfirmUserQuery.from(request, providerName);
+
+    User user = userFactory.draft(
+        query.getSub(), query.getEmail(), query.getProviderName(), now);
+    userAtomicRepository.save(user);
+    return user;
+  }
+
+  @Override
+  public User findBySub(String sub) {
+    return userCrudRepository.findBySub(sub).orElseThrow(
+        ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
   }
 }

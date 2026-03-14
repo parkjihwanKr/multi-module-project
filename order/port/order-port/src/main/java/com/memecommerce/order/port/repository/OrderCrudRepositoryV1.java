@@ -6,4 +6,5 @@ import java.util.Optional;
 public interface OrderCrudRepositoryV1 {
   Optional<Order> existingOrderOpt(String productId, String orderedSub);
   Optional<Order> findById(String id);
+  Optional<Order> findByIdempotencyKey(String idempotencyKey);
 }

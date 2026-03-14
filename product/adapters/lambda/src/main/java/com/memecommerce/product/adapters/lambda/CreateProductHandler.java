@@ -6,16 +6,14 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.error.BaseException;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.core.response.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.core.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.dto.ProductRequestDto;
@@ -62,7 +60,7 @@ public class CreateProductHandler
 
       // 3) 상품 생성
       CreateProductResult productResult
-          = productApplicationService.create(ProductApiConverter.toCreateCommand(dto, sub));
+          = productApplicationService.create(ProductApiConverter.toCreateRequest(dto, sub));
 
       // 4) 응답
       StandardResponse<ProductView> payload
@@ -73,11 +71,6 @@ public class CreateProductHandler
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
     } catch (JsonProcessingException jpe) {
       return ApiErrorResponses.badRequest("INVALID_JSON", "요청 본문 JSON 파싱 오류", t0);
-    } catch (BaseException be){ //| FileCustomException de) {
-      String errorCode = be.getErrorCode();
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(errorCode),
-          errorCode, be.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError("SERVER_ERROR", e.getMessage(), t0);
     }

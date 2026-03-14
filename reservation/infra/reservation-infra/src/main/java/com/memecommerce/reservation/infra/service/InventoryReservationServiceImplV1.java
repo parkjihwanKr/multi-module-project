@@ -145,7 +145,7 @@ public class InventoryReservationServiceImplV1 implements InventoryReservationSe
     InventoryReservation saved = findById(orderId);
 
     // 2) 저장되어있는 재고 예약에 대한 검증
-    if (saved.getStatus().equals(InventoryReservationStatus.CONSUME)) {
+    if (saved.getStatus().equals(InventoryReservationStatus.CONSUMED)) {
       // 요청 필드가 저장된 값과 다르면 차단 (orderId만 맞춰서 호출하는 케이스 방지)
       if (!DomainAssert.equalsTo(orderId, saved.getOrderId())
           || !DomainAssert.equalsTo(productId, saved.getProductId())
@@ -163,7 +163,7 @@ public class InventoryReservationServiceImplV1 implements InventoryReservationSe
 
     // 3) CONSUME 상태면 그대로 반환
     InventoryReservation before = validateReturnBefore(
-        InventoryReservationStatus.CONSUME, saved, orderId,
+        InventoryReservationStatus.CONSUMED, saved, orderId,
         productId, quantity, orderedSub, idempotencyKey);
 
     // 4) 완료 상태로 변경
@@ -201,7 +201,7 @@ public class InventoryReservationServiceImplV1 implements InventoryReservationSe
       String orderId, String productId, Long quantity,
       String orderedSub, String idempotencyKey){
     switch (wantedStatus) {
-      case CONSUME -> {
+      case CONSUMED -> {
         if (!DomainAssert.equalsTo(orderId, before.getOrderId())
             || !DomainAssert.equalsTo(productId, before.getProductId())
             || !DomainAssert.equalsTo(quantity, before.getQuantity())

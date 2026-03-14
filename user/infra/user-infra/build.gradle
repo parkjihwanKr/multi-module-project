@@ -1,5 +1,9 @@
 dependencies {
+    api project(":common:web")
+    implementation project(":common:contract")
     api project(':user:domain:user-domain')
+    implementation project(":platform:adapters:core")
+
     implementation project(":user:port:user-port")
     implementation project(":common:infra")
 
@@ -8,8 +12,7 @@ dependencies {
     implementation 'software.amazon.awssdk:dynamodb'
     implementation 'software.amazon.awssdk:dynamodb-enhanced'
 
-    // (선택) Spring 환경에서 빈 구성시
-    compileOnly 'org.springframework:spring-context:6.1.12'
-
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
+    // jackson - common:web 안에 있음.
+    // implementation "com.fasterxml.jackson.core:jackson-databind:2.17.+"
+    // implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.+"
 }

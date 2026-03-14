@@ -8,36 +8,38 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttri
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
 
 @DynamoDbImmutable(builder = Payment.Builder.class)
 public final class Payment {
 
-  private final String id;                // HASH key
+  private final String id;                // = orderId, HASH key
   private final PaymentStatus status;     // 결제 상태
   private final Instant createdAt;
   private final Instant updatedAt;
   private final Long ver;
 
-  // === 결제의 도메인 연결(최소) ===
-  private final String orderId;
-  private final String productId;
-  private final Long productQuantity;
 
-  // === 결제 원장(ledger) ===
+  private final String productId;
+  private final Long productQty;
+
+  // 결제 원장(ledger)
   private final BigDecimal amount;        // 결제 승인/환불 기준 금액
   private final String currency;
 
-  // === PG 정보 ===
+  // PG 정보
   private final PaymentProvider provider;
   private final String paymentMethod;
 
+  // order.idempotencyKey
   private final String paymentIntentId;
   private final String receiptUrl;
+  // pg사에서 요구하는 paymentKey = paymentKeyId
   private final String paymentKeyId;
   private final String providerStatus;
   private final Instant approvedAt;
 
-  // === 환불 상태 ===
+  // 환불 상태
   private final RefundStatus refundStatus;
   private final Instant refundRequestedAt;
   private final Instant refundProcessedAt;   // PROCESSING으로 전이한 시각(락 역할)
@@ -46,7 +48,7 @@ public final class Payment {
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
-  public String getId() { return id; }
+  public String getId() { return id; }        // id = orderId
 
   @DynamoDbAttribute("status")
   @DynamoDbConvertedBy(PaymentStatusConverter.class)
@@ -63,14 +65,11 @@ public final class Payment {
   @DynamoDbVersionAttribute
   public Long getVer() { return ver; }
 
-  @DynamoDbAttribute("orderId")
-  public String getOrderId() { return orderId; }
-
   @DynamoDbAttribute("productId")
   public String getProductId() { return productId; }
 
-  @DynamoDbAttribute("productQuantity")
-  public Long getProductQuantity() { return productQuantity; }
+  @DynamoDbAttribute("productQty")
+  public Long getproductQty() { return productQty; }
 
   @DynamoDbAttribute("amount")
   public BigDecimal getAmount() { return amount; }
@@ -91,7 +90,9 @@ public final class Payment {
   @DynamoDbAttribute("receiptUrl")
   public String getReceiptUrl() { return receiptUrl; }
 
+
   @DynamoDbAttribute("paymentKeyId")
+  @DynamoDbSecondaryPartitionKey(indexNames = { "paymentKeyIdIndex" })
   public String getPaymentKeyId() { return paymentKeyId; }
 
   @DynamoDbAttribute("providerStatus")
@@ -121,42 +122,20 @@ public final class Payment {
   public String getRefundReason() { return refundReason; }
 
   public Payment(
-      String id,
-      PaymentStatus status,
-      Instant createdAt,
-      Instant updatedAt,
-      Long ver,
-
-      String orderId,
-      String productId,
-      Long productQuantity,
-
-      BigDecimal amount,
-      String currency,
-
-      PaymentProvider provider,
-      String paymentMethod,
-      String paymentIntentId,
-      String receiptUrl,
-      String paymentKeyId,
-      Instant approvedAt,
-      String providerStatus,
-
-      RefundStatus refundStatus,
-      Instant refundRequestedAt,
-      Instant refundProcessedAt,
-      Instant refundCompletedAt,
-      String refundReason
-  ) {
+      String id, PaymentStatus status, Instant createdAt, Instant updatedAt, Long ver,
+      String productId, Long productQty, BigDecimal amount,
+      String currency, PaymentProvider provider, String paymentMethod, String paymentIntentId,
+      String receiptUrl, String paymentKeyId, Instant approvedAt, String providerStatus,
+      RefundStatus refundStatus, Instant refundRequestedAt, Instant refundProcessedAt,
+      Instant refundCompletedAt, String refundReason) {
     this.id = id;
     this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
     this.ver = ver;
 
-    this.orderId = orderId;
     this.productId = productId;
-    this.productQuantity = productQuantity;
+    this.productQty = productQty;
 
     this.amount = amount;
     this.currency = currency;
@@ -183,9 +162,8 @@ public final class Payment {
     private Instant updatedAt;
     private Long ver;
 
-    private String orderId;
     private String productId;
-    private Long productQuantity;
+    private Long productQty;
 
     private BigDecimal amount;
     private String currency;
@@ -210,9 +188,8 @@ public final class Payment {
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
 
-    public Builder orderId(String v) { this.orderId = v; return this; }
     public Builder productId(String v) { this.productId = v; return this; }
-    public Builder productQuantity(Long v) { this.productQuantity = v; return this; }
+    public Builder productQty(Long v) { this.productQty = v; return this; }
 
     public Builder amount(BigDecimal v) { this.amount = v; return this; }
     public Builder currency(String v) { this.currency = v; return this; }
@@ -236,7 +213,7 @@ public final class Payment {
     public Payment build() {
       return new Payment(
           id, status, createdAt, updatedAt, ver,
-          orderId, productId, productQuantity,
+          productId, productQty,
           amount, currency,
           provider, paymentIntentId, receiptUrl, paymentKeyId, paymentMethod,
           approvedAt, providerStatus, refundStatus, refundRequestedAt,
