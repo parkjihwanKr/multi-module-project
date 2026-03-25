@@ -8,38 +8,47 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttri
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
 
-/**
- * 결제 엔티티 (Immutable)
- * - PK: id
- * - status 는 문자열로 저장/조회 (PaymentStatusConverter)
- * - 시간 필드는 epoch millis 로 저장/조회 (InstantEpochMillisConverter)
- */
 @DynamoDbImmutable(builder = Payment.Builder.class)
 public final class Payment {
 
-  private final String id;                // HASH key
-  private final PaymentStatus status;     // 결제 상태 (e.g., PENDING, SUCCEEDED, FAILED, CANCELED, REFUNDED)
+  private final String id;                // = orderId, HASH key
+  private final PaymentStatus status;     // 결제 상태
   private final Instant createdAt;
   private final Instant updatedAt;
-  private final Long ver;                 // Optimistic Lock (@DynamoDbVersionAttribute)
+  private final Long ver;
 
-  private final String orderId;
+
   private final String productId;
-  private final BigDecimal productPrice;  // 단가 스냅샷
-  private final Long productQuantity;     // 수량 스냅샷
-  private final BigDecimal totalPrice;    // 합계 = price * qty
-  private final String currency;          // ISO-4217 (e.g., "KRW")
+  private final Long productQty;
 
-  private final PaymentProvider provider; // e.g., "stripe", "toss"
-  private final String paymentIntentId;   // PG 고유 키(멱등/중복 처리에 사용)
-  private final String receiptUrl;        // 영수증 링크 (선택)
+  // 결제 원장(ledger)
+  private final BigDecimal amount;        // 결제 승인/환불 기준 금액
+  private final String currency;
+
+  // PG 정보
+  private final PaymentProvider provider;
+  private final String paymentMethod;
+
+  // order.idempotencyKey
+  private final String paymentIntentId;
+  private final String receiptUrl;
+  // pg사에서 요구하는 paymentKey = paymentKeyId
   private final String paymentKeyId;
-  private final String providerStatus;    // TossPayment Status : DONE, CANCELED
-  private final Instant approvedAt;       // TossPayment approvedAt
+  private final String providerStatus;
+  private final Instant approvedAt;
+
+  // 환불 상태
+  private final RefundStatus refundStatus;
+  private final Instant refundRequestedAt;
+  private final Instant refundProcessedAt;   // PROCESSING으로 전이한 시각(락 역할)
+  private final Instant refundCompletedAt;   // SUCCEEDED/FAILED 확정 시각
+  private final String refundReason;         // cancelReason code or PG reason
+
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
-  public String getId() { return id; }
+  public String getId() { return id; }        // id = orderId
 
   @DynamoDbAttribute("status")
   @DynamoDbConvertedBy(PaymentStatusConverter.class)
@@ -56,20 +65,14 @@ public final class Payment {
   @DynamoDbVersionAttribute
   public Long getVer() { return ver; }
 
-  @DynamoDbAttribute("orderId")
-  public String getOrderId() { return orderId; }
-
   @DynamoDbAttribute("productId")
   public String getProductId() { return productId; }
 
-  @DynamoDbAttribute("productPrice")
-  public BigDecimal getProductPrice() { return productPrice; }
+  @DynamoDbAttribute("productQty")
+  public Long getproductQty() { return productQty; }
 
-  @DynamoDbAttribute("productQuantity")
-  public Long getProductQuantity() { return productQuantity; }
-
-  @DynamoDbAttribute("totalPrice")
-  public BigDecimal getTotalPrice() { return totalPrice; }
+  @DynamoDbAttribute("amount")
+  public BigDecimal getAmount() { return amount; }
 
   @DynamoDbAttribute("currency")
   public String getCurrency() { return currency; }
@@ -81,42 +84,75 @@ public final class Payment {
   @DynamoDbAttribute("paymentIntentId")
   public String getPaymentIntentId() { return paymentIntentId; }
 
+  @DynamoDbAttribute("paymentMethod")
+  public String getPaymentMethod() { return paymentMethod; }
+
   @DynamoDbAttribute("receiptUrl")
   public String getReceiptUrl() { return receiptUrl; }
 
+
   @DynamoDbAttribute("paymentKeyId")
+  @DynamoDbSecondaryPartitionKey(indexNames = { "paymentKeyIdIndex" })
   public String getPaymentKeyId() { return paymentKeyId; }
 
-  @DynamoDbAttribute("receiptUrl")
+  @DynamoDbAttribute("providerStatus")
   public String getProviderStatus() { return providerStatus; }
 
   @DynamoDbAttribute("approvedAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getApprovedAt() { return approvedAt; }
 
+  @DynamoDbAttribute("refundStatus")
+  @DynamoDbConvertedBy(RefundStatusConverter.class)
+  public RefundStatus getRefundStatus() { return refundStatus; }
+
+  @DynamoDbAttribute("refundRequestedAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getRefundRequestedAt() { return refundRequestedAt; }
+
+  @DynamoDbAttribute("refundProcessedAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getRefundProcessedAt() { return refundProcessedAt; }
+
+  @DynamoDbAttribute("refundCompletedAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getRefundCompletedAt() { return refundCompletedAt; }
+
+  @DynamoDbAttribute("refundReason")
+  public String getRefundReason() { return refundReason; }
+
   public Payment(
-      String id, PaymentStatus status, Instant createdAt, Instant updatedAt,
-      Long ver, String orderId, String productId, BigDecimal productPrice,
-      Long productQuantity, BigDecimal totalPrice, String currency, PaymentProvider provider,
-      String paymentIntentId, String receiptUrl, String paymentKeyId,
-      Instant approvedAt, String providerStatus) {
+      String id, PaymentStatus status, Instant createdAt, Instant updatedAt, Long ver,
+      String productId, Long productQty, BigDecimal amount,
+      String currency, PaymentProvider provider, String paymentMethod, String paymentIntentId,
+      String receiptUrl, String paymentKeyId, Instant approvedAt, String providerStatus,
+      RefundStatus refundStatus, Instant refundRequestedAt, Instant refundProcessedAt,
+      Instant refundCompletedAt, String refundReason) {
     this.id = id;
     this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
     this.ver = ver;
-    this.orderId = orderId;
+
     this.productId = productId;
-    this.productPrice = productPrice;
-    this.productQuantity = productQuantity;
-    this.totalPrice = totalPrice;
+    this.productQty = productQty;
+
+    this.amount = amount;
     this.currency = currency;
+
     this.provider = provider;
+    this.paymentMethod = paymentMethod;
     this.paymentIntentId = paymentIntentId;
     this.receiptUrl = receiptUrl;
     this.paymentKeyId = paymentKeyId;
     this.approvedAt = approvedAt;
     this.providerStatus = providerStatus;
+
+    this.refundStatus = refundStatus;
+    this.refundRequestedAt = refundRequestedAt;
+    this.refundProcessedAt = refundProcessedAt;
+    this.refundCompletedAt = refundCompletedAt;
+    this.refundReason = refundReason;
   }
 
   public static final class Builder {
@@ -125,46 +161,64 @@ public final class Payment {
     private Instant createdAt;
     private Instant updatedAt;
     private Long ver;
-    private String orderId;
+
     private String productId;
-    private BigDecimal productPrice;
-    private Long productQuantity;
-    private BigDecimal totalPrice;
+    private Long productQty;
+
+    private BigDecimal amount;
     private String currency;
+
     private PaymentProvider provider;
+    private String paymentMethod;
     private String paymentIntentId;
     private String receiptUrl;
     private String paymentKeyId;
     private String providerStatus;
     private Instant approvedAt;
 
+    private RefundStatus refundStatus;
+    private Instant refundRequestedAt;
+    private Instant refundProcessedAt;
+    private Instant refundCompletedAt;
+    private String refundReason;
+
     public Builder id(String v) { this.id = v; return this; }
     public Builder status(PaymentStatus v) { this.status = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
-    public Builder orderId(String v) { this.orderId = v; return this; }
+
     public Builder productId(String v) { this.productId = v; return this; }
-    public Builder productPrice(BigDecimal v) { this.productPrice = v; return this; }
-    public Builder productQuantity(Long v) { this.productQuantity = v; return this; }
-    public Builder totalPrice(BigDecimal v) { this.totalPrice = v; return this; }
+    public Builder productQty(Long v) { this.productQty = v; return this; }
+
+    public Builder amount(BigDecimal v) { this.amount = v; return this; }
     public Builder currency(String v) { this.currency = v; return this; }
+
     public Builder provider(PaymentProvider v) { this.provider = v; return this; }
     public Builder paymentIntentId(String v) { this.paymentIntentId = v; return this; }
+    public Builder paymentMethod(String v) { this.paymentMethod = v; return this; }
     public Builder receiptUrl(String v) { this.receiptUrl = v; return this; }
     public Builder paymentKeyId(String v) { this.paymentKeyId = v; return this; }
     public Builder providerStatus(String v) { this.providerStatus = v; return this; }
-    public Builder approvedAt(Instant v) { this.approvedAt = v; return this; };
-    public static Builder builder() {
-      return new Builder();
-    }
+    public Builder approvedAt(Instant v) { this.approvedAt = v; return this; }
+
+    public Builder refundStatus(RefundStatus v) { this.refundStatus = v; return this; }
+    public Builder refundRequestedAt(Instant v) { this.refundRequestedAt = v; return this; }
+    public Builder refundProcessedAt(Instant v) { this.refundProcessedAt = v; return this; }
+    public Builder refundCompletedAt(Instant v) { this.refundCompletedAt = v; return this; }
+    public Builder refundReason(String v) { this.refundReason = v; return this; }
+
+    public static Builder builder() { return new Builder(); }
 
     public Payment build() {
       return new Payment(
-          id, status, createdAt, updatedAt, ver, orderId,
-          productId, productPrice, productQuantity, totalPrice,
-          currency, provider, paymentIntentId, receiptUrl, paymentKeyId,
-          approvedAt, providerStatus);
+          id, status, createdAt, updatedAt, ver,
+          productId, productQty,
+          amount, currency,
+          provider, paymentIntentId, receiptUrl, paymentKeyId, paymentMethod,
+          approvedAt, providerStatus, refundStatus, refundRequestedAt,
+          refundProcessedAt, refundCompletedAt, refundReason
+      );
     }
   }
 }

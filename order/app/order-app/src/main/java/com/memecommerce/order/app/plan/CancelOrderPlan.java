@@ -1,6 +1,6 @@
 package com.memecommerce.order.app.plan;
 
-import com.memecommerce.order.port.usecase.command.CancelTxnCommand;
+import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import lombok.Builder;
 import lombok.Getter;
 

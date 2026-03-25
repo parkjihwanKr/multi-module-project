@@ -1,8 +1,13 @@
 package com.memecommerce.payment.infra.toss.service;
 
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.memecommerce.payment.infra.constants.TossPaymentsConstants;
+import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.platform.adapters.core.text.Texts;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -11,116 +16,109 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.Objects;
 
-/**
- * Toss Payments HTTP 클라이언트(경량).
- *
- * - Confirm: POST /v1/payments/confirm
- * - Cancel : POST /v1/payments/{paymentKey}/cancel
- *
- * 반환값은 응답 JSON(ObjectNode)에 _httpStatus 필드(정수)를 추가해 전달합니다.
- * 2xx가 아니면 예외를 던지지 않고 그대로 JSON을 반환하므로 사용 측에서 상태코드 판별이 가능합니다.
- *
- * 사용 예)
- *   var client = new TossPaymentsClient(baseUrl, secretKey, Duration.ofSeconds(5));
- *   ObjectNode r = client.confirm(paymentKey, orderId, amount);
- *   int status = r.path("_httpStatus").asInt();
- *   if (status / 100 == 2) { ... } else { ... }
- */
 public final class TossPaymentsClient {
 
-  private static final ObjectMapper M = new ObjectMapper();
+  // 공통 팩토리 기반 ObjectMapper 재사용 (thread-safe)
+  private static final ObjectMapper OM = JsonMapperFactory.defaultAddUnknownProperties();
 
   private final HttpClient http;
-  private final String baseUrl;   // e.g., https://api.tosspayments.com
-  private final String secretKey; // Basic Auth secret
-  private final Duration timeout; // per-request timeout
+  private final String baseUrl;
+  private final String secretKey;
+  private final Duration timeout;
 
   public TossPaymentsClient(String baseUrl, String secretKey, Duration timeout) {
-    this.baseUrl = Objects.requireNonNullElse(baseUrl, "https://api.tosspayments.com");
+    this.baseUrl = Texts.isBlank(baseUrl) ? TossPaymentsConstants.DEFAULT_BASE_URL : baseUrl;
     this.secretKey = Objects.requireNonNull(secretKey, "secretKey");
     this.timeout = Objects.requireNonNullElse(timeout, Duration.ofSeconds(8));
-    this.http = HttpClient.newBuilder()
-        .connectTimeout(this.timeout)
-        .build();
+    this.http = HttpClient.newBuilder().connectTimeout(this.timeout).build();
   }
 
-  /** POST /v1/payments/confirm */
-  public ObjectNode confirm(String paymentKey, String orderId, long amount)
-      throws Exception {
-    if (isBlank(paymentKey))
+  public ObjectNode confirm(String paymentKey, String orderId, long amount) throws Exception {
+    if (Texts.isBlank(paymentKey))
       throw new IllegalArgumentException("paymentKey must not be blank");
-    if (isBlank(orderId))
+    if (Texts.isBlank(orderId))
       throw new IllegalArgumentException("orderId must not be blank");
     if (amount <= 0)
       throw new IllegalArgumentException("amount must be > 0");
 
-    ObjectNode req = M.createObjectNode()
+    ObjectNode req = OM.createObjectNode()
         .put("paymentKey", paymentKey)
         .put("orderId", orderId)
         .put("amount", amount);
 
-    HttpRequest httpReq = HttpRequest.newBuilder()
-        .uri(URI.create(baseUrl + "/v1/payments/confirm"))
-        .timeout(timeout)
-        .header("Authorization", "Basic " + basicAuth(secretKey))
-        .header("Content-Type", "application/json")
+    HttpRequest httpReq = baseRequest(TossPaymentsConstants.PATH_CONFIRM, null)
         .POST(HttpRequest.BodyPublishers.ofString(req.toString()))
         .build();
 
     return sendAndParse(httpReq);
   }
 
-  /** POST /v1/payments/{paymentKey}/cancel */
-  public ObjectNode cancel(String paymentKey, long cancelAmount, String cancelReason)
-      throws Exception {
-    if (isBlank(paymentKey))
-      throw new IllegalArgumentException("paymentKey must not be blank");
-    if (cancelAmount <= 0)
-      throw new IllegalArgumentException("cancelAmount must be > 0");
-    if (isBlank(cancelReason))
-      throw new IllegalArgumentException("cancelReason must not be blank");
+  /** 기존 시그니처 유지 */
+  public ObjectNode cancel(String paymentKey, long cancelAmount, String cancelReason) throws Exception {
+    return cancel(paymentKey, cancelAmount, cancelReason, null);
+  }
 
-    ObjectNode req = M.createObjectNode()
+  /** 개선: Idempotency-Key 지원 */
+  public ObjectNode cancel(
+      String paymentKey, long cancelAmount, String cancelReason, String idempotencyKey
+  ) throws Exception {
+
+    if (Texts.isBlank(paymentKey)) throw new IllegalArgumentException("paymentKey must not be blank");
+    if (cancelAmount <= 0) throw new IllegalArgumentException("cancelAmount must be > 0");
+    if (Texts.isBlank(cancelReason)) throw new IllegalArgumentException("cancelReason must not be blank");
+
+    ObjectNode req = OM.createObjectNode()
         .put("cancelReason", cancelReason)
         .put("cancelAmount", cancelAmount);
 
-    HttpRequest httpReq = HttpRequest.newBuilder()
-        .uri(URI.create(baseUrl + "/v1/payments/" + urlPath(paymentKey) + "/cancel"))
-        .timeout(timeout)
-        .header("Authorization", "Basic " + basicAuth(secretKey))
-        .header("Content-Type", "application/json")
+    String path = String.format(TossPaymentsConstants.PATH_CANCEL_FMT, urlEncodePath(paymentKey));
+
+    HttpRequest httpReq = baseRequest(path, idempotencyKey)
         .POST(HttpRequest.BodyPublishers.ofString(req.toString()))
         .build();
 
     return sendAndParse(httpReq);
+  }
+
+  private HttpRequest.Builder baseRequest(String path, String idempotencyKey) {
+    HttpRequest.Builder b = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + path))
+        .timeout(timeout)
+        .header(TossPaymentsConstants.HEADER_AUTHORIZATION, "Basic " + basicAuth(secretKey))
+        .header(TossPaymentsConstants.HEADER_CONTENT_TYPE, TossPaymentsConstants.CONTENT_TYPE_JSON);
+
+    if (!Texts.isBlank(idempotencyKey)) {
+      b.header(TossPaymentsConstants.HEADER_IDEMPOTENCY_KEY, idempotencyKey);
+    }
+    return b;
   }
 
   private ObjectNode sendAndParse(HttpRequest req) throws Exception {
     HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
-    ObjectNode out = parseOrEmpty(resp.body());
-    out.put("_httpStatus", resp.statusCode());
+    ObjectNode out = parseOrMeta(resp.body());
+    out.put(TossPaymentsConstants.META_HTTP_STATUS, resp.statusCode());
     return out;
   }
 
-  private static ObjectNode parseOrEmpty(String raw) {
+  private static ObjectNode parseOrMeta(String raw) {
     try {
-      if (raw == null || raw.isBlank()) return M.createObjectNode();
-      return (ObjectNode) M.readTree(raw);
+      if (raw == null || raw.isBlank()) return OM.createObjectNode();
+      return (ObjectNode) OM.readTree(raw);
     } catch (Exception e) {
-      // 파싱 실패 시 raw를 그대로 담아 반환(운영화면/로그 확인 용이)
-      ObjectNode n = M.createObjectNode();
-      n.put("_raw", raw == null ? "" : raw);
-      n.put("_parseError", e.getClass().getSimpleName() + ": " + e.getMessage());
+      ObjectNode n = OM.createObjectNode();
+      n.put(TossPaymentsConstants.META_RAW, raw == null ? "" : raw);
+      n.put(TossPaymentsConstants.META_PARSE_ERROR, e.getClass().getSimpleName() + ": " + e.getMessage());
       return n;
     }
   }
 
-  private static String basicAuth(String secret) {
-    // "SECRET_KEY:" 형태로 인코딩
-    String token = secret + ":";
+  private static String basicAuth(String secretKey) {
+    String token = secretKey + ":";
     return Base64.getEncoder().encodeToString(token.getBytes(StandardCharsets.UTF_8));
   }
 
-  private static String urlPath(String s) { return s; }
-  private static boolean isBlank(String s) { return s == null || s.isBlank(); }
+  private static String urlEncodePath(String raw) {
+    // paymentKey는 보통 안전하지만, path 세그먼트로 들어가므로 최소한의 인코딩 처리
+    return URLEncoder.encode(raw, StandardCharsets.UTF_8);
+  }
 }

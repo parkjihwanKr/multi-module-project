@@ -1,0 +1,18 @@
+dependencies {
+    implementation project(":payment:port:payment-port")
+    implementation project(":payment:infra:payment-infra")
+    implementation project(":payment:app:payment-app")
+    implementation project(":payment:infra:toss")
+
+    implementation project(":order:port:order-port")
+    implementation project(":reservation:port:reservation-port")
+    implementation project(":inventory:port:inventory-port")
+    implementation project(":product:port:product-port")
+
+    implementation project(':platform:adapters:sqs')
+    implementation project(':platform:adapters:core')
+    implementation project(':common:infra')
+
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.1'
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+}

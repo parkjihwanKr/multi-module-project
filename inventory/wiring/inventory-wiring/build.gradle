@@ -1,0 +1,7 @@
+dependencies {
+    implementation project(":inventory:port:inventory-port")
+    implementation project(":inventory:infra:inventory-infra")
+    implementation project(":inventory:domain:inventory-domain")
+
+    implementation project(":common:infra")
+}

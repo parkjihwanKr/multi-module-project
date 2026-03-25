@@ -1,0 +1,16 @@
+dependencies {
+    implementation project(":user:api:user-api")
+    implementation project(":user:port:user-port")
+
+    implementation project(":platform:adapters:core")
+    implementation project(":platform:adapters:platform-adapters-lambda")
+    implementation project(':platform:wiring')
+
+    implementation project(':common:web')
+
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+
+    // valid
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+}

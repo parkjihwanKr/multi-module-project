@@ -1,0 +1,44 @@
+package com.memecommerce.product.port.usecase.result;
+
+import com.memecommerce.product.domain.entity.Product;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import lombok.Builder;
+import lombok.Getter;
+
+@Getter
+@Builder
+public class UpdateProductResult {
+  private final String id;
+  private final String name;
+  private final String description;
+  private final BigDecimal price;
+  private final String ownerNickname;
+  private final Instant createdAt;
+  private final List<String> certificatesToString;
+  private final List<String> imageListToString;
+  private final String coverImageKey;
+  private final List<String> imageKeyList;
+  // Not Null
+  private final boolean certVisibility;
+  private final long availableQty;
+  private final long totalQty;
+
+  public static UpdateProductResult from(Product updated, long availableQty, long totalQty){
+    return UpdateProductResult.builder()
+        .id(updated.getId())
+        .name(updated.getName())
+        .description(updated.getDescription())
+        .price(updated.getPrice())
+        .ownerNickname(updated.getOwnerNickname())
+        .createdAt(updated.getCreatedAt())
+        .imageKeyList(updated.getImageKeyList())
+        .certificatesToString(updated.getCertificateKeyList())
+        .imageListToString(updated.getImageKeyList())
+        .coverImageKey(updated.getCoverImageKey())
+        .availableQty(availableQty)
+        .totalQty(totalQty)
+        .build();
+  }
+}

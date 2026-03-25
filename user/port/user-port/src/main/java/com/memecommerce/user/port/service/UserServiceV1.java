@@ -1,19 +1,19 @@
 package com.memecommerce.user.port.service;
 
 import com.memecommerce.user.domain.converter.UserPatchSpec;
-import com.memecommerce.user.domain.dto.PatchRoleResult;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.port.snapshot.UserSnapshot;
+import com.memecommerce.user.port.usecase.general.query.PostConfirmUserQuery;
+import com.memecommerce.user.port.usecase.general.request.PatchUserRequest;
+import com.memecommerce.user.port.usecase.general.request.PostConfirmRequest;
+import com.memecommerce.user.port.usecase.general.result.UserResult;
 
 public interface UserServiceV1 {
-  User getUserInfo(String sub);
+  UserResult getUserInfo(String sub);
   void touchLastLogin(String sub);
-  User patchMyInfo(String sub, UserPatchSpec spec);
+  UserResult patchMyInfo(PatchUserRequest request);
   String getNickname(String sub);
-  PatchRoleResult patchRoleAndReturn(String sub, String requestRole);
-  String isAllowedRoleAndGetNickname(String sub);
-  String getPubId(String sub);
+  User requestPatchRoleAndReturn(String sub, String requestRole);
   void validateUserOrThrow(String sub);
-  void validateSellerOrAdminOrThrow(String sub);
-  UserSnapshot getUserSnapshot(String sub);
+  User postConfirmAndReturn(PostConfirmRequest request, String providerName);
+  User findBySub(String sub);
 }

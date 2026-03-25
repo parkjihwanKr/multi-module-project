@@ -1,70 +1,177 @@
-rootProject.name = 'multi-module-project'
-
-// 공통 모듈
-include(
-        "common:domain", "common:web", "common:api",
-        "common:session-store", "common:infra", "common:warmup",
-        "common:utils", "common:types")
-
-// 유저 모듈
-include(
-        "user:infra:user-infra",
-        "user:api:user-api",
-        "user:domain:user-domain",
-        "user:port:user-port",
-        "user:triggers:pre-auth",
-        "user:triggers:post-auth",
-        "user:triggers:pre-signup",
-        "user:triggers:post-confirm",
-        "user:triggers:pre-token",
-        "user:triggers:api-auth")
-
-// 파일 모듈
-include(
-        "file:domain:file-domain",
-        "file:infra:file-infra",
-        "file:api:file-api")
-
-// 주문 모듈
-include(
-        "order:domain:order-domain",
-        "order:infra:order-infra",
-        "order:api:order-api",
-        // 최상단 port 모듈 추가(순환 참조 방지)
-        "order:port:order-port",
-        "order:app:order-app")
-
-// 상품 모듈
-include(
-        "product:domain:product-domain",
-        "product:infra:product-infra",
-        "product:api:product-api",
-        "product:app:product-app",
-        "product:port:product-port")
-
-// 결제 모듈
-include(
-        "payment:domain:payment-domain",
-        "payment:infra:payment-infra",
-        "payment:api:payment-api",
-        "payment:port:payment-port",
-        "payment:api:toss-payment-api",
-        "payment:infra:toss")
+rootProject.name = "multi-module-project"
 
 include(
-        "reservation:domain:reservation-domain",
-        "reservation:port:reservation-port",
-        "reservation:infra:reservation-infra"
+        ":common",
+        ":common:api",
+        ":common:contract",
+        ":common:domain",
+        ":common:infra",
+        ":common:types",
+        ":common:utils",
+        ":common:warmup",
+        ":common:web",
+
+        ":file",
+        ":file:adapters",
+        ":file:adapters:lambda",
+        ":file:api",
+        ":file:api:file-api",
+        ":file:app",
+        ":file:app:file-app",
+        ":file:domain",
+        ":file:domain:file-domain",
+        ":file:infra",
+        ":file:infra:file-infra",
+        ":file:port",
+        ":file:port:file-port",
+        ":file:wiring",
+        ":file:wiring:file-wiring",
+
+        ":inventory",
+        ":inventory:domain",
+        ":inventory:domain:inventory-domain",
+        ":inventory:infra",
+        ":inventory:infra:inventory-infra",
+        ":inventory:port",
+        ":inventory:port:inventory-port",
+        ":inventory:wiring",
+        ":inventory:wiring:inventory-wiring",
+
+        ":order",
+        ":order:adapters",
+        ":order:adapters:lambda",
+        ":order:api",
+        ":order:api:order-api",
+        ":order:app",
+        ":order:app:order-app",
+        ":order:domain",
+        ":order:domain:order-domain",
+        ":order:infra",
+        ":order:infra:order-infra",
+        ":order:port",
+        ":order:port:order-port",
+        ":order:wiring",
+        ":order:wiring:order-wiring",
+
+        ":payment",
+        ":payment:adapters",
+        ":payment:adapters:lambda",
+        ":payment:api",
+        ":payment:api:payment-api",
+        ":payment:app",
+        ":payment:app:payment-app",
+        ":payment:domain",
+        ":payment:domain:payment-domain",
+        ":payment:infra",
+        ":payment:infra:payment-infra",
+        ":payment:infra:toss",
+        ":payment:port",
+        ":payment:port:payment-port",
+        ":payment:wiring",
+        ":payment:wiring:payment-wiring",
+
+        ":platform",
+        ":platform:adapters",
+        ":platform:adapters:core",
+        ":platform:adapters:lambda",
+        ":platform:adapters:s3",
+        ":platform:adapters:sqs",
+        ":platform:ops",
+        ":platform:wiring",
+
+        ":product",
+        ":product:adapters",
+        ":product:adapters:lambda",
+        ":product:api",
+        ":product:api:product-api",
+        ":product:app",
+        ":product:app:product-app",
+        ":product:domain",
+        ":product:domain:product-domain",
+        ":product:infra",
+        ":product:infra:product-infra",
+        ":product:port",
+        ":product:port:product-port",
+        ":product:wiring",
+        ":product:wiring:product-wiring",
+
+        ":reservation",
+        ":reservation:domain",
+        ":reservation:domain:reservation-domain",
+        ":reservation:infra",
+        ":reservation:infra:reservation-infra",
+        ":reservation:port",
+        ":reservation:port:reservation-port",
+        ":reservation:wiring",
+        ":reservation:wiring:reservation-wiring",
+
+        ":session",
+        ":session:domain",
+        ":session:domain:session-domain",
+        ":session:infra",
+        ":session:infra:session-infra",
+        ":session:port",
+        ":session:port:session-port",
+        ":session:wiring",
+        ":session:wiring:session-wiring",
+
+        ":user",
+        ":user:adapters",
+        ":user:adapters:lambda",
+        ":user:api",
+        ":user:api:user-api",
+        ":user:app",
+        ":user:app:user-app",
+        ":user:domain",
+        ":user:domain:user-domain",
+        ":user:infra",
+        ":user:infra:user-infra",
+        ":user:port",
+        ":user:port:user-port",
+        ":user:triggers",
+        ":user:triggers:cognito-userpool",
+        ":user:wiring",
+        ":user:wiring:user-wiring",
+
+        ":meme",
+        ":meme:adapters",
+        ":meme:adapters:lambda",
+        ":meme:api",
+        ":meme:api:meme-api",
+        ":meme:app",
+        ":meme:app:meme-app",
+        ":meme:domain",
+        ":meme:domain:meme-domain",
+        ":meme:infra",
+        ":meme:infra:meme-infra",
+        ":meme:port",
+        ":meme:port:meme-port",
+        ":meme:wiring",
+        ":meme:wiring:meme-wiring",
+
+        ":emoji",
+        ":emoji:adapters",
+        ":emoji:adapters:lambda",
+        ":emoji:api",
+        ":emoji:api:emoji-api",
+        ":emoji:app",
+        ":emoji:app:emoji-app",
+        ":emoji:domain",
+        ":emoji:domain:emoji-domain",
+        ":emoji:infra",
+        ":emoji:infra:emoji-infra",
+        ":emoji:port",
+        ":emoji:port:emoji-port",
+        ":emoji:wiring",
+        ":emoji:wiring:emoji-wiring",
 )
 
-include(
-        "inventory:api:inventory-api",
-        "inventory:app:inventory-app",
-        "inventory:domain:inventory-domain",
-        "inventory:port:inventory-port",
-        "inventory:infra:inventory-infra"
-)
-
-// 플랫폼 모듈
-include(
-        "platform:adapters:lambda", "platform:adapters:s3", "platform:ops")
+// adapters:lambda leaf name 충돌 방지
+project(":platform:adapters:lambda").name = "platform-adapters-lambda"
+project(":order:adapters:lambda").name = "order-adapters-lambda"
+project(":payment:adapters:lambda").name = "payment-adapters-lambda"
+project(":product:adapters:lambda").name = "product-adapters-lambda"
+project(":file:adapters:lambda").name = "file-adapters-lambda"
+project(":user:adapters:lambda").name = "user-adapters-lambda"
+project(":meme:adapters:lambda").name = "meme-adapters-lambda"
+project(":emoji:adapters:lambda").name = "emoji-adapters-lambda"

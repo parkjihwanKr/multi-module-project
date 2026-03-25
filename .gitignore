@@ -40,3 +40,25 @@ application.yaml
 application-local.yaml
 application-prod.yaml
 application-dev.yaml
+
+study.txt
+
+# 환경 변수 파일
+auth-dev.json
+auth-prod.json
+user-dev.json
+user-prod.json
+session-dev.json
+session-prod.json
+product-dev.json
+product-prod.json
+order-dev.json
+order-prod.json
+payment-dev.json
+payment-prod.json
+inventory-dev.json
+inventory-prod.json
+reservation-dev.json
+reservation-prod.json
+file-dev.json
+file-prod.json

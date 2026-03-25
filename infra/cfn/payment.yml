@@ -1,0 +1,382 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Payment - HTTP API + Lambda + DynamoDB + Outbox"
+
+Parameters:
+  ApiName:
+    Type: String
+    Description: "Base name for API Gateway HTTP API"
+    Default: "api-payment"
+
+  DeployEnv:
+    Type: String
+    Description: "Environment name used for stage and naming (dev|prod)"
+    Default: "dev"
+
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing bootstrap jar (for first create)"
+
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing bootstrap jar (for first create)"
+
+  Runtime:
+    Type: String
+    Default: "java17"
+
+  MemorySize:
+    Type: Number
+    Default: 1024
+
+  Timeout:
+    Type: Number
+    Default: 30
+
+Resources:
+
+  # Payment entity 기준
+  # - PK  : id
+  # - GSI : paymentKeyIdIndex (paymentKeyId)
+  PaymentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: memecommerce-payments
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: paymentKeyId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: paymentKeyIdIndex
+          KeySchema:
+            - AttributeName: paymentKeyId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  # PaymentOutbox entity 기준
+  # - PK  : id
+  # - GSI : orderIdIndex (orderId)
+  # - DDB Stream 사용
+  PaymentsOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: memecommerce-payments-outbox
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: orderId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: orderIdIndex
+          KeySchema:
+            - AttributeName: orderId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+
+  # DLQ for payment outbox processing
+  PaymentOutboxDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memecommerce-payment-outbox-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+  # Main queue for payment outbox processing
+  # DDB Stream -> StreamHandler -> SQS -> ConsumerHandler
+  PaymentOutboxQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memecommerce-payment-outbox-${DeployEnv}"
+      VisibilityTimeout: 180
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt PaymentOutboxDlq.Arn
+        maxReceiveCount: 5
+
+  # Lambda execution role
+  PaymentLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-payment-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: [lambda.amazonaws.com]
+            Action: ["sts:AssumeRole"]
+
+      Policies:
+
+        # CloudWatch logs
+        - PolicyName: payment-lambda-basic-logs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: Logs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: "*"
+
+        # DynamoDB access
+        - PolicyName: payment-dynamodb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+
+              # Payments table CRUD
+              - Sid: PaymentTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt PaymentsTable.Arn
+                  - !Sub "${PaymentsTable.Arn}/index/*"
+
+              # Payment outbox CRUD
+              - Sid: PaymentOutboxCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt PaymentsOutboxTable.Arn
+                  - !Sub "${PaymentsOutboxTable.Arn}/index/*"
+
+              # Transaction support
+              - Sid: PaymentTxn
+                Effect: Allow
+                Action:
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:TransactGetItems
+                Resource:
+                  - !GetAtt PaymentsTable.Arn
+                  - !GetAtt PaymentsOutboxTable.Arn
+
+              # Stream read permission
+              - Sid: PaymentOutboxStreamRead
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource:
+                  - !GetAtt PaymentsOutboxTable.StreamArn
+
+        # SQS access
+        - PolicyName: payment-sqs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+
+              # Publish / consume permission
+              - Sid: PaymentOutboxQueuePublishConsume
+                Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:ChangeMessageVisibility
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !GetAtt PaymentOutboxQueue.Arn
+                  - !GetAtt PaymentOutboxDlq.Arn
+
+  # HTTP API for payment
+  PaymentHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+
+  # Stage for HTTP API
+  PaymentHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref PaymentHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  # Lambda for payment confirmation
+  ConfirmTossPaymentAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "confirm-toss-payment-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.payment.adapters.lambda.ConfirmTossPaymentHandler::handleRequest"
+      Role: !GetAtt PaymentLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PAYMENT_TABLE_NAME: !Ref PaymentsTable
+          PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
+
+  # Stream handler for payment outbox
+  # Reads DynamoDB Stream and publishes to SQS
+  PaymentOutboxStreamFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "payment-outbox-stream-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.platform.adapters.lambda.payment.stream.PaymentOutboxStreamHandler::handleRequest"
+      Role: !GetAtt PaymentLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: 1024
+      Timeout: 30
+      Environment:
+        Variables:
+          PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
+          PAYMENT_OUTBOX_QUEUE_URL: !Ref PaymentOutboxQueue
+          PAYMENT_OUTBOX_QUEUE_ARN: !GetAtt PaymentOutboxQueue.Arn
+
+  # Event source mapping for DynamoDB Stream
+  PaymentOutboxStreamEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      BatchSize: 10
+      StartingPosition: LATEST
+      EventSourceArn: !GetAtt PaymentsOutboxTable.StreamArn
+      FunctionName: !Ref PaymentOutboxStreamFn
+      Enabled: true
+      MaximumRetryAttempts: 3
+
+  # Consumer handler for payment outbox queue
+  PaymentOutboxConsumerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "payment-outbox-consumer-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.platform.adapters.lambda.payment.consume.PaymentOutboxConsumerHandler::handleRequest"
+      Role: !GetAtt PaymentLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: 1024
+      Timeout: 60
+      Environment:
+        Variables:
+          PAYMENT_TABLE_NAME: !Ref PaymentsTable
+          PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
+          PAYMENT_OUTBOX_QUEUE_URL: !Ref PaymentOutboxQueue
+
+  # SQS event source mapping for consumer
+  PaymentOutboxConsumerEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt PaymentOutboxQueue.Arn
+      FunctionName: !Ref PaymentOutboxConsumerFn
+      BatchSize: 10
+      Enabled: true
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
+  # API Gateway integration
+  IntegConfirm:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PaymentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ConfirmTossPaymentAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # API route
+  RouteConfirm:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PaymentHttpApi
+      RouteKey: "GET /{paymentId}/confirm"
+      Target: !Sub "integrations/${IntegConfirm}"
+
+  # API Gateway permission to invoke Lambda
+  PermApiInvokeConfirm:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ConfirmTossPaymentAdaptersFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentHttpApi}/*/*/*"
+
+Outputs:
+
+  PaymentTableName:
+    Description: "Payment DynamoDB table name"
+    Value: !Ref PaymentsTable
+
+  PaymentTableArn:
+    Description: "Payment DynamoDB table ARN"
+    Value: !GetAtt PaymentsTable.Arn
+
+  PaymentsOutboxTableName:
+    Description: "Payment outbox DynamoDB table name"
+    Value: !Ref PaymentsOutboxTable
+
+  PaymentsOutboxTableArn:
+    Description: "Payment outbox DynamoDB table ARN"
+    Value: !GetAtt PaymentsOutboxTable.Arn
+
+  PaymentsOutboxTableStreamArn:
+    Description: "Payment outbox stream ARN"
+    Value: !GetAtt PaymentsOutboxTable.StreamArn
+
+  PaymentOutboxQueueName:
+    Description: "Payment outbox queue name"
+    Value: !GetAtt PaymentOutboxQueue.QueueName
+
+  PaymentOutboxQueueArn:
+    Description: "Payment outbox queue ARN"
+    Value: !GetAtt PaymentOutboxQueue.Arn
+
+  PaymentOutboxDlqName:
+    Description: "Payment outbox DLQ name"
+    Value: !GetAtt PaymentOutboxDlq.QueueName
+
+  PaymentOutboxStreamFnName:
+    Description: "Payment outbox stream lambda"
+    Value: !Ref PaymentOutboxStreamFn
+
+  PaymentOutboxConsumerFnName:
+    Description: "Payment outbox consumer lambda"
+    Value: !Ref PaymentOutboxConsumerFn
+
+  PaymentApiId:
+    Description: "HTTP API id for payment"
+    Value: !Ref PaymentHttpApi
+
+  PaymentApiStage:
+    Description: "HTTP API stage name"
+    Value: !Ref DeployEnv
+
+  ConfirmTossPaymentFunctionName:
+    Description: "Lambda function name"
+    Value: !Ref ConfirmTossPaymentAdaptersFn

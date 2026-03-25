@@ -2,18 +2,18 @@
 package com.memecommerce.user.infra.repository;
 
 import com.memecommerce.user.domain.converter.UserPatchSpec;
-import com.memecommerce.user.domain.dto.PatchRoleResult;
 import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.infra.converter.UserConverter;
+import com.memecommerce.user.infra.factory.UserFactory;
 import com.memecommerce.user.port.repository.UserRepositoryV1;
-import java.time.Instant;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
 import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
@@ -40,10 +40,8 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
-  public void updateLastLoginAt(String sub, Instant at){
-    User user = UserConverter.touchLoginBuilder(sub, at);
-
-    long atMs = at.toEpochMilli();
+  public void updateLastLoginAt(User user){
+    long atMs = user.getLastLoginAt().toEpochMilli();
     Expression cond = Expression.builder()
         .expression("(attribute_not_exists(#ts) OR :v >= #ts)") // >= 로 완화
         .putExpressionName("#ts", "lastLoginAt")
@@ -64,7 +62,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     User current = getItem(sub);
     if (current == null) throw new IllegalArgumentException("User not found");
 
-    User.UserBuilder merged = UserConverter.merged(current, spec);
+    User.UserBuilder merged = UserFactory.merged(current, spec);
 
     Expression cond = initExpression(); // attribute_exists(sub)
     if (current.getVer() == null) {
@@ -107,6 +105,24 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
+  public void save(User user) {
+    // 1) 필수키 검증
+    assertKeys(user.getSub());
+
+    // 2) 조건식 추가
+    Expression notExists = Expression.builder()
+        .expression("attribute_not_exists(#pk)")
+        .expressionNames(Map.of("#pk", "sub")) // PK attribute name
+        .build();
+
+    // 3) put
+    table.putItem(PutItemEnhancedRequest.builder(User.class)
+        .item(user)
+        .conditionExpression(notExists)
+        .build());
+  }
+
+  @Override
   public User getUser(String sub){
     assertKeys(sub);
     return Optional.ofNullable(getItem(sub))
@@ -114,7 +130,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
   }
 
   @Override
-  public PatchRoleResult patchRoleAndReturn(String sub, String requestRole) {
+  public User patchRoleAndReturn(String sub, String requestRole) {
     assertKeys(sub);
 
     User current = getItemConsistentReadTrue(sub);
@@ -128,7 +144,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
     // 요청만 하는 것이기에 권한은 안바뀜.
     String status = requestRole + "_PENDING";
-    User merged = UserConverter.merged(current, status);
+    User merged = UserFactory.merged(current, status);
 
     User updated = table.updateItem(UpdateItemEnhancedRequest.builder(User.class)
         .item(merged)
@@ -145,8 +161,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
       throw new IllegalStateException(
           "해당 유저는 닉네임이 설정을 한 뒤, 다시 시도해주시길 바랍니다.");
     }
-    return PatchRoleResult.toPatchRoleResult(
-        current.getRole().getAuthority(), requested.getAuthority(), status, nickname);
+    return updated;
   }
 
   public Expression initExpression(){

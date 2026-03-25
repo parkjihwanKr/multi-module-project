@@ -1,0 +1,510 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce User - HTTP API, Lambda, DynamoDB, Custom Domain"
+
+# 해당 파라미터 선언 방식 정의 : 값이 '이런 식'으로 들어갈 것이다. 선언
+Parameters:
+  DeployEnv:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, prod]
+
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing deployment jar"
+
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing deployment jar"
+
+  Runtime:
+    Type: String
+    Default: java17
+    AllowedValues: [java17]
+
+  MemorySize:
+    Type: Number
+    Default: 1024
+
+  Timeout:
+    Type: Number
+    Default: 30
+
+  ApiName:
+    Type: String
+    Default: "api-user"
+
+  HostedZoneName:
+    Type: String
+    Default: "baegobiseu.com"
+
+  ApiCertificateArn:
+    Type: String
+    Description: "ACM certificate ARN for API custom domain"
+
+Mappings:
+  ApiDomainMap:
+    dev:
+      DomainName: "api.dev.baegobiseu.com"
+    prod:
+      DomainName: "api-prod.baegobiseu.com"
+
+Resources:
+  # Lambda execution role
+  UserLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-user-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: user-dynamodb-access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: UserTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt UserTable.Arn
+                  - !Sub "${UserTable.Arn}/index/*"
+
+  # User table
+  # - PK : userSub
+  # - SK : -
+  # - GSI : EmailIndex, RoleIndex
+  UserTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "memecommerce-users-${DeployEnv}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: sub
+          AttributeType: S
+        - AttributeName: email
+          AttributeType: S
+        - AttributeName: ageGroup
+          AttributeType: S
+        - AttributeName: role
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: sub
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: EmailIndex
+          KeySchema:
+            - AttributeName: email
+              KeyType: HASH
+            - AttributeName: ageGroup
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: RoleIndex
+          KeySchema:
+            - AttributeName: role
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Domain
+          Value: user
+        - Key: Environment
+          Value: !Ref DeployEnv
+
+  # HTTP API
+  UserHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+
+  # HTTP API stage
+  UserHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref UserHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  # API custom domain
+  UserApiCustomDomain:
+    Type: AWS::ApiGatewayV2::DomainName
+    Properties:
+      DomainName: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+      DomainNameConfigurations:
+        - CertificateArn: !Ref ApiCertificateArn
+          EndpointType: REGIONAL
+          SecurityPolicy: TLS_1_2
+
+  # Custom domain to API stage mapping
+  UserApiMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Properties:
+      ApiId: !Ref UserHttpApi
+      DomainName: !Ref UserApiCustomDomain
+      Stage: !Ref UserHttpStage
+
+  # Route53 record for custom domain
+  UserApiCustomDomainRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneName: !Sub "${HostedZoneName}."
+      Name: !Sub
+        - "${ApiDomain}."
+        - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt UserApiCustomDomain.RegionalDomainName
+        HostedZoneId: !GetAtt UserApiCustomDomain.RegionalHostedZoneId
+
+  # Auth callback lambda
+  AuthCallbackAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "auth-callback-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.user.adapters.lambda.AuthCallbackHandlerV2::handleRequest"
+      Role: !GetAtt UserLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  # Get my info lambda
+  GetMyInfoAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-my-info-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.user.adapters.lambda.GetMyInfoHandler::handleRequest"
+      Role: !GetAtt UserLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  # Logout lambda
+  LogoutAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "logout-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.user.adapters.lambda.LogoutHandlerV2::handleRequest"
+      Role: !GetAtt UserLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  # Patch my info lambda
+  PatchMyInfoAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "patch-my-info-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.user.adapters.lambda.PatchMyInfoHandler::handleRequest"
+      Role: !GetAtt UserLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  # Patch role lambda
+  PatchRoleAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "patch-role-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.user.adapters.lambda.PatchRoleHandler::handleRequest"
+      Role: !GetAtt UserLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  # Refresh lambda
+  RefreshAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "refresh-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.user.adapters.lambda.RefreshHandlerV2::handleRequest"
+      Role: !GetAtt UserLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  # Health check lambda
+  HealthCheckUserAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "health-check-user-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.user.adapters.lambda.HealthCheckUserHandler::handleRequest"
+      Role: !GetAtt UserLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  # Auth callback integration
+  IntegAuthCallback:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthCallbackAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # GET /v1/auth/callback
+  RouteAuthCallback:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "GET /v1/auth/callback"
+      Target: !Sub "integrations/${IntegAuthCallback}"
+
+  # Get my info integration
+  IntegGetMyInfo:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetMyInfoAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # GET /v1/users/me
+  RouteGetMyInfo:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "GET /v1/users/me"
+      Target: !Sub "integrations/${IntegGetMyInfo}"
+
+  # Logout integration
+  IntegLogout:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${LogoutAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # POST /v1/auth/logout
+  RouteLogout:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "POST /v1/auth/logout"
+      Target: !Sub "integrations/${IntegLogout}"
+
+  # Patch my info integration
+  IntegPatchMyInfo:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchMyInfoAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # PATCH /v1/users/me
+  RoutePatch:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "PATCH /v1/users/me"
+      Target: !Sub "integrations/${IntegPatchMyInfo}"
+
+  # Patch role integration
+  IntegPatchRole:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchRoleAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # PATCH /v1/users/role
+  RoutePatchRole:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "PATCH /v1/users/role"
+      Target: !Sub "integrations/${IntegPatchRole}"
+
+  # Refresh integration
+  IntegRefresh:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RefreshAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # POST /v1/auth/refresh
+  RouteRefresh:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "POST /v1/auth/refresh"
+      Target: !Sub "integrations/${IntegRefresh}"
+
+  # Health check integration
+  IntegHealthCheckUser:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${HealthCheckUserAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # GET /v1/users/health
+  RouteHealthCheckUser:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "GET /v1/users/health"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${IntegHealthCheckUser}"
+
+  # API Gateway invoke permission for auth callback
+  PermissionAuthCallback:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref AuthCallbackAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
+
+  # API Gateway invoke permission for get my info
+  PermissionGetMyInfo:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref GetMyInfoAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
+
+  # API Gateway invoke permission for logout
+  PermissionLogout:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref LogoutAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
+
+  # API Gateway invoke permission for patch my info
+  PermissionPatchMyInfo:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref PatchMyInfoAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
+
+  # API Gateway invoke permission for patch role
+  PermissionPatchRole:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref PatchRoleAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
+
+  # API Gateway invoke permission for refresh
+  PermissionRefresh:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref RefreshAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
+
+  # API Gateway invoke permission for health check
+  PermissionHealthCheckUser:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref HealthCheckUserAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
+
+Outputs:
+  UserApiId:
+    Description: "User HTTP API ID"
+    Value: !Ref UserHttpApi
+
+  UserStageName:
+    Description: "User HTTP API stage name"
+    Value: !Ref UserHttpStage
+
+  UserExecuteApiEndpoint:
+    Description: "User execute-api endpoint"
+    Value: !Sub "https://${UserHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${DeployEnv}"
+
+  UserCustomDomainName:
+    Description: "User custom domain name"
+    Value: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+
+  UserCustomDomainUrl:
+    Description: "User custom domain base URL"
+    Value: !Sub
+      - "https://${ApiDomain}"
+      - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+
+  FnAuthCallback:
+    Description: "Auth callback lambda function name"
+    Value: !Ref AuthCallbackAdaptersFn
+
+  FnGetMyInfo:
+    Description: "Get my info lambda function name"
+    Value: !Ref GetMyInfoAdaptersFn
+
+  FnLogout:
+    Description: "Logout lambda function name"
+    Value: !Ref LogoutAdaptersFn
+
+  FnPatchMyInfo:
+    Description: "Patch my info lambda function name"
+    Value: !Ref PatchMyInfoAdaptersFn
+
+  FnPatchRole:
+    Description: "Patch role lambda function name"
+    Value: !Ref PatchRoleAdaptersFn
+
+  FnRefresh:
+    Description: "Refresh lambda function name"
+    Value: !Ref RefreshAdaptersFn
+
+  FnHealthCheckUser:
+    Description: "Health check user lambda function name"
+    Value: !Ref HealthCheckUserAdaptersFn

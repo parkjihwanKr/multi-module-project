@@ -1,6 +1,7 @@
 package com.memecommerce.order.domain.spec;
 
 import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.order.domain.entity.OrderTerminationReason;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import java.math.BigDecimal;
@@ -137,39 +138,34 @@ public final class OrderSpec {
   public static final class Cancel {
     private final String id;                 // orderId
     private final String productId;
-    private final BigDecimal price;
-    private final Long quantity;
-    private final BigDecimal totalPrice;
+    private final String paymentKey;
+    private final Long amount;
     private final String productStatus;
     private final String idempotencyKey;
     private final String orderedSub;
+    private final String reasonCode;
     private final String reason;
 
     @Builder(toBuilder = true)
     private Cancel(
-        String id, String productId, BigDecimal price, Long quantity,
-        BigDecimal totalPrice, String productStatus, String idempotencyKey,
-        String orderedSub, String reason) {
+        String id, String productId, String paymentKey,
+        Long amount, String productStatus, String idempotencyKey,
+        String orderedSub, String reasonCode, String reason) {
 
       this.id = DomainAssert.requireNonBlank("id", id);
       this.productId = DomainAssert.requireNonBlank("productId", productId);
-      this.price = DomainAssert.requireNonNull("price", price);
-      this.quantity = DomainAssert.requireNonNull("quantity", quantity);
+      this.paymentKey = DomainAssert.requireNonBlank("paymentKey", paymentKey);
       this.productStatus = DomainAssert.requireNonBlank("productStatus", productStatus);
       this.idempotencyKey = DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
       this.orderedSub = DomainAssert.requireNonBlank("orderedSub", orderedSub);
       this.reason = DomainAssert.requireNonBlank("reason", reason);
+      if (!OrderTerminationReason.exist(OrderTerminationReason.fromCode(reasonCode)))
+        throw new OrderCustomException(OrderExceptionCode.NOT_EXIST_REASON_CODE);
+      this.reasonCode = DomainAssert.requireNonBlank("reasonCode", reasonCode);
 
-      if (this.quantity <= 0)
-        throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
       if (!"ON_SALE".equals(this.productStatus))
         throw new OrderCustomException(OrderExceptionCode.ORDER_IS_NOT_ON_SALE);
-
-      BigDecimal expected = this.price.multiply(BigDecimal.valueOf(this.quantity));
-      if (totalPrice == null || expected.compareTo(totalPrice) != 0) {
-        throw new OrderCustomException(OrderExceptionCode.NOT_EQUAL_TO_MULTIPLY_QUANTITY_AND_PRICE);
-      }
-      this.totalPrice = calcTotalPrice(this.price, this.quantity);
+      this.amount = amount;
     }
   }
 

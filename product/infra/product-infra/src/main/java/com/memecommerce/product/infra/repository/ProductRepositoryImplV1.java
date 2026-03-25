@@ -39,6 +39,8 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
   private final DynamoDbClient dynamoDb;
   private final DynamoDbEnhancedClient enhanced;
 
+  private static final String NAME_INDEX = "NameIndex";
+
   public ProductRepositoryImplV1(
       DynamoDbEnhancedClient enhanced, String tableName, DynamoDbClient dynamoDb) {
     this.table = enhanced.table(tableName, TableSchema.fromImmutableClass(Product.class));
@@ -185,6 +187,34 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
     return result;
   }
 
+  @Override
+  public void assertNameNotDuplicated(String name) {
+    if (name == null || name.isBlank()) {
+      throw new IllegalArgumentException("name is required");
+    }
+
+    DynamoDbIndex<Product> nameIdx = table.index(NAME_INDEX);
+
+    QueryConditional keyCond = QueryConditional.keyEqualTo(
+        Key.builder().partitionValue(name).build()
+    );
+
+    QueryEnhancedRequest req = QueryEnhancedRequest.builder()
+        .queryConditional(keyCond)
+        .limit(1)
+        .attributesToProject("id")
+        .build();
+
+    PageIterable<Product> pages = (PageIterable<Product>) nameIdx.query(req);
+    Iterator<Page<Product>> it = pages.iterator();
+
+    if (it.hasNext()) {
+      Page<Product> p = it.next();
+      if (p.items() != null && !p.items().isEmpty()) {
+        throw new IllegalStateException("Duplicate product name: " + name);
+      }
+    }
+  }
 
   private static QueryConditional buildUserSubCreatedAtKeyCond(ProductPageQuery q) {
     // PK=userSub, SK=createdAt

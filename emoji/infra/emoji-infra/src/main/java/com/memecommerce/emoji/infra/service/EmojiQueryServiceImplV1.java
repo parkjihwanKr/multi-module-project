@@ -1,0 +1,28 @@
+package com.memecommerce.emoji.infra.service;
+
+import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.exception.EmojiCustomException;
+import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
+import com.memecommerce.emoji.port.repository.EmojiQueryRepositoryV2;
+import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
+import com.memecommerce.emoji.port.usecase.query.GetSummarizedEmojiQuery;
+import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public class EmojiQueryServiceImplV1 implements EmojiQueryServiceV1 {
+
+  private final EmojiQueryRepositoryV2 emojiQueryRepository;
+
+  @Override
+  public Emoji get(String id) {
+    return emojiQueryRepository.findById(id).orElseThrow(
+        ()-> new EmojiCustomException(EmojiExceptionCode.NOT_FOUND));
+  }
+
+  @Override
+  public PageResult<GetSummarizedEmojiResult> summarized(GetSummarizedEmojiQuery query) {
+    return emojiQueryRepository.getSummaries(query);
+  }
+}

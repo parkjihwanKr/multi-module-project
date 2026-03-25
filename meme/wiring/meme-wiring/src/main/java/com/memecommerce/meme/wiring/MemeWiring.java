@@ -1,0 +1,180 @@
+package com.memecommerce.meme.wiring;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.meme.domain.entity.Meme;
+import com.memecommerce.meme.domain.entity.MemeFactory;
+import com.memecommerce.meme.infra.repository.MemeAtomicRepositoryImplV1;
+import com.memecommerce.meme.infra.repository.MemeQueryRepositoryImplV1;
+import com.memecommerce.meme.infra.service.MemeCommandServiceImplV1;
+import com.memecommerce.meme.infra.service.MemeQueryServiceImplV1;
+import com.memecommerce.meme.port.repository.MemeAtomicRepositoryV1;
+import com.memecommerce.meme.port.repository.MemeQueryRepositoryV1;
+import com.memecommerce.meme.port.service.MemeCommandServiceV1;
+import com.memecommerce.meme.port.service.MemeQueryServiceV1;
+import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import java.time.Clock;
+import java.util.Optional;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
+import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+
+public class MemeWiring {
+  private MemeWiring() {}
+
+  private static final String MEMES_TABLE =
+      Optional.ofNullable(System.getenv("MEMES_TABLE"))
+          .orElse("memecommerce-memes");
+
+  private static volatile DynamoDbClient cachedDdb;
+  private static volatile DynamoDbEnhancedClient cachedEnhanced;
+  private static volatile DynamoDbTable<Meme> cachedMemeTable;
+
+  private static volatile Clock cachedClock;
+  private static volatile ObjectMapper cachedObjectMapper;
+
+  private static volatile MemeFactory cachedMemeFactory;
+  private static volatile MemeQueryServiceV1 cachedQueryService;
+  private static volatile MemeCommandServiceV1 cachedCommandService;
+  private static volatile MemeQueryRepositoryV1 cachedQueryRepository;
+  private static volatile MemeAtomicRepositoryV1 cachedAtomicRepository;
+
+  private static String requireNonBlank(String name, String value) {
+    if (value == null || value.trim().isEmpty()) {
+      throw new IllegalStateException("Missing required env: " + name);
+    }
+    return value.trim();
+  }
+
+  private static DynamoDbClient ddb() {
+    DynamoDbClient local = cachedDdb;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedDdb == null) {
+        cachedDdb = AwsClients.DDB;
+      }
+      return cachedDdb;
+    }
+  }
+
+  private static DynamoDbEnhancedClient enhanced() {
+    DynamoDbEnhancedClient local = cachedEnhanced;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedEnhanced == null) {
+        cachedEnhanced = AwsClients.ENH;
+      }
+      return cachedEnhanced;
+    }
+  }
+
+  private static DynamoDbTable<Meme> memeTable() {
+    DynamoDbTable<Meme> local = cachedMemeTable;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedMemeTable == null) {
+        cachedMemeTable = enhanced().table(
+            requireNonBlank("MEMES_TABLE", MEMES_TABLE),
+            TableSchema.fromBean(Meme.class));
+      }
+      return cachedMemeTable;
+    }
+  }
+
+  private static Clock clock() {
+    Clock local = cachedClock;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedClock == null) {
+        cachedClock = Clock.systemUTC();
+      }
+      return cachedClock;
+    }
+  }
+
+  private static ObjectMapper objectMapper() {
+    ObjectMapper local = cachedObjectMapper;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedObjectMapper == null) {
+        cachedObjectMapper = JsonMapperFactory.defaultMapper();
+      }
+      return cachedObjectMapper;
+    }
+  }
+
+  public static MemeFactory factory() {
+    MemeFactory local = cachedMemeFactory;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedMemeFactory == null) {
+        cachedMemeFactory = new MemeFactory();
+      }
+      return cachedMemeFactory;
+    }
+  }
+
+  public static MemeQueryRepositoryV1 queryRepository() {
+    MemeQueryRepositoryV1 local = cachedQueryRepository;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedQueryRepository == null) {
+        cachedQueryRepository = new MemeQueryRepositoryImplV1(
+            memeTable(),
+            objectMapper());
+      }
+      return cachedQueryRepository;
+    }
+  }
+
+  public static MemeAtomicRepositoryV1 atomicRepository() {
+    MemeAtomicRepositoryV1 local = cachedAtomicRepository;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedAtomicRepository == null) {
+        cachedAtomicRepository = new MemeAtomicRepositoryImplV1(
+            requireNonBlank("MEMES_TABLE", MEMES_TABLE),
+            ddb());
+      }
+      return cachedAtomicRepository;
+    }
+  }
+
+  public static MemeQueryServiceV1 queryService() {
+    MemeQueryServiceV1 local = cachedQueryService;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedQueryService == null) {
+        cachedQueryService = new MemeQueryServiceImplV1(
+            queryRepository());
+      }
+      return cachedQueryService;
+    }
+  }
+
+  public static MemeCommandServiceV1 commandService() {
+    MemeCommandServiceV1 local = cachedCommandService;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedCommandService == null) {
+        cachedCommandService = new MemeCommandServiceImplV1(
+            clock(),
+            factory(),
+            queryRepository(),
+            atomicRepository());
+      }
+      return cachedCommandService;
+    }
+  }
+}

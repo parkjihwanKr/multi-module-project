@@ -1,5 +1,6 @@
 package com.memecommerce.order.domain.factory;
 
+import com.memecommerce.order.domain.entity.OrderTerminationReason;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import java.math.BigDecimal;
@@ -34,6 +35,37 @@ public class OrderFactory {
         .price(productPrice)
         .quantity(productQuantity)
         .orderedSub(orderedSub)
+        .createdAt(now)
+        .updatedAt(now)
+        .isDeleted(Boolean.FALSE)
+        .build();
+  }
+
+  // OrderFactory 내부에 추가
+  public Order fromDraft(
+      String orderId,
+      String idempotencyKey,
+      String productId,
+      long quantity,
+      String orderedSub,
+      String recipientName,
+      String recipientAddress,
+      String recipientPhoneNumber,
+      String shippingMemo
+  ) {
+    Instant now = Instant.now(clock);
+
+    return Order.Builder.builder()
+        .id(orderId)
+        .idempotencyKey(idempotencyKey)
+        .productId(productId)
+        .status(OrderStatus.PREPARE)
+        .quantity(quantity)
+        .orderedSub(orderedSub)
+        .recipientName(recipientName)
+        .recipientAddress(recipientAddress)
+        .recipientPhoneNumber(recipientPhoneNumber)
+        .shippingMemo(shippingMemo)
         .createdAt(now)
         .updatedAt(now)
         .isDeleted(Boolean.FALSE)
@@ -101,7 +133,7 @@ public class OrderFactory {
     return Order.Builder.builder()
         .id(current.getId())
         .status(OrderStatus.CANCELLED)
-        .cancelReason(cancelReason)
+        .cancelReason(OrderTerminationReason.fromCode(cancelReason))
         .cancelledAt(cancelledAt != null ? cancelledAt : now)
         .updatedAt(now)
         .build();

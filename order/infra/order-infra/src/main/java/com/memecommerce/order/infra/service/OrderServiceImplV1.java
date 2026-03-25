@@ -10,11 +10,8 @@ import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.domain.factory.OrderFactory;
 import com.memecommerce.order.domain.spec.OrderSpec;
 import com.memecommerce.order.port.dto.PrepareOrderPortResult;
-import com.memecommerce.order.port.factory.OrderMessageFactoryV1;
 import com.memecommerce.order.port.repository.OrderRepositoryV1;
-import com.memecommerce.order.port.service.OrderQueueServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
-import com.memecommerce.order.port.spec.OrderMessageSpec;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +21,6 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 public class OrderServiceImplV1 implements OrderServiceV1 {
   private final OrderFactory orderFactory;
   // private final InventoryReservationServiceV1 inventoryReservationService;
-  private final OrderMessageFactoryV1 orderMessageFactory;
-  private final OrderQueueServiceV1 orderQueueService;
   private final OrderRepositoryV1 orderRepository;
 
   @Override
@@ -89,8 +84,8 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
       Order updated = orderRepository.markPaid(toUpdate);
 
       // 6) SQS 발행 (OrderPaid 이벤트)
-      orderQueueService.publish(
-          orderMessageFactory.toOrderPaidMessageSpec(updated));
+      // orderQueueService.publish(
+      //    orderMessageFactory.toOrderPaidMessageSpec(updated));
 
       return updated;
 
@@ -144,11 +139,11 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
 
     // 3) DB에 상태 반영
     Order updateOrder = orderRepository.markPaid(partial);
-    OrderMessageSpec.Paid orderPaidMessageSpec
-        = orderMessageFactory.toOrderPaidMessageSpec(updateOrder);
+    // OrderMessageSpec.Paid orderPaidMessageSpec
+    //     = orderMessageFactory.toOrderPaidMessageSpec(updateOrder);
 
     // 4) 후속 처리(SQS 이벤트 발행)
-    orderQueueService.publish(orderPaidMessageSpec);
+    // orderQueueService.publish();
   }
 
   @Override
@@ -170,9 +165,9 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     Order updated = orderRepository.markCancelled(partial);
 
     // 5) (선택) 후속 처리: 주문 취소 이벤트 발행이 필요하다면
-    OrderMessageSpec.Cancelled spec
-        = orderMessageFactory.toOrderCancelledMessageSpec(updated, reason);
-    orderQueueService.publish(spec);
+    // OrderMessageSpec.Cancelled spec
+    //     = orderMessageFactory.toOrderCancelledMessageSpec(updated, reason);
+    // orderQueueService.publish(spec);
   }
 
   @Override
@@ -196,9 +191,9 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     Order updated = orderRepository.markCancelled(partial);
 
     // 4) 주문 취소 이벤트 발행
-    OrderMessageSpec.Cancelled cancelledMessageSpec
-        = orderMessageFactory.toOrderCancelledMessageSpec(updated, spec.getReason());
-    orderQueueService.publish(cancelledMessageSpec);
+//    OrderMessageSpec.Cancelled cancelledMessageSpec
+//        = orderMessageFactory.toOrderCancelledMessageSpec(updated, spec.getReason());
+//    orderQueueService.publish(cancelledMessageSpec);
     return updated;
   }
 
@@ -259,19 +254,17 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
         = PageRequest.of(clampedSize, pageRequest.getCursor());
 
     // 3) 저장소 위임
-    return orderRepository.findMyOrderPage(
+    return orderRepository.findMyProductOrderPage(
         normalizedSub, normalizedStatus, normalizedPageRequest);
   }
 
   @Override
   public Optional<Order> getOrderOpt(String productId, String orderedSub) {
     return orderRepository.existingOrderOpt(productId, orderedSub);
-//    if(orderOpt.isPresent())
-//      orderOpt.get().getStatus().
   }
 
   @Override
-  public Optional<Order> getPrepareOrderOpt(String productId, String orderedSub) {
+  public Optional<Order> findPrepareByProductIdAndSub(String productId, String orderedSub) {
     Optional<Order> orderOpt = getOrderOpt(productId, orderedSub);
     if(orderOpt.isPresent() && orderOpt.get().getStatus().equals(OrderStatus.PREPARE))
       return orderOpt;
@@ -300,6 +293,15 @@ public class OrderServiceImplV1 implements OrderServiceV1 {
     if (order.getOrderedSub().equals(orderSub))
       return order;
     throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDERED_SUB);
+  }
+
+  @Override
+  public Order findValidOrder(
+      String orderId, String idempotencyKey, String orderSub) {
+    Order order = findByIdAndValidIdempotencyKey(orderId, idempotencyKey);
+    if (!order.getOrderedSub().equals(orderSub))
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDERED_SUB);
+    return order;
   }
 
   private Order findOrderAndEqualToIdempotencyKey(String id, String idempotencyKey){

@@ -1,0 +1,19 @@
+dependencies {
+    implementation project(":order:port:order-port")
+    implementation project(":order:app:order-app")
+    implementation project(":order:infra:order-infra")
+
+    // 외부 BC port
+    implementation project(":user:port:user-port")
+    implementation project(":product:port:product-port")
+    implementation project(":inventory:port:inventory-port")
+    implementation project(":reservation:port:reservation-port")
+    implementation project(":payment:port:payment-port")
+
+    implementation project(':platform:adapters:core')
+    implementation project(':common:infra')
+
+    api project(':platform:adapters:sqs')
+
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+}

@@ -13,6 +13,7 @@ on:
       - 'order/infra/order-infra/**'
       - 'payment/infra/payment-infra/**'
       - 'reservation/infra/reservation-infra/**'
+      - 'inventory/infra/inventory-infra/**'
       - '.github/workflows/infra-setup.yml'
     tags: [ 'v*' ]
 #  pull_request:
@@ -167,6 +168,7 @@ jobs:
             --attribute-definitions \
               AttributeName=id,AttributeType=S \
               AttributeName=userSub,AttributeType=S \
+              AttributeName=name,AttributeType=S \
               AttributeName=price,AttributeType=N \
               AttributeName=status,AttributeType=S \
               AttributeName=createdAt,AttributeType=N \
@@ -217,6 +219,14 @@ jobs:
                 "KeySchema": [
                   {"AttributeName":"status","KeyType":"HASH"},
                   {"AttributeName":"updatedAt","KeyType":"RANGE"}
+                ],
+                "Projection": {"ProjectionType":"ALL"},
+                "ProvisionedThroughput": {"ReadCapacityUnits":1,"WriteCapacityUnits":1}
+              },
+              {
+                "IndexName": "NameIndex",
+                "KeySchema": [
+                  {"AttributeName":"name","KeyType":"HASH"}
                 ],
                 "Projection": {"ProjectionType":"ALL"},
                 "ProvisionedThroughput": {"ReadCapacityUnits":1,"WriteCapacityUnits":1}
@@ -341,3 +351,36 @@ jobs:
             --table-name "$TABLE_NAME" \
             --time-to-live-specification "Enabled=true, AttributeName=ttl" \
             --region "$AWS_REGION" || echo "TTL already enabled."
+
+      - name: Create DynamoDB table for inventory (Provisioned)
+        shell: bash
+        run: |
+          set -euo pipefail
+          TABLE_NAME="memecommerce-inventory"
+          echo "Creating DynamoDB table: $TABLE_NAME (PK=productId, Billing=PROVISIONED)"
+          
+          aws dynamodb create-table \
+            --table-name "$TABLE_NAME" \
+            --attribute-definitions \
+              AttributeName=productId,AttributeType=S \
+            --key-schema \
+              AttributeName=productId,KeyType=HASH \
+            --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
+            --region "$AWS_REGION" || echo "Table already exists, skipping."
+
+      - name: Create DynamoDB table for payment-outbox (Streams NEW_IMAGE)
+        shell: bash
+        run: |
+          set -euo pipefail
+          TABLE_NAME="memecommerce-payment-outbox"
+          echo "Creating DynamoDB table: $TABLE_NAME (PK=id, Streams=NEW_IMAGE)"
+
+          aws dynamodb create-table \
+            --table-name "$TABLE_NAME" \
+            --attribute-definitions \
+              AttributeName=id,AttributeType=S \
+            --key-schema \
+              AttributeName=id,KeyType=HASH \
+            --stream-specification StreamEnabled=true,StreamViewType=NEW_IMAGE \
+            --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
+            --region "$AWS_REGION" || echo "Table already exists, skipping."

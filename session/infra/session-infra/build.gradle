@@ -1,0 +1,4 @@
+dependencies {
+    implementation project(":session:port:session-port")
+    implementation project(":session:domain:session-domain")
+}

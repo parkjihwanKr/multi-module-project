@@ -1,0 +1,32 @@
+name: Sessions
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'session/**'
+      - 'infra/cfn/session.yml'
+      - '.github/workflows/sessions.yml'
+      - '.github/workflows/sessions/**'
+      - '.github/workflows/cfn-setup-session.yml'
+  workflow_dispatch:
+    inputs:
+      stack_name:
+        description: "CloudFormation stack name"
+        required: false
+        default: "memecommerce-session-dev"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  session-libs:
+    uses: ./.github/workflows/sessions/session.yml
+    secrets: inherit
+
+  cfn-setup-session:
+    uses: ./.github/workflows/cfn-setup-session.yml
+    secrets: inherit
+    with:
+      stack_name: ${{ inputs.stack_name || 'memecommerce-session-dev' }}

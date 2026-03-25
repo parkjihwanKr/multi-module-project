@@ -1,32 +1,27 @@
 package com.memecommerce.product.domain.converter;
 
-import com.memecommerce.product.domain.entity.Product.FileRef;
 import java.math.BigDecimal;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
-import lombok.Singular;
 
 @Getter
 public class ProductUpdateSpec {
-  private String id;
-  private String userSub;
-  private String name;
-  private String description;
-  private BigDecimal price;
-  private String coverImageKey;
-  private List<String> imageKeyList;
-  private Boolean isCertVisibility;
-  private List<String> certificateKeyList;
-  @Singular("fileRef")
-  List<FileRef> fileRefs;
+  private final String id;
+  private final String userSub;
+  private final String name;
+  private final String description;
+  private final BigDecimal price;
+  private final String coverImageKey;
+  private final List<String> imageKeyList;
+  private final Boolean isCertVisibility;
+  private final List<String> certificateKeyList;
 
   @Builder(toBuilder = true)
   private ProductUpdateSpec(
       String id, String userSub, String name, String description,
       BigDecimal price, String coverImageKey,
-      List<String> imageKeyList, List<String> certificateKeyList,
-      List<FileRef> fileRefs, Boolean isCertVisibility){
+      List<String> imageKeyList, List<String> certificateKeyList, Boolean isCertVisibility){
     // update이기에 null 허용
     if(id == null || id.isBlank())
       throw new IllegalArgumentException("id must not be blank");
@@ -53,8 +48,5 @@ public class ProductUpdateSpec {
         = (certificateKeyList == null || certificateKeyList.isEmpty())
         ? List.of()
         : List.copyOf(certificateKeyList);
-    this.fileRefs = (fileRefs == null || fileRefs.isEmpty())
-        ? List.of()
-        : List.copyOf(fileRefs);
   }
 }

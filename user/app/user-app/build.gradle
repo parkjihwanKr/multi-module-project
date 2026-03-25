@@ -1,0 +1,12 @@
+dependencies {
+    implementation project(":user:port:user-port")
+    implementation project(":user:domain:user-domain")
+
+    implementation project(":file:port:file-port")
+    implementation project(":file:wiring:file-wiring")
+
+    implementation project(":session:port:session-port")
+    implementation project(":session:wiring:session-wiring")
+
+    implementation project(":common:web")
+}

@@ -26,7 +26,8 @@ public class UserRequestDto {
     private String nickname;
     @NotBlank(message = "주소는 필수 입력란입니다.")
     private String address;
-    // 불가 항목들(클라이언트가 보내도 서버에서 무시): email, role, sub 등
+    @NotBlank(message = "이메일은 필수 입력란입니다.")
+    private String email;
   }
 
   @Getter

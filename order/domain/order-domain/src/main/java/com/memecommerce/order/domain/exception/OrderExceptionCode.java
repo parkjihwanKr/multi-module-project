@@ -37,7 +37,7 @@ public enum OrderExceptionCode{
       "상품의 상태는 'PREPARE'만 허용 가능합니다."),
   QUANTITY_IS_POSITIVE(
       HttpStatusCode.BAD_REQUEST, "ORDER-010",
-      "수량은 1 이상이어야 합니다."),
+      "요청하는 수량은 1 이상이어야 합니다."),
   ORDER_IS_NOT_ON_SALE(
       HttpStatusCode.BAD_REQUEST, "ORDER-011",
       "판매 중이지 않은 상품을 주문할 수 없습니다."),
@@ -81,6 +81,52 @@ public enum OrderExceptionCode{
   NOT_CANCELLABLE_STATUS(
       HttpStatusCode.BAD_REQUEST, "ORDER-025",
       "해당 주문은 취소할 수 없는 상태입니다."),
+  NOT_FOUND_CANCEL_REASON(
+      HttpStatusCode.BAD_REQUEST, "ORDER-026",
+      "선택한 주문 취소 사유는 존재하지 않는 사유입니다."),
+  NOT_FOUND_STATUS(
+      HttpStatusCode.BAD_REQUEST, "ORDER-027",
+      "존재하지 않는 상태입니다."),
+  NOT_ALLOWED_TO_UPDATE_ORDER(
+      HttpStatusCode.BAD_REQUEST, "ORDER-028",
+      "상태가 완료된 주문은 수정이 불가능합니다."),
+  REFUND_RATE_IS_POSITIVE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-029",
+      "환불 수치는 0~100까지 설정 가능합니다."),
+  NOT_EXIST_REASON_CODE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-030",
+      "존재하지 않는 취소 사유 코드입니다."),
+  NOT_EXIST_OUTBOX_ORDER_STATUS(
+      HttpStatusCode.BAD_REQUEST, "ORDER-031",
+      "존재하지 않는 아웃박스 상태 코드입니다."),
+  NOT_EXIST_OUTBOX_ORDER_TYPE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-032",
+      "존재하지 않는 아웃박스 타입 코드입니다."),
+  ALREADY_DONE_OR_PROCESSING(
+      HttpStatusCode.BAD_REQUEST, "ORDER-033",
+      "이미 프로세스 진행 중이거나 이미 작업이 끝난 주문 후처리 작업입니다."),
+  NOT_NULL_SNAPSHOT(
+      HttpStatusCode.BAD_REQUEST, "ORDER-034",
+      "처리를 할 수 있는 스냅샷이 없습니다."),
+  NOT_MATCH_IDEMPOTENCY_KEY(
+      HttpStatusCode.BAD_REQUEST, "ORDER-035",
+      "조회한 주문과 멱등성 키가 일치하지 않습니다."),
+  STATUS_IS_NOT_PREPARE(
+      HttpStatusCode.FORBIDDEN, "ORDER-036",
+      "준비된 상태의 주문(재고 예약이 된 상태)만 허용됩니다."),
+  NOT_ALLOWED_TO_REFUND_STATUS(
+      HttpStatusCode.FORBIDDEN, "ORDER-037",
+      "환불이 불가능한 주문 상품에 요청하였습니다."),
+  WRITE_DETAILS(
+      HttpStatusCode.BAD_REQUEST, "ORDER-038",
+      "사유 코드가 '기타'면, 사유를 작성해야합니다."),
+  NOT_BLANK_REASON_CODE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-039",
+      "사유 코드는 필수로 작성되어야합니다."),
+  NOT_MATCH_STATUS(
+      HttpStatusCode.BAD_REQUEST, "ORDER-040",
+      "요청하신 상태와 일치하지 않습니다. : "
+  ),
   ;
 
   private final int httpStatus;

@@ -17,12 +17,14 @@ public interface OrderServiceV1 {
   Order cancelOne(OrderSpec.Cancel spec);
   PageResult<Order> getMyOrderPage(
       String orderedSub, String status, PageRequest pageRequest);
-  void softDeleteOrRestore(String orderId, String nickname, boolean isDeleted);
+  void softDeleteOrRestore(String orderId, String sub, boolean isDeleted);
   Order findByIdAndSub(String id, String sub);
   PageResult<Order> getMyProductOrderPage(
       String productOwnerSub, String status, PageRequest pageRequest);
   Optional<Order> getOrderOpt(String productId, String orderedSub);
-  Optional<Order> getPrepareOrderOpt(String productId, String orderedSub);
+  Optional<Order> findPrepareByProductIdAndSub(String productId, String orderedSub);
   Optional<Order> getPrepareOrderOpt(String orderId);
   Order getPrepareOrderById(String orderId, String orderSub);
+  Order findValidOrder(
+      String orderId, String idempotencyKey, String orderSub);
 }

@@ -8,7 +8,9 @@ import java.util.Locale;
 
 public enum ProductStatus {
   // 판매 중
+  ACTIVE("ACTIVE"),
   ON_SALE("ON_SALE"),
+  SOLD_OUT("SOLD_OUT"),
   // 심사/검수 대기, 노출 불가, 판매자 자신한테만 보이는 페이지에서만 노출
   REVIEW_PENDING("REVIEW_PENDING"),
   // 반려됨(노출 불가)
@@ -45,12 +47,13 @@ public enum ProductStatus {
   public boolean canTransitTo(ProductStatus target) {
     return switch (this) {
       // 검수 대기 → 판매중 / 반려 / 판매예정
-      case REVIEW_PENDING
+      case REVIEW_PENDING, ACTIVE
           -> target == ON_SALE || target == REJECTED || target == COMING_SOON;
       // 판매 예정 → 판매중 / 반려
       case COMING_SOON -> target == ON_SALE || target == REJECTED;
       // 판매 중 → 검수 대기(수정/재검), 반려(운영 중단)
       case ON_SALE -> target == REVIEW_PENDING || target == REJECTED;
+      case SOLD_OUT -> target == SOLD_OUT;
       // 반려는 종단 상태
       case REJECTED -> false;
     };

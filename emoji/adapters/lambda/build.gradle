@@ -1,0 +1,19 @@
+dependencies {
+    implementation project(':common:web')
+
+    implementation project(":emoji:api:emoji-api")
+    implementation project(":emoji:port:emoji-port")
+    implementation project(":platform:adapters:core")
+    implementation project(":platform:wiring")
+
+    // #fix 의존성 충돌 이슈 :
+    // "emoji:apdaters:lambda <-> platform:adapters:lambda로 인한 패키지 명명 수정
+    /* @link{ settings.gradle} */
+    implementation project(":platform:adapters:platform-adapters-lambda")
+
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+
+    // valid
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+}

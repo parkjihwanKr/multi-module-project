@@ -4,10 +4,15 @@ import lombok.Builder;
 import lombok.Value;
 
 @Value
-@Builder
 public class PageRequest {
   int size;
   String cursor;  // BASE64
+
+  @Builder
+  private PageRequest(int size, String cursor) {
+    this.size = size;
+    this.cursor = trimToNull(cursor);
+  }
 
   // 비정상/악의적 요청으로 인한 비용 폭탄 방지 -> 최대치 강제
   public int clampSize(int min, int max){

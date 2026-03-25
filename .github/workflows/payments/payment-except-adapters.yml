@@ -1,0 +1,25 @@
+name: Payment - Build & Publish libs (except adapters)
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'payment/domain/**'
+      - 'payment/port/**'
+      - 'payment/api/**'
+      - 'payment/app/**'
+      - 'payment/wiring/**'
+      - 'payment/infra/**'
+      - '.github/workflows/payments/payment-except-adapters.yml'
+      - '.github/workflows/payments.yml'
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  call-payments-workflow:
+    uses: ./.github/workflows/payments.yml
+    secrets: inherit

@@ -27,15 +27,18 @@ public final class Order {
   private final Instant paidAt;
   private final Long ver;
   private final String orderedSub;            // 주문한 사람의 닉네임
+
+  // product snapshot info
   private final String productOwnerSub;       // 상품 소유자 닉네임
+  private final String productOwnerNickname;
+  private final String productCoverImageKey;
+  private final String productName;
+  private final String productDescription;
+
   private final String idempotencyKey;        // GSI 1 partitionKey
 
-  private final String paymentKey;
-  private final String paymentProvider;
-  private final String paymentMethod;
-
   private final Instant cancelledAt;
-  private final String cancelReason;
+  private final OrderTerminationReason cancelReason;
   private final Boolean isDeleted;            // soft delete flag
 
   private final String recipientName;
@@ -102,24 +105,13 @@ public final class Order {
       indexNames = { "idempotencyKeyIndex" })
   public String getIdempotencyKey() { return idempotencyKey; }
 
-  @DynamoDbAttribute("paymentKey")
-  public String getPaymentKey(){
-    return paymentKey;
-  }
-  @DynamoDbAttribute("paymentProvider")
-  public String getPaymentProvider(){
-    return paymentProvider;
-  }
-  @DynamoDbAttribute("paymentMethod")
-  public String getPaymentMethod(){
-    return paymentMethod;
-  }
   @DynamoDbAttribute("cancelledAt")
   public Instant getCancelledAt(){
     return cancelledAt;
   }
   @DynamoDbAttribute("cancelReason")
-  public String getCancelReason(){
+  @DynamoDbConvertedBy(OrderCancelReasonConverter.class)
+  public OrderTerminationReason getCancelReason(){
     return cancelReason;
   }
   @DynamoDbAttribute("isDeleted")
@@ -132,7 +124,22 @@ public final class Order {
   public String getRecipientAddress() { return recipientAddress; }
   @DynamoDbAttribute("shippingMemo")
   public String getShippingMemo() { return shippingMemo; }
-
+  @DynamoDbAttribute("productOwnerNickname")
+  public String getProductOwnerNickname(){
+    return productOwnerNickname;
+  }
+  @DynamoDbAttribute("productCoverImageKey")
+  public String getProductCoverImageKey(){
+    return productCoverImageKey;
+  }
+  @DynamoDbAttribute("productName")
+  public String getProductName(){
+    return productName;
+  }
+  @DynamoDbAttribute("productDescription")
+  public String getProductDescription(){
+    return productDescription;
+  }
   public static final class Builder {
     private String id;            // 테이블 PK (HASH)
     private String productId;     // 상품 ID
@@ -151,13 +158,16 @@ public final class Order {
     private String paymentProvider;
     private String paymentMethod;
     private Instant cancelledAt;
-    private String cancelReason;
+    private OrderTerminationReason cancelReason;
     private Boolean isDeleted;
     private String recipientName;
     private String recipientPhoneNumber;
     private String recipientAddress;
     private String shippingMemo;
-    private Boolean useProfileShippingInfo;
+    private String productOwnerNickname;
+    private String productCoverImageKey;
+    private String productName;
+    private String productDescription;
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
@@ -178,13 +188,16 @@ public final class Order {
     public Builder paymentProvider(String v) {this.paymentProvider = v; return this;}
     public Builder paymentMethod(String v) {this.paymentMethod = v; return this;}
     public Builder cancelledAt(Instant v) {this.cancelledAt = v; return this;}
-    public Builder cancelReason(String v) {this.cancelReason = v; return this;}
+    public Builder cancelReason(OrderTerminationReason v) {this.cancelReason = v; return this;}
     public Builder isDeleted(Boolean v) {this.isDeleted = v; return this;}
     public Builder recipientName(String v) { this.recipientName = v; return this; }
     public Builder recipientPhoneNumber(String v) { this.recipientPhoneNumber = v; return this; }
     public Builder recipientAddress(String v) { this.recipientAddress = v; return this; }
     public Builder shippingMemo(String v) { this.shippingMemo = v; return this; }
-
+    public Builder productOwnerNickname(String v) { this.productOwnerNickname = v; return this; }
+    public Builder productCoverImageKey(String v) { this.productCoverImageKey = v; return this; }
+    public Builder productName(String v) { this.productName = v; return this; }
+    public Builder productDescription(String v) { this.productDescription = v; return this; }
     public static Builder builder() {
       return new Builder();
     }
@@ -193,10 +206,12 @@ public final class Order {
       return new Order(
           id, productId, price, totalPrice, quantity,
           status, createdAt, updatedAt, paidAt, ver,
-          orderedSub, productOwnerSub, idempotencyKey,
-          paymentKey, paymentProvider, paymentMethod,
-          cancelledAt, cancelReason, isDeleted,
-          recipientName, recipientPhoneNumber, recipientAddress, shippingMemo);
+          orderedSub, productOwnerSub, productOwnerNickname,
+          idempotencyKey, productCoverImageKey,
+          productName, productDescription,
+          cancelledAt, cancelReason, isDeleted, recipientName,
+          recipientPhoneNumber, recipientAddress, shippingMemo
+      );
     }
   }
 
@@ -215,15 +230,14 @@ public final class Order {
         .orderedSub(orderedSub)
         .productOwnerSub(productOwnerSub)
         .idempotencyKey(idempotencyKey)
-        .paymentKey(paymentKey)
-        .paymentProvider(paymentProvider)
-        .paymentMethod(paymentMethod)
         .cancelledAt(cancelledAt)
         .cancelReason(cancelReason)
         .isDeleted(isDeleted)
         .recipientName(recipientName)
         .recipientPhoneNumber(recipientPhoneNumber)
         .recipientAddress(recipientAddress)
-        .shippingMemo(shippingMemo);
+        .shippingMemo(shippingMemo)
+        .productOwnerNickname(productOwnerNickname)
+        .productCoverImageKey(productCoverImageKey);
   }
 }

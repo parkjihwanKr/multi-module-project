@@ -1,0 +1,15 @@
+dependencies {
+    api project(":product:api:product-api")
+    implementation project(":product:wiring:product-wiring")
+    implementation project(":product:port:product-port")
+
+    implementation project(":platform:wiring")
+    implementation project(":platform:adapters:core")
+    implementation project(":platform:adapters:platform-adapters-lambda")
+
+    implementation project(':common:web')
+    implementation project(':common:types')
+
+    // valid
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+}

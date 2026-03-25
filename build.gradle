@@ -26,12 +26,13 @@ ext {
     isPublishable = { Project p ->
         def path = p.path
         def isCommon = (path == ':common') || path.startsWith(':common:')
+        def isApi = (path == ':api') || path.startsWith(':api')
         def isDomain = path.contains(':domain:') || path.endsWith(':domain')
         def isInfra  = path.contains(':infra:')  || path.endsWith(':infra')
         def isPort  = path.contains(':port:')  || path.endsWith(':port')
         def isApp  = path.contains(':app:')  || path.endsWith(':app')
         def isPlatform = path.contains(':platform:')
-        return isCommon || isDomain || isInfra || isPlatform || isPort || isApp
+        return isCommon || isApi || isDomain || isInfra || isPlatform || isPort || isApp
     }
 }
 
@@ -84,9 +85,6 @@ subprojects {
         annotationProcessor 'org.projectlombok:lombok:1.18.32'
         testCompileOnly 'org.projectlombok:lombok:1.18.32'
         testAnnotationProcessor 'org.projectlombok:lombok:1.18.32'
-
-        // Spring Boot BOM 공통 (starter들 버전 생략 가능)
-        implementation platform('org.springframework.boot:spring-boot-dependencies:3.5.4')
     }
 
     tasks.withType(Javadoc).configureEach {

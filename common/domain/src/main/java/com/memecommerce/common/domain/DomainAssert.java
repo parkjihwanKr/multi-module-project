@@ -16,6 +16,14 @@ public final class DomainAssert {
     return value;
   }
 
+  public static Long requirePositive(String fieldName, Long value) {
+    if (value == null)
+      throw new IllegalArgumentException(fieldName + "는(은) 필수 입력값입니다.");
+    if (value <= 0L)
+      throw new IllegalArgumentException(fieldName + "는(은) 0보다 커야 합니다.");
+    return value;
+  }
+
   public static boolean equalsTo(String fieldOne, String fieldTwo){
     return fieldOne.equals(fieldTwo);
   }

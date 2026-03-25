@@ -1,0 +1,133 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "memecommerce reservation infrastructure"
+
+Parameters:
+  ReservationTableName:
+    Type: String
+    Default: memecommerce-reservations
+    Description: "DynamoDB table name for inventory reservations"
+
+Resources:
+  # =========================================================
+  # DynamoDB Table
+  # - PK: orderId
+  # - TTL: ttl
+  # - GSIs:
+  #   1) ProductIdExpiresAtIndex  -> productId + expiresAt
+  #   2) StatusExpiresAtIndex     -> status + expiresAt
+  # =========================================================
+  ReservationTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref ReservationTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: orderId
+          AttributeType: S
+        - AttributeName: productId
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: expiresAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: orderId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: ProductIdExpiresAtIndex
+          KeySchema:
+            - AttributeName: productId
+              KeyType: HASH
+            - AttributeName: expiresAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+        - IndexName: StatusExpiresAtIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: expiresAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+      SSESpecification:
+        SSEEnabled: true
+
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: reservation
+
+  # IAM Managed Policy
+  # - reservation domain/application/infra 에서 사용 가능한 DDB 권한
+  ReservationDynamoDbPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "${AWS::StackName}-reservation-dynamodb-policy"
+      Description: "Policy for accessing memecommerce reservation dynamodb table"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ReservationTableCrud
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:DeleteItem
+              - dynamodb:Query
+              - dynamodb:BatchGetItem
+              - dynamodb:BatchWriteItem
+              - dynamodb:ConditionCheckItem
+            Resource:
+              - !GetAtt ReservationTable.Arn
+              - !Sub "${ReservationTable.Arn}/index/*"
+
+          - Sid: ReservationTableScan
+            Effect: Allow
+            Action:
+              - dynamodb:Scan
+            Resource:
+              - !GetAtt ReservationTable.Arn
+              - !Sub "${ReservationTable.Arn}/index/*"
+
+Outputs:
+  ReservationTableName:
+    Description: "Reservation DynamoDB table name"
+    Value: !Ref ReservationTable
+    Export:
+      Name: !Sub "${AWS::StackName}-ReservationTableName"
+
+  ReservationTableArn:
+    Description: "Reservation DynamoDB table arn"
+    Value: !GetAtt ReservationTable.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-ReservationTableArn"
+
+  ReservationProductIdExpiresAtIndexName:
+    Description: "GSI name for productId + expiresAt"
+    Value: ProductIdExpiresAtIndex
+    Export:
+      Name: !Sub "${AWS::StackName}-ReservationProductIdExpiresAtIndexName"
+
+  ReservationStatusExpiresAtIndexName:
+    Description: "GSI name for status + expiresAt"
+    Value: StatusExpiresAtIndex
+    Export:
+      Name: !Sub "${AWS::StackName}-ReservationStatusExpiresAtIndexName"
+
+  ReservationDynamoDbPolicyArn:
+    Description: "Managed policy arn for reservation dynamodb access"
+    Value: !Ref ReservationDynamoDbPolicy
+    Export:
+      Name: !Sub "${AWS::StackName}-ReservationDynamoDbPolicyArn"

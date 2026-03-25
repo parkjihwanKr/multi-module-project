@@ -1,6 +1,6 @@
 package com.memecommerce.file.domain.factory;
 
-import com.memecommerce.common.types.FileMeta;
+import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.domain.entity.UploadFile;
 import java.time.Clock;
@@ -12,40 +12,31 @@ import java.util.UUID;
 
 public final class FileFactory {
 
-  private final Clock clock;
-
-  public FileFactory(Clock clock) {
-    this.clock = Objects.requireNonNull(clock);
-  }
-
-  public UploadFile fromRoleProof(String userSub, String key, String ownerNickname) {
-    Instant now = Instant.now(clock);
-    long nowMs = now.toEpochMilli();
+  public UploadFile fromRoleProof(
+      String userSub, String key, String ownerNickname, Instant now) {
     String fileId = buildFileId("role-doc", now, UUID.randomUUID());
 
-    return UploadFile.builder()
+    return UploadFile.Builder.builder()
         .userSub(userSub)
         .fileId(fileId)
         .key(key)
-        .createdAt(nowMs)
+        .createdAt(now)
         .nickname(ownerNickname)
         .build();
   }
 
   public UploadFile fromMeta(
-      String userSub, String ownerNickname, String fixedType, FileMeta meta) {
+      String userSub, String ownerNickname, String fixedType, S3ObjectMeta meta, Instant now) {
     if (meta == null || meta.getKey() == null)
       throw new IllegalArgumentException("meta 또는 key가 null 입니다.");
 
-    Instant now = Instant.now(clock);
-    long nowMs = now.toEpochMilli();
     String fileId = buildFileId(fixedType, now, UUID.randomUUID());
 
-    return UploadFile.builder()
+    return UploadFile.Builder.builder()
         .userSub(userSub)
         .fileId(fileId)
         .key(meta.getKey())
-        .createdAt(nowMs)
+        .createdAt(now)
         .contentType(meta.getContentType())
         .size(meta.getSize())
         .nickname(ownerNickname)
@@ -53,9 +44,8 @@ public final class FileFactory {
   }
 
   public UploadFile from(
-      String sub, String fileId, String key,
-      Long now, String ownerNickname){
-    return UploadFile.builder()
+      String sub, String fileId, String key, String ownerNickname, Instant now){
+    return UploadFile.Builder.builder()
         .userSub(sub)
         .fileId(fileId)
         .key(key)
@@ -65,9 +55,9 @@ public final class FileFactory {
   }
 
   public UploadFile from(
-      String sub, String fileId, String key,
-      Long now, String ownerNickname, String contentType, Long size){
-    return UploadFile.builder()
+      String sub, String fileId, String key, String ownerNickname,
+      String contentType, Long size, Instant now){
+    return UploadFile.Builder.builder()
         .userSub(sub)
         .fileId(fileId)
         .key(key)

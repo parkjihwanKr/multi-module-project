@@ -1,8 +1,6 @@
 package com.memecommerce.reservation.domain.entity;
 
-import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
-import com.memecommerce.reservation.domain.converter.CreateInventoryReservationSpec;
 import java.time.Instant;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
@@ -32,30 +30,33 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 public final class InventoryReservation {
   private final String orderId;
   private final String productId;
-
   private final Long quantity;            // 예약 수량
-  private final InventoryReservationStatus status; // HELD / CONFIRMED / RELEASED
+  private final InventoryReservationStatus status; // HELD / CONSUMED / RELEASED / EXPIRED
 
   private final Instant createdAt;
   private final Instant expiresAt;
+  private final Instant updatedAt;
+  private final Instant releasedAt;
 
   private final Long ttl;                 // TTL epoch seconds (DynamoDB TTL attribute)
   private final Long ver;                 // optimistic lock
 
-  private final String orderedSub;         // 선택(누가 예약했는지)
-  private final String idempotencyKey;     // 선택(prepare 요청 멱등키와 연결)
+  private final String orderedSub;         // 누가 예약했는지
+  private final String idempotencyKey;     // prepare 요청 멱등키와 연결
 
   public InventoryReservation(
       String orderId, String productId,
       Long quantity, InventoryReservationStatus status,
-      Instant createdAt, Instant expiresAt, Long ttl,
-      Long ver, String orderedSub, String idempotencyKey) {
+      Instant createdAt, Instant updatedAt, Instant expiresAt, Instant releasedAt,
+      Long ttl, Long ver, String orderedSub, String idempotencyKey) {
     this.orderId = orderId;
     this.productId = productId;
     this.quantity = quantity;
     this.status = status;
     this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
     this.expiresAt = expiresAt;
+    this.releasedAt = releasedAt;
     this.ttl = ttl;
     this.ver = ver;
     this.orderedSub = orderedSub;
@@ -82,10 +83,18 @@ public final class InventoryReservation {
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() { return createdAt; }
 
+  @DynamoDbAttribute("updatedAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getUpdatedAt() { return updatedAt; }
+
   @DynamoDbAttribute("expiresAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   @DynamoDbSecondarySortKey(indexNames = { "ProductIdExpiresAtIndex", "StatusExpiresAtIndex" })
   public Instant getExpiresAt() { return expiresAt; }
+
+  @DynamoDbAttribute("releasedAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getReleasedAt() { return releasedAt; }
 
   /**
    * DynamoDB TTL 속성 (epoch seconds).
@@ -107,7 +116,7 @@ public final class InventoryReservation {
     private String orderId, productId, orderedSub, idempotencyKey;
     private Long quantity, ttl, ver;
     private InventoryReservationStatus status;
-    private Instant createdAt, expiresAt;
+    private Instant createdAt, updatedAt, expiresAt, releasedAt;
 
     public Builder() {}
 
@@ -116,7 +125,9 @@ public final class InventoryReservation {
     public Builder quantity(Long v) { this.quantity = v; return this; }
     public Builder status(InventoryReservationStatus v) { this.status = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
+    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder expiresAt(Instant v) { this.expiresAt = v; return this; }
+    public Builder releasedAt(Instant v) { this.releasedAt = v; return this; }
     public Builder ttl(Long v) { this.ttl = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
     public Builder orderedSub(String v) { this.orderedSub = v; return this; }
@@ -127,8 +138,8 @@ public final class InventoryReservation {
     public InventoryReservation build() {
       return new InventoryReservation(
           orderId, productId, quantity,
-          status, createdAt, expiresAt, ttl,
-          ver, orderedSub, idempotencyKey);
+          status, createdAt, updatedAt, expiresAt,
+          releasedAt, ttl, ver, orderedSub, idempotencyKey);
     }
   }
 
@@ -139,7 +150,9 @@ public final class InventoryReservation {
         .quantity(quantity)
         .status(status)
         .createdAt(createdAt)
+        .updatedAt(updatedAt)
         .expiresAt(expiresAt)
+        .releasedAt(releasedAt)
         .ttl(ttl)
         .ver(ver)
         .orderedSub(orderedSub)

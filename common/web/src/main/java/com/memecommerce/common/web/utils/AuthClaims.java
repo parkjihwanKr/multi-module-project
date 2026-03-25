@@ -17,14 +17,4 @@ public final class AuthClaims {
     Object v = claims.get(SUB);
     return (v instanceof String s) ? s : null;
   }
-
-  public static String requireSub(GatewayHttpRequest req) {
-    String sub = extractSub(req);
-//    if (sub == null || sub.isBlank()) {
-//      // 1안: 공통 예외로 던지기
-//      throw new GlobalCustomException(
-//          GlobalExceptionCode.UNAUTHORIZED.getCode(), "Missing sub claim");
-//    }
-    return sub;
-  }
 }

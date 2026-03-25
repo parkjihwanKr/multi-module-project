@@ -14,4 +14,5 @@ public interface ProductRepositoryV1 {
   Product updateOne(Product product);
   void deleteById(String productId);
   List<Product> findByIds(Set<String> ids);
+  void assertNameNotDuplicated(String name);
 }

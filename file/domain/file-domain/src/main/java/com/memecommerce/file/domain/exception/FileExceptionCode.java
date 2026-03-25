@@ -14,7 +14,15 @@ public enum FileExceptionCode {
   REQUIRED_FIELDS(
       HttpStatusCode.BAD_REQUEST, "FILE-003", "필수 입력값이 누락되었습니다."),
   UNSUPPORTED_TYPE(
-      HttpStatusCode.BAD_REQUEST, "FILE-004","지원되지 않는 업로드 타입입니다.")
+      HttpStatusCode.BAD_REQUEST, "FILE-004","지원되지 않는 업로드 타입입니다."),
+  INVALID_FILES_EMPTY(
+      HttpStatusCode.BAD_REQUEST, "FILE-005", "files가 비어있습니다."),
+  INVALID_FILE_META(
+      HttpStatusCode.BAD_REQUEST, "FILE-006", "file meta 형식에 맞지 않습니다."),
+  TOO_MANY_FILES(
+      HttpStatusCode.BAD_REQUEST, "FILE-007", "업로드 가능한 파일 개수를 초과했습니다."),
+  FILE_TOO_LARGE(
+      HttpStatusCode.BAD_REQUEST, "FILE-008", "파일 크기가 제한을 초과했습니다.")
 
   ,;
   private final int httpStatus;

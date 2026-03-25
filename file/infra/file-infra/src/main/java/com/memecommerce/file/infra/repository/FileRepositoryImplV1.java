@@ -1,9 +1,11 @@
 package com.memecommerce.file.infra.repository;
 
 import com.memecommerce.file.domain.entity.UploadFile;
-import com.memecommerce.file.domain.repository.FileRepositoryV1;
+import com.memecommerce.file.port.repository.FileRepositoryV1;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
@@ -19,6 +21,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.PageIterable;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.ReadBatch;
 import software.amazon.awssdk.enhanced.dynamodb.model.WriteBatch;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public class FileRepositoryImplV1 implements FileRepositoryV1 {
   private final DynamoDbEnhancedClient enhanced;
@@ -79,7 +82,7 @@ public class FileRepositoryImplV1 implements FileRepositoryV1 {
 
   // pkList, skList에 해당하는 pk, sk는 일정한 순서를 가지기에, 원하는 product가 있음.
   @Override
-  public void deleteAllByPkAndPk(List<String> pkList, List<String> skList) {
+  public void deleteAllByPkAndSk(List<String> pkList, List<String> skList) {
     if (pkList == null || skList == null || pkList.size() != skList.size()) {
       throw new IllegalArgumentException("pkList, skList 크기가 다릅니다.");
     }
@@ -111,6 +114,39 @@ public class FileRepositoryImplV1 implements FileRepositoryV1 {
     }
   }
 
+  @Override
+  public List<UploadFile> findAllByUserAndKeys(String sub, List<String> cleanedKeys) {
+    if (sub == null || sub.isBlank()) return List.of();
+    if (cleanedKeys == null || cleanedKeys.isEmpty()) return List.of();
+
+    // key IN (:k0, :k1, ...)
+    Map<String, AttributeValue> values = new HashMap<>();
+    StringBuilder in = new StringBuilder();
+    for (int i = 0; i < cleanedKeys.size(); i++) {
+      String token = ":k" + i;
+      if (i > 0) in.append(", ");
+      in.append(token);
+      values.put(token, AttributeValue.builder().s(cleanedKeys.get(i)).build());
+    }
+
+    Expression filter = Expression.builder()
+        .expression("#k IN (" + in + ")")
+        .putExpressionName("#k", "key") // UploadFile의 S3 key attribute명이 "key"인 전제
+        .expressionValues(values)
+        .build();
+
+    List<UploadFile> out = new ArrayList<>();
+    PageIterable<UploadFile> pages = table.query(r -> r
+        .queryConditional(QueryConditional.keyEqualTo(
+            Key.builder().partitionValue(sub).build()))
+        .filterExpression(filter)
+        .consistentRead(false)
+    );
+
+    for (Page<UploadFile> p : pages)
+      out.addAll(p.items());
+    return out;
+  }
 
   @Override
   public List<UploadFile> findAllByPkAndSk(
@@ -152,8 +188,6 @@ public class FileRepositoryImplV1 implements FileRepositoryV1 {
       }
     }
 
-    // ❗ 주의: BatchGet은 요청 순서대로 정렬해준다는 보장이 없음.
-    // 순서가 중요하면 여기서 정렬/매핑을 한 번 더 해줘야 한다.
     return result;
   }
 

@@ -1,0 +1,58 @@
+name: Users
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'user/**'
+      - 'infra/cfn/user.yml'
+      - '.github/workflows/users.yml'
+      - '.github/workflows/users/**'
+      - '.github/workflows/cfn-setup-user.yml'
+  workflow_dispatch:
+    inputs:
+      deploy_env:
+        description: "Environment"
+        required: false
+        default: "dev"
+      stack_name:
+        description: "CloudFormation stack name"
+        required: false
+        default: "memecommerce-user-dev"
+      artifact_bucket:
+        description: "S3 bucket for bootstrap jar"
+        required: false
+        default: "maven-meme-commerce-apne2"
+      artifact_key:
+        description: "S3 key for bootstrap jar"
+        required: false
+        default: "bootstrap/user-adapters.jar"
+      alias_name:
+        description: "Lambda alias name"
+        required: false
+        default: "dev"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  user-except-adapters:
+    uses: ./.github/workflows/users/user-except-adapters.yml
+    secrets: inherit
+
+  user-adapters:
+    uses: ./.github/workflows/users/user-adapters.yml
+    secrets: inherit
+    with:
+      module_dir: user/adapters/user-adapters
+      alias_name: ${{ inputs.alias_name || 'dev' }}
+
+  cfn-setup-user:
+    uses: ./.github/workflows/cfn-setup-user.yml
+    secrets: inherit
+    with:
+      deploy_env: ${{ inputs.deploy_env || 'dev' }}
+      stack_name: ${{ inputs.stack_name || 'memecommerce-user-dev' }}
+      artifact_bucket: ${{ inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
+      artifact_key: ${{ inputs.artifact_key || 'bootstrap/user-adapters.jar' }}

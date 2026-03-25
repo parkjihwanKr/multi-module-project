@@ -1,0 +1,26 @@
+dependencies {
+    implementation project(':meme:domain:meme-domain')
+    implementation project(':meme:port:meme-port')
+
+    implementation project(':platform:adapters:core')
+    // implementation project(':platform:adapters:sqs')
+    implementation project(':common:infra')
+    implementation project(':common:utils')
+
+    // AWS SQS
+    // implementation "software.amazon.awssdk:sqs"
+
+    // jackson
+    implementation "com.fasterxml.jackson.core:jackson-databind:2.17.+"
+    implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.+"
+
+    // Lambda handler (DDB Streams)
+    // implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    // implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+
+    // AWS SDK v2 (DynamoDB models)
+    implementation 'software.amazon.awssdk:dynamodb'
+
+    // Publisher uses SQS
+    // implementation 'software.amazon.awssdk:sqs'
+}
