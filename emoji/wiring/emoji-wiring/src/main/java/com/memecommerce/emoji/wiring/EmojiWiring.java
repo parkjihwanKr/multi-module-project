@@ -1,18 +1,21 @@
 package com.memecommerce.emoji.wiring;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.emoji.app.EmojiApplicationServiceImplV1;
 import com.memecommerce.emoji.domain.factory.EmojiFactory;
+import com.memecommerce.emoji.infra.codec.EmojiCursorCodec;
 import com.memecommerce.emoji.infra.repository.EmojiAtomicRepositoryImplV1;
-import com.memecommerce.emoji.infra.repository.EmojiQueryRepositoryImplV1;
+import com.memecommerce.emoji.infra.repository.EmojiQueryRepositoryImplV2;
 import com.memecommerce.emoji.infra.service.EmojiCommandServiceImplV1;
 import com.memecommerce.emoji.infra.service.EmojiQueryServiceImplV1;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.repository.EmojiAtomicRepositoryV1;
-import com.memecommerce.emoji.port.repository.EmojiQueryRepositoryV1;
+import com.memecommerce.emoji.port.repository.EmojiQueryRepositoryV2;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
+import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -31,7 +34,9 @@ public class EmojiWiring {
   private static volatile Clock cachedClock;
 
   private static volatile EmojiFactory cachedFactory;
-  private static volatile EmojiQueryRepositoryV1 cachedQueryRepository;
+  private static volatile ObjectMapper cachedObjectMapper;
+  private static volatile EmojiCursorCodec emojiCursorCodec;
+  private static volatile EmojiQueryRepositoryV2 cachedQueryRepository;
   private static volatile EmojiAtomicRepositoryV1 cachedAtomicRepository;
   private static volatile EmojiQueryServiceV1 cachedQueryService;
   private static volatile EmojiCommandServiceV1 cachedCommandService;
@@ -85,13 +90,37 @@ public class EmojiWiring {
     }
   }
 
-  public static EmojiQueryRepositoryV1 queryRepository() {
-    EmojiQueryRepositoryV1 local = cachedQueryRepository;
+  private static ObjectMapper objectMapper() {
+    ObjectMapper local = cachedObjectMapper;
+    if (local != null) return local;
+
+    synchronized (EmojiWiring.class) {
+      if (cachedObjectMapper == null) {
+        cachedObjectMapper = JsonMapperFactory.defaultMapper();
+      }
+      return cachedObjectMapper;
+    }
+  }
+
+  private static EmojiCursorCodec cursorCodec(){
+    EmojiCursorCodec local = emojiCursorCodec;
+    if (local != null) return local;
+
+    synchronized (EmojiWiring.class) {
+      if (emojiCursorCodec == null) {
+        emojiCursorCodec = new EmojiCursorCodec(objectMapper());
+      }
+      return emojiCursorCodec;
+    }
+  }
+
+  public static EmojiQueryRepositoryV2 queryRepository() {
+    EmojiQueryRepositoryV2 local = cachedQueryRepository;
     if (local != null) return local;
 
     synchronized (EmojiWiring.class) {
       if (cachedQueryRepository == null) {
-        cachedQueryRepository = new EmojiQueryRepositoryImplV1(EMOJIS_TABLE, enhanced());
+        cachedQueryRepository = new EmojiQueryRepositoryImplV2(EMOJIS_TABLE, ddb(), cursorCodec());
       }
       return cachedQueryRepository;
     }

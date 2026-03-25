@@ -67,10 +67,10 @@ public class GetSummarizedEmojiListHandler
       );
 
       // 5) 대표 이미지만 처리된 이모티콘 페이지 처리
-      PageResult<GetSummarizedEmojiResponse> result = emojiApplicationService.summarized(request);
+      PageResult<GetSummarizedEmojiResponse> response = emojiApplicationService.summarized(request);
 
       // 6) 반환
-      StandardResponse<PageResult<GetSummarizedEmojiResponse>> payload = StandardResponse.ok(result);
+      StandardResponse<PageResult<GetSummarizedEmojiResponse>> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (Exception e) {
       return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), "에러", t0);
