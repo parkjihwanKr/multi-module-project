@@ -1,0 +1,13 @@
+dependencies {
+    implementation project(":emoji:app:emoji-app")
+    implementation project(":emoji:port:emoji-port")
+    implementation project(":emoji:infra:emoji-infra")
+
+    implementation project(":user:port:user-port")
+    implementation project(":file:port:file-port")
+
+    implementation project(':platform:adapters:core')
+    implementation project(':common:infra')
+
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+}

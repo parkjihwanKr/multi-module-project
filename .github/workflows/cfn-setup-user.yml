@@ -1,11 +1,11 @@
-name: CFM - Deploy User Infra (CFN only)
+name: cfn - Deploy User Infra (CFN only)
 
 on:
   push:
     branches: [ master ]
     paths:
       - 'infra/cfn/user.yml'
-      - '.github/workflows/cfm-setup-user.yml'
+      - '.github/workflows/cfn-setup-user.yml'
   workflow_dispatch:
     inputs:
       deploy_env:
@@ -30,7 +30,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: cfm-user-${{ github.ref }}-${{ inputs.deploy_env || 'dev' }}
+  group: cfn-user-${{ github.ref }}-${{ inputs.deploy_env || 'dev' }}
   cancel-in-progress: false
 
 jobs:
@@ -71,7 +71,7 @@ jobs:
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: cfm-setup-user
+          role-session-name: cfn-setup-user
 
       # 4) CFN 템플릿 검증
       - name: Validate CloudFormation template

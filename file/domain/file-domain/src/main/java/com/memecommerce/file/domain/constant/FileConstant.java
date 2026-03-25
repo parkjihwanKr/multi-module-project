@@ -13,6 +13,8 @@ public final class FileConstant {
   // additional supported types (KeyStrategy에 존재)
   public static final String POST_ASSET = "post-asset";
   public static final String PROFILE_IMAGE = "profile-image";
+  public static final String EMOJI_DRAFT_IMAGE = "emoji-draft-image";
+  public static final String EMOJI_PUBLIC_IMAGE = "emoji-public-image";
 
   // default mime type
   public static final String DEFAULT_MIME_TYPE = "application/octet-stream";
@@ -27,4 +29,8 @@ public final class FileConstant {
 
   public static final int MAX_FILES = 20;
   public static final long MAX_FILE_SIZE_BYTES = 10L * 1024 * 1024;
+
+  public static final String SUB = "sub";
+  public static final String PUB_ID = "pubId";
+  public static final String S3_OBJECT_METAS = "s3ObjectMetas";
 }

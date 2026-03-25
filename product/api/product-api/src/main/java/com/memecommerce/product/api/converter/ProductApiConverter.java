@@ -9,7 +9,7 @@ import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.port.usecase.request.CreateProductRequest;
 import com.memecommerce.product.port.usecase.command.DeleteProductCommand;
 import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
-import com.memecommerce.product.port.usecase.result.CreateProductResult;
+import com.memecommerce.product.port.usecase.response.CreateProductResponse;
 import com.memecommerce.product.port.usecase.result.GetProductResult;
 import com.memecommerce.product.port.usecase.result.GetSummarizedProductResult;
 import com.memecommerce.product.port.usecase.result.UpdateProductResult;
@@ -94,7 +94,7 @@ public final class ProductApiConverter {
         .build();
   }
 
-  public static ProductView toView(CreateProductResult productResult) {
+  public static ProductView toView(CreateProductResponse productResult) {
     return ProductView.builder()
         .id(productResult.getId())
         .name(productResult.getName())

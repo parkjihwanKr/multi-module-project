@@ -2,17 +2,15 @@ package com.memecommerce.reservation.wiring;
 
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.reservation.domain.factory.InventoryReservationFactory;
-import com.memecommerce.reservation.infra.repository.InventoryReservationAtomicRepositoryImplV1;
-import com.memecommerce.reservation.infra.repository.InventoryReservationCrudRepositoryImplV1;
 import com.memecommerce.reservation.infra.port.InventoryReservationCommandOutboundPortImplV1;
 import com.memecommerce.reservation.infra.port.InventoryReservationQueryOutboundPortImplV1;
-import com.memecommerce.reservation.infra.repository.InventoryReservationRepositoryImplV1;
+import com.memecommerce.reservation.infra.repository.InventoryReservationAtomicRepositoryImplV1;
+import com.memecommerce.reservation.infra.repository.InventoryReservationQueryRepositoryImplV1;
 import com.memecommerce.reservation.infra.repository.InventoryReservationTxnRepositoryImplV1;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import com.memecommerce.reservation.port.repository.InventoryReservationAtomicRepositoryV1;
-import com.memecommerce.reservation.port.repository.InventoryReservationCrudRepositoryV1;
-import com.memecommerce.reservation.port.repository.InventoryReservationRepositoryV1;
+import com.memecommerce.reservation.port.repository.InventoryReservationQueryRepositoryV1;
 import com.memecommerce.reservation.port.repository.InventoryReservationTxnRepositoryV1;
 import java.time.Clock;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -20,115 +18,134 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class InventoryReservationWiring {
   private InventoryReservationWiring() {}
+
+  private static final String ENV_TABLE =
+      System.getenv().getOrDefault("ENV_TABLE", "memecommerce-inventory");
+
   private static volatile Clock cachedClock;
-  private static DynamoDbEnhancedClient enh() { return AwsClients.ENH; }
-  private static DynamoDbClient ddb() { return AwsClients.DDB; }
-  private static final String ENV_TABLE = System.getenv()
-      .getOrDefault("ENV_TABLE", "memecommerce-inventory");
   private static volatile InventoryReservationFactory cachedInventoryReservationFactory;
-  private static volatile InventoryReservationCommandOutboundPortV1 cachedOutboundPort;
-  private static volatile InventoryReservationQueryOutboundPortV1
-      cachedInventoryReservationQueryOutboundPort;
-  private static volatile InventoryReservationRepositoryV1
-      cachedInventoryReservationRepository;
-  private static volatile InventoryReservationCrudRepositoryV1
-      cachedInventoryReservationCrudRepository;
-  private static volatile InventoryReservationAtomicRepositoryV1
-      cachedInventoryReservationAtomicRepository;
-  private static volatile InventoryReservationTxnRepositoryV1
-      cachedInventoryReservationTxnRepository;
+  private static volatile InventoryReservationCommandOutboundPortV1 cachedCommandOutboundPort;
+  private static volatile InventoryReservationQueryOutboundPortV1 cachedQueryOutboundPort;
+  private static volatile InventoryReservationQueryRepositoryV1 cachedInventoryReservationQueryRepository;
+  private static volatile InventoryReservationAtomicRepositoryV1 cachedInventoryReservationAtomicRepository;
+  private static volatile InventoryReservationTxnRepositoryV1 cachedInventoryReservationTxnRepository;
+
+  private static DynamoDbEnhancedClient enh() {
+    return AwsClients.ENH;
+  }
+
+  private static DynamoDbClient ddb() {
+    return AwsClients.DDB;
+  }
 
   private static Clock clock() {
     Clock local = cachedClock;
-    if (local != null) return local;
+    if (local != null) {
+      return local;
+    }
+
     synchronized (InventoryReservationWiring.class) {
-      if (cachedClock == null) cachedClock = Clock.systemUTC();
+      if (cachedClock == null) {
+        cachedClock = Clock.systemUTC();
+      }
       return cachedClock;
     }
   }
-  public static InventoryReservationFactory useInventoryReservationFactory(){
+
+  public static InventoryReservationFactory inventoryReservationFactory() {
     InventoryReservationFactory local = cachedInventoryReservationFactory;
-    if (local != null) return local;
-    synchronized (InventoryReservationWiring.class) {
-      cachedInventoryReservationFactory = new InventoryReservationFactory();
+    if (local != null) {
+      return local;
+    }
 
+    synchronized (InventoryReservationWiring.class) {
+      if (cachedInventoryReservationFactory == null) {
+        cachedInventoryReservationFactory = new InventoryReservationFactory();
+      }
       return cachedInventoryReservationFactory;
-    } 
-  }
-
-  public static InventoryReservationCommandOutboundPortV1 useOutboundPort() {
-    InventoryReservationCommandOutboundPortV1 local = cachedOutboundPort;
-    if (local != null) return local;
-
-    synchronized (InventoryReservationWiring.class) {
-      if (cachedOutboundPort != null) return cachedOutboundPort;
-
-      // 1) product 내부 outbound(=infra) 구현체 생성
-      InventoryReservationFactory inventoryReservationFactory = new InventoryReservationFactory();
-
-      // 2) 조립
-      cachedOutboundPort
-          = new InventoryReservationCommandOutboundPortImplV1(
-              clock(), inventoryReservationFactory,
-          useInventoryReservationRepository(), useInventoryReservationTxnRepository());
-
-      return cachedOutboundPort;
     }
   }
 
-  public static InventoryReservationQueryOutboundPortV1 useQueryOutboundPort(){
-    InventoryReservationQueryOutboundPortV1 local = cachedInventoryReservationQueryOutboundPort;
-    if (local != null) return local;
-    synchronized (InventoryReservationWiring.class) {
-      cachedInventoryReservationQueryOutboundPort
-          = new InventoryReservationQueryOutboundPortImplV1(
-              clock(), useInventoryReservationFactory(),
-          useInventoryReservationCrudRepository(), useInventoryReservationAtomicRepository());
+  public static InventoryReservationCommandOutboundPortV1 commandOutboundPort() {
+    InventoryReservationCommandOutboundPortV1 local = cachedCommandOutboundPort;
+    if (local != null) {
+      return local;
+    }
 
-      return cachedInventoryReservationQueryOutboundPort;
+    synchronized (InventoryReservationWiring.class) {
+      if (cachedCommandOutboundPort == null) {
+        cachedCommandOutboundPort =
+            new InventoryReservationCommandOutboundPortImplV1(
+                clock(),
+                inventoryReservationFactory(),
+                inventoryReservationQueryRepository(),
+                inventoryReservationAtomicRepository(),
+                inventoryReservationTxnRepository());
+      }
+      return cachedCommandOutboundPort;
     }
   }
 
-  public static InventoryReservationRepositoryV1 useInventoryReservationRepository(){
-    InventoryReservationRepositoryV1 local = cachedInventoryReservationRepository;
-    if (local != null) return local;
-    synchronized (InventoryReservationWiring.class) {
-      cachedInventoryReservationRepository
-          = new InventoryReservationRepositoryImplV1(enh(), ENV_TABLE, ddb());
+  public static InventoryReservationQueryOutboundPortV1 queryOutboundPort() {
+    InventoryReservationQueryOutboundPortV1 local = cachedQueryOutboundPort;
+    if (local != null) {
+      return local;
+    }
 
-      return cachedInventoryReservationRepository;
+    synchronized (InventoryReservationWiring.class) {
+      if (cachedQueryOutboundPort == null) {
+        cachedQueryOutboundPort =
+            new InventoryReservationQueryOutboundPortImplV1(
+                clock(),
+                inventoryReservationFactory(),
+                inventoryReservationQueryRepository(),
+                inventoryReservationAtomicRepository());
+      }
+      return cachedQueryOutboundPort;
     }
   }
 
-  public static InventoryReservationCrudRepositoryV1 useInventoryReservationCrudRepository(){
-    InventoryReservationCrudRepositoryV1 local = cachedInventoryReservationCrudRepository;
-    if (local != null) return local;
-    synchronized (InventoryReservationWiring.class) {
-      cachedInventoryReservationCrudRepository
-          = new InventoryReservationCrudRepositoryImplV1(enh(), ENV_TABLE);
+  public static InventoryReservationQueryRepositoryV1 inventoryReservationQueryRepository() {
+    InventoryReservationQueryRepositoryV1 local = cachedInventoryReservationQueryRepository;
+    if (local != null) {
+      return local;
+    }
 
-      return cachedInventoryReservationCrudRepository;
+    synchronized (InventoryReservationWiring.class) {
+      if (cachedInventoryReservationQueryRepository == null) {
+        cachedInventoryReservationQueryRepository =
+            new InventoryReservationQueryRepositoryImplV1(enh(), ENV_TABLE);
+      }
+      return cachedInventoryReservationQueryRepository;
     }
   }
 
-  public static InventoryReservationAtomicRepositoryV1 useInventoryReservationAtomicRepository(){
+  public static InventoryReservationAtomicRepositoryV1 inventoryReservationAtomicRepository() {
     InventoryReservationAtomicRepositoryV1 local = cachedInventoryReservationAtomicRepository;
-    if (local != null) return local;
-    synchronized (InventoryReservationWiring.class) {
-      cachedInventoryReservationAtomicRepository
-          = new InventoryReservationAtomicRepositoryImplV1(ddb(), ENV_TABLE);
+    if (local != null) {
+      return local;
+    }
 
+    synchronized (InventoryReservationWiring.class) {
+      if (cachedInventoryReservationAtomicRepository == null) {
+        cachedInventoryReservationAtomicRepository =
+            new InventoryReservationAtomicRepositoryImplV1(ddb(), ENV_TABLE);
+      }
       return cachedInventoryReservationAtomicRepository;
     }
   }
 
-  public static InventoryReservationTxnRepositoryV1 useInventoryReservationTxnRepository(){
+  public static InventoryReservationTxnRepositoryV1 inventoryReservationTxnRepository() {
     InventoryReservationTxnRepositoryV1 local = cachedInventoryReservationTxnRepository;
-    if (local != null) return local;
-    synchronized (InventoryReservationWiring.class) {
-      cachedInventoryReservationTxnRepository
-          = new InventoryReservationTxnRepositoryImplV1(ddb(), ENV_TABLE);
+    if (local != null) {
+      return local;
+    }
 
+    synchronized (InventoryReservationWiring.class) {
+      if (cachedInventoryReservationTxnRepository == null) {
+        cachedInventoryReservationTxnRepository =
+            new InventoryReservationTxnRepositoryImplV1(ddb(), ENV_TABLE);
+      }
       return cachedInventoryReservationTxnRepository;
     }
   }

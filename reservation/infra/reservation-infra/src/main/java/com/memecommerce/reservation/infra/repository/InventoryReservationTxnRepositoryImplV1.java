@@ -1,6 +1,17 @@
 package com.memecommerce.reservation.infra.repository;
 
-import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.*;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.CREATED_AT;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.EXPIRES_AT;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.IDEMPOTENCY_KEY;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.ORDERED_SUB;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.ORDER_ID;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.PRODUCT_ID;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.QUANTITY;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.RELEASED_AT;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.STATUS;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.TTL;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.UPDATED_AT;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.VER;
 
 import com.memecommerce.reservation.domain.entity.InventoryReservation;
 import com.memecommerce.reservation.domain.exception.InventoryReservationCustomException;

@@ -2,29 +2,27 @@ package com.memecommerce.product.wiring;
 
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
+import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.product.app.service.ProductApplicationServiceImplV1;
 import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.infra.export.ProductCommandOutboundPortImplV1;
-import com.memecommerce.product.infra.export.ProductOutboundPortImplV1;
 import com.memecommerce.product.infra.export.ProductQueryOutboundPortImplV1;
 import com.memecommerce.product.infra.repository.ProductAtomicRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductCatalogTxnRepositoryImplV1;
-import com.memecommerce.product.infra.repository.ProductCrudRepositoryImplV1;
+import com.memecommerce.product.infra.repository.ProductQueryRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductRepositoryImplV1;
 import com.memecommerce.product.infra.service.ProductQueryServiceImplV1;
 import com.memecommerce.product.infra.service.ProductServiceImplV1;
 import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
-import com.memecommerce.product.port.export.ProductOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
-import com.memecommerce.product.port.repository.ProductCrudRepositoryV1;
+import com.memecommerce.product.port.repository.ProductQueryRepositoryV1;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.txn.ProductCatalogTxnRepositoryV1;
-import com.memecommerce.user.port.export.UserOutboundPortV1;
+import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -47,7 +45,7 @@ public final class ProductWiring {
 
   private static volatile ProductRepositoryV1 cachedRepository;
   private static volatile ProductCatalogTxnRepositoryV1 cachedCatalogTxnRepository;
-  private static volatile ProductCrudRepositoryV1 cachedCrudRepository;
+  private static volatile ProductQueryRepositoryV1 cachedQueryRepository;
   private static volatile ProductAtomicRepositoryV1 cachedAtomicRepository;
   private static volatile ProductFactory cachedFactory;
   private static volatile ProductServiceV1 cachedService;
@@ -113,17 +111,17 @@ public final class ProductWiring {
 
     synchronized (ProductWiring.class) {
       if (cachedQueryService != null) return cachedQueryService;
-      cachedQueryService = new ProductQueryServiceImplV1(
-          productFactory(), productCrudRepository(), productAtomicRepository());
+      cachedQueryService
+          = new ProductQueryServiceImplV1(productFactory(), productQueryRepository());
       return cachedQueryService;
     }
   }
 
   // 4) app service
   public static ProductApplicationServiceV1 productApplicationService(
-      UserOutboundPortV1 userOutboundPort,
+      UserQueryOutboundPortV1 userOutboundPort,
       FileOutboundPortV1 fileOutboundPort,
-      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort) {
+      InventoryCommandOutboundPortV1 inventoryQueryOutboundPort) {
     ProductApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -145,8 +143,8 @@ public final class ProductWiring {
     synchronized (ProductWiring.class) {
       if (cachedQueryOutboundPort != null) return cachedQueryOutboundPort;
 
-      cachedQueryOutboundPort = new ProductQueryOutboundPortImplV1(
-          productCrudRepository(), productAtomicRepository());
+      cachedQueryOutboundPort
+          = new ProductQueryOutboundPortImplV1(productQueryRepository());
       return cachedQueryOutboundPort;
     }
   }
@@ -163,15 +161,15 @@ public final class ProductWiring {
       return cachedCommandOutboundPort;
     }
   }
-  public static ProductCrudRepositoryV1 productCrudRepository(){
-    ProductCrudRepositoryV1 local = cachedCrudRepository;
+  public static ProductQueryRepositoryV1 productQueryRepository(){
+    ProductQueryRepositoryV1 local = cachedQueryRepository;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
-      if (cachedCrudRepository != null) return cachedCrudRepository;
+      if (cachedQueryRepository != null) return cachedQueryRepository;
 
-      cachedCrudRepository = new ProductCrudRepositoryImplV1(enhancedDdb(), PRODUCT_TABLE);
-      return cachedCrudRepository;
+      cachedQueryRepository = new ProductQueryRepositoryImplV1(enhancedDdb(), PRODUCT_TABLE);
+      return cachedQueryRepository;
     }
   }
 

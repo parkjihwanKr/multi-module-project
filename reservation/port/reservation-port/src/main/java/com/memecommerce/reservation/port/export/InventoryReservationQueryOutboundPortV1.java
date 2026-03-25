@@ -8,5 +8,5 @@ import java.util.OptionalLong;
 public interface InventoryReservationQueryOutboundPortV1 {
   OptionalLong findHeldQty(String orderId);
   InventoryReservationSnapshot find(GetInventoryReservationQuery query);
-  InventoryReservationSnapshot release(ReleaseInventoryReservationQuery query);
+  // InventoryReservationSnapshot release(ReleaseInventoryReservationQuery query);
 }

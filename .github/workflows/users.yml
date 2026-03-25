@@ -49,7 +49,7 @@ jobs:
       alias_name: ${{ inputs.alias_name || 'dev' }}
 
   cfn-setup-user:
-    uses: ./.github/workflows/cfm-setup-user.yml
+    uses: ./.github/workflows/cfn-setup-user.yml
     secrets: inherit
     with:
       deploy_env: ${{ inputs.deploy_env || 'dev' }}

@@ -1,7 +1,7 @@
 package com.memecommerce.order.app.service;
 
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
+import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
 import com.memecommerce.order.app.plan.CancelOrderPlan;
 import com.memecommerce.order.app.plan.CheckoutOrderPlan;
@@ -53,7 +53,7 @@ import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.usecase.command.ConfirmInventoryReservationCommand;
 import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSnapshot;
-import com.memecommerce.user.port.export.UserOutboundPortV1;
+import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserSnapshot;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -75,10 +75,10 @@ public class OrderApplicationServiceImplV2
   private final OrderOutboxCompensateServiceV1 orderOutboxCompensateService;
 
   // 외부 영역 포트
-  private final UserOutboundPortV1 userOutboundPort;
+  private final UserQueryOutboundPortV1 userOutboundPort;
   private final ProductQueryOutboundPortV1 productQueryOutboundPort;
   private final InventoryReservationCommandOutboundPortV1 inventoryReservationCommandOutboundPort;
-  private final InventoryQueryOutboundPortV1 inventoryQueryOutboundPort;
+  private final InventoryCommandOutboundPortV1 InventoryCommandOutboundPort;
   private final PaymentQueryOutboundPortV1 paymentQueryOutboundPort;
   private final PaymentCommandOutboundPortV1 paymentCommandOutboundPort;
 
@@ -123,7 +123,7 @@ public class OrderApplicationServiceImplV2
       if (plan.getInventoryAction() == InventoryAction.APPLY_DELTA) {
         long delta = plan.getInventoryDelta();
         if (delta != 0L) {
-          inventoryQueryOutboundPort.reserved(productId, delta);
+          InventoryCommandOutboundPort.reserved(productId, delta);
           inventoryApplied = true;
           appliedDelta = delta;
         }
@@ -146,7 +146,7 @@ public class OrderApplicationServiceImplV2
       // (A) 재고 롤백
       if (inventoryApplied) {
         try {
-          inventoryQueryOutboundPort.reserved(productId, -appliedDelta);
+          InventoryCommandOutboundPort.reserved(productId, -appliedDelta);
         } catch (Exception ignore) {
           invRollbackFailed = true;
         }
@@ -258,7 +258,7 @@ public class OrderApplicationServiceImplV2
     ProductSnapshot productSnapshot
         = productQueryOutboundPort.findOnSaleSnapshotById(order.getProductId());
 
-    // 4) 수정 정책에 위배 되는 것이 없는지?
+    // 4) 수정 정책 확인
     UpdateOrderPlan plan
         = policies.getUpdate().plan(request, order, productSnapshot);
 
@@ -383,7 +383,7 @@ public class OrderApplicationServiceImplV2
 
       // 5) 재고 감소 및 완료 처리
       InventorySnapshot inventorySnapshot
-          = inventoryQueryOutboundPort.consume(productId, order.getQuantity());
+          = InventoryCommandOutboundPort.consume(productId, order.getQuantity());
 
       // 6) 응답 반환 - 필요시의 처리, 위에서
     }
@@ -422,7 +422,7 @@ public class OrderApplicationServiceImplV2
 
         // 4) 재고 consume
         InventorySnapshot inventorySnapshot =
-            inventoryQueryOutboundPort.consume(productId, order.getQuantity());
+            InventoryCommandOutboundPort.consume(productId, order.getQuantity());
 
         // 5) OrderOutbox DONE 및 Order 상태 REFUNDING -> REFUNDED 상태 수정
         refundOutboxProcessorService.markDone(orderId, refundIdemKey, outboxId);
@@ -476,7 +476,7 @@ public class OrderApplicationServiceImplV2
       if (plan.getStockAction() == StockAction.APPLY_DELTA) {
         long delta = plan.getInventoryDelta();
         if (delta != 0L) {
-          inventoryQueryOutboundPort.reserved(productId, delta);
+          InventoryCommandOutboundPort.reserved(productId, delta);
           inventoryApplied = true;
           appliedDelta = delta;
         }
@@ -501,7 +501,7 @@ public class OrderApplicationServiceImplV2
       // (A) 재고 롤백
       if (inventoryApplied) {
         try {
-          inventoryQueryOutboundPort.reserved(productId, -appliedDelta);
+          InventoryCommandOutboundPort.reserved(productId, -appliedDelta);
         } catch (Exception ignore) {
           invRollbackFailed = true;
         }

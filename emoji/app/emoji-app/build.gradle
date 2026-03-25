@@ -1,0 +1,9 @@
+dependencies {
+    implementation project(":emoji:port:emoji-port")
+    implementation project(":emoji:domain:emoji-domain")
+    // api도 추가
+    implementation project(":emoji:api")
+
+    implementation project(":user:port:user-port")
+    implementation project(":file:port:file-port")
+}

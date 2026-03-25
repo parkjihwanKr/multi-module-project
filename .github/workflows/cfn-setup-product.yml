@@ -31,7 +31,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: cfm-product-${{ github.ref }}-${{ inputs.deploy_env || 'dev' }}
+  group: cfn-product-${{ github.ref }}-${{ inputs.deploy_env || 'dev' }}
   cancel-in-progress: false
 
 jobs:

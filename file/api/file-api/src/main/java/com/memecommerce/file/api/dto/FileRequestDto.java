@@ -20,7 +20,7 @@ public class FileRequestDto {
   public static class PresignDto {
     @Valid
     @NotNull(message = "files는 필수입니다.")
-    @Size(min = 1, max = 3, message = "files는 1~3개여야 합니다.")
+    @Size(min = 1, max = 10, message = "files는 1~10개여야 합니다.")
     private List<PresignFileDto> files;
   }
 
@@ -40,7 +40,7 @@ public class FileRequestDto {
     @Min(value = 1, message = "size는 1 이상이어야 합니다.")
     private Long size;
 
-    // ex) role-doc | product-image | product-cert
+    // ex) role-doc | product-image | product-cert | meme-image
     private String type;
 
     private String productName;

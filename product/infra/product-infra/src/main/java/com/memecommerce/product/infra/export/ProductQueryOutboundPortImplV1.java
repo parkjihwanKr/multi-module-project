@@ -6,24 +6,14 @@ import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
-import com.memecommerce.product.port.repository.ProductCrudRepositoryV1;
+import com.memecommerce.product.port.repository.ProductQueryRepositoryV1;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class ProductQueryOutboundPortImplV1 implements ProductQueryOutboundPortV1 {
 
-  private final ProductCrudRepositoryV1 productCrudRepository;
-  private final ProductAtomicRepositoryV1 productAtomicRepository;
-
-  @Override
-  public ProductSnapshot updateSoldOut(String productId){
-    // 1) 상품 조회 및 상태 변경
-    Product product = productAtomicRepository.updateSoldOut(productId);
-
-    // 2) 반환
-    return ProductSnapshot.from(product);
-  }
+  private final ProductQueryRepositoryV1 productQueryRepository;
 
   @Override
   public ProductSnapshot findOnSaleSnapshotById(String productId) {
@@ -34,7 +24,7 @@ public class ProductQueryOutboundPortImplV1 implements ProductQueryOutboundPortV
   }
 
   private Product findById(String productId){
-    return productCrudRepository.findById(productId).orElseThrow(
+    return productQueryRepository.findById(productId).orElseThrow(
         ()-> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
   }
 }

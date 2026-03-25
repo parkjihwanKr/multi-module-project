@@ -33,7 +33,7 @@ public class InventoryReservationServiceImplV1 implements InventoryReservationSe
 
     // 2) 없으면 최초 hold
     if (maybe.isEmpty()) {
-      InventoryReservation created = inventoryReservationFactory.holdFrom(spec);
+      InventoryReservation created = null; // inventoryReservationFactory.holdFrom(spec);
 
       inventoryReservationRepository.putIfAbsent(created);
 
@@ -68,8 +68,8 @@ public class InventoryReservationServiceImplV1 implements InventoryReservationSe
 
         // spec이 동일하면 => TTL 연장(re-hold)
         if (CreateInventoryReservationSpec.equalsToObject(existing, spec)) {
-          InventoryReservation reheld =
-              inventoryReservationFactory.reholdFrom(existing, spec);
+          InventoryReservation reheld = null;
+              // inventoryReservationFactory.reholdFrom(existing, spec);
 
           // update 조건: ver & idemKey 일치
           inventoryReservationRepository.overwriteHeldByIdem(
@@ -167,8 +167,8 @@ public class InventoryReservationServiceImplV1 implements InventoryReservationSe
         productId, quantity, orderedSub, idempotencyKey);
 
     // 4) 완료 상태로 변경
-    InventoryReservation updated
-        = inventoryReservationFactory.updateStatus(before);
+    InventoryReservation updated = null;
+        // = inventoryReservationFactory.updateStatus(before);
 
     // 5) 저장 시도
     inventoryReservationRepository.consume(updated);

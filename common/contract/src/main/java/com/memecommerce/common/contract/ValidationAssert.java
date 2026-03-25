@@ -34,6 +34,19 @@ public final class ValidationAssert {
     return t.isEmpty() ? null : t;
   }
 
+  public static Integer requirePositive(Integer value, String message) {
+    if (value == null || value <= 0) {
+      throw new IllegalArgumentException(message);
+    }
+    return value;
+  }
+
+  public static void requireTrue(boolean expression, String message) {
+    if (!expression) {
+      throw new IllegalArgumentException(message);
+    }
+  }
+
   public static boolean equalsTo(String fieldOne, String fieldTwo) {
     return fieldOne.equals(fieldTwo);
   }

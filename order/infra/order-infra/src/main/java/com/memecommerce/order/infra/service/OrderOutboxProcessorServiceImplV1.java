@@ -213,7 +213,7 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
       long compensateDelta = -appliedDelta;
 
       // TODO(추천): applyReservedDelta에 outboxId를 넘겨 멱등 처리하는게 안전
-      // inventoryOutboundPort.applyReservedDelta(productId, compensateDelta);
+      // inventoryOutboundPort.(productId, compensateDelta);
     }
   }
 

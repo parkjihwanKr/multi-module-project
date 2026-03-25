@@ -12,6 +12,7 @@ import com.memecommerce.file.port.model.ProductFileCleanupHandle;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
 import com.memecommerce.file.port.repository.FileRepositoryV1;
 import com.memecommerce.file.port.service.FileServiceV1;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class FileServiceImplV1 implements FileServiceV1 {
+  private final Clock clock;
   private static final String TYPE_PRODUCT_IMAGE = FileConstant.PRODUCT_IMAGE;
   private static final String TYPE_PRODUCT_CERT = FileConstant.PRODUCT_CERT;
 
@@ -68,13 +70,13 @@ public class FileServiceImplV1 implements FileServiceV1 {
     if (!oldIds.isEmpty()) fileRepository.deleteAll(sub, oldIds);
 
     // 4) 신규 메타 저장
-    var now = Instant.now();
+    Instant now = Instant.now(clock);
     // var nowEpochMillis = now.toEpochMilli();
     List<UploadFile> newItems = new ArrayList<>(cleaned.size());
     for (String key : cleaned) {
       String fileId = buildFileId("role-doc", now, UUID.randomUUID());
       newItems.add(
-          fileFactory.from(sub, fileId, key, ownerNickname));
+          fileFactory.from(sub, fileId, key, ownerNickname, now));
     }
     fileRepository.putAll(newItems);
   }
@@ -216,7 +218,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
   private List<UploadFile> toUploadFiles(
       String userSub,String ownerNickname, String type, List<S3ObjectMeta> metas) {
 
-    var now = Instant.now();
+    var now = Instant.now(clock);
     // var nowMs = now.toEpochMilli();
     List<UploadFile> list = new ArrayList<>(metas.size());
     for (var fm : metas) {
@@ -224,7 +226,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
       list.add(
           fileFactory.from(
               userSub, fileId, fm.getKey(), ownerNickname,
-              fm.getContentType(), fm.getSize()));
+              fm.getContentType(), fm.getSize(), now));
     }
     return list;
   }

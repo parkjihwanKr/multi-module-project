@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
+@Deprecated
 @RequiredArgsConstructor
 public class ProductOutboundPortImplV1 implements ProductOutboundPortV1 {
   private final ProductRepositoryV1 productRepository;

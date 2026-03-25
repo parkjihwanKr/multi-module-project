@@ -19,7 +19,7 @@ import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.dto.ProductRequestDto;
 import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
-import com.memecommerce.product.port.usecase.result.CreateProductResult;
+import com.memecommerce.product.port.usecase.response.CreateProductResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -59,7 +59,7 @@ public class CreateProductHandler
       }
 
       // 3) 상품 생성
-      CreateProductResult productResult
+      CreateProductResponse productResult
           = productApplicationService.create(ProductApiConverter.toCreateRequest(dto, sub));
 
       // 4) 응답

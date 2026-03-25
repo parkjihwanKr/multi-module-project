@@ -7,14 +7,18 @@ import com.memecommerce.common.utils.FileExts;
 import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.factory.FileFactory;
-import com.memecommerce.file.domain.strategy.KeyStrategy;
+import com.memecommerce.file.domain.key.strategy.KeyStrategy;
 import com.memecommerce.file.domain.support.FileAssert;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.model.ProductFileCleanupHandle;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
 import com.memecommerce.file.port.repository.FileRepositoryV1;
 import com.memecommerce.file.port.usecase.command.CreateFileCleanupOutboxCommand;
+import com.memecommerce.file.port.usecase.query.CreateMemeImageQuery;
+import com.memecommerce.file.port.usecase.command.CreateEmojiFileItemCommand;
+import com.memecommerce.file.port.usecase.command.CreateEmojiFileCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -28,8 +32,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
 
-  private static final String TYPE_PRODUCT_IMAGE = FileConstant.PRODUCT_IMAGE;
-  private static final String TYPE_PRODUCT_CERT = FileConstant.PRODUCT_CERT;
+  private final Clock clock;
 
   private final FileFactory fileFactory;
   private final FileRepositoryV1 fileRepository;
@@ -44,9 +47,9 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
       String sub, List<S3ObjectMeta> s3ObjectMetas, String pubId, String ownerNickname) {
 
     // 0) 입력 검증
-    FileAssert.requireNonBlank("sub", sub);
-    FileAssert.requireNonBlank("pubId", pubId);
-    FileAssert.requireNonNull("s3ObjectMetas", s3ObjectMetas);
+    FileAssert.requireNonBlank(FileConstant.SUB, sub);
+    FileAssert.requireNonBlank(FileConstant.PUB_ID, pubId);
+    FileAssert.requireNonNull(FileConstant.S3_OBJECT_METAS, s3ObjectMetas);
 
     // 1) 정규화(키 추출)
     List<String> newKeys = s3ObjectMetas.stream()
@@ -85,11 +88,11 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
             .toList();
 
     // 4) 신규 메타 조립
-    var now = Instant.now();
     List<UploadFile> newItems = new ArrayList<>(newKeys.size());
+    Instant now = Instant.now(clock);
     for (String key : newKeys) {
       String fileId = buildFileId(FileConstant.ROLE_DOC, now, UUID.randomUUID());
-      newItems.add(fileFactory.from(sub, fileId, key, ownerNickname));
+      newItems.add(fileFactory.from(sub, fileId, key, ownerNickname, now));
     }
 
     // 5) 신규 메타 저장 먼저 (create-then-delete)
@@ -122,7 +125,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
     if (certificates != null && !certificates.isEmpty()) {
       // 기존 createProductCert가 type 검증을 하고 있으니 그대로 재사용
       List<StoredFileRef> certRefs = createProductCert(
-          certificates, userSub, TYPE_PRODUCT_CERT, nickname);
+          certificates, userSub, FileConstant.PRODUCT_CERT, nickname);
 
       for (StoredFileRef ref : certRefs) {
         if (ref != null && ref.getFileId() != null && !ref.getFileId().isBlank()) {
@@ -170,7 +173,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
 
     // 이미지 MIME만 허용, 5MB 제한
     return createProductFiles(
-        fileMetaList, userSub, pub, TYPE_PRODUCT_IMAGE,
+        fileMetaList, userSub, pub, FileConstant.PRODUCT_IMAGE,
         5L * 1024 * 1024, FileExts::isAllowedImageMime);
   }
 
@@ -258,15 +261,14 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   private List<UploadFile> toUploadFiles(
       String userSub, String pub, String type, List<S3ObjectMeta> metas) {
 
-    var now = Instant.now();
-    // var nowMs = now.toEpochMilli();
+    Instant now = Instant.now(clock);
     List<UploadFile> list = new ArrayList<>(metas.size());
     for (var fm : metas) {
       String fileId = buildFileId(type, now, UUID.randomUUID());
       list.add(
           fileFactory.from(
               userSub, fileId, fm.getKey(), pub,
-              fm.getContentType(), fm.getSize()));
+              fm.getContentType(), fm.getSize(), now));
     }
     return list;
   }
@@ -338,7 +340,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
     if (certificates != null) {
       // 1-1) 기존 메타 조회 (userSub + type)
       List<UploadFile> oldCerts
-          = fileRepository.listByUserAndType(userSub, TYPE_PRODUCT_CERT);
+          = fileRepository.listByUserAndType(userSub, FileConstant.PRODUCT_CERT);
 
       // 1-2) 기존 S3 키 수집 후 삭제
       List<String> oldCertKeys = oldCerts == null ? List.of()
@@ -367,7 +369,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
       // 1-4) 신규 cert 생성 (빈 리스트면 "전부 삭제" 의미로 처리)
       if (!certificates.isEmpty()) {
         List<StoredFileRef> newCertRefs =
-            createProductCert(certificates, userSub, TYPE_PRODUCT_CERT, nickname);
+            createProductCert(certificates, userSub, FileConstant.PRODUCT_CERT, nickname);
 
         for (StoredFileRef ref : newCertRefs) {
           if (ref != null && ref.getFileId() != null && !ref.getFileId().isBlank()) {
@@ -380,7 +382,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
     // 2) images 교체 요청이면: 기존 image 전부 삭제 후, 신규 생성
     if (images != null) {
       // 2-1) 기존 메타 조회 (userSub + type)
-      List<UploadFile> oldImgs = fileRepository.listByUserAndType(userSub, TYPE_PRODUCT_IMAGE);
+      List<UploadFile> oldImgs = fileRepository.listByUserAndType(userSub, FileConstant.PRODUCT_IMAGE);
 
       // 2-2) 기존 S3 키 수집 후 삭제
       List<String> oldImgKeys = oldImgs == null ? List.of()
@@ -429,15 +431,91 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
     return ProductFileCleanupHandle.of(userSub, createdPkList, createdSkList);
   }
 
+  @Override
+  public List<FileSnapshot> createEmotionImage(CreateEmojiFileCommand request) {
+    // 1) 공통 입력 검증
+    FileAssert.requireNonNull("request", request);
+    FileAssert.requireNonBlank("userSub", request.getUserSub());
+    FileAssert.requireNonBlank("pubId", request.getPubId());
+    FileAssert.requireNonNull("fileRequests", request.getFileRequests());
+    FileAssert.require(!request.getFileRequests().isEmpty(), "적어도 하나의 파일은 필요합니다.");
+
+    // nickname 은 현재 v1 잔해/보류라고 했지만, 지금 request 필수값으로 들고 있으니 검증 유지
+    FileAssert.requireNonBlank("nickname", request.getNickname());
+
+    // 2) 정규화 + 기본 필터
+    List<CreateEmojiFileItemCommand> cleaned = request.getFileRequests().stream()
+        .filter(Objects::nonNull)
+        .map(fileRequest -> CreateEmojiFileItemCommand.of(
+            fileRequest.getSize(),
+            fileRequest.getMimeType() == null ? null : fileRequest.getMimeType().trim(),
+            fileRequest.getFileKey() == null ? null : fileRequest.getFileKey().trim(),
+            fileRequest.getOriginalFilename() == null ? null : fileRequest.getOriginalFilename().trim()))
+        .filter(fileRequest -> fileRequest.getFileKey() != null && !fileRequest.getFileKey().isBlank())
+        .distinct()
+        .toList();
+
+    FileAssert.require(!cleaned.isEmpty(), "파일 리스트가 비어있습니다.");
+
+    // 3) 정책 검증
+    // - presign 이후 업로드된 public 이미지라고 가정
+    // - emoji 전용 정책이 아직 없으므로 image mime + 5MB 제한으로 처리
+    for (CreateEmojiFileItemCommand fileRequest : cleaned) {
+      FileAssert.require(
+          fileRequest.getSize() > 0 && fileRequest.getSize() <= 5L * 1024 * 1024,
+          "invalid size: " + fileRequest.getSize());
+
+      FileAssert.require(
+          FileExts.isAllowedImageMime(fileRequest.getMimeType()),
+          "지원하지 않는 mime type : " + fileRequest.getMimeType());
+    }
+
+    // 4) key prefix 검증
+    KeyStrategy keyStrategy = KeyStrategy.defaultFor(FileConstant.EMOJI_DRAFT_IMAGE, null);
+    String requiredPrefix = keyStrategy.prefixFor(request.getPubId());
+
+    for (CreateEmojiFileItemCommand fileRequest : cleaned) {
+      FileAssert.require(
+          fileRequest.getFileKey().startsWith(requiredPrefix),
+          "emoji image key prefix가 올바르지 않습니다. requiredPrefix="
+              + requiredPrefix
+              + ", key="
+              + fileRequest.getFileKey());
+    }
+
+    // 5) 엔티티 생성
+    Instant now = Instant.now(clock);
+    List<UploadFile> uploadFileList = new ArrayList<>(cleaned.size());
+
+    for (CreateEmojiFileItemCommand fileRequest : cleaned) {
+      String fileId = buildFileId(FileConstant.POST_ASSET, now, UUID.randomUUID());
+
+      uploadFileList.add(
+          fileFactory.from(
+              request.getUserSub(),
+              fileId,
+              fileRequest.getFileKey(),
+              request.getNickname(),
+              fileRequest.getMimeType(),
+              fileRequest.getSize(),
+              now));
+    }
+
+    // 6) 메타 저장
+    // presign 기반이므로 서버가 S3 putObject 를 다시 수행하지 않는다.
+    fileRepository.putAll(uploadFileList);
+
+    // 7) 스냅샷 반환
+    return FileSnapshot.ofList(uploadFileList);
+  }
+
   private static String buildFileId(String type, Instant ts, UUID uuid) {
     // UTC 고정폭 포맷(사전식 정렬 안전) — ISO_INSTANT 또는 epoch_ms 사용
     return type + "#" + DateTimeFormatter.ISO_INSTANT.format(ts) + "#" + uuid;
   }
 
-  private static String roleDocPrefix(KeyStrategy ks, String pubIdOrNickname) {
-    // KeyStrategy에 ROLE_DOC prefix를 직접 노출하는 메서드가 없으니,
-    // RoleDocKeyStrategy 구현 규칙을 "공통 상수" 기준으로 prefix로 만든다.
-    // (KeyStrategy의 PUBLIC_ROOT/PRIVATE_ROOT 상수는 interface에 있음)
-    return KeyStrategy.PRIVATE_ROOT + "/roles/users/" + pubIdOrNickname + "/credentials/";
+  @Override
+  public List<FileSnapshot> createMemeImageList(CreateMemeImageQuery query) {
+    return List.of();
   }
 }

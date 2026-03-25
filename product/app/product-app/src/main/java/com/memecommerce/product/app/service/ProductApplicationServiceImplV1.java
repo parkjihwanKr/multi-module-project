@@ -3,7 +3,7 @@ package com.memecommerce.product.app.service;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.model.ProductFileCleanupHandle;
-import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
+import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
@@ -14,11 +14,11 @@ import com.memecommerce.product.port.usecase.query.CreateProductQuery;
 import com.memecommerce.product.port.usecase.query.UpdateProductQuery;
 import com.memecommerce.product.port.usecase.request.CreateProductRequest;
 import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
-import com.memecommerce.product.port.usecase.result.CreateProductResult;
+import com.memecommerce.product.port.usecase.response.CreateProductResponse;
 import com.memecommerce.product.port.usecase.result.GetProductResult;
 import com.memecommerce.product.port.usecase.result.GetSummarizedProductResult;
 import com.memecommerce.product.port.usecase.result.UpdateProductResult;
-import com.memecommerce.user.port.export.UserOutboundPortV1;
+import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -31,12 +31,12 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
   private final ProductQueryServiceV1 productQueryService;
 
   // 외부 영역 인프라
-  private final UserOutboundPortV1 userOutboundPort;
+  private final UserQueryOutboundPortV1 userOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
-  private final InventoryQueryOutboundPortV1 inventoryQueryOutboundPort;
+  private final InventoryCommandOutboundPortV1 InventoryCommandOutboundPort;
 
   @Override
-  public CreateProductResult create(CreateProductRequest request) {
+  public CreateProductResponse create(CreateProductRequest request) {
     // 1) 유저 닉네임 추출
     String userSub = request.getUserSub();
     String nickname = userOutboundPort.isAllowedRoleAndGetNickname(userSub);
@@ -54,10 +54,10 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
       // 2-2) "상품 + 재고 분리 구현
       Product product = productQueryService.create(CreateProductQuery.of(request));
       InventorySnapshot inventorySnapshot
-          = inventoryQueryOutboundPort.restock(product.getId(), request.getQuantity());
+          = InventoryCommandOutboundPort.restock(product.getId(), request.getQuantity());
 
       // 3) 응답
-      return CreateProductResult.from(
+      return CreateProductResponse.from(
           product, inventorySnapshot.getAvailableQty(),
           inventorySnapshot.getReservedQty(), inventorySnapshot.getTotalQty());
     } catch (Exception e) {
@@ -97,7 +97,7 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
       Product updated = productQueryService.update(
           UpdateProductQuery.of(before, request, nickname));
       InventorySnapshot inventorySnapshot
-          = inventoryQueryOutboundPort.update(updated.getId(), request.getQuantity());
+          = InventoryCommandOutboundPort.update(updated.getId(), request.getQuantity());
 
       // 5) 상품 수정 결과 반환
       return UpdateProductResult.from(

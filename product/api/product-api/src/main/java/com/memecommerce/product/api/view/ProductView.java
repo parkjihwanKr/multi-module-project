@@ -1,8 +1,6 @@
 package com.memecommerce.product.api.view;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.memecommerce.product.port.usecase.result.CreateProductResult;
-import com.memecommerce.product.port.usecase.result.GetProductResult;
 import java.math.BigDecimal;
 import java.util.List;
 import lombok.AllArgsConstructor;

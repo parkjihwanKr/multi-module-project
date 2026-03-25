@@ -1,0 +1,31 @@
+package com.memecommerce.emoji.domain.exception;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import software.amazon.awssdk.http.HttpStatusCode;
+
+@Getter
+@AllArgsConstructor
+public enum EmojiExceptionCode {
+
+  NOT_FOUND(
+      HttpStatusCode.NOT_FOUND, "EMOJI-001",
+      "해당 이모지를 찾을 수 없습니다."),
+  REQUIRED_IMAGE_FILE(
+      HttpStatusCode.BAD_REQUEST, "EMOJI-002",
+      "이모지 생성 시, 이미지 파일은 필수입니다."),
+  PENDING_STATUS(
+      HttpStatusCode.BAD_REQUEST, "EMOJI-003",
+      "아직 검토 중인 이모지입니다."),
+  ALREADY_DELETED_ITEM(
+      HttpStatusCode.BAD_REQUEST, "EMOJI-004",
+      "이미 삭제된 이모지입니다."),
+  PRIMARY_IMAGE_MUST_BE_ONE(
+      HttpStatusCode.BAD_REQUEST, "EMOJI-005",
+      "대표 이미지는 한 개만 설정 가능합니다."),
+  ;
+  private final int status;
+  private final String code;
+  private final String message;
+
+}

@@ -131,7 +131,39 @@ include(
         ":user:triggers",
         ":user:triggers:cognito-userpool",
         ":user:wiring",
-        ":user:wiring:user-wiring"
+        ":user:wiring:user-wiring",
+
+        ":meme",
+        ":meme:adapters",
+        ":meme:adapters:lambda",
+        ":meme:api",
+        ":meme:api:meme-api",
+        ":meme:app",
+        ":meme:app:meme-app",
+        ":meme:domain",
+        ":meme:domain:meme-domain",
+        ":meme:infra",
+        ":meme:infra:meme-infra",
+        ":meme:port",
+        ":meme:port:meme-port",
+        ":meme:wiring",
+        ":meme:wiring:meme-wiring",
+
+        ":emoji",
+        ":emoji:adapters",
+        ":emoji:adapters:lambda",
+        ":emoji:api",
+        ":emoji:api:emoji-api",
+        ":emoji:app",
+        ":emoji:app:emoji-app",
+        ":emoji:domain",
+        ":emoji:domain:emoji-domain",
+        ":emoji:infra",
+        ":emoji:infra:emoji-infra",
+        ":emoji:port",
+        ":emoji:port:emoji-port",
+        ":emoji:wiring",
+        ":emoji:wiring:emoji-wiring",
 )
 
 // adapters:lambda leaf name 충돌 방지
@@ -141,3 +173,5 @@ project(":payment:adapters:lambda").name = "payment-adapters-lambda"
 project(":product:adapters:lambda").name = "product-adapters-lambda"
 project(":file:adapters:lambda").name = "file-adapters-lambda"
 project(":user:adapters:lambda").name = "user-adapters-lambda"
+project(":meme:adapters:lambda").name = "meme-adapters-lambda"
+project(":emoji:adapters:lambda").name = "emoji-adapters-lambda"

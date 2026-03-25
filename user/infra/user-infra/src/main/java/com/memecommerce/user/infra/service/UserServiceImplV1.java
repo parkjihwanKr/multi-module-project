@@ -5,7 +5,7 @@ import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.infra.factory.UserFactory;
 import com.memecommerce.user.port.repository.UserAtomicRepositoryV1;
-import com.memecommerce.user.port.repository.UserCrudRepositoryV1;
+import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
 import com.memecommerce.user.port.service.UserServiceV1;
 import com.memecommerce.user.port.usecase.general.query.PatchUserQuery;
 import com.memecommerce.user.port.usecase.general.query.PostConfirmUserQuery;
@@ -20,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 public class UserServiceImplV1 implements UserServiceV1 {
   private final Clock clock;
   private final UserFactory userFactory;
-  private final UserCrudRepositoryV1 userCrudRepository;
+  private final UserQueryRepositoryV1 userCrudRepository;
   private final UserAtomicRepositoryV1 userAtomicRepository;
 
   @Override

@@ -18,4 +18,6 @@ public interface InventoryAtomicRepositoryV1 {
 
   /** RELEASE/EXPIRE: reservedQty -= qty, availableQty += qty */
   Inventory release(String productId, Long qty);
+  Inventory restock(Inventory inventory);         // attribute_not_exists 기반 “최초 생성”
+  Inventory put(Inventory inventory);            // 필요하면 전체 덮어쓰기(일반 put)
 }

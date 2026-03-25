@@ -18,7 +18,7 @@ import com.memecommerce.file.port.service.FileOutboxProcessorServiceV1;
 import com.memecommerce.file.port.service.FileServiceV1;
 import com.memecommerce.file.port.service.PresignServiceV1;
 import com.memecommerce.platform.adapters.s3.S3ObjectStorage;
-import com.memecommerce.user.port.export.UserOutboundPortV1;
+import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -65,7 +65,7 @@ public final class FileWiring {
 
     synchronized (FileWiring.class) {
       if (cachedFactory != null) return cachedFactory;
-      cachedFactory = new FileFactory(clock());
+      cachedFactory = new FileFactory();
       return cachedFactory;
     }
   }
@@ -115,7 +115,7 @@ public final class FileWiring {
     synchronized (FileWiring.class) {
       if (cachedService != null) return cachedService;
       cachedService = new FileServiceImplV1(
-          fileFactory(), fileRepository(), objectStorage(),
+          clock(), fileFactory(), fileRepository(), objectStorage(),
           ENV_BUCKET, cleanupOutboxRepository());
       return cachedService;
     }
@@ -153,7 +153,8 @@ public final class FileWiring {
       if (cachedOutboundPort != null) return cachedOutboundPort;
 
       cachedOutboundPort = new FileOutboundPortImplV1(
-          new FileFactory(clock()),
+          clock(),
+          new FileFactory(),
           fileRepository(),
           objectStorage(),
           ENV_BUCKET,
@@ -164,7 +165,7 @@ public final class FileWiring {
   }
 
   public static FileApplicationServiceV1 fileApplicationService(
-      UserOutboundPortV1 userOutboundPort
+      UserQueryOutboundPortV1 userOutboundPort
   ) {
     FileApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;

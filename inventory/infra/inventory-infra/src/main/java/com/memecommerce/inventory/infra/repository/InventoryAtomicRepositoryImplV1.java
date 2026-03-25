@@ -11,6 +11,7 @@ import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
@@ -203,6 +204,95 @@ public class InventoryAtomicRepositoryImplV1 implements InventoryAtomicRepositor
       return mapToInventory(res.attributes());
     } catch (ConditionalCheckFailedException e) {
       throw new InventoryCustomException(InventoryExceptionCode.NOT_ENOUGH_STOCK);
+    }
+  }
+
+  @Override
+  public Inventory restock(Inventory inventory) {
+    validInventory(inventory);
+
+    try {
+      ddb.putItem(builderPutIfAbsentRequest(inventory));
+      return inventory;
+    } catch (ConditionalCheckFailedException e) {
+      throw new InventoryCustomException(InventoryExceptionCode.ALREADY_EXISTS);
+    }
+  }
+
+  @Override
+  public Inventory put(Inventory inventory) {
+    validInventory(inventory);
+
+    try {
+      ddb.putItem(builderPutRequest(inventory));
+      return inventory;
+    } catch (ConditionalCheckFailedException e) {
+      throw new InventoryCustomException(InventoryExceptionCode.NOT_FOUND);
+    }
+  }
+
+  private PutItemRequest builderPutIfAbsentRequest(
+      Inventory inventory) {
+
+    return software.amazon.awssdk.services.dynamodb.model.PutItemRequest.builder()
+        .tableName(inventoryTable)
+        .item(toItem(inventory))
+        .conditionExpression("attribute_not_exists(#pk)")
+        .expressionAttributeNames(Map.of(
+            "#pk", InventoryConstants.PRODUCT_ID
+        ))
+        .build();
+  }
+
+  private PutItemRequest builderPutRequest(Inventory inventory) {
+
+    return software.amazon.awssdk.services.dynamodb.model.PutItemRequest.builder()
+        .tableName(inventoryTable)
+        .item(toItem(inventory))
+        .conditionExpression("attribute_exists(#pk)")
+        .expressionAttributeNames(Map.of(
+            "#pk", InventoryConstants.PRODUCT_ID
+        ))
+        .build();
+  }
+
+  private Map<String, AttributeValue> toItem(Inventory inventory) {
+    Map<String, AttributeValue> item = new HashMap<>();
+
+    item.put(InventoryConstants.PRODUCT_ID, AttributeValue.fromS(inventory.getProductId()));
+    item.put(InventoryConstants.AVAILABLE_QTY, n(inventory.getAvailableQty()));
+
+    if (inventory.getReservedQty() != null) {
+      item.put(InventoryConstants.RESERVED_QTY, n(inventory.getReservedQty()));
+    }
+    if (inventory.getTotalQty() != null) {
+      item.put(InventoryConstants.TOTAL_QTY, n(inventory.getTotalQty()));
+    }
+    if (inventory.getCreatedAt() != null) {
+      item.put(InventoryConstants.CREATED_AT, n(inventory.getCreatedAt().toEpochMilli()));
+    }
+    if (inventory.getUpdatedAt() != null) {
+      item.put(InventoryConstants.UPDATED_AT, n(inventory.getUpdatedAt().toEpochMilli()));
+    }
+    if (inventory.getVer() != null) {
+      item.put(InventoryConstants.VER, n(inventory.getVer()));
+    }
+
+    return item;
+  }
+
+  private void validInventory(Inventory inventory) {
+    if (inventory == null) {
+      throw new InventoryCustomException(
+          InventoryExceptionCode.REQUIRED_OBJECT, "inventory");
+    }
+    if (inventory.getProductId() == null || inventory.getProductId().isBlank()) {
+      throw new InventoryCustomException(
+          InventoryExceptionCode.REQUIRED_FIELDS, "productId");
+    }
+    if (inventory.getAvailableQty() == null) {
+      throw new InventoryCustomException(
+          InventoryExceptionCode.REQUIRED_FIELDS, "availableQty");
     }
   }
 

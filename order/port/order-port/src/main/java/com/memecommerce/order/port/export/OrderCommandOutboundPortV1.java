@@ -1,5 +1,7 @@
 package com.memecommerce.order.port.export;
 
-public interface OrderCommandOutboundPortV1 {
+import com.memecommerce.order.port.snapshot.OrderSnapshot;
 
+public interface OrderCommandOutboundPortV1 {
+  OrderSnapshot updateStatus(String orderId);
 }

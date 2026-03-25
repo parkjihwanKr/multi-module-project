@@ -3,6 +3,8 @@ package com.memecommerce.file.port.export;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.port.model.ProductFileCleanupHandle;
+import com.memecommerce.file.port.usecase.query.CreateMemeImageQuery;
+import com.memecommerce.file.port.usecase.command.CreateEmojiFileCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import java.util.List;
 
@@ -22,4 +24,6 @@ public interface FileOutboundPortV1 {
   void deleteProductFilesByKeys(String userSub, List<String> fileKeyList);
   ProductFileCleanupHandle deleteAndCreateProductTask(
       List<S3ObjectMeta> certificates, List<S3ObjectMeta> images, String userSub, String nickname);
+  List<FileSnapshot> createMemeImageList(CreateMemeImageQuery query);
+  List<FileSnapshot> createEmotionImage(CreateEmojiFileCommand request);
 }

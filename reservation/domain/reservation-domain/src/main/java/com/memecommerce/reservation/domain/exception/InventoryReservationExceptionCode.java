@@ -56,6 +56,9 @@ public enum InventoryReservationExceptionCode {
   CONFLICT(
       409, "INVENTORY-RESERVATION-016",
       "제고 에약 충돌 오류."),
+  ALREADY_EXISTS(
+      HttpStatusCode.BAD_REQUEST, "INVENTORY-RESERVATION-017",
+      "재고가 이미 존재함"),
   ;
   private final int httpStatus;
   private final String errorCode;

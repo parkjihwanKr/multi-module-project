@@ -3,6 +3,7 @@ package com.memecommerce.inventory.infra.repository;
 import com.memecommerce.inventory.domain.entity.Inventory;
 import com.memecommerce.inventory.domain.exception.InventoryCustomException;
 import com.memecommerce.inventory.domain.exception.InventoryExceptionCode;
+import com.memecommerce.inventory.infra.constants.InventoryConstants;
 import com.memecommerce.inventory.port.repository.InventoryTxnRepositoryV1;
 import java.time.Instant;
 import java.util.HashMap;
@@ -11,15 +12,6 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.*;
 
 public class InventoryTxnRepositoryImplV1 implements InventoryTxnRepositoryV1 {
-
-  private static final String PRODUCT_ID = "productId";
-  private static final String AVAILABLE_QTY = "availableQty";
-  private static final String RESERVED_QTY = "reservedQty";
-  private static final String TOTAL_QTY = "totalQty";
-  private static final String CREATED_AT = "createdAt";
-  private static final String UPDATED_AT = "updatedAt";
-  private static final String VER = "ver";
-
   private final DynamoDbClient ddb;
   private final String inventoryTable;
 
@@ -42,14 +34,14 @@ public class InventoryTxnRepositoryImplV1 implements InventoryTxnRepositoryV1 {
 
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(inventoryTable)
-        .key(Map.of(PRODUCT_ID, s(productId)))
+        .key(Map.of(InventoryConstants.PRODUCT_ID, s(productId)))
         .updateExpression("SET #avail = #avail - :q, #updatedAt = :now, #ver = if_not_exists(#ver,:zero) + :one")
         .conditionExpression("attribute_exists(#pk) AND #avail >= :q")
         .expressionAttributeNames(Map.of(
-            "#pk", PRODUCT_ID,
-            "#avail", AVAILABLE_QTY,
-            "#updatedAt", UPDATED_AT,
-            "#ver", VER
+            "#pk", InventoryConstants.PRODUCT_ID,
+            "#avail", InventoryConstants.AVAILABLE_QTY,
+            "#updatedAt", InventoryConstants.UPDATED_AT,
+            "#ver", InventoryConstants.VER
         ))
         .expressionAttributeValues(Map.of(
             ":q", n(stock),
@@ -80,14 +72,14 @@ public class InventoryTxnRepositoryImplV1 implements InventoryTxnRepositoryV1 {
 
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(inventoryTable)
-        .key(Map.of(PRODUCT_ID, s(productId)))
+        .key(Map.of(InventoryConstants.PRODUCT_ID, s(productId)))
         .updateExpression("SET #avail = #avail + :q, #updatedAt = :now, #ver = if_not_exists(#ver,:zero) + :one")
         .conditionExpression("attribute_exists(#pk)")
         .expressionAttributeNames(Map.of(
-            "#pk", PRODUCT_ID,
-            "#avail", AVAILABLE_QTY,
-            "#updatedAt", UPDATED_AT,
-            "#ver", VER
+            "#pk", InventoryConstants.PRODUCT_ID,
+            "#avail", InventoryConstants.AVAILABLE_QTY,
+            "#updatedAt", InventoryConstants.UPDATED_AT,
+            "#ver", InventoryConstants.VER
         ))
         .expressionAttributeValues(Map.of(
             ":q", n(stock),
@@ -117,16 +109,16 @@ public class InventoryTxnRepositoryImplV1 implements InventoryTxnRepositoryV1 {
 
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(inventoryTable)
-        .key(Map.of(PRODUCT_ID, s(productId)))
+        .key(Map.of(InventoryConstants.PRODUCT_ID, s(productId)))
         .updateExpression("SET #avail = :a, #reserved = :r, #total = :t, #updatedAt = :now, #ver = if_not_exists(#ver,:zero) + :one")
         .conditionExpression("attribute_exists(#pk)")
         .expressionAttributeNames(Map.of(
-            "#pk", PRODUCT_ID,
-            "#avail", AVAILABLE_QTY,
-            "#reserved", RESERVED_QTY,
-            "#total", TOTAL_QTY,
-            "#updatedAt", UPDATED_AT,
-            "#ver", VER
+            "#pk", InventoryConstants.PRODUCT_ID,
+            "#avail", InventoryConstants.AVAILABLE_QTY,
+            "#reserved", InventoryConstants.RESERVED_QTY,
+            "#total", InventoryConstants.TOTAL_QTY,
+            "#updatedAt", InventoryConstants.UPDATED_AT,
+            "#ver", InventoryConstants.VER
         ))
         .expressionAttributeValues(Map.of(
             ":a", n(stock),
@@ -170,14 +162,15 @@ public class InventoryTxnRepositoryImplV1 implements InventoryTxnRepositoryV1 {
     if (item == null || item.isEmpty())
       throw new InventoryCustomException(InventoryExceptionCode.FAILED_RETURN_ALL_NEW);
 
-    String productId = item.get(PRODUCT_ID) != null ? item.get(PRODUCT_ID).s() : null;
+    String productId = item.get(InventoryConstants.PRODUCT_ID) != null
+        ? item.get(InventoryConstants.PRODUCT_ID).s() : null;
 
-    Long availableQty = getLong(item, AVAILABLE_QTY, 0L);
-    Long reservedQty = getLong(item, RESERVED_QTY, 0L);
-    Long totalQty = getLong(item, TOTAL_QTY, 0L);
-    Instant createdAt = getInstantMillis(item, CREATED_AT);
-    Instant updatedAt = getInstantMillis(item, UPDATED_AT);
-    Long ver = getLong(item, VER, 0L);
+    Long availableQty = getLong(item, InventoryConstants.AVAILABLE_QTY, 0L);
+    Long reservedQty = getLong(item, InventoryConstants.RESERVED_QTY, 0L);
+    Long totalQty = getLong(item, InventoryConstants.TOTAL_QTY, 0L);
+    Instant createdAt = getInstantMillis(item, InventoryConstants.CREATED_AT);
+    Instant updatedAt = getInstantMillis(item, InventoryConstants.UPDATED_AT);
+    Long ver = getLong(item, InventoryConstants.VER, 0L);
 
     return Inventory.Builder.builder()
         .productId(productId)
