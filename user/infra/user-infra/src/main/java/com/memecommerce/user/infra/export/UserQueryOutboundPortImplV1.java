@@ -69,6 +69,6 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
   public UserIdentitySnapshot getIdentitySnapshot(String sub) {
     User user = userCrudRepository.findBySub(sub).orElseThrow(
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
-    return UserIdentitySnapshot.of(user.getId(), user.getSub());
+    return UserIdentitySnapshot.of(user.getId(), user.getSub(), user.getRole().getAuthority());
   }
 }

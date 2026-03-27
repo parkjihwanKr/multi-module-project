@@ -7,4 +7,5 @@ import java.time.Instant;
 public interface EmojiAtomicRepositoryV1 {
   void create(Emoji emoji);
   Emoji patch(PatchEmojiCommand command, Instant now);
+  Emoji approve(String id, Instant now);
 }

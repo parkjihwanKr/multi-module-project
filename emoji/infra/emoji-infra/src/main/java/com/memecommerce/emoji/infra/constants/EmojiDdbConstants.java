@@ -44,6 +44,7 @@ public final class EmojiDdbConstants {
 
   // 8) Expression value key - atomic update
   public static final String VALUE_PENDING = ":pending";
+  public static final String VALUE_ACTIVE = ":active";
   public static final String VALUE_NAME = ":name";
   public static final String VALUE_DESCRIPTION = ":description";
   public static final String VALUE_PRIMARY_IMAGE_KEY = ":primaryImageKey";
@@ -72,9 +73,17 @@ public final class EmojiDdbConstants {
           + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
           + "ADD " + NAME_VER + " " + VALUE_VER_INC;
 
+  public static final String APPROVE_EMOJI =
+      "SET "
+          + NAME_STATUS + " = " + VALUE_ACTIVE + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
   // 11) Condition expression
   public static final String CONDITION_EXISTS_ID = "attribute_exists(" + NAME_ID + ")";
 
+  public static final String CONDITION_EXISTS_ID_AND_STATUS_PENDING =
+      "attribute_exists(" + NAME_ID + ") AND " + NAME_STATUS + " = " + VALUE_PENDING;
   private EmojiDdbConstants() {
   }
 }

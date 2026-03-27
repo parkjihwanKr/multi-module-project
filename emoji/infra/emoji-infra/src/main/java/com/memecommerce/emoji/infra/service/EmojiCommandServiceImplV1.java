@@ -56,6 +56,15 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
     return emojiAtomicRepository.patch(command, now);
   }
 
+  @Override
+  public Emoji approve(String id) {
+    // 1) 현재 시간 기록
+    Instant now = Instant.now(clock);
+
+    // 2) 수정
+    return emojiAtomicRepository.approve(id, now);
+  }
+
   private List<EmojiImageRef> getEmojiImageRefs(List<CreateEmojiImageCommand> commands) {
     return commands.stream()
         .map(emojiImage -> emojiFactory.imageRefOf(

@@ -19,10 +19,12 @@ import com.memecommerce.emoji.port.usecase.request.CreateEmojiRequest;
 import com.memecommerce.emoji.port.usecase.request.GetSummarizedEmojiPageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
+import com.memecommerce.emoji.port.usecase.request.ApproveEmojiRequest;
 import com.memecommerce.emoji.port.usecase.response.CreateEmojiResponse;
 import com.memecommerce.emoji.port.usecase.response.GetEmojiResponse;
 import com.memecommerce.emoji.port.usecase.response.GetSummarizedEmojiResponse;
 import com.memecommerce.emoji.port.usecase.response.PatchEmojiResponse;
+import com.memecommerce.emoji.port.usecase.response.ApproveEmojiResponse;
 import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
@@ -32,6 +34,7 @@ import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileItemComman
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserFileIdentitySnapshot;
+import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -146,6 +149,32 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
 
     // 8) 응답 반환
     return PatchEmojiResponse.from(patchedEmoji);
+  }
+
+  @Override
+  public ApproveEmojiResponse approve(ApproveEmojiRequest request) {
+    // 1) 사용자 관리자 검증
+    UserIdentitySnapshot identitySnapshot
+        = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+    if(!identitySnapshot.getRole().equals("ROLE_ADMIN"))
+      throw new EmojiCustomException(EmojiExceptionCode.UNAUTHORIZED);
+
+    // 2) 이모지 조회
+    Emoji update = emojiQueryService.get(request.getId());
+
+    // 3) 이모지 검증
+    //  - 이미 삭제되어있으면 안됨
+    //  - 이미 활성화 단계면 안 됨. -> PENDING, ACTIVE 두 상태만 존재
+    if (update.getIsDeleted())
+      throw new EmojiCustomException(EmojiExceptionCode.ALREADY_DELETED_ITEM);
+    if (update.getStatus().equals(EmojiStatus.ACTIVE))
+      throw new EmojiCustomException(EmojiExceptionCode.ALREADY_ACTIVE_STATUS);
+
+    // 4) 이모지 수정
+    Emoji emoji = emojiCommandService.approve(update.getId());
+
+    // 5) 응답 반환
+    return ApproveEmojiResponse.from(emoji);
   }
 
   private CreateEmojiFileCommand toCreateEmojiFileCommand(

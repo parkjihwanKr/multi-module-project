@@ -96,6 +96,42 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
     }
   }
 
+  @Override
+  public Emoji approve(String id, Instant now) {
+    UpdateItemRequest req = UpdateItemRequest.builder()
+        .tableName(emojiTable)
+        .key(pk(id))
+        .updateExpression(EmojiDdbConstants.APPROVE_EMOJI)
+        .conditionExpression(EmojiDdbConstants.CONDITION_EXISTS_ID_AND_STATUS_PENDING)
+        // fields : prefix '#'
+        .expressionAttributeNames(
+            Map.of(
+                EmojiDdbConstants.NAME_ID, ID,
+                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+            )
+        )
+        // value : prefix ':'
+        .expressionAttributeValues(
+            Map.of(
+                EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiStatus.PENDING.getCode()),
+                EmojiDdbConstants.VALUE_ACTIVE, AttributeValue.fromS(EmojiStatus.ACTIVE.getCode()),
+                EmojiDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromS(now.toString()),
+                EmojiDdbConstants.VALUE_VER_INC, AttributeValue.fromN("1")
+            )
+        )
+        .returnValues(ReturnValue.ALL_NEW)
+        .build();
+
+    try {
+      UpdateItemResponse res = dynamoDbClient.updateItem(req);
+      return GetEmojiItemMapper.toEmoji(res.attributes());
+    } catch (ConditionalCheckFailedException ccfe) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    }
+  }
+
   private Map<String, AttributeValue> pk(String id) {
     Map<String, AttributeValue> key = new HashMap<>();
     key.put(ID, AttributeValue.fromS(id));

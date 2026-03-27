@@ -7,4 +7,5 @@ import com.memecommerce.emoji.port.usecase.command.PatchEmojiCommand;
 public interface EmojiCommandServiceV1 {
   Emoji create(CreateEmojiCommand command);
   Emoji patch(PatchEmojiCommand command);
+  Emoji approve(String id);
 }
