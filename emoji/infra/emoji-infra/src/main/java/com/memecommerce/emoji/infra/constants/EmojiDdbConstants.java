@@ -1,6 +1,7 @@
 package com.memecommerce.emoji.infra.constants;
 
 public final class EmojiDdbConstants {
+  private EmojiDdbConstants() {}
   // 1) 테이블 키 속성
   public static final String PK = "pk";
   public static final String SK = "sk";
@@ -30,6 +31,7 @@ public final class EmojiDdbConstants {
   public static final String NAME_PRIMARY_IMAGE_KEY = "#primaryImageKey";
   public static final String NAME_CREATED_AT = "#createdAt";
   public static final String NAME_IS_DELETED = "#isDeleted";
+  public static final String NAME_DELETED_AT = "#deletedAt";
 
   // 6) Expression alias - atomic update
   public static final String NAME_EMOJI_IMAGE_REFS = "#emojiImageRefs";
@@ -45,12 +47,17 @@ public final class EmojiDdbConstants {
   // 8) Expression value key - atomic update
   public static final String VALUE_PENDING = ":pending";
   public static final String VALUE_ACTIVE = ":active";
+  public static final String VALUE_DELETE = ":delete";
   public static final String VALUE_NAME = ":name";
   public static final String VALUE_DESCRIPTION = ":description";
   public static final String VALUE_PRIMARY_IMAGE_KEY = ":primaryImageKey";
   public static final String VALUE_EMOJI_IMAGE_REFS = ":emojiImageRefs";
   public static final String VALUE_UPDATED_AT = ":updatedAt";
   public static final String VALUE_VER_INC = ":verInc";
+  public static final String VALUE_FALSE = ":false";
+  public static final String VALUE_TRUE = ":true";
+  public static final String VALUE_DELETE_AT = ":deleteAt";
+  // public static final String VALUE_NULL = ":null";
 
   // 9) Projection expression
   public static final String PROJECTION_SUMMARY =
@@ -70,20 +77,50 @@ public final class EmojiDdbConstants {
           + NAME_DESCRIPTION + " = " + VALUE_DESCRIPTION + ", "
           + NAME_PRIMARY_IMAGE_KEY + " = " + VALUE_PRIMARY_IMAGE_KEY + ", "
           + NAME_EMOJI_IMAGE_REFS + " = " + VALUE_EMOJI_IMAGE_REFS + ", "
-          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
           + "ADD " + NAME_VER + " " + VALUE_VER_INC;
 
   public static final String APPROVE_EMOJI =
       "SET "
           + NAME_STATUS + " = " + VALUE_ACTIVE + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
+  public static final String SOFT_DELETE_EMOJI =
+      "SET "
+          + NAME_STATUS + " = " + VALUE_DELETE + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + NAME_IS_DELETED + " = " + VALUE_TRUE + ", "
+          + NAME_DELETED_AT + " = " + VALUE_DELETE_AT + ", "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
+  public static final String RESTORE_EMOJI =
+      "SET "
+          + NAME_STATUS + " = " + VALUE_PENDING + ", "
+          + NAME_IS_DELETED + " = " + VALUE_FALSE + ", "
           + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + "REMOVE " + NAME_DELETED_AT + " "
           + "ADD " + NAME_VER + " " + VALUE_VER_INC;
 
   // 11) Condition expression
-  public static final String CONDITION_EXISTS_ID = "attribute_exists(" + NAME_ID + ")";
+  public static final String CONDITION_EXISTS_ID =
+      "attribute_exists(" + NAME_ID + ")";
+
+  public static final String CONDITION_NOT_STATUS_DELETE =
+      NAME_STATUS + " <> " + VALUE_DELETE;
 
   public static final String CONDITION_EXISTS_ID_AND_STATUS_PENDING =
-      "attribute_exists(" + NAME_ID + ") AND " + NAME_STATUS + " = " + VALUE_PENDING;
-  private EmojiDdbConstants() {
-  }
+      "attribute_exists(" + NAME_ID + ") "
+          + "AND " + NAME_STATUS + " = " + VALUE_PENDING;
+
+  public static final String CONDITION_EXISTS_ID_AND_IS_DELETED_FALSE_AND_NOT_STATUS_DELETE =
+      "attribute_exists(" + NAME_ID + ") "
+          + "AND " + NAME_IS_DELETED + " = " + VALUE_FALSE + " "
+          + "AND " + CONDITION_NOT_STATUS_DELETE;
+
+  public static final String CONDITION_EXISTS_ID_AND_IS_DELETED_TRUE_AND_STATUS_DELETE =
+      "attribute_exists(" + NAME_ID + ") "
+          + "AND " + NAME_IS_DELETED + " = " + VALUE_TRUE + " "
+          + "AND " + NAME_STATUS + " = " + VALUE_DELETE;
+
 }

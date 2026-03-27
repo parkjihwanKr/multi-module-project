@@ -5,6 +5,7 @@ import com.memecommerce.emoji.port.usecase.request.CreateEmojiRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
 import com.memecommerce.emoji.port.usecase.request.ApproveEmojiRequest;
+import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiRequest;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto.CreateOneDto;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto.ImageDto;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto.PatchOneDto;
@@ -33,6 +34,10 @@ public class EmojiApiConverter {
 
   public static ApproveEmojiRequest toApproveRequest(String emojiId, String sub){
     return ApproveEmojiRequest.of(emojiId, sub);
+  }
+
+  public static SoftDeleteEmojiRequest toSoftDeleteRequest(String id, String sub, boolean flags){
+    return SoftDeleteEmojiRequest.of(id, sub, flags);
   }
 
   private static CreateEmojiImageRequest toCreateImageRequest(ImageDto imageDto){

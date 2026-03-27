@@ -20,11 +20,13 @@ import com.memecommerce.emoji.port.usecase.request.GetSummarizedEmojiPageRequest
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
 import com.memecommerce.emoji.port.usecase.request.ApproveEmojiRequest;
+import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiRequest;
 import com.memecommerce.emoji.port.usecase.response.CreateEmojiResponse;
 import com.memecommerce.emoji.port.usecase.response.GetEmojiResponse;
 import com.memecommerce.emoji.port.usecase.response.GetSummarizedEmojiResponse;
 import com.memecommerce.emoji.port.usecase.response.PatchEmojiResponse;
 import com.memecommerce.emoji.port.usecase.response.ApproveEmojiResponse;
+import com.memecommerce.emoji.port.usecase.response.SoftDeleteEmojiResponse;
 import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
@@ -175,6 +177,25 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
 
     // 5) 응답 반환
     return ApproveEmojiResponse.from(emoji);
+  }
+
+  @Override
+  public SoftDeleteEmojiResponse softDelete(SoftDeleteEmojiRequest request) {
+    // 1) 이모지 조회
+    Emoji before = emojiQueryService.get(request.getId());
+
+    // 2) 이모지 검증
+    //  - 삭제된 이모지에 삭제 요청 / 삭제되지 않은 이모지에 삭제 취소 요청을 할 때
+    if (before.getIsDeleted() == request.isFlags())
+      throw new EmojiCustomException(EmojiExceptionCode.SAME_DELETE_OR_RESTORE_REQUEST);
+
+    // 3) 요청
+    //  - 저장되어있는 isDeleted를 반대로 하면 되니까, 이를 변수로 넘길 필요는 없음.
+    if (request.isFlags()) emojiCommandService.softDelete(before.getId());
+    else emojiCommandService.restore(before.getId());
+
+    // 4) 소프트 딜리트 또는 재생 응답 반환
+    return SoftDeleteEmojiResponse.noContent();
   }
 
   private CreateEmojiFileCommand toCreateEmojiFileCommand(

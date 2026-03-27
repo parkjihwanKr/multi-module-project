@@ -8,4 +8,6 @@ public interface EmojiCommandServiceV1 {
   Emoji create(CreateEmojiCommand command);
   Emoji patch(PatchEmojiCommand command);
   Emoji approve(String id);
+  void softDelete(String id);
+  void restore(String id);
 }

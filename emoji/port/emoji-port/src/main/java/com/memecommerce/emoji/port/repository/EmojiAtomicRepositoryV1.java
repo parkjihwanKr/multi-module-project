@@ -8,4 +8,6 @@ public interface EmojiAtomicRepositoryV1 {
   void create(Emoji emoji);
   Emoji patch(PatchEmojiCommand command, Instant now);
   Emoji approve(String id, Instant now);
+  void softDelete(String id, Instant now);
+  void restore(String id, Instant now);
 }

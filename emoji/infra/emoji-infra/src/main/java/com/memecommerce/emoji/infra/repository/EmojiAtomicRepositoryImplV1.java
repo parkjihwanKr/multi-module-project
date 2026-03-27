@@ -132,6 +132,83 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
     }
   }
 
+  @Override
+  public void softDelete(String id, Instant now){
+    UpdateItemRequest req = UpdateItemRequest.builder()
+        .tableName(emojiTable)
+        .key(pk(id))
+        .updateExpression(EmojiDdbConstants.SOFT_DELETE_EMOJI)
+        // false 상태의 Emoji만 softDelete가 가능해야하기에
+        .conditionExpression(
+            EmojiDdbConstants.CONDITION_EXISTS_ID_AND_IS_DELETED_FALSE_AND_NOT_STATUS_DELETE)
+        // fields : prefix '#'
+        .expressionAttributeNames(
+            Map.of(
+                EmojiDdbConstants.NAME_ID, ID,
+                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
+                EmojiDdbConstants.NAME_IS_DELETED, EmojiConstants.IS_DELETED,
+                EmojiDdbConstants.NAME_DELETED_AT, EmojiConstants.DELETED_AT,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+            )
+        )
+        // value : prefix ':'
+        .expressionAttributeValues(
+            Map.of(
+                EmojiDdbConstants.VALUE_DELETE, AttributeValue.fromS(EmojiStatus.DELETE.getCode()),
+                EmojiDdbConstants.VALUE_TRUE, AttributeValue.fromBool(Boolean.TRUE),
+                EmojiDdbConstants.VALUE_DELETE_AT, AttributeValue.fromS(now.toString()),
+                EmojiDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromS(now.toString()),
+                EmojiDdbConstants.VALUE_VER_INC, AttributeValue.fromN("1")
+            )
+        )
+        .build();
+
+    try {
+      dynamoDbClient.updateItem(req);
+    } catch (ConditionalCheckFailedException ccfe) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    }
+  }
+
+  @Override
+  public void restore(String id, Instant now) {
+    UpdateItemRequest req = UpdateItemRequest.builder()
+        .tableName(emojiTable)
+        .key(pk(id))
+        .updateExpression(EmojiDdbConstants.RESTORE_EMOJI)
+        .conditionExpression(
+            EmojiDdbConstants.CONDITION_EXISTS_ID_AND_IS_DELETED_TRUE_AND_STATUS_DELETE)
+        // fields : prefix '#'
+        .expressionAttributeNames(
+            Map.of(
+                EmojiDdbConstants.NAME_ID, ID,
+                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
+                EmojiDdbConstants.NAME_IS_DELETED, EmojiConstants.IS_DELETED,
+                EmojiDdbConstants.NAME_DELETED_AT, EmojiConstants.DELETED_AT,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+            )
+        )
+        // value : prefix ':'
+        .expressionAttributeValues(
+            Map.of(
+                EmojiDdbConstants.VALUE_DELETE, AttributeValue.fromS(EmojiStatus.DELETE.getCode()),
+                EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiStatus.PENDING.getCode()),
+                EmojiDdbConstants.VALUE_FALSE, AttributeValue.fromBool(Boolean.FALSE),
+                EmojiDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromS(now.toString()),
+                EmojiDdbConstants.VALUE_VER_INC, AttributeValue.fromN("1")
+            )
+        )
+        .build();
+
+    try {
+      dynamoDbClient.updateItem(req);
+    } catch (ConditionalCheckFailedException ccfe) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    }
+  }
+
   private Map<String, AttributeValue> pk(String id) {
     Map<String, AttributeValue> key = new HashMap<>();
     key.put(ID, AttributeValue.fromS(id));

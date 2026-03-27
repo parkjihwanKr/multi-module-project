@@ -65,6 +65,24 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
     return emojiAtomicRepository.approve(id, now);
   }
 
+  @Override
+  public void softDelete(String id){
+    // 1) 현재 시간 기록
+    Instant now = Instant.now(clock);
+
+    // 2) 삭제 요청
+    emojiAtomicRepository.softDelete(id, now);
+  }
+
+  @Override
+  public void restore(String id) {
+    // 1) 현재 시간 기록
+    Instant now = Instant.now(clock);
+
+    // 2) 삭제 요청
+    emojiAtomicRepository.restore(id, now);
+  }
+
   private List<EmojiImageRef> getEmojiImageRefs(List<CreateEmojiImageCommand> commands) {
     return commands.stream()
         .map(emojiImage -> emojiFactory.imageRefOf(

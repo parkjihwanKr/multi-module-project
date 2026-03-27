@@ -4,7 +4,8 @@ import java.util.Arrays;
 
 public enum EmojiStatus {
   PENDING("PENDING"),
-  ACTIVE("ACTIVE"),;
+  ACTIVE("ACTIVE"),
+  DELETE("DELETE");
 
   private final String code;
 
