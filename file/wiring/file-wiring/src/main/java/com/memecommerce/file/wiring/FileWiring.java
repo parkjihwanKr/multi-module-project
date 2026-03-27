@@ -4,12 +4,15 @@ import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.file.app.service.FileApplicationServiceImplV1;
 import com.memecommerce.file.domain.factory.FileFactory;
+import com.memecommerce.file.infra.facade.FileOutboundPortImplV1;
 import com.memecommerce.file.infra.repository.FileOutboxRepositoryImplV1;
 import com.memecommerce.file.infra.repository.FileRepositoryImplV1;
-import com.memecommerce.file.infra.service.FileOutboundPortImplV1;
+import com.memecommerce.file.infra.service.EmojiFileService;
 import com.memecommerce.file.infra.service.FileOutboxProcessorServiceImplV1;
 import com.memecommerce.file.infra.service.FileServiceImplV1;
 import com.memecommerce.file.infra.service.PresignServiceImplV1;
+import com.memecommerce.file.infra.service.ProductFileService;
+import com.memecommerce.file.infra.service.RoleProofFileService;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
 import com.memecommerce.file.port.repository.FileRepositoryV1;
@@ -32,32 +35,37 @@ public final class FileWiring {
       Optional.ofNullable(System.getenv("ROLE_FILES_SSE"))
           .orElse("AES256");
 
-  private static final String ENV_BUCKET
-      = Optional.ofNullable(System.getenv("ROLE_FILES_BUCKET"))
-      .orElse("memecommerce-role-bucket");
+  private static final String ENV_BUCKET =
+      Optional.ofNullable(System.getenv("ROLE_FILES_BUCKET"))
+          .orElse("memecommerce-role-bucket");
 
-  private static final String FILES_TABLE
-      = Optional.ofNullable(System.getenv("FILES_TABLE"))
-      .orElse("memecommerce-files");
+  private static final String FILES_TABLE =
+      Optional.ofNullable(System.getenv("FILES_TABLE"))
+          .orElse("memecommerce-files");
 
-  private static final String FILES_OUTBOX_TABLE
-      = Optional.ofNullable(System.getenv("FILES_OUTBOX_TABLE"))
-      .orElse("memecommerce-files-outbox");
+  private static final String FILES_OUTBOX_TABLE =
+      Optional.ofNullable(System.getenv("FILES_OUTBOX_TABLE"))
+          .orElse("memecommerce-files-outbox");
 
   private static Clock clock() { return Clock.systemUTC(); }
   private static DynamoDbEnhancedClient enh() { return AwsClients.ENH; }
   private static DynamoDbClient ddb() { return AwsClients.DDB; }
   private static S3Presigner presigner() { return S3Presigner.create(); }
+
   private static volatile FileFactory cachedFactory;
   private static volatile FileRepositoryV1 cachedRepo;
   private static volatile FileCleanupOutboxRepositoryV1 cachedCleanupOutboxRepo;
   private static volatile ObjectStoragePort cachedObjectStorage;
 
+  private static volatile EmojiFileService cachedEmojiFileService;
+  private static volatile ProductFileService cachedProductFileService;
+  private static volatile RoleProofFileService cachedRoleProofFileService;
+
   private static volatile FileServiceV1 cachedService;
   private static volatile PresignServiceV1 cachedPresignService;
   private static volatile FileOutboxProcessorServiceV1 cachedOutboxProcessorService;
   private static volatile FileOutboundPortV1 cachedOutboundPort;
-  private static volatile FileApplicationServiceV1 cachedApplicationService; // (있다면)
+  private static volatile FileApplicationServiceV1 cachedApplicationService;
 
   private static FileFactory fileFactory() {
     FileFactory local = cachedFactory;
@@ -87,10 +95,8 @@ public final class FileWiring {
     if (local != null) return local;
 
     synchronized (FileWiring.class) {
-      if (cachedCleanupOutboxRepo != null)
-        return cachedCleanupOutboxRepo;
-      cachedCleanupOutboxRepo
-          = new FileOutboxRepositoryImplV1(ddb(), FILES_OUTBOX_TABLE);
+      if (cachedCleanupOutboxRepo != null) return cachedCleanupOutboxRepo;
+      cachedCleanupOutboxRepo = new FileOutboxRepositoryImplV1(ddb(), FILES_OUTBOX_TABLE);
       return cachedCleanupOutboxRepo;
     }
   }
@@ -107,7 +113,60 @@ public final class FileWiring {
     }
   }
 
-  // 3) domain/service
+  // 3) file domain services
+  private static EmojiFileService emojiFileService() {
+    EmojiFileService local = cachedEmojiFileService;
+    if (local != null) return local;
+
+    synchronized (FileWiring.class) {
+      if (cachedEmojiFileService != null) return cachedEmojiFileService;
+      cachedEmojiFileService = new EmojiFileService(
+          clock(),
+          fileFactory(),
+          fileRepository(),
+          objectStorage(),
+          ENV_BUCKET
+      );
+      return cachedEmojiFileService;
+    }
+  }
+
+  private static ProductFileService productFileService() {
+    ProductFileService local = cachedProductFileService;
+    if (local != null) return local;
+
+    synchronized (FileWiring.class) {
+      if (cachedProductFileService != null) return cachedProductFileService;
+      cachedProductFileService = new ProductFileService(
+          clock(),
+          fileFactory(),
+          fileRepository(),
+          objectStorage(),
+          ENV_BUCKET,
+          cleanupOutboxRepository()
+      );
+      return cachedProductFileService;
+    }
+  }
+
+  private static RoleProofFileService roleProofFileService() {
+    RoleProofFileService local = cachedRoleProofFileService;
+    if (local != null) return local;
+
+    synchronized (FileWiring.class) {
+      if (cachedRoleProofFileService != null) return cachedRoleProofFileService;
+      cachedRoleProofFileService = new RoleProofFileService(
+          clock(),
+          fileFactory(),
+          fileRepository(),
+          objectStorage(),
+          ENV_BUCKET
+      );
+      return cachedRoleProofFileService;
+    }
+  }
+
+  // 4) application/service
   public static FileServiceV1 fileService() {
     FileServiceV1 local = cachedService;
     if (local != null) return local;
@@ -115,8 +174,12 @@ public final class FileWiring {
     synchronized (FileWiring.class) {
       if (cachedService != null) return cachedService;
       cachedService = new FileServiceImplV1(
-          clock(), fileFactory(), fileRepository(), objectStorage(),
-          ENV_BUCKET, cleanupOutboxRepository());
+          clock(),
+          fileFactory(),
+          fileRepository(),
+          objectStorage(),
+          ENV_BUCKET,
+          cleanupOutboxRepository());
       return cachedService;
     }
   }
@@ -127,7 +190,10 @@ public final class FileWiring {
 
     synchronized (FileWiring.class) {
       if (cachedPresignService != null) return cachedPresignService;
-      cachedPresignService = new PresignServiceImplV1(presigner(), ENV_BUCKET, ENV_SSE);
+      cachedPresignService = new PresignServiceImplV1(
+          presigner(),
+          ENV_BUCKET,
+          ENV_SSE);
       return cachedPresignService;
     }
   }
@@ -137,10 +203,10 @@ public final class FileWiring {
     if (local != null) return local;
 
     synchronized (FileWiring.class) {
-      if (cachedOutboxProcessorService != null)
-        return cachedOutboxProcessorService;
-      cachedOutboxProcessorService
-          = new FileOutboxProcessorServiceImplV1(cleanupOutboxRepository(), fileService());
+      if (cachedOutboxProcessorService != null) return cachedOutboxProcessorService;
+      cachedOutboxProcessorService = new FileOutboxProcessorServiceImplV1(
+          cleanupOutboxRepository(),
+          fileService());
       return cachedOutboxProcessorService;
     }
   }
@@ -153,12 +219,9 @@ public final class FileWiring {
       if (cachedOutboundPort != null) return cachedOutboundPort;
 
       cachedOutboundPort = new FileOutboundPortImplV1(
-          clock(),
-          new FileFactory(),
-          fileRepository(),
-          objectStorage(),
-          ENV_BUCKET,
-          cleanupOutboxRepository()
+          productFileService(),
+          emojiFileService(),
+          roleProofFileService()
       );
       return cachedOutboundPort;
     }
@@ -174,7 +237,9 @@ public final class FileWiring {
       if (cachedApplicationService != null) return cachedApplicationService;
 
       cachedApplicationService = new FileApplicationServiceImplV1(
-          userOutboundPort, presignService(), fileService());
+          userOutboundPort,
+          presignService(),
+          fileService());
       return cachedApplicationService;
     }
   }

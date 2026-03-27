@@ -2,6 +2,7 @@ package com.memecommerce.emoji.app;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
@@ -10,17 +11,24 @@ import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiCommand;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.query.GetSummarizedEmojiQuery;
 import com.memecommerce.emoji.port.usecase.request.CreateEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.CreateEmojiRequest;
 import com.memecommerce.emoji.port.usecase.request.GetSummarizedEmojiPageRequest;
+import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
+import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
 import com.memecommerce.emoji.port.usecase.response.CreateEmojiResponse;
 import com.memecommerce.emoji.port.usecase.response.GetEmojiResponse;
 import com.memecommerce.emoji.port.usecase.response.GetSummarizedEmojiResponse;
+import com.memecommerce.emoji.port.usecase.response.PatchEmojiResponse;
 import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.port.usecase.command.CreateEmojiFileCommand;
-import com.memecommerce.file.port.usecase.command.CreateEmojiFileItemCommand;
+import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
+import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileItemCommand;
+import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
+import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileItemCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserFileIdentitySnapshot;
@@ -48,7 +56,7 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
 
     // 3) 실제 저장된 파일 결과를 먼저 확보
     List<FileSnapshot> fileSnapshotList =
-        fileOutboundPort.createEmotionImage(createEmojiFileCommand);
+        fileOutboundPort.createEmojiImageFiles(createEmojiFileCommand);
 
     // 4) 저장 결과(FileSnapshot) 기준으로 이모지 이미지 커맨드를 구성
     List<CreateEmojiImageCommand> emojiImageCommands =
@@ -88,7 +96,6 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
     PageResult<GetSummarizedEmojiResult> summarizedEmojiResult = emojiQueryService.summarized(query);
 
     // 2) Result -> Response 변환
-    //  이미 Result 값에서 모든 값을 변환해서 오지만, 규칙에 의하여 Response로 변환
     List<GetSummarizedEmojiResponse> summarizedEmojiResponses =
         summarizedEmojiResult.getItems().stream()
             .map(GetSummarizedEmojiResponse::from)
@@ -96,6 +103,49 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
 
     // 3) 페이지 반환
     return PageResult.of(summarizedEmojiResponses, request.getPageRequest().getCursor());
+  }
+
+  @Override
+  public PatchEmojiResponse patch(PatchEmojiRequest request) {
+    // 1) 수정 대상 이모지 조회
+    Emoji before = emojiQueryService.get(request.getEmojiId());
+
+    // 2) 수정 가능한 상태인지 확인 - PENDING || ACTIVE 상태도 수정 가능
+    // - 대신 ACTIVE 상태에서 다시 'PENDING'으로 변경
+    if (before.getIsDeleted())
+      throw new EmojiCustomException(EmojiExceptionCode.ALREADY_DELETED_ITEM);
+
+    // 3) 파일 저장에 필요한 사용자 스냅샷 조회
+    UserFileIdentitySnapshot userFileIdentitySnapshot =
+        userQueryOutboundPort.getUserFileIdentitySnapshot(request.getSub());
+
+    // 4) 기존 파일 삭제 후 재생성 요청 구성
+    PatchEmojiFileCommand patchEmojiFileCommand =
+        toPatchEmojiFileCommand(
+            userFileIdentitySnapshot,
+            before,
+            request.getEmojiImageRequests());
+
+    // 5) 실제 파일 교체 결과 확보
+    List<FileSnapshot> fileSnapshotList =
+        fileOutboundPort.replaceEmojiImageFiles(patchEmojiFileCommand);
+
+    // 6) 저장 결과(FileSnapshot) 기준으로 이모지 이미지 수정 커맨드 구성
+    List<PatchEmojiImageCommand> emojiImageCommands =
+        toPatchEmojiImageCommands(fileSnapshotList, request.getEmojiImageRequests());
+
+    // 7) 이모지 수정
+    PatchEmojiCommand command = PatchEmojiCommand.of(
+        request.getEmojiId(),
+        request.getSub(),
+        request.getName(),
+        request.getDescription(),
+        emojiImageCommands);
+
+    Emoji patchedEmoji = emojiCommandService.patch(command);
+
+    // 8) 응답 반환
+    return PatchEmojiResponse.from(patchedEmoji);
   }
 
   private CreateEmojiFileCommand toCreateEmojiFileCommand(
@@ -118,6 +168,32 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
         fileItemCommands);
   }
 
+  private PatchEmojiFileCommand toPatchEmojiFileCommand(
+      UserFileIdentitySnapshot userFileIdentitySnapshot,
+      Emoji emoji,
+      List<PatchEmojiImageRequest> requestEmojiImageList) {
+
+    List<String> deleteFileKeys = emoji.getEmojiImageRefs().stream()
+        .map(EmojiImageRef::getFileKey)
+        .toList();
+
+    List<PatchEmojiFileItemCommand> fileItemCommands = new ArrayList<>();
+    for (PatchEmojiImageRequest emojiImageRequest : requestEmojiImageList) {
+      fileItemCommands.add(PatchEmojiFileItemCommand.of(
+          emojiImageRequest.getSize(),
+          emojiImageRequest.getMimeType(),
+          emojiImageRequest.getFileKey(),
+          emojiImageRequest.getOriginalFilename()));
+    }
+
+    return PatchEmojiFileCommand.of(
+        userFileIdentitySnapshot.getSub(),
+        userFileIdentitySnapshot.getPubId(),
+        userFileIdentitySnapshot.getNickname(),
+        deleteFileKeys,
+        fileItemCommands);
+  }
+
   private List<CreateEmojiImageCommand> toCreateEmojiImageCommands(
       List<FileSnapshot> fileSnapshotList,
       List<CreateEmojiImageRequest> requestEmojiImageList) {
@@ -128,6 +204,26 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
       CreateEmojiImageRequest imageRequest = requestEmojiImageList.get(i);
 
       commands.add(CreateEmojiImageCommand.of(
+          fileSnapshot.getId(),
+          fileSnapshot.getKey(),
+          imageRequest.getOriginalFilename(),
+          fileSnapshot.getContentType(),
+          fileSnapshot.getSize(),
+          imageRequest.getIsPrimary()));
+    }
+    return commands;
+  }
+
+  private List<PatchEmojiImageCommand> toPatchEmojiImageCommands(
+      List<FileSnapshot> fileSnapshotList,
+      List<PatchEmojiImageRequest> requestEmojiImageList) {
+
+    List<PatchEmojiImageCommand> commands = new ArrayList<>();
+    for (int i = 0; i < fileSnapshotList.size(); i++) {
+      FileSnapshot fileSnapshot = fileSnapshotList.get(i);
+      PatchEmojiImageRequest imageRequest = requestEmojiImageList.get(i);
+
+      commands.add(PatchEmojiImageCommand.of(
           fileSnapshot.getId(),
           fileSnapshot.getKey(),
           imageRequest.getOriginalFilename(),

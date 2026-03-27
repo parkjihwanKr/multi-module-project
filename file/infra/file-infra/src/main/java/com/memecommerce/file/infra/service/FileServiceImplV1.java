@@ -8,7 +8,7 @@ import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.domain.support.FileAssert;
-import com.memecommerce.file.port.model.ProductFileCleanupHandle;
+import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
 import com.memecommerce.file.port.repository.FileRepositoryV1;
 import com.memecommerce.file.port.service.FileServiceV1;
@@ -82,7 +82,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
   }
 
   @Override
-  public ProductFileCleanupHandle createProductTask(
+  public EnqueueProductFileCleanupCommand createProductTask(
       List<S3ObjectMeta> certificates, List<S3ObjectMeta> images, String userSub, String nickname){
     // 결과로 생성된 파일들의 fileId(SK) 수집
     List<String> skList = new ArrayList<>();
@@ -112,10 +112,10 @@ public class FileServiceImplV1 implements FileServiceV1 {
     }
 
     if (skList.isEmpty())
-      return ProductFileCleanupHandle.of(userSub);
+      return EnqueueProductFileCleanupCommand.of(userSub);
 
     List<String> pkList = Collections.nCopies(skList.size(), userSub);
-    return ProductFileCleanupHandle.of(userSub, pkList, skList);
+    return EnqueueProductFileCleanupCommand.of(userSub, pkList, skList);
   }
 
   @Override
@@ -233,7 +233,7 @@ public class FileServiceImplV1 implements FileServiceV1 {
 
   @Override
   public void enqueueCleanupForProductCreateFailed(
-      ProductFileCleanupHandle cleanupHandle){
+      EnqueueProductFileCleanupCommand cleanupHandle){
 //    fileCleanupOutboxRepository.put(
 //        FileOutbox.pendingProductCreateFailed(
 //            cleanupHandle.getUserSub(), cleanupHandle.getPkList(),

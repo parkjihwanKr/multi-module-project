@@ -23,6 +23,9 @@ public enum EmojiExceptionCode {
   PRIMARY_IMAGE_MUST_BE_ONE(
       HttpStatusCode.BAD_REQUEST, "EMOJI-005",
       "대표 이미지는 한 개만 설정 가능합니다."),
+  CONFLICT(
+      HttpStatusCode.BAD_REQUEST, "EMOJI-006",
+      "DynamoDB Conflict"),
   ;
   private final int status;
   private final String code;

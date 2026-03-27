@@ -19,7 +19,7 @@ public final class EmojiDdbConstants {
   public static final String KEY_ALL = "EMOJI";
   public static final String KEY_OWNER_PREFIX = "OWNER#";
 
-  // 5) Expression alias
+  // 5) Expression alias - query
   public static final String NAME_GSI1_PK = "#gsi1Pk";
   public static final String NAME_GSI2_PK = "#gsi2Pk";
   public static final String NAME_STATUS = "#status";
@@ -31,15 +31,50 @@ public final class EmojiDdbConstants {
   public static final String NAME_CREATED_AT = "#createdAt";
   public static final String NAME_IS_DELETED = "#isDeleted";
 
-  // 6) Expression value key
+  // 6) Expression alias - atomic update
+  public static final String NAME_EMOJI_IMAGE_REFS = "#emojiImageRefs";
+  public static final String NAME_UPDATED_AT = "#updatedAt";
+  public static final String NAME_VER = "#ver";
+
+  // 7) Expression value key - query
   public static final String VALUE_GSI1_PK = ":gsi1Pk";
   public static final String VALUE_GSI2_PK = ":gsi2Pk";
   public static final String VALUE_STATUS = ":status";
   public static final String VALUE_IS_DELETED = ":isDeleted";
 
-  // 7) Projection expression
-  public static final String PROJECTION_SUMMARY =
-      "#id, #name, #description, #ownerSub, #status, #primaryImageKey, #createdAt";
+  // 8) Expression value key - atomic update
+  public static final String VALUE_PENDING = ":pending";
+  public static final String VALUE_NAME = ":name";
+  public static final String VALUE_DESCRIPTION = ":description";
+  public static final String VALUE_PRIMARY_IMAGE_KEY = ":primaryImageKey";
+  public static final String VALUE_EMOJI_IMAGE_REFS = ":emojiImageRefs";
+  public static final String VALUE_UPDATED_AT = ":updatedAt";
+  public static final String VALUE_VER_INC = ":verInc";
 
-  private EmojiDdbConstants() {}
+  // 9) Projection expression
+  public static final String PROJECTION_SUMMARY =
+      NAME_ID + ", "
+          + NAME_NAME + ", "
+          + NAME_DESCRIPTION + ", "
+          + NAME_OWNER_SUB + ", "
+          + NAME_STATUS + ", "
+          + NAME_PRIMARY_IMAGE_KEY + ", "
+          + NAME_CREATED_AT;
+
+  // 10) Atomic update expression
+  public static final String UPDATE_PATCH_EMOJI =
+      "SET "
+          + NAME_STATUS + " = " + VALUE_PENDING + ", "
+          + NAME_NAME + " = " + VALUE_NAME + ", "
+          + NAME_DESCRIPTION + " = " + VALUE_DESCRIPTION + ", "
+          + NAME_PRIMARY_IMAGE_KEY + " = " + VALUE_PRIMARY_IMAGE_KEY + ", "
+          + NAME_EMOJI_IMAGE_REFS + " = " + VALUE_EMOJI_IMAGE_REFS + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
+  // 11) Condition expression
+  public static final String CONDITION_EXISTS_ID = "attribute_exists(" + NAME_ID + ")";
+
+  private EmojiDdbConstants() {
+  }
 }

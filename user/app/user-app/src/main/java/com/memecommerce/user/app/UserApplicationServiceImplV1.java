@@ -1,6 +1,7 @@
 package com.memecommerce.user.app;
 
 import com.memecommerce.file.port.export.FileOutboundPortV1;
+import com.memecommerce.file.port.usecase.command.user.ReplaceRoleProofFilesCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.port.app.UserApplicationServiceV1;
@@ -24,8 +25,10 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
 
     // 여기서 유저 롤이 변경됨으로써,
     // 2) User role 변경에 따른 증명서를 S3 업로드 및 File DDB에 메타데이터 저장
-    List<FileSnapshot> fileSnapShotList = fileOutboundPort.replaceRoleProof(
-        command.getSub(), command.getS3ObjectMetas(), user.getPubId(), user.getNickname());
+    List<FileSnapshot> fileSnapShotList
+        = fileOutboundPort.replaceRoleProofFiles(
+            ReplaceRoleProofFilesCommand.of(
+                command.getSub(), command.getS3ObjectMetas(), user.getPubId(), user.getNickname()));
 
     // 3) UserFileSnapshotResult로 변환
     List<UserFileSnapshotResult> userFileSnapshotResultList

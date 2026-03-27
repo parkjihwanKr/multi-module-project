@@ -1,11 +1,11 @@
-package com.memecommerce.file.port.usecase.command;
+package com.memecommerce.file.port.usecase.command.emoji;
 
 import com.memecommerce.common.contract.ValidationAssert;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class CreateEmojiFileItemCommand {
+public class PatchEmojiFileItemCommand {
 
   private final long size;
   private final String mimeType;
@@ -13,7 +13,7 @@ public class CreateEmojiFileItemCommand {
   private final String originalFilename;
 
   @Builder
-  private CreateEmojiFileItemCommand(
+  private PatchEmojiFileItemCommand(
       long size,
       String mimeType,
       String fileKey,
@@ -27,12 +27,12 @@ public class CreateEmojiFileItemCommand {
         ValidationAssert.requireNonBlank("originalFilename", originalFilename);
   }
 
-  public static CreateEmojiFileItemCommand of(
+  public static PatchEmojiFileItemCommand of(
       long size,
       String mimeType,
       String fileKey,
       String originalFilename) {
-    return CreateEmojiFileItemCommand.builder()
+    return PatchEmojiFileItemCommand.builder()
         .size(size)
         .mimeType(mimeType)
         .fileKey(fileKey)

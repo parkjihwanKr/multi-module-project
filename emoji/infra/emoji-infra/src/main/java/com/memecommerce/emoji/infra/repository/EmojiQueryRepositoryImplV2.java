@@ -31,7 +31,7 @@ import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.VALUE_STA
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.domain.entity.Emoji;
 import com.memecommerce.emoji.infra.codec.EmojiCursorCodec;
-import com.memecommerce.emoji.infra.mapper.EmojiItemMapper;
+import com.memecommerce.emoji.infra.mapper.GetEmojiItemMapper;
 import com.memecommerce.emoji.port.repository.EmojiQueryRepositoryV2;
 import com.memecommerce.emoji.port.usecase.query.GetSummarizedEmojiQuery;
 import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
@@ -75,12 +75,11 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
             .build());
 
     // 3) item 없으면 empty 반환
-    if (response.item() == null || response.item().isEmpty()) {
+    if (response.item() == null || response.item().isEmpty())
       return Optional.empty();
-    }
 
     // 4) item -> Emoji 변환
-    return Optional.of(EmojiItemMapper.toEmoji(response.item()));
+    return Optional.of(GetEmojiItemMapper.toEmoji(response.item()));
   }
 
   @Override
@@ -115,7 +114,7 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
 
     // 6) projection 결과 변환
     List<GetSummarizedEmojiResult> items = response.items().stream()
-        .map(EmojiItemMapper::toGetSummarizedEmojiResult)
+        .map(GetEmojiItemMapper::toGetSummarizedEmojiResult)
         .toList();
 
     // 7) lastEvaluatedKey -> nextCursor 변환
@@ -239,7 +238,9 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
 
   private boolean isLatestFirst(GetSummarizedEmojiQuery query) {
     // 1) 기본 정렬은 최신순
-    if (query.getSort() == null) return true;
+    if (query.getSort() == null) {
+      return true;
+    }
 
     // 2) oldest면 오래된순
     return !EmojiSortType.OLDEST.equals(query.getSort());
