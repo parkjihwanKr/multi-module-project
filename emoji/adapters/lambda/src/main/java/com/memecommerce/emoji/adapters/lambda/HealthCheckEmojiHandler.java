@@ -16,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * EmojiHealthCheckHandler
  *
- * - Route Path : GET v1/Emojis/health
+ * - Route Path : GET v1/emojis/health
  * - 목적: Emoji 도메인 "헬스 체크(bootstrap)" 전용 핸들러
  * - 원칙:
  *   1) 외부 의존성 호출 금지(DB/Redis/타 서비스/SSM 등)

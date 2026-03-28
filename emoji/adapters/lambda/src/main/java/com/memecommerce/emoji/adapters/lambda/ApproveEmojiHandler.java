@@ -16,17 +16,17 @@ import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 
-// Lambda Func name : emoji-adapters-patch
-// Route Path : PATCH /v1/emoji/{emojiId}/approved
-public class ApprovedEmojiHandler
+// Lambda Func name : "approve-emojis-adapters"
+// Route Path : PATCH /v1/emojis/{id}/approve
+public class ApproveEmojiHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final EmojiApplicationServiceV1 emojiApplicationService;
-  public ApprovedEmojiHandler() {
+  public ApproveEmojiHandler() {
     this(PlatformWiring.emojiApplicationService());
   }
 
-  public ApprovedEmojiHandler(EmojiApplicationServiceV1 emojiApplicationService) {
+  public ApproveEmojiHandler(EmojiApplicationServiceV1 emojiApplicationService) {
     this.emojiApplicationService = emojiApplicationService;
   }
 

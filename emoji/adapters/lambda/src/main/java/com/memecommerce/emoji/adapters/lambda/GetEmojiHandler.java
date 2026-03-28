@@ -15,7 +15,7 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import lombok.extern.slf4j.Slf4j;
 
-// Lambda Func name : emoji-adapters-get
+// Lambda Func name : "get-emojis-adapters"
 // Route Path : GET /v1/emojis/{id}
 @Slf4j
 public class GetEmojiHandler

@@ -14,7 +14,7 @@ import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 
-// Lambda Func Name : adapters-emojis-soft-delete
+// Lambda Func Name : "soft-delete-emojis-adapters"
 // PATCH /v1/emojis/{id}/soft-delete
 public class SoftDeleteEmojiHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

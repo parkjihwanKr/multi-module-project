@@ -14,6 +14,8 @@ import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 
+// Lambda Func Name : "restore-emojis-adapters"
+// PATCH /v1/emojis/{id}/restore
 public class RestoreEmojiHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 

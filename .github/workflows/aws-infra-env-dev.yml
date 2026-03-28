@@ -25,7 +25,9 @@ jobs:
             echo "TIMEOUT=30"
 
             echo "RESERVATION_TABLE_NAME=memecommerce-reservations"
+          
             echo "INVENTORY_TABLE_NAME=memecommerce-inventory"
+          
             echo "FILE_UPLOAD_BUCKET_NAME=memecommerce-upload-dev-${{ secrets.AWS_ACCOUNT_ID }}"
 
             echo "PRODUCT_ARTIFACT_BUCKET=${{ secrets.PRODUCT_ARTIFACT_BUCKET_DEV }}"
@@ -43,6 +45,9 @@ jobs:
             echo "FILE_ARTIFACT_BUCKET=${{ secrets.FILE_ARTIFACT_BUCKET_DEV }}"
             echo "FILE_ARTIFACT_KEY=${{ secrets.FILE_ARTIFACT_KEY_DEV }}"
 
+            echo "EMOJI_ARTIFACT_BUCKET=${{ secrets.EMOJI_ARTIFACT_BUCKET_DEV }}"
+            echo "EMOJI_ARTIFACT_KEY=${{ secrets.EMOJI_ARTIFACT_KEY_DEV }}"
+          
             echo "API_CERTIFICATE_ARN=${{ secrets.API_CERTIFICATE_ARN_DEV }}"
 
             echo "COGNITO_USER_POOL_NAME=memecommerce-auth-dev"
@@ -92,6 +97,7 @@ jobs:
             { "ParameterKey": "Runtime", "ParameterValue": "${RUNTIME}" },
             { "ParameterKey": "MemorySize", "ParameterValue": "${MEMORY_SIZE}" },
             { "ParameterKey": "Timeout", "ParameterValue": "${TIMEOUT}" },
+            { "ParameterKey": "HostedZoneName", "ParameterValue": "${HOSTED_ZONE_NAME}" },
             { "ParameterKey": "ApiCertificateArn", "ParameterValue": "${API_CERTIFICATE_ARN}" }
           ]
           EOF
@@ -180,6 +186,23 @@ jobs:
           ]
           EOF
 
+          # emoji dev parameter json
+          - name: Write emoji-dev.json
+            run: |
+              cat > infra/cfn/env/emoji-dev.json <<EOF
+              [
+                { "ParameterKey": "DeployEnv", "ParameterValue": "${DEPLOY_ENV}" },
+                { "ParameterKey": "ArtifactBucket", "ParameterValue": "${EMOJI_ARTIFACT_BUCKET}" },
+                { "ParameterKey": "ArtifactKey", "ParameterValue": "${EMOJI_ARTIFACT_KEY}" },
+                { "ParameterKey": "Runtime", "ParameterValue": "${RUNTIME}" },
+                { "ParameterKey": "MemorySize", "ParameterValue": "${MEMORY_SIZE}" },
+                { "ParameterKey": "Timeout", "ParameterValue": "${TIMEOUT}" },
+                { "ParameterKey": "ApiName", "ParameterValue": "${EMOJI_API_NAME}" },
+                { "ParameterKey": "HostedZoneName", "ParameterValue": "${HOSTED_ZONE_NAME}" },
+                { "ParameterKey": "ApiCertificateArn", "ParameterValue": "${API_CERTIFICATE_ARN}" }
+              ]
+              EOF
+
       # generated json validation
       - name: Validate generated json
         run: |
@@ -192,3 +215,4 @@ jobs:
           python -m json.tool infra/cfn/env/payment-dev.json > /dev/null
           python -m json.tool infra/cfn/env/order-dev.json > /dev/null
           python -m json.tool infra/cfn/env/file-dev.json > /dev/null
+          python -m json.tool infra/cfn/env/emoji-dev.json > /dev/null

@@ -1,0 +1,58 @@
+name: Emojis
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'emoji/**'
+      - 'infra/cfn/emoji.yml'
+      - '.github/workflows/emojis.yml'
+      - '.github/workflows/emojis/**'
+      - '.github/workflows/cfn-setup-emoji.yml'
+  workflow_dispatch:
+    inputs:
+      deploy_env:
+        description: "Environment"
+        required: false
+        default: "dev"
+      stack_name:
+        description: "CloudFormation stack name"
+        required: false
+        default: "memecommerce-emoji-dev"
+      artifact_bucket:
+        description: "S3 bucket for bootstrap jar"
+        required: false
+        default: "maven-meme-commerce-apne2"
+      artifact_key:
+        description: "S3 key for bootstrap jar"
+        required: false
+        default: "bootstrap/emoji-adapters.jar"
+      alias_name:
+        description: "Lambda alias name"
+        required: false
+        default: "dev"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  emoji-except-adapters:
+    uses: .github/workflows/emojis/emoji-except-adapters.yml
+    secrets: inherit
+
+  emoji-adapters:
+    uses: .github/workflows/emojis/emoji-adapters.yml
+    secrets: inherit
+    with:
+      module_dir: emoji/adapters/emoji-adapters
+      alias_name: ${{ inputs.alias_name || 'dev' }}
+
+  cfn-setup-emoji:
+    uses: .github/workflows/cfn-setup-emoji.yml
+    secrets: inherit
+    with:
+      deploy_env: ${{ inputs.deploy_env || 'dev' }}
+      stack_name: ${{ inputs.stack_name || 'memecommerce-emoji-dev' }}
+      artifact_bucket: ${{ inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
+      artifact_key: ${{ inputs.artifact_key || 'bootstrap/emoji-adapters.jar' }}

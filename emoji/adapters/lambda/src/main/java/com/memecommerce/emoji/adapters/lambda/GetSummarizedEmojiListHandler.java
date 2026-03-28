@@ -22,7 +22,7 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import lombok.extern.slf4j.Slf4j;
 
-// Lambda Func name : emoji-adapters-get-summarized
+// Lambda Func name : "get-summarized-emojis-adapters"
 // Route Path :
 //   GET /v1/emojis/summarized?cursor=xxx&size=20&sort=LATEST&status=ACTIVE&mine=true
 @Slf4j

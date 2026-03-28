@@ -20,10 +20,9 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import lombok.RequiredArgsConstructor;
 
-// Lambda Func name : emoji-adapters-create
-// Route Path : POST /v1/emoji
+// Lambda Func name : "create-emojis-adapters"
+// Route Path : POST /v1/emojis
 public class CreateEmojiHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
