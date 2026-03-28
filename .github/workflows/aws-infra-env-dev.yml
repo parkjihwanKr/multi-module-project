@@ -1,7 +1,11 @@
 name: aws-infra-env-dev
 
 on:
-  workflow_dispatch:
+  # workflow_dispatch: # 일단은 pull_request
+  pull_request:
+    branches: [ master ]
+    paths:
+      - '.github/workflows/aws-infra-env-dev.yml'
 
 jobs:
   write-dev-params:
@@ -9,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: dev
 
+    # AWS_ACCOUNT_ID, ARTIFACT_BUCKET_DEV, API_CERTIFICATE_ARN_DEV, 각 도메인별 키
     steps:
       # env json directory
       - name: Create env directory
@@ -30,23 +35,12 @@ jobs:
           
             echo "FILE_UPLOAD_BUCKET_NAME=memecommerce-upload-dev-${{ secrets.AWS_ACCOUNT_ID }}"
 
-            echo "PRODUCT_ARTIFACT_BUCKET=${{ secrets.PRODUCT_ARTIFACT_BUCKET_DEV }}"
-            echo "PRODUCT_ARTIFACT_KEY=${{ secrets.PRODUCT_ARTIFACT_KEY_DEV }}"
-
-            echo "PAYMENT_ARTIFACT_BUCKET=${{ secrets.PAYMENT_ARTIFACT_BUCKET_DEV }}"
-            echo "PAYMENT_ARTIFACT_KEY=${{ secrets.PAYMENT_ARTIFACT_KEY_DEV }}"
-
-            echo "ORDER_ARTIFACT_BUCKET=${{ secrets.ORDER_ARTIFACT_BUCKET_DEV }}"
-            echo "ORDER_ARTIFACT_KEY=${{ secrets.ORDER_ARTIFACT_KEY_DEV }}"
-
-            echo "USER_ARTIFACT_BUCKET=${{ secrets.USER_ARTIFACT_BUCKET_DEV }}"
-            echo "USER_ARTIFACT_KEY=${{ secrets.USER_ARTIFACT_KEY_DEV }}"
-
-            echo "FILE_ARTIFACT_BUCKET=${{ secrets.FILE_ARTIFACT_BUCKET_DEV }}"
-            echo "FILE_ARTIFACT_KEY=${{ secrets.FILE_ARTIFACT_KEY_DEV }}"
-
-            echo "EMOJI_ARTIFACT_BUCKET=${{ secrets.EMOJI_ARTIFACT_BUCKET_DEV }}"
-            echo "EMOJI_ARTIFACT_KEY=${{ secrets.EMOJI_ARTIFACT_KEY_DEV }}"
+            echo "PRODUCT_ARTIFACT_BUCKET=${{ secrets.ARTIFACT_BUCKET_DEV }}"
+            echo "PAYMENT_ARTIFACT_BUCKET=${{ secrets.ARTIFACT_BUCKET_DEV }}"
+            echo "ORDER_ARTIFACT_BUCKET=${{ secrets.ARTIFACT_BUCKET_DEV }}"
+            echo "USER_ARTIFACT_BUCKET=${{ secrets.ARTIFACT_BUCKET_DEV }}"
+            echo "FILE_ARTIFACT_BUCKET=${{ secrets.ARTIFACT_BUCKET_DEV }}"
+            echo "EMOJI_ARTIFACT_BUCKET=${{ secrets.ARTIFACT_BUCKET_DEV }}"
           
             echo "API_CERTIFICATE_ARN=${{ secrets.API_CERTIFICATE_ARN_DEV }}"
 
@@ -64,6 +58,9 @@ jobs:
 
             echo "KAKAO_CLIENT_ID=${{ secrets.KAKAO_CLIENT_ID }}"
             echo "KAKAO_CLIENT_SECRET=${{ secrets.KAKAO_CLIENT_SECRET }}"
+          
+            echo "EMOJI_API_NAME=api-emoji"
+            echo "HOSTED_ZONE_NAME=baegobiseu.com"
           } >> "$GITHUB_ENV"
 
       # auth dev parameter json
@@ -93,7 +90,6 @@ jobs:
           [
             { "ParameterKey": "DeployEnv", "ParameterValue": "${DEPLOY_ENV}" },
             { "ParameterKey": "ArtifactBucket", "ParameterValue": "${USER_ARTIFACT_BUCKET}" },
-            { "ParameterKey": "ArtifactKey", "ParameterValue": "${USER_ARTIFACT_KEY}" },
             { "ParameterKey": "Runtime", "ParameterValue": "${RUNTIME}" },
             { "ParameterKey": "MemorySize", "ParameterValue": "${MEMORY_SIZE}" },
             { "ParameterKey": "Timeout", "ParameterValue": "${TIMEOUT}" },
@@ -136,7 +132,6 @@ jobs:
           [
             { "ParameterKey": "DeployEnv", "ParameterValue": "${DEPLOY_ENV}" },
             { "ParameterKey": "ArtifactBucket", "ParameterValue": "${PRODUCT_ARTIFACT_BUCKET}" },
-            { "ParameterKey": "ArtifactKey", "ParameterValue": "${PRODUCT_ARTIFACT_KEY}" },
             { "ParameterKey": "Runtime", "ParameterValue": "${RUNTIME}" },
             { "ParameterKey": "MemorySize", "ParameterValue": "${MEMORY_SIZE}" },
             { "ParameterKey": "Timeout", "ParameterValue": "${TIMEOUT}" }
@@ -150,7 +145,6 @@ jobs:
           [
             { "ParameterKey": "DeployEnv", "ParameterValue": "${DEPLOY_ENV}" },
             { "ParameterKey": "ArtifactBucket", "ParameterValue": "${PAYMENT_ARTIFACT_BUCKET}" },
-            { "ParameterKey": "ArtifactKey", "ParameterValue": "${PAYMENT_ARTIFACT_KEY}" },
             { "ParameterKey": "Runtime", "ParameterValue": "${RUNTIME}" },
             { "ParameterKey": "MemorySize", "ParameterValue": "${MEMORY_SIZE}" },
             { "ParameterKey": "Timeout", "ParameterValue": "${TIMEOUT}" }
@@ -164,7 +158,6 @@ jobs:
           [
             { "ParameterKey": "DeployEnv", "ParameterValue": "${DEPLOY_ENV}" },
             { "ParameterKey": "ArtifactBucket", "ParameterValue": "${ORDER_ARTIFACT_BUCKET}" },
-            { "ParameterKey": "ArtifactKey", "ParameterValue": "${ORDER_ARTIFACT_KEY}" },
             { "ParameterKey": "Runtime", "ParameterValue": "${RUNTIME}" },
             { "ParameterKey": "MemorySize", "ParameterValue": "${MEMORY_SIZE}" },
             { "ParameterKey": "Timeout", "ParameterValue": "${TIMEOUT}" }
@@ -178,7 +171,6 @@ jobs:
           [
             { "ParameterKey": "DeployEnv", "ParameterValue": "${DEPLOY_ENV}" },
             { "ParameterKey": "ArtifactBucket", "ParameterValue": "${FILE_ARTIFACT_BUCKET}" },
-            { "ParameterKey": "ArtifactKey", "ParameterValue": "${FILE_ARTIFACT_KEY}" },
             { "ParameterKey": "Runtime", "ParameterValue": "${RUNTIME}" },
             { "ParameterKey": "MemorySize", "ParameterValue": "${MEMORY_SIZE}" },
             { "ParameterKey": "Timeout", "ParameterValue": "${TIMEOUT}" },
@@ -186,22 +178,21 @@ jobs:
           ]
           EOF
 
-          # emoji dev parameter json
-          - name: Write emoji-dev.json
-            run: |
-              cat > infra/cfn/env/emoji-dev.json <<EOF
-              [
-                { "ParameterKey": "DeployEnv", "ParameterValue": "${DEPLOY_ENV}" },
-                { "ParameterKey": "ArtifactBucket", "ParameterValue": "${EMOJI_ARTIFACT_BUCKET}" },
-                { "ParameterKey": "ArtifactKey", "ParameterValue": "${EMOJI_ARTIFACT_KEY}" },
-                { "ParameterKey": "Runtime", "ParameterValue": "${RUNTIME}" },
-                { "ParameterKey": "MemorySize", "ParameterValue": "${MEMORY_SIZE}" },
-                { "ParameterKey": "Timeout", "ParameterValue": "${TIMEOUT}" },
-                { "ParameterKey": "ApiName", "ParameterValue": "${EMOJI_API_NAME}" },
-                { "ParameterKey": "HostedZoneName", "ParameterValue": "${HOSTED_ZONE_NAME}" },
-                { "ParameterKey": "ApiCertificateArn", "ParameterValue": "${API_CERTIFICATE_ARN}" }
-              ]
-              EOF
+      # emoji dev parameter json
+      - name: Write emoji-dev.json
+        run: |
+          cat > infra/cfn/env/emoji-dev.json <<EOF
+          [
+            { "ParameterKey": "DeployEnv", "ParameterValue": "${DEPLOY_ENV}" },
+            { "ParameterKey": "ArtifactBucket", "ParameterValue": "${EMOJI_ARTIFACT_BUCKET}" },
+            { "ParameterKey": "Runtime", "ParameterValue": "${RUNTIME}" },
+            { "ParameterKey": "MemorySize", "ParameterValue": "${MEMORY_SIZE}" },
+            { "ParameterKey": "Timeout", "ParameterValue": "${TIMEOUT}" },
+            { "ParameterKey": "ApiName", "ParameterValue": "${EMOJI_API_NAME}" },
+            { "ParameterKey": "HostedZoneName", "ParameterValue": "${HOSTED_ZONE_NAME}" },
+            { "ParameterKey": "ApiCertificateArn", "ParameterValue": "${API_CERTIFICATE_ARN}" }
+          ]
+          EOF
 
       # generated json validation
       - name: Validate generated json
