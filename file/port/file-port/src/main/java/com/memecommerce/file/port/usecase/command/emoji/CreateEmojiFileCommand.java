@@ -1,4 +1,4 @@
-package com.memecommerce.file.port.usecase.command;
+package com.memecommerce.file.port.usecase.command.emoji;
 
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.file.domain.exception.FileCustomException;

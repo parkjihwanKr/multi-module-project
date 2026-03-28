@@ -2,7 +2,10 @@ package com.memecommerce.product.app.service;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.port.model.ProductFileCleanupHandle;
+import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
+import com.memecommerce.file.port.usecase.command.product.DeleteOwnedProductFilesCommand;
+import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
+import com.memecommerce.file.port.usecase.command.product.ReplaceProductFilesCommand;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
 import com.memecommerce.product.domain.entity.Product;
@@ -42,13 +45,14 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
     String nickname = userOutboundPort.isAllowedRoleAndGetNickname(userSub);
 
     // 2) 파일 작업(메타 저장) - 외부 인프라(S3) 정리는 실패 시 outbox로
-    ProductFileCleanupHandle cleanupHandle = null;
+    EnqueueProductFileCleanupCommand cleanupHandle = null;
     boolean fileTaskDone = false;
 
     try {
       // 2-1) 파일 메타 생성(있을 때만) → cleanupHandle 확보
-      cleanupHandle = fileOutboundPort.createProductTask(
-          request.getCertificates(), request.getImages(), userSub, nickname);
+      cleanupHandle = fileOutboundPort.createProductFilesWithCleanupHandle(
+          CreateProductFilesCommand.of(
+              request.getCertificates(), request.getImages(), userSub, nickname));
       fileTaskDone = (cleanupHandle != null && !cleanupHandle.isEmpty());
 
       // 2-2) "상품 + 재고 분리 구현
@@ -63,7 +67,7 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
     } catch (Exception e) {
       if (fileTaskDone) {
         try {
-          fileOutboundPort.enqueueCleanupForProductCreateFailed(cleanupHandle);
+          fileOutboundPort.enqueueProductFileCleanupOutbox(cleanupHandle);
         } catch (Exception ignore) {
           // outbox put 실패는 운영 알람 대상(CloudWatch 등)
         }
@@ -84,14 +88,15 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
     // 3) 기존 상품 이미지/증명서 비지니스 로직
     // 3-1) request의 image, certificates null : 유지
     // 3-2) request의 image, certificates not null : 삭제 후 생성(S3 구조 상, 수정이 없음.)
-    ProductFileCleanupHandle cleanupHandle = ProductFileCleanupHandle.of(userSub);
+    EnqueueProductFileCleanupCommand cleanupHandle = EnqueueProductFileCleanupCommand.of(userSub);
     boolean changeCerts = request.getCertificates() != null;
     boolean changeImages = request.getImages() != null;
 
     try {
       if (changeCerts || changeImages)
-        cleanupHandle = fileOutboundPort.deleteAndCreateProductTask(
-            request.getCertificates(), request.getImages(), userSub, nickname);
+        cleanupHandle = fileOutboundPort.replaceProductFilesWithCleanupHandle(
+            ReplaceProductFilesCommand.of(
+                request.getCertificates(), request.getImages(), userSub, nickname));
 
       // 4) product, inventory 업데이트
       Product updated = productQueryService.update(
@@ -107,7 +112,7 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
       // 5) 실패 보상: "이번 작업에서 새로 생성된 파일들" 정리(outbox)
       if (cleanupHandle != null && !cleanupHandle.isEmpty()) {
         try {
-          fileOutboundPort.enqueueCleanupForProductCreateFailed(cleanupHandle);
+          fileOutboundPort.enqueueProductFileCleanupOutbox(cleanupHandle);
         } catch (RuntimeException outboxFail) {
           // TODO: CloudWatch alarm
         }
@@ -137,7 +142,8 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
 
     // 5) 파일 삭제(검증된 key만 삭제하도록 FileService가 내부에서 필터링)
     if (!keys.isEmpty()) {
-      fileOutboundPort.deleteProductFilesByKeys(userSub, keys);
+      fileOutboundPort.deleteOwnedProductFilesByKeys(
+          DeleteOwnedProductFilesCommand.of(userSub, keys));
     }
   }
 

@@ -23,6 +23,18 @@ public enum EmojiExceptionCode {
   PRIMARY_IMAGE_MUST_BE_ONE(
       HttpStatusCode.BAD_REQUEST, "EMOJI-005",
       "대표 이미지는 한 개만 설정 가능합니다."),
+  CONFLICT(
+      409, "EMOJI-006",
+      "DynamoDB Conflict"),
+  UNAUTHORIZED(
+      HttpStatusCode.FORBIDDEN, "EMOJI-007",
+      "해당 이모지의 접근 권한이 없습니다."),
+  ALREADY_ACTIVE_STATUS(
+      HttpStatusCode.BAD_REQUEST, "EMOJI-008",
+      "이미 활성화된 이모지입니다."),
+  SAME_DELETE_OR_RESTORE_REQUEST(
+      HttpStatusCode.BAD_REQUEST, "EMOJI-009",
+      "이미 저장된 상태와 똑같은 삭제/재생 요청을 하였습니다."),
   ;
   private final int status;
   private final String code;

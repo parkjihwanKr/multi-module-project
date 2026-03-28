@@ -23,11 +23,11 @@ permissions:
 
 jobs:
   reservation-libs:
-    uses: ./.github/workflows/reservation/reservation.yml
+    uses: .github/workflows/reservation/reservation.yml
     secrets: inherit
 
   cfn-setup-reservation:
-    uses: ./.github/workflows/cfn-setup-reservation.yml
+    uses: .github/workflows/cfn-setup-reservation.yml
     secrets: inherit
     with:
       stack_name: ${{ inputs.stack_name || 'memecommerce-reservation-dev' }}

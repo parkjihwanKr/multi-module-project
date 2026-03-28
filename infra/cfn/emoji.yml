@@ -1,0 +1,578 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Emoji - HTTP API, Lambda, DynamoDB, Custom Domain"
+
+Parameters:
+  DeployEnv:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, prod]
+
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing deployment jar"
+
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing deployment jar"
+
+  Runtime:
+    Type: String
+    Default: java17
+    AllowedValues: [java17]
+
+  MemorySize:
+    Type: Number
+    Default: 1024
+
+  Timeout:
+    Type: Number
+    Default: 30
+
+  ApiName:
+    Type: String
+    Default: "api-emoji"
+
+  HostedZoneName:
+    Type: String
+    Default: "baegobiseu.com"
+
+  ApiCertificateArn:
+    Type: String
+    Description: "ACM certificate ARN for API custom domain"
+
+Mappings:
+  ApiDomainMap:
+    dev:
+      DomainName: "api.dev.baegobiseu.com"
+    prod:
+      DomainName: "api-prod.baegobiseu.com"
+
+Resources:
+  # Lambda execution role
+  EmojiLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-emoji-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: emoji-dynamodb-access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: EmojiTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt EmojiTable.Arn
+                  - !Sub "${EmojiTable.Arn}/index/*"
+
+  # Emoji table
+  # - PK : id
+  # - GSI : StatusCreatedAtIndex, OwnerSubCreatedAtIndex
+  EmojiTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "memecommerce-emojis-${DeployEnv}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
+        - AttributeName: ownerSub
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: StatusCreatedAtIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: OwnerSubCreatedAtIndex
+          KeySchema:
+            - AttributeName: ownerSub
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Domain
+          Value: emoji
+        - Key: Environment
+          Value: !Ref DeployEnv
+
+  # HTTP API
+  EmojiHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+
+  # HTTP API stage
+  EmojiHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  # API custom domain
+  EmojiApiCustomDomain:
+    Type: AWS::ApiGatewayV2::DomainName
+    Properties:
+      DomainName: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+      DomainNameConfigurations:
+        - CertificateArn: !Ref ApiCertificateArn
+          EndpointType: REGIONAL
+          SecurityPolicy: TLS_1_2
+
+  # Custom domain to API stage mapping
+  EmojiApiMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      DomainName: !Ref EmojiApiCustomDomain
+      Stage: !Ref EmojiHttpStage
+
+  # Route53 record for custom domain
+  EmojiApiCustomDomainRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneName: !Sub "${HostedZoneName}."
+      Name: !Sub
+        - "${ApiDomain}."
+        - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt EmojiApiCustomDomain.RegionalDomainName
+        HostedZoneId: !GetAtt EmojiApiCustomDomain.RegionalHostedZoneId
+
+  # Create emoji lambda
+  CreateEmojiAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "create-emojis-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.emoji.adapters.lambda.CreateEmojiHandler::handleRequest"
+      Role: !GetAtt EmojiLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  # Get emoji lambda
+  GetEmojiAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "get-emojis-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.emoji.adapters.lambda.GetEmojiHandler::handleRequest"
+      Role: !GetAtt EmojiLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  # Get summarized emoji list lambda
+  GetSummarizedEmojiListAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "get-summarized-emojis-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.emoji.adapters.lambda.GetSummarizedEmojiListHandler::handleRequest"
+      Role: !GetAtt EmojiLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  # Patch emoji lambda
+  PatchEmojiAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "patch-emojis-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.emoji.adapters.lambda.PatchEmojiHandler::handleRequest"
+      Role: !GetAtt EmojiLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  # Approve emoji lambda
+  ApproveEmojiAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "approve-emojis-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.emoji.adapters.lambda.ApproveEmojiHandler::handleRequest"
+      Role: !GetAtt EmojiLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  # Restore emoji lambda
+  RestoreEmojiAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "restore-emojis-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.emoji.adapters.lambda.RestoreEmojiHandler::handleRequest"
+      Role: !GetAtt EmojiLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  # Soft delete emoji lambda
+  SoftDeleteEmojiAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "soft-delete-emojis-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.emoji.adapters.lambda.SoftDeleteEmojiHandler::handleRequest"
+      Role: !GetAtt EmojiLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  # Health check emoji lambda
+  HealthCheckEmojiAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "health-check-emojis-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.emoji.adapters.lambda.HealthCheckEmojiHandler::handleRequest"
+      Role: !GetAtt EmojiLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  # Create emoji integration
+  IntegCreateEmoji:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreateEmojiAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # GET emoji integration
+  IntegGetEmoji:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetEmojiAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # GET summarized emoji integration
+  IntegGetSummarizedEmojiList:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetSummarizedEmojiListAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # PATCH emoji integration
+  IntegPatchEmoji:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchEmojiAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # PATCH approve emoji integration
+  IntegApproveEmoji:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApproveEmojiAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # PATCH restore emoji integration
+  IntegRestoreEmoji:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestoreEmojiAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # PATCH soft delete emoji integration
+  IntegSoftDeleteEmoji:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteEmojiAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # GET health check emoji integration
+  IntegHealthCheckEmoji:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${HealthCheckEmojiAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # POST /v1/emojis
+  RouteCreateEmoji:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "POST /v1/emojis"
+      Target: !Sub "integrations/${IntegCreateEmoji}"
+
+  # GET /v1/emojis/{id}
+  RouteGetEmoji:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "GET /v1/emojis/{id}"
+      Target: !Sub "integrations/${IntegGetEmoji}"
+
+  # GET /v1/emojis/summarized
+  RouteGetSummarizedEmojiList:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "GET /v1/emojis/summarized"
+      Target: !Sub "integrations/${IntegGetSummarizedEmojiList}"
+
+  # PATCH /v1/emojis/{id}
+  RoutePatchEmoji:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "PATCH /v1/emojis/{id}"
+      Target: !Sub "integrations/${IntegPatchEmoji}"
+
+  # PATCH /v1/emojis/{id}/approve
+  RouteApproveEmoji:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "PATCH /v1/emojis/{id}/approve"
+      Target: !Sub "integrations/${IntegApproveEmoji}"
+
+  # PATCH /v1/emojis/{id}/restore
+  RouteRestoreEmoji:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "PATCH /v1/emojis/{id}/restore"
+      Target: !Sub "integrations/${IntegRestoreEmoji}"
+
+  # PATCH /v1/emojis/{id}/soft-delete
+  RouteSoftDeleteEmoji:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "PATCH /v1/emojis/{id}/soft-delete"
+      Target: !Sub "integrations/${IntegSoftDeleteEmoji}"
+
+  # GET /v1/emojis/health
+  RouteHealthCheckEmoji:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "GET /v1/emojis/health"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${IntegHealthCheckEmoji}"
+
+  # API Gateway invoke permission for create emoji
+  PermissionCreateEmoji:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref CreateEmojiAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
+
+  # API Gateway invoke permission for get emoji
+  PermissionGetEmoji:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref GetEmojiAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
+
+  # API Gateway invoke permission for get summarized emoji list
+  PermissionGetSummarizedEmojiList:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref GetSummarizedEmojiListAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
+
+  # API Gateway invoke permission for patch emoji
+  PermissionPatchEmoji:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref PatchEmojiAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
+
+  # API Gateway invoke permission for approve emoji
+  PermissionApproveEmoji:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApproveEmojiAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
+
+  # API Gateway invoke permission for restore emoji
+  PermissionRestoreEmoji:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref RestoreEmojiAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
+
+  # API Gateway invoke permission for soft delete emoji
+  PermissionSoftDeleteEmoji:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SoftDeleteEmojiAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
+
+  # API Gateway invoke permission for health check emoji
+  PermissionHealthCheckEmoji:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref HealthCheckEmojiAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
+
+Outputs:
+  EmojiTableName:
+    Description: "Emoji DynamoDB table name"
+    Value: !Ref EmojiTable
+
+  EmojiApiId:
+    Description: "Emoji HTTP API ID"
+    Value: !Ref EmojiHttpApi
+
+  EmojiStageName:
+    Description: "Emoji HTTP API stage name"
+    Value: !Ref EmojiHttpStage
+
+  EmojiExecuteApiEndpoint:
+    Description: "Emoji execute-api endpoint"
+    Value: !Sub "https://${EmojiHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${DeployEnv}"
+
+  EmojiCustomDomainName:
+    Description: "Emoji custom domain name"
+    Value: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+
+  EmojiCustomDomainUrl:
+    Description: "Emoji custom domain base URL"
+    Value: !Sub
+      - "https://${ApiDomain}"
+      - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+
+  FnCreateEmoji:
+    Description: "Create emoji lambda function name"
+    Value: !Ref CreateEmojiAdaptersFn
+
+  FnGetEmoji:
+    Description: "Get emoji lambda function name"
+    Value: !Ref GetEmojiAdaptersFn
+
+  FnGetSummarizedEmojiList:
+    Description: "Get summarized emoji list lambda function name"
+    Value: !Ref GetSummarizedEmojiListAdaptersFn
+
+  FnPatchEmoji:
+    Description: "Patch emoji lambda function name"
+    Value: !Ref PatchEmojiAdaptersFn
+
+  FnApproveEmoji:
+    Description: "Approve emoji lambda function name"
+    Value: !Ref ApproveEmojiAdaptersFn
+
+  FnRestoreEmoji:
+    Description: "Restore emoji lambda function name"
+    Value: !Ref RestoreEmojiAdaptersFn
+
+  FnSoftDeleteEmoji:
+    Description: "Soft delete emoji lambda function name"
+    Value: !Ref SoftDeleteEmojiAdaptersFn
+
+  FnHealthCheckEmoji:
+    Description: "Health check emoji lambda function name"
+    Value: !Ref HealthCheckEmojiAdaptersFn

@@ -1,34 +1,29 @@
 package com.memecommerce.emoji.infra.repository;
 
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.CREATED_AT;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.DELETED_AT;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.DESCRIPTION;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.EMOJI_IMAGE_REFS;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.FILE_KEY;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.ID;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.IS_DELETED;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.MIME_TYPE;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.NAME;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.ORIGINAL_FILENAME;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.OWNER_SUB;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.PRIMARY;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.PRIMARY_IMAGE_KEY;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.SIZE;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.STATUS;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.UPDATED_AT;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.VER;
 
 import com.memecommerce.emoji.domain.entity.Emoji;
-import com.memecommerce.emoji.domain.entity.EmojiImageRef;
+import com.memecommerce.emoji.domain.entity.EmojiStatus;
+import com.memecommerce.emoji.domain.exception.EmojiCustomException;
+import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
+import com.memecommerce.emoji.infra.constants.EmojiConstants;
+import com.memecommerce.emoji.infra.constants.EmojiDdbConstants;
+import com.memecommerce.emoji.infra.mapper.CreateEmojiItemMapper;
+import com.memecommerce.emoji.infra.mapper.GetEmojiItemMapper;
+import com.memecommerce.emoji.infra.mapper.PatchEmojiItemMapper;
 import com.memecommerce.emoji.port.repository.EmojiAtomicRepositoryV1;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiCommand;
+import java.time.Instant;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
+import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
 public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
   private final String emojiTable;
@@ -41,7 +36,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
 
   @Override
   public void create(Emoji emoji) {
-    Map<String, AttributeValue> item = toItem(emoji);
+    Map<String, AttributeValue> item = CreateEmojiItemMapper.toItem(emoji);
 
     PutItemRequest putItemRequest = PutItemRequest.builder()
         .tableName(emojiTable)
@@ -52,55 +47,171 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
     dynamoDbClient.putItem(putItemRequest);
   }
 
-  private Map<String, AttributeValue> toItem(Emoji emoji) {
-    Map<String, AttributeValue> item = new HashMap<>();
+  @Override
+  public Emoji patch(PatchEmojiCommand command, Instant now) {
+    UpdateItemRequest req = UpdateItemRequest.builder()
+        .tableName(emojiTable)
+        .key(pk(command.getId()))
+        .updateExpression(EmojiDdbConstants.UPDATE_PATCH_EMOJI)
+        .conditionExpression(EmojiDdbConstants.CONDITION_EXISTS_ID)
+        .expressionAttributeNames(
+            Map.of(
+                EmojiDdbConstants.NAME_ID, ID,
+                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
+                EmojiDdbConstants.NAME_NAME, EmojiConstants.NAME,
+                EmojiDdbConstants.NAME_DESCRIPTION, EmojiConstants.DESCRIPTION,
+                EmojiDdbConstants.NAME_PRIMARY_IMAGE_KEY, EmojiConstants.PRIMARY_IMAGE_KEY,
+                EmojiDdbConstants.NAME_EMOJI_IMAGE_REFS, EmojiConstants.EMOJI_IMAGE_REFS,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+            )
+        )
+        .expressionAttributeValues(
+            Map.of(
+                EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiStatus.PENDING.getCode()),
+                EmojiDdbConstants.VALUE_NAME, AttributeValue.fromS(command.getName()),
+                EmojiDdbConstants.VALUE_DESCRIPTION,
+                AttributeValue.fromS(PatchEmojiItemMapper.nullToEmpty(command.getDescription())),
+                EmojiDdbConstants.VALUE_PRIMARY_IMAGE_KEY, AttributeValue.fromS(
+                    PatchEmojiItemMapper.nullToEmpty(
+                        PatchEmojiItemMapper.resolvePrimaryImageKey(command.getEmojiImageRefList())
+                    )
+                ),
+                EmojiDdbConstants.VALUE_EMOJI_IMAGE_REFS, AttributeValue.builder()
+                    .l(PatchEmojiItemMapper.toEmojiImageRefAttributeValues(
+                        command.getEmojiImageRefList()))
+                    .build(),
+                EmojiDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromS(now.toString()),
+                EmojiDdbConstants.VALUE_VER_INC, AttributeValue.fromN("1")
+            )
+        )
+        .returnValues(ReturnValue.ALL_NEW)
+        .build();
 
-    item.put(ID, AttributeValue.builder().s(emoji.getId()).build());
-    item.put(OWNER_SUB, AttributeValue.builder().s(emoji.getOwnerSub()).build());
-    item.put(NAME, AttributeValue.builder().s(emoji.getName()).build());
-    item.put(DESCRIPTION, AttributeValue.builder().s(nullToEmpty(emoji.getDescription())).build());
-    item.put(STATUS, AttributeValue.builder().s(emoji.getStatus().getCode()).build());
-    item.put(CREATED_AT, AttributeValue.builder().s(emoji.getCreatedAt().toString()).build());
-    item.put(UPDATED_AT, AttributeValue.builder().s(emoji.getUpdatedAt().toString()).build());
-    item.put(IS_DELETED, AttributeValue.builder().bool(emoji.getIsDeleted()).build());
-
-    if (emoji.getVer() != null)
-      item.put(VER, AttributeValue.builder().n(String.valueOf(emoji.getVer())).build());
-    if (emoji.getDeletedAt() != null)
-      item.put(DELETED_AT, AttributeValue.builder().s(emoji.getDeletedAt().toString()).build());
-    if (emoji.getPrimaryImageKey() != null && !emoji.getPrimaryImageKey().isBlank())
-      item.put(PRIMARY_IMAGE_KEY, AttributeValue.builder().s(emoji.getPrimaryImageKey()).build());
-    if (emoji.getEmojiImageRefs() != null && !emoji.getEmojiImageRefs().isEmpty()) {
-      item.put(
-          EMOJI_IMAGE_REFS,
-          AttributeValue.builder().l(toEmojiImageRefAttributeValues(emoji.getEmojiImageRefs())).build()
-      );
+    try {
+      UpdateItemResponse res = dynamoDbClient.updateItem(req);
+      return GetEmojiItemMapper.toEmoji(res.attributes());
+    } catch (ConditionalCheckFailedException ccfe) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     }
-
-    return item;
   }
 
-  private List<AttributeValue> toEmojiImageRefAttributeValues(List<EmojiImageRef> imageRefs) {
-    return imageRefs.stream()
-        .map(this::toEmojiImageRefAttributeValue)
-        .collect(Collectors.toList());
+  @Override
+  public Emoji approve(String id, Instant now) {
+    UpdateItemRequest req = UpdateItemRequest.builder()
+        .tableName(emojiTable)
+        .key(pk(id))
+        .updateExpression(EmojiDdbConstants.APPROVE_EMOJI)
+        .conditionExpression(EmojiDdbConstants.CONDITION_EXISTS_ID_AND_STATUS_PENDING)
+        // fields : prefix '#'
+        .expressionAttributeNames(
+            Map.of(
+                EmojiDdbConstants.NAME_ID, ID,
+                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+            )
+        )
+        // value : prefix ':'
+        .expressionAttributeValues(
+            Map.of(
+                EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiStatus.PENDING.getCode()),
+                EmojiDdbConstants.VALUE_ACTIVE, AttributeValue.fromS(EmojiStatus.ACTIVE.getCode()),
+                EmojiDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromS(now.toString()),
+                EmojiDdbConstants.VALUE_VER_INC, AttributeValue.fromN("1")
+            )
+        )
+        .returnValues(ReturnValue.ALL_NEW)
+        .build();
+
+    try {
+      UpdateItemResponse res = dynamoDbClient.updateItem(req);
+      return GetEmojiItemMapper.toEmoji(res.attributes());
+    } catch (ConditionalCheckFailedException ccfe) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    }
   }
 
-  private AttributeValue toEmojiImageRefAttributeValue(EmojiImageRef imageRef) {
-    Map<String, AttributeValue> map = new HashMap<>();
+  @Override
+  public void softDelete(String id, Instant now){
+    UpdateItemRequest req = UpdateItemRequest.builder()
+        .tableName(emojiTable)
+        .key(pk(id))
+        .updateExpression(EmojiDdbConstants.SOFT_DELETE_EMOJI)
+        // false 상태의 Emoji만 softDelete가 가능해야하기에
+        .conditionExpression(
+            EmojiDdbConstants.CONDITION_EXISTS_ID_AND_IS_DELETED_FALSE_AND_NOT_STATUS_DELETE)
+        // fields : prefix '#'
+        .expressionAttributeNames(
+            Map.of(
+                EmojiDdbConstants.NAME_ID, ID,
+                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
+                EmojiDdbConstants.NAME_IS_DELETED, EmojiConstants.IS_DELETED,
+                EmojiDdbConstants.NAME_DELETED_AT, EmojiConstants.DELETED_AT,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+            )
+        )
+        // value : prefix ':'
+        .expressionAttributeValues(
+            Map.of(
+                EmojiDdbConstants.VALUE_DELETE, AttributeValue.fromS(EmojiStatus.DELETE.getCode()),
+                EmojiDdbConstants.VALUE_TRUE, AttributeValue.fromBool(Boolean.TRUE),
+                EmojiDdbConstants.VALUE_DELETE_AT, AttributeValue.fromS(now.toString()),
+                EmojiDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromS(now.toString()),
+                EmojiDdbConstants.VALUE_VER_INC, AttributeValue.fromN("1")
+            )
+        )
+        .build();
 
-    map.put(FILE_KEY, AttributeValue.builder().s(imageRef.getFileKey()).build());
-    map.put(ORIGINAL_FILENAME, AttributeValue.builder().s(nullToEmpty(imageRef.getOriginalFilename())).build());
-    map.put(MIME_TYPE, AttributeValue.builder().s(nullToEmpty(imageRef.getMimeType())).build());
-    map.put(PRIMARY, AttributeValue.builder().bool(Boolean.TRUE.equals(imageRef.isPrimary())).build());
-
-    if (imageRef.getSize() != null)
-      map.put(SIZE, AttributeValue.builder().n(String.valueOf(imageRef.getSize())).build());
-
-    return AttributeValue.builder().m(map).build();
+    try {
+      dynamoDbClient.updateItem(req);
+    } catch (ConditionalCheckFailedException ccfe) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    }
   }
 
-  private String nullToEmpty(String value) {
-    return value == null ? "" : value;
+  @Override
+  public void restore(String id, Instant now) {
+    UpdateItemRequest req = UpdateItemRequest.builder()
+        .tableName(emojiTable)
+        .key(pk(id))
+        .updateExpression(EmojiDdbConstants.RESTORE_EMOJI)
+        .conditionExpression(
+            EmojiDdbConstants.CONDITION_EXISTS_ID_AND_IS_DELETED_TRUE_AND_STATUS_DELETE)
+        // fields : prefix '#'
+        .expressionAttributeNames(
+            Map.of(
+                EmojiDdbConstants.NAME_ID, ID,
+                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
+                EmojiDdbConstants.NAME_IS_DELETED, EmojiConstants.IS_DELETED,
+                EmojiDdbConstants.NAME_DELETED_AT, EmojiConstants.DELETED_AT,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+            )
+        )
+        // value : prefix ':'
+        .expressionAttributeValues(
+            Map.of(
+                EmojiDdbConstants.VALUE_DELETE, AttributeValue.fromS(EmojiStatus.DELETE.getCode()),
+                EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiStatus.PENDING.getCode()),
+                EmojiDdbConstants.VALUE_FALSE, AttributeValue.fromBool(Boolean.FALSE),
+                EmojiDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromS(now.toString()),
+                EmojiDdbConstants.VALUE_VER_INC, AttributeValue.fromN("1")
+            )
+        )
+        .build();
+
+    try {
+      dynamoDbClient.updateItem(req);
+    } catch (ConditionalCheckFailedException ccfe) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    }
+  }
+
+  private Map<String, AttributeValue> pk(String id) {
+    Map<String, AttributeValue> key = new HashMap<>();
+    key.put(ID, AttributeValue.fromS(id));
+    return key;
   }
 }

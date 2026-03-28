@@ -9,6 +9,7 @@ import com.memecommerce.emoji.port.repository.EmojiAtomicRepositoryV1;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiCommand;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -44,6 +45,42 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
     // 6) 저장 및 반환
     emojiAtomicRepository.create(emoji);
     return emoji;
+  }
+
+  @Override
+  public Emoji patch(PatchEmojiCommand command) {
+    // 1) 현재 시간 기록
+    Instant now = Instant.now(clock);
+
+    // 2) 수정
+    return emojiAtomicRepository.patch(command, now);
+  }
+
+  @Override
+  public Emoji approve(String id) {
+    // 1) 현재 시간 기록
+    Instant now = Instant.now(clock);
+
+    // 2) 수정
+    return emojiAtomicRepository.approve(id, now);
+  }
+
+  @Override
+  public void softDelete(String id){
+    // 1) 현재 시간 기록
+    Instant now = Instant.now(clock);
+
+    // 2) 삭제 요청
+    emojiAtomicRepository.softDelete(id, now);
+  }
+
+  @Override
+  public void restore(String id) {
+    // 1) 현재 시간 기록
+    Instant now = Instant.now(clock);
+
+    // 2) 삭제 요청
+    emojiAtomicRepository.restore(id, now);
   }
 
   private List<EmojiImageRef> getEmojiImageRefs(List<CreateEmojiImageCommand> commands) {

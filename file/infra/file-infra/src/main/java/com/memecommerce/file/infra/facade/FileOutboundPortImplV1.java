@@ -1,0 +1,92 @@
+package com.memecommerce.file.infra.facade;
+
+import com.memecommerce.common.types.StoredFileRef;
+import com.memecommerce.file.infra.service.EmojiFileService;
+import com.memecommerce.file.infra.service.ProductFileService;
+import com.memecommerce.file.infra.service.RoleProofFileService;
+import com.memecommerce.file.port.export.FileOutboundPortV1;
+import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
+import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
+import com.memecommerce.file.port.usecase.command.product.CreateProductCertificateFilesCommand;
+import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
+import com.memecommerce.file.port.usecase.command.product.CreateProductImageFilesCommand;
+import com.memecommerce.file.port.usecase.command.product.DeleteOwnedProductFilesCommand;
+import com.memecommerce.file.port.usecase.command.product.DeleteProductFilesCommand;
+import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
+import com.memecommerce.file.port.usecase.command.product.ReplaceProductFilesCommand;
+import com.memecommerce.file.port.usecase.command.user.ReplaceRoleProofFilesCommand;
+import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
+
+  private final ProductFileService productFileService;
+  private final EmojiFileService emojiFileService;
+  private final RoleProofFileService roleProofFileService;
+
+  @Override
+  public List<FileSnapshot> replaceRoleProofFiles(ReplaceRoleProofFilesCommand command) {
+    // 1) role proof 파일 교체 위임
+    return roleProofFileService.replaceRoleProofFiles(command);
+  }
+
+  @Override
+  public EnqueueProductFileCleanupCommand createProductFilesWithCleanupHandle(
+      CreateProductFilesCommand command) {
+    // 1) product 파일 생성 위임
+    return productFileService.createProductFilesWithCleanupHandle(command);
+  }
+
+  @Override
+  public List<StoredFileRef> createProductCertificateFiles(
+      CreateProductCertificateFilesCommand command) {
+    // 1) product certificate 생성 위임
+    return productFileService.createProductCertificateFiles(command);
+  }
+
+  @Override
+  public List<StoredFileRef> createProductImageFiles(
+      CreateProductImageFilesCommand command) {
+    // 1) product image 생성 위임
+    return productFileService.createProductImageFiles(command);
+  }
+
+  @Override
+  public void deleteProductFiles(DeleteProductFilesCommand command) {
+    // 1) product file 삭제 위임
+    productFileService.deleteProductFiles(command);
+  }
+
+  @Override
+  public void enqueueProductFileCleanupOutbox(EnqueueProductFileCleanupCommand command) {
+    // 1) cleanup outbox 적재 위임
+    productFileService.enqueueProductFileCleanupOutbox(command);
+  }
+
+  @Override
+  public void deleteOwnedProductFilesByKeys(DeleteOwnedProductFilesCommand command) {
+    // 1) 소유권 기반 product file 삭제 위임
+    productFileService.deleteOwnedProductFilesByKeys(command);
+  }
+
+  @Override
+  public EnqueueProductFileCleanupCommand replaceProductFilesWithCleanupHandle(
+      ReplaceProductFilesCommand command) {
+    // 1) product 파일 교체 위임
+    return productFileService.replaceProductFilesWithCleanupHandle(command);
+  }
+
+  @Override
+  public List<FileSnapshot> createEmojiImageFiles(CreateEmojiFileCommand command) {
+    // 1) emoji image 생성 위임
+    return emojiFileService.createEmojiImageFiles(command);
+  }
+
+  @Override
+  public List<FileSnapshot> replaceEmojiImageFiles(PatchEmojiFileCommand command) {
+    // 1) emoji image 교체 위임
+    return emojiFileService.replaceEmojiImageFiles(command);
+  }
+}
