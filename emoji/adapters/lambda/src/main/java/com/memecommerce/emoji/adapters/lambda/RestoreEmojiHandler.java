@@ -29,15 +29,21 @@ public class RestoreEmojiHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
+    // 1) 시간 측정
     long t0 = System.nanoTime();
     var httpRequest = new ApiGwV2RequestAdapter(event);
+
+    // 2) Sub 추출
     String sub = AuthClaims.extractSub(httpRequest);
     try {
+      // 3) Route Path emojiId 추출
       String emojiId = GatewayRequestParams.queryParamOrEmpty(httpRequest, "id");
 
-      // 빈 객체가 들어오면 성공
+      // 4) softDelete 요청 - noContent
       emojiApplicationService.softDelete(
           EmojiApiConverter.toSoftDeleteRequest(emojiId, sub, false));
+
+      // 5) 응답
       return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
     }catch (Exception e) {
       return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), "공통 에러", t0);
