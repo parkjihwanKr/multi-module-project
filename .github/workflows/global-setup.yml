@@ -7,7 +7,7 @@ on:
       - 'build.gradle*'
       - 'settings.gradle*'
       - 'gradle/**'
-      - '.github/workflows/global-setup.yml'
+      - './.github/workflows/global-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 

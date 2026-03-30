@@ -7,7 +7,7 @@ on:
       - 'user/domain/**'
       - 'user/port/**'
       - 'user/infra/**'
-      - '.github/workflows/user-setup.yml'
+      - './.github/workflows/user-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 

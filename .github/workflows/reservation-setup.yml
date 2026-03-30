@@ -7,7 +7,7 @@ on:
       - 'reservation/domain/**'
       - 'reservation/port/**'
       - 'reservation/infra/**'
-      - '.github/workflows/reservation-setup.yml'
+      - './.github/workflows/reservation-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 

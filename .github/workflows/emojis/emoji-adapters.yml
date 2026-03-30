@@ -5,8 +5,8 @@ on:
     branches: master
     paths:
       - 'emoji/adapters/lambda/**'
-      - '.github/workflows/emojis/emoji-adapters.yml'
-      - '.github/workflows/emojis.yml'
+      - './.github/workflows/emojis/emoji-adapters.yml'
+      - './.github/workflows/emojis.yml'
     tags: 'v*'
   workflow_dispatch:
     inputs:

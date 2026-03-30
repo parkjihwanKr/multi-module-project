@@ -8,7 +8,7 @@ on:
       - 'common/api/**'
       - 'common/domain/**'
       - 'product/domain/product-domain/**'
-      - '.github/workflows/product-api-setup.yml'
+      - './.github/workflows/product-api-setup.yml'
     tags: [ 'v*' ]
 #  pull_request:
 #    branches: [ master ]
@@ -17,7 +17,7 @@ on:
 #      - 'common/api/**'
 #      - 'common/domain/**'
 #      - 'product/domain/product-domain/**'
-#      - '.github/workflows/product-api-setup.yml'
+#      - './.github/workflows/product-api-setup.yml'
   workflow_dispatch:
     inputs:
       module_dir:

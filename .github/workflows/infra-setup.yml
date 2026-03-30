@@ -14,7 +14,7 @@ on:
       - 'payment/infra/payment-infra/**'
       - 'reservation/infra/reservation-infra/**'
       - 'inventory/infra/inventory-infra/**'
-      - '.github/workflows/infra-setup.yml'
+      - './.github/workflows/infra-setup.yml'
     tags: [ 'v*' ]
 #  pull_request:
 #    branches: [ master ]
@@ -27,7 +27,7 @@ on:
 #      - 'order/infra/order-infra/**'
 #      - 'payment/infra/payment-infra/**'
 #      - 'reservation/infra/reservation-infra/**'
-#      - '.github/workflows/infra-setup.yml'
+#      - './.github/workflows/infra-setup.yml'
 #    tags: [ 'v*' ]
   workflow_dispatch:
 

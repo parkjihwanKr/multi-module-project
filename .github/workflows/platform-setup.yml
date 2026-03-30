@@ -5,7 +5,7 @@ on:
     branches: [ master ]
     paths:
       - 'platform/**'
-      - '.github/workflows/platform-setup.yml'
+      - './.github/workflows/platform-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 

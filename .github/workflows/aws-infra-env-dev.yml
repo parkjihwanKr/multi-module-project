@@ -2,10 +2,10 @@ name: aws-infra-env-dev
 
 on:
   # workflow_dispatch: # 일단은 pull_request -> pull_request_review 고려할 것
-  pull_request:
+  push:
     branches: [ master ]
     paths:
-      - '.github/workflows/aws-infra-env-dev.yml'
+      - '././.github/workflows/aws-infra-env-dev.yml'
 
 jobs:
   write-dev-params:

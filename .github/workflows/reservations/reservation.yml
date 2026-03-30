@@ -8,8 +8,8 @@ on:
       - 'reservation/port/**'
       - 'reservation/wiring/**'
       - 'reservation/infra/**'
-      - '.github/workflows/reservations/reservation.yml'
-      - '.github/workflows/reservation.yml'
+      - './.github/workflows/reservations/reservation.yml'
+      - './.github/workflows/reservation.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 

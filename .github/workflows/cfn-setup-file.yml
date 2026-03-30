@@ -5,7 +5,7 @@ on:
     branches: [ master ]
     paths:
       - 'infra/cfn/file.yml'
-      - '.github/workflows/cfn-setup-file.yml'
+      - './.github/workflows/cfn-setup-file.yml'
   workflow_dispatch:
     inputs:
       deploy_env:

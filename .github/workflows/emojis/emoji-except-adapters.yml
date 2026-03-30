@@ -1,4 +1,4 @@
-# 실제 경로 : .github/workflows/emojis/emoji-except-adapters.yml
+# 실제 경로 : ./.github/workflows/emojis/emoji-except-adapters.yml
 name: Emoji - Build & Publish libs
 
 on:
@@ -11,8 +11,8 @@ on:
       - 'emoji/app/**'
       - 'emoji/wiring/**'
       - 'emoji/infra/**'
-      - '.github/workflows/emojis/emoji-except-adapters.yml'
-      - '.github/workflows/emojis.yml'
+      - './.github/workflows/emojis/emoji-except-adapters.yml'
+      - './.github/workflows/emojis.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 

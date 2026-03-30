@@ -8,8 +8,8 @@ on:
       - 'product/domain/**'
       - 'platform/adapters/core/**'
       - 'platform/wiring/**'
-      - '.github/workflows/product/product-adapters.yml'
-      - '.github/workflows/products.yml'
+      - './.github/workflows/product/product-adapters.yml'
+      - './.github/workflows/products.yml'
       - 'infra/cfn/product.yml'
     tags: [ 'v*' ]
   workflow_dispatch:

@@ -9,7 +9,7 @@ on:
       - 'common/web/**'
       - 'common/session-store/**'
       - 'platform/ops/**'
-      - '.github/workflows/api-auth-ci-cd.yml'
+      - '././.github/workflows/api-auth-ci-cd.yml'
 #  pull_request:
 #    branches: [ master ]
 #    paths:
@@ -17,7 +17,7 @@ on:
 #      - 'common/web/**'
 #      - 'common/session-store/**'
 #      - 'platform/ops/**'
-#      - '.github/workflows/api-auth-ci-cd.yml'
+#      - '././.github/workflows/api-auth-ci-cd.yml'
   workflow_dispatch:
 
 jobs:

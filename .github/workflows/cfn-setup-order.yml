@@ -5,7 +5,7 @@ on:
     branches: [ master ]
     paths:
       - 'infra/cfn/order.yml'
-      - '.github/workflows/cfn-setup-order.yml'
+      - './.github/workflows/cfn-setup-order.yml'
   workflow_dispatch:
     inputs:
       deploy_env:

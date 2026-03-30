@@ -1,4 +1,4 @@
-# 실제 경로 : .github/workflows/sessions/session.yml
+# 실제 경로 : ./.github/workflows/sessions/session.yml
 name: session - Build & Publish libs
 
 on:
@@ -9,8 +9,8 @@ on:
       - 'session/port/**'
       - 'session/wiring/**'
       - 'session/infra/**'
-      - '.github/workflows/sessions/session.yml'
-      - '.github/workflows/sessions.yml'
+      - './.github/workflows/sessions/session.yml'
+      - './.github/workflows/sessions.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 

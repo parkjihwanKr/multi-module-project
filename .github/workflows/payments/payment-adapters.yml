@@ -5,8 +5,8 @@ on:
     branches: master
     paths:
       - 'payment/adapters/lambda/**'
-      - '.github/workflows/payment/payment-adapters.yml'
-      - '.github/workflows/payments.yml'
+      - './.github/workflows/payment/payment-adapters.yml'
+      - './.github/workflows/payments.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
     inputs:

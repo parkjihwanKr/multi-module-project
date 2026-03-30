@@ -5,8 +5,8 @@ on:
     branches: master
     paths:
       - 'file/adapters/lambda/**'
-      - '.github/workflows/files/file-adapters.yml'
-      - '.github/workflows/files.yml'
+      - './.github/workflows/files/file-adapters.yml'
+      - './.github/workflows/files.yml'
     tags: 'v*'
   workflow_dispatch:
     inputs:

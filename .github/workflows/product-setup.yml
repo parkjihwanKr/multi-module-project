@@ -7,7 +7,7 @@ on:
       - 'product/domain/**'
       - 'product/port/**'
       - 'product/infra/**'
-      - '.github/workflows/product-setup.yml'
+      - './.github/workflows/product-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 

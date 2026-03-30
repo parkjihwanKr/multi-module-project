@@ -5,7 +5,7 @@ on:
     branches: [ master ]
     paths:
       - 'infra/cfn/session.yml'
-      - '.github/workflows/cfn-setup-session.yml'
+      - './.github/workflows/cfn-setup-session.yml'
 
   workflow_dispatch:
     inputs:

@@ -6,7 +6,7 @@ on:
     paths:
       - 'file/domain/**'
       - 'file/infra/**'
-      - '.github/workflows/file-setup.yml'
+      - './.github/workflows/file-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 

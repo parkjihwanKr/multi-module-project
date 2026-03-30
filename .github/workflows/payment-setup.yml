@@ -7,7 +7,7 @@ on:
       - 'payment/domain/**'
       - 'payment/port/**'
       - 'payment/infra/**'
-      - '.github/workflows/payment-setup.yml'
+      - './.github/workflows/payment-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 

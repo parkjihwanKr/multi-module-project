@@ -7,7 +7,7 @@ on:
       - 'inventory/domain/**'
       - 'inventory/port/**'
       - 'inventory/infra/**'
-      - '.github/workflows/inventory-setup.yml'
+      - './.github/workflows/inventory-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 

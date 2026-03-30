@@ -1,4 +1,4 @@
-# 실제 경로 : .github/workflows/users/user-except-adapters.yml
+# 실제 경로 : ./.github/workflows/users/user-except-adapters.yml
 name: User - Build & Publish libs
 
 on:
@@ -11,8 +11,8 @@ on:
       - 'user/app/**'
       - 'user/wiring/**'
       - 'user/infra/**'
-      - '.github/workflows/users/user-except-adapters.yml'
-      - '.github/workflows/users.yml'
+      - './.github/workflows/users/user-except-adapters.yml'
+      - './.github/workflows/users.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 
