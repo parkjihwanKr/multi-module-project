@@ -1,13 +1,19 @@
 name: Emoji - Deploy emoji-adapters-lambda
 
 on:
-  push:
+  pull_request:
     branches: master
     paths:
       - 'emoji/adapters/lambda/**'
       - './.github/workflows/emoji-adapters.yml'
       - './.github/workflows/emojis.yml'
-    tags: 'v*'
+#  push:
+#    branches: master
+#    paths:
+#      - 'emoji/adapters/lambda/**'
+#      - './.github/workflows/emoji-adapters.yml'
+#      - './.github/workflows/emojis.yml'
+#    tags: 'v*'
   workflow_dispatch:
     inputs:
       module_dir:

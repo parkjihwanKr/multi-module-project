@@ -2,6 +2,17 @@
 name: Emoji - Build & Publish libs
 
 on:
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'emoji/domain/**'
+      - 'emoji/port/**'
+      - 'emoji/api/**'
+      - 'emoji/app/**'
+      - 'emoji/wiring/**'
+      - 'emoji/infra/**'
+      - './.github/workflows/emoji-except-adapters.yml'
+      - './.github/workflows/emojis.yml'
   push:
     branches: [ master ]
     paths:

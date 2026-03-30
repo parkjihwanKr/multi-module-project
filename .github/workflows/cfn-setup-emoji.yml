@@ -1,11 +1,16 @@
 name: cfn - Deploy emoji Infra (CFN only)
 
 on:
-  push:
+  pull_request:
     branches: [ master ]
     paths:
       - 'infra/cfn/emoji.yml'
       - './.github/workflows/cfn-setup-emoji.yml'
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'infra/cfn/emoji.yml'
+#      - './.github/workflows/cfn-setup-emoji.yml'
   workflow_dispatch:
     inputs:
       deploy_env:
