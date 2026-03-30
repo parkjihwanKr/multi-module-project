@@ -47,7 +47,7 @@ jobs:
 
       # 2) 서브모듈 초기화 (private submodule 포함 시 필요)
       - name: Init submodules (use PAT)
-        if: ${{ env.SUBMODULE_TOKEN != '' }}
+        
         run: |
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
