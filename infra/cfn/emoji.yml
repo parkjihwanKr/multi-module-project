@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "MemeCommerce Emoji - HTTP API, Lambda, DynamoDB, Custom Domain"
+Description: "MemeCommerce Emoji - HTTP API, Lambda, DynamoDB, Custom Domain test"
 
 Parameters:
   DeployEnv:
