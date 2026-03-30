@@ -1,6 +1,6 @@
 package com.memecommerce.file.domain.key.strategy;
 
-import com.memecommerce.file.domain.constant.FileConstant;
+import com.memecommerce.file.domain.entity.FileType;
 import com.memecommerce.file.domain.exception.FileCustomException;
 import com.memecommerce.file.domain.exception.FileExceptionCode;
 import com.memecommerce.file.domain.key.KeyHash;
@@ -21,26 +21,27 @@ public interface KeyStrategy {
    * - keyFor는 ymPath/randName 때문에 매번 달라지므로, 검증은 prefixFor로 해야 함
    */
   String prefixFor(String pubId);
+  boolean isPublic();
 
   final String PUBLIC_ROOT  = "public";
   final String PRIVATE_ROOT = "private";
 
-  static KeyStrategy defaultFor(String type, String productName) {
-    String t = (type == null) ? "" : type.toLowerCase(Locale.ROOT).trim();
 
-    if ((t.equals(FileConstant.PRODUCT_IMAGE) || t.equals(FileConstant.PRODUCT_CERT))
-        && (productName == null || productName.isBlank())) {
-      throw new IllegalArgumentException("productName is required for type: " + type);
-    }
+  // emoji-draft-image 들어갈 때,
+  static KeyStrategy defaultFor(FileType type, String productName) {
+    // 1) normalized 대문자 통일
+    String t = (type == null) ? "" : FileType.toLowerCase(Locale.ROOT);
+    FileType normalizedType = FileType.from(t);
 
-    return switch (t) {
-      case FileConstant.PRODUCT_IMAGE      -> new ProductImageKeyStrategy(productName);
-      case FileConstant.PRODUCT_CERT       -> new ProductCertKeyStrategy(productName);
-      case FileConstant.ROLE_DOC           -> new RoleDocKeyStrategy();
-      case FileConstant.POST_ASSET         -> new PostAssetKeyStrategy();
-      case FileConstant.PROFILE_IMAGE      -> new ProfileImageKeyStrategy();
-      case FileConstant.EMOJI_DRAFT_IMAGE  -> new EmojiDraftImageKeyStrategy();
-      case FileConstant.EMOJI_PUBLIC_IMAGE -> new EmojiPublicImageKeyStrategy();
+    // 2) 타입에 따른 Key 전략 수정
+    return switch (normalizedType) {
+      case PRODUCT_IMAGE      -> new ProductImageKeyStrategy(productName);
+      case PRODUCT_CERT       -> new ProductCertKeyStrategy(productName);
+      case ROLE_DOC           -> new RoleDocKeyStrategy();
+      case POST_ASSET         -> new PostAssetKeyStrategy();
+      case PROFILE_IMAGE      -> new ProfileImageKeyStrategy();
+      case EMOJI_DRAFT_IMAGE  -> new EmojiDraftImageKeyStrategy();
+      case EMOJI_IMAGE        -> new EmojiPublicImageKeyStrategy();
       default -> throw new FileCustomException(
           FileExceptionCode.UNSUPPORTED_TYPE, "Unsupported upload type: " + type);
     };
@@ -84,12 +85,17 @@ public interface KeyStrategy {
     public String keyFor(String pubId, String filename) {
       String ext = KeyStrategy.extOf(filename);
       return "%s/users/%s/profile/%s"
-          .formatted(PUBLIC_ROOT, pubId, KeyStrategy.randName(ext));
+          .formatted(PRIVATE_ROOT, pubId, KeyStrategy.randName(ext));
     }
 
     @Override
     public String prefixFor(String pubId) {
-      return "%s/users/%s/profile/".formatted(PUBLIC_ROOT, pubId);
+      return "%s/users/%s/profile/".formatted(PRIVATE_ROOT, pubId);
+    }
+
+    @Override
+    public boolean isPublic(){
+      return false;
     }
   }
 
@@ -105,6 +111,11 @@ public interface KeyStrategy {
     public String prefixFor(String pubId) {
       return "%s/users/%s/emojis/drafts/".formatted(PRIVATE_ROOT, pubId);
     }
+
+    @Override
+    public boolean isPublic(){
+      return false;
+    }
   }
 
   final class EmojiPublicImageKeyStrategy implements KeyStrategy {
@@ -119,6 +130,11 @@ public interface KeyStrategy {
     public String prefixFor(String emojiId) {
       return "%s/emojis/%s/".formatted(PUBLIC_ROOT, emojiId);
     }
+
+    @Override
+    public boolean isPublic(){
+      return true;
+    }
   }
   final class PostAssetKeyStrategy implements KeyStrategy {
     @Override
@@ -131,6 +147,11 @@ public interface KeyStrategy {
     @Override
     public String prefixFor(String pubId) {
       return "%s/images/posts/%s/".formatted(PUBLIC_ROOT, pubId);
+    }
+
+    @Override
+    public boolean isPublic(){
+      return true;
     }
   }
 
@@ -159,6 +180,11 @@ public interface KeyStrategy {
       String hashProductName = KeyHash.hashId(normalized, PEPPER_ENV, 10);
       return "%s/users/%s/products/%s/images/".formatted(PUBLIC_ROOT, pubId, hashProductName);
     }
+
+    @Override
+    public boolean isPublic(){
+      return true;
+    }
   }
 
   final class ProductCertKeyStrategy implements KeyStrategy {
@@ -186,6 +212,11 @@ public interface KeyStrategy {
       String hashProductName = KeyHash.hashId(normalized, PEPPER_ENV, 10);
       return "%s/certs/users/%s/products/%s/".formatted(PRIVATE_ROOT, pubId, hashProductName);
     }
+
+    @Override
+    public boolean isPublic(){
+      return false;
+    }
   }
 
   final class RoleDocKeyStrategy implements KeyStrategy {
@@ -199,6 +230,11 @@ public interface KeyStrategy {
     @Override
     public String prefixFor(String pubId) {
       return "%s/roles/users/%s/credentials/".formatted(PRIVATE_ROOT, pubId);
+    }
+
+    @Override
+    public boolean isPublic(){
+      return false;
     }
   }
 }

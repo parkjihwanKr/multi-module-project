@@ -45,7 +45,7 @@ jobs:
     uses: .github/workflows/users/user-adapters.yml
     secrets: inherit
     with:
-      module_dir: user/adapters/user-adapters
+      module_dir: user/adapters/lambda
       alias_name: ${{ inputs.alias_name || 'dev' }}
 
   cfn-setup-user:

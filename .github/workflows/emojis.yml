@@ -45,7 +45,7 @@ jobs:
     uses: .github/workflows/emojis/emoji-adapters.yml
     secrets: inherit
     with:
-      module_dir: emoji/adapters/emoji-adapters
+      module_dir: emoji/adapters/lambda
       alias_name: ${{ inputs.alias_name || 'dev' }}
 
   cfn-setup-emoji:

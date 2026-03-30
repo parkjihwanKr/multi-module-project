@@ -4,7 +4,7 @@ on:
   push:
     branches: master
     paths:
-      - 'user/adapters/user-adapters/**'
+      - 'user/adapters/lambda/**'
       - '.github/workflows/users/user-adapters.yml'
       - '.github/workflows/users.yml'
     tags: 'v*'
@@ -13,7 +13,7 @@ on:
       module_dir:
         description: "Module directory"
         required: false
-        default: "user/adapters/user-adapters"
+        default: "user/adapters/lambda"
       alias_name:
         description: "Lambda alias name"
         required: false
@@ -164,7 +164,7 @@ jobs:
           aws lambda update-function-code \
             --function-name "${{ matrix.target.function }}" \
             --s3-bucket "${S3_BUCKET}" \
-            --s3-key "${S3_KEY }}"
+            --s3-key "${S3_KEY}"
 
       - name: Wait for code update to complete
         run: aws lambda wait function-updated --function-name "${{ matrix.target.function }}"

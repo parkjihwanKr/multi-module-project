@@ -8,15 +8,16 @@ import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.domain.support.FileAssert;
+import com.memecommerce.file.infra.constants.ProductFileConstants;
+import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
+import com.memecommerce.file.port.repository.FileRepositoryV1;
+import com.memecommerce.file.port.usecase.command.CreateFileCleanupOutboxCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductCertificateFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductImageFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.DeleteOwnedProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.DeleteProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
-import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
-import com.memecommerce.file.port.repository.FileRepositoryV1;
-import com.memecommerce.file.port.usecase.command.CreateFileCleanupOutboxCommand;
 import com.memecommerce.file.port.usecase.command.product.ReplaceProductFilesCommand;
 import java.time.Clock;
 import java.time.Instant;
@@ -32,16 +33,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ProductFileService {
 
-  private static final long MAX_PRODUCT_CERT_BYTES = 10L * 1024 * 1024;
-  private static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
-  private static final String PDF_MIME = "application/pdf";
-  private static final String PRODUCT_CERT_TYPE = "product-cert";
-
   private final Clock clock;
   private final FileFactory fileFactory;
   private final FileRepositoryV1 fileRepository;
   private final ObjectStoragePort objectStorage;
-  private final String bucket;
+  private final String privateBucket;
   private final FileCleanupOutboxRepositoryV1 fileCleanupOutboxRepository;
 
   public EnqueueProductFileCleanupCommand createProductFilesWithCleanupHandle(
@@ -51,15 +47,15 @@ public class ProductFileService {
     final String userSub = command.getUserSub();
     final String nickname = command.getNickname();
 
-    // 1) 생성된 fileId 수집
+    // 1) 생성된 Product 파일의 fileId를 수집
     List<String> createdSkList = new ArrayList<>();
 
-    // 2) certificate 생성
+    // 2) 상품 증명 파일을 private bucket 기준으로 생성
     if (certificates != null && !certificates.isEmpty()) {
       List<StoredFileRef> certRefs =
           createProductCertificateFiles(
               CreateProductCertificateFilesCommand.of(
-                  certificates, userSub, FileConstant.PRODUCT_CERT, nickname));
+                  certificates, privateBucket, userSub, FileConstant.PRODUCT_CERT, nickname));
 
       for (StoredFileRef ref : certRefs) {
         if (ref != null && ref.getFileId() != null && !ref.getFileId().isBlank()) {
@@ -68,10 +64,11 @@ public class ProductFileService {
       }
     }
 
-    // 3) image 생성
+    // 3) 상품 이미지 파일을 private bucket 기준으로 생성
     if (images != null && !images.isEmpty()) {
       List<StoredFileRef> imageRefs =
-          createProductImageFiles(CreateProductImageFilesCommand.of(images, userSub, nickname));
+          createProductImageFiles(
+              CreateProductImageFilesCommand.of(images, privateBucket, userSub, nickname));
 
       for (StoredFileRef ref : imageRefs) {
         if (ref != null && ref.getFileId() != null && !ref.getFileId().isBlank()) {
@@ -80,11 +77,10 @@ public class ProductFileService {
       }
     }
 
-    // 4) cleanup handle 반환
-    if (createdSkList.isEmpty()) {
-      return EnqueueProductFileCleanupCommand.of(userSub);
-    }
+    // 4) 생성된 파일이 없으면 빈 cleanup handle을 반환
+    if (createdSkList.isEmpty()) return EnqueueProductFileCleanupCommand.of(userSub);
 
+    // 5) cleanup outbox 적재용 pk, sk를 구성해서 반환
     List<String> createdPkList = Collections.nCopies(createdSkList.size(), userSub);
     return EnqueueProductFileCleanupCommand.of(userSub, createdPkList, createdSkList);
   }
@@ -96,39 +92,41 @@ public class ProductFileService {
     final String userSub = command.getUserSub();
     final String nickname = command.getNickname();
 
-    // 2) 생성된 fileId 수집
+    // 1) 교체 과정에서 새로 생성된 Product 파일의 fileId를 수집
     List<String> createdSkList = new ArrayList<>();
 
-    // 3) certificate 교체
+    // 2) 상품 증명 파일을 조회하고 기존 private 원본을 교체
     if (certificates != null) {
-      List<UploadFile> oldCerts = fileRepository.listByUserAndType(userSub, FileConstant.PRODUCT_CERT);
+      List<UploadFile> oldCerts =
+          fileRepository.listByUserAndType(userSub, FileConstant.PRODUCT_CERT);
 
-      List<String> oldCertKeys = oldCerts == null ? List.of()
-          : oldCerts.stream()
-              .map(UploadFile::getKey)
-              .filter(key -> key != null && !key.isBlank())
-              .distinct()
-              .toList();
+      List<String> oldCertKeys =
+          oldCerts == null
+              ? List.of()
+              : oldCerts.stream()
+                  .map(UploadFile::getKey)
+                  .filter(key -> key != null && !key.isBlank())
+                  .distinct()
+                  .toList();
 
-      if (!oldCertKeys.isEmpty()) {
-        objectStorage.deleteAllBatch(bucket, oldCertKeys);
-      }
+      if (!oldCertKeys.isEmpty()) objectStorage.deleteAllBatch(privateBucket, oldCertKeys);
 
-      List<String> oldCertFileIds = oldCerts == null ? List.of()
-          : oldCerts.stream()
-              .map(UploadFile::getFileId)
-              .filter(fileId -> fileId != null && !fileId.isBlank())
-              .distinct()
-              .toList();
+      List<String> oldCertFileIds =
+          oldCerts == null
+              ? List.of()
+              : oldCerts.stream()
+                  .map(UploadFile::getFileId)
+                  .filter(fileId -> fileId != null && !fileId.isBlank())
+                  .distinct()
+                  .toList();
 
-      if (!oldCertFileIds.isEmpty()) {
-        fileRepository.deleteAll(userSub, oldCertFileIds);
-      }
+      if (!oldCertFileIds.isEmpty()) fileRepository.deleteAll(userSub, oldCertFileIds);
 
       if (!certificates.isEmpty()) {
         List<StoredFileRef> newCertRefs =
             createProductCertificateFiles(
-                CreateProductCertificateFilesCommand.of(certificates, userSub, FileConstant.PRODUCT_CERT, nickname));
+                CreateProductCertificateFilesCommand.of(
+                    certificates, privateBucket, userSub, FileConstant.PRODUCT_CERT, nickname));
 
         for (StoredFileRef ref : newCertRefs) {
           if (ref != null && ref.getFileId() != null && !ref.getFileId().isBlank()) {
@@ -138,35 +136,37 @@ public class ProductFileService {
       }
     }
 
-    // 4) image 교체
+    // 3) 상품 이미지 파일을 조회하고 기존 private 원본을 교체
     if (images != null) {
-      List<UploadFile> oldImages = fileRepository.listByUserAndType(userSub, FileConstant.PRODUCT_IMAGE);
+      List<UploadFile> oldImages =
+          fileRepository.listByUserAndType(userSub, FileConstant.PRODUCT_IMAGE);
 
-      List<String> oldImageKeys = oldImages == null ? List.of()
-          : oldImages.stream()
-              .map(UploadFile::getKey)
-              .filter(key -> key != null && !key.isBlank())
-              .distinct()
-              .toList();
+      List<String> oldImageKeys =
+          oldImages == null
+              ? List.of()
+              : oldImages.stream()
+                  .map(UploadFile::getKey)
+                  .filter(key -> key != null && !key.isBlank())
+                  .distinct()
+                  .toList();
 
-      if (!oldImageKeys.isEmpty()) {
-        objectStorage.deleteAllBatch(bucket, oldImageKeys);
-      }
+      if (!oldImageKeys.isEmpty()) objectStorage.deleteAllBatch(privateBucket, oldImageKeys);
 
-      List<String> oldImageFileIds = oldImages == null ? List.of()
-          : oldImages.stream()
-              .map(UploadFile::getFileId)
-              .filter(fileId -> fileId != null && !fileId.isBlank())
-              .distinct()
-              .toList();
+      List<String> oldImageFileIds =
+          oldImages == null
+              ? List.of()
+              : oldImages.stream()
+                  .map(UploadFile::getFileId)
+                  .filter(fileId -> fileId != null && !fileId.isBlank())
+                  .distinct()
+                  .toList();
 
-      if (!oldImageFileIds.isEmpty()) {
-        fileRepository.deleteAll(userSub, oldImageFileIds);
-      }
+      if (!oldImageFileIds.isEmpty()) fileRepository.deleteAll(userSub, oldImageFileIds);
 
       if (!images.isEmpty()) {
         List<StoredFileRef> newImageRefs =
-            createProductImageFiles(CreateProductImageFilesCommand.of(images, userSub, nickname));
+            createProductImageFiles(
+                CreateProductImageFilesCommand.of(images, privateBucket, userSub, nickname));
 
         for (StoredFileRef ref : newImageRefs) {
           if (ref != null && ref.getFileId() != null && !ref.getFileId().isBlank()) {
@@ -176,36 +176,37 @@ public class ProductFileService {
       }
     }
 
-    // 5) cleanup handle 반환
+    // 4) 새로 생성된 파일이 없으면 빈 cleanup handle을 반환
     if (createdSkList.isEmpty()) {
       return EnqueueProductFileCleanupCommand.of(userSub);
     }
 
+    // 5) cleanup outbox 적재용 pk, sk를 구성해서 반환
     List<String> createdPkList = Collections.nCopies(createdSkList.size(), userSub);
     return EnqueueProductFileCleanupCommand.of(userSub, createdPkList, createdSkList);
   }
 
   public List<StoredFileRef> createProductCertificateFiles(
       CreateProductCertificateFilesCommand command) {
-    // 0) 필요 필드 상수화
     final List<S3ObjectMeta> fileMetaList = command.getFileMetaList();
     final String userSub = command.getUserSub();
     final String type = command.getType();
     final String pubId = command.getPubId();
 
-    // 1) 타입 검증
+    // 1) 상품 증명 타입인지 검증
     FileAssert.require(
-        PRODUCT_CERT_TYPE.equals(type),
+        ProductFileConstants.PRODUCT_CERT_TYPE.equals(type),
         "상품 증명(type=" + type + ")만 업로드 가능합니다.");
 
-    // 2) PDF 파일 생성
+    // 2) PDF 정책으로 상품 증명 파일을 생성
     return createProductFiles(
         fileMetaList,
         userSub,
         pubId,
-        PRODUCT_CERT_TYPE,
-        MAX_PRODUCT_CERT_BYTES,
-        contentType -> contentType != null && contentType.equalsIgnoreCase(PDF_MIME));
+        ProductFileConstants.PRODUCT_CERT_TYPE,
+        ProductFileConstants.MAX_PRODUCT_CERT_BYTES,
+        contentType ->
+            contentType != null && contentType.equalsIgnoreCase(ProductFileConstants.PDF_MIME));
   }
 
   public List<StoredFileRef> createProductImageFiles(
@@ -214,10 +215,14 @@ public class ProductFileService {
     final String userSub = command.getUserSub();
     final String pubId = command.getPubId();
 
-    // 1) 이미지 파일 생성
+    // 1) 이미지 정책으로 상품 이미지 파일을 생성
     return createProductFiles(
-        fileMetaList, userSub, pubId, FileConstant.PRODUCT_IMAGE,
-        MAX_IMAGE_BYTES, FileExts::isAllowedImageMime);
+        fileMetaList,
+        userSub,
+        pubId,
+        FileConstant.PRODUCT_IMAGE,
+        ProductFileConstants.MAX_IMAGE_BYTES,
+        FileExts::isAllowedImageMime);
   }
 
   public void deleteProductFiles(DeleteProductFilesCommand command) {
@@ -225,25 +230,33 @@ public class ProductFileService {
     final List<String> pkList = command.getPkList();
     final List<String> skList = command.getSkList();
 
-    // 1) 입력 검증
+    // 1) 삭제 요청에 필요한 입력값을 검증
     FileAssert.requireNonBlank("sub", sub);
     FileAssert.require(pkList.size() == skList.size(), "요청하신 pk, sk의 개수가 맞지 않습니다.");
     FileAssert.require(!pkList.isEmpty() && !skList.isEmpty(), "요청하신 pk, sk가 없습니다");
 
-    // 2) key 조회
-    List<String> productFileKeys = fileRepository.findAllByPkAndSk(pkList, skList).stream()
-        .map(UploadFile::getKey)
-        .toList();
+    // 2) 삭제 대상 Product 파일 key를 조회
+    List<String> productFileKeys =
+        fileRepository.findAllByPkAndSk(pkList, skList).stream()
+            .map(UploadFile::getKey)
+            .filter(Objects::nonNull)
+            .filter(key -> !key.isBlank())
+            .distinct()
+            .toList();
 
-    // 3) S3 및 메타 삭제
-    objectStorage.deleteAllBatch(bucket, productFileKeys);
+    // 3) private bucket의 원본 파일을 삭제
+    if (!productFileKeys.isEmpty()) {
+      objectStorage.deleteAllBatch(privateBucket, productFileKeys);
+    }
+
+    // 4) 파일 메타를 삭제
     fileRepository.deleteAllByPkAndSk(pkList, skList);
   }
 
   public void enqueueProductFileCleanupOutbox(
       EnqueueProductFileCleanupCommand cleanupHandle) {
 
-    // 1) cleanup outbox 적재
+    // 1) Product 파일 cleanup outbox를 적재
     fileCleanupOutboxRepository.put(
         CreateFileCleanupOutboxCommand.of(
             cleanupHandle.getUserSub(),
@@ -253,42 +266,44 @@ public class ProductFileService {
   }
 
   public void deleteOwnedProductFilesByKeys(DeleteOwnedProductFilesCommand command) {
-    // 1) 필요 필드 상수화
     final String sub = command.getSub();
     final List<String> keyList = command.getKeyList();
 
-    // 2) key 정규화
-    List<String> cleaned = keyList.stream()
-        .filter(key -> key != null && !key.isBlank())
-        .map(String::trim)
-        .distinct()
-        .toList();
+    // 1) 삭제할 key 목록을 정규화
+    List<String> cleaned =
+        keyList.stream()
+            .filter(key -> key != null && !key.isBlank())
+            .map(String::trim)
+            .distinct()
+            .toList();
 
     FileAssert.require(!cleaned.isEmpty(), "삭제할 keyList가 비어있습니다.");
 
-    // 3) 소유권 검증 가능한 메타 조회
+    // 2) 소유권이 검증 가능한 Product 파일 메타를 조회
     List<UploadFile> files = fileRepository.findAllByUserAndKeys(sub, cleaned);
     if (files == null || files.isEmpty()) {
       return;
     }
 
-    // 4) 검증된 key 삭제
-    List<String> verifiedKeys = files.stream()
-        .map(UploadFile::getKey)
-        .filter(key -> key != null && !key.isBlank())
-        .distinct()
-        .toList();
+    // 3) 검증된 private 원본 key만 삭제
+    List<String> verifiedKeys =
+        files.stream()
+            .map(UploadFile::getKey)
+            .filter(key -> key != null && !key.isBlank())
+            .distinct()
+            .toList();
 
     if (!verifiedKeys.isEmpty()) {
-      objectStorage.deleteAllBatch(bucket, verifiedKeys);
+      objectStorage.deleteAllBatch(privateBucket, verifiedKeys);
     }
 
-    // 5) 메타 삭제
-    List<String> fileIds = files.stream()
-        .map(UploadFile::getFileId)
-        .filter(Objects::nonNull)
-        .distinct()
-        .toList();
+    // 4) 검증된 파일 메타를 삭제
+    List<String> fileIds =
+        files.stream()
+            .map(UploadFile::getFileId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
 
     if (!fileIds.isEmpty()) {
       fileRepository.deleteAll(sub, fileIds);
@@ -303,45 +318,43 @@ public class ProductFileService {
       long maxBytes,
       Predicate<String> mimeAllowed) {
 
-    // 1) 입력 검증
+    // 1) Product 파일 생성에 필요한 입력값을 검증
     FileAssert.requireNonBlank("userSub", userSub);
     FileAssert.requireNonNull("fileMetaList", fileMetaList);
     FileAssert.require(!fileMetaList.isEmpty(), "적어도 하나의 파일은 필요합니다.");
 
-    // 2) 정규화
+    // 2) 요청 파일 메타를 정규화
     List<S3ObjectMeta> cleaned = normalizeAndFilter(fileMetaList);
     FileAssert.require(!cleaned.isEmpty(), "파일 리스트가 비어있습니다.");
 
-    // 3) 정책 검증
+    // 3) 파일 크기와 mime 정책을 검증
     validatePolicy(cleaned, maxBytes, mimeAllowed);
 
-    // 4) 메타 저장
+    // 4) UploadFile 메타를 생성하고 저장
     List<UploadFile> uploadFileList = toUploadFiles(userSub, pub, fixedType, cleaned);
     fileRepository.putAll(uploadFileList);
 
-    // 5) 반환
+    // 5) 저장된 파일 메타를 반환 객체로 변환
     return fileFactory.fromStoredFileRefList(uploadFileList);
   }
 
-  private static List<S3ObjectMeta> normalizeAndFilter(
-      List<S3ObjectMeta> fileMetaList) {
-
+  private static List<S3ObjectMeta> normalizeAndFilter(List<S3ObjectMeta> fileMetaList) {
+    // 1) null 제거와 trim 처리를 통해 파일 메타를 정규화
     return fileMetaList.stream()
         .filter(Objects::nonNull)
-        .map(meta -> new S3ObjectMeta(
-            trimToNull(meta.getKey()),
-            trimToNull(meta.getContentType()),
-            meta.getSize()))
+        .map(
+            meta ->
+                new S3ObjectMeta(
+                    trimToNull(meta.getKey()), trimToNull(meta.getContentType()), meta.getSize()))
         .filter(meta -> meta.getKey() != null && !meta.getKey().isBlank())
         .distinct()
         .toList();
   }
 
   private static void validatePolicy(
-      List<S3ObjectMeta> metas,
-      long maxBytes,
-      Predicate<String> mimeAllowed) {
+      List<S3ObjectMeta> metas, long maxBytes, Predicate<String> mimeAllowed) {
 
+    // 1) 파일별 크기와 mime 정책을 검증
     for (S3ObjectMeta meta : metas) {
       FileAssert.require(
           meta.getSize() != null && meta.getSize() >= 0 && meta.getSize() <= maxBytes,
@@ -354,11 +367,9 @@ public class ProductFileService {
   }
 
   private List<UploadFile> toUploadFiles(
-      String userSub,
-      String pub,
-      String type,
-      List<S3ObjectMeta> metas) {
+      String userSub, String pub, String type, List<S3ObjectMeta> metas) {
 
+    // 1) Product 파일 메타를 UploadFile로 변환 - 최초 생성은 무조건 privateBucket
     Instant now = Instant.now(clock);
     List<UploadFile> uploadFileList = new ArrayList<>(metas.size());
 
@@ -371,15 +382,18 @@ public class ProductFileService {
               fileId,
               meta.getKey(),
               pub,
+              privateBucket,
               meta.getContentType(),
               meta.getSize(),
               now));
     }
 
+    // 2) 생성된 UploadFile 목록을 반환
     return uploadFileList;
   }
 
   private static String trimToNull(String value) {
+    // 1) 문자열을 trim 기준으로 정규화
     if (value == null) {
       return null;
     }
@@ -389,6 +403,7 @@ public class ProductFileService {
   }
 
   private static String buildFileId(String type, Instant ts, UUID uuid) {
+    // 1) type, timestamp, uuid 기준으로 fileId를 생성
     return type + "#" + DateTimeFormatter.ISO_INSTANT.format(ts) + "#" + uuid;
   }
 }

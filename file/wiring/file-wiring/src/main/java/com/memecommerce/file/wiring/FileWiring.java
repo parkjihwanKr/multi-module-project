@@ -4,7 +4,7 @@ import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.file.app.service.FileApplicationServiceImplV1;
 import com.memecommerce.file.domain.factory.FileFactory;
-import com.memecommerce.file.infra.facade.FileOutboundPortImplV1;
+import com.memecommerce.file.infra.export.FileOutboundPortImplV1;
 import com.memecommerce.file.infra.repository.FileOutboxRepositoryImplV1;
 import com.memecommerce.file.infra.repository.FileRepositoryImplV1;
 import com.memecommerce.file.infra.service.EmojiFileService;
@@ -34,11 +34,12 @@ public final class FileWiring {
   private static final String ENV_SSE =
       Optional.ofNullable(System.getenv("ROLE_FILES_SSE"))
           .orElse("AES256");
-
-  private static final String ENV_BUCKET =
-      Optional.ofNullable(System.getenv("ROLE_FILES_BUCKET"))
-          .orElse("memecommerce-role-bucket");
-
+  private static final String PRIVATE_BUCKET_NAME =
+      Optional.ofNullable(System.getenv("PRIVATE_BUCKET_NAME"))
+          .orElse("memecommerce-private-bucket");
+  private static final String PUBLIC_BUCKET_NAME =
+      Optional.ofNullable(System.getenv("PUBLIC_BUCKET_NAME"))
+          .orElse("memecommerce-public-bucket");
   private static final String FILES_TABLE =
       Optional.ofNullable(System.getenv("FILES_TABLE"))
           .orElse("memecommerce-files");
@@ -125,7 +126,7 @@ public final class FileWiring {
           fileFactory(),
           fileRepository(),
           objectStorage(),
-          ENV_BUCKET
+          PRIVATE_BUCKET_NAME
       );
       return cachedEmojiFileService;
     }
@@ -142,7 +143,7 @@ public final class FileWiring {
           fileFactory(),
           fileRepository(),
           objectStorage(),
-          ENV_BUCKET,
+          PRIVATE_BUCKET_NAME,
           cleanupOutboxRepository()
       );
       return cachedProductFileService;
@@ -160,7 +161,7 @@ public final class FileWiring {
           fileFactory(),
           fileRepository(),
           objectStorage(),
-          ENV_BUCKET
+          PRIVATE_BUCKET_NAME
       );
       return cachedRoleProofFileService;
     }
@@ -175,11 +176,9 @@ public final class FileWiring {
       if (cachedService != null) return cachedService;
       cachedService = new FileServiceImplV1(
           clock(),
-          fileFactory(),
           fileRepository(),
           objectStorage(),
-          ENV_BUCKET,
-          cleanupOutboxRepository());
+          PRIVATE_BUCKET_NAME);
       return cachedService;
     }
   }
@@ -192,8 +191,9 @@ public final class FileWiring {
       if (cachedPresignService != null) return cachedPresignService;
       cachedPresignService = new PresignServiceImplV1(
           presigner(),
-          ENV_BUCKET,
-          ENV_SSE);
+          ENV_SSE,
+          PRIVATE_BUCKET_NAME,
+          PUBLIC_BUCKET_NAME);
       return cachedPresignService;
     }
   }
@@ -238,8 +238,7 @@ public final class FileWiring {
 
       cachedApplicationService = new FileApplicationServiceImplV1(
           userOutboundPort,
-          presignService(),
-          fileService());
+          presignService());
       return cachedApplicationService;
     }
   }

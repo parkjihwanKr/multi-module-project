@@ -4,9 +4,13 @@ import java.util.Locale;
 
 public enum FileType {
   ROLE_DOC("role-doc"),
+  POST_ASSET("post-asset"),
   PRODUCT_IMAGE("product-image"),
-  PRODUCT_CERTIFICATE("product-cert");
-
+  PRODUCT_CERT("product-cert"),
+  EMOJI_DRAFT_IMAGE("emoji-draft-image"),
+  EMOJI_IMAGE("emoji-image"),
+  PROFILE_IMAGE("profile-image"),
+  ;
   private final String value;
 
   FileType(String value) { this.value = value; }
@@ -20,5 +24,9 @@ public enum FileType {
       if (t.value.equals(v)) return t;
     }
     throw new IllegalArgumentException("Unknown fileType: " + raw);
+  }
+
+  public static String toLowerCase(Locale locale){
+    return FileType.toLowerCase(locale).trim();
   }
 }

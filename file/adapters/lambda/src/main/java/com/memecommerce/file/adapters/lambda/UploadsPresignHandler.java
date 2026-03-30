@@ -27,47 +27,50 @@ import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class UploadsPresignHandler implements
-    RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final FileApplicationServiceV1 fileApplicationService
-      = PlatformWiring.fileApplicationService();
+public class UploadsPresignHandler
+    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+
+  private static final FileApplicationServiceV1 fileApplicationService =
+      PlatformWiring.fileApplicationService();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
-
-  // JavaTimeModule 공통화 주입
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context ctx) {
     long t0 = System.nanoTime();
     GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
+
     try {
-      // 1) 사용자 검증
+      // 1) 사용자 인증 정보를 검증
       String sub = AuthClaims.extractSub(req);
-      if(sub == null || sub.isBlank())
+      if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden("UNAUTHORIZED", "권한이 없습니다.", t0);
 
-      // 2) Body 파싱 + DTO 검증
+      // 2) Presign 요청 DTO를 파싱하고 검증
       FileRequestDto.PresignDto dto =
           OM.readValue(req.body(), FileRequestDto.PresignDto.class);
-      var violations = VALIDATOR.validate(dto);
-      if (!violations.isEmpty())
-        return ApiErrorResponses.badRequest(
-            ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
-      // 3) File Presign 요청
-      PresignResult uploadsPresignResult
-          = fileApplicationService.presign(
+      var violations = VALIDATOR.validate(dto);
+      if (!violations.isEmpty()) {
+        return ApiErrorResponses.badRequest(
+            ErrorCode.VALID_ERROR.getCode(),
+            ValidationMessages.joinMessages(violations), t0);
+      }
+
+      // 3) Presign 요청을 application service로 전달
+      PresignResult presignResult =
+          fileApplicationService.presign(
               FileApiConverter.toPresignUploadsCommand(dto, sub));
-      
-      // 4) 응답 뷰
-      FileView view = FileView.toView(uploadsPresignResult);
+
+      // 4) Presign 응답을 view로 변환 후 반환
+      FileView view = FileView.toView(presignResult);
       StandardResponse<FileView> payload = StandardResponse.ok(view);
       return ApiSuccessResponses.ok(payload, t0, ctx.getAwsRequestId());
-    } catch (DomainException be) {
-      String errorCode = be.getErrorCode();
+    } catch (DomainException e) {
+      String errorCode = e.getErrorCode();
       return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, be.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, e.getMessage(), t0);
     } catch (Exception e) {
       log.warn("presign error: {}", e.toString());
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);

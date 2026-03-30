@@ -1,0 +1,58 @@
+name: files
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'file/**'
+      - 'infra/cfn/file.yml'
+      - '.github/workflows/files.yml'
+      - '.github/workflows/files/**'
+      - '.github/workflows/cfn-setup-file.yml'
+  workflow_dispatch:
+    inputs:
+      deploy_env:
+        description: "Environment"
+        required: false
+        default: "dev"
+      stack_name:
+        description: "CloudFormation stack name"
+        required: false
+        default: "memecommerce-file-dev"
+      artifact_bucket:
+        description: "S3 bucket for bootstrap jar"
+        required: false
+        default: "maven-meme-commerce-apne2"
+      artifact_key:
+        description: "S3 key for bootstrap jar"
+        required: false
+        default: "bootstrap/file-adapters.jar"
+      alias_name:
+        description: "Lambda alias name"
+        required: false
+        default: "dev"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  file-except-adapters:
+    uses: ./.github/workflows/files/file-except-adapters.yml
+    secrets: inherit
+
+  file-adapters:
+    uses: ./.github/workflows/files/file-adapters.yml
+    secrets: inherit
+    with:
+      module_dir: file/adapters/lambda
+      alias_name: ${{ inputs.alias_name || 'dev' }}
+
+  cfn-setup-file:
+    uses: ./.github/workflows/cfn-setup-file.yml
+    secrets: inherit
+    with:
+      deploy_env: ${{ inputs.deploy_env || 'dev' }}
+      stack_name: ${{ inputs.stack_name || 'memecommerce-file-dev' }}
+      artifact_bucket: ${{ inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
+      artifact_key: ${{ inputs.artifact_key || 'bootstrap/file-adapters.jar' }}

@@ -3,11 +3,9 @@ package com.memecommerce.file.domain.factory;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.domain.entity.UploadFile;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 public final class FileFactory {
@@ -55,14 +53,15 @@ public final class FileFactory {
   }
 
   public UploadFile from(
-      String sub, String fileId, String key, String ownerNickname,
-      String contentType, Long size, Instant now){
+      String sub, String fileId, String key, String bucket,
+      String ownerNickname, String contentType, Long size, Instant now){
     return UploadFile.Builder.builder()
         .userSub(sub)
         .fileId(fileId)
         .key(key)
         .createdAt(now)
         .nickname(ownerNickname)
+        .bucket(bucket)
         .contentType(contentType)
         .size(size)
         .build();

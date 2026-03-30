@@ -1,0 +1,190 @@
+name: file - Deploy file-adapters-lambda
+
+on:
+  push:
+    branches: master
+    paths:
+      - 'file/adapters/lambda/**'
+      - '.github/workflows/files/file-adapters.yml'
+      - '.github/workflows/files.yml'
+    tags: 'v*'
+  workflow_dispatch:
+    inputs:
+      module_dir:
+        description: "Module directory"
+        required: false
+        default: "file/adapters/lambda"
+      alias_name:
+        description: "Lambda alias name"
+        required: false
+        default: "dev"
+  workflow_call:
+    inputs:
+      module_dir:
+        required: false
+        type: string
+        default: "file/adapters/lambda"
+      alias_name:
+        required: false
+        type: string
+        default: "dev"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    outputs:
+      s3_bucket: ${{ steps.s3.outputs.bucket }}
+      s3_key: ${{ steps.s3.outputs.key }}
+
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      BUCKET_BASE: s3://maven-meme-commerce-apne2
+      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
+      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+      MODULE_DIR: ${{ inputs.module_dir }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - name: Init submodules (use PAT)
+        run: |
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+
+      - name: Set up JDK 17 (Gradle cache)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: publishAndDeployfileInfra
+
+      - name: Derive Gradle project path & artifact name
+        id: derive
+        shell: bash
+        run: |
+          set -euo pipefail
+          GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
+          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
+
+          ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
+          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
+
+      - name: Select repo bases & stage
+        id: repo
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+            echo "ver=${VER}" >> $GITHUB_OUTPUT
+            echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> $GITHUB_OUTPUT
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
+          else
+            SHORT_SHA="$(git rev-parse --short HEAD)"
+            BRANCH="${GITHUB_REF_NAME//\//-}"
+            echo "ver=${{ env.SNAPSHOT_VERSION }}" >> $GITHUB_OUTPUT
+            echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> $GITHUB_OUTPUT
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Grant gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Build file adapters fat jar (shadow)
+        run: |
+          ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+
+      - name: Derive S3 bucket & key for deploy
+        id: s3
+        shell: bash
+        run: |
+          set -euo pipefail
+          LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
+          LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
+          BUCKET="${LAMBDA_BASE#s3://}"; BUCKET="${BUCKET%%/*}"
+          PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
+          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
+          echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload file-adapters.jar to S3
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*.jar | head -n1)
+          echo "Uploading ${JAR_PATH} to ${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+
+  deploy:
+    name: Deploy (${{ matrix.target.function }})
+    needs: build
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - function: uploads-presign-handler
+            handler: com.memecommerce.file.adapters.lambda.UploadsPresignHandler::handleRequest
+
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      S3_BUCKET: ${{ needs.build.outputs.s3_bucket }}
+      S3_KEY: ${{ needs.build.outputs.s3_key }}
+      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+      ALIAS_NAME: ${{ inputs.alias_name }}
+
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Update Lambda code (from S3)
+        run: |
+          aws lambda update-function-code \
+            --function-name "${{ matrix.target.function }}" \
+            --s3-bucket "${S3_BUCKET}" \
+            --s3-key "${S3_KEY}"
+
+      - name: Wait for code update to complete
+        run: aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
+
+      - name: Publish new version
+        id: publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER_JSON=$(aws lambda publish-version --function-name "${{ matrix.target.function }}")
+          VER=$(echo "$VER_JSON" | jq -r '.Version')
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update alias to new version
+        shell: bash
+        run: |
+          set -euo pipefail
+          FN="${{ matrix.target.function }}"
+          ALIAS="${ALIAS_NAME}"
+          VER="${{ steps.publish.outputs.version }}"
+          if aws lambda get-alias --function-name "$FN" --name "$ALIAS" >/dev/null 2>&1; then
+            aws lambda update-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
+          else
+            aws lambda create-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
+          fi
