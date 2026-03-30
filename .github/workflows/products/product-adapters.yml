@@ -52,6 +52,7 @@ jobs:
       # CFN이 참조할 bootstrap jar 고정 경로 (product용)
       BOOTSTRAP_BUCKET: maven-meme-commerce-apne2
       BOOTSTRAP_KEY: bootstrap/product-adapters.jar
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
       # 1) 소스 체크아웃

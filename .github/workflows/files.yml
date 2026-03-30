@@ -38,18 +38,18 @@ permissions:
 
 jobs:
   file-except-adapters:
-    uses: ././.github/workflows/files/file-except-adapters.yml
+    uses: ./.github/workflows/files/file-except-adapters.yml
     secrets: inherit
 
   file-adapters:
-    uses: ././.github/workflows/files/file-adapters.yml
+    uses: ./.github/workflows/files/file-adapters.yml
     secrets: inherit
     with:
       module_dir: file/adapters/lambda
       alias_name: ${{ inputs.alias_name || 'dev' }}
 
   cfn-setup-file:
-    uses: ././.github/workflows/cfn-setup-file.yml
+    uses: ./.github/workflows/cfn-setup-file.yml
     secrets: inherit
     with:
       deploy_env: ${{ inputs.deploy_env || 'dev' }}

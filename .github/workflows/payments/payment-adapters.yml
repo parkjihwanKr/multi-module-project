@@ -48,6 +48,7 @@ jobs:
       # (추가) CFN이 참조할 bootstrap jar 고정 경로
       BOOTSTRAP_BUCKET: maven-meme-commerce-apne2
       BOOTSTRAP_KEY: bootstrap/payment-adapters.jar
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
       # 1) 소스 체크아웃 (리포 루트 기준으로 빌드/경로 탐색)
@@ -57,9 +58,10 @@ jobs:
 
       # 2) 서브모듈 초기화 (private submodule 포함 시 필요)
       - name: Init submodules (use PAT)
+        if: ${{ env.SUBMODULE_TOKEN != '' }}
         run: |
           git submodule sync --recursive
-          AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
       # 3) JDK 설치 + Gradle 캐시 (빌드 속도 개선)
@@ -350,6 +352,7 @@ jobs:
       # build에서 업로드한 bootstrap jar 위치를 그대로 주입
       ARTIFACT_BUCKET: ${{ needs.build.outputs.bootstrap_bucket }}
       ARTIFACT_KEY: ${{ needs.build.outputs.bootstrap_key }}
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
       # 1) 소스 체크아웃 (CFN 템플릿 필요)
@@ -359,9 +362,10 @@ jobs:
 
       # 2) (필요 시) 서브모듈 초기화
       - name: Init submodules (use PAT)
+        if: ${{ env.SUBMODULE_TOKEN != '' }}
         run: |
           git submodule sync --recursive
-          AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
       # 3) AWS AssumeRole (OIDC)
