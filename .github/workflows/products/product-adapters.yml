@@ -364,6 +364,7 @@ jobs:
 
       ARTIFACT_BUCKET: ${{ needs.build.outputs.bootstrap_bucket }}
       ARTIFACT_KEY: ${{ needs.build.outputs.bootstrap_key }}
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
       # 1) 소스 체크아웃
@@ -372,13 +373,11 @@ jobs:
         with: { fetch-depth: 0 }
 
       # 2) (선택) 서브모듈
-      - name: Init submodules (optional)
-        if: ${{ secrets.SUBMODULE_TOKEN != '' }}
-        shell: bash
+      - name: Init submodules (use PAT)
+        if: ${{ env.SUBMODULE_TOKEN != '' }}
         run: |
-          set -euo pipefail
           git submodule sync --recursive
-          AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
       # 3) AWS OIDC AssumeRole
