@@ -1,16 +1,18 @@
-# 실제 경로 : ./.github/workflows/sessions/session.yml
-name: session - Build & Publish libs
+# 실제 경로 : ./.github/workflows/emojis/emoji-except-adapters.yml
+name: Emoji - Build & Publish libs
 
 on:
   push:
     branches: [ master ]
     paths:
-      - 'session/domain/**'
-      - 'session/port/**'
-      - 'session/wiring/**'
-      - 'session/infra/**'
-      - './.github/workflows/sessions/session.yml'
-      - './.github/workflows/sessions.yml'
+      - 'emoji/domain/**'
+      - 'emoji/port/**'
+      - 'emoji/api/**'
+      - 'emoji/app/**'
+      - 'emoji/wiring/**'
+      - 'emoji/infra/**'
+      - './.github/workflows/emoji-except-adapters.yml'
+      - './.github/workflows/emojis.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 
@@ -25,18 +27,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: session-domain
-            gradlePath: ':session:domain:session-domain'
-            dir: 'session/domain/session-domain'
-          - id: session-port
-            gradlePath: ':session:port:session-port'
-            dir: 'session/port/session-port'
-          - id: session-wiring
-            gradlePath: ':session:wiring:session-wiring'
-            dir: 'session/wiring/session-wiring'
-          - id: session-infra
-            gradlePath: ':session:infra:session-infra'
-            dir: 'session/infra/session-infra'
+          - id: emoji-api
+            gradlePath: ':emoji:api:emoji-api'
+            dir: 'emoji/api/emoji-api'
+          - id: emoji-domain
+            gradlePath: ':emoji:domain:emoji-domain'
+            dir: 'emoji/domain/emoji-domain'
+          - id: emoji-port
+            gradlePath: ':emoji:port:emoji-port'
+            dir: 'emoji/port/emoji-port'
+          - id: emoji-app
+            gradlePath: ':emoji:app:emoji-app'
+            dir: 'emoji/app/emoji-app'
+          - id: emoji-wiring
+            gradlePath: ':emoji:wiring:emoji-wiring'
+            dir: 'emoji/wiring/emoji-wiring'
+          - id: emoji-infra
+            gradlePath: ':emoji:infra:emoji-infra'
+            dir: 'emoji/infra/emoji-infra'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -44,6 +52,7 @@ jobs:
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

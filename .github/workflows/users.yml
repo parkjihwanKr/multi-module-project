@@ -7,7 +7,8 @@ on:
       - 'user/**'
       - 'infra/cfn/user.yml'
       - './.github/workflows/users.yml'
-      - './.github/workflows/users/**'
+      - './.github/workflows/user-except-adapters.yml'
+      - './.github/workflows/user-adapters.yml'
       - './.github/workflows/cfn-setup-user.yml'
   workflow_dispatch:
     inputs:

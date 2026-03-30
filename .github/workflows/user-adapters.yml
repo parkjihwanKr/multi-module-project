@@ -5,7 +5,7 @@ on:
     branches: master
     paths:
       - 'user/adapters/lambda/**'
-      - './.github/workflows/users/user-adapters.yml'
+      - './.github/workflows/user-adapters.yml'
       - './.github/workflows/users.yml'
     tags: 'v*'
   workflow_dispatch:

@@ -1,22 +1,32 @@
-name: Emoji - Deploy emoji-adapters-lambda
+name: file - Deploy file-adapters-lambda
 
 on:
   push:
     branches: master
     paths:
-      - 'emoji/adapters/lambda/**'
-      - './.github/workflows/emojis/emoji-adapters.yml'
-      - './.github/workflows/emojis.yml'
+      - 'file/adapters/lambda/**'
+      - './.github/workflows/file-adapters.yml'
+      - './.github/workflows/files.yml'
     tags: 'v*'
   workflow_dispatch:
     inputs:
       module_dir:
         description: "Module directory"
         required: false
-        default: "emoji/adapters/lambda"
+        default: "file/adapters/lambda"
       alias_name:
         description: "Lambda alias name"
         required: false
+        default: "dev"
+  workflow_call:
+    inputs:
+      module_dir:
+        required: false
+        type: string
+        default: "file/adapters/lambda"
+      alias_name:
+        required: false
+        type: string
         default: "dev"
 
 permissions:
@@ -64,7 +74,7 @@ jobs:
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: publishAndDeployEmojiInfra
+          role-session-name: publishAndDeployfileInfra
 
       - name: Derive Gradle project path & artifact name
         id: derive
@@ -98,7 +108,7 @@ jobs:
       - name: Grant gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Build emoji adapters fat jar (shadow)
+      - name: Build file adapters fat jar (shadow)
         run: |
           ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
@@ -114,7 +124,7 @@ jobs:
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload emoji-adapters.jar to S3
+      - name: Upload file-adapters.jar to S3
         shell: bash
         run: |
           set -euo pipefail
@@ -131,22 +141,8 @@ jobs:
       fail-fast: false
       matrix:
         target:
-          - function: approve-emojis-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.ApproveEmojiHandler::handleRequest
-          - function: create-emojis-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.CreateEmojiHandler::handleRequest
-          - function: get-emojis-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.GetEmojiHandler::handleRequest
-          - function: get-summarized-emojis-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.GetSummarizedEmojiListHandler::handleRequest
-          - function: health-check-emojis-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.HealthCheckEmojiHandler::handleRequest
-          - function: patch-emojis-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.PatchEmojiHandler::handleRequest
-          - function: soft-delete-emojis-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.SoftDeleteEmojiHandler::handleRequest
-          - function: restore-emojis-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.RestoreEmojiHandler::handleRequest
+          - function: uploads-presign-handler
+            handler: com.memecommerce.file.adapters.lambda.UploadsPresignHandler::handleRequest
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}

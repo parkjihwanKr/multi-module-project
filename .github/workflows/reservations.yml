@@ -1,0 +1,33 @@
+name: Reservation
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'reservation/**'
+      - 'infra/cfn/reservation.yml'
+      - './.github/workflows/reservation.yml'
+      - './.github/workflows/reservations.yml'
+      - './.github/workflows/cfn-setup-reservation.yml'
+
+  workflow_dispatch:
+    inputs:
+      stack_name:
+        description: "CloudFormation stack name"
+        required: false
+        default: "memecommerce-reservation-dev"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  reservation-libs:
+    uses: ./.github/workflows/reservation/reservation.yml
+    secrets: inherit
+
+  cfn-setup-reservation:
+    uses: ./.github/workflows/cfn-setup-reservation.yml
+    secrets: inherit
+    with:
+      stack_name: ${{ inputs.stack_name || 'memecommerce-reservation-dev' }}

@@ -10,7 +10,7 @@ on:
       - 'order/domain/order-domain/**'
       - 'platform/adapters/core/**'
       - 'platform/wiring/**'
-      - './.github/workflows/orders/order-adapters.yml'
+      - './.github/workflows/order-adapters.yml'
       - './.github/workflows/orders.yml'
     tags: [ 'v*' ]
 

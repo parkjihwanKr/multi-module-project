@@ -10,7 +10,7 @@ on:
       - 'file/app/**'
       - 'file/wiring/**'
       - 'file/infra/**'
-      - './.github/workflows/files/file-except-adapters.yml'
+      - './.github/workflows/file-except-adapters.yml'
       - './.github/workflows/files.yml'
     tags: [ 'v*' ]
   workflow_dispatch:

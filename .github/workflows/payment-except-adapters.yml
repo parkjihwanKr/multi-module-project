@@ -10,7 +10,7 @@ on:
       - 'payment/app/**'
       - 'payment/wiring/**'
       - 'payment/infra/**'
-      - './.github/workflows/payments/payment-except-adapters.yml'
+      - './.github/workflows/payment-except-adapters.yml'
       - './.github/workflows/payments.yml'
     tags: [ 'v*' ]
   workflow_dispatch:

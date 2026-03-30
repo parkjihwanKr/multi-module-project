@@ -8,7 +8,7 @@ on:
       - 'inventory/port/**'
       - 'inventory/wiring/**'
       - 'inventory/infra/**'
-      - './.github/workflows/inventory/inventory.yml'
+      - './.github/workflows/inventories.yml'
       - './.github/workflows/inventory.yml'
     tags: [ 'v*' ]
 

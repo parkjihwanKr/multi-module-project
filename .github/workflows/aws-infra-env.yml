@@ -1,6 +1,5 @@
 name: aws-infra-env
 
-# 당장은 보관요으로 수정
 #on:
 #  workflow_dispatch:
 #    inputs:

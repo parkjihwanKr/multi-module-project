@@ -1,18 +1,18 @@
-# 실제 경로 : ./.github/workflows/emojis/emoji-except-adapters.yml
-name: Emoji - Build & Publish libs
+# 실제 경로 : ./.github/workflows/users/user-except-adapters.yml
+name: User - Build & Publish libs
 
 on:
   push:
     branches: [ master ]
     paths:
-      - 'emoji/domain/**'
-      - 'emoji/port/**'
-      - 'emoji/api/**'
-      - 'emoji/app/**'
-      - 'emoji/wiring/**'
-      - 'emoji/infra/**'
-      - './.github/workflows/emojis/emoji-except-adapters.yml'
-      - './.github/workflows/emojis.yml'
+      - 'user/domain/**'
+      - 'user/port/**'
+      - 'user/api/**'
+      - 'user/app/**'
+      - 'user/wiring/**'
+      - 'user/infra/**'
+      - './.github/workflows/user-except-adapters.yml'
+      - './.github/workflows/users.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 
@@ -27,24 +27,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: emoji-api
-            gradlePath: ':emoji:api:emoji-api'
-            dir: 'emoji/api/emoji-api'
-          - id: emoji-domain
-            gradlePath: ':emoji:domain:emoji-domain'
-            dir: 'emoji/domain/emoji-domain'
-          - id: emoji-port
-            gradlePath: ':emoji:port:emoji-port'
-            dir: 'emoji/port/emoji-port'
-          - id: emoji-app
-            gradlePath: ':emoji:app:emoji-app'
-            dir: 'emoji/app/emoji-app'
-          - id: emoji-wiring
-            gradlePath: ':emoji:wiring:emoji-wiring'
-            dir: 'emoji/wiring/emoji-wiring'
-          - id: emoji-infra
-            gradlePath: ':emoji:infra:emoji-infra'
-            dir: 'emoji/infra/emoji-infra'
+          - id: user-api
+            gradlePath: ':user:api:user-api'
+            dir: 'user/api/user-api'
+          - id: user-domain
+            gradlePath: ':user:domain:user-domain'
+            dir: 'user/domain/user-domain'
+          - id: user-port
+            gradlePath: ':user:port:user-port'
+            dir: 'user/port/user-port'
+          - id: user-app
+            gradlePath: ':user:app:user-app'
+            dir: 'user/app/user-app'
+          - id: user-wiring
+            gradlePath: ':user:wiring:user-wiring'
+            dir: 'user/wiring/user-wiring'
+          - id: user-infra
+            gradlePath: ':user:infra:user-infra'
+            dir: 'user/infra/user-infra'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -52,7 +52,6 @@ jobs:
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
-
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
