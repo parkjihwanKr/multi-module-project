@@ -39,11 +39,11 @@ permissions:
 
 jobs:
   emoji-except-adapters:
-    uses: ./.github/workflows/emojis/emoji-except-adapters.yml
+    uses: ./.github/workflows/emoji-except-adapters.yml
     secrets: inherit
 
   emoji-adapters:
-    uses: ./.github/workflows/emojis/emoji-adapters.yml
+    uses: ./.github/workflows/emoji-adapters.yml
     secrets: inherit
     with:
       module_dir: emoji/adapters/lambda

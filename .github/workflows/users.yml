@@ -39,11 +39,11 @@ permissions:
 
 jobs:
   user-except-adapters:
-    uses: ./.github/workflows/users/user-except-adapters.yml
+    uses: ./.github/workflows/user-except-adapters.yml
     secrets: inherit
 
   user-adapters:
-    uses: ./.github/workflows/users/user-adapters.yml
+    uses: ./.github/workflows/user-adapters.yml
     secrets: inherit
     with:
       module_dir: user/adapters/lambda

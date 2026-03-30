@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   reservation-libs:
-    uses: ./.github/workflows/reservation/reservation.yml
+    uses: ./.github/workflows/eservation.yml
     secrets: inherit
 
   cfn-setup-reservation:
