@@ -1,4 +1,4 @@
-package com.memecommerce.file.infra.facade;
+package com.memecommerce.file.infra.export;
 
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.infra.service.EmojiFileService;

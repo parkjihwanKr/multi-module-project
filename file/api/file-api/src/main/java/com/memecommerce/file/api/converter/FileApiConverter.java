@@ -2,6 +2,7 @@ package com.memecommerce.file.api.converter;
 
 import com.memecommerce.file.api.dto.FileRequestDto.PresignDto;
 import com.memecommerce.file.api.dto.FileRequestDto.PresignFileDto;
+import com.memecommerce.file.domain.entity.FileType;
 import com.memecommerce.file.port.usecase.command.PresignUploadsCommand;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -32,7 +33,7 @@ public class FileApiConverter {
         .filename(f.getFilename())
         .mimeType(mimeType)                 // null이면 app에서 기본값 처리
         .size(f.getSize() == null ? 0L : f.getSize())
-        .type(type)                         // null이면 app에서 기본값/검증 처리
+        .type(FileType.from(type))          // null이면 app에서 기본값/검증 처리
         .productName(productName)
         .build();
   }

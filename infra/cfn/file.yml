@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "MemeCommerce File - HTTP API + Lambda + DynamoDB"
+Description: "MemeCommerce File - HTTP API + Lambda + DynamoDB + S3 + CloudFront"
 
 Parameters:
   ApiName:
@@ -32,15 +32,23 @@ Parameters:
     Type: Number
     Default: 30
 
-  UploadBucketName:
+  PrivateBucketName:
     Type: String
-    Description: "S3 bucket used for file upload presign"
+    Description: "S3 private bucket used for private asset uploads"
+
+  PublicBucketName:
+    Type: String
+    Description: "S3 public asset bucket used for presigned uploads and CloudFront origin"
 
 Resources:
-  UploadBucket:
+  # 1) Private asset bucket
+  PrivateBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Sub "memecommerce-upload-${DeployEnv}-${AWS::AccountId}"
+      BucketName: !Ref PrivateBucketName
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -63,9 +71,101 @@ Resources:
             ExposedHeaders:
               - ETag
             MaxAge: 3000
-  # UploadFile entity 기준
-  # - PK : userSub
-  # - SK : fileId
+
+  # 2) Public asset bucket
+  # 조회는 CloudFront만 허용하고, S3 직접 공개는 차단
+  PublicBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref PublicBucketName
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+              - "*"
+            AllowedMethods:
+              - PUT
+              - GET
+              - HEAD
+            AllowedOrigins:
+              - "*"
+            ExposedHeaders:
+              - ETag
+            MaxAge: 3000
+
+  # 3) CloudFront OAC
+  PublicBucketOac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "memecommerce-public-bucket-oac-${DeployEnv}"
+        Description: "OAC for CloudFront to access public asset bucket"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # 4) CloudFront distribution = 실제 CloudFront 배포 자체를 생성하는 리소스
+  PublicAssetDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub "MemeCommerce public asset CDN - ${DeployEnv}"
+        HttpVersion: http2
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: PublicBucketOrigin
+            DomainName: !GetAtt PublicBucket.RegionalDomainName
+            S3OriginConfig: {}
+            OriginAccessControlId: !GetAtt PublicBucketOac.Id
+        DefaultCacheBehavior:
+          TargetOriginId: PublicBucketOrigin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          CachedMethods:
+            - GET
+            - HEAD
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+
+  # 5) CloudFront만 public bucket 조회 허용
+  PublicBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref PublicBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontReadOnly
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action:
+              - s3:GetObject
+            Resource: !Sub "${PublicBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${PublicAssetDistribution}"
+
+  # 6) UploadFile entity 기준
+  # PK : userSub
+  # SK : fileId
   FilesTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -82,7 +182,7 @@ Resources:
         - AttributeName: fileId
           KeyType: RANGE
 
-  # 현재 업로드된 파일에는 FileOutbox entity가 없어서
+  # 7) File outbox table
   FileOutboxTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -97,6 +197,7 @@ Resources:
       StreamSpecification:
         StreamViewType: NEW_AND_OLD_IMAGES
 
+  # 8) File lambda role
   FileLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -106,11 +207,14 @@ Resources:
         Statement:
           - Effect: Allow
             Principal:
-              Service: [lambda.amazonaws.com]
-            Action: ["sts:AssumeRole"]
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
       Policies:
+        # 8-1) DynamoDB permissions
         - PolicyName: file-dynamodb
           PolicyDocument:
             Version: "2012-10-17"
@@ -158,29 +262,42 @@ Resources:
                 Resource:
                   - !GetAtt FileOutboxTable.StreamArn
 
-        # UploadsPresignHandler가 presign 기능을 수행하므로
-        # 업로드 버킷에 대한 최소 S3 권한을 파라미터 기반으로 부여
+        # 8-2) S3 presign permissions
         - PolicyName: file-s3-presign
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: FileBucketAccess
+              - Sid: PrivateBucketAccess
                 Effect: Allow
                 Action:
                   - s3:GetObject
                   - s3:PutObject
+                  - s3:DeleteObject
                   - s3:AbortMultipartUpload
                   - s3:ListBucket
                 Resource:
-                  - !Sub "arn:aws:s3:::${UploadBucketName}"
-                  - !Sub "arn:aws:s3:::${UploadBucketName}/*"
+                  - !Sub "arn:aws:s3:::${PrivateBucketName}"
+                  - !Sub "arn:aws:s3:::${PrivateBucketName}/*"
 
+              - Sid: PublicBucketAccess
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:DeleteObject
+                  - s3:AbortMultipartUpload
+                  - s3:ListBucket
+                Resource:
+                  - !Sub "arn:aws:s3:::${PublicBucketName}"
+                  - !Sub "arn:aws:s3:::${PublicBucketName}/*"
+
+  # 9) File HTTP API
   FileHttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
+  # 10) File HTTP stage
   FileHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -188,11 +305,11 @@ Resources:
       StageName: !Ref DeployEnv
       AutoDeploy: true
 
-  # UploadsPresignHandler 기준
+  # 11) Uploads presign lambda
   UploadsPresignFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "uploads-presign-handler-${DeployEnv}"
+      FunctionName: !Sub "uploads-presign-handler"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.file.adapters.lambda.UploadsPresignHandler::handleRequest"
       Role: !GetAtt FileLambdaRole.Arn
@@ -205,10 +322,11 @@ Resources:
         Variables:
           FILE_TABLE_NAME: !Ref FilesTable
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
-          UPLOAD_BUCKET_NAME: !Ref UploadBucketName
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
+          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
+          PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
 
-  # FileOutboxStreamHandler 기준
-  # DDB Stream -> command 변환 -> fileOutboxProcessorService.stream(cmd)
+  # 12) File outbox stream lambda
   FileOutboxStreamFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -224,7 +342,10 @@ Resources:
       Environment:
         Variables:
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
+          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
 
+  # 13) DDB stream mapping
   FileOutboxStreamEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
     Properties:
@@ -235,7 +356,7 @@ Resources:
       Enabled: true
       MaximumRetryAttempts: 3
 
-  # FileOutboxConsumeHandler
+  # 14) File outbox consume lambda
   FileOutboxConsumeFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -251,7 +372,11 @@ Resources:
       Environment:
         Variables:
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
+          PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
+          PUBLIC_BUCKET_NAME: !Ref PublicBucketName
+          PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
 
+  # 15) Consume mapping
   FileOutboxConsumeEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
     Properties:
@@ -261,7 +386,7 @@ Resources:
       FunctionName: !Ref FileOutboxConsumeFn
       Enabled: false
 
-  # handler 이름상 presign API
+  # 16) Uploads presign integration
   IntegUploadsPresign:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -270,7 +395,7 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${UploadsPresignFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # route key는 handler
+  # 17) Uploads presign route
   RouteUploadsPresign:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -278,6 +403,7 @@ Resources:
       RouteKey: "POST /uploads/presign"
       Target: !Sub "integrations/${IntegUploadsPresign}"
 
+  # 18) API Gateway invoke permission
   PermApiInvokeUploadsPresign:
     Type: AWS::Lambda::Permission
     Properties:
@@ -314,6 +440,22 @@ Outputs:
   FileOutboxTableStreamArn:
     Description: "File outbox DynamoDB stream ARN"
     Value: !GetAtt FileOutboxTable.StreamArn
+
+  PrivateBucketOutputName:
+    Description: "Private asset bucket name"
+    Value: !Ref PrivateBucketName
+
+  PublicBucketOutputName:
+    Description: "Public asset bucket name"
+    Value: !Ref PublicBucketName
+
+  PublicAssetDistributionId:
+    Description: "CloudFront distribution id for public assets"
+    Value: !Ref PublicAssetDistribution
+
+  PublicAssetDistributionDomainName:
+    Description: "CloudFront domain name for public assets"
+    Value: !GetAtt PublicAssetDistribution.DomainName
 
   UploadsPresignFnName:
     Description: "Uploads presign lambda function name"

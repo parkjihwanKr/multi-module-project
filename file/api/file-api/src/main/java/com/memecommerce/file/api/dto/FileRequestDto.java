@@ -41,6 +41,9 @@ public class FileRequestDto {
     private Long size;
 
     // ex) role-doc | product-image | product-cert | meme-image
+    /* 해당 파일은 사용자가 요청 값을 넣는게 아니라, API로 전달할 때,
+     * 특정 routePath에 따른, JS파일 안에서 타입을 넣을 수 있도록 한다. */
+    @NotNull(message = "fileType은 필수 입력란입니다.")
     private String type;
 
     private String productName;

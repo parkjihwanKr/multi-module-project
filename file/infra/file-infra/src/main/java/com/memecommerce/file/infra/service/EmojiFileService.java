@@ -3,6 +3,7 @@ package com.memecommerce.file.infra.service;
 import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.common.utils.FileExts;
 import com.memecommerce.file.domain.constant.FileConstant;
+import com.memecommerce.file.domain.entity.FileType;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.domain.key.strategy.KeyStrategy;
@@ -30,7 +31,7 @@ public class EmojiFileService {
   private final FileFactory fileFactory;
   private final FileRepositoryV1 fileRepository;
   private final ObjectStoragePort objectStorage;
-  private final String bucket;
+  private final String privateBucket;
 
   public List<FileSnapshot> createEmojiImageFiles(
       CreateEmojiFileCommand command) {
@@ -72,6 +73,7 @@ public class EmojiFileService {
               command.getUserSub(),
               fileId,
               fileRequest.getFileKey(),
+              privateBucket,
               command.getNickname(),
               fileRequest.getMimeType(),
               fileRequest.getSize(),
@@ -87,15 +89,6 @@ public class EmojiFileService {
 
   public List<FileSnapshot> replaceEmojiImageFiles(
       PatchEmojiFileCommand command) {
-
-    // 1) 요청 검증
-    FileAssert.requireNonNull("command", command);
-    FileAssert.requireNonBlank("userSub", command.getUserSub());
-    FileAssert.requireNonBlank("pubId", command.getPubId());
-    FileAssert.requireNonBlank("nickname", command.getNickname());
-    FileAssert.requireNonNull("fileRequests", command.getFileRequests());
-    FileAssert.require(!command.getFileRequests().isEmpty(), "적어도 하나의 파일은 필요합니다.");
-
     // 2) 신규 파일 요청 정규화
     List<CreateEmojiFileItemCommand> cleaned = command.getFileRequests().stream()
         .filter(Objects::nonNull)
@@ -134,6 +127,7 @@ public class EmojiFileService {
               command.getUserSub(),
               fileId,
               fileRequest.getFileKey(),
+              privateBucket,
               command.getNickname(),
               fileRequest.getMimeType(),
               fileRequest.getSize(),
@@ -152,16 +146,15 @@ public class EmojiFileService {
             .toList();
 
         if (!newKeys.isEmpty()) {
-          objectStorage.deleteAllBatch(bucket, newKeys);
+          objectStorage.deleteAllBatch(privateBucket, newKeys);
         }
-      } catch (Exception ignore) {
-      }
+      } catch (Exception ignore) {}
       throw e;
     }
 
     // 7) 기존 S3 파일 삭제
     if (!deleteKeys.isEmpty()) {
-      objectStorage.deleteAllBatch(bucket, deleteKeys);
+      objectStorage.deleteAllBatch(privateBucket, deleteKeys);
     }
 
     // 8) 기존 메타 삭제
@@ -183,9 +176,8 @@ public class EmojiFileService {
     return FileSnapshot.ofList(newUploadFiles);
   }
 
-  private static void validateEmojiImagePolicy(
-      String pubId,
-      List<CreateEmojiFileItemCommand> fileRequests) {
+  private static boolean validateEmojiImagePolicy(
+      String pubId, List<CreateEmojiFileItemCommand> fileRequests) {
 
     // 1) 사이즈 및 mime 검증
     for (CreateEmojiFileItemCommand fileRequest : fileRequests) {
@@ -199,7 +191,7 @@ public class EmojiFileService {
     }
 
     // 2) key prefix 검증
-    KeyStrategy keyStrategy = KeyStrategy.defaultFor(FileConstant.EMOJI_DRAFT_IMAGE, null);
+    KeyStrategy keyStrategy = KeyStrategy.defaultFor(FileType.EMOJI_DRAFT_IMAGE, null);
     String requiredPrefix = keyStrategy.prefixFor(pubId);
 
     for (CreateEmojiFileItemCommand fileRequest : fileRequests) {
@@ -210,6 +202,8 @@ public class EmojiFileService {
               + ", key="
               + fileRequest.getFileKey());
     }
+
+    return keyStrategy.isPublic();
   }
 
   private static String trimToNull(String value) {

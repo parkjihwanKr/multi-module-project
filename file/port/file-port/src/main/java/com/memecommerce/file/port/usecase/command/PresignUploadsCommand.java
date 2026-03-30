@@ -2,18 +2,19 @@ package com.memecommerce.file.port.usecase.command;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.file.domain.constant.FileConstant;
+import com.memecommerce.file.domain.entity.FileType;
 import java.util.Collections;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-@Builder
 public class PresignUploadsCommand {
   private final String sub;
   private final List<FileItem> files;
 
-  public PresignUploadsCommand(String sub, List<FileItem> files) {
+  @Builder
+  private PresignUploadsCommand(String sub, List<FileItem> files) {
     // 1) 필수값
     this.sub = DomainAssert.requireNonBlank("sub", sub);
 
@@ -43,7 +44,7 @@ public class PresignUploadsCommand {
       // 여기서는 "있으면 공란 금지" 정도만 선택적으로
       if (f.mimeType != null && f.mimeType.isBlank())
         throw new IllegalArgumentException("files[" + i + "].mimeType blank");
-      if (f.type != null && f.type.isBlank())
+      if (f.type != null)
         throw new IllegalArgumentException("files[" + i + "].type blank");
       if (f.productName != null && f.productName.isBlank())
         throw new IllegalArgumentException("files[" + i + "].productName blank");
@@ -62,7 +63,7 @@ public class PresignUploadsCommand {
     private final String filename;
     private final String mimeType;
     private final Long size;
-    private final String type;
+    private final FileType type;
     private final String productName;
   }
 }

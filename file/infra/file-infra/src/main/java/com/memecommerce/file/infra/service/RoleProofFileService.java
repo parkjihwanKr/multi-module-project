@@ -3,6 +3,7 @@ package com.memecommerce.file.infra.service;
 import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.file.domain.constant.FileConstant;
+import com.memecommerce.file.domain.entity.FileType;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.domain.key.strategy.KeyStrategy;
@@ -25,7 +26,7 @@ public class RoleProofFileService {
   private final FileFactory fileFactory;
   private final FileRepositoryV1 fileRepository;
   private final ObjectStoragePort objectStorage;
-  private final String bucket;
+  private final String privateBucket;
 
   public List<FileSnapshot> replaceRoleProofFiles(
       ReplaceRoleProofFilesCommand command) {
@@ -44,7 +45,7 @@ public class RoleProofFileService {
     FileAssert.require(!newKeys.isEmpty(), "role-doc fileKeys가 비어있습니다.");
 
     // 3) prefix 검증
-    KeyStrategy keyStrategy = KeyStrategy.defaultFor(FileConstant.ROLE_DOC, null);
+    KeyStrategy keyStrategy = KeyStrategy.defaultFor(FileType.ROLE_DOC, null);
     String requiredPrefix = keyStrategy.prefixFor(command.getPubId());
 
     for (String key : newKeys) {
@@ -87,13 +88,13 @@ public class RoleProofFileService {
       fileRepository.putAll(newItems);
     } catch (Exception e) {
       try {
-        objectStorage.deleteAllBatch(bucket, newKeys);
+        objectStorage.deleteAllBatch(privateBucket, newKeys);
       } catch (Exception ignore) {}
       throw e;
     }
 
     // 7) 기존 파일 삭제
-    if (!oldKeys.isEmpty()) objectStorage.deleteAll(bucket, oldKeys);
+    if (!oldKeys.isEmpty()) objectStorage.deleteAll(privateBucket, oldKeys);
 
     // 8) 기존 메타 삭제
     if (!oldIds.isEmpty()) fileRepository.deleteAll(sub, oldIds);
