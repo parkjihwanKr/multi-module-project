@@ -62,7 +62,7 @@ jobs:
 
       # 2) 서브모듈 초기화 (필요 시)
       - name: Init submodules (use PAT)
-        if: ${{ secrets.SUBMODULE_TOKEN != '' }}
+        if: ${{ env.SUBMODULE_TOKEN != '' }}
         run: |
           set -euo pipefail
           git submodule sync --recursive
