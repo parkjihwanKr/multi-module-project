@@ -10,8 +10,8 @@ on:
       - 'order/domain/order-domain/**'
       - 'platform/adapters/core/**'
       - 'platform/wiring/**'
-      - '.github/workflows/orders/order-adapters.yml'
-      - '.github/workflows/orders.yml'
+      - './.github/workflows/order-adapters.yml'
+      - './.github/workflows/orders.yml'
     tags: [ 'v*' ]
 
   workflow_dispatch:
@@ -49,6 +49,7 @@ jobs:
 
       BOOTSTRAP_BUCKET: maven-meme-commerce-apne2
       BOOTSTRAP_KEY: bootstrap/orders-adapters.jar
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
       - name: Checkout
@@ -56,9 +57,10 @@ jobs:
         with: { fetch-depth: 0 }
 
       - name: Init submodules (use PAT)
+        if: ${{ env.SUBMODULE_TOKEN != '' }}
         run: |
           git submodule sync --recursive
-          AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
       - name: Set up JDK 17 (Gradle cache)

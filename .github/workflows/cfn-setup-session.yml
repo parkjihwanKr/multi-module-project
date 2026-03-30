@@ -5,7 +5,7 @@ on:
     branches: [ master ]
     paths:
       - 'infra/cfn/session.yml'
-      - '.github/workflows/cfn-setup-session.yml'
+      - './.github/workflows/cfn-setup-session.yml'
 
   workflow_dispatch:
     inputs:
@@ -31,6 +31,7 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
       TEMPLATE_FILE: infra/cfn/session.yml
       STACK_NAME: ${{ inputs.stack_name || 'memecommerce-session-dev' }}
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
       # 1) Source checkout
@@ -40,13 +41,11 @@ jobs:
           fetch-depth: 0
 
       # 2) Submodule init
-      - name: Init submodules (optional)
-        if: ${{ secrets.SUBMODULE_TOKEN != '' }}
-        shell: bash
+      - name: Init submodules (use PAT)
+        if: ${{ env.SUBMODULE_TOKEN != '' }}
         run: |
-          set -euo pipefail
           git submodule sync --recursive
-          AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
       # 3) AWS OIDC

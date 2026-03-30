@@ -199,7 +199,7 @@ jobs:
     name: Configure Orders DDB Stream ESM
     needs: deploy
     if: ${{ inputs.deploy_orders_stream_esm == 'true' }}
-    uses: .github/workflows/order-esm.yml
+    uses: ./.github/workflows/order-esm.yml
     with:
       alias_name: ${{ inputs.alias_name }}
       batch_size: "10"

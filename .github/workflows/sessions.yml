@@ -6,9 +6,9 @@ on:
     paths:
       - 'session/**'
       - 'infra/cfn/session.yml'
-      - '.github/workflows/sessions.yml'
-      - '.github/workflows/sessions/**'
-      - '.github/workflows/cfn-setup-session.yml'
+      - './.github/workflows/sessions.yml'
+      - './.github/workflows/session.yml'
+      - './.github/workflows/cfn-setup-session.yml'
   workflow_dispatch:
     inputs:
       stack_name:
@@ -22,11 +22,11 @@ permissions:
 
 jobs:
   session-libs:
-    uses: .github/workflows/sessions/session.yml
+    uses: ./.github/workflows/session.yml
     secrets: inherit
 
   cfn-setup-session:
-    uses: .github/workflows/cfn-setup-session.yml
+    uses: ./.github/workflows/cfn-setup-session.yml
     secrets: inherit
     with:
       stack_name: ${{ inputs.stack_name || 'memecommerce-session-dev' }}

@@ -7,7 +7,7 @@ on:
       - 'build.gradle*'
       - 'settings.gradle*'
       - 'gradle/**'
-      - '.github/workflows/global-setup.yml'
+      - './.github/workflows/global-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 
@@ -128,6 +128,7 @@ jobs:
       BUCKET_BASE: s3://maven-meme-commerce-apne2
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
       - name: Checkout
@@ -136,9 +137,10 @@ jobs:
           fetch-depth: 0
 
       - name: Init submodules (use PAT)
+        if: ${{ env.SUBMODULE_TOKEN != '' }}
         run: |
           git submodule sync --recursive
-          AUTH=$(printf "x-access-token:%s" "${{ secrets.SUBMODULE_TOKEN }}" | base64)
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
       - name: Set up JDK 17 (Gradle cache)

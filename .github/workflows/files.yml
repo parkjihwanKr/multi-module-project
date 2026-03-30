@@ -6,9 +6,10 @@ on:
     paths:
       - 'file/**'
       - 'infra/cfn/file.yml'
-      - '.github/workflows/files.yml'
-      - '.github/workflows/files/**'
-      - '.github/workflows/cfn-setup-file.yml'
+      - './.github/workflows/files.yml'
+      - './.github/workflows/file-adapters.yml'
+      - './.github/workflows/file-except-adapters.yml'
+      - './.github/workflows/cfn-setup-file.yml'
   workflow_dispatch:
     inputs:
       deploy_env:
@@ -38,11 +39,11 @@ permissions:
 
 jobs:
   file-except-adapters:
-    uses: ./.github/workflows/files/file-except-adapters.yml
+    uses: ./.github/workflows/file-except-adapters.yml
     secrets: inherit
 
   file-adapters:
-    uses: ./.github/workflows/files/file-adapters.yml
+    uses: ./.github/workflows/file-adapters.yml
     secrets: inherit
     with:
       module_dir: file/adapters/lambda

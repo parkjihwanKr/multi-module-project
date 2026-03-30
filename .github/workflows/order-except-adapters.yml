@@ -10,8 +10,8 @@ on:
       - 'order/app/**'
       - 'order/wiring/**'
       - 'order/infra/**'
-      - '.github/workflows/orders/order-except-adapters.yml'
-      - '.github/workflows/orders.yml'
+      - './.github/workflows/order-except-adapters.yml'
+      - './.github/workflows/orders.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 
@@ -21,5 +21,5 @@ permissions:
 
 jobs:
   call-orders-workflow:
-    uses: .github/workflows/orders.yml
+    uses: ./.github/workflows/orders.yml
     secrets: inherit

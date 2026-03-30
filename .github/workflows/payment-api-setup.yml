@@ -8,7 +8,7 @@ on:
       - 'common/api/**'
       - 'common/domain/**'
       - 'payment/domain/payment-domain/**'
-      - '.github/workflows/payment-api-setup.yml'
+      - './.github/workflows/payment-api-setup.yml'
 #  pull_request:
 #    branches: [ master ]
 #    paths:
@@ -16,7 +16,7 @@ on:
 #      - 'common/api/**'
 #      - 'common/domain/**'
 #      - 'payment/domain/payment-domain/**'
-#      - '.github/workflows/payment-api-setup.yml'
+#      - './.github/workflows/payment-api-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
     inputs:

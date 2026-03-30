@@ -7,7 +7,7 @@ on:
     paths:
       - 'common/api/build.gradle*'
       - 'common/api/**'
-      - '.github/workflows/common-api-setup.yml'
+      - './.github/workflows/common-api-setup.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
     inputs:

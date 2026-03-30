@@ -6,9 +6,10 @@ on:
     paths:
       - 'user/**'
       - 'infra/cfn/user.yml'
-      - '.github/workflows/users.yml'
-      - '.github/workflows/users/**'
-      - '.github/workflows/cfn-setup-user.yml'
+      - './.github/workflows/users.yml'
+      - './.github/workflows/user-except-adapters.yml'
+      - './.github/workflows/user-adapters.yml'
+      - './.github/workflows/cfn-setup-user.yml'
   workflow_dispatch:
     inputs:
       deploy_env:
@@ -38,18 +39,18 @@ permissions:
 
 jobs:
   user-except-adapters:
-    uses: .github/workflows/users/user-except-adapters.yml
+    uses: ./.github/workflows/user-except-adapters.yml
     secrets: inherit
 
   user-adapters:
-    uses: .github/workflows/users/user-adapters.yml
+    uses: ./.github/workflows/user-adapters.yml
     secrets: inherit
     with:
       module_dir: user/adapters/lambda
       alias_name: ${{ inputs.alias_name || 'dev' }}
 
   cfn-setup-user:
-    uses: .github/workflows/cfn-setup-user.yml
+    uses: ./.github/workflows/cfn-setup-user.yml
     secrets: inherit
     with:
       deploy_env: ${{ inputs.deploy_env || 'dev' }}

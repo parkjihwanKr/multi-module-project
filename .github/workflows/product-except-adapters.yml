@@ -10,8 +10,8 @@ on:
       - 'product/app/**'
       - 'product/wiring/**'
       - 'product/infra/**'
-      - '.github/workflows/product/product-except-adapters.yml'
-      - '.github/workflows/product/products.yml'
+      - './.github/workflows/product-except-adapters.yml'
+      - './.github/workflows/products.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 
@@ -21,5 +21,5 @@ permissions:
 
 jobs:
   call-products-workflow:
-    uses: .github/workflows/product/products.yml
+    uses: ./.github/workflows/products.yml
     secrets: inherit

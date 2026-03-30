@@ -6,9 +6,10 @@ on:
     paths:
       - 'emoji/**'
       - 'infra/cfn/emoji.yml'
-      - '.github/workflows/emojis.yml'
-      - '.github/workflows/emojis/**'
-      - '.github/workflows/cfn-setup-emoji.yml'
+      - './.github/workflows/emojis.yml'
+      - './.github/workflows/emoji-adapters.yml'
+      - './.github/workflows/emoji-except-adapters.yml'
+      - './.github/workflows/cfn-setup-emoji.yml'
   workflow_dispatch:
     inputs:
       deploy_env:
@@ -38,18 +39,18 @@ permissions:
 
 jobs:
   emoji-except-adapters:
-    uses: .github/workflows/emojis/emoji-except-adapters.yml
+    uses: ./.github/workflows/emoji-except-adapters.yml
     secrets: inherit
 
   emoji-adapters:
-    uses: .github/workflows/emojis/emoji-adapters.yml
+    uses: ./.github/workflows/emoji-adapters.yml
     secrets: inherit
     with:
       module_dir: emoji/adapters/lambda
       alias_name: ${{ inputs.alias_name || 'dev' }}
 
   cfn-setup-emoji:
-    uses: .github/workflows/cfn-setup-emoji.yml
+    uses: ./.github/workflows/cfn-setup-emoji.yml
     secrets: inherit
     with:
       deploy_env: ${{ inputs.deploy_env || 'dev' }}
