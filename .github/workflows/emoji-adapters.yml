@@ -103,6 +103,9 @@ jobs:
       - name: Check adapters Gradle project
         run: ./gradlew ${GRADLE_PROJECT}:help
 
+      - name: Print adapters tasks
+        run: ./gradlew ${GRADLE_PROJECT}:tasks --all
+
       - name: Select repo bases & stage
         id: repo
         shell: bash
@@ -138,13 +141,29 @@ jobs:
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload emoji-adapters.jar to S3
+      - name: Upload emoji-adapters.jar to versioned S3 key
         shell: bash
         run: |
           set -euo pipefail
           JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*.jar | head -n1)
           echo "Uploading ${JAR_PATH} to ${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+
+      - name: Upload bootstrap jar to fixed S3 key
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*.jar | head -n1)
+          echo "Uploading ${JAR_PATH} to s3://maven-meme-commerce-apne2/bootstrap/emoji-adapters.jar"
+          aws s3 cp "${JAR_PATH}" "s3://maven-meme-commerce-apne2/bootstrap/emoji-adapters.jar"
+
+      - name: Verify bootstrap jar in S3
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws s3api head-object \
+            --bucket "maven-meme-commerce-apne2" \
+            --key "bootstrap/emoji-adapters.jar"
 
   deploy:
     name: Deploy (${{ matrix.target.function }})
