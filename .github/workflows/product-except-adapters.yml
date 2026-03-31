@@ -1,7 +1,7 @@
 name: Product - Build & Publish libs (except adapters)
 
 on:
-  push:
+  pull_request:
     branches: [ master ]
     paths:
       - 'product/domain/**'
@@ -10,8 +10,8 @@ on:
       - 'product/app/**'
       - 'product/wiring/**'
       - 'product/infra/**'
-      - './.github/workflows/product-except-adapters.yml'
-      - './.github/workflows/products.yml'
+      - '.github/workflows/product-except-adapters.yml'
+      - '.github/workflows/products.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 

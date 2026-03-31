@@ -1,15 +1,15 @@
 name: Product - Deploy product-adapters-lambda
 
 on:
-  push:
+  pull_request:
     branches: [ master ]
     paths:
       - 'product/adapters/**'
       - 'product/domain/**'
       - 'platform/adapters/core/**'
       - 'platform/wiring/**'
-      - './.github/workflows/product-adapters.yml'
-      - './.github/workflows/products.yml'
+      - '.github/workflows/product-adapters.yml'
+      - '.github/workflows/products.yml'
       - 'infra/cfn/product.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
