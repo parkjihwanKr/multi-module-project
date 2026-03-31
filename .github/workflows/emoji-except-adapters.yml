@@ -1,4 +1,3 @@
-# 실제 경로 : ./.github/workflows/emojis/emoji-except-adapters.yml
 name: Emoji - Build & Publish libs
 
 on:
@@ -13,18 +12,18 @@ on:
       - 'emoji/infra/**'
       - '.github/workflows/emoji-except-adapters.yml'
       - '.github/workflows/emojis.yml'
-#  push:
-#    branches: [ master ]
-#    paths:
-#      - 'emoji/domain/**'
-#      - 'emoji/port/**'
-#      - 'emoji/api/**'
-#      - 'emoji/app/**'
-#      - 'emoji/wiring/**'
-#      - 'emoji/infra/**'
-#      - '.github/workflows/emoji-except-adapters.yml'
-#      - '.github/workflows/emojis.yml'
-#    tags: [ 'v*' ]
+  #  push:
+  #    branches: [ master ]
+  #    paths:
+  #      - 'emoji/domain/**'
+  #      - 'emoji/port/**'
+  #      - 'emoji/api/**'
+  #      - 'emoji/app/**'
+  #      - 'emoji/wiring/**'
+  #      - 'emoji/infra/**'
+  #      - '.github/workflows/emojis/emoji-except-adapters.yml'
+  #      - '.github/workflows/emojis.yml'
+  #    tags: [ 'v*' ]
   workflow_dispatch:
 
 permissions:
@@ -38,21 +37,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: emoji-api
-            gradlePath: ':emoji:api:emoji-api'
-            dir: 'emoji/api/emoji-api'
           - id: emoji-domain
             gradlePath: ':emoji:domain:emoji-domain'
             dir: 'emoji/domain/emoji-domain'
+
           - id: emoji-port
             gradlePath: ':emoji:port:emoji-port'
             dir: 'emoji/port/emoji-port'
+
           - id: emoji-app
             gradlePath: ':emoji:app:emoji-app'
             dir: 'emoji/app/emoji-app'
-          - id: emoji-wiring
-            gradlePath: ':emoji:wiring:emoji-wiring'
-            dir: 'emoji/wiring/emoji-wiring'
+
           - id: emoji-infra
             gradlePath: ':emoji:infra:emoji-infra'
             dir: 'emoji/infra/emoji-infra'
@@ -66,17 +62,20 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
 
       - name: Init submodules (use PAT)
-        
         run: |
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17, cache: gradle }
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -108,4 +107,7 @@ jobs:
             VERSION="${SNAPSHOT_VERSION}"
             REPO="s3://maven-meme-commerce-apne2/snapshots/maven"
           fi
-          ./gradlew ${{ matrix.gradlePath }}:publish -PmavenRepoUrl="${REPO}" -PlibVersion="${VERSION}" -x javadoc
+          ./gradlew ${{ matrix.gradlePath }}:publish \
+            -PmavenRepoUrl="${REPO}" \
+            -PlibVersion="${VERSION}" \
+            -x javadoc
