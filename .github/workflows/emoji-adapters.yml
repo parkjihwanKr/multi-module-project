@@ -7,13 +7,13 @@ on:
       - 'emoji/adapters/lambda/**'
       - '.github/workflows/emoji-adapters.yml'
       - '.github/workflows/emojis.yml'
-#  push:
-#    branches: master
-#    paths:
-#      - 'emoji/adapters/lambda/**'
-#      - './.github/workflows/emoji-adapters.yml'
-#      - './.github/workflows/emojis.yml'
-#    tags: 'v*'
+  #  push:
+  #    branches: master
+  #    paths:
+  #      - 'emoji/adapters/lambda/**'
+  #      - '.github/workflows/emoji-adapters.yml'
+  #      - '.github/workflows/emojis.yml'
+  #    tags: 'v*'
   workflow_dispatch:
     inputs:
       module_dir:
@@ -43,16 +43,16 @@ jobs:
       BUCKET_BASE: s3://maven-meme-commerce-apne2
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-      MODULE_DIR: ${{ inputs.module_dir }}
+      MODULE_DIR: emoji/adapters/lambda
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
 
       - name: Init submodules (use PAT)
-        
         run: |
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
@@ -77,11 +77,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
+          if [[ -z "${MODULE_DIR}" ]]; then
+            echo "MODULE_DIR is empty"
+            exit 1
+          fi
+
           GRADLE_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
-          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> $GITHUB_ENV
+          echo "GRADLE_PROJECT=${GRADLE_PROJECT}" >> "$GITHUB_ENV"
 
           ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
-          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
+          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> "$GITHUB_ENV"
 
       - name: Select repo bases & stage
         id: repo
@@ -90,15 +96,15 @@ jobs:
           set -euo pipefail
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF_NAME#v}"
-            echo "ver=${VER}" >> $GITHUB_OUTPUT
-            echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> $GITHUB_OUTPUT
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
+            echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+            echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
             BRANCH="${GITHUB_REF_NAME//\//-}"
-            echo "ver=${{ env.SNAPSHOT_VERSION }}" >> $GITHUB_OUTPUT
-            echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> $GITHUB_OUTPUT
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> $GITHUB_OUTPUT
+            echo "ver=${{ env.SNAPSHOT_VERSION }}" >> "$GITHUB_OUTPUT"
+            echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Grant gradlew executable
@@ -115,7 +121,8 @@ jobs:
           set -euo pipefail
           LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
           LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
-          BUCKET="${LAMBDA_BASE#s3://}"; BUCKET="${BUCKET%%/*}"
+          BUCKET="${LAMBDA_BASE#s3://}"
+          BUCKET="${BUCKET%%/*}"
           PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
