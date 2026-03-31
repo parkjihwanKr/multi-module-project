@@ -40,15 +40,12 @@ jobs:
           - id: emoji-domain
             gradlePath: ':emoji:domain:emoji-domain'
             dir: 'emoji/domain/emoji-domain'
-
           - id: emoji-port
             gradlePath: ':emoji:port:emoji-port'
             dir: 'emoji/port/emoji-port'
-
           - id: emoji-app
             gradlePath: ':emoji:app:emoji-app'
             dir: 'emoji/app/emoji-app'
-
           - id: emoji-infra
             gradlePath: ':emoji:infra:emoji-infra'
             dir: 'emoji/infra/emoji-infra'
