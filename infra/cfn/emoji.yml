@@ -81,8 +81,6 @@ Resources:
                   - !Sub "${EmojiTable.Arn}/index/*"
 
   # Emoji table
-  # - PK : id
-  # - GSI : StatusCreatedAtIndex, OwnerSubCreatedAtIndex
   EmojiTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -177,7 +175,7 @@ Resources:
   CreateEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "create-emoji-adapters"
+      FunctionName: !Sub "create-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.CreateEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -194,7 +192,7 @@ Resources:
   GetEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "get-emoji-adapters"
+      FunctionName: !Sub "get-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.GetEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -211,7 +209,7 @@ Resources:
   GetSummarizedEmojiListAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "get-summarized-emojis-adapters"
+      FunctionName: !Sub "get-summarized-emojis-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.GetSummarizedEmojiListHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -228,7 +226,7 @@ Resources:
   PatchEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "patch-emoji-adapters"
+      FunctionName: !Sub "patch-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.PatchEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -245,7 +243,7 @@ Resources:
   ApproveEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "approve-emoji-adapters"
+      FunctionName: !Sub "approve-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.ApproveEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -262,7 +260,7 @@ Resources:
   RestoreEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "restore-emoji-adapters"
+      FunctionName: !Sub "restore-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.RestoreEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -279,7 +277,7 @@ Resources:
   SoftDeleteEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "soft-delete-emoji-adapters"
+      FunctionName: !Sub "soft-delete-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.SoftDeleteEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -296,7 +294,7 @@ Resources:
   HealthCheckEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "health-check-emoji-adapters"
+      FunctionName: !Sub "health-check-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.HealthCheckEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -309,7 +307,6 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
 
-  # Create emoji integration
   IntegCreateEmoji:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -318,7 +315,6 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreateEmojiAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # GET emoji integration
   IntegGetEmoji:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -327,7 +323,6 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetEmojiAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # GET summarized emoji integration
   IntegGetSummarizedEmojiList:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -336,7 +331,6 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetSummarizedEmojiListAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # PATCH emoji integration
   IntegPatchEmoji:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -345,7 +339,6 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchEmojiAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # PATCH approve emoji integration
   IntegApproveEmoji:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -354,7 +347,6 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApproveEmojiAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # PATCH restore emoji integration
   IntegRestoreEmoji:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -363,7 +355,6 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestoreEmojiAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # PATCH soft delete emoji integration
   IntegSoftDeleteEmoji:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -372,7 +363,6 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteEmojiAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # GET health check emoji integration
   IntegHealthCheckEmoji:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -381,7 +371,6 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${HealthCheckEmojiAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # POST /v1/emojis
   RouteCreateEmoji:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -389,7 +378,6 @@ Resources:
       RouteKey: "POST /v1/emojis"
       Target: !Sub "integrations/${IntegCreateEmoji}"
 
-  # GET /v1/emojis/{id}
   RouteGetEmoji:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -397,7 +385,6 @@ Resources:
       RouteKey: "GET /v1/emojis/{id}"
       Target: !Sub "integrations/${IntegGetEmoji}"
 
-  # GET /v1/emojis/summarized
   RouteGetSummarizedEmojiList:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -405,7 +392,6 @@ Resources:
       RouteKey: "GET /v1/emojis/summarized"
       Target: !Sub "integrations/${IntegGetSummarizedEmojiList}"
 
-  # PATCH /v1/emojis/{id}
   RoutePatchEmoji:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -413,7 +399,6 @@ Resources:
       RouteKey: "PATCH /v1/emojis/{id}"
       Target: !Sub "integrations/${IntegPatchEmoji}"
 
-  # PATCH /v1/emojis/{id}/approve
   RouteApproveEmoji:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -421,7 +406,6 @@ Resources:
       RouteKey: "PATCH /v1/emojis/{id}/approve"
       Target: !Sub "integrations/${IntegApproveEmoji}"
 
-  # PATCH /v1/emojis/{id}/restore
   RouteRestoreEmoji:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -429,7 +413,6 @@ Resources:
       RouteKey: "PATCH /v1/emojis/{id}/restore"
       Target: !Sub "integrations/${IntegRestoreEmoji}"
 
-  # PATCH /v1/emojis/{id}/soft-delete
   RouteSoftDeleteEmoji:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -437,7 +420,6 @@ Resources:
       RouteKey: "PATCH /v1/emojis/{id}/soft-delete"
       Target: !Sub "integrations/${IntegSoftDeleteEmoji}"
 
-  # GET /v1/emojis/health
   RouteHealthCheckEmoji:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -446,7 +428,6 @@ Resources:
       AuthorizationType: NONE
       Target: !Sub "integrations/${IntegHealthCheckEmoji}"
 
-  # API Gateway invoke permission for create emoji
   PermissionCreateEmoji:
     Type: AWS::Lambda::Permission
     Properties:
@@ -455,7 +436,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
 
-  # API Gateway invoke permission for get emoji
   PermissionGetEmoji:
     Type: AWS::Lambda::Permission
     Properties:
@@ -464,7 +444,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
 
-  # API Gateway invoke permission for get summarized emoji list
   PermissionGetSummarizedEmojiList:
     Type: AWS::Lambda::Permission
     Properties:
@@ -473,7 +452,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
 
-  # API Gateway invoke permission for patch emoji
   PermissionPatchEmoji:
     Type: AWS::Lambda::Permission
     Properties:
@@ -482,7 +460,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
 
-  # API Gateway invoke permission for approve emoji
   PermissionApproveEmoji:
     Type: AWS::Lambda::Permission
     Properties:
@@ -491,7 +468,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
 
-  # API Gateway invoke permission for restore emoji
   PermissionRestoreEmoji:
     Type: AWS::Lambda::Permission
     Properties:
@@ -500,7 +476,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
 
-  # API Gateway invoke permission for soft delete emoji
   PermissionSoftDeleteEmoji:
     Type: AWS::Lambda::Permission
     Properties:
@@ -509,7 +484,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
 
-  # API Gateway invoke permission for health check emoji
   PermissionHealthCheckEmoji:
     Type: AWS::Lambda::Permission
     Properties:

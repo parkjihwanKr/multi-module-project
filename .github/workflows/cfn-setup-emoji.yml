@@ -88,8 +88,6 @@ jobs:
       ARTIFACT_BUCKET: ${{ github.event.inputs.artifact_bucket }}
       ARTIFACT_KEY: ${{ github.event.inputs.artifact_key }}
 
-      # 1) 우선 secret 기준으로 사용
-      # 2) secret이 비어 있고 workflow_dispatch input이 있으면 input 사용
       API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN != '' && secrets.API_CERTIFICATE_ARN || github.event.inputs.api_certificate_arn }}
 
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
