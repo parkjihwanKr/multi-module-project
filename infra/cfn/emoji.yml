@@ -177,7 +177,7 @@ Resources:
   CreateEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "create-emojis-adapters"
+      FunctionName: "create-emoji-adapters"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.CreateEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -194,7 +194,7 @@ Resources:
   GetEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "get-emojis-adapters"
+      FunctionName: "get-emoji-adapters"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.GetEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -228,7 +228,7 @@ Resources:
   PatchEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "patch-emojis-adapters"
+      FunctionName: "patch-emoji-adapters"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.PatchEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -245,7 +245,7 @@ Resources:
   ApproveEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "approve-emojis-adapters"
+      FunctionName: "approve-emoji-adapters"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.ApproveEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -262,7 +262,7 @@ Resources:
   RestoreEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "restore-emojis-adapters"
+      FunctionName: "restore-emoji-adapters"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.RestoreEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -279,7 +279,7 @@ Resources:
   SoftDeleteEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "soft-delete-emojis-adapters"
+      FunctionName: "soft-delete-emoji-adapters"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.SoftDeleteEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -296,7 +296,7 @@ Resources:
   HealthCheckEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "health-check-emojis-adapters"
+      FunctionName: "health-check-emoji-adapters"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.HealthCheckEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn

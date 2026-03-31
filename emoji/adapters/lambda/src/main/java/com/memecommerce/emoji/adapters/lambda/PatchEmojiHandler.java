@@ -22,7 +22,7 @@ import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
-// Lambda Func name : "patch-emojis-adapters"
+// Lambda Func name : "patch-emoji-adapters"
 // Route Path : PATCH /v1/emoji/{id}
 public class PatchEmojiHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

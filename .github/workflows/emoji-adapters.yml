@@ -155,21 +155,21 @@ jobs:
       fail-fast: false
       matrix:
         target:
-          - function: approve-emojis-adapters
+          - function: approve-emoji-adapters
             handler: com.memecommerce.emoji.adapters.lambda.ApproveEmojiHandler::handleRequest
-          - function: create-emojis-adapters
+          - function: create-emoji-adapters
             handler: com.memecommerce.emoji.adapters.lambda.CreateEmojiHandler::handleRequest
-          - function: get-emojis-adapters
+          - function: get-emoji-adapters
             handler: com.memecommerce.emoji.adapters.lambda.GetEmojiHandler::handleRequest
           - function: get-summarized-emojis-adapters
             handler: com.memecommerce.emoji.adapters.lambda.GetSummarizedEmojiListHandler::handleRequest
-          - function: health-check-emojis-adapters
+          - function: health-check-emoji-adapters
             handler: com.memecommerce.emoji.adapters.lambda.HealthCheckEmojiHandler::handleRequest
-          - function: patch-emojis-adapters
+          - function: patch-emoji-adapters
             handler: com.memecommerce.emoji.adapters.lambda.PatchEmojiHandler::handleRequest
-          - function: soft-delete-emojis-adapters
+          - function: soft-delete-emoji-adapters
             handler: com.memecommerce.emoji.adapters.lambda.SoftDeleteEmojiHandler::handleRequest
-          - function: restore-emojis-adapters
+          - function: restore-emoji-adapters
             handler: com.memecommerce.emoji.adapters.lambda.RestoreEmojiHandler::handleRequest
 
     env:
