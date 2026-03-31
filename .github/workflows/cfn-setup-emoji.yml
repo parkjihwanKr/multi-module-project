@@ -1,4 +1,3 @@
-# 테스트
 name: cfn - Deploy emoji Infra (CFN only)
 
 on:
@@ -32,7 +31,8 @@ on:
         default: "bootstrap/emoji-adapters.jar"
       api_certificate_arn:
         description: "ACM certificate ARN for API custom domain"
-        required: true
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -56,9 +56,13 @@ jobs:
 
       ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || 'bootstrap/emoji-adapters.jar' }}
-      API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN }}
+
+      # 1) 우선 secret 기준으로 사용
+      # 2) secret이 비어 있고 workflow_dispatch input이 있으면 input 사용
+      API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN != '' && secrets.API_CERTIFICATE_ARN || inputs.api_certificate_arn }}
 
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -93,39 +97,86 @@ jobs:
             echo "DEPLOY_ENV is empty"
             exit 1
           fi
+
           if [[ -z "${STACK_NAME}" ]]; then
             echo "STACK_NAME is empty"
             exit 1
           fi
+
           if [[ -z "${ARTIFACT_BUCKET}" ]]; then
             echo "ARTIFACT_BUCKET is empty"
             exit 1
           fi
+
           if [[ -z "${ARTIFACT_KEY}" ]]; then
             echo "ARTIFACT_KEY is empty"
             exit 1
           fi
-          if [[ -z "${API_CERTIFICATE_ARN}" ]]; then
-            echo "API_CERTIFICATE_ARN is empty"
-            exit 1
-          fi
+
+      - name: Check bootstrap artifact in S3
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws s3api head-object \
+            --bucket "${ARTIFACT_BUCKET}" \
+            --key "${ARTIFACT_KEY}"
+
+      - name: Check ACM certificate
+        if: env.API_CERTIFICATE_ARN != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws acm describe-certificate \
+            --certificate-arn "${API_CERTIFICATE_ARN}" \
+            --region "${AWS_REGION}" \
+            --query 'Certificate.{Arn:CertificateArn,Domain:DomainName,Status:Status}' \
+            --output table
 
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
           set -euo pipefail
+
+          PARAMS=(
+            "DeployEnv=${DEPLOY_ENV}"
+            "ArtifactBucket=${ARTIFACT_BUCKET}"
+            "ArtifactKey=${ARTIFACT_KEY}"
+          )
+
+          if [[ -n "${API_CERTIFICATE_ARN}" ]]; then
+            PARAMS+=("ApiCertificateArn=${API_CERTIFICATE_ARN}")
+          fi
+
           aws cloudformation deploy \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
-            --parameter-overrides \
-              DeployEnv="${DEPLOY_ENV}" \
-              ArtifactBucket="${ARTIFACT_BUCKET}" \
-              ArtifactKey="${ARTIFACT_KEY}" \
-              ApiCertificateArn="${API_CERTIFICATE_ARN}"
+            --parameter-overrides "${PARAMS[@]}"
+
+      - name: Print stack status on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
+            --output table || true
+
+      - name: Print stack events on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stack-events \
+            --stack-name "${STACK_NAME}" \
+            --max-items 30 \
+            --query 'StackEvents[].{Time:Timestamp,LogicalId:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}' \
+            --output table || true
 
       - name: Print stack outputs
+        if: success()
         shell: bash
         run: |
           set -euo pipefail
