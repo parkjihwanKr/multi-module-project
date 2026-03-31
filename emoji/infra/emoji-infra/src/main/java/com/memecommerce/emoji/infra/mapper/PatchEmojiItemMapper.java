@@ -10,11 +10,8 @@ import com.memecommerce.emoji.port.usecase.command.PatchEmojiImageCommand;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PatchEmojiItemMapper extends EmojiItemMapper {
   public static List<AttributeValue> toEmojiImageRefAttributeValues(
       List<PatchEmojiImageCommand> imageCommands

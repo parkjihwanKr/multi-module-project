@@ -111,7 +111,6 @@ jobs:
       # 7) shadowJar 빌드
       - name: Build product adapters fat jar (shadow)
         run: |
-          # TODO: gradle project path가 다르면 여기만 맞춰줘
           # 예) :product:adapters:lambda:shadowJar
           ./gradlew :product:adapters:lambda:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 

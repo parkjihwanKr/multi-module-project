@@ -2,11 +2,8 @@ package com.memecommerce.emoji.infra.mapper;
 
 import java.time.Instant;
 import java.util.Map;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class EmojiItemMapper {
   public static String getString(Map<String, AttributeValue> item, String key) {
     AttributeValue value = item.get(key);

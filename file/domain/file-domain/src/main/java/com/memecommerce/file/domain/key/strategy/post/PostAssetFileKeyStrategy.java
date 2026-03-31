@@ -33,4 +33,9 @@ public class PostAssetFileKeyStrategy implements KeyStrategy {
             ASSETS_PREFIX,
             FILES_PREFIX);
   }
+
+  @Override
+  public boolean isPublic() {
+    return true;
+  }
 }

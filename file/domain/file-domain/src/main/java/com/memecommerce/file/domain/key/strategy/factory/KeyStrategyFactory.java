@@ -4,15 +4,13 @@ import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.exception.FileCustomException;
 import com.memecommerce.file.domain.exception.FileExceptionCode;
 import com.memecommerce.file.domain.key.strategy.KeyStrategy;
-import com.memecommerce.file.domain.key.strategy.utils.KeyStrategyUtils;
-import com.memecommerce.file.domain.key.strategy.post.PostAssetFileKeyStrategy;
-import com.memecommerce.file.domain.key.strategy.post.PostAssetImageKeyStrategy;
+import com.memecommerce.file.domain.key.strategy.emoji.EmojiDraftImageKeyStrategy;
+import com.memecommerce.file.domain.key.strategy.emoji.EmojiPublicImageKeyStrategy;
 import com.memecommerce.file.domain.key.strategy.product.ProductCertKeyStrategy;
 import com.memecommerce.file.domain.key.strategy.product.ProductImageKeyStrategy;
 import com.memecommerce.file.domain.key.strategy.user.ProfileImageKeyStrategy;
 import com.memecommerce.file.domain.key.strategy.user.RoleDocKeyStrategy;
-import com.memecommerce.file.domain.key.strategy.emoji.EmojiDraftImageKeyStrategy;
-import com.memecommerce.file.domain.key.strategy.emoji.EmojiPublicImageKeyStrategy;
+import com.memecommerce.file.domain.key.strategy.utils.KeyStrategyUtils;
 
 public final class KeyStrategyFactory {
 

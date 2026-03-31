@@ -27,4 +27,9 @@ public class EmojiPublicImageKeyStrategy implements KeyStrategy {
             EMOJIS_PREFIX,
             emojiId);
   }
+
+  @Override
+  public boolean isPublic() {
+    return true;
+  }
 }

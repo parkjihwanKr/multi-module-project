@@ -33,4 +33,9 @@ public class RoleDocKeyStrategy implements KeyStrategy {
             ROLES_PREFIX,
             CREDENTIALS_PREFIX);
   }
+
+  @Override
+  public boolean isPublic() {
+    return false;
+  }
 }

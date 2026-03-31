@@ -24,11 +24,8 @@ import com.memecommerce.emoji.domain.entity.EmojiStatus;
 import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
 import java.util.List;
 import java.util.Map;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class GetEmojiItemMapper extends EmojiItemMapper {
   public static Emoji toEmoji(Map<String, AttributeValue> item) {
     return Emoji.Builder.builder()
