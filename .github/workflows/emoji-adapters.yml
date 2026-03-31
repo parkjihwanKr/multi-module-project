@@ -5,8 +5,8 @@ on:
     branches: master
     paths:
       - 'emoji/adapters/lambda/**'
-      - './.github/workflows/emoji-adapters.yml'
-      - './.github/workflows/emojis.yml'
+      - '.github/workflows/emoji-adapters.yml'
+      - '.github/workflows/emojis.yml'
 #  push:
 #    branches: master
 #    paths:

@@ -1,7 +1,7 @@
 name: Product - Deploy product-adapters-lambda
 
 on:
-  pull_request:
+  push:
     branches: [ master ]
     paths:
       - 'product/adapters/**'
