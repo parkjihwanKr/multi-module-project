@@ -39,16 +39,9 @@ jobs:
       BUCKET_BASE: s3://maven-meme-commerce-apne2
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-
-      # 1) adapters 실제 디렉토리
       MODULE_DIR: emoji/adapters/lambda
-
-      # 2) settings.gradle 기준 실제 Gradle project path
-      GRADLE_PROJECT: :emoji:adapters:lambda
-
-      # 3) 업로드할 산출물 이름
+      GRADLE_PROJECT: :emoji:adapters:emoji-adapters-lambda
       ARTIFACT_NAME: emoji-adapters-lambda
-
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
