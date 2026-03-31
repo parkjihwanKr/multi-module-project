@@ -6,11 +6,11 @@ on:
     paths:
       - 'infra/cfn/emoji.yml'
       - '.github/workflows/cfn-setup-emoji.yml'
-  #  push:
-  #    branches: [ master ]
-  #    paths:
-  #      - 'infra/cfn/emoji.yml'
-  #      - '.github/workflows/cfn-setup-emoji.yml'
+  # push:
+  #   branches: [ master ]
+  #   paths:
+  #     - 'infra/cfn/emoji.yml'
+  #     - '.github/workflows/cfn-setup-emoji.yml'
   workflow_dispatch:
     inputs:
       deploy_env:
@@ -22,13 +22,13 @@ on:
         required: true
         default: "memecommerce-emoji-dev"
       artifact_bucket:
-        description: "S3 bucket for bootstrap jar (must already exist)"
+        description: "S3 bucket containing deployed jar"
         required: true
         default: "maven-meme-commerce-apne2"
       artifact_key:
-        description: "S3 key for bootstrap jar (must already exist)"
+        description: "Actual S3 key of uploaded jar"
         required: true
-        default: "bootstrap/emoji-adapters.jar"
+        default: ""
       api_certificate_arn:
         description: "ACM certificate ARN for API custom domain"
         required: false
@@ -55,7 +55,7 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || 'memecommerce-emoji-dev' }}
 
       ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
-      ARTIFACT_KEY: ${{ inputs.artifact_key || 'bootstrap/emoji-adapters.jar' }}
+      ARTIFACT_KEY: ${{ inputs.artifact_key }}
 
       # 1) 우선 secret 기준으로 사용
       # 2) secret이 비어 있고 workflow_dispatch input이 있으면 input 사용
@@ -113,13 +113,12 @@ jobs:
             exit 1
           fi
 
-      - name: Check bootstrap artifact in S3
+      - name: Print artifact location
         shell: bash
         run: |
           set -euo pipefail
-          aws s3api head-object \
-            --bucket "${ARTIFACT_BUCKET}" \
-            --key "${ARTIFACT_KEY}"
+          echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
+          echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
 
       - name: Check ACM certificate
         if: env.API_CERTIFICATE_ARN != ''
