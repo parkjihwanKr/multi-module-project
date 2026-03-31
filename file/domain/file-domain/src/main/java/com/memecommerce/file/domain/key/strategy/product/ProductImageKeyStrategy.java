@@ -37,6 +37,11 @@ public class ProductImageKeyStrategy implements KeyStrategy {
             IMAGES_PREFIX);
   }
 
+  @Override
+  public boolean isPublic() {
+    return true;
+  }
+
   public String getProductName() {
     return productName;
   }

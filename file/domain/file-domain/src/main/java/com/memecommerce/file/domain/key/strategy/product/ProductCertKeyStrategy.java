@@ -37,6 +37,11 @@ public class ProductCertKeyStrategy implements KeyStrategy {
             CERTS_PREFIX);
   }
 
+  @Override
+  public boolean isPublic() {
+    return false;
+  }
+
   public String getProductName() {
     return productName;
   }

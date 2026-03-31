@@ -32,4 +32,9 @@ public class EmojiDraftImageKeyStrategy implements KeyStrategy {
             EMOJIS_PREFIX,
             DRAFTS_PREFIX);
   }
+
+  @Override
+  public boolean isPublic() {
+    return false;
+  }
 }

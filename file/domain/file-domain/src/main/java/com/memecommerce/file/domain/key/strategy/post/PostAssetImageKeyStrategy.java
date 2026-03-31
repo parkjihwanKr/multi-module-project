@@ -33,4 +33,9 @@ public class PostAssetImageKeyStrategy implements KeyStrategy {
             ASSETS_PREFIX,
             IMAGES_PREFIX);
   }
+
+  @Override
+  public boolean isPublic() {
+    return true;
+  }
 }

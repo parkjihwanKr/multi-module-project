@@ -29,4 +29,9 @@ public class ProfileImageKeyStrategy implements KeyStrategy {
             pubId,
             PROFILE_PREFIX);
   }
+
+  @Override
+  public boolean isPublic() {
+    return true;
+  }
 }

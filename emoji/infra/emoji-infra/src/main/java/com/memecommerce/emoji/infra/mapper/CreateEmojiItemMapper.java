@@ -23,11 +23,8 @@ import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CreateEmojiItemMapper extends EmojiItemMapper {
   public static Map<String, AttributeValue> toItem(Emoji emoji) {
     Map<String, AttributeValue> item = new HashMap<>();

@@ -49,7 +49,7 @@ jobs:
         with: { fetch-depth: 0 }
 
       - name: Init submodules (use PAT)
-        if: ${{ env.SUBMODULE_TOKEN != '' }}
+        
         run: |
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)

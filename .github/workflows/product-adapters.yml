@@ -8,8 +8,8 @@ on:
       - 'product/domain/**'
       - 'platform/adapters/core/**'
       - 'platform/wiring/**'
-      - './.github/workflows/product-adapters.yml'
-      - './.github/workflows/products.yml'
+      - '.github/workflows/product-adapters.yml'
+      - '.github/workflows/products.yml'
       - 'infra/cfn/product.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
@@ -62,7 +62,7 @@ jobs:
 
       # 2) 서브모듈 초기화 (필요 시)
       - name: Init submodules (use PAT)
-        if: ${{ env.SUBMODULE_TOKEN != '' }}
+        
         run: |
           set -euo pipefail
           git submodule sync --recursive
@@ -111,7 +111,6 @@ jobs:
       # 7) shadowJar 빌드
       - name: Build product adapters fat jar (shadow)
         run: |
-          # TODO: gradle project path가 다르면 여기만 맞춰줘
           # 예) :product:adapters:lambda:shadowJar
           ./gradlew :product:adapters:lambda:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
@@ -374,7 +373,7 @@ jobs:
 
       # 2) (선택) 서브모듈
       - name: Init submodules (use PAT)
-        if: ${{ env.SUBMODULE_TOKEN != '' }}
+        
         run: |
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
