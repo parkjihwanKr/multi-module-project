@@ -56,10 +56,9 @@ jobs:
 
       ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || 'bootstrap/emoji-adapters.jar' }}
-      API_CERTIFICATE_ARN: ${{ inputs.api_certificate_arn }}
+      API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN }}
 
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4

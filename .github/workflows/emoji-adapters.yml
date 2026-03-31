@@ -78,6 +78,10 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: publishAndDeployEmojiInfra
 
+      # 잠깐 테스트
+      - name: Print Gradle projects
+        run: ./gradlew projects
+
       - name: Validate adapters build inputs
         shell: bash
         run: |
@@ -87,17 +91,14 @@ jobs:
             echo "MODULE_DIR is empty"
             exit 1
           fi
-
           if [[ -z "${GRADLE_PROJECT}" ]]; then
             echo "GRADLE_PROJECT is empty"
             exit 1
           fi
-
           if [[ -z "${ARTIFACT_NAME}" ]]; then
             echo "ARTIFACT_NAME is empty"
             exit 1
           fi
-
           echo "MODULE_DIR=${MODULE_DIR}"
           echo "GRADLE_PROJECT=${GRADLE_PROJECT}"
           echo "ARTIFACT_NAME=${ARTIFACT_NAME}"
@@ -201,10 +202,6 @@ jobs:
 
       - name: Wait for code update to complete
         run: aws lambda wait function-updated --function-name "${{ matrix.target.function }}"
-
-      # 잠깐 테스트
-      - name: Print Gradle projects
-        run: ./gradlew projects
 
       - name: Publish new version
         id: publish
