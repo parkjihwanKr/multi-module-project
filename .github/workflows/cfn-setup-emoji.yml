@@ -6,11 +6,6 @@ on:
     paths:
       - 'infra/cfn/emoji.yml'
       - '.github/workflows/cfn-setup-emoji.yml'
-  #  push:
-  #    branches: [ master ]
-  #    paths:
-  #      - 'infra/cfn/emoji.yml'
-  #      - '.github/workflows/cfn-setup-emoji.yml'
   workflow_dispatch:
     inputs:
       deploy_env:
@@ -22,27 +17,65 @@ on:
         required: true
         default: "memecommerce-emoji-dev"
       artifact_bucket:
-        description: "S3 bucket for bootstrap jar (must already exist)"
+        description: "S3 bucket containing deployed jar"
         required: true
         default: "maven-meme-commerce-apne2"
       artifact_key:
-        description: "S3 key for bootstrap jar (must already exist)"
+        description: "Actual S3 key of uploaded jar"
         required: true
-        default: "bootstrap/emoji-adapters.jar"
       api_certificate_arn:
         description: "ACM certificate ARN for API custom domain"
-        required: true
+        required: false
+        default: ""
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: cfn-emoji-${{ github.ref }}-${{ inputs.deploy_env || 'dev' }}
+  group: cfn-emoji-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      TEMPLATE_FILE: infra/cfn/emoji.yml
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Init submodules (use PAT)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfn-setup-emoji-validate
+
+      - name: Validate CloudFormation template
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+
   deploy:
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
     runs-on: ubuntu-latest
 
     env:
@@ -50,12 +83,12 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
       TEMPLATE_FILE: infra/cfn/emoji.yml
 
-      DEPLOY_ENV: ${{ inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || 'memecommerce-emoji-dev' }}
+      DEPLOY_ENV: ${{ github.event.inputs.deploy_env }}
+      STACK_NAME: ${{ github.event.inputs.stack_name }}
+      ARTIFACT_BUCKET: ${{ github.event.inputs.artifact_bucket }}
+      ARTIFACT_KEY: ${{ github.event.inputs.artifact_key }}
 
-      ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
-      ARTIFACT_KEY: ${{ inputs.artifact_key || 'bootstrap/emoji-adapters.jar' }}
-      API_CERTIFICATE_ARN: ${{ inputs.api_certificate_arn }}
+      API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN != '' && secrets.API_CERTIFICATE_ARN || github.event.inputs.api_certificate_arn }}
 
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
@@ -66,7 +99,9 @@ jobs:
           fetch-depth: 0
 
       - name: Init submodules (use PAT)
+        shell: bash
         run: |
+          set -euo pipefail
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
@@ -76,13 +111,7 @@ jobs:
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: cfn-setup-emoji
-
-      - name: Validate CloudFormation template
-        shell: bash
-        run: |
-          set -euo pipefail
-          aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+          role-session-name: cfn-setup-emoji-deploy
 
       - name: Validate deploy parameters
         shell: bash
@@ -93,39 +122,85 @@ jobs:
             echo "DEPLOY_ENV is empty"
             exit 1
           fi
+
           if [[ -z "${STACK_NAME}" ]]; then
             echo "STACK_NAME is empty"
             exit 1
           fi
+
           if [[ -z "${ARTIFACT_BUCKET}" ]]; then
             echo "ARTIFACT_BUCKET is empty"
             exit 1
           fi
+
           if [[ -z "${ARTIFACT_KEY}" ]]; then
             echo "ARTIFACT_KEY is empty"
             exit 1
           fi
-          if [[ -z "${API_CERTIFICATE_ARN}" ]]; then
-            echo "API_CERTIFICATE_ARN is empty"
-            exit 1
-          fi
+
+      - name: Print artifact location
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
+          echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
+
+      - name: Check ACM certificate
+        if: env.API_CERTIFICATE_ARN != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws acm describe-certificate \
+            --certificate-arn "${API_CERTIFICATE_ARN}" \
+            --region "${AWS_REGION}" \
+            --query 'Certificate.{Arn:CertificateArn,Domain:DomainName,Status:Status}' \
+            --output table
 
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
           set -euo pipefail
+
+          PARAMS=(
+            "DeployEnv=${DEPLOY_ENV}"
+            "ArtifactBucket=${ARTIFACT_BUCKET}"
+            "ArtifactKey=${ARTIFACT_KEY}"
+          )
+
+          if [[ -n "${API_CERTIFICATE_ARN}" ]]; then
+            PARAMS+=("ApiCertificateArn=${API_CERTIFICATE_ARN}")
+          fi
+
           aws cloudformation deploy \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
-            --parameter-overrides \
-              DeployEnv="${DEPLOY_ENV}" \
-              ArtifactBucket="${ARTIFACT_BUCKET}" \
-              ArtifactKey="${ARTIFACT_KEY}" \
-              ApiCertificateArn="${API_CERTIFICATE_ARN}"
+            --parameter-overrides "${PARAMS[@]}"
+
+      - name: Print stack status on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
+            --output table || true
+
+      - name: Print stack events on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stack-events \
+            --stack-name "${STACK_NAME}" \
+            --max-items 30 \
+            --query 'StackEvents[].{Time:Timestamp,LogicalId:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}' \
+            --output table || true
 
       - name: Print stack outputs
+        if: success()
         shell: bash
         run: |
           set -euo pipefail
