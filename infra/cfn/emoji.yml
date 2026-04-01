@@ -41,6 +41,11 @@ Parameters:
     Default: ""
     Description: "ACM certificate ARN for API custom domain"
 
+  CreateCustomDomain:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+
 Mappings:
   ApiDomainMap:
     dev:
@@ -50,6 +55,9 @@ Mappings:
 
 Conditions:
   HasApiCertificateArn: !Not [!Equals [!Ref ApiCertificateArn, ""]]
+  UseCustomDomain: !And
+    - !Condition HasApiCertificateArn
+    - !Equals [!Ref CreateCustomDomain, "true"]
 
 Resources:
   EmojiLambdaRole:
@@ -121,11 +129,6 @@ Resources:
         SSEEnabled: true
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
-      Tags:
-        - Key: Domain
-          Value: emoji
-        - Key: Environment
-          Value: !Ref DeployEnv
 
   EmojiHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -141,7 +144,7 @@ Resources:
       AutoDeploy: true
 
   EmojiApiCustomDomain:
-    Condition: HasApiCertificateArn
+    Condition: UseCustomDomain
     Type: AWS::ApiGatewayV2::DomainName
     Properties:
       DomainName: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
@@ -151,7 +154,7 @@ Resources:
           SecurityPolicy: TLS_1_2
 
   EmojiApiMapping:
-    Condition: HasApiCertificateArn
+    Condition: UseCustomDomain
     Type: AWS::ApiGatewayV2::ApiMapping
     Properties:
       ApiId: !Ref EmojiHttpApi
@@ -159,7 +162,7 @@ Resources:
       Stage: !Ref EmojiHttpStage
 
   EmojiApiCustomDomainRecord:
-    Condition: HasApiCertificateArn
+    Condition: UseCustomDomain
     Type: AWS::Route53::RecordSet
     Properties:
       HostedZoneName: !Sub "${HostedZoneName}."
@@ -504,14 +507,14 @@ Outputs:
   EmojiCustomDomainName:
     Description: "Emoji custom domain name"
     Value: !If
-      - HasApiCertificateArn
+      - UseCustomDomain
       - !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
       - ""
 
   EmojiCustomDomainUrl:
     Description: "Emoji custom domain base URL"
     Value: !If
-      - HasApiCertificateArn
+      - UseCustomDomain
       - !Sub
         - "https://${ApiDomain}"
         - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
