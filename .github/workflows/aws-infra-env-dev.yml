@@ -178,7 +178,7 @@ jobs:
           ]
           EOF
 
-      # emoji dev parameter json
+      # emoji dev parameter json, 파라미터 추가
       - name: Write emoji-dev.json
         run: |
           cat > infra/cfn/env/emoji-dev.json <<EOF
@@ -190,7 +190,8 @@ jobs:
             { "ParameterKey": "Timeout", "ParameterValue": "${TIMEOUT}" },
             { "ParameterKey": "ApiName", "ParameterValue": "${EMOJI_API_NAME}" },
             { "ParameterKey": "HostedZoneName", "ParameterValue": "${HOSTED_ZONE_NAME}" },
-            { "ParameterKey": "ApiCertificateArn", "ParameterValue": "${API_CERTIFICATE_ARN}" }
+            { "ParameterKey": "ApiCertificateArn", "ParameterValue": "${API_CERTIFICATE_ARN}" },
+            { "ParameterKey": "CreateCustomDomain", "ParameterValue": "false" }
           ]
           EOF
 

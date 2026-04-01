@@ -3,44 +3,14 @@ name: cfn - Deploy emoji infra
 on:
   workflow_dispatch:
     inputs:
-      deploy_env:
-        description: "Environment"
-        required: false
-        default: "dev"
-      stack_name:
-        description: "CloudFormation stack name"
-        required: false
-        default: "memecommerce-emoji-dev"
-      artifact_bucket:
-        description: "S3 bucket containing deployment jar"
-        required: true
       artifact_key:
         description: "S3 key containing deployment jar"
         required: true
-      api_certificate_arn:
-        description: "ACM certificate ARN for API custom domain"
-        required: false
-        default: ""
   workflow_call:
     inputs:
-      deploy_env:
-        required: false
-        type: string
-        default: "dev"
-      stack_name:
-        required: false
-        type: string
-        default: "memecommerce-emoji-dev"
-      artifact_bucket:
-        required: true
-        type: string
       artifact_key:
         required: true
         type: string
-      api_certificate_arn:
-        required: false
-        type: string
-        default: ""
 
 permissions:
   contents: read
@@ -58,6 +28,7 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
       TEMPLATE_FILE: infra/cfn/emoji.yml
+      PARAM_FILE: infra/cfn/env/emoji-dev.json
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -73,6 +44,21 @@ jobs:
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+
+      - name: Validate param file exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f "${PARAM_FILE}" ]]; then
+            echo "Missing parameter file: ${PARAM_FILE}"
+            exit 1
+          fi
+
+      - name: Validate param json
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m json.tool "${PARAM_FILE}" > /dev/null
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -87,9 +73,8 @@ jobs:
           set -euo pipefail
           aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
 
-  # 배포 조건 수정
   deploy:
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_call' || github.event_name == 'workflow_dispatch'
     needs: validate
     runs-on: ubuntu-latest
 
@@ -97,11 +82,9 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
       TEMPLATE_FILE: infra/cfn/emoji.yml
-      DEPLOY_ENV: dev
+      PARAM_FILE: infra/cfn/env/emoji-dev.json
       STACK_NAME: memecommerce-emoji-dev
-      ARTIFACT_BUCKET: ${{ inputs.artifact_bucket }}
-      ARTIFACT_KEY: ${{ inputs.artifact_key }}
-      API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN }}
+      ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -118,20 +101,24 @@ jobs:
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: cfnSetupEmojiDeploy
+      # parameter 저장 파일 존재하는지 확인
+      - name: Validate param file exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f "${PARAM_FILE}" ]]; then
+            echo "Missing parameter file: ${PARAM_FILE}"
+            exit 1
+          fi
 
+      # deploy 검증
       - name: Validate deploy parameters
         shell: bash
         run: |
           set -euo pipefail
 
-          if [[ -z "${ARTIFACT_BUCKET}" ]]; then
-            echo "ARTIFACT_BUCKET is empty"
+          if [[ -z "${STACK_NAME}" ]]; then
+            echo "STACK_NAME is empty"
             exit 1
           fi
 
@@ -140,24 +127,68 @@ jobs:
             exit 1
           fi
 
-      - name: Deploy CloudFormation stack
+      # artifact_key 값은 고정된 값이 아니기에, parameter를 수정
+      - name: Merge param file with artifact key
         shell: bash
         run: |
           set -euo pipefail
 
-          PARAMS=(
-            "DeployEnv=${DEPLOY_ENV}"
-            "ArtifactBucket=${ARTIFACT_BUCKET}"
-            "ArtifactKey=${ARTIFACT_KEY}"
-          )
+          jq --arg artifactKey "${ARTIFACT_KEY}" '
+            map(
+              if .ParameterKey == "ArtifactKey"
+              then .ParameterValue = $artifactKey
+              else .
+              end
+            )
+            |
+            if any(.[]; .ParameterKey == "ArtifactKey") then .
+            else . + [{"ParameterKey":"ArtifactKey","ParameterValue":$artifactKey}]
+            end
+          ' "${PARAM_FILE}" > /tmp/emoji-dev-merged.json
 
-          if [[ -n "${API_CERTIFICATE_ARN}" ]]; then
-            PARAMS+=("ApiCertificateArn=${API_CERTIFICATE_ARN}")
-          fi
+          python -m json.tool /tmp/emoji-dev-merged.json > /dev/null
+
+      # 알맞게 값이 설정되었는지 표기
+      - name: Print deploy debug values
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "STACK_NAME=${STACK_NAME}"
+          echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
+          echo "ARTIFACT_BUCKET=$(jq -r '.[] | select(.ParameterKey=="ArtifactBucket") | .ParameterValue' /tmp/emoji-dev-merged.json)"
+          echo "HOSTED_ZONE_NAME=$(jq -r '.[] | select(.ParameterKey=="HostedZoneName") | .ParameterValue' /tmp/emoji-dev-merged.json)"
+          echo "API_CERTIFICATE_ARN_PREFIX=$(jq -r '.[] | select(.ParameterKey=="ApiCertificateArn") | .ParameterValue' /tmp/emoji-dev-merged.json | cut -c1-40)"
+          echo "CREATE_CUSTOM_DOMAIN=$(jq -r '.[] | select(.ParameterKey=="CreateCustomDomain") | .ParameterValue' /tmp/emoji-dev-merged.json)"
+
+      # AWS 권한 확인
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupEmojiDeploy
+
+      # CFN 배포
+      - name: Deploy CloudFormation stack
+        shell: bash
+        run: |
+          set -euo pipefail
 
           aws cloudformation deploy \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
-            --parameter-overrides "${PARAMS[@]}"
+            --parameter-overrides file:///tmp/emoji-dev-merged.json
+
+      # CFN 배포 실패 시, 확인
+      - name: Print stack events on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stack-events \
+            --stack-name "${STACK_NAME}" \
+            --max-items 30 \
+            --query 'StackEvents[].{Time:Timestamp,LogicalId:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}' \
+            --output table || true
