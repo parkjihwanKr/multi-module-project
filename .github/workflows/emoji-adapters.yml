@@ -1,5 +1,4 @@
-# 테스트 2
-name: Emoji - Deploy emoji-adapters-lambda
+name: Emoji - Build emoji-adapters-lambda
 
 on:
   pull_request:
@@ -15,11 +14,14 @@ on:
       - '.github/workflows/emoji-adapters.yml'
       - '.github/workflows/emojis.yml'
   workflow_dispatch:
-    inputs:
-      alias_name:
-        description: "Lambda alias name"
-        required: false
-        default: "dev"
+  workflow_call:
+    outputs:
+      artifact_bucket:
+        description: "Uploaded artifact bucket"
+        value: ${{ jobs.build.outputs.artifact_bucket }}
+      artifact_key:
+        description: "Uploaded artifact key"
+        value: ${{ jobs.build.outputs.artifact_key }}
 
 permissions:
   contents: read
@@ -30,8 +32,8 @@ jobs:
     runs-on: ubuntu-latest
 
     outputs:
-      s3_bucket: ${{ steps.s3.outputs.bucket }}
-      s3_key: ${{ steps.s3.outputs.key }}
+      artifact_bucket: ${{ steps.s3.outputs.bucket }}
+      artifact_key: ${{ steps.s3.outputs.key }}
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -50,7 +52,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Init submodules (use PAT)
+      - name: Init submodules
         shell: bash
         run: |
           set -euo pipefail
@@ -58,21 +60,21 @@ jobs:
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
-      - name: Set up JDK 17 (Gradle cache)
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
 
-      - name: Configure AWS credentials (OIDC)
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: publishAndDeployEmojiInfra
+          role-session-name: buildEmojiAdapters
 
-      - name: Validate adapters build inputs
+      - name: Validate build inputs
         shell: bash
         run: |
           set -euo pipefail
@@ -92,50 +94,37 @@ jobs:
             exit 1
           fi
 
-          echo "MODULE_DIR=${MODULE_DIR}"
-          echo "GRADLE_PROJECT=${GRADLE_PROJECT}"
-          echo "ARTIFACT_NAME=${ARTIFACT_NAME}"
-
       - name: Grant gradlew executable
         shell: bash
         run: chmod +x ./gradlew
-
-      - name: Print Gradle projects
-        shell: bash
-        run: ./gradlew projects
 
       - name: Check adapters Gradle project
         shell: bash
         run: ./gradlew ${GRADLE_PROJECT}:help
 
-      - name: Print adapters tasks
-        shell: bash
-        run: ./gradlew ${GRADLE_PROJECT}:tasks --all
-
-      - name: Select repo bases & stage
+      - name: Select artifact location
         id: repo
         shell: bash
         run: |
           set -euo pipefail
+
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF_NAME#v}"
-            echo "ver=${VER}" >> "$GITHUB_OUTPUT"
             echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
             BRANCH="${GITHUB_REF_NAME//\//-}"
-            echo "ver=${{ env.SNAPSHOT_VERSION }}" >> "$GITHUB_OUTPUT"
             echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build emoji adapters fat jar (shadow)
+      - name: Build emoji adapters fat jar
         shell: bash
         run: |
           ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
-      - name: Derive S3 bucket & key for deploy
+      - name: Derive S3 bucket and key
         id: s3
         shell: bash
         run: |
@@ -145,110 +134,20 @@ jobs:
           BUCKET="${LAMBDA_BASE#s3://}"
           BUCKET="${BUCKET%%/*}"
           PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
+
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload emoji-adapters.jar to versioned S3 key
+      - name: Upload emoji adapters jar
         shell: bash
         run: |
           set -euo pipefail
           JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*.jar | head -n1)
-          echo "Uploading ${JAR_PATH} to ${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
-  # 실제 배포 환경에서 adapters에 대한 처리
-  deploy:
-    if: github.event_name == 'workflow_dispatch'
-    name: Deploy (${{ matrix.target.function }})
-    needs: build
-    runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        target:
-          - function: approve-emoji-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.ApproveEmojiHandler::handleRequest
-          - function: create-emoji-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.CreateEmojiHandler::handleRequest
-          - function: get-emoji-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.GetEmojiHandler::handleRequest
-          - function: get-summarized-emojis-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.GetSummarizedEmojiListHandler::handleRequest
-          - function: health-check-emoji-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.HealthCheckEmojiHandler::handleRequest
-          - function: patch-emoji-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.PatchEmojiHandler::handleRequest
-          - function: soft-delete-emoji-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.SoftDeleteEmojiHandler::handleRequest
-          - function: restore-emoji-adapters
-            handler: com.memecommerce.emoji.adapters.lambda.RestoreEmojiHandler::handleRequest
-
-    env:
-      AWS_REGION: ${{ secrets.AWS_REGION }}
-      AWS_ROLE: ${{ secrets.AWS_ROLE }}
-      S3_BUCKET: ${{ needs.build.outputs.s3_bucket }}
-      S3_KEY: ${{ needs.build.outputs.s3_key }}
-      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-      ALIAS_NAME: ${{ github.event.inputs.alias_name || 'dev' }}
-
-    steps:
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ env.AWS_ROLE }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Resolve lambda function name
-        id: fn
+      - name: Print artifact output
         shell: bash
         run: |
           set -euo pipefail
-          echo "name=${{ matrix.target.function }}-${ALIAS_NAME}" >> "$GITHUB_OUTPUT"
-
-      - name: Check lambda exists
-        shell: bash
-        run: |
-          set -euo pipefail
-          aws lambda get-function \
-            --function-name "${{ steps.fn.outputs.name }}" \
-            --region "${AWS_REGION}" >/dev/null
-
-      - name: Update Lambda code (from S3)
-        shell: bash
-        run: |
-          set -euo pipefail
-          aws lambda update-function-code \
-            --function-name "${{ steps.fn.outputs.name }}" \
-            --s3-bucket "${S3_BUCKET}" \
-            --s3-key "${S3_KEY}"
-
-      - name: Wait for code update to complete
-        shell: bash
-        run: |
-          set -euo pipefail
-          aws lambda wait function-updated \
-            --function-name "${{ steps.fn.outputs.name }}"
-
-      - name: Publish new version
-        id: publish
-        shell: bash
-        run: |
-          set -euo pipefail
-          VER_JSON=$(aws lambda publish-version --function-name "${{ steps.fn.outputs.name }}")
-          VER=$(echo "$VER_JSON" | jq -r '.Version')
-          echo "version=$VER" >> "$GITHUB_OUTPUT"
-
-      - name: Create or update alias to new version
-        shell: bash
-        run: |
-          set -euo pipefail
-          FN="${{ steps.fn.outputs.name }}"
-          ALIAS="${ALIAS_NAME}"
-          VER="${{ steps.publish.outputs.version }}"
-
-          if aws lambda get-alias --function-name "$FN" --name "$ALIAS" >/dev/null 2>&1; then
-            aws lambda update-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
-          else
-            aws lambda create-alias --function-name "$FN" --name "$ALIAS" --function-version "$VER"
-          fi
+          echo "artifact_bucket=${{ steps.s3.outputs.bucket }}"
+          echo "artifact_key=${{ steps.s3.outputs.key }}"

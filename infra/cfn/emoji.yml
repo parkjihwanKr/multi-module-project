@@ -1,6 +1,5 @@
-#테스트 2
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "MemeCommerce Emoji - HTTP API, Lambda, DynamoDB, Custom Domain test"
+Description: "MemeCommerce Emoji - HTTP API, Lambda, DynamoDB, Custom Domain"
 
 Parameters:
   DeployEnv:
@@ -39,6 +38,7 @@ Parameters:
 
   ApiCertificateArn:
     Type: String
+    Default: ""
     Description: "ACM certificate ARN for API custom domain"
 
 Mappings:
@@ -48,8 +48,10 @@ Mappings:
     prod:
       DomainName: "api-prod.baegobiseu.com"
 
+Conditions:
+  HasApiCertificateArn: !Not [!Equals [!Ref ApiCertificateArn, ""]]
+
 Resources:
-  # Lambda execution role
   EmojiLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -81,7 +83,6 @@ Resources:
                   - !GetAtt EmojiTable.Arn
                   - !Sub "${EmojiTable.Arn}/index/*"
 
-  # Emoji table
   EmojiTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -126,14 +127,12 @@ Resources:
         - Key: Environment
           Value: !Ref DeployEnv
 
-  # HTTP API
   EmojiHttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
-  # HTTP API stage
   EmojiHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -141,8 +140,8 @@ Resources:
       StageName: !Ref DeployEnv
       AutoDeploy: true
 
-  # API custom domain
   EmojiApiCustomDomain:
+    Condition: HasApiCertificateArn
     Type: AWS::ApiGatewayV2::DomainName
     Properties:
       DomainName: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
@@ -151,16 +150,16 @@ Resources:
           EndpointType: REGIONAL
           SecurityPolicy: TLS_1_2
 
-  # Custom domain to API stage mapping
   EmojiApiMapping:
+    Condition: HasApiCertificateArn
     Type: AWS::ApiGatewayV2::ApiMapping
     Properties:
       ApiId: !Ref EmojiHttpApi
       DomainName: !Ref EmojiApiCustomDomain
       Stage: !Ref EmojiHttpStage
 
-  # Route53 record for custom domain
   EmojiApiCustomDomainRecord:
+    Condition: HasApiCertificateArn
     Type: AWS::Route53::RecordSet
     Properties:
       HostedZoneName: !Sub "${HostedZoneName}."
@@ -172,7 +171,6 @@ Resources:
         DNSName: !GetAtt EmojiApiCustomDomain.RegionalDomainName
         HostedZoneId: !GetAtt EmojiApiCustomDomain.RegionalHostedZoneId
 
-  # Create emoji lambda
   CreateEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -189,7 +187,6 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
 
-  # Get emoji lambda
   GetEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -206,7 +203,6 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
 
-  # Get summarized emoji list lambda
   GetSummarizedEmojiListAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -223,7 +219,6 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
 
-  # Patch emoji lambda
   PatchEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -240,7 +235,6 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
 
-  # Approve emoji lambda
   ApproveEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -257,7 +251,6 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
 
-  # Restore emoji lambda
   RestoreEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -274,7 +267,6 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
 
-  # Soft delete emoji lambda
   SoftDeleteEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -291,7 +283,6 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
 
-  # Health check emoji lambda
   HealthCheckEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -512,13 +503,19 @@ Outputs:
 
   EmojiCustomDomainName:
     Description: "Emoji custom domain name"
-    Value: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+    Value: !If
+      - HasApiCertificateArn
+      - !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+      - ""
 
   EmojiCustomDomainUrl:
     Description: "Emoji custom domain base URL"
-    Value: !Sub
-      - "https://${ApiDomain}"
-      - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+    Value: !If
+      - HasApiCertificateArn
+      - !Sub
+        - "https://${ApiDomain}"
+        - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+      - ""
 
   FnCreateEmoji:
     Description: "Create emoji lambda function name"
