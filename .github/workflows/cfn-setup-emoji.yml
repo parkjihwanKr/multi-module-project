@@ -150,6 +150,17 @@ jobs:
           echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
           echo "API_CERTIFICATE_ARN_PREFIX=${API_CERTIFICATE_ARN:0:20}"
 
+      - name: Check ACM certificate
+        if: env.API_CERTIFICATE_ARN != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws acm describe-certificate \
+            --certificate-arn "${API_CERTIFICATE_ARN}" \
+            --region "${AWS_REGION}" \
+            --query 'Certificate.{Arn:CertificateArn,Domain:DomainName,Status:Status}' \
+            --output table
+
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
