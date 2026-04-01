@@ -1,4 +1,4 @@
-name: cfn - Deploy emoji Infra (CFN only)
+name: cfn - Deploy emoji infra
 
 on:
   pull_request:
@@ -15,22 +15,41 @@ on:
     inputs:
       deploy_env:
         description: "Environment"
-        required: true
+        required: false
         default: "dev"
       stack_name:
         description: "CloudFormation stack name"
-        required: true
+        required: false
         default: "memecommerce-emoji-dev"
       artifact_bucket:
-        description: "S3 bucket containing deployed jar"
+        description: "S3 bucket containing deployment jar"
         required: true
-        default: "maven-meme-commerce-apne2"
       artifact_key:
-        description: "Actual S3 key of uploaded jar"
+        description: "S3 key containing deployment jar"
         required: true
       api_certificate_arn:
         description: "ACM certificate ARN for API custom domain"
         required: false
+        default: ""
+  workflow_call:
+    inputs:
+      deploy_env:
+        required: false
+        type: string
+        default: "dev"
+      stack_name:
+        required: false
+        type: string
+        default: "memecommerce-emoji-dev"
+      artifact_bucket:
+        required: true
+        type: string
+      artifact_key:
+        required: true
+        type: string
+      api_certificate_arn:
+        required: false
+        type: string
         default: ""
 
 permissions:
@@ -57,7 +76,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Init submodules (use PAT)
+      - name: Init submodules
         shell: bash
         run: |
           set -euo pipefail
@@ -65,12 +84,12 @@ jobs:
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
-      - name: Configure AWS credentials (OIDC)
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: cfn-setup-emoji-validate
+          role-session-name: cfnSetupEmojiValidate
 
       - name: Validate CloudFormation template
         shell: bash
@@ -79,7 +98,7 @@ jobs:
           aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
 
   deploy:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call'
     needs: validate
     runs-on: ubuntu-latest
 
@@ -87,14 +106,11 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
       TEMPLATE_FILE: infra/cfn/emoji.yml
-
-      DEPLOY_ENV: ${{ github.event.inputs.deploy_env }}
-      STACK_NAME: ${{ github.event.inputs.stack_name }}
-      ARTIFACT_BUCKET: ${{ github.event.inputs.artifact_bucket }}
-      ARTIFACT_KEY: ${{ github.event.inputs.artifact_key }}
-
-      API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN != '' && secrets.API_CERTIFICATE_ARN || github.event.inputs.api_certificate_arn }}
-
+      DEPLOY_ENV: ${{ inputs.deploy_env || 'dev' }}
+      STACK_NAME: ${{ inputs.stack_name || 'memecommerce-emoji-dev' }}
+      ARTIFACT_BUCKET: ${{ inputs.artifact_bucket }}
+      ARTIFACT_KEY: ${{ inputs.artifact_key }}
+      API_CERTIFICATE_ARN: ${{ inputs.api_certificate_arn || secrets.API_CERTIFICATE_ARN || '' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -103,7 +119,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Init submodules (use PAT)
+      - name: Init submodules
         shell: bash
         run: |
           set -euo pipefail
@@ -111,12 +127,12 @@ jobs:
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
-      - name: Configure AWS credentials (OIDC)
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: cfn-setup-emoji-deploy
+          role-session-name: cfnSetupEmojiDeploy
 
       - name: Validate deploy parameters
         shell: bash

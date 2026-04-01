@@ -49,21 +49,19 @@ permissions:
 
 jobs:
   emoji-except-adapters:
-    uses: .github/workflows/emoji-except-adapters.yml
+    uses: ./.github/workflows/emoji-except-adapters.yml
     secrets: inherit
 
   emoji-adapters:
-    uses: .github/workflows/emoji-adapters.yml
+    uses: ./.github/workflows/emoji-adapters.yml
     secrets: inherit
-    with:
-      module_dir: emoji/adapters/lambda
-      alias_name: ${{ inputs.alias_name || 'dev' }}
 
   cfn-setup-emoji:
-    uses: .github/workflows/emojis/cfn-setup-emoji.yml
+    needs: emoji-adapters
+    uses: ./.github/workflows/cfn-setup-emoji.yml
     secrets: inherit
     with:
-      deploy_env: ${{ inputs.deploy_env || 'dev' }}
-      stack_name: ${{ inputs.stack_name || 'memecommerce-emoji-dev' }}
-      artifact_bucket: ${{ inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
-      artifact_key: ${{ inputs.artifact_key || 'bootstrap/emoji-adapters.jar' }}
+      deploy_env: dev
+      stack_name: memecommerce-emoji-dev
+      artifact_bucket: ${{ needs.emoji-adapters.outputs.artifact_bucket }}
+      artifact_key: ${{ needs.emoji-adapters.outputs.artifact_key }}
