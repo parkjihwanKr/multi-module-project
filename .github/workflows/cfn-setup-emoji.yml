@@ -140,6 +140,16 @@ jobs:
             exit 1
           fi
 
+      - name: Print deploy debug values
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "DEPLOY_ENV=${DEPLOY_ENV}"
+          echo "STACK_NAME=${STACK_NAME}"
+          echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
+          echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
+          echo "API_CERTIFICATE_ARN_PREFIX=${API_CERTIFICATE_ARN:0:20}"
+
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
