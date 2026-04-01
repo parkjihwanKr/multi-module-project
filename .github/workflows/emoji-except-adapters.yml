@@ -26,6 +26,7 @@ on:
       - '.github/workflows/emojis.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

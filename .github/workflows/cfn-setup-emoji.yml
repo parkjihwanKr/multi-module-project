@@ -47,10 +47,6 @@ on:
       artifact_key:
         required: true
         type: string
-      api_certificate_arn:
-        required: false
-        type: string
-        default: ""
 
 permissions:
   contents: read
