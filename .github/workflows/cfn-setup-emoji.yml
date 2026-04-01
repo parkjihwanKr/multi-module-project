@@ -6,11 +6,13 @@ on:
     paths:
       - 'infra/cfn/emoji.yml'
       - '.github/workflows/cfn-setup-emoji.yml'
+      - '.github/workflows/emojis.yml'
   push:
     branches: [ master ]
     paths:
       - 'infra/cfn/emoji.yml'
       - '.github/workflows/cfn-setup-emoji.yml'
+      - '.github/workflows/emojis.yml'
   workflow_dispatch:
     inputs:
       deploy_env:
@@ -47,6 +49,10 @@ on:
       artifact_key:
         required: true
         type: string
+      api_certificate_arn:
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -93,8 +99,9 @@ jobs:
           set -euo pipefail
           aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
 
+  # 배포 조건 수정
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call'
+    if: github.event_name == 'push'
     needs: validate
     runs-on: ubuntu-latest
 
@@ -102,11 +109,11 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
       TEMPLATE_FILE: infra/cfn/emoji.yml
-      DEPLOY_ENV: ${{ inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || 'memecommerce-emoji-dev' }}
+      DEPLOY_ENV: dev
+      STACK_NAME: memecommerce-emoji-dev
       ARTIFACT_BUCKET: ${{ inputs.artifact_bucket }}
       ARTIFACT_KEY: ${{ inputs.artifact_key }}
-      API_CERTIFICATE_ARN: ${{ inputs.api_certificate_arn || secrets.API_CERTIFICATE_ARN || '' }}
+      API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -135,16 +142,6 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ -z "${DEPLOY_ENV}" ]]; then
-            echo "DEPLOY_ENV is empty"
-            exit 1
-          fi
-
-          if [[ -z "${STACK_NAME}" ]]; then
-            echo "STACK_NAME is empty"
-            exit 1
-          fi
-
           if [[ -z "${ARTIFACT_BUCKET}" ]]; then
             echo "ARTIFACT_BUCKET is empty"
             exit 1
@@ -154,24 +151,6 @@ jobs:
             echo "ARTIFACT_KEY is empty"
             exit 1
           fi
-
-      - name: Print artifact location
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
-          echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
-
-      - name: Check ACM certificate
-        if: env.API_CERTIFICATE_ARN != ''
-        shell: bash
-        run: |
-          set -euo pipefail
-          aws acm describe-certificate \
-            --certificate-arn "${API_CERTIFICATE_ARN}" \
-            --region "${AWS_REGION}" \
-            --query 'Certificate.{Arn:CertificateArn,Domain:DomainName,Status:Status}' \
-            --output table
 
       - name: Deploy CloudFormation stack
         shell: bash
@@ -194,34 +173,3 @@ jobs:
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides "${PARAMS[@]}"
-
-      - name: Print stack status on failure
-        if: failure()
-        shell: bash
-        run: |
-          set -euo pipefail
-          aws cloudformation describe-stacks \
-            --stack-name "${STACK_NAME}" \
-            --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
-            --output table || true
-
-      - name: Print stack events on failure
-        if: failure()
-        shell: bash
-        run: |
-          set -euo pipefail
-          aws cloudformation describe-stack-events \
-            --stack-name "${STACK_NAME}" \
-            --max-items 30 \
-            --query 'StackEvents[].{Time:Timestamp,LogicalId:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}' \
-            --output table || true
-
-      - name: Print stack outputs
-        if: success()
-        shell: bash
-        run: |
-          set -euo pipefail
-          aws cloudformation describe-stacks \
-            --stack-name "${STACK_NAME}" \
-            --query "Stacks[0].Outputs" \
-            --output table
