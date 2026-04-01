@@ -13,18 +13,18 @@ on:
       - 'emoji/infra/**'
       - '.github/workflows/emoji-except-adapters.yml'
       - '.github/workflows/emojis.yml'
-  #  push:
-  #    branches: [ master ]
-  #    paths:
-  #      - 'emoji/domain/**'
-  #      - 'emoji/port/**'
-  #      - 'emoji/api/**'
-  #      - 'emoji/app/**'
-  #      - 'emoji/wiring/**'
-  #      - 'emoji/infra/**'
-  #      - '.github/workflows/emojis/emoji-except-adapters.yml'
-  #      - '.github/workflows/emojis.yml'
-  #    tags: [ 'v*' ]
+  push:
+    branches: [ master ]
+    paths:
+      - 'emoji/domain/**'
+      - 'emoji/port/**'
+      - 'emoji/api/**'
+      - 'emoji/app/**'
+      - 'emoji/wiring/**'
+      - 'emoji/infra/**'
+      - '.github/workflows/emojis/emoji-except-adapters.yml'
+      - '.github/workflows/emojis.yml'
+    tags: [ 'v*' ]
   workflow_dispatch:
 
 permissions:

@@ -8,6 +8,12 @@ on:
       - 'emoji/adapters/lambda/**'
       - '.github/workflows/emoji-adapters.yml'
       - '.github/workflows/emojis.yml'
+  push:
+    branches: [ master ]
+    paths:
+      - 'emoji/adapters/lambda/**'
+      - '.github/workflows/emoji-adapters.yml'
+      - '.github/workflows/emojis.yml'
   workflow_dispatch:
     inputs:
       alias_name:
@@ -150,6 +156,7 @@ jobs:
           echo "Uploading ${JAR_PATH} to ${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
+  # 실제 배포 환경에서 adapters에 대한 처리
   deploy:
     if: github.event_name == 'workflow_dispatch'
     name: Deploy (${{ matrix.target.function }})
