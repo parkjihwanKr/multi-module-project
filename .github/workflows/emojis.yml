@@ -6,23 +6,19 @@ on:
     paths:
       - 'emoji/**'
       - 'infra/cfn/emoji.yml'
-      - 'infra/cfn/env/emoji-dev.json'
       - '.github/workflows/emojis.yml'
       - '.github/workflows/emoji-adapters.yml'
       - '.github/workflows/emoji-except-adapters.yml'
       - '.github/workflows/cfn-setup-emoji.yml'
-      - '.github/workflows/aws-infra-env-dev.yml'
   push:
     branches: [ master ]
     paths:
       - 'emoji/**'
       - 'infra/cfn/emoji.yml'
-      - 'infra/cfn/env/emoji-dev.json'
       - '.github/workflows/emojis.yml'
       - '.github/workflows/emoji-adapters.yml'
       - '.github/workflows/emoji-except-adapters.yml'
       - '.github/workflows/cfn-setup-emoji.yml'
-      - '.github/workflows/aws-infra-env-dev.yml'
 
 permissions:
   contents: read
