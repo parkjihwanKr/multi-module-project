@@ -1,43 +1,64 @@
 name: Emojis
 
 on:
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'emoji/**'
-      - 'infra/cfn/emoji.yml'
-      - '.github/workflows/emojis.yml'
-      - '.github/workflows/emoji-adapters.yml'
-      - '.github/workflows/emoji-except-adapters.yml'
-      - '.github/workflows/cfn-setup-emoji.yml'
   push:
     branches: [ master ]
     paths:
       - 'emoji/**'
+      - 'platform/**'
+      - 'common/**'
       - 'infra/cfn/emoji.yml'
       - '.github/workflows/emojis.yml'
+      - '.github/workflows/cfn-setup-emoji.yml'
       - '.github/workflows/emoji-adapters.yml'
       - '.github/workflows/emoji-except-adapters.yml'
-      - '.github/workflows/cfn-setup-emoji.yml'
+      - 'build.gradle*'
+      - 'settings.gradle*'
+  workflow_dispatch:
+    inputs:
+      deploy_env:
+        description: "deploy environment"
+        required: true
+        default: dev
+        type: choice
+        options:
+          - dev
+          - prod
+      deploy_target:
+        description: "deploy target"
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - adapters
+          - except-adapters
 
 permissions:
   contents: read
   id-token: write
 
 jobs:
-  emoji-except-adapters:
-    uses: ./.github/workflows/emoji-except-adapters.yml
-    secrets: inherit
-
   emoji-adapters:
-    needs: emoji-except-adapters
+    if: ${{ github.event_name == 'push' || github.event.inputs.deploy_target == 'all' || github.event.inputs.deploy_target == 'adapters' }}
     uses: ./.github/workflows/emoji-adapters.yml
     secrets: inherit
 
+  emoji-except-adapters:
+    if: ${{ github.event_name == 'push' || github.event.inputs.deploy_target == 'all' || github.event.inputs.deploy_target == 'except-adapters' }}
+    uses: ./.github/workflows/emoji-except-adapters.yml
+    secrets: inherit
+    with:
+      deploy_env: ${{ github.event.inputs.deploy_env || 'dev' }}
+
   cfn-setup-emoji:
-    if: github.event_name == 'push'
-    needs: emoji-adapters
+    if: ${{ github.event_name == 'push' || github.event.inputs.deploy_target == 'all' || github.event.inputs.deploy_target == 'adapters' }}
+    needs:
+      - emoji-adapters
     uses: ./.github/workflows/cfn-setup-emoji.yml
     secrets: inherit
     with:
+      deploy_env: ${{ github.event.inputs.deploy_env || 'dev' }}
+      stack_name: ${{ (github.event.inputs.deploy_env || 'dev') == 'prod' && 'memecommerce-emoji-prod' || 'memecommerce-emoji-dev' }}
+      artifact_bucket: ${{ needs.emoji-adapters.outputs.artifact_bucket }}
       artifact_key: ${{ needs.emoji-adapters.outputs.artifact_key }}
