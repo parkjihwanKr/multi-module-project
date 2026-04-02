@@ -95,7 +95,6 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Sub "memecommerce-emojis-${DeployEnv}"
-      BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -108,6 +107,9 @@ Resources:
       KeySchema:
         - AttributeName: id
           KeyType: HASH
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
       GlobalSecondaryIndexes:
         - IndexName: StatusCreatedAtIndex
           KeySchema:
@@ -117,6 +119,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
         - IndexName: OwnerSubCreatedAtIndex
           KeySchema:
             - AttributeName: ownerSub
@@ -125,10 +130,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
-      SSESpecification:
-        SSEEnabled: true
-      PointInTimeRecoverySpecification:
-        PointInTimeRecoveryEnabled: true
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
 
   EmojiHttpApi:
     Type: AWS::ApiGatewayV2::Api

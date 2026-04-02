@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "GitHub Actions Artifact Role - S3 artifact upload/download"
+
+Parameters:
+  GitHubOrg:
+    Type: String
+    Description: "GitHub organization or user name"
+
+  GitHubRepo:
+    Type: String
+    Description: "GitHub repository name"
+
+  GitHubBranch:
+    Type: String
+    Default: master
+    Description: "GitHub branch allowed to assume this role"
+
+  RoleName:
+    Type: String
+    Default: gitAction-Artifact
+
+  ArtifactBucketName:
+    Type: String
+    Description: "S3 artifact bucket name"
+
+Resources:
+  GitHubOidcArtifactRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: GitHubOidcAssumeRole
+            Effect: Allow
+            Principal:
+              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+              StringLike:
+                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/${GitHubBranch}"
+
+      ManagedPolicyArns:
+        - !Ref GitActionArtifactManagedPolicy
+
+  GitActionArtifactManagedPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: gitAction-Artifact-S3Policy
+      Description: "Artifact bucket read/write policy for GitHub Actions"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # 1) Artifact bucket 조회
+          - Sid: ArtifactBucketList
+            Effect: Allow
+            Action:
+              - s3:ListBucket
+              - s3:GetBucketLocation
+            Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucketName}"
+
+          # 2) Artifact object 업로드/조회/삭제
+          - Sid: ArtifactObjectReadWrite
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:GetObjectVersion
+              - s3:PutObject
+              - s3:DeleteObject
+            Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucketName}/*"
+
+Outputs:
+  GitActionArtifactRoleName:
+    Description: "GitHub Actions artifact role name"
+    Value: !Ref GitHubOidcArtifactRole
+
+  GitActionArtifactRoleArn:
+    Description: "GitHub Actions artifact role ARN"
+    Value: !GetAtt GitHubOidcArtifactRole.Arn
+
+  GitActionArtifactPolicyArn:
+    Description: "Artifact managed policy ARN"
+    Value: !Ref GitActionArtifactManagedPolicy

@@ -1,187 +1,101 @@
-name: cfn - Deploy emoji infra
+name: CFN Setup Emoji
 
 on:
-  workflow_dispatch:
-    inputs:
-      artifact_key:
-        description: "S3 key containing deployment jar"
-        required: true
-      deploy_env:
-        description: "Environment"
-        required: false
-        default: "dev"
-      stack_name:
-        description: "CloudFormation stack name"
-        required: false
-        default: "memecommerce-emoji-dev"
   workflow_call:
     inputs:
+      deploy_env:
+        required: true
+        type: string
+      stack_name:
+        required: true
+        type: string
+      artifact_bucket:
+        required: true
+        type: string
       artifact_key:
         required: true
         type: string
+  workflow_dispatch:
+    inputs:
       deploy_env:
-        required: false
-        type: string
-        default: "dev"
+        description: "deploy environment"
+        required: true
+        default: dev
+        type: choice
+        options:
+          - dev
+          - prod
       stack_name:
-        required: false
+        description: "stack name"
+        required: true
+        default: memecommerce-emoji-dev
         type: string
-        default: "memecommerce-emoji-dev"
+      artifact_bucket:
+        description: "artifact bucket"
+        required: true
+        type: string
+      artifact_key:
+        description: "artifact key"
+        required: true
+        type: string
 
 permissions:
   contents: read
   id-token: write
 
-concurrency:
-  group: cfn-emoji-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  validate:
+  deploy:
     runs-on: ubuntu-latest
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
-      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      AWS_CFN_ROLE_ARN: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/emoji.yml
-      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+      DEPLOY_ENV: ${{ inputs.deploy_env }}
+      STACK_NAME: ${{ inputs.stack_name }}
+      ARTIFACT_BUCKET: ${{ inputs.artifact_bucket }}
+      ARTIFACT_KEY: ${{ inputs.artifact_key }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Init submodules
-        shell: bash
-        run: |
-          set -euo pipefail
-          git submodule sync --recursive
-          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
-          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
-
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials - CFN
         uses: aws-actions/configure-aws-credentials@v4
         with:
+          role-to-assume: ${{ env.AWS_CFN_ROLE_ARN }}
+          role-session-name: github-actions-emoji-cfn
           aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: cfnSetupEmojiValidate
 
-      - name: Validate CloudFormation template
-        shell: bash
-        run: |
-          set -euo pipefail
-          aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
 
-  deploy:
-    if: github.event_name == 'push'
-    needs: validate
-    runs-on: ubuntu-latest
-
-    env:
-      AWS_REGION: ${{ secrets.AWS_REGION }}
-      AWS_ROLE: ${{ secrets.AWS_ROLE }}
-      TEMPLATE_FILE: infra/cfn/emoji.yml
-      DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-emoji-dev' }}
-      ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
-      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Init submodules
-        shell: bash
-        run: |
-          set -euo pipefail
-          git submodule sync --recursive
-          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
-          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
-
-      - name: Validate deploy parameters
+      - name: Write emoji cfn params
         shell: bash
         run: |
           set -euo pipefail
 
-          if [[ -z "${DEPLOY_ENV}" ]]; then
-            echo "DEPLOY_ENV is empty"
-            exit 1
-          fi
-
-          if [[ -z "${STACK_NAME}" ]]; then
-            echo "STACK_NAME is empty"
-            exit 1
-          fi
-
-          if [[ -z "${ARTIFACT_KEY}" ]]; then
-            echo "ARTIFACT_KEY is empty"
-            exit 1
-          fi
-
-      - name: Create emoji param json
-        shell: bash
-        run: |
-          set -euo pipefail
           mkdir -p /tmp/cfn-env
 
-          cat > /tmp/cfn-env/emoji-dev.json <<EOF
+          cat > "/tmp/cfn-env/emoji-${DEPLOY_ENV}.json" <<EOF
           [
             { "ParameterKey": "DeployEnv", "ParameterValue": "${DEPLOY_ENV}" },
-            { "ParameterKey": "ArtifactBucket", "ParameterValue": "${{ secrets.ARTIFACT_BUCKET_DEV }}" },
+            { "ParameterKey": "ArtifactBucket", "ParameterValue": "${ARTIFACT_BUCKET}" },
             { "ParameterKey": "ArtifactKey", "ParameterValue": "${ARTIFACT_KEY}" },
             { "ParameterKey": "Runtime", "ParameterValue": "java17" },
             { "ParameterKey": "MemorySize", "ParameterValue": "1024" },
             { "ParameterKey": "Timeout", "ParameterValue": "30" },
             { "ParameterKey": "ApiName", "ParameterValue": "api-emoji" },
             { "ParameterKey": "HostedZoneName", "ParameterValue": "baegobiseu.com" },
-            { "ParameterKey": "ApiCertificateArn", "ParameterValue": "${{ secrets.API_CERTIFICATE_ARN_DEV }}" },
+            { "ParameterKey": "ApiCertificateArn", "ParameterValue": "" },
             { "ParameterKey": "CreateCustomDomain", "ParameterValue": "false" }
           ]
           EOF
 
-      - name: Validate param json
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m json.tool /tmp/cfn-env/emoji-dev.json > /dev/null
+      - name: Validate generated json
+        run: python -m json.tool "/tmp/cfn-env/emoji-${DEPLOY_ENV}.json" > /dev/null
 
-      - name: Print deploy debug values
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "DEPLOY_ENV=${DEPLOY_ENV}"
-          echo "STACK_NAME=${STACK_NAME}"
-          echo "ARTIFACT_BUCKET=$(jq -r '.[] | select(.ParameterKey=="ArtifactBucket") | .ParameterValue' /tmp/cfn-env/emoji-dev.json)"
-          echo "ARTIFACT_KEY=$(jq -r '.[] | select(.ParameterKey=="ArtifactKey") | .ParameterValue' /tmp/cfn-env/emoji-dev.json)"
-          echo "HOSTED_ZONE_NAME=$(jq -r '.[] | select(.ParameterKey=="HostedZoneName") | .ParameterValue' /tmp/cfn-env/emoji-dev.json)"
-          echo "API_CERTIFICATE_ARN_PREFIX=$(jq -r '.[] | select(.ParameterKey=="ApiCertificateArn") | .ParameterValue' /tmp/cfn-env/emoji-dev.json | cut -c1-40)"
-          echo "CREATE_CUSTOM_DOMAIN=$(jq -r '.[] | select(.ParameterKey=="CreateCustomDomain") | .ParameterValue' /tmp/cfn-env/emoji-dev.json)"
-
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: cfnSetupEmojiDeploy
-
-      - name: Check ACM certificate
-        shell: bash
-        run: |
-          set -euo pipefail
-          CERT_ARN=$(jq -r '.[] | select(.ParameterKey=="ApiCertificateArn") | .ParameterValue' /tmp/cfn-env/emoji-dev.json)
-
-          if [[ -n "${CERT_ARN}" ]]; then
-            aws acm describe-certificate \
-              --certificate-arn "${CERT_ARN}" \
-              --region "${AWS_REGION}" \
-              --query 'Certificate.{Arn:CertificateArn,Domain:DomainName,Status:Status}' \
-              --output table
-          fi
-
-      - name: Deploy CloudFormation stack
+      - name: Deploy emoji stack
         shell: bash
         run: |
           set -euo pipefail
@@ -191,35 +105,16 @@ jobs:
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
-            --parameter-overrides file:///tmp/cfn-env/emoji-dev.json
-
-      - name: Print stack status on failure
-        if: failure()
-        shell: bash
-        run: |
-          set -euo pipefail
-          aws cloudformation describe-stacks \
-            --stack-name "${STACK_NAME}" \
-            --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
-            --output table || true
+            --parameter-overrides "file:///tmp/cfn-env/emoji-${DEPLOY_ENV}.json"
 
       - name: Print stack events on failure
         if: failure()
         shell: bash
         run: |
           set -euo pipefail
+
           aws cloudformation describe-stack-events \
             --stack-name "${STACK_NAME}" \
             --max-items 50 \
             --query 'StackEvents[].{Time:Timestamp,LogicalId:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}' \
             --output table || true
-
-      - name: Print stack outputs
-        if: success()
-        shell: bash
-        run: |
-          set -euo pipefail
-          aws cloudformation describe-stacks \
-            --stack-name "${STACK_NAME}" \
-            --query "Stacks[0].Outputs" \
-            --output table
