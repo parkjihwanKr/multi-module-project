@@ -1,18 +1,7 @@
 name: Emoji - Build emoji-adapters-lambda
 
+# pr, push 트리거 삭제
 on:
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'emoji/adapters/lambda/**'
-      - '.github/workflows/emoji-adapters.yml'
-      - '.github/workflows/emojis.yml'
-  push:
-    branches: [ master ]
-    paths:
-      - 'emoji/adapters/lambda/**'
-      - '.github/workflows/emoji-adapters.yml'
-      - '.github/workflows/emojis.yml'
   workflow_dispatch:
   workflow_call:
     outputs:

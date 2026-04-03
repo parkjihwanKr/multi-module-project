@@ -1,29 +1,7 @@
 name: Emoji - Build & Publish libs
 
+# pr, push 트리거 삭제
 on:
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'emoji/domain/**'
-      - 'emoji/port/**'
-      - 'emoji/api/**'
-      - 'emoji/app/**'
-      - 'emoji/wiring/**'
-      - 'emoji/infra/**'
-      - '.github/workflows/emoji-except-adapters.yml'
-      - '.github/workflows/emojis.yml'
-  push:
-    branches: [ master ]
-    paths:
-      - 'emoji/domain/**'
-      - 'emoji/port/**'
-      - 'emoji/api/**'
-      - 'emoji/app/**'
-      - 'emoji/wiring/**'
-      - 'emoji/infra/**'
-      - '.github/workflows/emoji-except-adapters.yml'
-      - '.github/workflows/emojis.yml'
-    tags: [ 'v*' ]
   workflow_dispatch:
   workflow_call:
 
