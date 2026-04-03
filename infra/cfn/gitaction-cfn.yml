@@ -24,34 +24,10 @@ Parameters:
     Description: "S3 artifact bucket name"
 
 Resources:
-  GitHubOidcCfnRole:
-    Type: AWS::IAM::Role
-    Properties:
-      RoleName: !Ref RoleName
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Sid: GitHubOidcAssumeRole
-            Effect: Allow
-            Principal:
-              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
-            Action: sts:AssumeRoleWithWebIdentity
-            Condition:
-              StringEquals:
-                token.actions.githubusercontent.com:aud: sts.amazonaws.com
-              StringLike:
-                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/${GitHubBranch}"
-
-      ManagedPolicyArns:
-        - !Ref GitActionCfnCloudFormationManagedPolicy
-        - !Ref GitActionCfnPassRoleManagedPolicy
-        - !Ref GitActionCfnAppResourceManagedPolicy
-        - !Ref GitActionCfnDnsAcmManagedPolicy
-
-  GitActionCfnCloudFormationManagedPolicy:
+  GitActionCfnCorePolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      ManagedPolicyName: gitAction-CFN-CloudFormationPolicy
+      ManagedPolicyName: gitaction-cfn-core
       Description: "CloudFormation deploy policy for GitHub Actions"
       PolicyDocument:
         Version: "2012-10-17"
@@ -74,7 +50,7 @@ Resources:
               - cloudformation:DeleteChangeSet
             Resource: "*"
 
-          # 2) 배포 artifact 읽기
+          # 2) 배포 artifact bucket 조회
           - Sid: ReadDeploymentArtifactsBucket
             Effect: Allow
             Action:
@@ -82,6 +58,7 @@ Resources:
               - s3:GetBucketLocation
             Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucketName}"
 
+          # 3) 배포 artifact object 조회
           - Sid: ReadDeploymentArtifactsObject
             Effect: Allow
             Action:
@@ -89,10 +66,10 @@ Resources:
               - s3:GetObjectVersion
             Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucketName}/*"
 
-  GitActionCfnPassRoleManagedPolicy:
+  GitActionCfnPassRolePolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      ManagedPolicyName: gitAction-CFN-PassRolePolicy
+      ManagedPolicyName: gitaction-cfn-passrole
       Description: "PassRole and lambda execution role management policy"
       PolicyDocument:
         Version: "2012-10-17"
@@ -119,11 +96,11 @@ Resources:
               - iam:DetachRolePolicy
             Resource: !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-*-lambda-role-*"
 
-  GitActionCfnAppResourceManagedPolicy:
+  GitActionCfnAppResourcePolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      ManagedPolicyName: gitAction-CFN-AppResourcePolicy
-      Description: "Application infrastructure management policy for Lambda, API Gateway, DynamoDB"
+      ManagedPolicyName: gitaction-cfn-app-resource
+      Description: "Application infrastructure management policy for Lambda, API Gateway, DynamoDB, SQS"
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -141,7 +118,7 @@ Resources:
               - lambda:RemovePermission
               - lambda:TagResource
               - lambda:UntagResource
-            Resource: !Sub "arn:${AWS::Partition}:lambda:*:*:function:*"
+            Resource: !Sub "arn:${AWS::Partition}:lambda:*:*:function:memecommerce-*"
 
           # 2) API Gateway 관리
           - Sid: ManageHttpApis
@@ -152,6 +129,8 @@ Resources:
               - apigateway:PUT
               - apigateway:GET
               - apigateway:DELETE
+              - apigateway:TagResource
+              - apigateway:UntagResource
             Resource: "*"
 
           # 3) DynamoDB 테이블 관리
@@ -172,10 +151,23 @@ Resources:
               - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-*"
               - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-*/index/*"
 
-  GitActionCfnDnsAcmManagedPolicy:
+          # 4) SQS / DLQ 관리
+          - Sid: ManageApplicationQueues
+            Effect: Allow
+            Action:
+              - sqs:CreateQueue
+              - sqs:DeleteQueue
+              - sqs:GetQueueAttributes
+              - sqs:GetQueueUrl
+              - sqs:SetQueueAttributes
+              - sqs:TagQueue
+              - sqs:UntagQueue
+            Resource: !Sub "arn:${AWS::Partition}:sqs:*:*:memecommerce-*"
+
+  GitActionCfnDnsAcmPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      ManagedPolicyName: gitAction-CFN-DnsAcmPolicy
+      ManagedPolicyName: gitaction-cfn-dns-acm
       Description: "Route53 and ACM access policy for custom domain deployment"
       PolicyDocument:
         Version: "2012-10-17"
@@ -198,6 +190,31 @@ Resources:
               - acm:ListCertificates
             Resource: "*"
 
+  GitHubOidcCfnRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # 1) GitHub OIDC 신뢰 정책
+          - Sid: GitHubOidcAssumeRole
+            Effect: Allow
+            Principal:
+              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+              StringLike:
+                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/${GitHubBranch}"
+
+      ManagedPolicyArns:
+        - !Ref GitActionCfnCorePolicy
+        - !Ref GitActionCfnPassRolePolicy
+        - !Ref GitActionCfnAppResourcePolicy
+        - !Ref GitActionCfnDnsAcmPolicy
+
 Outputs:
   GitActionCfnRoleName:
     Description: "GitHub Actions CloudFormation deploy role name"
@@ -207,18 +224,18 @@ Outputs:
     Description: "GitHub Actions CloudFormation deploy role ARN"
     Value: !GetAtt GitHubOidcCfnRole.Arn
 
-  GitActionCfnCloudFormationPolicyArn:
+  GitActionCfnCorePolicyArn:
     Description: "CloudFormation managed policy ARN"
-    Value: !Ref GitActionCfnCloudFormationManagedPolicy
+    Value: !Ref GitActionCfnCorePolicy
 
   GitActionCfnPassRolePolicyArn:
     Description: "PassRole managed policy ARN"
-    Value: !Ref GitActionCfnPassRoleManagedPolicy
+    Value: !Ref GitActionCfnPassRolePolicy
 
   GitActionCfnAppResourcePolicyArn:
     Description: "App resource managed policy ARN"
-    Value: !Ref GitActionCfnAppResourceManagedPolicy
+    Value: !Ref GitActionCfnAppResourcePolicy
 
   GitActionCfnDnsAcmPolicyArn:
     Description: "DNS/ACM managed policy ARN"
-    Value: !Ref GitActionCfnDnsAcmManagedPolicy
+    Value: !Ref GitActionCfnDnsAcmPolicy

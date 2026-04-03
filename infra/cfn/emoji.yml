@@ -163,7 +163,7 @@ Resources:
     Properties:
       ApiId: !Ref EmojiHttpApi
       DomainName: !Ref EmojiApiCustomDomain
-      Stage: !Ref EmojiHttpStage
+      Stage: !Ref DeployEnv
 
   EmojiApiCustomDomainRecord:
     Condition: UseCustomDomain
@@ -181,7 +181,7 @@ Resources:
   CreateEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "create-emoji-adapters-${DeployEnv}"
+      FunctionName: !Sub "memecommerce-create-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.CreateEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -197,7 +197,7 @@ Resources:
   GetEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "get-emoji-adapters-${DeployEnv}"
+      FunctionName: !Sub "memecommerce-get-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.GetEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -213,7 +213,7 @@ Resources:
   GetSummarizedEmojiListAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "get-summarized-emojis-adapters-${DeployEnv}"
+      FunctionName: !Sub "memecommerce-get-summarized-emojis-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.GetSummarizedEmojiListHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -229,7 +229,7 @@ Resources:
   PatchEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "patch-emoji-adapters-${DeployEnv}"
+      FunctionName: !Sub "memecommerce-patch-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.PatchEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -245,7 +245,7 @@ Resources:
   ApproveEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "approve-emoji-adapters-${DeployEnv}"
+      FunctionName: !Sub "memecommerce-approve-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.ApproveEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -261,7 +261,7 @@ Resources:
   RestoreEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "restore-emoji-adapters-${DeployEnv}"
+      FunctionName: !Sub "memecommerce-restore-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.RestoreEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -277,7 +277,7 @@ Resources:
   SoftDeleteEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "soft-delete-emoji-adapters-${DeployEnv}"
+      FunctionName: !Sub "memecommerce-soft-delete-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.SoftDeleteEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -293,7 +293,7 @@ Resources:
   HealthCheckEmojiAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "health-check-emoji-adapters-${DeployEnv}"
+      FunctionName: !Sub "memecommerce-health-check-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.HealthCheckEmojiHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
@@ -502,7 +502,7 @@ Outputs:
 
   EmojiStageName:
     Description: "Emoji HTTP API stage name"
-    Value: !Ref EmojiHttpStage
+    Value: !Ref DeployEnv
 
   EmojiExecuteApiEndpoint:
     Description: "Emoji execute-api endpoint"
