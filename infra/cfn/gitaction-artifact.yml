@@ -1,3 +1,4 @@
+# 테스트
 AWSTemplateFormatVersion: "2010-09-09"
 Description: "GitHub Actions Artifact Role - S3 artifact upload/download"
 
@@ -24,31 +25,10 @@ Parameters:
     Description: "S3 artifact bucket name"
 
 Resources:
-  GitHubOidcArtifactRole:
-    Type: AWS::IAM::Role
-    Properties:
-      RoleName: !Ref RoleName
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Sid: GitHubOidcAssumeRole
-            Effect: Allow
-            Principal:
-              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
-            Action: sts:AssumeRoleWithWebIdentity
-            Condition:
-              StringEquals:
-                token.actions.githubusercontent.com:aud: sts.amazonaws.com
-              StringLike:
-                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/${GitHubBranch}"
-
-      ManagedPolicyArns:
-        - !Ref GitActionArtifactManagedPolicy
-
-  GitActionArtifactManagedPolicy:
+  GitActionS3ArtifactPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      ManagedPolicyName: gitAction-Artifact-S3Policy
+      ManagedPolicyName: gitaction-s3-artifact
       Description: "Artifact bucket read/write policy for GitHub Actions"
       PolicyDocument:
         Version: "2012-10-17"
@@ -71,6 +51,33 @@ Resources:
               - s3:DeleteObject
             Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucketName}/*"
 
+  GitHubOidcArtifactRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # 1) GitHub OIDC 신뢰 정책
+          - Sid: GitHubOidcAssumeRole
+            Effect: Allow
+            Principal:
+              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+              StringLike:
+                # PR 이벤트 트리거 추가
+                token.actions.githubusercontent.com:sub:
+                  - !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/${GitHubBranch}"
+                  - !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/*"
+                  - !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/tags/*"
+                  - !Sub "repo:${GitHubOrg}/${GitHubRepo}:pull_request"
+
+      ManagedPolicyArns:
+        - !Ref GitActionS3ArtifactPolicy
+
 Outputs:
   GitActionArtifactRoleName:
     Description: "GitHub Actions artifact role name"
@@ -80,6 +87,6 @@ Outputs:
     Description: "GitHub Actions artifact role ARN"
     Value: !GetAtt GitHubOidcArtifactRole.Arn
 
-  GitActionArtifactPolicyArn:
+  GitActionS3ArtifactPolicyArn:
     Description: "Artifact managed policy ARN"
-    Value: !Ref GitActionArtifactManagedPolicy
+    Value: !Ref GitActionS3ArtifactPolicy
