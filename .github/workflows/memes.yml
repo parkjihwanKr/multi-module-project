@@ -5,7 +5,7 @@ on:
     branches: [ master ]
     paths:
       - 'meme/**'
-      - 'infra/cfn/meme.yml'
+      - 'infra/cfn/meme/meme.yml'
       - '.github/workflows/memes.yml'
       - '.github/workflows/meme-adapters.yml'
       - '.github/workflows/meme-except-adapters.yml'
@@ -14,7 +14,7 @@ on:
     branches: [ master ]
     paths:
       - 'meme/**'
-      - 'infra/cfn/meme.yml'
+      - 'infra/cfn/meme/meme.yml'
       - '.github/workflows/memes.yml'
       - '.github/workflows/meme-adapters.yml'
       - '.github/workflows/meme-except-adapters.yml'

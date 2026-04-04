@@ -5,7 +5,7 @@ on:
     branches: [ master ]
     paths:
       - 'emoji/**'
-      - 'infra/cfn/emoji.yml'
+      - 'infra/cfn/emoji/emoji.yml'
       - '.github/workflows/emojis.yml'
       - '.github/workflows/emoji-adapters.yml'
       - '.github/workflows/emoji-except-adapters.yml'
@@ -14,7 +14,7 @@ on:
     branches: [ master ]
     paths:
       - 'emoji/**'
-      - 'infra/cfn/emoji.yml'
+      - 'infra/cfn/emoji/emoji.yml'
       - '.github/workflows/emojis.yml'
       - '.github/workflows/emoji-adapters.yml'
       - '.github/workflows/emoji-except-adapters.yml'

@@ -44,7 +44,7 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       # 새로 업로드한 CFN AWS ROLE 파일로 수정
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
-      TEMPLATE_FILE: infra/cfn/meme.yml
+      TEMPLATE_FILE: infra/cfn/meme/meme.yml
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -82,7 +82,7 @@ jobs:
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
-      TEMPLATE_FILE: infra/cfn/meme.yml
+      TEMPLATE_FILE: infra/cfn/meme/meme.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-meme-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
