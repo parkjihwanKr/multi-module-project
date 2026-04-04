@@ -10,7 +10,7 @@ import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.meme.api.converter.MemeApiConverter;
-import com.memecommerce.meme.port.service.MemeQueryServiceV1;
+import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.usecase.request.GetMemeListRequest;
 import com.memecommerce.meme.port.usecase.response.GetMemeListResponse;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
@@ -18,6 +18,7 @@ import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import lombok.extern.slf4j.Slf4j;
 
+// Lambda Func name : get-memes-adapters-${DeployEnv}
 // Route Path :
 // - GET /v1/memes?status=ACTIVE&order=latest&cursor=...&size=20
 // - GET /v1/memes?status=ACTIVE&order=oldest&cursor=...&size=20
@@ -26,10 +27,10 @@ import lombok.extern.slf4j.Slf4j;
 public class GetMemeListHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final MemeQueryServiceV1 memeQueryService;
+  private final MemeApplicationServiceV1 memeApplicationService;
 
-  public GetMemeListHandler(MemeQueryServiceV1 memeQueryService){
-    this.memeQueryService = memeQueryService;
+  public GetMemeListHandler(MemeApplicationServiceV1 memeApplicationService){
+    this.memeApplicationService = memeApplicationService;
   }
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
@@ -50,7 +51,7 @@ public class GetMemeListHandler
       GetMemeListRequest memeRequest =
           MemeApiConverter.toGetListRequest(status, orderBy, PageRequest.of(size, cursor));
       PageResult<GetMemeListResponse> filteredMemePageResult
-          = memeQueryService.findList(memeRequest);
+          = memeApplicationService.findList(memeRequest);
       StandardResponse<PageResult<GetMemeListResponse>> payload
           = StandardResponse.ok(filteredMemePageResult);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());

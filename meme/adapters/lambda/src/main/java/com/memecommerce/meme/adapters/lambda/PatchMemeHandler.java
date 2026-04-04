@@ -10,7 +10,7 @@ import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.meme.api.converter.MemeApiConverter;
 import com.memecommerce.meme.api.dto.MemeRequestDto;
-import com.memecommerce.meme.port.service.MemeCommandServiceV1;
+import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.usecase.request.PatchMemeRequest;
 import com.memecommerce.meme.port.usecase.response.PatchMemeResponse;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
@@ -22,16 +22,17 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
+// Lambda Func name : patch-meme-adapters-${DeployEnv}
 // Route Path : PATCH /v1/memes/{id}
 // - body : MemeRequestDto.PatchDto
 public class PatchMemeHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final MemeCommandServiceV1 memeCommandService;
+  private final MemeApplicationServiceV1 memeApplicationService;
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
 
-  public PatchMemeHandler(MemeCommandServiceV1 memeCommandService){
-    this.memeCommandService = memeCommandService;
+  public PatchMemeHandler(MemeApplicationServiceV1 memeApplicationService){
+    this.memeApplicationService = memeApplicationService;
   }
 
   @Override
@@ -58,7 +59,7 @@ public class PatchMemeHandler implements RequestHandler<APIGatewayV2HTTPEvent, A
 
       // 4) Service 요청/응답
       PatchMemeRequest patchMemeRequest = MemeApiConverter.toPatchRequest(id, sub, dto);
-      PatchMemeResponse patchMemeResponse = memeCommandService.patch(patchMemeRequest);
+      PatchMemeResponse patchMemeResponse = memeApplicationService.patch(patchMemeRequest);
 
       // 5) Adapters 응답 반환
       StandardResponse<PatchMemeResponse> payload = StandardResponse.ok(patchMemeResponse);

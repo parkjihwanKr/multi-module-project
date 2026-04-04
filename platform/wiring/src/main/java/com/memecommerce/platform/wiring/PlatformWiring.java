@@ -10,6 +10,7 @@ import com.memecommerce.file.port.service.FileOutboxProcessorServiceV1;
 import com.memecommerce.file.wiring.FileWiring;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.wiring.InventoryWiring;
+import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.wiring.MemeWiring;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
@@ -187,6 +188,7 @@ public final class PlatformWiring {
 
   // Meme BC
   private static volatile MemeCommandServiceV1 cachedMemeCommandService;
+  private static volatile MemeApplicationServiceV1 cachedMemeApplicationService;
 
   // Emoji BC
   private static volatile EmojiApplicationServiceV1 cachedEmojiApplicationService;
@@ -425,6 +427,18 @@ public final class PlatformWiring {
         cachedMemeCommandService = MemeWiring.commandService();
       }
       return cachedMemeCommandService;
+    }
+  }
+
+  public static MemeApplicationServiceV1 memeApplicationService(){
+    if (cachedMemeApplicationService != null)
+      return cachedMemeApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedMemeApplicationService == null) {
+        cachedMemeApplicationService = MemeWiring.applicationService(userQueryOutboundPort());
+      }
+      return cachedMemeApplicationService;
     }
   }
 
