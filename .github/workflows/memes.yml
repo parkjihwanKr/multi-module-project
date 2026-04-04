@@ -1,0 +1,43 @@
+name: Memes
+
+on:
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'meme/**'
+      - 'infra/cfn/meme.yml'
+      - '.github/workflows/memes.yml'
+      - '.github/workflows/meme-adapters.yml'
+      - '.github/workflows/meme-except-adapters.yml'
+      - '.github/workflows/cfn-setup-meme.yml'
+  push:
+    branches: [ master ]
+    paths:
+      - 'meme/**'
+      - 'infra/cfn/meme.yml'
+      - '.github/workflows/memes.yml'
+      - '.github/workflows/meme-adapters.yml'
+      - '.github/workflows/meme-except-adapters.yml'
+      - '.github/workflows/cfn-setup-meme.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  meme-except-adapters:
+    uses: ./.github/workflows/meme-except-adapters.yml
+    secrets: inherit
+
+  meme-adapters:
+    needs: meme-except-adapters
+    uses: ./.github/workflows/meme-adapters.yml
+    secrets: inherit
+
+  cfn-setup-meme:
+    if: github.event_name == 'push'
+    needs: meme-adapters
+    uses: ./.github/workflows/cfn-setup-meme.yml
+    secrets: inherit
+    with:
+      artifact_key: ${{ needs.meme-adapters.outputs.artifact_key }}
