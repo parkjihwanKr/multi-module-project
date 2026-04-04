@@ -66,6 +66,32 @@ Resources:
               - s3:GetObjectVersion
             Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucketName}/*"
 
+  GitActionCfnIamManagedPolicyPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: gitaction-cfn-iam-managed-policy
+      Description: "Managed policy lifecycle policy for GitHub Actions CloudFormation deploy role"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # 1) Managed Policy 생성/조회/삭제
+          - Sid: ManageManagedPolicies
+            Effect: Allow
+            Action:
+              - iam:CreatePolicy
+              - iam:DeletePolicy
+              - iam:GetPolicy
+              - iam:GetPolicyVersion
+              - iam:ListPolicyVersions
+              - iam:CreatePolicyVersion
+              - iam:DeletePolicyVersion
+              - iam:SetDefaultPolicyVersion
+              - iam:TagPolicy
+              - iam:UntagPolicy
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-*"
+
   GitActionCfnPassRolePolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -207,7 +233,6 @@ Resources:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
               StringLike:
-                # PR 이벤트 트리거 추가
                 token.actions.githubusercontent.com:sub:
                   - !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/${GitHubBranch}"
                   - !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/*"
@@ -216,6 +241,7 @@ Resources:
 
       ManagedPolicyArns:
         - !Ref GitActionCfnCorePolicy
+        - !Ref GitActionCfnIamManagedPolicyPolicy
         - !Ref GitActionCfnPassRolePolicy
         - !Ref GitActionCfnAppResourcePolicy
         - !Ref GitActionCfnDnsAcmPolicy
@@ -232,6 +258,10 @@ Outputs:
   GitActionCfnCorePolicyArn:
     Description: "CloudFormation managed policy ARN"
     Value: !Ref GitActionCfnCorePolicy
+
+  GitActionCfnIamManagedPolicyPolicyArn:
+    Description: "IAM managed policy lifecycle policy ARN"
+    Value: !Ref GitActionCfnIamManagedPolicyPolicy
 
   GitActionCfnPassRolePolicyArn:
     Description: "PassRole managed policy ARN"
