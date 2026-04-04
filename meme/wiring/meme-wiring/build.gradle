@@ -3,6 +3,7 @@ dependencies {
     implementation project(":meme:app:meme-app")
     implementation project(":meme:infra:meme-infra")
 
+    implementation project(":user:port:user-port")
     implementation project(':platform:adapters:core')
     implementation project(':common:infra')
 

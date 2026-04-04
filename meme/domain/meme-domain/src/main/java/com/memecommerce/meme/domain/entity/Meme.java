@@ -17,6 +17,7 @@ public final class Meme {
 
   private final String id;
   private final String ownerSub;
+  private final String ownerNickname;
   private final String name;
   private final String description;
   private final boolean highlight;
@@ -35,6 +36,11 @@ public final class Meme {
   @DynamoDbAttribute("ownerSub")
   public String getOwnerSub() {
     return ownerSub;
+  }
+
+  @DynamoDbAttribute("ownerNickname")
+  public String getOwnerNickname() {
+    return ownerNickname;
   }
 
   @DynamoDbAttribute("name")
@@ -87,6 +93,7 @@ public final class Meme {
     return Builder.builder()
         .id(id)
         .ownerSub(ownerSub)
+        .ownerNickname(ownerNickname)
         .name(name)
         .description(description)
         .highlight(highlight)
@@ -100,6 +107,7 @@ public final class Meme {
   public static final class Builder {
     private String id;
     private String ownerSub;
+    private String ownerNickname;
     private String name;
     private String description;
     private boolean highlight;
@@ -118,6 +126,11 @@ public final class Meme {
 
     public Builder ownerSub(String ownerSub) {
       this.ownerSub = ownerSub;
+      return this;
+    }
+
+    public Builder ownerNickname(String ownerNickname) {
+      this.ownerNickname = ownerNickname;
       return this;
     }
 
@@ -165,6 +178,7 @@ public final class Meme {
       return new Meme(
           id,
           ownerSub,
+          ownerNickname,
           name,
           description,
           highlight,

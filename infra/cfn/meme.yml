@@ -1,0 +1,554 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "meme domain infrastructure"
+
+Parameters:
+  DeployEnv:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+
+  ArtifactBucket:
+    Type: String
+    Description: "Lambda artifact bucket name"
+
+  ArtifactKey:
+    Type: String
+    Description: "Lambda artifact key"
+
+  Runtime:
+    Type: String
+    Default: java17
+
+  MemorySize:
+    Type: Number
+    Default: 1024
+
+  Timeout:
+    Type: Number
+    Default: 30
+
+  ApiName:
+    Type: String
+    Default: api-meme
+
+  HostedZoneName:
+    Type: String
+    Default: ""
+
+  ApiCertificateArn:
+    Type: String
+    Default: ""
+
+  CreateCustomDomain:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+
+  HttpApiAuthorizerId:
+    Type: String
+    Default: ""
+    Description: "Existing HTTP API JWT Authorizer ID. Empty means open routes except health also NONE."
+
+Conditions:
+  IsDev: !Equals [!Ref DeployEnv, dev]
+  UseCustomDomain: !Equals [!Ref CreateCustomDomain, "true"]
+  HasAuthorizer: !Not [!Equals [!Ref HttpApiAuthorizerId, ""]]
+
+Resources:
+  MemeTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "memecommerce-meme-${DeployEnv}"
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: updatedAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: gsi_status_updatedAt
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: updatedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: Domain
+          Value: meme
+        - Key: DeployEnv
+          Value: !Ref DeployEnv
+
+  MemeLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-meme-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaAssumeRole
+            Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: !Sub "memecommerce-meme-dynamodb-policy-${DeployEnv}"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: MemeTableReadWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt MemeTable.Arn
+                  - !Sub "${MemeTable.Arn}/index/*"
+
+  MemeHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowHeaders:
+          - authorization
+          - content-type
+          - x-idempotency-key
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        ExposeHeaders:
+          - content-type
+        MaxAge: 86400
+
+  MemeHttpApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      StageName: "$default"
+      AutoDeploy: true
+      DefaultRouteSettings:
+        DetailedMetricsEnabled: true
+
+  CreateMemeFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "create-meme-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.meme.adapters.lambda.CreateMemeHandler::handleRequest
+      Role: !GetAtt MemeLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_TABLE_NAME: !Ref MemeTable
+
+  GetMemeListFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-memes-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.meme.adapters.lambda.GetMemeListHandler::handleRequest
+      Role: !GetAtt MemeLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_TABLE_NAME: !Ref MemeTable
+
+  HealthCheckMemeFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "health-check-meme-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.meme.adapters.lambda.HealthCheckMemeHandler::handleRequest
+      Role: !GetAtt MemeLambdaRole.Arn
+      MemorySize: 512
+      Timeout: 10
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  PatchMemeFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "patch-meme-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.meme.adapters.lambda.PatchMemeHandler::handleRequest
+      Role: !GetAtt MemeLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_TABLE_NAME: !Ref MemeTable
+
+  SoftDeleteMemeFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "soft-delete-meme-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.meme.adapters.lambda.SoftDeleteMemeHandler::handleRequest
+      Role: !GetAtt MemeLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_TABLE_NAME: !Ref MemeTable
+
+  RestoreMemeFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "restore-meme-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.meme.adapters.lambda.RestoreMemeHandler::handleRequest
+      Role: !GetAtt MemeLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_TABLE_NAME: !Ref MemeTable
+
+  CreateMemeIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt CreateMemeFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  GetMemeListIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetMemeListFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  HealthCheckMemeIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt HealthCheckMemeFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  PatchMemeIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt PatchMemeFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  SoftDeleteMemeIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt SoftDeleteMemeFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  RestoreMemeIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt RestoreMemeFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  CreateMemeRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: !Not [!Condition HasAuthorizer]
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "POST /v1/memes"
+      Target: !Sub "integrations/${CreateMemeIntegration}"
+
+  CreateMemeRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "POST /v1/memes"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${CreateMemeIntegration}"
+
+  GetMemeListRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: !Not [!Condition HasAuthorizer]
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "GET /v1/memes"
+      Target: !Sub "integrations/${GetMemeListIntegration}"
+
+  GetMemeListRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "GET /v1/memes"
+      # AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${GetMemeListIntegration}"
+
+  HealthCheckMemeRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "GET /v1/memes/health"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${HealthCheckMemeIntegration}"
+
+  PatchMemeRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: !Not [!Condition HasAuthorizer]
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "PATCH /v1/memes/{id}"
+      Target: !Sub "integrations/${PatchMemeIntegration}"
+
+  PatchMemeRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "PATCH /v1/memes/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${PatchMemeIntegration}"
+
+  SoftDeleteMemeRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: !Not [!Condition HasAuthorizer]
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "DELETE /v1/memes/{id}"
+      Target: !Sub "integrations/${SoftDeleteMemeIntegration}"
+
+  SoftDeleteMemeRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "DELETE /v1/memes/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${SoftDeleteMemeIntegration}"
+
+  RestoreMemeRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: !Not [!Condition HasAuthorizer]
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "PATCH /v1/memes/{id}/restore"
+      Target: !Sub "integrations/${RestoreMemeIntegration}"
+
+  RestoreMemeRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      RouteKey: "PATCH /v1/memes/{id}/restore"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${RestoreMemeIntegration}"
+
+  CreateMemePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CreateMemeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
+
+  GetMemeListPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetMemeListFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
+
+  HealthCheckMemePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref HealthCheckMemeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
+
+  PatchMemePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PatchMemeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
+
+  SoftDeleteMemePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SoftDeleteMemeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
+
+  RestoreMemePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RestoreMemeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeHttpApi}/*/*"
+
+  MemeDomainName:
+    Type: AWS::ApiGatewayV2::DomainName
+    Condition: UseCustomDomain
+    Properties:
+      DomainName: !If
+        - IsDev
+        - !Sub "api.dev.${HostedZoneName}"
+        - !Sub "api.${HostedZoneName}"
+      DomainNameConfigurations:
+        - CertificateArn: !Ref ApiCertificateArn
+          EndpointType: REGIONAL
+          SecurityPolicy: TLS_1_2
+
+  MemeApiMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Condition: UseCustomDomain
+    Properties:
+      ApiId: !Ref MemeHttpApi
+      DomainName: !Ref MemeDomainName
+      Stage: !Ref MemeHttpApiStage
+      ApiMappingKey: v1
+
+  MemeRoute53Record:
+    Type: AWS::Route53::RecordSet
+    Condition: UseCustomDomain
+    Properties:
+      HostedZoneName: !Sub "${HostedZoneName}."
+      Name: !If
+        - IsDev
+        - !Sub "api.dev.${HostedZoneName}."
+        - !Sub "api.${HostedZoneName}."
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt MemeDomainName.RegionalDomainName
+        HostedZoneId: !GetAtt MemeDomainName.RegionalHostedZoneId
+
+Outputs:
+  MemeTableName:
+    Description: "meme table name"
+    Value: !Ref MemeTable
+
+  MemeTableArn:
+    Description: "meme table arn"
+    Value: !GetAtt MemeTable.Arn
+
+  MemeHttpApiId:
+    Description: "meme http api id"
+    Value: !Ref MemeHttpApi
+
+  MemeHttpApiEndpoint:
+    Description: "meme http api endpoint"
+    Value: !Sub "https://${MemeHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+
+  CreateMemeFunctionName:
+    Description: "create meme lambda function name"
+    Value: !Ref CreateMemeFunction
+
+  GetMemeListFunctionName:
+    Description: "get meme list lambda function name"
+    Value: !Ref GetMemeListFunction
+
+  HealthCheckMemeFunctionName:
+    Description: "health check meme lambda function name"
+    Value: !Ref HealthCheckMemeFunction
+
+  PatchMemeFunctionName:
+    Description: "patch meme lambda function name"
+    Value: !Ref PatchMemeFunction
+
+  SoftDeleteMemeFunctionName:
+    Description: "soft delete meme lambda function name"
+    Value: !Ref SoftDeleteMemeFunction
+
+  RestoreMemeFunctionName:
+    Description: "restore meme lambda function name"
+    Value: !Ref RestoreMemeFunction
+
+  MemeCustomDomainName:
+    Condition: UseCustomDomain
+    Description: "meme custom domain name"
+    Value: !Ref MemeDomainName

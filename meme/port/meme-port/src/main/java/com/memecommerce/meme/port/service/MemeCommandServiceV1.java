@@ -1,14 +1,12 @@
 package com.memecommerce.meme.port.service;
 
-import com.memecommerce.meme.port.usecase.request.CreateMemeRequest;
-import com.memecommerce.meme.port.usecase.request.DeleteMemeRequest;
-import com.memecommerce.meme.port.usecase.request.PatchMemeRequest;
-import com.memecommerce.meme.port.usecase.response.CreateMemeResponse;
-import com.memecommerce.meme.port.usecase.response.PatchMemeResponse;
-import com.memecommerce.meme.port.usecase.response.SoftDeleteMemeResponse;
+import com.memecommerce.meme.domain.entity.Meme;
+import com.memecommerce.meme.port.usecase.command.CreateMemeCommand;
+import com.memecommerce.meme.port.usecase.command.DeleteMemeCommand;
+import com.memecommerce.meme.port.usecase.command.PatchMemeCommand;
 
 public interface MemeCommandServiceV1 {
-  CreateMemeResponse create(CreateMemeRequest request);
-  PatchMemeResponse patch(PatchMemeRequest request);
-  SoftDeleteMemeResponse softDeleteOrRestore(DeleteMemeRequest request);
+  Meme create(CreateMemeCommand command);
+  Meme patch(PatchMemeCommand command);
+  Meme softDeleteOrRestore(DeleteMemeCommand command);
 }

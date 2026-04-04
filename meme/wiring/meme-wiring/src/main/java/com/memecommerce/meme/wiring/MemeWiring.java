@@ -2,17 +2,20 @@ package com.memecommerce.meme.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.meme.app.MemeApplicationServiceImplV1;
 import com.memecommerce.meme.domain.entity.Meme;
 import com.memecommerce.meme.domain.entity.MemeFactory;
 import com.memecommerce.meme.infra.repository.MemeAtomicRepositoryImplV1;
 import com.memecommerce.meme.infra.repository.MemeQueryRepositoryImplV1;
 import com.memecommerce.meme.infra.service.MemeCommandServiceImplV1;
 import com.memecommerce.meme.infra.service.MemeQueryServiceImplV1;
+import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.repository.MemeAtomicRepositoryV1;
 import com.memecommerce.meme.port.repository.MemeQueryRepositoryV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.port.service.MemeQueryServiceV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -35,6 +38,7 @@ public class MemeWiring {
   private static volatile ObjectMapper cachedObjectMapper;
 
   private static volatile MemeFactory cachedMemeFactory;
+  private static volatile MemeApplicationServiceV1 cachedApplicationService;
   private static volatile MemeQueryServiceV1 cachedQueryService;
   private static volatile MemeCommandServiceV1 cachedCommandService;
   private static volatile MemeQueryRepositoryV1 cachedQueryRepository;
@@ -175,6 +179,22 @@ public class MemeWiring {
             atomicRepository());
       }
       return cachedCommandService;
+    }
+  }
+
+  public static MemeApplicationServiceV1 applicationService(
+      UserQueryOutboundPortV1 userQueryOutboundPort) {
+    MemeApplicationServiceV1 local = cachedApplicationService;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedApplicationService == null) {
+        cachedApplicationService = new MemeApplicationServiceImplV1(
+            queryService(),
+            commandService(),
+            userQueryOutboundPort);
+      }
+      return cachedApplicationService;
     }
   }
 }

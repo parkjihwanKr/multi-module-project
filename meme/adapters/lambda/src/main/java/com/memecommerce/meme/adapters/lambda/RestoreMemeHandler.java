@@ -7,7 +7,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.meme.port.service.MemeCommandServiceV1;
+import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.usecase.request.DeleteMemeRequest;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
@@ -17,8 +17,8 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 
-// Lambda Func name : memes-adapters-restore
-// Route Path : PATCH /v1/memes/{memeId}
+// Lambda Func name : restore-meme-adapters-${DeployEnv}
+// Route Path : PATCH /v1/memes/{id}
 
 /**
  * 주문이 완료된 상태의 주문을 '삭제'하는 메서드
@@ -26,14 +26,14 @@ import java.util.Objects;
 public class RestoreMemeHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final MemeCommandServiceV1 memeCommandService;
+  private final MemeApplicationServiceV1 memeApplicationService;
 
   public RestoreMemeHandler() {
-    this(PlatformWiring.memeCommandService());
+    this(PlatformWiring.memeApplicationService());
   }
 
-  public RestoreMemeHandler(MemeCommandServiceV1 memeCommandService) {
-    this.memeCommandService = Objects.requireNonNull(memeCommandService);
+  public RestoreMemeHandler(MemeApplicationServiceV1 memeApplicationService) {
+    this.memeApplicationService = Objects.requireNonNull(memeApplicationService);
   }
 
   @Override
@@ -51,7 +51,7 @@ public class RestoreMemeHandler
 
     try {
       String memeId = GatewayRequestParams.requirePathParam(request, "memeId");
-      memeCommandService.softDeleteOrRestore(
+      memeApplicationService.softDeleteOrRestore(
           DeleteMemeRequest.of(memeId, sub, false));
 
       return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());

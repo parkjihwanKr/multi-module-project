@@ -53,12 +53,12 @@ public class MemeAtomicRepositoryImplV1 implements MemeAtomicRepositoryV1 {
   }
 
   @Override
-  public Meme patch(PatchMemeCommand command) {
+  public Meme patch(PatchMemeCommand command, Instant now) {
     // 1) 최소 검증
     if (command == null)
       throw new MemeCustomException(MemeExceptionCode.REQUIRED_FIELDS, "command");
     validateFields(command.getId(), command.getName(), command.getDescription());
-    if (command.getNow() == null)
+    if (now == null)
       throw new MemeCustomException(MemeExceptionCode.REQUIRED_FIELDS, "now");
 
     // 2) 밈 수정 요청
@@ -77,7 +77,7 @@ public class MemeAtomicRepositoryImplV1 implements MemeAtomicRepositoryV1 {
             ":name", AttributeValue.builder().s(command.getName()).build(),
             ":description", AttributeValue.builder().s(command.getDescription()).build(),
             ":updatedAt", AttributeValue.builder()
-                .n(String.valueOf(command.getNow().toEpochMilli()))
+                .n(String.valueOf(now.toEpochMilli()))
                 .build()
         ))
         .returnValues(ReturnValue.ALL_NEW)
@@ -96,7 +96,7 @@ public class MemeAtomicRepositoryImplV1 implements MemeAtomicRepositoryV1 {
   }
 
   @Override
-  public Meme softDelete(DeleteMemeCommand command) {
+  public Meme softDelete(DeleteMemeCommand command, Instant now) {
     // 1) command 검증
     if (!command.isFlags())
       throw new MemeCustomException(MemeExceptionCode.BAD_REQUEST_DELETE_ACTION,
@@ -118,13 +118,13 @@ public class MemeAtomicRepositoryImplV1 implements MemeAtomicRepositoryV1 {
         ))
         .expressionAttributeValues(Map.of(
             ":updatedAt", AttributeValue.builder()
-                .n(String.valueOf(command.getNow().toEpochMilli()))
+                .n(String.valueOf(now))
                 .build(),
             ":isDeleted", AttributeValue.builder()
                 .bool(true)
                 .build(),
             ":deletedAt", AttributeValue.builder()
-                .n(String.valueOf(command.getNow().toEpochMilli()))
+                .n(String.valueOf(now))
                 .build(),
             ":false", AttributeValue.builder()
                 .bool(false)
@@ -143,7 +143,7 @@ public class MemeAtomicRepositoryImplV1 implements MemeAtomicRepositoryV1 {
   }
 
   @Override
-  public Meme restore(DeleteMemeCommand command) {
+  public Meme restore(DeleteMemeCommand command, Instant now) {
     if (command.isFlags()) {
       throw new MemeCustomException(
           MemeExceptionCode.BAD_REQUEST_DELETE_ACTION,
@@ -164,7 +164,7 @@ public class MemeAtomicRepositoryImplV1 implements MemeAtomicRepositoryV1 {
         ))
         .expressionAttributeValues(Map.of(
             ":updatedAt", AttributeValue.builder()
-                .n(String.valueOf(command.getNow().toEpochMilli()))
+                .n(String.valueOf(now))
                 .build(),
             ":isDeleted", AttributeValue.builder()
                 .bool(false)
