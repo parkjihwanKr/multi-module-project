@@ -18,9 +18,10 @@ public class MemeQueryServiceImplV1 implements MemeQueryServiceV1 {
     return memeQueryRepository.findList(query);
   }
 
+  // Route Path로 받는 id는 memeId
   @Override
-  public Meme get(String id) {
-    return memeQueryRepository.findById(id).orElseThrow(
+  public Meme get(String memeId) {
+    return memeQueryRepository.findById(memeId).orElseThrow(
         ()-> new MemeCustomException(MemeExceptionCode.NOT_FOUND));
   }
 }

@@ -4,11 +4,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.meme.app.MemeApplicationServiceImplV1;
 import com.memecommerce.meme.domain.entity.Meme;
-import com.memecommerce.meme.domain.entity.MemeFactory;
+import com.memecommerce.meme.domain.entity.MemeFactoryV2;
 import com.memecommerce.meme.infra.repository.MemeAtomicRepositoryImplV1;
 import com.memecommerce.meme.infra.repository.MemeQueryRepositoryImplV1;
 import com.memecommerce.meme.infra.service.MemeCommandServiceImplV1;
 import com.memecommerce.meme.infra.service.MemeQueryServiceImplV1;
+import com.memecommerce.meme.infra.validator.MemeValidator;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.repository.MemeAtomicRepositoryV1;
 import com.memecommerce.meme.port.repository.MemeQueryRepositoryV1;
@@ -37,10 +38,11 @@ public class MemeWiring {
   private static volatile Clock cachedClock;
   private static volatile ObjectMapper cachedObjectMapper;
 
-  private static volatile MemeFactory cachedMemeFactory;
+  private static volatile MemeFactoryV2 cachedMemeFactory;
   private static volatile MemeApplicationServiceV1 cachedApplicationService;
   private static volatile MemeQueryServiceV1 cachedQueryService;
   private static volatile MemeCommandServiceV1 cachedCommandService;
+  private static volatile MemeValidator cachedValidator;
   private static volatile MemeQueryRepositoryV1 cachedQueryRepository;
   private static volatile MemeAtomicRepositoryV1 cachedAtomicRepository;
 
@@ -113,15 +115,25 @@ public class MemeWiring {
     }
   }
 
-  public static MemeFactory factory() {
-    MemeFactory local = cachedMemeFactory;
+  public static MemeFactoryV2 factory() {
+    MemeFactoryV2 local = cachedMemeFactory;
     if (local != null) return local;
 
     synchronized (MemeWiring.class) {
       if (cachedMemeFactory == null) {
-        cachedMemeFactory = new MemeFactory();
+        cachedMemeFactory = new MemeFactoryV2();
       }
       return cachedMemeFactory;
+    }
+  }
+
+  public static MemeValidator validator(){
+    MemeValidator local = cachedValidator;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedValidator == null) new MemeValidator();
+      return cachedValidator;
     }
   }
 
@@ -133,11 +145,14 @@ public class MemeWiring {
       if (cachedQueryRepository == null) {
         cachedQueryRepository = new MemeQueryRepositoryImplV1(
             memeTable(),
-            objectMapper());
+            objectMapper(),
+            validator());
       }
       return cachedQueryRepository;
     }
   }
+
+
 
   public static MemeAtomicRepositoryV1 atomicRepository() {
     MemeAtomicRepositoryV1 local = cachedAtomicRepository;
@@ -147,7 +162,7 @@ public class MemeWiring {
       if (cachedAtomicRepository == null) {
         cachedAtomicRepository = new MemeAtomicRepositoryImplV1(
             requireNonBlank("MEMES_TABLE", MEMES_TABLE),
-            ddb());
+            ddb(), validator());
       }
       return cachedAtomicRepository;
     }
@@ -175,7 +190,6 @@ public class MemeWiring {
         cachedCommandService = new MemeCommandServiceImplV1(
             clock(),
             factory(),
-            queryRepository(),
             atomicRepository());
       }
       return cachedCommandService;

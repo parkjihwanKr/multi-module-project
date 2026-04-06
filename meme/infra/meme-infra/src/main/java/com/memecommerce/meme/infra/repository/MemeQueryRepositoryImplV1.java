@@ -6,8 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.meme.domain.entity.Meme;
-import com.memecommerce.meme.domain.exception.MemeCustomException;
-import com.memecommerce.meme.domain.exception.MemeExceptionCode;
+import com.memecommerce.meme.infra.validator.MemeValidator;
 import com.memecommerce.meme.port.repository.MemeQueryRepositoryV1;
 import com.memecommerce.meme.port.usecase.query.GetMemeListQuery;
 import java.nio.charset.StandardCharsets;
@@ -30,12 +29,12 @@ public class MemeQueryRepositoryImplV1 implements MemeQueryRepositoryV1 {
 
   private final DynamoDbTable<Meme> memeTable;
   private final ObjectMapper objectMapper;
+  private final MemeValidator memeValidator;
 
   @Override
   public Optional<Meme> findById(String id) {
-    // 1) PK 검증
-    if (id == null || id.isEmpty())
-      throw new MemeCustomException(MemeExceptionCode.REQUIRED_FIELDS, "id");
+    // 1) ID 검증
+    memeValidator.validateId(id);
 
     // 2) Key 생성 및 반환
     Key key = Key.builder().partitionValue(id).build();
@@ -47,36 +46,41 @@ public class MemeQueryRepositoryImplV1 implements MemeQueryRepositoryV1 {
     PageRequest pageRequest = query.getPageRequest();
     int size = pageRequest.clampSize(1, 100);
 
-    boolean scanIndexForward = switch (query.getOrder()) {
-      case LATEST -> false;
-      case OLDEST -> true;
-    };
+    boolean scanIndexForward =
+        switch (query.getOrder()) {
+          case LATEST -> false;
+          case OLDEST -> true;
+        };
 
     DynamoDbIndex<Meme> statusUpdatedAtIndex = memeTable.index(Meme.GSI_STATUS_UPDATED_AT);
 
-    QueryEnhancedRequest.Builder requestBuilder = QueryEnhancedRequest.builder()
-        .queryConditional(QueryConditional.keyEqualTo(
-            Key.builder()
-                .partitionValue(query.getStatus())
-                .build()))
-        .scanIndexForward(scanIndexForward)
-        .limit(size);
+    QueryEnhancedRequest.Builder requestBuilder =
+        QueryEnhancedRequest.builder()
+            .queryConditional(
+                QueryConditional.keyEqualTo(
+                    Key.builder()
+                        .partitionValue(query.getStatus())
+                        .build()))
+            .scanIndexForward(scanIndexForward)
+            .limit(size);
 
     Map<String, AttributeValue> exclusiveStartKey = decodeCursor(pageRequest.getCursor());
     if (!exclusiveStartKey.isEmpty()) {
       requestBuilder.exclusiveStartKey(exclusiveStartKey);
     }
 
-    Page<Meme> page = statusUpdatedAtIndex.query(requestBuilder.build())
-        .stream()
-        .findFirst()
-        .orElseGet(() -> Page.create(List.of(), null));
+    Page<Meme> page =
+        statusUpdatedAtIndex.query(requestBuilder.build())
+            .stream()
+            .findFirst()
+            .orElseGet(() -> Page.create(List.of(), null));
 
     List<Meme> memes = page.items().stream().collect(Collectors.toList());
 
-    String nextCursor = page.lastEvaluatedKey() != null && !page.lastEvaluatedKey().isEmpty()
-        ? encodeCursor(page.lastEvaluatedKey())
-        : null;
+    String nextCursor =
+        page.lastEvaluatedKey() != null && !page.lastEvaluatedKey().isEmpty()
+            ? encodeCursor(page.lastEvaluatedKey())
+            : null;
 
     return PageResult.of(memes, nextCursor);
   }

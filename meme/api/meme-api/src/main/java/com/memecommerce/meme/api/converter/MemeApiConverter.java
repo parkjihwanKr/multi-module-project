@@ -3,7 +3,6 @@ package com.memecommerce.meme.api.converter;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.meme.api.dto.MemeRequestDto;
 import com.memecommerce.meme.api.dto.MemeRequestDto.PatchDto;
-import com.memecommerce.meme.port.order.MemeListOrder;
 import com.memecommerce.meme.port.usecase.request.CreateMemeRequest;
 import com.memecommerce.meme.port.usecase.request.GetMemeListRequest;
 import com.memecommerce.meme.port.usecase.request.PatchMemeRequest;
@@ -12,7 +11,9 @@ public class MemeApiConverter {
   private MemeApiConverter(){}
   public static CreateMemeRequest toCreateRequest(
       String sub, MemeRequestDto.CreateDto dto){
-    return CreateMemeRequest.of(sub, dto.getName(), dto.getDescription());
+    return CreateMemeRequest.of(
+        sub, dto.getName(), dto.getDescription(),
+        dto.getAllowDerivative(), dto.getAllowCommercialUse());
   }
 
   public static GetMemeListRequest toGetListRequest(

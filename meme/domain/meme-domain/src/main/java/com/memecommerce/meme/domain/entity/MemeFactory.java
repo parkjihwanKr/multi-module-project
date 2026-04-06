@@ -4,7 +4,7 @@ import java.time.Instant;
 
 public class MemeFactory {
 
-  public Meme of(String name, String description, String sub, Instant now){
+  public Meme of(String name, String description, String sub, Instant now) {
     return Meme.Builder.builder()
         .name(name)
         .description(description)
@@ -12,7 +12,6 @@ public class MemeFactory {
         .updatedAt(now)
         .status(MemeStatus.REGISTERED)
         .highlight(false)
-        .ownerSub(sub)
         .build();
   }
 }

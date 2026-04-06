@@ -33,7 +33,10 @@ public class MemeApplicationServiceImplV1 implements MemeApplicationServiceV1 {
 
   @Override
   public GetMemeResponse get(String id) {
+    // 1) 밈 조회
     Meme meme = memeQueryService.get(id);
+
+    // 2) 응답 반환
     return GetMemeResponse.from(meme);
   }
 
@@ -54,8 +57,16 @@ public class MemeApplicationServiceImplV1 implements MemeApplicationServiceV1 {
 
   @Override
   public CreateMemeResponse create(CreateMemeRequest request){
+    // 1) 유효한 사람의 닉네임 조회
+    String ownerNickname = userOutboundPort.getNickname(request.getSub());
+
+    // 2) 밈 생성
     Meme meme = memeCommandService.create(
-        CreateMemeCommand.of(request.getSub(), request.getName(), request.getDescription()));
+        CreateMemeCommand.of(
+            request.getName(), request.getDescription(), ownerNickname,
+            request.isAllowDerivative(), request.isAllowCommercialUse()));
+
+    // 3) 응답 반환
     return CreateMemeResponse.from(meme);
   }
 
@@ -66,12 +77,11 @@ public class MemeApplicationServiceImplV1 implements MemeApplicationServiceV1 {
 
     // 2) 조회 및 검증
     Meme meme = memeQueryService.get(request.getId());
-    if (!meme.getOwnerSub().equals(request.getSub()))
-      throw new MemeCustomException(MemeExceptionCode.NOT_OWNER);
 
     // 3) 밈 수정
     PatchMemeCommand command
-        = PatchMemeCommand.of(request.getId(), request.getName(), request.getDescription());
+        = PatchMemeCommand.of(
+            meme.getId(), meme.getVer(), meme.getName(), meme.getDescription());
     Meme after = memeCommandService.patch(command);
 
     // 4) 응답 반환
@@ -85,15 +95,11 @@ public class MemeApplicationServiceImplV1 implements MemeApplicationServiceV1 {
     Meme meme = memeQueryService.get(request.getId());
 
     // 2) 밈 검증
-    //  - 소유자의 식별키가 같은지?
-    //  - 요청한 플래그가 같은지?
-    if (!meme.getOwnerSub().equals(request.getSub()))
-      throw new MemeCustomException(MemeExceptionCode.NOT_OWNER);
     if (request.isFlags() == meme.getIsDeleted())
       throw new MemeCustomException(MemeExceptionCode.SAME_REQUEST_IS_DELETED);
 
     // 3) 밈 소프트 딜리트 요청
-    DeleteMemeCommand command = DeleteMemeCommand.of(request.getId(), isDeleted);
+    DeleteMemeCommand command = DeleteMemeCommand.of(request.getId(), meme.getVer(), isDeleted);
     Meme after = memeCommandService.softDeleteOrRestore(command);
     return SoftDeleteMemeResponse.from(after);
   }

@@ -7,6 +7,7 @@ import lombok.Getter;
 @Getter
 public class PatchMemeRequest {
 
+  // memeId
   private final String id;
   private final String sub;
   private final String name;

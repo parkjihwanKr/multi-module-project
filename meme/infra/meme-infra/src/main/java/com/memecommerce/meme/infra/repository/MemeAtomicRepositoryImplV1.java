@@ -1,10 +1,12 @@
 package com.memecommerce.meme.infra.repository;
 
 import com.memecommerce.meme.domain.entity.Meme;
-import com.memecommerce.meme.domain.entity.MemeStatus;
 import com.memecommerce.meme.domain.exception.MemeCustomException;
 import com.memecommerce.meme.domain.exception.MemeExceptionCode;
-import com.memecommerce.meme.infra.constants.MemeConstants;
+import com.memecommerce.meme.infra.constants.MemeDdbConstants;
+import com.memecommerce.meme.infra.mapper.CreateMemeItemMapper;
+import com.memecommerce.meme.infra.mapper.MemeRecordMapper;
+import com.memecommerce.meme.infra.validator.MemeValidator;
 import com.memecommerce.meme.port.repository.MemeAtomicRepositoryV1;
 import com.memecommerce.meme.port.usecase.command.DeleteMemeCommand;
 import com.memecommerce.meme.port.usecase.command.PatchMemeCommand;
@@ -23,30 +25,46 @@ public class MemeAtomicRepositoryImplV1 implements MemeAtomicRepositoryV1 {
 
   private final String memeTable;
   private final DynamoDbClient dynamoDbClient;
+  private final MemeValidator validator;
 
-  public MemeAtomicRepositoryImplV1(String memeTable, DynamoDbClient dynamoDbClient) {
+  public MemeAtomicRepositoryImplV1(
+      String memeTable,
+      DynamoDbClient dynamoDbClient,
+      MemeValidator validator) {
+
     if (memeTable == null || memeTable.isEmpty()) {
       throw new MemeCustomException(MemeExceptionCode.REQUIRED_TABLE);
     }
+
+    if (dynamoDbClient == null) {
+      throw new MemeCustomException(MemeExceptionCode.REQUIRED_FIELDS, "dynamoDbClient");
+    }
+
+    if (validator == null) {
+      throw new MemeCustomException(MemeExceptionCode.REQUIRED_FIELDS, "validator");
+    }
+
     this.memeTable = memeTable;
     this.dynamoDbClient = dynamoDbClient;
+    this.validator = validator;
   }
 
   @Override
   public void create(Meme meme) {
-    // 1) 최소 검증
-    if (meme == null)
-      throw new MemeCustomException(MemeExceptionCode.REQUIRED_FIELDS, "meme");
-    validateFields(meme.getId(), meme.getName(), meme.getDescription());
+    // 1) 생성 요청 검증
+    validator.validateCreate(meme);
 
     // 2) 밈 생성 요청
-    PutItemRequest req = PutItemRequest.builder()
-        .tableName(memeTable)
-        .item(toItem(meme))
-        .conditionExpression("attribute_not_exists(#pk)")
-        .expressionAttributeNames(Map.of("#pk", MemeConstants.ID))
-        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
-        .build();
+    PutItemRequest req =
+        PutItemRequest.builder()
+            .tableName(memeTable)
+            .item(CreateMemeItemMapper.toItem(meme))
+            .conditionExpression(MemeDdbConstants.EXPR_CONDITION_ATTRIBUTE_NOT_EXISTS_PK)
+            .expressionAttributeNames(
+                Map.of(
+                    MemeDdbConstants.EXPR_NAME_PK, MemeDdbConstants.ATTR_ID))
+            .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+            .build();
 
     // 3) DDB put
     dynamoDbClient.putItem(req);
@@ -54,191 +72,149 @@ public class MemeAtomicRepositoryImplV1 implements MemeAtomicRepositoryV1 {
 
   @Override
   public Meme patch(PatchMemeCommand command, Instant now) {
-    // 1) 최소 검증
-    if (command == null)
+    // 1) 수정 요청 검증
+    if (command == null) {
       throw new MemeCustomException(MemeExceptionCode.REQUIRED_FIELDS, "command");
-    validateFields(command.getId(), command.getName(), command.getDescription());
-    if (now == null)
-      throw new MemeCustomException(MemeExceptionCode.REQUIRED_FIELDS, "now");
-
-    // 2) 밈 수정 요청
-    UpdateItemRequest req = UpdateItemRequest.builder()
-        .tableName(memeTable)
-        .key(Map.of(MemeConstants.ID, getAttributeId(command.getId())))
-        .updateExpression("SET #name = :name, #description = :description, #updatedAt = :updatedAt")
-        .conditionExpression("attribute_exists(#pk)")
-        .expressionAttributeNames(Map.of(
-            "#pk", MemeConstants.ID,
-            "#name", MemeConstants.NAME,
-            "#description", MemeConstants.DESCRIPTION,
-            "#updatedAt", MemeConstants.UPDATED_AT
-        ))
-        .expressionAttributeValues(Map.of(
-            ":name", AttributeValue.builder().s(command.getName()).build(),
-            ":description", AttributeValue.builder().s(command.getDescription()).build(),
-            ":updatedAt", AttributeValue.builder()
-                .n(String.valueOf(now.toEpochMilli()))
-                .build()
-        ))
-        .returnValues(ReturnValue.ALL_NEW)
-        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
-        .build();
-
-    // 3) DDB Update
-    UpdateItemResponse response = dynamoDbClient.updateItem(req);
-
-    if (response.attributes() == null || response.attributes().isEmpty()) {
-      throw new MemeCustomException(MemeExceptionCode.NOT_FOUND);
     }
 
-    // 4) 최신화된 Meme으로 반환
-    return toMeme(response.attributes());
+    validator.validatePatch(command.getId(), command.getName(), command.getDescription(), now);
+
+    // 2) 밈 수정 요청
+    UpdateItemRequest req =
+        UpdateItemRequest.builder()
+            .tableName(memeTable)
+            .key(Map.of(MemeDdbConstants.ATTR_ID, getAttributeId(command.getId())))
+            .updateExpression(MemeDdbConstants.EXPR_UPDATE_PATCH_MEME)
+            .conditionExpression(MemeDdbConstants.EXPR_CONDITION_EXISTS_ID_AND_VER)
+            .expressionAttributeNames(
+                Map.of(
+                    MemeDdbConstants.EXPR_NAME_PK, MemeDdbConstants.ATTR_ID,
+                    MemeDdbConstants.EXPR_NAME_VER, MemeDdbConstants.ATTR_VER,
+                    MemeDdbConstants.EXPR_NAME_NAME, MemeDdbConstants.ATTR_NAME,
+                    MemeDdbConstants.EXPR_NAME_DESCRIPTION, MemeDdbConstants.ATTR_DESCRIPTION,
+                    MemeDdbConstants.EXPR_NAME_UPDATED_AT, MemeDdbConstants.ATTR_UPDATED_AT))
+            .expressionAttributeValues(
+                Map.of(
+                    MemeDdbConstants.EXPR_VALUE_NAME,
+                    AttributeValue.builder().s(command.getName()).build(),
+                    MemeDdbConstants.EXPR_VALUE_DESCRIPTION,
+                    AttributeValue.builder().s(command.getDescription()).build(),
+                    MemeDdbConstants.EXPR_VALUE_UPDATED_AT,
+                    AttributeValue.builder().n(String.valueOf(now.toEpochMilli())).build(),
+                    MemeDdbConstants.EXPR_VALUE_VER,
+                    AttributeValue.builder().n(String.valueOf(command.getVer())).build(),
+                    MemeDdbConstants.EXPR_VALUE_VER_INC,
+                    AttributeValue.builder().n("1").build()))
+            .returnValues(ReturnValue.ALL_NEW)
+            .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+            .build();
+
+    // 3) DDB update
+    try {
+      UpdateItemResponse response = dynamoDbClient.updateItem(req);
+
+      if (response.attributes() == null || response.attributes().isEmpty()) {
+        throw new MemeCustomException(MemeExceptionCode.NOT_FOUND);
+      }
+
+      // 4) 최신화된 Meme 반환
+      return MemeRecordMapper.toMeme(response.attributes());
+    } catch (ConditionalCheckFailedException e) {
+      throw new MemeCustomException(MemeExceptionCode.CONFLICT);
+    }
   }
 
   @Override
   public Meme softDelete(DeleteMemeCommand command, Instant now) {
-    // 1) command 검증
-    if (!command.isFlags())
-      throw new MemeCustomException(MemeExceptionCode.BAD_REQUEST_DELETE_ACTION,
-          "Your request command isDeleted : false, but this action is softDelete action.");
+    // 1) 삭제 요청 검증
+    validator.validateSoftDelete(command, now);
 
-    // 2) Delete 액션이더라도, Patch Request : 진짜 DB에서 삭제를 원하는 것이 아님.
-    UpdateItemRequest req = UpdateItemRequest.builder()
-        .tableName(memeTable)
-        .key(Map.of(MemeConstants.ID, getAttributeId(command.getId())))
-        .updateExpression(
-            "SET #updatedAt = :updatedAt, #isDeleted = :isDeleted, #deletedAt = :deletedAt")
-        .conditionExpression(
-            "attribute_exists(#pk) AND (attribute_not_exists(#isDeleted) OR #isDeleted = :false)")
-        .expressionAttributeNames(Map.of(
-            "#pk", MemeConstants.ID,
-            "#updatedAt", MemeConstants.UPDATED_AT,
-            "#isDeleted", MemeConstants.IS_DELETED,
-            "#deletedAt", MemeConstants.DELETED_AT
-        ))
-        .expressionAttributeValues(Map.of(
-            ":updatedAt", AttributeValue.builder()
-                .n(String.valueOf(now))
-                .build(),
-            ":isDeleted", AttributeValue.builder()
-                .bool(true)
-                .build(),
-            ":deletedAt", AttributeValue.builder()
-                .n(String.valueOf(now))
-                .build(),
-            ":false", AttributeValue.builder()
-                .bool(false)
-                .build()
-        ))
-        .returnValues(ReturnValue.ALL_NEW)
-        .build();
+    // 2) Soft Delete 요청
+    UpdateItemRequest req =
+        UpdateItemRequest.builder()
+            .tableName(memeTable)
+            .key(Map.of(MemeDdbConstants.ATTR_ID, getAttributeId(command.getId())))
+            .updateExpression(MemeDdbConstants.EXPR_UPDATE_SOFT_DELETE_MEME)
+            .conditionExpression(MemeDdbConstants.EXPR_CONDITION_EXISTS_ID_AND_NOT_DELETED_AND_VER)
+            .expressionAttributeNames(
+                Map.of(
+                    MemeDdbConstants.EXPR_NAME_PK, MemeDdbConstants.ATTR_ID,
+                    MemeDdbConstants.EXPR_NAME_VER, MemeDdbConstants.ATTR_VER,
+                    MemeDdbConstants.EXPR_NAME_UPDATED_AT, MemeDdbConstants.ATTR_UPDATED_AT,
+                    MemeDdbConstants.EXPR_NAME_IS_DELETED, MemeDdbConstants.ATTR_IS_DELETED,
+                    MemeDdbConstants.EXPR_NAME_DELETED_AT, MemeDdbConstants.ATTR_DELETED_AT))
+            .expressionAttributeValues(
+                Map.of(
+                    MemeDdbConstants.EXPR_VALUE_UPDATED_AT,
+                    AttributeValue.builder().n(String.valueOf(now.toEpochMilli())).build(),
+                    MemeDdbConstants.EXPR_VALUE_IS_DELETED,
+                    AttributeValue.builder().bool(true).build(),
+                    MemeDdbConstants.EXPR_VALUE_DELETED_AT,
+                    AttributeValue.builder().n(String.valueOf(now.toEpochMilli())).build(),
+                    MemeDdbConstants.EXPR_VALUE_FALSE,
+                    AttributeValue.builder().bool(false).build(),
+                    MemeDdbConstants.EXPR_VALUE_VER,
+                    AttributeValue.builder().n(String.valueOf(command.getVer())).build(),
+                    MemeDdbConstants.EXPR_VALUE_VER_INC,
+                    AttributeValue.builder().n("1").build()))
+            .returnValues(ReturnValue.ALL_NEW)
+            .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+            .build();
 
-    // 3) DDB Update
+    // 3) DDB update
     try {
       UpdateItemResponse response = dynamoDbClient.updateItem(req);
-      return toMeme(response.attributes());
+      return MemeRecordMapper.toMeme(response.attributes());
     } catch (ConditionalCheckFailedException e) {
-      throw new MemeCustomException(MemeExceptionCode.NOT_FOUND);
+      throw new MemeCustomException(MemeExceptionCode.CONFLICT);
     }
   }
 
   @Override
   public Meme restore(DeleteMemeCommand command, Instant now) {
-    if (command.isFlags()) {
-      throw new MemeCustomException(
-          MemeExceptionCode.BAD_REQUEST_DELETE_ACTION,
-          "restore action requires isDeleted=false.");
-    }
+    // 1) 복원 요청 검증
+    validator.validateRestore(command, now);
 
-    UpdateItemRequest req = UpdateItemRequest.builder()
-        .tableName(memeTable)
-        .key(Map.of(MemeConstants.ID, getAttributeId(command.getId())))
-        .updateExpression(
-            "SET #updatedAt = :updatedAt, #isDeleted = :isDeleted REMOVE #deletedAt")
-        .conditionExpression("attribute_exists(#pk) AND #isDeleted = :true")
-        .expressionAttributeNames(Map.of(
-            "#pk", MemeConstants.ID,
-            "#updatedAt", MemeConstants.UPDATED_AT,
-            "#isDeleted", MemeConstants.IS_DELETED,
-            "#deletedAt", MemeConstants.DELETED_AT
-        ))
-        .expressionAttributeValues(Map.of(
-            ":updatedAt", AttributeValue.builder()
-                .n(String.valueOf(now))
-                .build(),
-            ":isDeleted", AttributeValue.builder()
-                .bool(false)
-                .build(),
-            ":true", AttributeValue.builder()
-                .bool(true)
-                .build()
-        ))
-        .returnValues(ReturnValue.ALL_NEW)
-        .build();
+    // 2) Restore 요청
+    UpdateItemRequest req =
+        UpdateItemRequest.builder()
+            .tableName(memeTable)
+            .key(Map.of(MemeDdbConstants.ATTR_ID, getAttributeId(command.getId())))
+            .updateExpression(MemeDdbConstants.EXPR_UPDATE_RESTORE_MEME)
+            .conditionExpression(MemeDdbConstants.EXPR_CONDITION_EXISTS_ID_AND_DELETED_TRUE_AND_VER)
+            .expressionAttributeNames(
+                Map.of(
+                    MemeDdbConstants.EXPR_NAME_PK, MemeDdbConstants.ATTR_ID,
+                    MemeDdbConstants.EXPR_NAME_VER, MemeDdbConstants.ATTR_VER,
+                    MemeDdbConstants.EXPR_NAME_UPDATED_AT, MemeDdbConstants.ATTR_UPDATED_AT,
+                    MemeDdbConstants.EXPR_NAME_IS_DELETED, MemeDdbConstants.ATTR_IS_DELETED,
+                    MemeDdbConstants.EXPR_NAME_DELETED_AT, MemeDdbConstants.ATTR_DELETED_AT))
+            .expressionAttributeValues(
+                Map.of(
+                    MemeDdbConstants.EXPR_VALUE_UPDATED_AT,
+                    AttributeValue.builder().n(String.valueOf(now.toEpochMilli())).build(),
+                    MemeDdbConstants.EXPR_VALUE_IS_DELETED,
+                    AttributeValue.builder().bool(false).build(),
+                    MemeDdbConstants.EXPR_VALUE_TRUE,
+                    AttributeValue.builder().bool(true).build(),
+                    MemeDdbConstants.EXPR_VALUE_VER,
+                    AttributeValue.builder().n(String.valueOf(command.getVer())).build(),
+                    MemeDdbConstants.EXPR_VALUE_VER_INC,
+                    AttributeValue.builder().n("1").build()))
+            .returnValues(ReturnValue.ALL_NEW)
+            .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+            .build();
 
+    // 3) DDB update
     try {
       UpdateItemResponse response = dynamoDbClient.updateItem(req);
-      return toMeme(response.attributes());
+      return MemeRecordMapper.toMeme(response.attributes());
     } catch (ConditionalCheckFailedException e) {
-      throw new MemeCustomException(MemeExceptionCode.NOT_FOUND);
+      throw new MemeCustomException(MemeExceptionCode.CONFLICT);
     }
   }
 
-  private Map<String, AttributeValue> toItem(Meme meme) {
-    return Map.of(
-        MemeConstants.ID, AttributeValue.builder().s(meme.getId()).build(),
-        MemeConstants.OWNER_SUB, AttributeValue.builder().s(meme.getOwnerSub()).build(),
-        MemeConstants.NAME, AttributeValue.builder().s(meme.getName()).build(),
-        MemeConstants.DESCRIPTION, AttributeValue.builder().s(meme.getDescription()).build(),
-        MemeConstants.HIGHLIGHT, AttributeValue.builder().bool(meme.getHighlight()).build(),
-        MemeConstants.STATUS, AttributeValue.builder().s(meme.getStatus().name()).build(),
-        MemeConstants.CREATED_AT, AttributeValue.builder()
-            .n(String.valueOf(meme.getCreatedAt().toEpochMilli()))
-            .build(),
-        MemeConstants.UPDATED_AT, AttributeValue.builder()
-            .n(String.valueOf(meme.getUpdatedAt().toEpochMilli()))
-            .build()
-    );
-  }
-
-  private Meme toMeme(Map<String, AttributeValue> item) {
-    return Meme.Builder.builder()
-        .id(readString(item, MemeConstants.ID))
-        .ownerSub(readString(item, MemeConstants.OWNER_SUB))
-        .name(readString(item, MemeConstants.NAME))
-        .description(readString(item, MemeConstants.DESCRIPTION))
-        .highlight(readBoolean(item, MemeConstants.HIGHLIGHT))
-        .status(MemeStatus.valueOf(readString(item, MemeConstants.STATUS)))
-        .createdAt(readInstant(item, MemeConstants.CREATED_AT))
-        .updatedAt(readInstant(item, MemeConstants.UPDATED_AT))
-        .build();
-  }
-
-  private String readString(Map<String, AttributeValue> item, String key) {
-    AttributeValue value = item.get(key);
-    return value == null ? null : value.s();
-  }
-
-  private boolean readBoolean(Map<String, AttributeValue> item, String key) {
-    AttributeValue value = item.get(key);
-    return value != null && Boolean.TRUE.equals(value.bool());
-  }
-
-  private Instant readInstant(Map<String, AttributeValue> item, String key) {
-    AttributeValue value = item.get(key);
-    return value == null ? null : Instant.ofEpochMilli(Long.parseLong(value.n()));
-  }
-
-  private void validateFields(String id, String name, String description) {
-    if (id == null || id.isBlank())
-      throw new MemeCustomException(MemeExceptionCode.REQUIRED_FIELDS, "id");
-    if (name == null || name.isBlank())
-      throw new MemeCustomException(MemeExceptionCode.REQUIRED_FIELDS, "name");
-    if (description == null || description.isBlank())
-      throw new MemeCustomException(MemeExceptionCode.REQUIRED_FIELDS, "description");
-  }
-
-  private AttributeValue getAttributeId(String id){
+  private AttributeValue getAttributeId(String id) {
     return AttributeValue.builder().s(id).build();
   }
 }

@@ -12,20 +12,29 @@ public final class CreateMemeRequest {
   private final String sub;
   private final String name;
   private final String description;
+  private final boolean allowDerivative;
+  private final boolean allowCommercialUse;
 
   @Builder
-  private CreateMemeRequest(String sub, String name, String description) {
+  private CreateMemeRequest(
+      String sub, String name, String description,
+      boolean allowDerivative, boolean allowCommercialUse) {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.name = ValidationAssert.requireNonBlank("name",name);
     this.description = ValidationAssert.requireNonBlank("description",description);
+    this.allowDerivative = allowDerivative;
+    this.allowCommercialUse = allowCommercialUse;
   }
 
   public static CreateMemeRequest of(
-      String sub, String name, String description) {
+      String sub, String name, String description,
+      boolean allowDerivative, boolean allowCommercialUse) {
     return CreateMemeRequest.builder()
         .sub(sub)
         .name(name)
         .description(description)
+        .allowDerivative(allowDerivative)
+        .allowCommercialUse(allowCommercialUse)
         .build();
   }
 }

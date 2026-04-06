@@ -8,7 +8,6 @@ import lombok.Getter;
 @Getter
 public final class GetMemeListResponse {
   private final String id;
-  private final String ownerSub;
   private final String name;
   private final String description;
   private final boolean highlight;
@@ -18,7 +17,6 @@ public final class GetMemeListResponse {
 
   private GetMemeListResponse(
       String id,
-      String ownerSub,
       String name,
       String description,
       boolean highlight,
@@ -26,7 +24,6 @@ public final class GetMemeListResponse {
       Instant createdAt,
       Instant updatedAt) {
     this.id = id;
-    this.ownerSub = ownerSub;
     this.name = name;
     this.description = description;
     this.highlight = highlight;
@@ -38,7 +35,6 @@ public final class GetMemeListResponse {
   public static GetMemeListResponse from(Meme meme) {
     return new GetMemeListResponse(
         meme.getId(),
-        meme.getOwnerSub(),
         meme.getName(),
         meme.getDescription(),
         meme.getHighlight(),
