@@ -3,6 +3,7 @@ package com.memecommerce.meme.port.usecase.response;
 import com.memecommerce.meme.domain.entity.Meme;
 import com.memecommerce.meme.domain.entity.MemeStatus;
 import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import lombok.Getter;
 
 @Getter
@@ -11,9 +12,9 @@ public final class GetMemeListResponse {
   private final String name;
   private final String description;
   private final boolean highlight;
-  private final MemeStatus status;
-  private final Instant createdAt;
-  private final Instant updatedAt;
+  private final String status;
+  private final String createdAt;
+  private final String updatedAt;
 
   private GetMemeListResponse(
       String id,
@@ -27,9 +28,9 @@ public final class GetMemeListResponse {
     this.name = name;
     this.description = description;
     this.highlight = highlight;
-    this.status = status;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
+    this.status = status.getCode();
+    this.createdAt = toIsoInstantString(createdAt);
+    this.updatedAt = toIsoInstantString(updatedAt);
   }
 
   public static GetMemeListResponse from(Meme meme) {
@@ -41,5 +42,9 @@ public final class GetMemeListResponse {
         meme.getStatus(),
         meme.getCreatedAt(),
         meme.getUpdatedAt());
+  }
+
+  private static String toIsoInstantString(Instant instant) {
+    return instant == null ? null : DateTimeFormatter.ISO_INSTANT.format(instant);
   }
 }

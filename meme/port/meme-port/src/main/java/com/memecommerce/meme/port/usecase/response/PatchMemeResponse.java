@@ -35,7 +35,6 @@ public class PatchMemeResponse {
   public static PatchMemeResponse from(Meme meme) {
     return PatchMemeResponse.builder()
         .id(meme.getId())
-        .ownerSub(meme.getOwnerSub())
         .name(meme.getName())
         .description(meme.getDescription())
         .highlight(meme.getHighlight())
