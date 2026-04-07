@@ -6,4 +6,6 @@ public final class MemeConstants {
 
   // 1) Index
   public static final String GSI_STATUS_UPDATED_AT = "gsi_status_updatedAt";
+  public static final String FIELD_ID = "id";
+  public static final String FIELD_STATUS = "status";
 }
