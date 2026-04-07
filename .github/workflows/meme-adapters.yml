@@ -1,89 +1,142 @@
-name: Emoji - Build & Publish libs
+name: Meme - Build meme-adapters-lambda
 
 # pr, push 트리거 삭제
 on:
   workflow_dispatch:
   workflow_call:
+    outputs:
+      artifact_bucket:
+        description: "Uploaded artifact bucket"
+        value: ${{ jobs.build.outputs.artifact_bucket }}
+      artifact_key:
+        description: "Uploaded artifact key"
+        value: ${{ jobs.build.outputs.artifact_key }}
 
 permissions:
   contents: read
   id-token: write
 
 jobs:
-  build-and-publish:
+  build:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - id: emoji-domain
-            gradlePath: ':emoji:domain:emoji-domain'
-            dir: 'emoji/domain/emoji-domain'
-          - id: emoji-port
-            gradlePath: ':emoji:port:emoji-port'
-            dir: 'emoji/port/emoji-port'
-          - id: emoji-app
-            gradlePath: ':emoji:app:emoji-app'
-            dir: 'emoji/app/emoji-app'
-          - id: emoji-infra
-            gradlePath: ':emoji:infra:emoji-infra'
-            dir: 'emoji/infra/emoji-infra'
+
+    outputs:
+      artifact_bucket: ${{ steps.s3.outputs.bucket }}
+      artifact_key: ${{ steps.s3.outputs.key }}
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ARTIFACT_ROLE_ARN }}
+      BUCKET_BASE: s3://maven-meme-commerce-apne2
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+      MODULE_DIR: meme/adapters/lambda
+      GRADLE_PROJECT: :meme:adapters:meme-adapters-lambda
+      ARTIFACT_NAME: meme-adapters-lambda
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Init submodules (use PAT)
+      - name: Init submodules
+        shell: bash
         run: |
+          set -euo pipefail
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
-      - uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: githubActionsCi
           aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: buildmemeAdapters
 
-      - run: chmod +x ./gradlew
-      - run: ./gradlew ${{ matrix.gradlePath }}:help
-      - run: ./gradlew ${{ matrix.gradlePath }}:clean ${{ matrix.gradlePath }}:test -x javadoc --no-daemon --info
-
-      - name: Upload test reports (only on failure)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.id }}-test-reports
-          retention-days: 3
-          path: |
-            ${{ matrix.dir }}/build/test-results/test/**
-            ${{ matrix.dir }}/build/reports/tests/test/**
-          if-no-files-found: ignore
-
-      - name: Publish
+      - name: Validate build inputs
+        shell: bash
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-            REPO="s3://maven-meme-commerce-apne2/releases/maven"
-          else
-            VERSION="${SNAPSHOT_VERSION}"
-            REPO="s3://maven-meme-commerce-apne2/snapshots/maven"
+          set -euo pipefail
+
+          if [[ -z "${MODULE_DIR}" ]]; then
+            echo "MODULE_DIR is empty"
+            exit 1
           fi
-          ./gradlew ${{ matrix.gradlePath }}:publish \
-            -PmavenRepoUrl="${REPO}" \
-            -PlibVersion="${VERSION}" \
-            -x javadoc
+
+          if [[ -z "${GRADLE_PROJECT}" ]]; then
+            echo "GRADLE_PROJECT is empty"
+            exit 1
+          fi
+
+          if [[ -z "${ARTIFACT_NAME}" ]]; then
+            echo "ARTIFACT_NAME is empty"
+            exit 1
+          fi
+
+      - name: Grant gradlew executable
+        shell: bash
+        run: chmod +x ./gradlew
+
+      - name: Check adapters Gradle project
+        shell: bash
+        run: ./gradlew ${GRADLE_PROJECT}:help
+
+      - name: Select artifact location
+        id: repo
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+            echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+          else
+            SHORT_SHA="$(git rev-parse --short HEAD)"
+            BRANCH="${GITHUB_REF_NAME//\//-}"
+            echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build meme adapters fat jar
+        shell: bash
+        run: |
+          ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+
+      - name: Derive S3 bucket and key
+        id: s3
+        shell: bash
+        run: |
+          set -euo pipefail
+          LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
+          LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
+          BUCKET="${LAMBDA_BASE#s3://}"
+          BUCKET="${BUCKET%%/*}"
+          PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
+
+          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
+          echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload meme adapters jar
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*.jar | head -n1)
+          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+
+      - name: Print artifact output
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "artifact_bucket=${{ steps.s3.outputs.bucket }}"
+          echo "artifact_key=${{ steps.s3.outputs.key }}"

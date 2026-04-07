@@ -164,6 +164,22 @@ include(
         ":emoji:port:emoji-port",
         ":emoji:wiring",
         ":emoji:wiring:emoji-wiring",
+
+        ":meme-emoji",
+        ":meme-emoji:adapters",
+        ":meme-emoji:adapters:lambda",
+        ":meme-emoji:api",
+        ":meme-emoji:api:meme-emoji-api",
+        ":meme-emoji:app",
+        ":meme-emoji:app:meme-emoji-app",
+        ":meme-emoji:domain",
+        ":meme-emoji:domain:meme-emoji-domain",
+        ":meme-emoji:infra",
+        ":meme-emoji:infra:meme-emoji-infra",
+        ":meme-emoji:port",
+        ":meme-emoji:port:meme-emoji-port",
+        ":meme-emoji:wiring",
+        ":meme-emoji:wiring:meme-emoji-wiring",
 )
 
 // adapters:lambda leaf name 충돌 방지
@@ -175,3 +191,4 @@ project(":file:adapters:lambda").name = "file-adapters-lambda"
 project(":user:adapters:lambda").name = "user-adapters-lambda"
 project(":meme:adapters:lambda").name = "meme-adapters-lambda"
 project(":emoji:adapters:lambda").name = "emoji-adapters-lambda"
+project(":meme-emoji:adapters:lambda").name = "meme-emoji-adapters-lambda"

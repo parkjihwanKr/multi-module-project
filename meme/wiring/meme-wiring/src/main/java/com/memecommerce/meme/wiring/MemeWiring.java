@@ -3,7 +3,6 @@ package com.memecommerce.meme.wiring;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.meme.app.MemeApplicationServiceImplV1;
-import com.memecommerce.meme.domain.entity.Meme;
 import com.memecommerce.meme.domain.entity.MemeFactoryV2;
 import com.memecommerce.meme.infra.repository.MemeAtomicRepositoryImplV1;
 import com.memecommerce.meme.infra.repository.MemeQueryRepositoryImplV1;
@@ -19,9 +18,6 @@ import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
-import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class MemeWiring {
@@ -32,8 +28,7 @@ public class MemeWiring {
           .orElse("memecommerce-memes");
 
   private static volatile DynamoDbClient cachedDdb;
-  private static volatile DynamoDbEnhancedClient cachedEnhanced;
-  private static volatile DynamoDbTable<Meme> cachedMemeTable;
+  private static volatile String cachedMemesTableName;
 
   private static volatile Clock cachedClock;
   private static volatile ObjectMapper cachedObjectMapper;
@@ -65,29 +60,19 @@ public class MemeWiring {
     }
   }
 
-  private static DynamoDbEnhancedClient enhanced() {
-    DynamoDbEnhancedClient local = cachedEnhanced;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedEnhanced == null) {
-        cachedEnhanced = AwsClients.ENH;
-      }
-      return cachedEnhanced;
-    }
+  public static DynamoDbClient dynamoDbClient() {
+    return ddb();
   }
 
-  private static DynamoDbTable<Meme> memeTable() {
-    DynamoDbTable<Meme> local = cachedMemeTable;
+  public static String memesTableName() {
+    String local = cachedMemesTableName;
     if (local != null) return local;
 
     synchronized (MemeWiring.class) {
-      if (cachedMemeTable == null) {
-        cachedMemeTable = enhanced().table(
-            requireNonBlank("MEMES_TABLE", MEMES_TABLE),
-            TableSchema.fromBean(Meme.class));
+      if (cachedMemesTableName == null) {
+        cachedMemesTableName = requireNonBlank("MEMES_TABLE", MEMES_TABLE);
       }
-      return cachedMemeTable;
+      return cachedMemesTableName;
     }
   }
 
@@ -127,12 +112,14 @@ public class MemeWiring {
     }
   }
 
-  public static MemeValidator validator(){
+  public static MemeValidator validator() {
     MemeValidator local = cachedValidator;
     if (local != null) return local;
 
     synchronized (MemeWiring.class) {
-      if (cachedValidator == null) new MemeValidator();
+      if (cachedValidator == null) {
+        cachedValidator = new MemeValidator();
+      }
       return cachedValidator;
     }
   }
@@ -143,16 +130,16 @@ public class MemeWiring {
 
     synchronized (MemeWiring.class) {
       if (cachedQueryRepository == null) {
-        cachedQueryRepository = new MemeQueryRepositoryImplV1(
-            memeTable(),
-            objectMapper(),
-            validator());
+        cachedQueryRepository =
+            new MemeQueryRepositoryImplV1(
+                dynamoDbClient(),
+                memesTableName(),
+                objectMapper(),
+                validator());
       }
       return cachedQueryRepository;
     }
   }
-
-
 
   public static MemeAtomicRepositoryV1 atomicRepository() {
     MemeAtomicRepositoryV1 local = cachedAtomicRepository;
@@ -160,9 +147,11 @@ public class MemeWiring {
 
     synchronized (MemeWiring.class) {
       if (cachedAtomicRepository == null) {
-        cachedAtomicRepository = new MemeAtomicRepositoryImplV1(
-            requireNonBlank("MEMES_TABLE", MEMES_TABLE),
-            ddb(), validator());
+        cachedAtomicRepository =
+            new MemeAtomicRepositoryImplV1(
+                memesTableName(),
+                dynamoDbClient(),
+                validator());
       }
       return cachedAtomicRepository;
     }
