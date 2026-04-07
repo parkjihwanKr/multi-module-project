@@ -51,7 +51,7 @@ jobs:
       - name: Deploy artifact role stack
         run: |
           aws cloudformation deploy \
-            --stack-name gitaction-artifact \
+            --stack-name memecommerce-gitaction-artifact \
             --template-file infra/cfn/gitaction/artifact.yml \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
@@ -66,7 +66,7 @@ jobs:
         run: |
           aws cloudformation deploy \
             --stack-name memecommerce-gitaction-cfn \
-            --template-file infra/cfn/gitaction-cfn.yml \
+            --template-file infra/cfn/gitaction/cfn.yml \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides \
