@@ -114,6 +114,12 @@ Resources:
               - iam:CreateRole
               - iam:DeleteRole
               - iam:GetRole
+              - iam:GetRolePolicy
+              - iam:ListRolePolicies
+              - iam:ListAttachedRolePolicies
+              - iam:ListInstanceProfilesForRole
+              - iam:ListRoleTags
+              - iam:UpdateAssumeRolePolicy
               - iam:TagRole
               - iam:UntagRole
               - iam:PutRolePolicy
