@@ -9,23 +9,32 @@ public final class CreateMemeCommand {
 
   private static final int MAX_IMAGE_COUNT = 10;
 
-  private final String sub;
   private final String name;
   private final String description;
+  private final String ownerNickname;
+  private final boolean allowDerivative;
+  private final boolean allowCommercialUse;
 
   @Builder
-  private CreateMemeCommand(String sub, String name, String description) {
-    this.sub = ValidationAssert.requireNonBlank("sub", sub);
+  private CreateMemeCommand(
+      String name, String description,
+      String ownerNickname, boolean allowDerivative, boolean allowCommercialUse) {
     this.name = ValidationAssert.requireNonBlank("name",name);
     this.description = ValidationAssert.requireNonBlank("description",description);
+    this.ownerNickname = ValidationAssert.requireNonBlank("ownerNickname", ownerNickname);
+    this.allowDerivative = allowDerivative;
+    this.allowCommercialUse = allowCommercialUse;
   }
 
   public static CreateMemeCommand of(
-      String sub, String name, String description) {
+      String name, String description,
+      String ownerNickname, boolean allowDerivative, boolean allowCommercialUse) {
     return CreateMemeCommand.builder()
-        .sub(sub)
         .name(name)
         .description(description)
+        .ownerNickname(ownerNickname)
+        .allowCommercialUse(allowCommercialUse)
+        .allowDerivative(allowDerivative)
         .build();
   }
 }

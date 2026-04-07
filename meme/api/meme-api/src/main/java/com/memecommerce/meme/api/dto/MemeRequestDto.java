@@ -1,6 +1,7 @@
 package com.memecommerce.meme.api.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,6 +22,12 @@ public class MemeRequestDto {
     @NotBlank(message = "description은 필수입니다.")
     @Size(max = 100, message = "description은 100자 내로 사용해야합니다.")
     private String description;
+
+    @NotNull(message = "allowDerivative는 필수입니다.")
+    private Boolean allowDerivative;
+
+    @NotNull(message = "allowCommercialUse는 필수입니다.")
+    private Boolean allowCommercialUse;
   }
 
   @Getter

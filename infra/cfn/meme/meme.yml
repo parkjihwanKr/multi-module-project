@@ -51,7 +51,7 @@ Parameters:
   HttpApiAuthorizerId:
     Type: String
     Default: ""
-    Description: "Existing HTTP API JWT Authorizer ID. Empty means open routes except health also NONE."
+    Description: "Existing HTTP API JWT Authorizer ID. Empty means write routes cannot be created."
 
 Conditions:
   IsDev: !Equals [!Ref DeployEnv, dev]
@@ -325,14 +325,6 @@ Resources:
       IntegrationUri: !GetAtt RestoreMemeFunction.Arn
       PayloadFormatVersion: "2.0"
 
-  CreateMemeRouteOpen:
-    Type: AWS::ApiGatewayV2::Route
-    Condition: !Not [!Condition HasAuthorizer]
-    Properties:
-      ApiId: !Ref MemeHttpApi
-      RouteKey: "POST /v1/memes"
-      Target: !Sub "integrations/${CreateMemeIntegration}"
-
   CreateMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Condition: HasAuthorizer
@@ -345,20 +337,10 @@ Resources:
 
   GetMemeListRouteOpen:
     Type: AWS::ApiGatewayV2::Route
-    Condition: !Not [!Condition HasAuthorizer]
     Properties:
       ApiId: !Ref MemeHttpApi
       RouteKey: "GET /v1/memes"
-      Target: !Sub "integrations/${GetMemeListIntegration}"
-
-  GetMemeListRouteAuth:
-    Type: AWS::ApiGatewayV2::Route
-    Condition: HasAuthorizer
-    Properties:
-      ApiId: !Ref MemeHttpApi
-      RouteKey: "GET /v1/memes"
-      # AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizerId
+      AuthorizationType: NONE
       Target: !Sub "integrations/${GetMemeListIntegration}"
 
   HealthCheckMemeRoute:
@@ -368,14 +350,6 @@ Resources:
       RouteKey: "GET /v1/memes/health"
       AuthorizationType: NONE
       Target: !Sub "integrations/${HealthCheckMemeIntegration}"
-
-  PatchMemeRouteOpen:
-    Type: AWS::ApiGatewayV2::Route
-    Condition: !Not [!Condition HasAuthorizer]
-    Properties:
-      ApiId: !Ref MemeHttpApi
-      RouteKey: "PATCH /v1/memes/{id}"
-      Target: !Sub "integrations/${PatchMemeIntegration}"
 
   PatchMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
@@ -387,14 +361,6 @@ Resources:
       AuthorizerId: !Ref HttpApiAuthorizerId
       Target: !Sub "integrations/${PatchMemeIntegration}"
 
-  SoftDeleteMemeRouteOpen:
-    Type: AWS::ApiGatewayV2::Route
-    Condition: !Not [!Condition HasAuthorizer]
-    Properties:
-      ApiId: !Ref MemeHttpApi
-      RouteKey: "DELETE /v1/memes/{id}"
-      Target: !Sub "integrations/${SoftDeleteMemeIntegration}"
-
   SoftDeleteMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Condition: HasAuthorizer
@@ -404,14 +370,6 @@ Resources:
       AuthorizationType: JWT
       AuthorizerId: !Ref HttpApiAuthorizerId
       Target: !Sub "integrations/${SoftDeleteMemeIntegration}"
-
-  RestoreMemeRouteOpen:
-    Type: AWS::ApiGatewayV2::Route
-    Condition: !Not [!Condition HasAuthorizer]
-    Properties:
-      ApiId: !Ref MemeHttpApi
-      RouteKey: "PATCH /v1/memes/{id}/restore"
-      Target: !Sub "integrations/${RestoreMemeIntegration}"
 
   RestoreMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route

@@ -28,8 +28,10 @@ public enum MemeExceptionCode {
       "MEME-006", "요청하신 삭제 상태가 똑같습니다."),
   BAD_REQUEST_DELETE_ACTION(
       HttpStatusCode.INTERNAL_SERVER_ERROR,
-      "MEME-007", "잘못된 삭제 요청의 접근입니다."
-  ),
+      "MEME-007", "잘못된 삭제 요청의 접근입니다."),
+  CONFLICT(
+      409, "MEME-008",
+      "요청 충돌 오류"),
   ;
 
   private final int httpStatus;
