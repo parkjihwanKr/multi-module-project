@@ -36,6 +36,10 @@ jobs:
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      GITHUB_ORG: ${{ github.event.inputs.github_org || 'parkjihwanKr' }}
+      GITHUB_REPO: ${{ github.event.inputs.github_repo || 'multi-module-project' }}
+      GITHUB_BRANCH: ${{ github.event.inputs.github_branch || 'master' }}
+      ARTIFACT_BUCKET_NAME: ${{ github.event.inputs.artifact_bucket_name || 'maven-meme-commerce-apne2' }}
 
     steps:
       - name: Checkout
@@ -48,19 +52,50 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: deployGitActionIam
 
+      #  deploy CFN Template infra/cfn/gitaction/artifact.yml
+      #   1) 현재 stack 상태 조회
+      #   2) rollback 계열 상태면 삭제 후 대기 - ROLLBACK 계열은
+      #   3) stack 배포
       - name: Deploy artifact role stack
         run: |
+          set -euo pipefail
+
+          STACK_NAME="memecommerce-gitaction-artifact"
+          TEMPLATE_FILE="infra/cfn/gitaction/artifact.yml"
+
+          STACK_STATUS="$(aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query 'Stacks[0].StackStatus' \
+            --output text 2>/dev/null || true)"
+
+          echo "artifact stack status: ${STACK_STATUS:-NOT_FOUND}"
+          
+          case "${STACK_STATUS}" in
+            ROLLBACK_COMPLETE|ROLLBACK_FAILED|UPDATE_ROLLBACK_COMPLETE|UPDATE_ROLLBACK_FAILED|UPDATE_ROLLBACK_COMPLETE_CLEANUP_IN_PROGRESS)
+              echo "delete rollback stack: ${STACK_NAME}"
+              aws cloudformation delete-stack --stack-name "${STACK_NAME}"
+              aws cloudformation wait stack-delete-complete --stack-name "${STACK_NAME}"
+              ;;
+            DELETE_FAILED)
+              echo "stack is DELETE_FAILED. manual cleanup may be required."
+              exit 1
+              ;;
+            *)
+              echo "continue deploy: ${STACK_NAME}"
+              ;;
+          esac
+
           aws cloudformation deploy \
-            --stack-name memecommerce-gitaction-artifact \
-            --template-file infra/cfn/gitaction/artifact.yml \
+            --stack-name "${STACK_NAME}" \
+            --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides \
-              GitHubOrg=${{ github.event.inputs.github_org }} \
-              GitHubRepo=${{ github.event.inputs.github_repo }} \
-              GitHubBranch=${{ github.event.inputs.github_branch }} \
+              GitHubOrg="${GITHUB_ORG}" \
+              GitHubRepo="${GITHUB_REPO}" \
+              GitHubBranch="${GITHUB_BRANCH}" \
               RoleName=gitAction-Artifact \
-              ArtifactBucketName=${{ github.event.inputs.artifact_bucket_name }}
+              ArtifactBucketName="${ARTIFACT_BUCKET_NAME}"
 
       - name: Deploy cfn role stack
         run: |
@@ -70,8 +105,8 @@ jobs:
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides \
-              GitHubOrg=${{ github.event.inputs.github_org }} \
-              GitHubRepo=${{ github.event.inputs.github_repo }} \
-              GitHubBranch=${{ github.event.inputs.github_branch }} \
+              GitHubOrg="${GITHUB_ORG}" \
+              GitHubRepo="${GITHUB_REPO}" \
+              GitHubBranch="${GITHUB_BRANCH}" \
               RoleName=gitAction-CFN \
-              ArtifactBucketName=${{ github.event.inputs.artifact_bucket_name }}
+              ArtifactBucketName="${ARTIFACT_BUCKET_NAME}"
