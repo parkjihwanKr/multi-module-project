@@ -1,10 +1,11 @@
+# 템플릿 변경 감지 테스트 v1 - 주석으로만은 감지 안되니까, Description 부분 수정
 AWSTemplateFormatVersion: "2010-09-09"
 Description: "GitHub Actions CFN Deploy Role - CloudFormation deploy and app infrastructure management"
 
 Parameters:
   GitHubOrg:
     Type: String
-    Description: "GitHub organization or user name"
+    Description: "my GitHub organization or user name"
 
   GitHubRepo:
     Type: String
