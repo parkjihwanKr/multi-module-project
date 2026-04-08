@@ -92,6 +92,45 @@ Resources:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-*"
 
+  # Gitaction / IAM 권한 생성 정책
+  GitActionCfnRolePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: gitaction-cfn-gitaction-role
+      Description: "GitHub Actions IAM role management policy for CloudFormation deploy role"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # 1) GitHub Actions 역할 생성/조회/수정/삭제
+          - Sid: ManageGitActionRoles
+            Effect: Allow
+            Action:
+              - iam:CreateRole
+              - iam:DeleteRole
+              - iam:GetRole
+              - iam:UpdateAssumeRolePolicy
+              - iam:TagRole
+              - iam:UntagRole
+              - iam:AttachRolePolicy
+              - iam:DetachRolePolicy
+              - iam:ListAttachedRolePolicies
+              - iam:ListRolePolicies
+              - iam:GetRolePolicy
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/gitAction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-gitaction-*"
+
+          # 2) GitHub Actions 역할에 정책 연결 시 참조 가능한 정책 조회
+          - Sid: ReadGitActionPoliciesForAttachment
+            Effect: Allow
+            Action:
+              - iam:GetPolicy
+              - iam:GetPolicyVersion
+              - iam:ListPolicyVersions
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-gitaction-*"
+
   GitActionCfnPassRolePolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -247,6 +286,7 @@ Resources:
 
       ManagedPolicyArns:
         - !Ref GitActionCfnCorePolicy
+        - !Ref GitActionCfnRolePolicy
         - !Ref GitActionCfnIamManagedPolicyPolicy
         - !Ref GitActionCfnPassRolePolicy
         - !Ref GitActionCfnAppResourcePolicy
@@ -256,6 +296,10 @@ Outputs:
   GitActionCfnRoleName:
     Description: "GitHub Actions CloudFormation deploy role name"
     Value: !Ref GitHubOidcCfnRole
+
+  GitActionCfnRolePolicyArn:
+    Description: "GitHub Actions role management policy ARN"
+    Value: !Ref GitActionCfnRolePolicy
 
   GitActionCfnRoleArn:
     Description: "GitHub Actions CloudFormation deploy role ARN"
