@@ -50,6 +50,22 @@ Resources:
               - s3:PutObject
               - s3:DeleteObject
             Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucketName}/*"
+          - Sid: GitactionIamReadWrite
+            Effect: Allow
+            Action:
+              - iam:CreatePolicy
+              - iam:DeletePolicy
+              - iam:GetPolicy
+              - iam:GetPolicyVersion
+              - iam:ListPolicyVersions
+              - iam:CreatePolicyVersion
+              - iam:DeletePolicyVersion
+              - iam:SetDefaultPolicyVersion
+              - iam:TagPolicy
+              - iam:UntagPolicy
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-gitaction-*"
 
   GitHubOidcArtifactRole:
     Type: AWS::IAM::Role
