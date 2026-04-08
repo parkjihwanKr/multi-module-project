@@ -50,7 +50,7 @@ Resources:
               - s3:PutObject
               - s3:DeleteObject
             Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucketName}/*"
-          - Sid: GitactionIamReadWrite
+          - Sid: ManageGitActionPolicies
             Effect: Allow
             Action:
               - iam:CreatePolicy
@@ -74,7 +74,48 @@ Resources:
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
-          # 1) GitHub OIDC 신뢰 정책
+          # 1) 권한 조회 정책
+          - Sid: ManageGitActionRoles
+            Effect: Allow
+            Action:
+              - iam:GetRole
+              - iam:CreateRole
+              - iam:DeleteRole
+              - iam:UpdateAssumeRolePolicy
+              - iam:AttachRolePolicy
+              - iam:DetachRolePolicy
+              - iam:ListAttachedRolePolicies
+              - iam:ListRolePolicies
+              - iam:GetRolePolicy
+              - iam:TagRole
+              - iam:UntagRole
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/gitAction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-gitaction-*"
+
+          - Sid: CreateGitActionPolicies
+            Effect: Allow
+            Action:
+              - iam:CreatePolicy
+            Resource: "*"
+
+          - Sid: ManageGitActionPolicies
+            Effect: Allow
+            Action:
+              - iam:DeletePolicy
+              - iam:GetPolicy
+              - iam:GetPolicyVersion
+              - iam:ListPolicyVersions
+              - iam:CreatePolicyVersion
+              - iam:DeletePolicyVersion
+              - iam:SetDefaultPolicyVersion
+              - iam:TagPolicy
+              - iam:UntagPolicy
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-gitaction-*"
+
+          # 2) GitHub OIDC 신뢰 정책
           - Sid: GitHubOidcAssumeRole
             Effect: Allow
             Principal:
