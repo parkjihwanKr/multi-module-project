@@ -130,7 +130,8 @@ Resources:
               - iam:ListPolicyVersions
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-gitaction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/*"
+              # - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-gitaction-*"
 
   GitActionCfnPassRolePolicy:
     Type: AWS::IAM::ManagedPolicy
