@@ -2,6 +2,8 @@ package com.memecommerce.memeemoji.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
+import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceImplV1;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.domain.factory.MemeEmojiFactory;
@@ -186,6 +188,8 @@ public class MemeEmojiWiring {
   }
 
   public static MemeEmojiApplicationServiceV1 applicationService(
+      MemeQueryOutboundPortV1 memeQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
       UserQueryOutboundPortV1 userQueryOutboundPort) {
     MemeEmojiApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
@@ -195,6 +199,8 @@ public class MemeEmojiWiring {
         cachedApplicationService = new MemeEmojiApplicationServiceImplV1(
             queryService(),
             commandService(),
+            memeQueryOutboundPort,
+            emojiQueryOutboundPort,
             userQueryOutboundPort);
       }
       return cachedApplicationService;

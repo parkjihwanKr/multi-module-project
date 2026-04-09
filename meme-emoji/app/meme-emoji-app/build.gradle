@@ -1,8 +1,10 @@
 dependencies {
+    // 외부 BC
+    implementation project(":meme:port:meme-port")
+    implementation project(":emoji:port:emoji-port")
+
     implementation project(":meme-emoji:port:meme-emoji-port")
     implementation project(":meme-emoji:domain:meme-emoji-domain")
-    // api도 추가
-    // implementation project(":meme-emoji:api")
 
     implementation project(":user:port:user-port")
     implementation project(":file:port:file-port")
