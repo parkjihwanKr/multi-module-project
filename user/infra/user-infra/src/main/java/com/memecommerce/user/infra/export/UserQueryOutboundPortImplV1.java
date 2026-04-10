@@ -73,6 +73,14 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
   }
 
   @Override
+  public void validAdminRole(String sub) {
+    User user = userCrudRepository.findBySub(sub).orElseThrow(
+        ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
+    if (!user.getRole().equals(Role.ADMIN))
+      throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
+  }
+
+  @Override
   public String getNickname(String sub) {
     User user = userCrudRepository.findBySub(sub).orElseThrow(
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));

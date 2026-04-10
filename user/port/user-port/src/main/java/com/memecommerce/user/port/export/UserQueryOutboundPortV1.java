@@ -13,5 +13,6 @@ public interface UserQueryOutboundPortV1 {
   String getPubId(String sub);
   UserFileIdentitySnapshot getUserFileIdentitySnapshot(String sub);
   UserIdentitySnapshot getIdentitySnapshot(String sub);
+  void validAdminRole(String sub);
   String getNickname(String sub);
 }

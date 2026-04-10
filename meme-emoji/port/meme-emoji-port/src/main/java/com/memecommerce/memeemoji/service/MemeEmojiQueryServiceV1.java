@@ -1,5 +1,7 @@
 package com.memecommerce.memeemoji.service;
 
-public interface MemeEmojiQueryServiceV1 {
+import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
 
+public interface MemeEmojiQueryServiceV1 {
+  MemeEmoji getById(String id);
 }

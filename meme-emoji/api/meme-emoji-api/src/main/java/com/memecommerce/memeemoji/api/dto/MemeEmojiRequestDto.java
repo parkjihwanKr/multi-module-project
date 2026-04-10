@@ -31,4 +31,22 @@ public class MemeEmojiRequestDto {
     @Size(max = 1000, message = "details는(은) 1000자 이내로 입력 가능합니다.")
     private String details;
   }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class ApproveDto {
+    @NotBlank(message = "status는(은) 필수 입력란입니다.")
+    private String status;
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class RejectOneDto {
+    @NotBlank(message = "reason는(은) 필수 입력란입니다.")
+    private String reason;
+  }
 }

@@ -26,6 +26,16 @@ public class MemeEmojiValidator {
     validateDeletedFields(memeEmoji.getDeletedAt(), memeEmoji.getIsDeleted());
   }
 
+  public void validateApprove(String id, Instant now){
+    requireNonBlank("id", id);
+    requireNonNull("now", now);
+  }
+
+  public void validateReject(String id, String reason, Instant now){
+    requireNonBlank("reason", reason);
+    validateApprove(id, now);
+  }
+
   private void validateDeletedFields(Instant deletedAt, Boolean isDeleted){
     if (Boolean.TRUE.equals(isDeleted) && deletedAt == null) {
       throw new IllegalArgumentException("deletedAt is required when isDeleted is true.");

@@ -3,7 +3,8 @@ package com.memecommerce.memeemoji.domain.entity;
 public enum MemeEmojiStatus {
   PENDING("PENDING"),
   ACTIVE("ACTIVE"),
-  DELETED("DELETED");
+  DELETED("DELETED"),
+  REJECTED("REJECTED");
 
   private final String code;
 
@@ -27,5 +28,11 @@ public enum MemeEmojiStatus {
     }
 
     throw new IllegalArgumentException("Invalid MemeEmojiStatus code: " + code);
+  }
+
+  public static MemeEmojiStatus approve(String code) {
+    // 승인 또는 거절로만 변경 가능
+    MemeEmojiStatus status = fromCode(code);
+    return status.equals(ACTIVE) ? status : REJECTED;
   }
 }

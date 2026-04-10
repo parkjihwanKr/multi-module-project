@@ -5,11 +5,19 @@ import com.memecommerce.emoji.port.usecase.snapshot.EmojiSnapshot;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
+import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiCommand;
+import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiCommand;
+import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiRequest;
+import com.memecommerce.memeemoji.usecase.request.RejectMemeEmojiRequest;
+import com.memecommerce.memeemoji.usecase.response.ApproveMemeEmojiResponse;
 import com.memecommerce.memeemoji.usecase.response.CreateMemeEmojiResponse;
+import com.memecommerce.memeemoji.usecase.response.RejectMemeEmojiResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
@@ -44,5 +52,47 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
 
     // 4) 응답 반환
     return CreateMemeEmojiResponse.from(memeEmoji);
+  }
+
+  @Override
+  public ApproveMemeEmojiResponse approve(ApproveMemeEmojiRequest request) {
+    // 1) 밈모지 신분/상태 검증
+    MemeEmoji before = getValidMemeEmoji(request.getSub(), request.getId());
+
+    // 2) 밈모지 승인 요청
+    MemeEmoji after = memeEmojiCommandService.approve(before.getId());
+
+    // 3) 최종 반환
+    return ApproveMemeEmojiResponse.from(after);
+  }
+
+  @Override
+  public RejectMemeEmojiResponse reject(RejectMemeEmojiRequest request) {
+    // 1) 밈모지 신분/상태 검증 및 반환
+    MemeEmoji before = getValidMemeEmoji(request.getSub(), request.getId());
+
+    // 2) 밈모지 거절 요청
+    MemeEmoji after = memeEmojiCommandService.reject(
+        RejectMemeEmojiCommand.of(before.getId(), request.getReason()));
+
+    // 3) 최종 반환
+    return RejectMemeEmojiResponse.from(after);
+  }
+
+  private MemeEmoji getValidMemeEmoji(String sub, String id){
+    // 1) 밈모지 승인이 가능한 신원인지?
+    userQueryOutboundPort.validAdminRole(sub);
+
+    // 2) 밈모지 조회 및 PENDING 상태 검증
+    MemeEmoji before = memeEmojiQueryService.getById(id);
+    if (!before.getStatus().equals(MemeEmojiStatus.PENDING))
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
+
+    // 3) 밈/이모지 조회
+    memeQueryOutboundPort.getById(before.getMemeId());
+    emojiQueryOutboundPort.getById(before.getEmojiId());
+
+    // 4) 반환
+    return before;
   }
 }

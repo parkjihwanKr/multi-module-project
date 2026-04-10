@@ -1,0 +1,26 @@
+package com.memecommerce.memeemoji.infra.mapper;
+
+import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
+import java.util.Map;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+
+public class MemeEmojiRecordMapper  extends MemeEmojiItemMapper {
+  private MemeEmojiRecordMapper(){}
+
+  public static MemeEmoji toDomain(Map<String, AttributeValue> item){
+    if (item == null || item.isEmpty()) return null;
+
+    return MemeEmoji.Builder.builder()
+        .id(stringValue(item, MemeEmojiDdbConstants.FIELD_ID))
+        .memeId(stringValue(item, MemeEmojiDdbConstants.FIELD_MEME_ID))
+        .emojiId(stringValue(item, MemeEmojiDdbConstants.FIELD_EMOJI_ID))
+        .status(statusValue(item, MemeEmojiDdbConstants.FIELD_STATUS))
+        .isDeleted(boolValue(item, MemeEmojiDdbConstants.FIELD_IS_DELETED))
+        .createdAt(instantValue(item, MemeEmojiDdbConstants.FIELD_CREATED_AT))
+        .updatedAt(instantValue(item, MemeEmojiDdbConstants.FIELD_UPDATED_AT))
+        .deletedAt(nullableInstantValue(item, MemeEmojiDdbConstants.FIELD_DELETED_AT))
+        .ver(longValue(item, MemeEmojiDdbConstants.FIELD_VER))
+        .build();
+  }
+}

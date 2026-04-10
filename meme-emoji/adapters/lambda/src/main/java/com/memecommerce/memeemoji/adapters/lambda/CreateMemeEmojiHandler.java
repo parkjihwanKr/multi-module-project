@@ -64,7 +64,7 @@ public class CreateMemeEmojiHandler
       StandardResponse<CreateMemeEmojiResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     }catch (Exception e) {
-      return ApiErrorResponses.badRequest("Error", "Error", t0);
+      return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), "Error", t0);
     }
   }
 }

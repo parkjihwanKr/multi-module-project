@@ -40,9 +40,7 @@ public class MemeQueryRepositoryImplV1 implements MemeQueryRepositoryV1 {
 
     // 2) PK Key 생성
     Map<String, AttributeValue> key =
-        Map.of(
-            MemeConstants.FIELD_ID,
-            AttributeValue.builder().s(id).build());
+        Map.of(MemeConstants.FIELD_ID, AttributeValue.builder().s(id).build());
 
     // 3) 단건 조회
     GetItemRequest request =

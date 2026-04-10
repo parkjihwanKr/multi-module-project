@@ -30,6 +30,7 @@ public final class MemeEmoji {
   private final Instant deletedAt;
   private final Long ver;
   private final String ownerSub;
+  private final String reason;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
@@ -107,6 +108,10 @@ public final class MemeEmoji {
     return ownerSub;
   }
 
+  @DynamoDbAttribute("reason")
+  public String getReason() {
+    return reason;
+  }
   public static final class Builder {
     private String id;
     private String memeId;
@@ -121,6 +126,7 @@ public final class MemeEmoji {
     private Instant deletedAt;
     private Long ver;
     private String ownerSub;
+    private String reason;
 
     public Builder() {}
 
@@ -193,6 +199,11 @@ public final class MemeEmoji {
       return this;
     }
 
+    public Builder reason(String v) {
+      this.reason = v;
+      return this;
+    }
+
     public MemeEmoji build() {
       return new MemeEmoji(
           id,
@@ -207,7 +218,8 @@ public final class MemeEmoji {
           isDeleted,
           deletedAt,
           ver,
-          ownerSub
+          ownerSub,
+          reason
       );
     }
   }
@@ -226,6 +238,7 @@ public final class MemeEmoji {
         .isDeleted(isDeleted)
         .deletedAt(deletedAt)
         .ver(ver)
-        .ownerSub(ownerSub);
+        .ownerSub(ownerSub)
+        .reason(reason);
   }
 }
