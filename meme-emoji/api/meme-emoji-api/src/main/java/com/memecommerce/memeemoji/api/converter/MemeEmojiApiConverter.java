@@ -8,7 +8,8 @@ import com.memecommerce.memeemoji.usecase.request.GetMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.RejectMemeEmojiDraftRequest;
 
 public class MemeEmojiApiConverter {
-  public static CreateMemeEmojiDraftRequest toCreateDraftRequest(String sub, MemeEmojiRequestDto.CreateOneDto dto){
+  public static CreateMemeEmojiDraftRequest toCreateDraftRequest(
+      String sub, MemeEmojiRequestDto.CreateDraftOneDto dto){
     return CreateMemeEmojiDraftRequest.of(
         sub, dto.getMemeId(), dto.getEmojiId(),
         dto.getName(), dto.getDescription(), dto.getDetails());

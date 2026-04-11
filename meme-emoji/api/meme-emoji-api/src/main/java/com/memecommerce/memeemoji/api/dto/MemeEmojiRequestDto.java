@@ -15,6 +15,14 @@ public class MemeEmojiRequestDto {
   @NoArgsConstructor
   public static class CreateOneDto {
 
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class CreateDraftOneDto {
+
     @NotBlank(message = "memeId는(은) 필수 입력란입니다.")
     private String memeId;
 
@@ -30,15 +38,6 @@ public class MemeEmojiRequestDto {
 
     @Size(max = 1000, message = "details는(은) 1000자 이내로 입력 가능합니다.")
     private String details;
-  }
-
-  @Getter
-  @Builder
-  @AllArgsConstructor
-  @NoArgsConstructor
-  public static class ApproveDto {
-    @NotBlank(message = "status는(은) 필수 입력란입니다.")
-    private String status;
   }
 
   @Getter

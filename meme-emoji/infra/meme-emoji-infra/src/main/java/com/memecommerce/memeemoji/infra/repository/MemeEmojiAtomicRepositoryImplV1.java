@@ -6,7 +6,7 @@ import com.memecommerce.memeemoji.infra.mapper.CreateMemeEmojiItemMapper;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiRecordMapper;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
 import com.memecommerce.memeemoji.repository.MemeEmojiAtomicRepositoryV1;
-import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiCommand;
+import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiDraftCommand;
 import java.time.Instant;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -77,7 +77,7 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
   }
 
   @Override
-  public MemeEmoji reject(RejectMemeEmojiCommand command, Instant now){
+  public MemeEmoji reject(RejectMemeEmojiDraftCommand command, Instant now){
     // 1) 거절 가능한 요청인지 검증
     validator.validateReject(command.getId(), command.getReason(), now);
 

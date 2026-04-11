@@ -59,8 +59,7 @@ public class CreateMemeEmojiHandler
 
       // 4) 밈 이모지 생성 요청/응답
       CreateMemeEmojiResponse response
-          = memeEmojiApplicationService.create(
-              MemeEmojiApiConverter.toCreateRequest());
+          = memeEmojiApplicationService.create(MemeEmojiApiConverter.toCreateRequest());
 
       // 5) 최종 응답
       StandardResponse<CreateMemeEmojiResponse> payload = StandardResponse.ok(response);

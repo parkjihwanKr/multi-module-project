@@ -38,6 +38,10 @@ public enum MemeEmojiExceptionCode {
   REQUIRED_FIELDS(
       HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-010",
       "해당하는 필드는 필수 값입니다. : "),
+  MUST_BE_POSITIVE(
+      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-011",
+      "해당하는 필드는 양수여야합니다. : "
+  ),
   ;
   private final int status;
   private final String code;

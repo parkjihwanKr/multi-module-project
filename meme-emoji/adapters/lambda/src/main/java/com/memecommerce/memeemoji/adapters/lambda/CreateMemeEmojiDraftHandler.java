@@ -50,8 +50,8 @@ public class CreateMemeEmojiDraftHandler
     String sub = AuthClaims.extractSub(httpRequest);
     try{
       // 3) Body 파싱 + DTO 검증
-      MemeEmojiRequestDto.CreateOneDto dto
-          = OM.readValue(httpRequest.body(), MemeEmojiRequestDto.CreateOneDto.class);
+      MemeEmojiRequestDto.CreateDraftOneDto dto
+          = OM.readValue(httpRequest.body(), MemeEmojiRequestDto.CreateDraftOneDto.class);
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty())
         return ApiErrorResponses.badRequest(

@@ -68,7 +68,8 @@ public class GetSummarizedMemeEmojiListHandler
       );
 
       // 5) 대표 이미지만 처리된 밈모지 페이지 처리
-      PageResult<GetSummarizedMemeEmojiResponse> response = memeEmojiApplicationService.getSummarized(request);
+      PageResult<GetSummarizedMemeEmojiResponse> response
+          = memeEmojiApplicationService.getSummarized(request);
 
       // 6) 반환
       StandardResponse<PageResult<GetSummarizedMemeEmojiResponse>> payload = StandardResponse.ok(response);

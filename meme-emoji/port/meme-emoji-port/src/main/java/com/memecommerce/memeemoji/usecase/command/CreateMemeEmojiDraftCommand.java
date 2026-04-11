@@ -5,7 +5,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class CreateMemeEmojiCommand {
+public class CreateMemeEmojiDraftCommand {
   private final String ownerSub;
   private final String memeId;
   private final String emojiId;
@@ -14,19 +14,21 @@ public class CreateMemeEmojiCommand {
   private final String details;
 
   @Builder
-  private CreateMemeEmojiCommand(
-      String ownerSub, String memeId, String emojiId, String name, String description, String details){
+  private CreateMemeEmojiDraftCommand(
+      String ownerSub, String memeId, String emojiId,
+      String name, String description, String details) {
     this.ownerSub = ValidationAssert.requireNonBlank("ownerSub", ownerSub);
     this.memeId = ValidationAssert.requireNonBlank("memeId", memeId);
     this.emojiId = ValidationAssert.requireNonBlank("emojiId", emojiId);
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.description = ValidationAssert.requireNonBlank("description", description);
-    this.details = details;
+    this.details = ValidationAssert.trimToNull(details);
   }
 
-  public static CreateMemeEmojiCommand of(
-      String ownerSub, String memeId, String emojiId, String name, String description, String details){
-    return CreateMemeEmojiCommand.builder()
+  public static CreateMemeEmojiDraftCommand of(
+      String ownerSub, String memeId, String emojiId,
+      String name, String description, String details) {
+    return CreateMemeEmojiDraftCommand.builder()
         .ownerSub(ownerSub)
         .memeId(memeId)
         .emojiId(emojiId)

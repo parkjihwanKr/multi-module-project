@@ -5,19 +5,19 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class RejectMemeEmojiCommand {
+public class RejectMemeEmojiDraftCommand {
 
   private final String id;
   private final String reason;
 
   @Builder
-  private RejectMemeEmojiCommand(String id, String reason){
+  private RejectMemeEmojiDraftCommand(String id, String reason){
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.reason = ValidationAssert.requireNonBlank("reason", reason);
   }
 
-  public static RejectMemeEmojiCommand of(String id, String reason){
-    return RejectMemeEmojiCommand.builder()
+  public static RejectMemeEmojiDraftCommand of(String id, String reason){
+    return RejectMemeEmojiDraftCommand.builder()
         .id(id)
         .reason(reason)
         .build();

@@ -12,8 +12,9 @@ import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
-import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiCommand;
-import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiCommand;
+import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiDraftCommand;
+import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiDraftCommand;
+import com.memecommerce.memeemoji.usecase.query.GetSummarizedMemeEmojiQuery;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiRequest;
@@ -26,6 +27,7 @@ import com.memecommerce.memeemoji.usecase.response.CreateMemeEmojiResponse;
 import com.memecommerce.memeemoji.usecase.response.GetMemeEmojiResponse;
 import com.memecommerce.memeemoji.usecase.response.GetSummarizedMemeEmojiResponse;
 import com.memecommerce.memeemoji.usecase.response.RejectMemeEmojiDraftResponse;
+import com.memecommerce.memeemoji.usecase.result.GetSummarizedMemeEmojiResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
@@ -54,7 +56,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(request.getEmojiId());
 
     // 3) 밈모지 생성
-    CreateMemeEmojiCommand command = CreateMemeEmojiCommand.of(
+    CreateMemeEmojiDraftCommand command = CreateMemeEmojiDraftCommand.of(
         userIdentitySnapshot.getSub(), memeSnapshot.getId(), emojiSnapshot.getId(),
         request.getName(), request.getDescription(), request.getDetails());
     MemeEmoji memeEmoji = memeEmojiCommandService.create(command);
@@ -82,7 +84,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
 
     // 2) 밈모지 거절 요청
     MemeEmoji after = memeEmojiCommandService.reject(
-        RejectMemeEmojiCommand.of(before.getId(), request.getReason()));
+        RejectMemeEmojiDraftCommand.of(before.getId(), request.getReason()));
 
     // 3) 최종 반환
     return RejectMemeEmojiDraftResponse.from(after);
@@ -123,8 +125,18 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
   @Override
   public PageResult<GetSummarizedMemeEmojiResponse> getSummarized(
       GetSummarizedMemeEmojiPageRequest request) {
-    return null;
+
+    // 1) 요약 조회 Query 생성
+    GetSummarizedMemeEmojiQuery query = GetSummarizedMemeEmojiQuery.from(request);
+
+    // 2) 요약 조회
+    PageResult<GetSummarizedMemeEmojiResult> pageResult =
+        memeEmojiQueryService.getSummaries(query);
+
+    // 3) Result -> Response 변환
+    return pageResult.mapItems(GetSummarizedMemeEmojiResponse::from);
   }
+
 
   private MemeEmoji getValidMemeEmoji(String sub, String id){
     // 1) 밈모지 승인이 가능한 신원인지?

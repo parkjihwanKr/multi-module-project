@@ -8,19 +8,25 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 public class MemeEmojiRecordMapper  extends MemeEmojiItemMapper {
   private MemeEmojiRecordMapper(){}
 
-  public static MemeEmoji toDomain(Map<String, AttributeValue> item){
+  public static MemeEmoji toDomain(Map<String, AttributeValue> item) {
     if (item == null || item.isEmpty()) return null;
 
     return MemeEmoji.Builder.builder()
         .id(stringValue(item, MemeEmojiDdbConstants.FIELD_ID))
         .memeId(stringValue(item, MemeEmojiDdbConstants.FIELD_MEME_ID))
         .emojiId(stringValue(item, MemeEmojiDdbConstants.FIELD_EMOJI_ID))
+        .name(stringValue(item, MemeEmojiDdbConstants.FIELD_NAME))
+        .description(stringValue(item, MemeEmojiDdbConstants.FIELD_DESCRIPTION))
+        .details(stringValue(item, MemeEmojiDdbConstants.FIELD_DETAILS))
         .status(statusValue(item, MemeEmojiDdbConstants.FIELD_STATUS))
-        .isDeleted(boolValue(item, MemeEmojiDdbConstants.FIELD_IS_DELETED))
         .createdAt(instantValue(item, MemeEmojiDdbConstants.FIELD_CREATED_AT))
         .updatedAt(instantValue(item, MemeEmojiDdbConstants.FIELD_UPDATED_AT))
+        .isDeleted(boolValue(item, MemeEmojiDdbConstants.FIELD_IS_DELETED))
         .deletedAt(nullableInstantValue(item, MemeEmojiDdbConstants.FIELD_DELETED_AT))
         .ver(longValue(item, MemeEmojiDdbConstants.FIELD_VER))
+        .ownerSub(stringValue(item, MemeEmojiDdbConstants.FIELD_OWNER_SUB))
+        .reason(stringValue(item, MemeEmojiDdbConstants.FIELD_REASON))
         .build();
   }
+
 }

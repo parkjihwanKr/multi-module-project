@@ -1,11 +1,12 @@
 package com.memecommerce.memeemoji.usecase.request;
 
-
+import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import com.memecommerce.memeemoji.usecase.sort.MemeEmojiSortType;
 import lombok.Builder;
 import lombok.Getter;
-import com.memecommerce.common.pagination.PageRequest;
+
 @Getter
 public final class GetSummarizedMemeEmojiPageRequest {
   private final PageRequest pageRequest;
@@ -18,11 +19,15 @@ public final class GetSummarizedMemeEmojiPageRequest {
   private GetSummarizedMemeEmojiPageRequest(
       PageRequest pageRequest, MemeEmojiSortType sort,
       String ownerSub, MemeEmojiStatus status, Boolean mine) {
-    this.pageRequest = pageRequest;
+    this.pageRequest = ValidationAssert.requireNonNull("pageRequest", pageRequest);
     this.sort = sort == null ? MemeEmojiSortType.LATEST : sort;
-    this.ownerSub = ownerSub;
+    this.ownerSub = ValidationAssert.trimToNull(ownerSub);
     this.status = status;
     this.mine = mine != null && mine;
+
+    if (this.mine) {
+      ValidationAssert.requireNonBlank("ownerSub", this.ownerSub);
+    }
   }
 
   public static GetSummarizedMemeEmojiPageRequest of(

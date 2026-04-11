@@ -4,8 +4,8 @@ import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
 import com.memecommerce.memeemoji.domain.factory.MemeEmojiFactory;
 import com.memecommerce.memeemoji.repository.MemeEmojiAtomicRepositoryV1;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
-import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiCommand;
-import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiCommand;
+import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiDraftCommand;
+import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiDraftCommand;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +17,7 @@ public class MemeEmojiCommandServiceImplV1 implements MemeEmojiCommandServiceV1 
   private final MemeEmojiAtomicRepositoryV1 memeEmojiAtomicRepository;
 
   @Override
-  public MemeEmoji create(CreateMemeEmojiCommand command) {
+  public MemeEmoji create(CreateMemeEmojiDraftCommand command) {
     // 1) 시간 측정
     Instant now = Instant.now(clock);
 
@@ -41,7 +41,7 @@ public class MemeEmojiCommandServiceImplV1 implements MemeEmojiCommandServiceV1 
   }
 
   @Override
-  public MemeEmoji reject(RejectMemeEmojiCommand command) {
+  public MemeEmoji reject(RejectMemeEmojiDraftCommand command) {
     // 1) 시간 측정
     Instant now = Instant.now(clock);
 
