@@ -5,7 +5,9 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
@@ -23,7 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /*
 * Lambda Func name : create-meme-emoji-adapters
-* Route Path : /v1/meme-emojis
+* Route Path : POST /v1/meme-emojis
 * */
 @Slf4j
 public class CreateMemeEmojiHandler
@@ -58,13 +60,24 @@ public class CreateMemeEmojiHandler
       // 4) 밈 이모지 생성 요청/응답
       CreateMemeEmojiResponse response
           = memeEmojiApplicationService.create(
-              MemeEmojiApiConverter.toCreateRequest(sub, dto));
+              MemeEmojiApiConverter.toCreateRequest());
 
       // 5) 최종 응답
       StandardResponse<CreateMemeEmojiResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    }catch (Exception e) {
-      return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), "Error", t0);
+    } catch (IllegalStateException ise) {
+      return ApiErrorResponses.serverError(
+          ErrorCode.INVALID_JSON.getCode(), ise.getMessage(), t0);
+    } catch (IllegalArgumentException iae) {
+      return ApiErrorResponses.badRequest(
+          ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
+    } catch (DomainException de) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
+          de.getErrorCode(), de.getMessage(), t0);
+    } catch (Exception e) {
+      return ApiErrorResponses.serverError(
+          ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);
     }
   }
 }

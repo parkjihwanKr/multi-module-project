@@ -29,7 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /*
  * PrepareOrderHandler(v1) -> CheckOutOrderHandler(v1) : PREPARE + CREATE 통합 처리 핸들러
- * Lambda Func name : orders-adapters-checkout
+ * Lambda Func name : checkout-orders-adapters
  * Route Path : POST /v1/orders/checkout
  *
  * 변경 이유 :

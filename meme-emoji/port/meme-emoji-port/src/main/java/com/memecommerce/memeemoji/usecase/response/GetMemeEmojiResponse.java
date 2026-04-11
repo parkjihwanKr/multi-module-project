@@ -1,0 +1,56 @@
+package com.memecommerce.memeemoji.usecase.response;
+
+import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
+import lombok.Builder;
+import lombok.Getter;
+
+@Getter
+public class GetMemeEmojiResponse {
+
+  private final String id;
+  private final String name;
+  private final String description;
+  private final String details;
+  private final String memeName;
+  private final String emojiName;
+  private final String createdAt;
+  private final String updatedAt;
+  private final String status;
+
+  @Builder
+  private GetMemeEmojiResponse(
+      String id, String name, String description, String details,
+      String memeName, String emojiName,
+      Instant createdAt, Instant updatedAt, MemeEmojiStatus status){
+    this.id = id;
+    this.name = name;
+    this.description = description;
+    this.details = details;
+    this.memeName = memeName;
+    this.emojiName = emojiName;
+    this.createdAt = toIsoInstantString(createdAt);
+    this.updatedAt = toIsoInstantString(updatedAt);
+    this.status = status.getCode();
+  }
+
+  public static GetMemeEmojiResponse from(MemeEmoji memeEmoji, String memeName, String emojiName){
+    return GetMemeEmojiResponse.builder()
+        .id(memeEmoji.getId())
+        .name(memeEmoji.getName())
+        .description(memeEmoji.getDescription())
+        .details(memeEmoji.getDetails())
+        .memeName(memeName)
+        .emojiName(emojiName)
+        .createdAt(memeEmoji.getCreatedAt())
+        .updatedAt(memeEmoji.getUpdatedAt())
+        .status(memeEmoji.getStatus())
+        .build();
+  }
+
+  private static String toIsoInstantString(Instant instant) {
+    return instant == null ? null : DateTimeFormatter.ISO_INSTANT.format(instant);
+  }
+}

@@ -5,23 +5,21 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class RejectMemeEmojiRequest {
+public class ApproveMemeEmojiDraftRequest {
 
   private final String sub;
   private final String id;
-  private final String reason;
+
   @Builder
-  private RejectMemeEmojiRequest(String sub, String id, String reason){
+  private ApproveMemeEmojiDraftRequest(String sub, String id){
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.id = ValidationAssert.requireNonBlank("id", id);
-    this.reason = ValidationAssert.requireNonBlank("reason", reason);
   }
 
-  public static RejectMemeEmojiRequest of(String sub, String id, String reason){
-    return RejectMemeEmojiRequest.builder()
+  public static ApproveMemeEmojiDraftRequest of(String sub, String id){
+    return ApproveMemeEmojiDraftRequest.builder()
         .sub(sub)
         .id(id)
-        .reason(reason)
         .build();
   }
 }

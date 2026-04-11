@@ -23,7 +23,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
 // Lambda Func name : "patch-emoji-adapters"
-// Route Path : PATCH /v1/emoji/{id}
+// Route Path : PATCH /v1/emojis/{id}
 public class PatchEmojiHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -61,11 +61,11 @@ public class PatchEmojiHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
       // 4) Route Path emojiId 추출
-      String emojiId = GatewayRequestParams.requirePathParam(httpRequest, "emojiId");
+      String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
       // 5) 이모지 생성 요청/응답
       PatchEmojiResponse patchEmojiResponse
-          = emojiApplicationService.patch(EmojiApiConverter.toPatchRequest(sub, emojiId, dto));
+          = emojiApplicationService.patch(EmojiApiConverter.toPatchRequest(sub, id, dto));
 
       // 6) 최종 응답
       StandardResponse<PatchEmojiResponse> payload = StandardResponse.ok(patchEmojiResponse);

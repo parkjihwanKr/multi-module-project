@@ -28,7 +28,7 @@ import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
-// Lambda Func name : orders-adapters-patch
+// Lambda Func name : patch-order-adapters
 // Route Path : PATCH /v1/orders/{orderId}
 public class PatchMyOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

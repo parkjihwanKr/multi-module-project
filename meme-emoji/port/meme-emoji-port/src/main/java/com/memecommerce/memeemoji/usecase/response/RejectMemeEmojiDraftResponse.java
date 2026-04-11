@@ -8,7 +8,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class RejectMemeEmojiResponse {
+public class RejectMemeEmojiDraftResponse {
 
   private final String id;
   private final String name;
@@ -17,7 +17,7 @@ public class RejectMemeEmojiResponse {
   private final String updatedAt;
 
   @Builder
-  private RejectMemeEmojiResponse(
+  private RejectMemeEmojiDraftResponse(
       String id, String name, MemeEmojiStatus status, String reason, Instant updatedAt){
     this.id = id;
     this.name = name;
@@ -26,8 +26,8 @@ public class RejectMemeEmojiResponse {
     this.updatedAt = toIsoInstantString(updatedAt);
   }
 
-  public static RejectMemeEmojiResponse from(MemeEmoji memeEmoji){
-    return RejectMemeEmojiResponse.builder()
+  public static RejectMemeEmojiDraftResponse from(MemeEmoji memeEmoji){
+    return RejectMemeEmojiDraftResponse.builder()
         .id(memeEmoji.getId())
         .name(memeEmoji.getName())
         .status(memeEmoji.getStatus())

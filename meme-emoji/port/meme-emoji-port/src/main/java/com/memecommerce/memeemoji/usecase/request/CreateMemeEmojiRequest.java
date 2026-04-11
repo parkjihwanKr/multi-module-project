@@ -4,34 +4,10 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
+@Builder
 public class CreateMemeEmojiRequest {
 
-  private final String sub;
-  private final String memeId;
-  private final String emojiId;
-  private final String name;
-  private final String description;
-  private final String details;
-  @Builder
-  private CreateMemeEmojiRequest(
-      String sub, String memeId, String emojiId, String name, String description, String details){
-    this.sub = sub;
-    this.memeId = memeId;
-    this.emojiId = emojiId;
-    this.name = name;
-    this.description = description;
-    this.details = details;
-  }
-
-  public static CreateMemeEmojiRequest of(
-      String sub, String memeId, String emojiId, String name, String description, String details){
-    return CreateMemeEmojiRequest.builder()
-        .sub(sub)
-        .memeId(memeId)
-        .emojiId(emojiId)
-        .name(name)
-        .description(description)
-        .details(details)
-        .build();
+  public static CreateMemeEmojiRequest of(){
+    return CreateMemeEmojiRequest.builder().build();
   }
 }

@@ -19,9 +19,9 @@ import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 
-// Lambda Func name : orders-adapters-get-details
-// Route Path : GET /v1/orders/{orderId}
-public class GetOrderDetailsHandler
+// Lambda Func name : get-order-adapters
+// Route Path : GET /v1/orders/{id}
+public class GetOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final OrderServiceV1 orderService = PlatformWiring.orderService();
@@ -41,10 +41,10 @@ public class GetOrderDetailsHandler
 
     try {
       // 2) route path parameter orderId 추출
-      String orderId = GatewayRequestParams.requirePathParam(request, "orderId");
+      String id = GatewayRequestParams.requirePathParam(request, "id");
 
       // 3) Order 찾기 (본인 주문인지 검증 포함)
-      Order order = orderService.findByIdAndSub(orderId, sub);
+      Order order = orderService.findByIdAndSub(id, sub);
 
       // 4) 응답 뷰 생성 및 반환
       OrderView view = OrderApiConverter.toDetailView(order);

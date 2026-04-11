@@ -4,12 +4,8 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
@@ -31,7 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /*
  * PrepareOrderHandler(v1) -> CheckOutOrderHandler(v1) : PREPARE + CREATE 통합 처리 핸들러
- * Lambda Func name : orders-adapters-checkout
+ * Lambda Func name : checkout-orders-adapters
  * Route Path : POST /v1/orders/checkout
  *
  * 변경 이유 :

@@ -26,8 +26,11 @@ public class MemeEmojiValidator {
     validateDeletedFields(memeEmoji.getDeletedAt(), memeEmoji.getIsDeleted());
   }
 
-  public void validateApprove(String id, Instant now){
+  public void validateId(String id) {
     requireNonBlank("id", id);
+  }
+  public void validateApprove(String id, Instant now){
+    validateId(id);
     requireNonNull("now", now);
   }
 

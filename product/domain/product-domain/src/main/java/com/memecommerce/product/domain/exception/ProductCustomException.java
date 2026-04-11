@@ -9,12 +9,12 @@ public class ProductCustomException extends DomainException {
   }
 
   public ProductCustomException(ProductExceptionCode code){
-    super(code.getErrorCode(), code.getMessage());
+    super(code.getErrorCode(), code.getMessage(), code.getHttpStatus());
     this.code = code;
   }
 
   public ProductCustomException(ProductExceptionCode code, String customMessage){
-    super(code.getErrorCode(), customMessage);
+    super(code.getErrorCode(), customMessage, code.getHttpStatus());
     this.code = code;
   }
 }

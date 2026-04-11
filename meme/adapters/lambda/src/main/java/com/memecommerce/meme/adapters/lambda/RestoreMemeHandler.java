@@ -50,9 +50,9 @@ public class RestoreMemeHandler
           ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
 
     try {
-      String memeId = GatewayRequestParams.requirePathParam(request, "memeId");
+      String id = GatewayRequestParams.requirePathParam(request, "id");
       memeApplicationService.softDeleteOrRestore(
-          DeleteMemeRequest.of(memeId, sub, false));
+          DeleteMemeRequest.of(id, sub, false));
 
       return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {
