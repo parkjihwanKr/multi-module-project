@@ -15,6 +15,7 @@ public final class FileConstant {
   public static final String PROFILE_IMAGE = "profile-image";
   public static final String EMOJI_DRAFT_IMAGE = "emoji-draft-image";
   public static final String EMOJI_PUBLIC_IMAGE = "emoji-public-image";
+  public static final String MEME_EMOJI_IMAGE = "meme-emoji-image";
 
   // default mime type
   public static final String DEFAULT_MIME_TYPE = "application/octet-stream";

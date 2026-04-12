@@ -3,6 +3,7 @@ package com.memecommerce.memeemoji.wiring;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
+import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceImplV1;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
@@ -12,6 +13,10 @@ import com.memecommerce.memeemoji.infra.repository.MemeEmojiQueryRepositoryImplV
 import com.memecommerce.memeemoji.infra.service.MemeEmojiCommandServiceImplV1;
 import com.memecommerce.memeemoji.infra.service.MemeEmojiQueryServiceImplV1;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
+import com.memecommerce.memeemoji.policy.GetMemeEmojiPolicy;
+import com.memecommerce.memeemoji.policy.GetMemeEmojiPolicyImplV1;
+import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.policy.MemeEmojiPoliciesImplV1;
 import com.memecommerce.memeemoji.repository.MemeEmojiAtomicRepositoryV1;
 import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
@@ -36,6 +41,8 @@ public class MemeEmojiWiring {
 
   private static volatile MemeEmojiFactory cachedMemeFactory;
   private static volatile MemeEmojiApplicationServiceV1 cachedApplicationService;
+  private static volatile MemeEmojiPolicies cachedMemeEmojiPolicies;
+  private static volatile GetMemeEmojiPolicy cachedGetMemeEmojiPolicy;
   private static volatile MemeEmojiQueryServiceV1 cachedQueryService;
   private static volatile MemeEmojiCommandServiceV1 cachedCommandService;
   private static volatile MemeEmojiValidator cachedValidator;
@@ -126,18 +133,41 @@ public class MemeEmojiWiring {
     }
   }
 
+  public static MemeEmojiPolicies memeEmojiPolicy() {
+    MemeEmojiPolicies local = cachedMemeEmojiPolicies;
+    if (local != null) return local;
+
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedMemeEmojiPolicies == null) {
+        cachedMemeEmojiPolicies = new MemeEmojiPoliciesImplV1(getMemeEmojiPolicy());
+      }
+      return cachedMemeEmojiPolicies;
+    }
+  }
+
+  public static GetMemeEmojiPolicy getMemeEmojiPolicy() {
+    GetMemeEmojiPolicy local = cachedGetMemeEmojiPolicy;
+    if (local != null) return local;
+
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedGetMemeEmojiPolicy == null) {
+        cachedGetMemeEmojiPolicy = new GetMemeEmojiPolicyImplV1();
+      }
+      return cachedGetMemeEmojiPolicy;
+    }
+  }
+
   public static MemeEmojiQueryRepositoryV1 queryRepository() {
     MemeEmojiQueryRepositoryV1 local = cachedQueryRepository;
     if (local != null) return local;
 
     synchronized (MemeEmojiWiring.class) {
       if (cachedQueryRepository == null) {
-        cachedQueryRepository =
-            new MemeEmojiQueryRepositoryImplV1(
-                dynamoDbClient(),
-                tableName(),
-                objectMapper(),
-                validator());
+        cachedQueryRepository = new MemeEmojiQueryRepositoryImplV1(
+            dynamoDbClient(),
+            tableName(),
+            objectMapper(),
+            validator());
       }
       return cachedQueryRepository;
     }
@@ -149,11 +179,10 @@ public class MemeEmojiWiring {
 
     synchronized (MemeEmojiWiring.class) {
       if (cachedAtomicRepository == null) {
-        cachedAtomicRepository =
-            new MemeEmojiAtomicRepositoryImplV1(
-                dynamoDbClient(),
-                tableName(),
-                validator());
+        cachedAtomicRepository = new MemeEmojiAtomicRepositoryImplV1(
+            dynamoDbClient(),
+            tableName(),
+            validator());
       }
       return cachedAtomicRepository;
     }
@@ -165,8 +194,7 @@ public class MemeEmojiWiring {
 
     synchronized (MemeEmojiWiring.class) {
       if (cachedQueryService == null) {
-        cachedQueryService = new MemeEmojiQueryServiceImplV1(
-            queryRepository());
+        cachedQueryService = new MemeEmojiQueryServiceImplV1(queryRepository());
       }
       return cachedQueryService;
     }
@@ -190,7 +218,8 @@ public class MemeEmojiWiring {
   public static MemeEmojiApplicationServiceV1 applicationService(
       MemeQueryOutboundPortV1 memeQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      UserQueryOutboundPortV1 userQueryOutboundPort) {
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      FileOutboundPortV1 fileOutboundPort) {
     MemeEmojiApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -199,9 +228,11 @@ public class MemeEmojiWiring {
         cachedApplicationService = new MemeEmojiApplicationServiceImplV1(
             queryService(),
             commandService(),
+            memeEmojiPolicy(),
             memeQueryOutboundPort,
             emojiQueryOutboundPort,
-            userQueryOutboundPort);
+            userQueryOutboundPort,
+            fileOutboundPort);
       }
       return cachedApplicationService;
     }

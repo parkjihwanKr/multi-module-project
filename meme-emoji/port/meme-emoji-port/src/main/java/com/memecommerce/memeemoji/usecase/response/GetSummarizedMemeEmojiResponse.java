@@ -14,23 +14,20 @@ public class GetSummarizedMemeEmojiResponse {
   private final String emojiId;
   private final String name;
   private final String description;
-  private final String ownerSub;
   private final String status;
   private final String createdAt;
 
   @Builder
   private GetSummarizedMemeEmojiResponse(
       String id, String memeId, String emojiId, String name,
-      String description, String ownerSub, String status, Instant createdAt) {
+      String description, String status, Instant createdAt) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.memeId = ValidationAssert.requireNonBlank("memeId", memeId);
     this.emojiId = ValidationAssert.requireNonBlank("emojiId", emojiId);
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.description = ValidationAssert.trimToNull(description);
-    this.ownerSub = ValidationAssert.requireNonBlank("ownerSub", ownerSub);
     this.status = ValidationAssert.requireNonBlank("status", status);
-    this.createdAt = DateTimeFormatter.ISO_INSTANT.format(
-        ValidationAssert.requireNonNull("createdAt", createdAt));
+    this.createdAt = toIsoInstantString(createdAt);
   }
 
   public static GetSummarizedMemeEmojiResponse from(GetSummarizedMemeEmojiResult result) {
@@ -42,9 +39,12 @@ public class GetSummarizedMemeEmojiResponse {
         .emojiId(result.getEmojiId())
         .name(result.getName())
         .description(result.getDescription())
-        .ownerSub(result.getOwnerSub())
         .status(result.getStatus().getCode())
         .createdAt(result.getCreatedAt())
         .build();
+  }
+
+  private static String toIsoInstantString(Instant instant) {
+    return instant == null ? null : DateTimeFormatter.ISO_INSTANT.format(instant);
   }
 }

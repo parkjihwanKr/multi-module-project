@@ -34,6 +34,7 @@ public final class KeyStrategyFactory {
       case FileConstant.PROFILE_IMAGE -> new ProfileImageKeyStrategy();
       case FileConstant.EMOJI_DRAFT_IMAGE -> new EmojiDraftImageKeyStrategy();
       case FileConstant.EMOJI_PUBLIC_IMAGE -> new EmojiPublicImageKeyStrategy();
+      case FileConstant.MEME_EMOJI_IMAGE -> new KeyStrategy.MemeEmojiImageKeyStrategy();
       default -> throw new FileCustomException(
           FileExceptionCode.UNSUPPORTED_TYPE,
           "Unsupported upload type: " + type);

@@ -60,7 +60,7 @@ public class CreateMemeEmojiDraftHandler
       // 4) 밈 이모지 생성 요청/응답
       CreateMemeEmojiDraftResponse response
           = memeEmojiApplicationService.createDraft(
-          MemeEmojiApiConverter.toCreateDraftRequest(sub, dto));
+              MemeEmojiApiConverter.toCreateDraftRequest(sub, dto));
 
       // 5) 최종 응답
       StandardResponse<CreateMemeEmojiDraftResponse> payload = StandardResponse.ok(response);

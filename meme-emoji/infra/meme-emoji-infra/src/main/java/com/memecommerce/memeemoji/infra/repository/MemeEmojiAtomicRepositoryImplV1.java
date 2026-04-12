@@ -6,6 +6,7 @@ import com.memecommerce.memeemoji.infra.mapper.CreateMemeEmojiItemMapper;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiRecordMapper;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
 import com.memecommerce.memeemoji.repository.MemeEmojiAtomicRepositoryV1;
+import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiCommand;
 import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiDraftCommand;
 import java.time.Instant;
 import java.util.Map;
@@ -24,35 +25,30 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
   private final MemeEmojiValidator validator;
 
   @Override
-  public void create(MemeEmoji memeEmoji){
-    // 1) 저장 가능한 MemeEmoji인지 검증
+  public void createDraft(MemeEmoji memeEmoji) {
     validator.validateCreate(memeEmoji);
 
-    // 2) DDB 저장 아이템으로 변환
     Map<String, AttributeValue> item = CreateMemeEmojiItemMapper.toItem(memeEmoji);
 
-    // 3) DDB PutItemRequest
     PutItemRequest putItemRequest = PutItemRequest.builder()
         .tableName(table)
         .item(item)
         .conditionExpression(MemeEmojiDdbConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID)
         .build();
 
-    // 4) 저장 요청
     dynamoDbClient.putItem(putItemRequest);
   }
 
   @Override
-  public MemeEmoji approve(String id, Instant now){
-    // 1) 승인 가능한 요청인지 검증
+  public MemeEmoji approve(String id, Instant now) {
     validator.validateApprove(id, now);
 
-    // 2) key 생성
     Map<String, AttributeValue> key = Map.of(
         MemeEmojiDdbConstants.FIELD_ID, AttributeValue.builder().s(id).build());
 
-    // 3) expression attribute values 생성
     Map<String, AttributeValue> expressionAttributeValues = Map.of(
+        MemeEmojiDdbConstants.VALUE_PENDING,
+        AttributeValue.builder().s(MemeEmojiDdbConstants.STATUS_PENDING).build(),
         MemeEmojiDdbConstants.VALUE_APPROVED,
         AttributeValue.builder().s(MemeEmojiDdbConstants.STATUS_APPROVED).build(),
         MemeEmojiDdbConstants.VALUE_UPDATED_AT,
@@ -60,7 +56,6 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
         MemeEmojiDdbConstants.VALUE_VER_INC,
         AttributeValue.builder().n("1").build());
 
-    // 4) 승인 요청
     UpdateItemRequest updateItemRequest = UpdateItemRequest.builder()
         .tableName(table)
         .key(key)
@@ -71,30 +66,29 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
         .returnValues(ReturnValue.ALL_NEW)
         .build();
 
-    // 5) 승인 결과 반환
     UpdateItemResponse updateItemResponse = dynamoDbClient.updateItem(updateItemRequest);
     return MemeEmojiRecordMapper.toDomain(updateItemResponse.attributes());
   }
 
   @Override
-  public MemeEmoji reject(RejectMemeEmojiDraftCommand command, Instant now){
-    // 1) 거절 가능한 요청인지 검증
+  public MemeEmoji reject(RejectMemeEmojiDraftCommand command, Instant now) {
     validator.validateReject(command.getId(), command.getReason(), now);
 
-    // 2) key 생성
     Map<String, AttributeValue> key = Map.of(
         MemeEmojiDdbConstants.FIELD_ID, AttributeValue.builder().s(command.getId()).build());
 
-    // 3) expression attribute values 생성
     Map<String, AttributeValue> expressionAttributeValues = Map.of(
+        MemeEmojiDdbConstants.VALUE_PENDING,
+        AttributeValue.builder().s(MemeEmojiDdbConstants.STATUS_PENDING).build(),
         MemeEmojiDdbConstants.VALUE_REJECTED,
         AttributeValue.builder().s(MemeEmojiDdbConstants.STATUS_REJECTED).build(),
+        MemeEmojiDdbConstants.VALUE_REASON,
+        AttributeValue.builder().s(command.getReason()).build(),
         MemeEmojiDdbConstants.VALUE_UPDATED_AT,
         AttributeValue.builder().s(now.toString()).build(),
         MemeEmojiDdbConstants.VALUE_VER_INC,
         AttributeValue.builder().n("1").build());
 
-    // 4) 거절 요청
     UpdateItemRequest updateItemRequest = UpdateItemRequest.builder()
         .tableName(table)
         .key(key)
@@ -105,7 +99,42 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
         .returnValues(ReturnValue.ALL_NEW)
         .build();
 
-    // 5) 거절 결과 반환
+    UpdateItemResponse response = dynamoDbClient.updateItem(updateItemRequest);
+    return MemeEmojiRecordMapper.toDomain(response.attributes());
+  }
+
+  @Override
+  public MemeEmoji create(CreateMemeEmojiCommand command, Instant now) {
+    validator.validateId(command.getId());
+    validator.validateOwnerSub(command.getOwnerSub());
+
+    Map<String, AttributeValue> key = Map.of(
+        MemeEmojiDdbConstants.FIELD_ID, AttributeValue.builder().s(command.getId()).build());
+
+    Map<String, AttributeValue> expressionAttributeValues = Map.of(
+        MemeEmojiDdbConstants.VALUE_OWNER_SUB,
+        AttributeValue.builder().s(command.getOwnerSub()).build(),
+        MemeEmojiDdbConstants.VALUE_PENDING,
+        AttributeValue.builder().s(MemeEmojiDdbConstants.STATUS_PENDING).build(),
+        MemeEmojiDdbConstants.VALUE_UPDATED_AT,
+        AttributeValue.builder().s(now.toString()).build(),
+        MemeEmojiDdbConstants.VALUE_NULL,
+        AttributeValue.builder().nul(true).build(),
+        MemeEmojiDdbConstants.VALUE_FALSE,
+        AttributeValue.builder().bool(false).build(),
+        MemeEmojiDdbConstants.VALUE_VER_INC,
+        AttributeValue.builder().n("1").build());
+
+    UpdateItemRequest updateItemRequest = UpdateItemRequest.builder()
+        .tableName(table)
+        .key(key)
+        .updateExpression(MemeEmojiDdbConstants.CREATE_MEME_EMOJI)
+        .conditionExpression(MemeEmojiDdbConstants.CONDITION_CREATE_MEME_EMOJI)
+        .expressionAttributeNames(MemeEmojiDdbConstants.CREATE_EXPRESSION_ATTRIBUTE_NAMES)
+        .expressionAttributeValues(expressionAttributeValues)
+        .returnValues(ReturnValue.ALL_NEW)
+        .build();
+
     UpdateItemResponse response = dynamoDbClient.updateItem(updateItemRequest);
     return MemeEmojiRecordMapper.toDomain(response.attributes());
   }

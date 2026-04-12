@@ -1,7 +1,14 @@
 package com.memecommerce.memeemoji.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -14,6 +21,39 @@ public class MemeEmojiRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class CreateOneDto {
+    @Valid
+    @NotNull(message = "imageOneDtoList는 필수 입력입니다.")
+    @Size(min = 1, max = 10, message = "imageOneDtoList는 1개 이상 10개 이하로 입력 가능합니다.")
+    private List<ImageOneDto> imageOneDtoList;
+
+    @Getter
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class ImageOneDto {
+      @NotBlank(message = "fileKey는 필수 입력입니다.")
+      @Size(max = 500, message = "fileKey는 500자 이하로 입력 가능합니다.")
+      private String fileKey;
+
+      @NotBlank(message = "originalFilename은 필수 입력입니다.")
+      @Size(max = 255, message = "originalFilename은 255자 이하로 입력 가능합니다.")
+      private String originalFilename;
+
+      @NotBlank(message = "mimeType은 필수 입력입니다.")
+      @Pattern(
+          regexp = "(?i)^image/(png|jpeg|jpg|webp|gif)$",
+          message = "지원하지 않는 이미지 형식입니다.")
+      @JsonAlias({"contentType", "mimeType"})
+      private String mimeType;
+
+      @NotNull(message = "size는 필수 입력입니다.")
+      @Min(value = 1, message = "size는 1 이상이어야 합니다.")
+      @Max(value = 10 * 1024 * 1024, message = "size는 10MB 이하여야 합니다.")
+      private Long size;
+
+      @NotNull(message = "isPrimary는 필수 입력입니다.")
+      private Boolean isPrimary;
+    }
 
   }
 

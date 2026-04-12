@@ -24,16 +24,16 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import lombok.extern.slf4j.Slf4j;
 
 /*
- * Lambda Func name : get-meme-emoji-adapters
+ * Lambda Func name : get-summarized-meme-emoji-page-adapters
  * Route Path : GET /v1/meme-emojis/summarized?cursor=xxx&size=20&sort=LATEST&status=ACTIVE&mine=true
  * */
 @Slf4j
-public class GetSummarizedMemeEmojiListHandler
+public class GetSummarizedMemeEmojiPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
 
-  public GetSummarizedMemeEmojiListHandler(MemeEmojiApplicationServiceV1 memeApplicationService){
+  public GetSummarizedMemeEmojiPageHandler(MemeEmojiApplicationServiceV1 memeApplicationService) {
     this.memeEmojiApplicationService = memeApplicationService;
   }
 
@@ -42,51 +42,61 @@ public class GetSummarizedMemeEmojiListHandler
     // 1) 시간 측정
     long t0 = System.nanoTime();
 
-    // 2) Sub 추출
+    // 2) 사용자 식별값 추출
     var httpRequest = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(httpRequest);
+
     try {
-      // 1) PageRequest, Emoji 전용 QueryStringParam 추출
+      // 3) query string 추출
       String cursor = httpRequest.queryParam(PageQueryParamNames.CURSOR);
       String sizeRaw = httpRequest.queryParam(PageQueryParamNames.SIZE);
       String sortRaw = httpRequest.queryParam(PageQueryParamNames.SORT);
       String statusRaw = httpRequest.queryParam(PageQueryParamNames.STATUS);
       String mineRaw = httpRequest.queryParam(PageQueryParamNames.MINE);
 
-      // 2) 첫 페이지 전용 : size가 없으면 기본 페이지 크기 사용
+      // 4) page request 생성
       int size = PageRequestDefaults.DEFAULT_SIZE;
-      if (sizeRaw != null && !sizeRaw.isBlank()) size = Integer.parseInt(sizeRaw.trim());
-
-      // 3) DDB 처리 기반의 커서 기반 공통 페이지 요청 처리
+      if (sizeRaw != null && !sizeRaw.isBlank()) {
+        size = Integer.parseInt(sizeRaw.trim());
+      }
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
-      // 4) GetSummarizedEmojiPageRequest 조립
+      // 5) app request 생성
       GetSummarizedMemeEmojiPageRequest request = GetSummarizedMemeEmojiPageRequest.of(
-          pageRequest, MemeEmojiSortType.from(sortRaw), sub,
+          pageRequest,
+          MemeEmojiSortType.from(sortRaw),
+          sub,
           statusRaw == null || statusRaw.isBlank() ? null : MemeEmojiStatus.fromCode(statusRaw),
           Boolean.parseBoolean(mineRaw)
       );
 
-      // 5) 대표 이미지만 처리된 밈모지 페이지 처리
-      PageResult<GetSummarizedMemeEmojiResponse> response
-          = memeEmojiApplicationService.getSummarized(request);
+      // 6) 요약 목록 조회
+      PageResult<GetSummarizedMemeEmojiResponse> response =
+          memeEmojiApplicationService.getSummarized(request);
 
-      // 6) 반환
-      StandardResponse<PageResult<GetSummarizedMemeEmojiResponse>> payload = StandardResponse.ok(response);
+      // 7) 응답 반환
+      StandardResponse<PageResult<GetSummarizedMemeEmojiResponse>> payload =
+          StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    } catch (IllegalStateException ise) {
-      return ApiErrorResponses.serverError(
-          ErrorCode.INVALID_JSON.getCode(), ise.getMessage(), t0);
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
+          ErrorCode.BAD_REQUEST.getCode(),
+          iae.getMessage(),
+          t0
+      );
     } catch (DomainException de) {
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
-          de.getErrorCode(), de.getMessage(), t0);
+          de.getErrorCode(),
+          de.getMessage(),
+          t0
+      );
     } catch (Exception e) {
       return ApiErrorResponses.serverError(
-          ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);
+          ErrorCode.SERVER_ERROR.getCode(),
+          e.getMessage(),
+          t0
+      );
     }
   }
 }
