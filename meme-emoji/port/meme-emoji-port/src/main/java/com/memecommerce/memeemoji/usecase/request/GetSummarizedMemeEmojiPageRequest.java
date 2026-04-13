@@ -24,10 +24,8 @@ public final class GetSummarizedMemeEmojiPageRequest {
     this.ownerSub = ValidationAssert.trimToNull(ownerSub);
     this.status = status;
     this.mine = mine != null && mine;
-
-    if (this.mine) {
+    if (this.mine)
       ValidationAssert.requireNonBlank("ownerSub", this.ownerSub);
-    }
   }
 
   public static GetSummarizedMemeEmojiPageRequest of(

@@ -158,12 +158,13 @@ public final class FileWiring {
 
     synchronized (FileWiring.class) {
       if (cachedMemeEmojiFileService != null) return cachedMemeEmojiFileService;
-      cachedMemeEmojiFileService = new MemeEmojiFileService(
-          clock(),
-          fileFactory(),
-          fileRepository(),
-          PUBLIC_BUCKET_NAME
-      );
+        cachedMemeEmojiFileService = new MemeEmojiFileService(
+            clock(),
+            fileFactory(),
+            fileRepository(),
+            objectStorage(),
+            PUBLIC_BUCKET_NAME
+        );
       return cachedMemeEmojiFileService;
     }
   }

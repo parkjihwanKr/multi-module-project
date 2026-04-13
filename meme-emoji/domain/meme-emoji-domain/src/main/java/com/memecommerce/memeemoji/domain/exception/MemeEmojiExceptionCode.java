@@ -40,7 +40,17 @@ public enum MemeEmojiExceptionCode {
       "해당하는 필드는 필수 값입니다. : "),
   MUST_BE_POSITIVE(
       HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-011",
-      "해당하는 필드는 양수여야합니다. : "
+      "해당하는 필드는 양수여야합니다. : "),
+  NOT_ALLOW_TRANSIT_STATUS(
+      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-012",
+      "해당하는 상태는 전이 불가능한 상태입니다. : "
+  ),
+  ACTOR_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-013",
+      "밈모지을 활성화할 수 있는 주체가 아닙니다. "),
+  UNSUPPORTED_ACTOR(
+      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-014",
+      "지원하지 않는 주체의 접근입니다. "
   ),
   ;
   private final int status;

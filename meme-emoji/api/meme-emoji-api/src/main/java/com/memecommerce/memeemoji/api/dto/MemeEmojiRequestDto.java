@@ -84,6 +84,28 @@ public class MemeEmojiRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
+  public static class PatchOneDto {
+    @Valid
+    @NotNull(message = "imageOneDtoList???꾩닔 ?낅젰?낅땲??")
+    @Size(min = 1, max = 10, message = "imageOneDtoList??1媛??댁긽 10媛??댄븯濡??낅젰 媛?ν빀?덈떎.")
+    private List<CreateOneDto.ImageOneDto> imageOneDtoList;
+
+    @NotBlank(message = "name???) ?꾩닔 ?낅젰??낅땲??")
+    @Size(max = 20, message = "name???) 20???대궡濡??낅젰 媛?ν빀?덈떎.")
+    private String name;
+
+    @NotBlank(message = "description???) ?꾩닔 ?낅젰??낅땲??")
+    @Size(max = 100, message = "description???) 100???대궡濡??낅젰 媛?ν빀?덈떎.")
+    private String description;
+
+    @Size(max = 1000, message = "details???) 1000???대궡濡??낅젰 媛?ν빀?덈떎.")
+    private String details;
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
   public static class RejectOneDto {
     @NotBlank(message = "reason는(은) 필수 입력란입니다.")
     private String reason;

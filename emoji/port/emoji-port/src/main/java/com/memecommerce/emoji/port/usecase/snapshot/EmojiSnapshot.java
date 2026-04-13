@@ -10,12 +10,14 @@ public class EmojiSnapshot {
   private final String id;
   private final String name;
   private final String description;
+  private final String ownerSub;
 
-  public static EmojiSnapshot from(Emoji emoji){
+  public static EmojiSnapshot from(Emoji emoji) {
     return EmojiSnapshot.builder()
         .id(emoji.getId())
         .name(emoji.getName())
         .description(emoji.getDescription())
+        .ownerSub(emoji.getOwnerSub())
         .build();
   }
 }

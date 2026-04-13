@@ -5,12 +5,11 @@ import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
-public class MemeEmojiRecordMapper  extends MemeEmojiItemMapper {
-  private MemeEmojiRecordMapper(){}
+public class MemeEmojiRecordMapper extends MemeEmojiItemMapper {
+  private MemeEmojiRecordMapper() {}
 
   public static MemeEmoji toDomain(Map<String, AttributeValue> item) {
     if (item == null || item.isEmpty()) return null;
-
     return MemeEmoji.Builder.builder()
         .id(stringValue(item, MemeEmojiDdbConstants.FIELD_ID))
         .memeId(stringValue(item, MemeEmojiDdbConstants.FIELD_MEME_ID))
@@ -25,8 +24,14 @@ public class MemeEmojiRecordMapper  extends MemeEmojiItemMapper {
         .deletedAt(nullableInstantValue(item, MemeEmojiDdbConstants.FIELD_DELETED_AT))
         .ver(longValue(item, MemeEmojiDdbConstants.FIELD_VER))
         .ownerSub(stringValue(item, MemeEmojiDdbConstants.FIELD_OWNER_SUB))
+        .emojiIllustrator(stringValue(item, MemeEmojiDdbConstants.FIELD_EMOJI_ILLUSTRATOR))
+        .draftApprovedByAdmin(boolValue(item, MemeEmojiDdbConstants.FIELD_DRAFT_APPROVED_BY_ADMIN))
+        .draftApprovedByIllustrator(boolValue(item, MemeEmojiDdbConstants.FIELD_DRAFT_APPROVED_BY_ILLUSTRATOR))
+        .draftRejected(boolValue(item, MemeEmojiDdbConstants.FIELD_DRAFT_REJECTED))
+        .finalApprovedByAdmin(boolValue(item, MemeEmojiDdbConstants.FIELD_FINAL_APPROVED_BY_ADMIN))
+        .finalApprovedByOwner(boolValue(item, MemeEmojiDdbConstants.FIELD_FINAL_APPROVED_BY_OWNER))
+        .finalRejected(boolValue(item, MemeEmojiDdbConstants.FIELD_FINAL_REJECTED))
         .reason(stringValue(item, MemeEmojiDdbConstants.FIELD_REASON))
         .build();
   }
-
 }

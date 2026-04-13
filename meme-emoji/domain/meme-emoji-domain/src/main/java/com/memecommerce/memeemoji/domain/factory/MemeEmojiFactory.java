@@ -10,6 +10,7 @@ public class MemeEmojiFactory {
       String ownerSub,
       String memeId,
       String emojiId,
+      String emojiIllustrator,
       String name,
       String description,
       String details,
@@ -19,6 +20,7 @@ public class MemeEmojiFactory {
         .ownerSub(ownerSub)
         .memeId(memeId)
         .emojiId(emojiId)
+        .emojiIllustrator(emojiIllustrator)
         .name(name)
         .description(description)
         .details(details)
@@ -26,6 +28,12 @@ public class MemeEmojiFactory {
         .updatedAt(now)
         .isDeleted(false)
         .deletedAt(null)
+        .draftApprovedByAdmin(false)
+        .draftApprovedByIllustrator(false)
+        .draftRejected(false)
+        .finalApprovedByAdmin(false)
+        .finalApprovedByOwner(false)
+        .finalRejected(false)
         .reason(null)
         .ver(1L)
         .status(MemeEmojiStatus.PENDING)

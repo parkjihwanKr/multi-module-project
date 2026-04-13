@@ -13,10 +13,26 @@ import com.memecommerce.memeemoji.infra.repository.MemeEmojiQueryRepositoryImplV
 import com.memecommerce.memeemoji.infra.service.MemeEmojiCommandServiceImplV1;
 import com.memecommerce.memeemoji.infra.service.MemeEmojiQueryServiceImplV1;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
+import com.memecommerce.memeemoji.policy.ApproveMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.policy.ApproveMemeEmojiDraftPolicyImplV1;
+import com.memecommerce.memeemoji.policy.ApproveMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.policy.ApproveMemeEmojiFinalPolicyImplV1;
+import com.memecommerce.memeemoji.policy.CreateMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.policy.CreateMemeEmojiDraftPolicyImplV1;
+import com.memecommerce.memeemoji.policy.CreateMemeEmojiPolicy;
+import com.memecommerce.memeemoji.policy.CreateMemeEmojiPolicyImplV1;
 import com.memecommerce.memeemoji.policy.GetMemeEmojiPolicy;
 import com.memecommerce.memeemoji.policy.GetMemeEmojiPolicyImplV1;
 import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.policy.MemeEmojiPoliciesImplV1;
+import com.memecommerce.memeemoji.policy.ModerateMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.policy.ModerateMemeEmojiDraftPolicyImplV1;
+import com.memecommerce.memeemoji.policy.PatchMemeEmojiPolicy;
+import com.memecommerce.memeemoji.policy.PatchMemeEmojiPolicyImplV1;
+import com.memecommerce.memeemoji.policy.RejectMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.policy.RejectMemeEmojiDraftPolicyImplV1;
+import com.memecommerce.memeemoji.policy.RejectMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.policy.RejectMemeEmojiFinalPolicyImplV1;
 import com.memecommerce.memeemoji.repository.MemeEmojiAtomicRepositoryV1;
 import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
@@ -38,11 +54,18 @@ public class MemeEmojiWiring {
   private static volatile String cachedMemeEmojisTableName;
   private static volatile Clock cachedClock;
   private static volatile ObjectMapper cachedObjectMapper;
-
   private static volatile MemeEmojiFactory cachedMemeFactory;
   private static volatile MemeEmojiApplicationServiceV1 cachedApplicationService;
   private static volatile MemeEmojiPolicies cachedMemeEmojiPolicies;
+  private static volatile CreateMemeEmojiDraftPolicy cachedCreateDraftPolicy;
+  private static volatile ApproveMemeEmojiDraftPolicy cachedApproveDraftPolicy;
+  private static volatile RejectMemeEmojiDraftPolicy cachedRejectDraftPolicy;
+  private static volatile CreateMemeEmojiPolicy cachedCreateMemeEmojiPolicy;
+  private static volatile ApproveMemeEmojiFinalPolicy cachedApproveFinalPolicy;
+  private static volatile RejectMemeEmojiFinalPolicy cachedRejectFinalPolicy;
   private static volatile GetMemeEmojiPolicy cachedGetMemeEmojiPolicy;
+  private static volatile ModerateMemeEmojiDraftPolicy cachedModerateMemeEmojiDraftPolicy;
+  private static volatile PatchMemeEmojiPolicy cachedPatchMemeEmojiPolicy;
   private static volatile MemeEmojiQueryServiceV1 cachedQueryService;
   private static volatile MemeEmojiCommandServiceV1 cachedCommandService;
   private static volatile MemeEmojiValidator cachedValidator;
@@ -59,11 +82,8 @@ public class MemeEmojiWiring {
   private static DynamoDbClient ddb() {
     DynamoDbClient local = cachedDdb;
     if (local != null) return local;
-
     synchronized (MemeEmojiWiring.class) {
-      if (cachedDdb == null) {
-        cachedDdb = AwsClients.DDB;
-      }
+      if (cachedDdb == null) cachedDdb = AwsClients.DDB;
       return cachedDdb;
     }
   }
@@ -75,11 +95,9 @@ public class MemeEmojiWiring {
   public static String tableName() {
     String local = cachedMemeEmojisTableName;
     if (local != null) return local;
-
     synchronized (MemeEmojiWiring.class) {
       if (cachedMemeEmojisTableName == null) {
-        cachedMemeEmojisTableName =
-            requireNonBlank("MEME_EMOJIS_TABLE", MEME_EMOJIS_TABLE);
+        cachedMemeEmojisTableName = requireNonBlank("MEME_EMOJIS_TABLE", MEME_EMOJIS_TABLE);
       }
       return cachedMemeEmojisTableName;
     }
@@ -88,11 +106,8 @@ public class MemeEmojiWiring {
   private static Clock clock() {
     Clock local = cachedClock;
     if (local != null) return local;
-
     synchronized (MemeEmojiWiring.class) {
-      if (cachedClock == null) {
-        cachedClock = Clock.systemUTC();
-      }
+      if (cachedClock == null) cachedClock = Clock.systemUTC();
       return cachedClock;
     }
   }
@@ -100,11 +115,8 @@ public class MemeEmojiWiring {
   private static ObjectMapper objectMapper() {
     ObjectMapper local = cachedObjectMapper;
     if (local != null) return local;
-
     synchronized (MemeEmojiWiring.class) {
-      if (cachedObjectMapper == null) {
-        cachedObjectMapper = JsonMapperFactory.defaultMapper();
-      }
+      if (cachedObjectMapper == null) cachedObjectMapper = JsonMapperFactory.defaultMapper();
       return cachedObjectMapper;
     }
   }
@@ -112,11 +124,8 @@ public class MemeEmojiWiring {
   public static MemeEmojiFactory factory() {
     MemeEmojiFactory local = cachedMemeFactory;
     if (local != null) return local;
-
     synchronized (MemeEmojiWiring.class) {
-      if (cachedMemeFactory == null) {
-        cachedMemeFactory = new MemeEmojiFactory();
-      }
+      if (cachedMemeFactory == null) cachedMemeFactory = new MemeEmojiFactory();
       return cachedMemeFactory;
     }
   }
@@ -124,11 +133,8 @@ public class MemeEmojiWiring {
   public static MemeEmojiValidator validator() {
     MemeEmojiValidator local = cachedValidator;
     if (local != null) return local;
-
     synchronized (MemeEmojiWiring.class) {
-      if (cachedValidator == null) {
-        cachedValidator = new MemeEmojiValidator();
-      }
+      if (cachedValidator == null) cachedValidator = new MemeEmojiValidator();
       return cachedValidator;
     }
   }
@@ -136,80 +142,134 @@ public class MemeEmojiWiring {
   public static MemeEmojiPolicies memeEmojiPolicy() {
     MemeEmojiPolicies local = cachedMemeEmojiPolicies;
     if (local != null) return local;
-
     synchronized (MemeEmojiWiring.class) {
       if (cachedMemeEmojiPolicies == null) {
-        cachedMemeEmojiPolicies = new MemeEmojiPoliciesImplV1(getMemeEmojiPolicy());
+        cachedMemeEmojiPolicies = new MemeEmojiPoliciesImplV1(
+            createDraftPolicy(),
+            approveDraftPolicy(),
+            rejectDraftPolicy(),
+            createMemeEmojiPolicy(),
+            approveFinalPolicy(),
+            rejectFinalPolicy(),
+            getMemeEmojiPolicy(),
+            moderateMemeEmojiDraftPolicy(),
+            patchMemeEmojiPolicy());
       }
       return cachedMemeEmojiPolicies;
     }
   }
 
-  public static GetMemeEmojiPolicy getMemeEmojiPolicy() {
-    GetMemeEmojiPolicy local = cachedGetMemeEmojiPolicy;
-    if (local != null) return local;
-
+  public static CreateMemeEmojiDraftPolicy createDraftPolicy() {
+    if (cachedCreateDraftPolicy != null) return cachedCreateDraftPolicy;
     synchronized (MemeEmojiWiring.class) {
-      if (cachedGetMemeEmojiPolicy == null) {
-        cachedGetMemeEmojiPolicy = new GetMemeEmojiPolicyImplV1();
+      if (cachedCreateDraftPolicy == null) {
+        cachedCreateDraftPolicy = new CreateMemeEmojiDraftPolicyImplV1();
       }
+      return cachedCreateDraftPolicy;
+    }
+  }
+
+  public static ApproveMemeEmojiDraftPolicy approveDraftPolicy() {
+    if (cachedApproveDraftPolicy != null) return cachedApproveDraftPolicy;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedApproveDraftPolicy == null) cachedApproveDraftPolicy = new ApproveMemeEmojiDraftPolicyImplV1();
+      return cachedApproveDraftPolicy;
+    }
+  }
+
+  public static RejectMemeEmojiDraftPolicy rejectDraftPolicy() {
+    if (cachedRejectDraftPolicy != null) return cachedRejectDraftPolicy;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedRejectDraftPolicy == null) cachedRejectDraftPolicy = new RejectMemeEmojiDraftPolicyImplV1();
+      return cachedRejectDraftPolicy;
+    }
+  }
+
+  public static CreateMemeEmojiPolicy createMemeEmojiPolicy() {
+    if (cachedCreateMemeEmojiPolicy != null) return cachedCreateMemeEmojiPolicy;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedCreateMemeEmojiPolicy == null) cachedCreateMemeEmojiPolicy = new CreateMemeEmojiPolicyImplV1();
+      return cachedCreateMemeEmojiPolicy;
+    }
+  }
+
+  public static ApproveMemeEmojiFinalPolicy approveFinalPolicy() {
+    if (cachedApproveFinalPolicy != null) return cachedApproveFinalPolicy;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedApproveFinalPolicy == null) cachedApproveFinalPolicy = new ApproveMemeEmojiFinalPolicyImplV1();
+      return cachedApproveFinalPolicy;
+    }
+  }
+
+  public static RejectMemeEmojiFinalPolicy rejectFinalPolicy() {
+    if (cachedRejectFinalPolicy != null) return cachedRejectFinalPolicy;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedRejectFinalPolicy == null) cachedRejectFinalPolicy = new RejectMemeEmojiFinalPolicyImplV1();
+      return cachedRejectFinalPolicy;
+    }
+  }
+
+  public static GetMemeEmojiPolicy getMemeEmojiPolicy() {
+    if (cachedGetMemeEmojiPolicy != null) return cachedGetMemeEmojiPolicy;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedGetMemeEmojiPolicy == null) cachedGetMemeEmojiPolicy = new GetMemeEmojiPolicyImplV1();
       return cachedGetMemeEmojiPolicy;
     }
   }
 
-  public static MemeEmojiQueryRepositoryV1 queryRepository() {
-    MemeEmojiQueryRepositoryV1 local = cachedQueryRepository;
-    if (local != null) return local;
+  public static ModerateMemeEmojiDraftPolicy moderateMemeEmojiDraftPolicy() {
+    if (cachedModerateMemeEmojiDraftPolicy != null) return cachedModerateMemeEmojiDraftPolicy;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedModerateMemeEmojiDraftPolicy == null) {
+        cachedModerateMemeEmojiDraftPolicy = new ModerateMemeEmojiDraftPolicyImplV1();
+      }
+      return cachedModerateMemeEmojiDraftPolicy;
+    }
+  }
 
+  public static PatchMemeEmojiPolicy patchMemeEmojiPolicy() {
+    if (cachedPatchMemeEmojiPolicy != null) return cachedPatchMemeEmojiPolicy;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedPatchMemeEmojiPolicy == null) cachedPatchMemeEmojiPolicy = new PatchMemeEmojiPolicyImplV1();
+      return cachedPatchMemeEmojiPolicy;
+    }
+  }
+
+  public static MemeEmojiQueryRepositoryV1 queryRepository() {
+    if (cachedQueryRepository != null) return cachedQueryRepository;
     synchronized (MemeEmojiWiring.class) {
       if (cachedQueryRepository == null) {
         cachedQueryRepository = new MemeEmojiQueryRepositoryImplV1(
-            dynamoDbClient(),
-            tableName(),
-            objectMapper(),
-            validator());
+            dynamoDbClient(), tableName(), objectMapper(), validator());
       }
       return cachedQueryRepository;
     }
   }
 
   public static MemeEmojiAtomicRepositoryV1 atomicRepository() {
-    MemeEmojiAtomicRepositoryV1 local = cachedAtomicRepository;
-    if (local != null) return local;
-
+    if (cachedAtomicRepository != null) return cachedAtomicRepository;
     synchronized (MemeEmojiWiring.class) {
       if (cachedAtomicRepository == null) {
         cachedAtomicRepository = new MemeEmojiAtomicRepositoryImplV1(
-            dynamoDbClient(),
-            tableName(),
-            validator());
+            dynamoDbClient(), tableName(), validator());
       }
       return cachedAtomicRepository;
     }
   }
 
   public static MemeEmojiQueryServiceV1 queryService() {
-    MemeEmojiQueryServiceV1 local = cachedQueryService;
-    if (local != null) return local;
-
+    if (cachedQueryService != null) return cachedQueryService;
     synchronized (MemeEmojiWiring.class) {
-      if (cachedQueryService == null) {
-        cachedQueryService = new MemeEmojiQueryServiceImplV1(queryRepository());
-      }
+      if (cachedQueryService == null) cachedQueryService = new MemeEmojiQueryServiceImplV1(queryRepository());
       return cachedQueryService;
     }
   }
 
   public static MemeEmojiCommandServiceV1 commandService() {
-    MemeEmojiCommandServiceV1 local = cachedCommandService;
-    if (local != null) return local;
-
+    if (cachedCommandService != null) return cachedCommandService;
     synchronized (MemeEmojiWiring.class) {
       if (cachedCommandService == null) {
-        cachedCommandService = new MemeEmojiCommandServiceImplV1(
-            clock(),
-            factory(),
-            atomicRepository());
+        cachedCommandService = new MemeEmojiCommandServiceImplV1(clock(), factory(), atomicRepository());
       }
       return cachedCommandService;
     }
@@ -220,9 +280,7 @@ public class MemeEmojiWiring {
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
       UserQueryOutboundPortV1 userQueryOutboundPort,
       FileOutboundPortV1 fileOutboundPort) {
-    MemeEmojiApplicationServiceV1 local = cachedApplicationService;
-    if (local != null) return local;
-
+    if (cachedApplicationService != null) return cachedApplicationService;
     synchronized (MemeEmojiWiring.class) {
       if (cachedApplicationService == null) {
         cachedApplicationService = new MemeEmojiApplicationServiceImplV1(

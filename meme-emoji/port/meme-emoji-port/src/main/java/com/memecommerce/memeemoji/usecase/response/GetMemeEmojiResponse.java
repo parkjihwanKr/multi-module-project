@@ -16,6 +16,8 @@ public class GetMemeEmojiResponse {
   private final String details;
   private final String memeName;
   private final String emojiName;
+  private final String ownerSub;
+  private final String emojiIllustrator;
   private final String createdAt;
   private final String updatedAt;
   private final String status;
@@ -23,7 +25,7 @@ public class GetMemeEmojiResponse {
   @Builder
   private GetMemeEmojiResponse(
       String id, String name, String description, String details,
-      String memeName, String emojiName,
+      String memeName, String emojiName, String ownerSub, String emojiIllustrator,
       Instant createdAt, Instant updatedAt, MemeEmojiStatus status){
     this.id = id;
     this.name = name;
@@ -31,6 +33,8 @@ public class GetMemeEmojiResponse {
     this.details = details;
     this.memeName = memeName;
     this.emojiName = emojiName;
+    this.ownerSub = ownerSub;
+    this.emojiIllustrator = emojiIllustrator;
     this.createdAt = toIsoInstantString(createdAt);
     this.updatedAt = toIsoInstantString(updatedAt);
     this.status = status.getCode();
@@ -44,6 +48,8 @@ public class GetMemeEmojiResponse {
         .details(memeEmoji.getDetails())
         .memeName(memeName)
         .emojiName(emojiName)
+        .ownerSub(memeEmoji.getOwnerSub())
+        .emojiIllustrator(memeEmoji.getEmojiIllustrator())
         .createdAt(memeEmoji.getCreatedAt())
         .updatedAt(memeEmoji.getUpdatedAt())
         .status(memeEmoji.getStatus())

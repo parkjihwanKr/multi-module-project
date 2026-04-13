@@ -9,6 +9,7 @@ import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
+import com.memecommerce.file.port.usecase.command.memeemoji.PatchMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductCertificateFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductImageFilesCommand;
@@ -97,5 +98,10 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   public List<FileSnapshot> createMemeEmojiFile(CreateMemeEmojiImageCommand command) {
     // 1) meme-emoji image 생성 처리를 전용 서비스에 위임
     return memeEmojiFileService.createMemeEmojiImageFiles(command);
+  }
+  @Override
+  public List<FileSnapshot> replaceMemeEmojiFile(PatchMemeEmojiImageCommand command) {
+    // 1) meme-emoji image 교체 처리를 전용 서비스에 위임
+    return memeEmojiFileService.replaceMemeEmojiImageFiles(command);
   }
 }

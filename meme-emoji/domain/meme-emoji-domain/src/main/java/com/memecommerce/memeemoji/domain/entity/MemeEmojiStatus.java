@@ -1,7 +1,17 @@
 package com.memecommerce.memeemoji.domain.entity;
 
+import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
+import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
+import java.util.Set;
+
 public enum MemeEmojiStatus {
   PENDING("PENDING"),
+  DRAFT_ADMIN_APPROVED("DRAFT_ADMIN_APPROVED"),
+  DRAFT_ILLUSTRATOR_APPROVED("DRAFT_ILLUSTRATOR_APPROVED"),
+  APPROVED("APPROVED"),
+  FINAL_PENDING("FINAL_PENDING"),
+  FINAL_ADMIN_APPROVED("FINAL_ADMIN_APPROVED"),
+  FINAL_OWNER_APPROVED("FINAL_OWNER_APPROVED"),
   ACTIVE("ACTIVE"),
   DELETED("DELETED"),
   REJECTED("REJECTED");
@@ -30,9 +40,23 @@ public enum MemeEmojiStatus {
     throw new IllegalArgumentException("Invalid MemeEmojiStatus code: " + code);
   }
 
-  public static MemeEmojiStatus approve(String code) {
-    // 승인 또는 거절로만 변경 가능
-    MemeEmojiStatus status = fromCode(code);
-    return status.equals(ACTIVE) ? status : REJECTED;
+  public static void isAbleToPatch(MemeEmojiStatus beforeStatus) {
+    Set<MemeEmojiStatus> patchableStatuses = Set.of(
+        PENDING,
+        DRAFT_ADMIN_APPROVED,
+        DRAFT_ILLUSTRATOR_APPROVED,
+        APPROVED,
+        FINAL_PENDING,
+        FINAL_ADMIN_APPROVED,
+        FINAL_OWNER_APPROVED,
+        ACTIVE);
+
+    if (patchableStatuses.contains(beforeStatus)) {
+      return;
+    }
+
+    throw new MemeEmojiCustomException(
+        MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS,
+        beforeStatus == null ? null : beforeStatus.getCode());
   }
 }

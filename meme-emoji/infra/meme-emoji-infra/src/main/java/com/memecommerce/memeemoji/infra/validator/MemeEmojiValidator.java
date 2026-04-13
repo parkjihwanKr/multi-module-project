@@ -1,6 +1,7 @@
 package com.memecommerce.memeemoji.infra.validator;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
@@ -10,22 +11,19 @@ public class MemeEmojiValidator {
 
   public void validateCreate(MemeEmoji memeEmoji) {
     requireNonNull("memeEmoji", memeEmoji);
-
     requireNonBlank(MemeEmojiDdbConstants.FIELD_ID, memeEmoji.getId());
     requireNonBlank(MemeEmojiDdbConstants.FIELD_OWNER_SUB, memeEmoji.getOwnerSub());
     requireNonBlank(MemeEmojiDdbConstants.FIELD_MEME_ID, memeEmoji.getMemeId());
     requireNonBlank(MemeEmojiDdbConstants.FIELD_EMOJI_ID, memeEmoji.getEmojiId());
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_EMOJI_ILLUSTRATOR, memeEmoji.getEmojiIllustrator());
     requireNonBlank(MemeEmojiDdbConstants.FIELD_NAME, memeEmoji.getName());
     requireNonBlank(MemeEmojiDdbConstants.FIELD_DESCRIPTION, memeEmoji.getDescription());
     requireNonBlank(MemeEmojiDdbConstants.FIELD_DETAILS, memeEmoji.getDetails());
-
     requireNonNull(MemeEmojiDdbConstants.FIELD_CREATED_AT, memeEmoji.getCreatedAt());
     requireNonNull(MemeEmojiDdbConstants.FIELD_UPDATED_AT, memeEmoji.getUpdatedAt());
     requireNonNull(MemeEmojiDdbConstants.FIELD_VER, memeEmoji.getVer());
     requireNonNull(MemeEmojiDdbConstants.FIELD_STATUS, memeEmoji.getStatus());
-
     requirePositive(MemeEmojiDdbConstants.FIELD_VER, memeEmoji.getVer());
-
     validateDeletedFields(memeEmoji.getDeletedAt(), memeEmoji.getIsDeleted());
   }
 
@@ -37,14 +35,31 @@ public class MemeEmojiValidator {
     requireNonBlank(MemeEmojiDdbConstants.FIELD_OWNER_SUB, ownerSub);
   }
 
-  public void validateApprove(String id, Instant now) {
+  public void validateStatus(MemeEmojiStatus status) {
+    requireNonNull(MemeEmojiDdbConstants.FIELD_STATUS, status);
+  }
+
+  public void validateApprove(String id, MemeEmojiStatus fromStatus, MemeEmojiStatus toStatus, Instant now) {
     validateId(id);
+    validateStatus(fromStatus);
+    validateStatus(toStatus);
     requireNonNull("now", now);
   }
 
-  public void validateReject(String id, String reason, Instant now) {
+  public void validatePatch(
+      String id, String ownerSub, String name, String description, Instant now) {
+    validateId(id);
+    validateOwnerSub(ownerSub);
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_NAME, name);
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_DESCRIPTION, description);
+    requireNonNull("now", now);
+  }
+
+  public void validateReject(String id, MemeEmojiStatus fromStatus, String reason, Instant now) {
+    validateId(id);
+    validateStatus(fromStatus);
     requireNonBlank(MemeEmojiDdbConstants.FIELD_REASON, reason);
-    validateApprove(id, now);
+    requireNonNull("now", now);
   }
 
   private void validateDeletedFields(Instant deletedAt, Boolean isDeleted) {
@@ -52,32 +67,31 @@ public class MemeEmojiValidator {
       throw new MemeEmojiCustomException(
           MemeEmojiExceptionCode.REQUIRED_FIELDS,
           MemeEmojiDdbConstants.FIELD_DELETED_AT + " is required when "
-              + MemeEmojiDdbConstants.FIELD_IS_DELETED + " is true."
-      );
+              + MemeEmojiDdbConstants.FIELD_IS_DELETED + " is true.");
     }
-
     if ((isDeleted == null || Boolean.FALSE.equals(isDeleted)) && deletedAt != null) {
       throw new MemeEmojiCustomException(
           MemeEmojiExceptionCode.REQUIRED_FIELDS,
           MemeEmojiDdbConstants.FIELD_DELETED_AT + " must be null when "
-              + MemeEmojiDdbConstants.FIELD_IS_DELETED + " is false."
-      );
+              + MemeEmojiDdbConstants.FIELD_IS_DELETED + " is false.");
     }
   }
 
-
   private void requireNonBlank(String fieldName, String value) {
-    if (value == null || value.isBlank())
+    if (value == null || value.isBlank()) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_FIELDS, fieldName);
+    }
   }
 
   private void requireNonNull(String fieldName, Object value) {
-    if (value == null)
+    if (value == null) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_FIELDS, fieldName);
+    }
   }
 
   private void requirePositive(String fieldName, Long value) {
-    if (value == null || value <= 0L)
+    if (value == null || value <= 0L) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.MUST_BE_POSITIVE, fieldName);
+    }
   }
 }

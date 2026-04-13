@@ -18,6 +18,7 @@ public class CreateMemeEmojiResponse {
   private final String description;
   private final String details;
   private final String ownerSub;
+  private final String emojiIllustrator;
   private final String status;
   private final String createdAt;
   private final String updatedAt;
@@ -32,6 +33,7 @@ public class CreateMemeEmojiResponse {
       String description,
       String details,
       String ownerSub,
+      String emojiIllustrator,
       MemeEmojiStatus status,
       Instant createdAt,
       Instant updatedAt,
@@ -43,6 +45,7 @@ public class CreateMemeEmojiResponse {
     this.description = description;
     this.details = details;
     this.ownerSub = ownerSub;
+    this.emojiIllustrator = emojiIllustrator;
     this.status = status == null ? null : status.getCode();
     this.createdAt = toIsoInstantString(createdAt);
     this.updatedAt = toIsoInstantString(updatedAt);
@@ -60,6 +63,7 @@ public class CreateMemeEmojiResponse {
         .description(memeEmoji.getDescription())
         .details(memeEmoji.getDetails())
         .ownerSub(memeEmoji.getOwnerSub())
+        .emojiIllustrator(memeEmoji.getEmojiIllustrator())
         .status(memeEmoji.getStatus())
         .createdAt(memeEmoji.getCreatedAt())
         .updatedAt(memeEmoji.getUpdatedAt())
