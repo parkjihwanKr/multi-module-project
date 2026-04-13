@@ -18,6 +18,10 @@ import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import lombok.extern.slf4j.Slf4j;
 
+/*
+ * Lambda Func name : approve-meme-emoji-draft-adapters
+ * Route Path : PATCH /v1/meme-emojis/drafts/{id}/approve
+ * */
 @Slf4j
 public class ApproveMemeEmojiDraftHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

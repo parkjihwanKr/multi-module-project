@@ -1,6 +1,7 @@
 package com.memecommerce.memeemoji.infra.validator;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
@@ -39,7 +40,11 @@ public class MemeEmojiValidator {
     requireNonNull(MemeEmojiDdbConstants.FIELD_STATUS, status);
   }
 
-  public void validateApprove(String id, MemeEmojiStatus fromStatus, MemeEmojiStatus toStatus, Instant now) {
+  public void validateApprove(
+      String id,
+      MemeEmojiStatus fromStatus,
+      MemeEmojiStatus toStatus,
+      Instant now) {
     validateId(id);
     validateStatus(fromStatus);
     validateStatus(toStatus);
@@ -47,7 +52,11 @@ public class MemeEmojiValidator {
   }
 
   public void validatePatch(
-      String id, String ownerSub, String name, String description, Instant now) {
+      String id,
+      String ownerSub,
+      String name,
+      String description,
+      Instant now) {
     validateId(id);
     validateOwnerSub(ownerSub);
     requireNonBlank(MemeEmojiDdbConstants.FIELD_NAME, name);
@@ -55,10 +64,41 @@ public class MemeEmojiValidator {
     requireNonNull("now", now);
   }
 
-  public void validateReject(String id, MemeEmojiStatus fromStatus, String reason, Instant now) {
+  public void validateReject(
+      String id,
+      MemeEmojiStatus fromStatus,
+      String reason,
+      Instant now) {
     validateId(id);
     validateStatus(fromStatus);
     requireNonBlank(MemeEmojiDdbConstants.FIELD_REASON, reason);
+    requireNonNull("now", now);
+  }
+
+  public void validateRejectActor(MemeEmojiApprovalActor actor, boolean isDraftStage) {
+    requireNonNull("actor", actor);
+
+    if (isDraftStage) {
+      if (MemeEmojiApprovalActor.ADMIN.equals(actor)
+          || MemeEmojiApprovalActor.ILLUSTRATOR.equals(actor)) {
+        return;
+      }
+      throw new IllegalStateException("Unsupported draft reject actor.");
+    }
+
+    if (MemeEmojiApprovalActor.ADMIN.equals(actor) || MemeEmojiApprovalActor.OWNER.equals(actor)) {
+      return;
+    }
+    throw new IllegalStateException("Unsupported final reject actor.");
+  }
+
+  public void validateSoftDelete(String id, Instant now) {
+    validateId(id);
+    requireNonNull("now", now);
+  }
+
+  public void validateRestore(String id, Instant now) {
+    validateId(id);
     requireNonNull("now", now);
   }
 

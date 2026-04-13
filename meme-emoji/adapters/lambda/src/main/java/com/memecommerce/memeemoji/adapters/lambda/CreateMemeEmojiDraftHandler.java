@@ -25,7 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /*
  * Lambda Func name : create-meme-emoji-draft-adapters
- * Route Path : POST /v1/meme-emojis
+ * Route Path : POST /v1/meme-emojis/drafts
  * */
 @Slf4j
 public class CreateMemeEmojiDraftHandler

@@ -25,11 +25,11 @@ import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
 /*
-* Lambda Func name : create-meme-emoji-adapters
-* Route Path : POST /v1/meme-emojis/{id}
-* */
+ * Lambda Func name : create-meme-emoji-final-adapters
+ * Route Path : PATCH /v1/meme-emojis/{id}/finals
+ * */
 @Slf4j
-public class CreateMemeEmojiHandler
+public class CreateMemeEmojiFinalHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
@@ -37,7 +37,7 @@ public class CreateMemeEmojiHandler
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
 
-  public CreateMemeEmojiHandler(MemeEmojiApplicationServiceV1 memeApplicationService) {
+  public CreateMemeEmojiFinalHandler(MemeEmojiApplicationServiceV1 memeApplicationService) {
     this.memeEmojiApplicationService = memeApplicationService;
   }
 

@@ -7,6 +7,7 @@ import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiFinalRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiRequest;
+import com.memecommerce.memeemoji.usecase.request.DeleteMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.GetMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.PatchMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.RejectMemeEmojiDraftRequest;
@@ -68,5 +69,9 @@ public class MemeEmojiApiConverter {
         imageOneDto.getFileKey(),
         imageOneDto.getOriginalFilename(),
         imageOneDto.getIsPrimary());
+  }
+
+  public static DeleteMemeEmojiRequest toDeleteRequest(String id, String sub, boolean isDeleted){
+    return DeleteMemeEmojiRequest.of(id, sub, isDeleted);
   }
 }

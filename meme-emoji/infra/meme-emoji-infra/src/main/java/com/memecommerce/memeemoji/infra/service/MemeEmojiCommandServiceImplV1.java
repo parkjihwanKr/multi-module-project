@@ -8,6 +8,7 @@ import com.memecommerce.memeemoji.usecase.command.ApproveMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.usecase.command.ApproveMemeEmojiFinalCommand;
 import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiCommand;
 import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiDraftCommand;
+import com.memecommerce.memeemoji.usecase.command.DeleteMemeEmojiCommand;
 import com.memecommerce.memeemoji.usecase.command.PatchMemeEmojiCommand;
 import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiFinalCommand;
@@ -78,5 +79,15 @@ public class MemeEmojiCommandServiceImplV1 implements MemeEmojiCommandServiceV1 
   public MemeEmoji rejectFinal(RejectMemeEmojiFinalCommand command) {
     // 1) 현재 시각 기준으로 final 반려 update를 위임
     return memeEmojiAtomicRepository.rejectFinal(command, Instant.now(clock));
+  }
+
+  @Override
+  public void softDelete(DeleteMemeEmojiCommand command){
+    memeEmojiAtomicRepository.softDelete(command, Instant.now(clock));
+  }
+
+  @Override
+  public void restore(DeleteMemeEmojiCommand command) {
+    memeEmojiAtomicRepository.restore(command, Instant.now(clock));
   }
 }

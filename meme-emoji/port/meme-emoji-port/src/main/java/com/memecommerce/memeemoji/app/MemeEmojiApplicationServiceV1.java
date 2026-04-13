@@ -5,6 +5,7 @@ import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiFinalRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiRequest;
+import com.memecommerce.memeemoji.usecase.request.DeleteMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.GetMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.GetSummarizedMemeEmojiPageRequest;
 import com.memecommerce.memeemoji.usecase.request.PatchMemeEmojiRequest;
@@ -31,4 +32,5 @@ public interface MemeEmojiApplicationServiceV1 {
   GetMemeEmojiResponse get(GetMemeEmojiRequest request);
   PageResult<GetSummarizedMemeEmojiResponse> getSummarized(
       GetSummarizedMemeEmojiPageRequest request);
+  void softDeleteOrRestore(DeleteMemeEmojiRequest request);
 }

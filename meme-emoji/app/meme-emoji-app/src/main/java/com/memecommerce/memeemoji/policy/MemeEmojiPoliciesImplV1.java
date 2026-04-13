@@ -13,6 +13,7 @@ public class MemeEmojiPoliciesImplV1 implements MemeEmojiPolicies {
   private final GetMemeEmojiPolicy get;
   private final ModerateMemeEmojiDraftPolicy moderateDraft;
   private final PatchMemeEmojiPolicy patch;
+  private final SoftDeleteMemeEmojiPolicy softDelete;
 
   @Override
   public CreateMemeEmojiDraftPolicy createDraft() {
@@ -57,5 +58,10 @@ public class MemeEmojiPoliciesImplV1 implements MemeEmojiPolicies {
   @Override
   public PatchMemeEmojiPolicy patch() {
     return patch;
+  }
+
+  @Override
+  public SoftDeleteMemeEmojiPolicy softDelete() {
+    return softDelete;
   }
 }

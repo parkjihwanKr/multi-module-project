@@ -109,6 +109,20 @@ public final class MemeEmojiDdbConstants {
           + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
           + "ADD " + NAME_VER + " " + VALUE_VER_INC;
 
+  public static final String SOFT_DELETE_MEME_EMOJI =
+      "SET "
+          + NAME_IS_DELETED + " = " + VALUE_TRUE + ", "
+          + NAME_DELETED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
+  public static final String RESTORE_MEME_EMOJI =
+      "SET "
+          + NAME_IS_DELETED + " = " + VALUE_FALSE + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + "REMOVE " + NAME_DELETED_AT + " "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
   public static final String CONDITION_CREATE_MEME_EMOJI =
       "attribute_exists(" + FIELD_ID + ") AND "
           + NAME_OWNER_SUB + " = " + VALUE_OWNER_SUB + " AND "
@@ -119,6 +133,14 @@ public final class MemeEmojiDdbConstants {
       "attribute_exists(" + FIELD_ID + ") AND "
           + NAME_OWNER_SUB + " = " + VALUE_OWNER_SUB + " AND "
           + NAME_IS_DELETED + " = " + VALUE_FALSE;
+
+  public static final String CONDITION_SOFT_DELETE_MEME_EMOJI =
+      "attribute_exists(" + FIELD_ID + ") AND "
+          + NAME_IS_DELETED + " = " + VALUE_FALSE;
+
+  public static final String CONDITION_RESTORE_MEME_EMOJI =
+      "attribute_exists(" + FIELD_ID + ") AND "
+          + NAME_IS_DELETED + " = " + VALUE_TRUE;
 
   public static final Map<String, String> SUMMARY_EXPRESSION_ATTRIBUTE_NAMES = Map.of(
       NAME_ID, FIELD_ID,
@@ -163,6 +185,22 @@ public final class MemeEmojiDdbConstants {
       Map.entry(NAME_FINAL_REJECTED, FIELD_FINAL_REJECTED)
   );
 
+  public static final Map<String, String> SOFT_DELETE_EXPRESSION_ATTRIBUTE_NAMES = Map.ofEntries(
+      Map.entry(NAME_OWNER_SUB, FIELD_OWNER_SUB),
+      Map.entry(NAME_IS_DELETED, FIELD_IS_DELETED),
+      Map.entry(NAME_DELETED_AT, FIELD_DELETED_AT),
+      Map.entry(NAME_UPDATED_AT, FIELD_UPDATED_AT),
+      Map.entry(NAME_VER, FIELD_VER)
+  );
+
+  public static final Map<String, String> RESTORE_EXPRESSION_ATTRIBUTE_NAMES = Map.ofEntries(
+      Map.entry(NAME_OWNER_SUB, FIELD_OWNER_SUB),
+      Map.entry(NAME_IS_DELETED, FIELD_IS_DELETED),
+      Map.entry(NAME_DELETED_AT, FIELD_DELETED_AT),
+      Map.entry(NAME_UPDATED_AT, FIELD_UPDATED_AT),
+      Map.entry(NAME_VER, FIELD_VER)
+  );
+
   public static final Map<String, String> APPROVE_REJECT_COMMON_NAMES = Map.ofEntries(
       Map.entry(NAME_STATUS, FIELD_STATUS),
       Map.entry(NAME_UPDATED_AT, FIELD_UPDATED_AT),
@@ -175,4 +213,86 @@ public final class MemeEmojiDdbConstants {
       Map.entry(NAME_FINAL_APPROVED_BY_OWNER, FIELD_FINAL_APPROVED_BY_OWNER),
       Map.entry(NAME_FINAL_REJECTED, FIELD_FINAL_REJECTED)
   );
+
+  public static final String UPDATE_APPROVE_DRAFT_BY_ADMIN =
+      "SET "
+          + NAME_DRAFT_APPROVED_BY_ADMIN + " = " + VALUE_TRUE + ", "
+          + NAME_STATUS + " = " + VALUE_TO_STATUS + ", "
+          + NAME_REASON + " = " + VALUE_NULL + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
+  public static final String UPDATE_APPROVE_DRAFT_BY_ILLUSTRATOR =
+      "SET "
+          + NAME_DRAFT_APPROVED_BY_ILLUSTRATOR + " = " + VALUE_TRUE + ", "
+          + NAME_STATUS + " = " + VALUE_TO_STATUS + ", "
+          + NAME_REASON + " = " + VALUE_NULL + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
+  public static final String UPDATE_REJECT_DRAFT =
+      "SET "
+          + NAME_DRAFT_REJECTED + " = " + VALUE_TRUE + ", "
+          + NAME_STATUS + " = " + VALUE_REJECTED + ", "
+          + NAME_REASON + " = " + VALUE_REASON + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
+  public static final String UPDATE_APPROVE_FINAL_BY_ADMIN =
+      "SET "
+          + NAME_FINAL_APPROVED_BY_ADMIN + " = " + VALUE_TRUE + ", "
+          + NAME_STATUS + " = " + VALUE_TO_STATUS + ", "
+          + NAME_REASON + " = " + VALUE_NULL + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
+  public static final String UPDATE_APPROVE_FINAL_BY_OWNER =
+      "SET "
+          + NAME_FINAL_APPROVED_BY_OWNER + " = " + VALUE_TRUE + ", "
+          + NAME_STATUS + " = " + VALUE_TO_STATUS + ", "
+          + NAME_REASON + " = " + VALUE_NULL + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
+  public static final String UPDATE_REJECT_FINAL =
+      "SET "
+          + NAME_FINAL_REJECTED + " = " + VALUE_TRUE + ", "
+          + NAME_STATUS + " = " + VALUE_REJECTED + ", "
+          + NAME_REASON + " = " + VALUE_REASON + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
+  public static final String CONDITION_DRAFT_APPROVE_BY_ADMIN =
+      "attribute_exists(" + FIELD_ID + ") AND "
+          + NAME_STATUS + " = " + VALUE_FROM_STATUS + " AND "
+          + NAME_DRAFT_REJECTED + " = " + VALUE_FALSE + " AND "
+          + NAME_DRAFT_APPROVED_BY_ADMIN + " = " + VALUE_FALSE;
+
+  public static final String CONDITION_DRAFT_APPROVE_BY_ILLUSTRATOR =
+      "attribute_exists(" + FIELD_ID + ") AND "
+          + NAME_STATUS + " = " + VALUE_FROM_STATUS + " AND "
+          + NAME_DRAFT_REJECTED + " = " + VALUE_FALSE + " AND "
+          + NAME_DRAFT_APPROVED_BY_ILLUSTRATOR + " = " + VALUE_FALSE;
+
+  public static final String CONDITION_DRAFT_REJECT =
+      "attribute_exists(" + FIELD_ID + ") AND "
+          + NAME_STATUS + " = " + VALUE_FROM_STATUS + " AND "
+          + NAME_DRAFT_REJECTED + " = " + VALUE_FALSE;
+
+  public static final String CONDITION_FINAL_APPROVE_BY_ADMIN =
+      "attribute_exists(" + FIELD_ID + ") AND "
+          + NAME_STATUS + " = " + VALUE_FROM_STATUS + " AND "
+          + NAME_FINAL_REJECTED + " = " + VALUE_FALSE + " AND "
+          + NAME_FINAL_APPROVED_BY_ADMIN + " = " + VALUE_FALSE;
+
+  public static final String CONDITION_FINAL_APPROVE_BY_OWNER =
+      "attribute_exists(" + FIELD_ID + ") AND "
+          + NAME_STATUS + " = " + VALUE_FROM_STATUS + " AND "
+          + NAME_FINAL_REJECTED + " = " + VALUE_FALSE + " AND "
+          + NAME_FINAL_APPROVED_BY_OWNER + " = " + VALUE_FALSE;
+
+  public static final String CONDITION_FINAL_REJECT =
+      "attribute_exists(" + FIELD_ID + ") AND "
+          + NAME_STATUS + " = " + VALUE_FROM_STATUS + " AND "
+          + NAME_FINAL_REJECTED + " = " + VALUE_FALSE;
 }

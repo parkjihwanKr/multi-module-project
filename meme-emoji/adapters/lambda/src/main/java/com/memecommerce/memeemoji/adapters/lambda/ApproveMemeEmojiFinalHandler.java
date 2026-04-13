@@ -17,6 +17,10 @@ import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 
+/*
+ * Lambda Func name : approve-meme-emoji-final-adapters
+ * Route Path : PATCH /v1/meme-emojis/{id}/final
+ * */
 public class ApproveMemeEmojiFinalHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;

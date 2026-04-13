@@ -22,6 +22,7 @@ import com.memecommerce.memeemoji.usecase.command.ApproveMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.usecase.command.ApproveMemeEmojiFinalCommand;
 import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiCommand;
 import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiDraftCommand;
+import com.memecommerce.memeemoji.usecase.command.DeleteMemeEmojiCommand;
 import com.memecommerce.memeemoji.usecase.command.PatchMemeEmojiCommand;
 import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiFinalCommand;
@@ -30,6 +31,7 @@ import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiFinalRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiRequest;
+import com.memecommerce.memeemoji.usecase.request.DeleteMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.GetMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.GetSummarizedMemeEmojiPageRequest;
 import com.memecommerce.memeemoji.usecase.request.PatchMemeEmojiRequest;
@@ -323,6 +325,33 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
 
     // 3) 검증이 끝난 엔티티를 그대로 반환
     return before;
+  }
+
+  @Override
+  public void softDeleteOrRestore(DeleteMemeEmojiRequest request) {
+    // 0) 상수화
+    final String sub = request.getSub();
+    final String id = request.getId();
+    final boolean flag = request.isDeleted();
+
+    // 1) 사용자 확인
+    userQueryOutboundPort.getIdentitySnapshot(sub);
+
+    // 2) 밈모지 조회
+    MemeEmoji memeEmoji = memeEmojiQueryService.getById(id);
+
+    // 3) 삭제 정책 확인
+    boolean isOwner = memeEmoji.getOwnerSub().equals(sub);
+    boolean allowDeleted = memeEmoji.getIsDeleted() != flag;
+    policies.softDelete().validateCanSoftDelete(isOwner, allowDeleted);
+
+    // 4) 밈모지 소프트 딜리트
+    DeleteMemeEmojiCommand command = DeleteMemeEmojiCommand.of(id, flag);
+    if (flag) {
+      memeEmojiCommandService.softDelete(command);
+    } else {
+      memeEmojiCommandService.restore(command);
+    }
   }
 
   private MemeEmojiApprovalActor resolveDraftApprovalActor(boolean isAdmin, boolean isIllustrator) {

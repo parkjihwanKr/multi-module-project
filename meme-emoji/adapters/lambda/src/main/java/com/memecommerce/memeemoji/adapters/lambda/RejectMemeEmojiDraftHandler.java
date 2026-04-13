@@ -22,6 +22,10 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
+/*
+ * Lambda Func name : approve-meme-emoji-draft-adapters
+ * Route Path : PATCH /v1/meme-emojis/drafts/{id}/reject
+* */
 @Slf4j
 public class RejectMemeEmojiDraftHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
