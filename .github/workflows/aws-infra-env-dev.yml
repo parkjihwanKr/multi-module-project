@@ -1,7 +1,6 @@
 name: aws-infra-env-dev
 
 on:
-  # workflow_dispatch: # 일단은 pull_request -> pull_request_review 고려할 것
   push:
     branches: [ master ]
     paths:
@@ -13,13 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: dev
 
-    # AWS_ACCOUNT_ID, ARTIFACT_BUCKET_DEV, API_CERTIFICATE_ARN_DEV, 각 도메인별 키
     steps:
-      # env json directory
       - name: Create env directory
         run: mkdir -p infra/cfn/env
 
-      # common env variables
       - name: Declare common variables
         run: |
           {
@@ -30,19 +26,15 @@ jobs:
             echo "TIMEOUT=30"
 
             echo "RESERVATION_TABLE_NAME=memecommerce-reservations"
-          
             echo "INVENTORY_TABLE_NAME=memecommerce-inventory"
-          
-            echo "FILE_UPLOAD_BUCKET_NAME=memecommerce-upload-dev-${{ secrets.AWS_ACCOUNT_ID }}"
 
             echo "PRODUCT_ARTIFACT_BUCKET=${{ secrets.ARTIFACT_BUCKET_DEV }}"
             echo "PAYMENT_ARTIFACT_BUCKET=${{ secrets.ARTIFACT_BUCKET_DEV }}"
             echo "ORDER_ARTIFACT_BUCKET=${{ secrets.ARTIFACT_BUCKET_DEV }}"
             echo "USER_ARTIFACT_BUCKET=${{ secrets.ARTIFACT_BUCKET_DEV }}"
-            echo "FILE_ARTIFACT_BUCKET=${{ secrets.ARTIFACT_BUCKET_DEV }}"
-            echo "EMOJI_ARTIFACT_BUCKET=${{ secrets.ARTIFACT_BUCKET_DEV }}"
-          
+
             echo "API_CERTIFICATE_ARN=${{ secrets.API_CERTIFICATE_ARN_DEV }}"
+            echo "HOSTED_ZONE_NAME=baegobiseu.com"
 
             echo "COGNITO_USER_POOL_NAME=memecommerce-auth-dev"
             echo "COGNITO_USER_POOL_CLIENT_NAME=memecommerce-auth-client-dev"
@@ -58,12 +50,8 @@ jobs:
 
             echo "KAKAO_CLIENT_ID=${{ secrets.KAKAO_CLIENT_ID }}"
             echo "KAKAO_CLIENT_SECRET=${{ secrets.KAKAO_CLIENT_SECRET }}"
-          
-            echo "EMOJI_API_NAME=api-emoji"
-            echo "HOSTED_ZONE_NAME=baegobiseu.com"
           } >> "$GITHUB_ENV"
 
-      # auth dev parameter json
       - name: Write auth-dev.json
         run: |
           cat > infra/cfn/env/auth-dev.json <<EOF
@@ -83,7 +71,6 @@ jobs:
           ]
           EOF
 
-      # user dev parameter json
       - name: Write user-dev.json
         run: |
           cat > infra/cfn/env/user-dev.json <<EOF
@@ -98,7 +85,6 @@ jobs:
           ]
           EOF
 
-      # session dev parameter json
       - name: Write session-dev.json
         run: |
           cat > infra/cfn/env/session-dev.json <<EOF
@@ -107,7 +93,6 @@ jobs:
           ]
           EOF
 
-      # reservation dev parameter json
       - name: Write reservation-dev.json
         run: |
           cat > infra/cfn/env/reservation-dev.json <<EOF
@@ -116,7 +101,6 @@ jobs:
           ]
           EOF
 
-      # inventory dev parameter json
       - name: Write inventory-dev.json
         run: |
           cat > infra/cfn/env/inventory-dev.json <<EOF
@@ -125,7 +109,6 @@ jobs:
           ]
           EOF
 
-      # product dev parameter json
       - name: Write product-dev.json
         run: |
           cat > infra/cfn/env/product-dev.json <<EOF
@@ -138,7 +121,6 @@ jobs:
           ]
           EOF
 
-      # payment dev parameter json
       - name: Write payment-dev.json
         run: |
           cat > infra/cfn/env/payment-dev.json <<EOF
@@ -151,7 +133,6 @@ jobs:
           ]
           EOF
 
-      # order dev parameter json
       - name: Write order-dev.json
         run: |
           cat > infra/cfn/env/order-dev.json <<EOF
@@ -164,38 +145,6 @@ jobs:
           ]
           EOF
 
-      # file dev parameter json
-      - name: Write file-dev.json
-        run: |
-          cat > infra/cfn/env/file-dev.json <<EOF
-          [
-            { "ParameterKey": "DeployEnv", "ParameterValue": "${DEPLOY_ENV}" },
-            { "ParameterKey": "ArtifactBucket", "ParameterValue": "${FILE_ARTIFACT_BUCKET}" },
-            { "ParameterKey": "Runtime", "ParameterValue": "${RUNTIME}" },
-            { "ParameterKey": "MemorySize", "ParameterValue": "${MEMORY_SIZE}" },
-            { "ParameterKey": "Timeout", "ParameterValue": "${TIMEOUT}" },
-            { "ParameterKey": "UploadBucketName", "ParameterValue": "${FILE_UPLOAD_BUCKET_NAME}" }
-          ]
-          EOF
-
-      # emoji dev parameter json, 파라미터 추가
-      - name: Write emoji-dev.json
-        run: |
-          cat > infra/cfn/env/emoji-dev.json <<EOF
-          [
-            { "ParameterKey": "DeployEnv", "ParameterValue": "${DEPLOY_ENV}" },
-            { "ParameterKey": "ArtifactBucket", "ParameterValue": "${EMOJI_ARTIFACT_BUCKET}" },
-            { "ParameterKey": "Runtime", "ParameterValue": "${RUNTIME}" },
-            { "ParameterKey": "MemorySize", "ParameterValue": "${MEMORY_SIZE}" },
-            { "ParameterKey": "Timeout", "ParameterValue": "${TIMEOUT}" },
-            { "ParameterKey": "ApiName", "ParameterValue": "${EMOJI_API_NAME}" },
-            { "ParameterKey": "HostedZoneName", "ParameterValue": "${HOSTED_ZONE_NAME}" },
-            { "ParameterKey": "ApiCertificateArn", "ParameterValue": "${API_CERTIFICATE_ARN}" },
-            { "ParameterKey": "CreateCustomDomain", "ParameterValue": "false" }
-          ]
-          EOF
-
-      # generated json validation
       - name: Validate generated json
         run: |
           python -m json.tool infra/cfn/env/auth-dev.json > /dev/null
@@ -206,5 +155,3 @@ jobs:
           python -m json.tool infra/cfn/env/product-dev.json > /dev/null
           python -m json.tool infra/cfn/env/payment-dev.json > /dev/null
           python -m json.tool infra/cfn/env/order-dev.json > /dev/null
-          python -m json.tool infra/cfn/env/file-dev.json > /dev/null
-          python -m json.tool infra/cfn/env/emoji-dev.json > /dev/null

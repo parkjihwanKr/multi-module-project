@@ -128,7 +128,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*.jar | head -n1)
+          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*all.jar | head -n1)
           echo "Uploading ${JAR_PATH} to ${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
@@ -143,6 +143,10 @@ jobs:
         target:
           - function: uploads-presign-handler
             handler: com.memecommerce.file.adapters.lambda.UploadsPresignHandler::handleRequest
+          - function: file-outbox-stream-handler-dev
+            handler: com.memecommerce.platform.adapters.lambda.file.stream.FileOutboxStreamHandler::handleRequest
+          - function: file-outbox-consume-handler-dev
+            handler: com.memecommerce.platform.adapters.lambda.file.consume.FileOutboxConsumeHandler::handleRequest
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}

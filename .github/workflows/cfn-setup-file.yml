@@ -4,7 +4,7 @@ on:
   push:
     branches: [ master ]
     paths:
-      - 'infra/cfn/file.yml'
+      - 'infra/cfn/file/file.yml'
       - './.github/workflows/cfn-setup-file.yml'
   workflow_dispatch:
     inputs:
@@ -24,6 +24,40 @@ on:
         description: "S3 key for bootstrap jar (must already exist)"
         required: true
         default: "bootstrap/file-adapters.jar"
+      private_bucket_name:
+        description: "Private asset bucket name override (empty면 자동 생성)"
+        required: false
+        default: ""
+      public_bucket_name:
+        description: "Public asset bucket name override (empty면 자동 생성)"
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      deploy_env:
+        required: false
+        type: string
+        default: "dev"
+      stack_name:
+        required: false
+        type: string
+        default: "memecommerce-file-dev"
+      artifact_bucket:
+        required: false
+        type: string
+        default: "maven-meme-commerce-apne2"
+      artifact_key:
+        required: false
+        type: string
+        default: "bootstrap/file-adapters.jar"
+      private_bucket_name:
+        required: false
+        type: string
+        default: ""
+      public_bucket_name:
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -40,13 +74,15 @@ jobs:
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ROLE }}
-      TEMPLATE_FILE: infra/cfn/file.yml
+      TEMPLATE_FILE: infra/cfn/file/file.yml
 
       DEPLOY_ENV: ${{ inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || 'memecommerce-file-dev' }}
 
       ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || 'bootstrap/file-adapters.jar' }}
+      PRIVATE_BUCKET_NAME_INPUT: ${{ inputs.private_bucket_name || '' }}
+      PUBLIC_BUCKET_NAME_INPUT: ${{ inputs.public_bucket_name || '' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -72,6 +108,25 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfn-setup-file
 
+      - name: Derive file bucket names
+        shell: bash
+        run: |
+          set -euo pipefail
+          ACCOUNT_ID="$(aws sts get-caller-identity --query 'Account' --output text)"
+
+          PRIVATE_BUCKET_NAME="${PRIVATE_BUCKET_NAME_INPUT}"
+          if [[ -z "${PRIVATE_BUCKET_NAME}" ]]; then
+            PRIVATE_BUCKET_NAME="memecommerce-file-private-${DEPLOY_ENV}-${ACCOUNT_ID}"
+          fi
+
+          PUBLIC_BUCKET_NAME="${PUBLIC_BUCKET_NAME_INPUT}"
+          if [[ -z "${PUBLIC_BUCKET_NAME}" ]]; then
+            PUBLIC_BUCKET_NAME="memecommerce-file-public-${DEPLOY_ENV}-${ACCOUNT_ID}"
+          fi
+
+          echo "PRIVATE_BUCKET_NAME=${PRIVATE_BUCKET_NAME}" >> "$GITHUB_ENV"
+          echo "PUBLIC_BUCKET_NAME=${PUBLIC_BUCKET_NAME}" >> "$GITHUB_ENV"
+
       # 4) CFN 템플릿 검증
       - name: Validate CloudFormation template
         shell: bash
@@ -92,7 +147,9 @@ jobs:
             --parameter-overrides \
               DeployEnv="${DEPLOY_ENV}" \
               ArtifactBucket="${ARTIFACT_BUCKET}" \
-              ArtifactKey="${ARTIFACT_KEY}"
+              ArtifactKey="${ARTIFACT_KEY}" \
+              PrivateBucketName="${PRIVATE_BUCKET_NAME}" \
+              PublicBucketName="${PUBLIC_BUCKET_NAME}"
 
       # 6) Outputs 확인
       - name: Print stack outputs
