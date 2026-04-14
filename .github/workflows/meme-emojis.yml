@@ -1,0 +1,43 @@
+name: Meme Emojis
+
+on:
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'meme-emoji/**'
+      - 'infra/cfn/memeemoji/memeemoji.yml'
+      - '.github/workflows/meme-emojis.yml'
+      - '.github/workflows/meme-emoji-adapters.yml'
+      - '.github/workflows/meme-emoji-excpet-adapters.yml'
+      - '.github/workflows/cfn-setup-meme-emoji.yml'
+  push:
+    branches: [ master ]
+    paths:
+      - 'meme-emoji/**'
+      - 'infra/cfn/memeemoji/memeemoji.yml'
+      - '.github/workflows/meme-emojis.yml'
+      - '.github/workflows/meme-emoji-adapters.yml'
+      - '.github/workflows/meme-emoji-excpet-adapters.yml'
+      - '.github/workflows/cfn-setup-meme-emoji.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  meme-emoji-excpet-adapters:
+    uses: ./.github/workflows/meme-emoji-excpet-adapters.yml
+    secrets: inherit
+
+  meme-emoji-adapters:
+    needs: meme-emoji-excpet-adapters
+    uses: ./.github/workflows/meme-emoji-adapters.yml
+    secrets: inherit
+
+  cfn-setup-meme-emoji:
+    if: github.event_name == 'push'
+    needs: meme-emoji-adapters
+    uses: ./.github/workflows/cfn-setup-meme-emoji.yml
+    secrets: inherit
+    with:
+      artifact_key: ${{ needs.meme-emoji-adapters.outputs.artifact_key }}
