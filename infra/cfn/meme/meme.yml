@@ -59,6 +59,9 @@ Conditions:
   HasAuthorizer: !Not [!Equals [!Ref HttpApiAuthorizerId, ""]]
 
 Resources:
+  # 1) meme BC 전용 저장소
+  #   1-1) Lambda handler -> DynamoDB -> API Gateway 순으로 연결되는 가장 바깥 테이블
+  #   1-2) CFN 테스트 시에는 테이블 생성 성공보다 아래 Lambda / Route 리소스 갱신 성공 여부를 함께 봐야 함
   MemeTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -164,6 +167,10 @@ Resources:
       DefaultRouteSettings:
         DetailedMetricsEnabled: true
 
+  # 2) meme Lambda 함수들
+  #   2-1) 현재 meme BC 함수명은 "memecommerce-" prefix 없이 "<action>-meme-adapters-${DeployEnv}" 규칙을 사용
+  #   2-2) 따라서 CFN deploy role은 lambda:GetFunction / UpdateFunction* 권한에서 이 naming 패턴을 반드시 포함해야 함
+  #   2-3) stack create/update 실패 시에는 CloudFormation 이벤트에서 해당 FunctionName 기준으로 AccessDenied 여부를 먼저 확인
   CreateMemeFunction:
     Type: AWS::Lambda::Function
     Properties:
@@ -325,6 +332,9 @@ Resources:
       IntegrationUri: !GetAtt RestoreMemeFunction.Arn
       PayloadFormatVersion: "2.0"
 
+  # 3) meme API Route
+  #   3-1) GET 계열은 공개 Route, 쓰기 계열은 HasAuthorizer 조건을 만족할 때만 생성
+  #   3-2) CFN 테스트 시 HttpApiAuthorizerId가 비어 있으면 write route 미생성이 정상 동작임
   CreateMemeRouteAuth:
     Type: AWS::ApiGatewayV2::Route
     Condition: HasAuthorizer
@@ -381,6 +391,9 @@ Resources:
       AuthorizerId: !Ref HttpApiAuthorizerId
       Target: !Sub "integrations/${RestoreMemeIntegration}"
 
+  # 4) API Gateway -> Lambda invoke 허용
+  #   4-1) Route / Integration 생성 후에도 Lambda Permission이 빠지면 실제 호출은 실패
+  #   4-2) CFN 테스트에서는 Permission 리소스까지 CREATE_COMPLETE 되는지 함께 확인
   CreateMemePermission:
     Type: AWS::Lambda::Permission
     Properties:
