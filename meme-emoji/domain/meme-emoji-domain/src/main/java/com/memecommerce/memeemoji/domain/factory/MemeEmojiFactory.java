@@ -1,5 +1,42 @@
 package com.memecommerce.memeemoji.domain.factory;
 
-public class MemeEmojiFactory {
+import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import java.time.Instant;
+import java.util.UUID;
 
+public class MemeEmojiFactory {
+  public MemeEmoji of(
+      String ownerSub,
+      String memeId,
+      String emojiId,
+      String emojiIllustrator,
+      String name,
+      String description,
+      String details,
+      Instant now) {
+    return MemeEmoji.Builder.builder()
+        .id(UUID.randomUUID().toString())
+        .ownerSub(ownerSub)
+        .memeId(memeId)
+        .emojiId(emojiId)
+        .emojiIllustrator(emojiIllustrator)
+        .name(name)
+        .description(description)
+        .details(details)
+        .createdAt(now)
+        .updatedAt(now)
+        .isDeleted(false)
+        .deletedAt(null)
+        .draftApprovedByAdmin(false)
+        .draftApprovedByIllustrator(false)
+        .draftRejected(false)
+        .finalApprovedByAdmin(false)
+        .finalApprovedByOwner(false)
+        .finalRejected(false)
+        .reason(null)
+        .ver(1L)
+        .status(MemeEmojiStatus.PENDING)
+        .build();
+  }
 }

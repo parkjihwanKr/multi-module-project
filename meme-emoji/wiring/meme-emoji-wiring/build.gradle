@@ -4,6 +4,9 @@ dependencies {
     implementation project(":meme-emoji:infra:meme-emoji-infra")
 
     implementation project(":user:port:user-port")
+    implementation project(":meme:port:meme-port")
+    implementation project(":emoji:port:emoji-port")
+    implementation project(":file:port:file-port")
     implementation project(':platform:adapters:core')
     implementation project(':common:infra')
 

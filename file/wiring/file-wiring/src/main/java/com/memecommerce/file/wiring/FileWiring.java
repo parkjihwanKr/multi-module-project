@@ -10,6 +10,7 @@ import com.memecommerce.file.infra.repository.FileRepositoryImplV1;
 import com.memecommerce.file.infra.service.EmojiFileService;
 import com.memecommerce.file.infra.service.FileOutboxProcessorServiceImplV1;
 import com.memecommerce.file.infra.service.FileServiceImplV1;
+import com.memecommerce.file.infra.service.MemeEmojiFileService;
 import com.memecommerce.file.infra.service.PresignServiceImplV1;
 import com.memecommerce.file.infra.service.ProductFileService;
 import com.memecommerce.file.infra.service.RoleProofFileService;
@@ -59,6 +60,7 @@ public final class FileWiring {
   private static volatile ObjectStoragePort cachedObjectStorage;
 
   private static volatile EmojiFileService cachedEmojiFileService;
+  private static volatile MemeEmojiFileService cachedMemeEmojiFileService;
   private static volatile ProductFileService cachedProductFileService;
   private static volatile RoleProofFileService cachedRoleProofFileService;
 
@@ -150,6 +152,23 @@ public final class FileWiring {
     }
   }
 
+  private static MemeEmojiFileService memeEmojiFileService() {
+    MemeEmojiFileService local = cachedMemeEmojiFileService;
+    if (local != null) return local;
+
+    synchronized (FileWiring.class) {
+      if (cachedMemeEmojiFileService != null) return cachedMemeEmojiFileService;
+        cachedMemeEmojiFileService = new MemeEmojiFileService(
+            clock(),
+            fileFactory(),
+            fileRepository(),
+            objectStorage(),
+            PUBLIC_BUCKET_NAME
+        );
+      return cachedMemeEmojiFileService;
+    }
+  }
+
   private static RoleProofFileService roleProofFileService() {
     RoleProofFileService local = cachedRoleProofFileService;
     if (local != null) return local;
@@ -221,6 +240,7 @@ public final class FileWiring {
       cachedOutboundPort = new FileOutboundPortImplV1(
           productFileService(),
           emojiFileService(),
+          memeEmojiFileService(),
           roleProofFileService()
       );
       return cachedOutboundPort;

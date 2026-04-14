@@ -15,7 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * OrderHealthCheckHandler
- *
+ * - Lambda func name : health-check-order-adapters
  * - Route Path : GET v1/orders/health
  * - 목적: order 도메인 "헬스 체크(bootstrap)" 전용 핸들러
  * - 원칙:

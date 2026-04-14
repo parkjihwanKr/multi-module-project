@@ -9,6 +9,7 @@ public enum Role {
   USER(Authority.USER),
   ADMIN(Authority.ADMIN),
   SELLER(Authority.SELLER),
+  ILLUSTRATOR(Authority.ILLUSTRATOR),
   ;
 
   private final String authority;
@@ -22,6 +23,7 @@ public enum Role {
     public static final String ADMIN = "ROLE_ADMIN";
     public static final String USER = "ROLE_USER";
     public static final String SELLER = "ROLE_SELLER";
+    public static final String ILLUSTRATOR = "ROLE_ILLUSTRATOR";
   }
 
   public static Role fromAuthority(String authority) {

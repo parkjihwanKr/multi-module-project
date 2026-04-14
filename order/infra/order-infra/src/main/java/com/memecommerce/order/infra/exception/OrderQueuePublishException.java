@@ -6,7 +6,7 @@ import com.memecommerce.order.domain.exception.OrderExceptionCode;
 public class OrderQueuePublishException extends DomainException {
   private final OrderExceptionCode code;
   public OrderQueuePublishException(OrderExceptionCode code) {
-    super(code.getErrorCode(), code.getMessage());
+    super(code.getErrorCode(), code.getMessage(), code.getHttpStatus());
     this.code = code;
   }
 }

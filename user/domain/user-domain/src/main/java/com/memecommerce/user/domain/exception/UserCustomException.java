@@ -6,7 +6,7 @@ public class UserCustomException extends DomainException {
   private final UserExceptionCode code;
 
   public UserCustomException(UserExceptionCode code) {
-    super(code.getErrorCode(), code.getMessage());
+    super(code.getErrorCode(), code.getMessage(), code.getHttpStatus());
     this.code = code;
   }
 
@@ -15,7 +15,7 @@ public class UserCustomException extends DomainException {
   }
 
   public UserCustomException(UserExceptionCode code, String customMessage) {
-    super(code.getErrorCode(), customMessage);
+    super(code.getErrorCode(), customMessage, code.getHttpStatus());
     this.code = code;
   }
 }

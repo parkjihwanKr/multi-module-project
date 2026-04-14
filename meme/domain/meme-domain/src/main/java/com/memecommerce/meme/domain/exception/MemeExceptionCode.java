@@ -9,7 +9,7 @@ import software.amazon.awssdk.http.HttpStatusCode;
 public enum MemeExceptionCode {
 
   NOT_FOUND(
-      HttpStatusCode.BAD_REQUEST,
+      HttpStatusCode.NOT_FOUND,
       "MEME-001", "찾을 수 없는 밈입니다."),
   UNKNOWN_STATUS(
       HttpStatusCode.BAD_REQUEST,

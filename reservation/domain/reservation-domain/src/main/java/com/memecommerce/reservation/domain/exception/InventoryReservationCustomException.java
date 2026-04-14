@@ -9,12 +9,12 @@ public class InventoryReservationCustomException extends DomainException {
   }
 
   public InventoryReservationCustomException(InventoryReservationExceptionCode code){
-    super(code.getErrorCode(), code.getMessage());
+    super(code.getErrorCode(), code.getMessage(), code.getHttpStatus());
     this.code = code;
   }
 
   public InventoryReservationCustomException(InventoryReservationExceptionCode code, String customMessage){
-    super(code.getErrorCode(), customMessage);
+    super(code.getErrorCode(), customMessage, code.getHttpStatus());
     this.code = code;
   }
 }

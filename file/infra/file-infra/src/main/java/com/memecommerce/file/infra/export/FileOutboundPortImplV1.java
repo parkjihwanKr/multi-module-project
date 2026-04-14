@@ -2,11 +2,14 @@ package com.memecommerce.file.infra.export;
 
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.infra.service.EmojiFileService;
+import com.memecommerce.file.infra.service.MemeEmojiFileService;
 import com.memecommerce.file.infra.service.ProductFileService;
 import com.memecommerce.file.infra.service.RoleProofFileService;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
+import com.memecommerce.file.port.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
+import com.memecommerce.file.port.usecase.command.memeemoji.PatchMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductCertificateFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductImageFilesCommand;
@@ -24,69 +27,81 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
 
   private final ProductFileService productFileService;
   private final EmojiFileService emojiFileService;
+  private final MemeEmojiFileService memeEmojiFileService;
   private final RoleProofFileService roleProofFileService;
 
   @Override
   public List<FileSnapshot> replaceRoleProofFiles(ReplaceRoleProofFilesCommand command) {
-    // 1) role proof 파일 교체 위임
+    // 1) role proof 파일 교체를 전용 서비스에 위임
     return roleProofFileService.replaceRoleProofFiles(command);
   }
 
   @Override
   public EnqueueProductFileCleanupCommand createProductFilesWithCleanupHandle(
       CreateProductFilesCommand command) {
-    // 1) product 파일 생성 위임
+    // 1) product 파일 생성 처리를 전용 서비스에 위임
     return productFileService.createProductFilesWithCleanupHandle(command);
   }
 
   @Override
   public List<StoredFileRef> createProductCertificateFiles(
       CreateProductCertificateFilesCommand command) {
-    // 1) product certificate 생성 위임
+    // 1) product certificate 생성 처리를 전용 서비스에 위임
     return productFileService.createProductCertificateFiles(command);
   }
 
   @Override
   public List<StoredFileRef> createProductImageFiles(
       CreateProductImageFilesCommand command) {
-    // 1) product image 생성 위임
+    // 1) product image 생성 처리를 전용 서비스에 위임
     return productFileService.createProductImageFiles(command);
   }
 
   @Override
   public void deleteProductFiles(DeleteProductFilesCommand command) {
-    // 1) product file 삭제 위임
+    // 1) product 파일 삭제 처리를 전용 서비스에 위임
     productFileService.deleteProductFiles(command);
   }
 
   @Override
   public void enqueueProductFileCleanupOutbox(EnqueueProductFileCleanupCommand command) {
-    // 1) cleanup outbox 적재 위임
+    // 1) cleanup outbox 적재를 전용 서비스에 위임
     productFileService.enqueueProductFileCleanupOutbox(command);
   }
 
   @Override
   public void deleteOwnedProductFilesByKeys(DeleteOwnedProductFilesCommand command) {
-    // 1) 소유권 기반 product file 삭제 위임
+    // 1) 소유권 기반 product 파일 삭제를 전용 서비스에 위임
     productFileService.deleteOwnedProductFilesByKeys(command);
   }
 
   @Override
   public EnqueueProductFileCleanupCommand replaceProductFilesWithCleanupHandle(
       ReplaceProductFilesCommand command) {
-    // 1) product 파일 교체 위임
+    // 1) product 파일 교체 처리를 전용 서비스에 위임
     return productFileService.replaceProductFilesWithCleanupHandle(command);
   }
 
   @Override
   public List<FileSnapshot> createEmojiImageFiles(CreateEmojiFileCommand command) {
-    // 1) emoji image 생성 위임
+    // 1) emoji image 생성 처리를 전용 서비스에 위임
     return emojiFileService.createEmojiImageFiles(command);
   }
 
   @Override
   public List<FileSnapshot> replaceEmojiImageFiles(PatchEmojiFileCommand command) {
-    // 1) emoji image 교체 위임
+    // 1) emoji image 교체 처리를 전용 서비스에 위임
     return emojiFileService.replaceEmojiImageFiles(command);
+  }
+
+  @Override
+  public List<FileSnapshot> createMemeEmojiFile(CreateMemeEmojiImageCommand command) {
+    // 1) meme-emoji image 생성 처리를 전용 서비스에 위임
+    return memeEmojiFileService.createMemeEmojiImageFiles(command);
+  }
+  @Override
+  public List<FileSnapshot> replaceMemeEmojiFile(PatchMemeEmojiImageCommand command) {
+    // 1) meme-emoji image 교체 처리를 전용 서비스에 위임
+    return memeEmojiFileService.replaceMemeEmojiImageFiles(command);
   }
 }

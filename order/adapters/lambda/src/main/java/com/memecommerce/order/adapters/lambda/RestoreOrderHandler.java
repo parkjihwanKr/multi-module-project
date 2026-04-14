@@ -17,7 +17,7 @@ import com.memecommerce.platform.wiring.PlatformWiring;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
-// Lambda Func name : orders-adapters-restore
+// Lambda Func name : restore-orders-adapters
 // Route Path : PATCH /v1/orders/{orderId}/restore
 
 /**

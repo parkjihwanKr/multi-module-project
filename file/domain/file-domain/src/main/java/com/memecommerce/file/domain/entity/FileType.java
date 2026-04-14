@@ -9,6 +9,7 @@ public enum FileType {
   PRODUCT_CERT("product-cert"),
   EMOJI_DRAFT_IMAGE("emoji-draft-image"),
   EMOJI_IMAGE("emoji-image"),
+  MEME_EMOJI_IMAGE("meme-emoji-image"),
   PROFILE_IMAGE("profile-image"),
   ;
   private final String value;
@@ -26,7 +27,7 @@ public enum FileType {
     throw new IllegalArgumentException("Unknown fileType: " + raw);
   }
 
-  public static String toLowerCase(Locale locale){
-    return FileType.toLowerCase(locale).trim();
+  public String toLowerCase(Locale locale){
+    return value.toLowerCase(locale).trim();
   }
 }

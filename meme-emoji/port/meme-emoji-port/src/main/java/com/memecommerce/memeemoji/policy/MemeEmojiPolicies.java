@@ -1,0 +1,14 @@
+package com.memecommerce.memeemoji.policy;
+
+public interface MemeEmojiPolicies {
+  CreateMemeEmojiDraftPolicy createDraft();
+  ApproveMemeEmojiDraftPolicy approveDraft();
+  RejectMemeEmojiDraftPolicy rejectDraft();
+  CreateMemeEmojiPolicy create();
+  ApproveMemeEmojiFinalPolicy approveFinal();
+  RejectMemeEmojiFinalPolicy rejectFinal();
+  GetMemeEmojiPolicy get();
+  ModerateMemeEmojiDraftPolicy moderateDraft();
+  PatchMemeEmojiPolicy patch();
+  SoftDeleteMemeEmojiPolicy softDelete();
+}

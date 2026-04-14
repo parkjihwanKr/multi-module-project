@@ -27,7 +27,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
-// Lambda Func name : orders-adapters-cancel
+// Lambda Func name : cancel-orders-adapters
 // Route Path : PATCH /v1/orders/{orderId}/cancel
 @Slf4j
 public class CancelOrderHandler

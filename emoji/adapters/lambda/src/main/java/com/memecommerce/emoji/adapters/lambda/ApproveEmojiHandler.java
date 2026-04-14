@@ -36,7 +36,7 @@ public class ApproveEmojiHandler
     var httpRequest = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(httpRequest);
     try {
-      String emojiId = GatewayRequestParams.queryParamOrEmpty(httpRequest, "id");
+      String emojiId = GatewayRequestParams.requirePathParam(httpRequest, "id");
       ApproveEmojiResponse approveEmojiResponse
           = emojiApplicationService.approve(EmojiApiConverter.toApproveRequest(emojiId, sub));
       StandardResponse<ApproveEmojiResponse> payload

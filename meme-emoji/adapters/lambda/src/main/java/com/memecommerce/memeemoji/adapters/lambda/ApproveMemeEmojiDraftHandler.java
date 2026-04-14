@@ -1,4 +1,4 @@
-package com.memecommerce.order.adapters.lambda;
+package com.memecommerce.memeemoji.adapters.lambda;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
@@ -8,48 +8,43 @@ import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.order.api.converter.OrderApiConverter;
-import com.memecommerce.order.api.view.OrderView;
-import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.port.service.OrderServiceV1;
+import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
+import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.usecase.response.ApproveMemeEmojiDraftResponse;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
+import lombok.extern.slf4j.Slf4j;
 
-// Lambda Func name : orders-adapters-get-details
-// Route Path : GET /v1/orders/{orderId}
-public class GetOrderDetailsHandler
+/*
+ * Lambda Func name : approve-meme-emoji-draft-adapters
+ * Route Path : PATCH /v1/meme-emojis/drafts/{id}/approve
+ * */
+@Slf4j
+public class ApproveMemeEmojiDraftHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+  private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
 
-  private static final OrderServiceV1 orderService = PlatformWiring.orderService();
+  public ApproveMemeEmojiDraftHandler(MemeEmojiApplicationServiceV1 memeApplicationService) {
+    this.memeEmojiApplicationService = memeApplicationService;
+  }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(
-      APIGatewayV2HTTPEvent event, Context context) {
-    // 1) sub 검증
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     long t0 = System.nanoTime();
-    var request = new ApiGwV2RequestAdapter(event);
-
-    // 2) sub 추출
-    String sub = AuthClaims.extractSub(request);
-    if (sub == null || sub.isBlank())
-      return ApiErrorResponses.forbidden(
-          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
-
+    var httpRequest = new ApiGwV2RequestAdapter(event);
+    String sub = AuthClaims.extractSub(httpRequest);
     try {
-      // 2) route path parameter orderId 추출
-      String orderId = GatewayRequestParams.requirePathParam(request, "orderId");
-
-      // 3) Order 찾기 (본인 주문인지 검증 포함)
-      Order order = orderService.findByIdAndSub(orderId, sub);
-
-      // 4) 응답 뷰 생성 및 반환
-      OrderView view = OrderApiConverter.toDetailView(order);
-      StandardResponse<OrderView> payload = StandardResponse.ok(view);
+      String id = GatewayRequestParams.requireQueryParam(httpRequest, "id");
+      ApproveMemeEmojiDraftResponse response = memeEmojiApplicationService.approveDraft(
+          MemeEmojiApiConverter.toApproveDraftRequest(sub, id));
+      StandardResponse<ApproveMemeEmojiDraftResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+    } catch (IllegalStateException ise) {
+      return ApiErrorResponses.serverError(
+          ErrorCode.INVALID_JSON.getCode(), ise.getMessage(), t0);
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);

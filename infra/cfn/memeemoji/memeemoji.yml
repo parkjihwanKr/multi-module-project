@@ -1,0 +1,771 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "meme-emoji domain infrastructure"
+
+Parameters:
+  DeployEnv:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+
+  ArtifactBucket:
+    Type: String
+    Description: "Lambda artifact bucket name"
+
+  ArtifactKey:
+    Type: String
+    Description: "Lambda artifact key"
+
+  Runtime:
+    Type: String
+    Default: java17
+
+  MemorySize:
+    Type: Number
+    Default: 1024
+
+  Timeout:
+    Type: Number
+    Default: 30
+
+  ApiName:
+    Type: String
+    Default: api-meme-emoji
+
+  HostedZoneName:
+    Type: String
+    Default: ""
+
+  ApiCertificateArn:
+    Type: String
+    Default: ""
+
+  CreateCustomDomain:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+
+  HttpApiAuthorizerId:
+    Type: String
+    Default: ""
+    Description: "Existing HTTP API JWT Authorizer ID. Empty means write routes cannot be created."
+
+Conditions:
+  IsDev: !Equals [!Ref DeployEnv, dev]
+  UseCustomDomain: !Equals [!Ref CreateCustomDomain, "true"]
+  HasAuthorizer: !Not [!Equals [!Ref HttpApiAuthorizerId, ""]]
+
+Resources:
+  MemeEmojiTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "memecommerce-meme-emojis-${DeployEnv}"
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
+        - AttributeName: ownerSub
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: StatusCreatedAtIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+        - IndexName: OwnerSubCreatedAtIndex
+          KeySchema:
+            - AttributeName: ownerSub
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: Domain
+          Value: meme-emoji
+        - Key: DeployEnv
+          Value: !Ref DeployEnv
+
+  MemeEmojiLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-meme-emoji-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaAssumeRole
+            Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: !Sub "memecommerce-meme-emoji-dynamodb-policy-${DeployEnv}"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: MemeEmojiTableReadWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt MemeEmojiTable.Arn
+                  - !Sub "${MemeEmojiTable.Arn}/index/*"
+
+  MemeEmojiHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowHeaders:
+          - authorization
+          - content-type
+          - x-idempotency-key
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        ExposeHeaders:
+          - content-type
+        MaxAge: 86400
+
+  MemeEmojiHttpApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      StageName: "$default"
+      AutoDeploy: true
+      DefaultRouteSettings:
+        DetailedMetricsEnabled: true
+
+  CreateMemeEmojiDraftFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "create-meme-emoji-draft-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.memeemoji.adapters.lambda.CreateMemeEmojiDraftHandler::handleRequest
+      Role: !GetAtt MemeEmojiLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
+
+  GetMemeEmojiFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-meme-emoji-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.memeemoji.adapters.lambda.GetMemeEmojiHandler::handleRequest
+      Role: !GetAtt MemeEmojiLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
+
+  GetSummarizedMemeEmojiPageFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-summarized-meme-emoji-page-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.memeemoji.adapters.lambda.GetSummarizedMemeEmojiPageHandler::handleRequest
+      Role: !GetAtt MemeEmojiLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
+
+  PatchMemeEmojiFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "patch-meme-emoji-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.memeemoji.adapters.lambda.PatchMemeEmojiHandler::handleRequest
+      Role: !GetAtt MemeEmojiLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
+
+  CreateMemeEmojiFinalFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "create-meme-emoji-final-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.memeemoji.adapters.lambda.CreateMemeEmojiFinalHandler::handleRequest
+      Role: !GetAtt MemeEmojiLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
+
+  ApproveMemeEmojiDraftFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "approve-meme-emoji-draft-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.memeemoji.adapters.lambda.ApproveMemeEmojiDraftHandler::handleRequest
+      Role: !GetAtt MemeEmojiLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
+
+  RejectMemeEmojiDraftFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "reject-meme-emoji-draft-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.memeemoji.adapters.lambda.RejectMemeEmojiDraftHandler::handleRequest
+      Role: !GetAtt MemeEmojiLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
+
+  ApproveMemeEmojiFinalFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "approve-meme-emoji-final-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.memeemoji.adapters.lambda.ApproveMemeEmojiFinalHandler::handleRequest
+      Role: !GetAtt MemeEmojiLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
+
+  RejectMemeEmojiFinalFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "reject-meme-emoji-final-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.memeemoji.adapters.lambda.RejectMemeEmojiFinalHandler::handleRequest
+      Role: !GetAtt MemeEmojiLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
+
+  SoftDeleteMemeEmojiFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "soft-delete-meme-emoji-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.memeemoji.adapters.lambda.SoftDeleteMemeEmojiHandler::handleRequest
+      Role: !GetAtt MemeEmojiLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
+
+  RestoreMemeEmojiFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "restore-meme-emoji-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Architectures:
+        - x86_64
+      Handler: com.memecommerce.memeemoji.adapters.lambda.RestoreMemeEmojiHandler::handleRequest
+      Role: !GetAtt MemeEmojiLambdaRole.Arn
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTable
+
+  CreateMemeEmojiDraftIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt CreateMemeEmojiDraftFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  GetMemeEmojiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetMemeEmojiFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  GetSummarizedMemeEmojiPageIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetSummarizedMemeEmojiPageFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  PatchMemeEmojiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt PatchMemeEmojiFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  CreateMemeEmojiFinalIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt CreateMemeEmojiFinalFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  ApproveMemeEmojiDraftIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ApproveMemeEmojiDraftFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  RejectMemeEmojiDraftIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt RejectMemeEmojiDraftFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  ApproveMemeEmojiFinalIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ApproveMemeEmojiFinalFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  RejectMemeEmojiFinalIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt RejectMemeEmojiFinalFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  SoftDeleteMemeEmojiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt SoftDeleteMemeEmojiFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  RestoreMemeEmojiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt RestoreMemeEmojiFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  CreateMemeEmojiDraftRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      RouteKey: "POST /v1/meme-emojis/drafts"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${CreateMemeEmojiDraftIntegration}"
+
+  GetMemeEmojiRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      RouteKey: "GET /v1/meme-emojis/{id}"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${GetMemeEmojiIntegration}"
+
+  GetSummarizedMemeEmojiPageRouteOpen:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      RouteKey: "GET /v1/meme-emojis/summarized"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${GetSummarizedMemeEmojiPageIntegration}"
+
+  PatchMemeEmojiRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      RouteKey: "PATCH /v1/meme-emojis/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${PatchMemeEmojiIntegration}"
+
+  CreateMemeEmojiFinalRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      RouteKey: "PATCH /v1/meme-emojis/{id}/finals"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${CreateMemeEmojiFinalIntegration}"
+
+  ApproveMemeEmojiDraftRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      RouteKey: "PATCH /v1/meme-emojis/drafts/{id}/approve"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${ApproveMemeEmojiDraftIntegration}"
+
+  RejectMemeEmojiDraftRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      RouteKey: "PATCH /v1/meme-emojis/drafts/{id}/reject"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${RejectMemeEmojiDraftIntegration}"
+
+  ApproveMemeEmojiFinalRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      RouteKey: "PATCH /v1/meme-emojis/{id}/final"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${ApproveMemeEmojiFinalIntegration}"
+
+  RejectMemeEmojiFinalRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      RouteKey: "PATCH /v1/meme-emojis/{id}/final/reject"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${RejectMemeEmojiFinalIntegration}"
+
+  SoftDeleteMemeEmojiRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      RouteKey: "DELETE /v1/meme-emojis/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${SoftDeleteMemeEmojiIntegration}"
+
+  RestoreMemeEmojiRouteAuth:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasAuthorizer
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      RouteKey: "PATCH /v1/meme-emojis/{id}/restore"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizerId
+      Target: !Sub "integrations/${RestoreMemeEmojiIntegration}"
+
+  CreateMemeEmojiDraftPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CreateMemeEmojiDraftFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeEmojiHttpApi}/*/*"
+
+  GetMemeEmojiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetMemeEmojiFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeEmojiHttpApi}/*/*"
+
+  GetSummarizedMemeEmojiPagePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetSummarizedMemeEmojiPageFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeEmojiHttpApi}/*/*"
+
+  PatchMemeEmojiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PatchMemeEmojiFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeEmojiHttpApi}/*/*"
+
+  CreateMemeEmojiFinalPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CreateMemeEmojiFinalFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeEmojiHttpApi}/*/*"
+
+  ApproveMemeEmojiDraftPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ApproveMemeEmojiDraftFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeEmojiHttpApi}/*/*"
+
+  RejectMemeEmojiDraftPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RejectMemeEmojiDraftFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeEmojiHttpApi}/*/*"
+
+  ApproveMemeEmojiFinalPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ApproveMemeEmojiFinalFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeEmojiHttpApi}/*/*"
+
+  RejectMemeEmojiFinalPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RejectMemeEmojiFinalFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeEmojiHttpApi}/*/*"
+
+  SoftDeleteMemeEmojiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SoftDeleteMemeEmojiFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeEmojiHttpApi}/*/*"
+
+  RestoreMemeEmojiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RestoreMemeEmojiFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${MemeEmojiHttpApi}/*/*"
+
+  MemeEmojiDomainName:
+    Type: AWS::ApiGatewayV2::DomainName
+    Condition: UseCustomDomain
+    Properties:
+      DomainName: !If
+        - IsDev
+        - !Sub "api.dev.${HostedZoneName}"
+        - !Sub "api.${HostedZoneName}"
+      DomainNameConfigurations:
+        - CertificateArn: !Ref ApiCertificateArn
+          EndpointType: REGIONAL
+          SecurityPolicy: TLS_1_2
+
+  MemeEmojiApiMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Condition: UseCustomDomain
+    Properties:
+      ApiId: !Ref MemeEmojiHttpApi
+      DomainName: !Ref MemeEmojiDomainName
+      Stage: !Ref MemeEmojiHttpApiStage
+      ApiMappingKey: v1
+
+  MemeEmojiRoute53Record:
+    Type: AWS::Route53::RecordSet
+    Condition: UseCustomDomain
+    Properties:
+      HostedZoneName: !Sub "${HostedZoneName}."
+      Name: !If
+        - IsDev
+        - !Sub "api.dev.${HostedZoneName}."
+        - !Sub "api.${HostedZoneName}."
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt MemeEmojiDomainName.RegionalDomainName
+        HostedZoneId: !GetAtt MemeEmojiDomainName.RegionalHostedZoneId
+
+Outputs:
+  MemeEmojiTableName:
+    Description: "meme-emoji table name"
+    Value: !Ref MemeEmojiTable
+
+  MemeEmojiTableArn:
+    Description: "meme-emoji table arn"
+    Value: !GetAtt MemeEmojiTable.Arn
+
+  MemeEmojiHttpApiId:
+    Description: "meme-emoji http api id"
+    Value: !Ref MemeEmojiHttpApi
+
+  MemeEmojiHttpApiEndpoint:
+    Description: "meme-emoji http api endpoint"
+    Value: !Sub "https://${MemeEmojiHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+
+  CreateMemeEmojiDraftFunctionName:
+    Description: "create meme-emoji draft lambda function name"
+    Value: !Ref CreateMemeEmojiDraftFunction
+
+  GetMemeEmojiFunctionName:
+    Description: "get meme-emoji lambda function name"
+    Value: !Ref GetMemeEmojiFunction
+
+  GetSummarizedMemeEmojiPageFunctionName:
+    Description: "get summarized meme-emoji page lambda function name"
+    Value: !Ref GetSummarizedMemeEmojiPageFunction
+
+  PatchMemeEmojiFunctionName:
+    Description: "patch meme-emoji lambda function name"
+    Value: !Ref PatchMemeEmojiFunction
+
+  CreateMemeEmojiFinalFunctionName:
+    Description: "create meme-emoji final lambda function name"
+    Value: !Ref CreateMemeEmojiFinalFunction
+
+  ApproveMemeEmojiDraftFunctionName:
+    Description: "approve meme-emoji draft lambda function name"
+    Value: !Ref ApproveMemeEmojiDraftFunction
+
+  RejectMemeEmojiDraftFunctionName:
+    Description: "reject meme-emoji draft lambda function name"
+    Value: !Ref RejectMemeEmojiDraftFunction
+
+  ApproveMemeEmojiFinalFunctionName:
+    Description: "approve meme-emoji final lambda function name"
+    Value: !Ref ApproveMemeEmojiFinalFunction
+
+  RejectMemeEmojiFinalFunctionName:
+    Description: "reject meme-emoji final lambda function name"
+    Value: !Ref RejectMemeEmojiFinalFunction
+
+  SoftDeleteMemeEmojiFunctionName:
+    Description: "soft delete meme-emoji lambda function name"
+    Value: !Ref SoftDeleteMemeEmojiFunction
+
+  RestoreMemeEmojiFunctionName:
+    Description: "restore meme-emoji lambda function name"
+    Value: !Ref RestoreMemeEmojiFunction
+
+  MemeEmojiCustomDomainName:
+    Condition: UseCustomDomain
+    Description: "meme-emoji custom domain name"
+    Value: !Ref MemeEmojiDomainName
