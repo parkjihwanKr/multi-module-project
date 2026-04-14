@@ -76,9 +76,8 @@ public class MemeEmojiWiring {
   private static volatile MemeEmojiAtomicRepositoryV1 cachedAtomicRepository;
 
   private static String requireNonBlank(String name, String value) {
-    if (value == null || value.trim().isEmpty()) {
+    if (value == null || value.trim().isEmpty())
       throw new IllegalStateException("Missing required env: " + name);
-    }
     return value.trim();
   }
 
