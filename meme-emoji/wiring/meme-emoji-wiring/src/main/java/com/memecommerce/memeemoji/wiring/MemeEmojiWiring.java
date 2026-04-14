@@ -33,6 +33,8 @@ import com.memecommerce.memeemoji.policy.RejectMemeEmojiDraftPolicy;
 import com.memecommerce.memeemoji.policy.RejectMemeEmojiDraftPolicyImplV1;
 import com.memecommerce.memeemoji.policy.RejectMemeEmojiFinalPolicy;
 import com.memecommerce.memeemoji.policy.RejectMemeEmojiFinalPolicyImplV1;
+import com.memecommerce.memeemoji.policy.SoftDeleteMemeEmojiPolicy;
+import com.memecommerce.memeemoji.policy.SoftDeleteMemeEmojiPolicyImplV1;
 import com.memecommerce.memeemoji.repository.MemeEmojiAtomicRepositoryV1;
 import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
@@ -66,6 +68,7 @@ public class MemeEmojiWiring {
   private static volatile GetMemeEmojiPolicy cachedGetMemeEmojiPolicy;
   private static volatile ModerateMemeEmojiDraftPolicy cachedModerateMemeEmojiDraftPolicy;
   private static volatile PatchMemeEmojiPolicy cachedPatchMemeEmojiPolicy;
+  private static volatile SoftDeleteMemeEmojiPolicy cachedSoftDeleteMemeEmojiPolicy;
   private static volatile MemeEmojiQueryServiceV1 cachedQueryService;
   private static volatile MemeEmojiCommandServiceV1 cachedCommandService;
   private static volatile MemeEmojiValidator cachedValidator;
@@ -153,7 +156,8 @@ public class MemeEmojiWiring {
             rejectFinalPolicy(),
             getMemeEmojiPolicy(),
             moderateMemeEmojiDraftPolicy(),
-            patchMemeEmojiPolicy());
+            patchMemeEmojiPolicy(),
+            softDeleteMemeEmojiPolicy());
       }
       return cachedMemeEmojiPolicies;
     }
@@ -232,6 +236,16 @@ public class MemeEmojiWiring {
     synchronized (MemeEmojiWiring.class) {
       if (cachedPatchMemeEmojiPolicy == null) cachedPatchMemeEmojiPolicy = new PatchMemeEmojiPolicyImplV1();
       return cachedPatchMemeEmojiPolicy;
+    }
+  }
+
+  public static SoftDeleteMemeEmojiPolicy softDeleteMemeEmojiPolicy() {
+    if (cachedSoftDeleteMemeEmojiPolicy != null) return cachedSoftDeleteMemeEmojiPolicy;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedSoftDeleteMemeEmojiPolicy == null) {
+        cachedSoftDeleteMemeEmojiPolicy = new SoftDeleteMemeEmojiPolicyImplV1();
+      }
+      return cachedSoftDeleteMemeEmojiPolicy;
     }
   }
 
