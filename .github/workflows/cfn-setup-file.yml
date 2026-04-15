@@ -1,11 +1,6 @@
 name: cfn - Deploy file Infra (CFN only)
 
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'infra/cfn/file/file.yml'
-      - './.github/workflows/cfn-setup-file.yml'
   workflow_dispatch:
     inputs:
       deploy_env:
@@ -64,7 +59,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: cfn-file-${{ github.ref }}-${{ inputs.deploy_env || 'dev' }}
+  group: cfn-file-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
