@@ -1,15 +1,6 @@
 name: Meme Emojis
 
 on:
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'meme-emoji/**'
-      - 'infra/cfn/memeemoji/memeemoji.yml'
-      - '.github/workflows/meme-emojis.yml'
-      - '.github/workflows/meme-emoji-adapters.yml'
-      - '.github/workflows/meme-emoji-excpet-adapters.yml'
-      - '.github/workflows/cfn-setup-meme-emoji.yml'
   push:
     branches: [ master ]
     paths:
