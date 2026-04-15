@@ -1,15 +1,6 @@
 name: Files
 
 on:
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'file/**'
-      - 'infra/cfn/file/file.yml'
-      - '.github/workflows/files.yml'
-      - '.github/workflows/file-adapters.yml'
-      - '.github/workflows/file-except-adapters.yml'
-      - '.github/workflows/cfn-setup-file.yml'
   push:
     branches: [ master ]
     paths:

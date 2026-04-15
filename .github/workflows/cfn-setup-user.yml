@@ -1,13 +1,11 @@
-name: cfn - Deploy User Infra (CFN only)
+name: cfn - Deploy user infra
 
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'infra/cfn/user/user.yml'
-      - './.github/workflows/cfn-setup-user.yml'
   workflow_dispatch:
     inputs:
+      artifact_key:
+        description: "S3 key containing deployment jar"
+        required: true
       deploy_env:
         description: "Environment"
         required: false
@@ -16,16 +14,11 @@ on:
         description: "CloudFormation stack name"
         required: false
         default: "memecommerce-user-dev"
-      artifact_bucket:
-        description: "S3 bucket for bootstrap jar (must already exist)"
-        required: false
-        default: "maven-meme-commerce-apne2"
-      artifact_key:
-        description: "S3 key for bootstrap jar (must already exist)"
-        required: false
-        default: "bootstrap/user-adapters.jar"
   workflow_call:
     inputs:
+      artifact_key:
+        required: true
+        type: string
       deploy_env:
         required: false
         type: string
@@ -34,48 +27,32 @@ on:
         required: false
         type: string
         default: "memecommerce-user-dev"
-      artifact_bucket:
-        required: false
-        type: string
-        default: "maven-meme-commerce-apne2"
-      artifact_key:
-        required: false
-        type: string
-        default: "bootstrap/user-adapters.jar"
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: cfn-user-${{ github.ref }}-${{ inputs.deploy_env || 'dev' }}
+  group: cfn-user-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  validate:
     runs-on: ubuntu-latest
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
-      # 1) user CFN deploy 전용 role
-      #   1-1) CloudFormation stack create/update는 gitAction-CFN role 기준으로 수행
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/user/user.yml
-      DEPLOY_ENV: ${{ inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || 'memecommerce-user-dev' }}
-      ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
-      ARTIFACT_KEY: ${{ inputs.artifact_key || 'bootstrap/user-adapters.jar' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
-      # 2) repository checkout
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      # 3) submodule 초기화
-      - name: Init submodules (use PAT)
+      - name: Init submodules
         shell: bash
         run: |
           set -euo pipefail
@@ -83,22 +60,67 @@ jobs:
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
-      # 4) GitHub Actions -> AWS OIDC AssumeRole
-      - name: Configure AWS credentials (OIDC)
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: cfn-setup-user
+          role-session-name: cfnSetupUserValidate
 
-      # 5) CloudFormation template validate
       - name: Validate CloudFormation template
         shell: bash
         run: |
           set -euo pipefail
           aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
 
-      # 6) user domain 내부에서 CFN parameter key/value 직접 관리
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      TEMPLATE_FILE: infra/cfn/user/user.yml
+      DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-user-dev' }}
+      ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Init submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+
+      - name: Validate deploy parameters
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${DEPLOY_ENV}" ]]; then
+            echo "DEPLOY_ENV is empty"
+            exit 1
+          fi
+
+          if [[ -z "${STACK_NAME}" ]]; then
+            echo "STACK_NAME is empty"
+            exit 1
+          fi
+
+          if [[ -z "${ARTIFACT_KEY}" ]]; then
+            echo "ARTIFACT_KEY is empty"
+            exit 1
+          fi
+
       - name: Print deploy debug values
         shell: bash
         run: |
@@ -108,7 +130,13 @@ jobs:
           echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
           echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
 
-      # 7) CloudFormation stack deploy
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupUserDeploy
+
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -123,8 +151,29 @@ jobs:
               ArtifactBucket="${ARTIFACT_BUCKET}" \
               ArtifactKey="${ARTIFACT_KEY}"
 
-      # 8) 성공 시 stack outputs 확인
+      - name: Print stack status on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
+            --output table || true
+
+      - name: Print stack events on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stack-events \
+            --stack-name "${STACK_NAME}" \
+            --max-items 50 \
+            --query 'StackEvents[].{Time:Timestamp,LogicalId:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}' \
+            --output table || true
+
       - name: Print stack outputs
+        if: success()
         shell: bash
         run: |
           set -euo pipefail
