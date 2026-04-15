@@ -1,4 +1,4 @@
-package com.memecommerce.platform.adapters.lambda.file.converter;
+package com.memecommerce.file.adapters.lambda.converter;
 
 import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
 import com.amazonaws.services.lambda.runtime.events.models.dynamodb.AttributeValue;
@@ -24,7 +24,6 @@ public final class FileOutboxStreamCommandConverter {
       String id = DdbAttr.s(img, "id");
       if (id == null || id.isBlank()) continue;
 
-      // file-cleanup outbox에서 필요한 값들
       String userSub = DdbAttr.s(img, "userSub");
       List<String> pkList = DdbAttr.ss(img, "pkList");
       List<String> skList = DdbAttr.ss(img, "skList");

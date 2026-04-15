@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "MemeCommerce File - HTTP API + Lambda + DynamoDB + S3 + CloudFront"
+Description: "MemeCommerce File - HTTP API + Lambda + DynamoDB + S3 + CloudFront + Outbox"
 
 Parameters:
   ApiName:
@@ -197,7 +197,24 @@ Resources:
       StreamSpecification:
         StreamViewType: NEW_AND_OLD_IMAGES
 
-  # 8) File lambda role
+  # 8) File outbox dead-letter queue
+  FileOutboxDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memecommerce-file-outbox-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+  # 9) File outbox queue
+  FileOutboxQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memecommerce-file-outbox-${DeployEnv}"
+      VisibilityTimeout: 180
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt FileOutboxDlq.Arn
+        maxReceiveCount: 5
+
+  # 10) File lambda role
   FileLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -262,7 +279,24 @@ Resources:
                 Resource:
                   - !GetAtt FileOutboxTable.StreamArn
 
-        # 8-2) S3 presign permissions
+        - PolicyName: file-sqs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: FileOutboxQueuePublishConsume
+                Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:ChangeMessageVisibility
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !GetAtt FileOutboxQueue.Arn
+                  - !GetAtt FileOutboxDlq.Arn
+
+        # 10-2) S3/file cleanup permissions
         - PolicyName: file-s3-presign
           PolicyDocument:
             Version: "2012-10-17"
@@ -290,14 +324,14 @@ Resources:
                   - !Sub "arn:aws:s3:::${PublicBucketName}"
                   - !Sub "arn:aws:s3:::${PublicBucketName}/*"
 
-  # 9) File HTTP API
+  # 11) File HTTP API
   FileHttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
 
-  # 10) File HTTP stage
+  # 12) File HTTP stage
   FileHttpStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
@@ -305,7 +339,7 @@ Resources:
       StageName: !Ref DeployEnv
       AutoDeploy: true
 
-  # 11) Uploads presign lambda
+  # 13) Uploads presign lambda
   UploadsPresignFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -326,13 +360,13 @@ Resources:
           PUBLIC_BUCKET_NAME: !Ref PublicBucketName
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
 
-  # 12) File outbox stream lambda
+  # 14) File outbox stream lambda
   FileOutboxStreamFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "file-outbox-stream-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.platform.adapters.lambda.file.stream.FileOutboxStreamHandler::handleRequest"
+      Handler: "com.memecommerce.file.adapters.lambda.stream.FileOutboxStreamHandler::handleRequest"
       Role: !GetAtt FileLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -341,11 +375,14 @@ Resources:
       Timeout: 30
       Environment:
         Variables:
+          FILE_TABLE_NAME: !Ref FilesTable
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
+          FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueue
+          FILE_OUTBOX_QUEUE_ARN: !GetAtt FileOutboxQueue.Arn
           PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
           PUBLIC_BUCKET_NAME: !Ref PublicBucketName
 
-  # 13) DDB stream mapping
+  # 15) DDB stream mapping
   FileOutboxStreamEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
     Properties:
@@ -356,37 +393,41 @@ Resources:
       Enabled: true
       MaximumRetryAttempts: 3
 
-  # 14) File outbox consume lambda
+  # 16) File outbox consume lambda
   FileOutboxConsumeFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "file-outbox-consume-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.platform.adapters.lambda.file.consume.FileOutboxConsumeHandler::handleRequest"
+      Handler: "com.memecommerce.file.adapters.lambda.consume.FileOutboxConsumeHandler::handleRequest"
       Role: !GetAtt FileLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
       MemorySize: 1024
-      Timeout: 30
+      Timeout: 60
       Environment:
         Variables:
+          FILE_TABLE_NAME: !Ref FilesTable
           FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTable
+          FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueue
+          FILE_OUTBOX_QUEUE_ARN: !GetAtt FileOutboxQueue.Arn
           PRIVATE_BUCKET_NAME: !Ref PrivateBucketName
           PUBLIC_BUCKET_NAME: !Ref PublicBucketName
           PUBLIC_CDN_DOMAIN: !GetAtt PublicAssetDistribution.DomainName
 
-  # 15) Consume mapping
+  # 17) SQS consume mapping
   FileOutboxConsumeEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
     Properties:
-      BatchSize: 10
-      StartingPosition: LATEST
-      EventSourceArn: !GetAtt FileOutboxTable.StreamArn
+      EventSourceArn: !GetAtt FileOutboxQueue.Arn
       FunctionName: !Ref FileOutboxConsumeFn
-      Enabled: false
+      BatchSize: 10
+      Enabled: true
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
 
-  # 16) Uploads presign integration
+  # 18) Uploads presign integration
   IntegUploadsPresign:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -395,7 +436,7 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${UploadsPresignFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  # 17) Uploads presign route
+  # 19) Uploads presign route
   RouteUploadsPresign:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -403,7 +444,7 @@ Resources:
       RouteKey: "POST /uploads/presign"
       Target: !Sub "integrations/${IntegUploadsPresign}"
 
-  # 18) API Gateway invoke permission
+  # 20) API Gateway invoke permission
   PermApiInvokeUploadsPresign:
     Type: AWS::Lambda::Permission
     Properties:
@@ -440,6 +481,18 @@ Outputs:
   FileOutboxTableStreamArn:
     Description: "File outbox DynamoDB stream ARN"
     Value: !GetAtt FileOutboxTable.StreamArn
+
+  FileOutboxQueueName:
+    Description: "File outbox queue name"
+    Value: !GetAtt FileOutboxQueue.QueueName
+
+  FileOutboxQueueArn:
+    Description: "File outbox queue ARN"
+    Value: !GetAtt FileOutboxQueue.Arn
+
+  FileOutboxDlqName:
+    Description: "File outbox DLQ name"
+    Value: !GetAtt FileOutboxDlq.QueueName
 
   PrivateBucketOutputName:
     Description: "Private asset bucket name"

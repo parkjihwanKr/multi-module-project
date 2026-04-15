@@ -6,6 +6,8 @@ dependencies {
 
     implementation project(":user:port:user-port")
 
+    implementation project(":platform:adapters:core")
     implementation project(":platform:adapters:s3")
+    implementation project(":platform:adapters:sqs")
     implementation project(":common:infra")
 }

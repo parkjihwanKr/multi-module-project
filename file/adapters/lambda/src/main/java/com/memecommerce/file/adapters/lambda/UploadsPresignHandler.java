@@ -16,12 +16,13 @@ import com.memecommerce.file.api.dto.FileRequestDto;
 import com.memecommerce.file.api.view.FileView;
 import com.memecommerce.file.port.service.FileApplicationServiceV1;
 import com.memecommerce.file.port.usecase.result.PresignResult;
+import com.memecommerce.file.wiring.FileWiring;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
+import com.memecommerce.user.wiring.UserWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +32,7 @@ public class UploadsPresignHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final FileApplicationServiceV1 fileApplicationService =
-      PlatformWiring.fileApplicationService();
+      FileWiring.fileApplicationService(UserWiring.useOutboundPort());
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();

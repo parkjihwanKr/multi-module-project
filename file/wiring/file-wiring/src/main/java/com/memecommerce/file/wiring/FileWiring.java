@@ -3,6 +3,7 @@ package com.memecommerce.file.wiring;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.file.app.service.FileApplicationServiceImplV1;
+import com.memecommerce.file.app.service.FileEventApplicationServiceImplV1;
 import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.infra.export.FileOutboundPortImplV1;
 import com.memecommerce.file.infra.repository.FileOutboxRepositoryImplV1;
@@ -18,10 +19,13 @@ import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
 import com.memecommerce.file.port.repository.FileRepositoryV1;
 import com.memecommerce.file.port.service.FileApplicationServiceV1;
+import com.memecommerce.file.port.service.FileEventApplicationServiceV1;
 import com.memecommerce.file.port.service.FileOutboxProcessorServiceV1;
 import com.memecommerce.file.port.service.FileServiceV1;
 import com.memecommerce.file.port.service.PresignServiceV1;
+import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.s3.S3ObjectStorage;
+import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -42,12 +46,18 @@ public final class FileWiring {
       Optional.ofNullable(System.getenv("PUBLIC_BUCKET_NAME"))
           .orElse("memecommerce-public-bucket");
   private static final String FILES_TABLE =
-      Optional.ofNullable(System.getenv("FILES_TABLE"))
+      Optional.ofNullable(System.getenv("FILE_TABLE_NAME"))
+          .or(() -> Optional.ofNullable(System.getenv("FILES_TABLE")))
           .orElse("memecommerce-files");
 
   private static final String FILES_OUTBOX_TABLE =
-      Optional.ofNullable(System.getenv("FILES_OUTBOX_TABLE"))
-          .orElse("memecommerce-files-outbox");
+      Optional.ofNullable(System.getenv("FILE_OUTBOX_TABLE_NAME"))
+          .or(() -> Optional.ofNullable(System.getenv("FILES_OUTBOX_TABLE")))
+          .orElse("memecommerce-file-outbox");
+
+  private static final String FILE_OUTBOX_QUEUE_URL =
+      Optional.ofNullable(System.getenv("FILE_OUTBOX_QUEUE_URL"))
+          .orElse("");
 
   private static Clock clock() { return Clock.systemUTC(); }
   private static DynamoDbEnhancedClient enh() { return AwsClients.ENH; }
@@ -69,6 +79,8 @@ public final class FileWiring {
   private static volatile FileOutboxProcessorServiceV1 cachedOutboxProcessorService;
   private static volatile FileOutboundPortV1 cachedOutboundPort;
   private static volatile FileApplicationServiceV1 cachedApplicationService;
+  private static volatile FileEventApplicationServiceV1 cachedEventApplicationService;
+  private static volatile SqsEventPublisher cachedSqsPublisher;
 
   private static FileFactory fileFactory() {
     FileFactory local = cachedFactory;
@@ -187,6 +199,24 @@ public final class FileWiring {
   }
 
   // 4) application/service
+  private static String requireNonBlank(String name, String value) {
+    if (value == null || value.trim().isEmpty()) {
+      throw new IllegalStateException("Missing required env: " + name);
+    }
+    return value.trim();
+  }
+
+  private static SqsEventPublisher sqsEventPublisher() {
+    SqsEventPublisher local = cachedSqsPublisher;
+    if (local != null) return local;
+
+    synchronized (FileWiring.class) {
+      if (cachedSqsPublisher != null) return cachedSqsPublisher;
+      cachedSqsPublisher = new SqsEventPublisher(JsonMapperFactory.defaultMapper());
+      return cachedSqsPublisher;
+    }
+  }
+
   public static FileServiceV1 fileService() {
     FileServiceV1 local = cachedService;
     if (local != null) return local;
@@ -225,7 +255,9 @@ public final class FileWiring {
       if (cachedOutboxProcessorService != null) return cachedOutboxProcessorService;
       cachedOutboxProcessorService = new FileOutboxProcessorServiceImplV1(
           cleanupOutboxRepository(),
-          fileService());
+          fileService(),
+          sqsEventPublisher(),
+          requireNonBlank("FILE_OUTBOX_QUEUE_URL", FILE_OUTBOX_QUEUE_URL));
       return cachedOutboxProcessorService;
     }
   }
@@ -244,6 +276,19 @@ public final class FileWiring {
           roleProofFileService()
       );
       return cachedOutboundPort;
+    }
+  }
+
+  public static FileEventApplicationServiceV1 fileEventApplicationService() {
+    FileEventApplicationServiceV1 local = cachedEventApplicationService;
+    if (local != null) return local;
+
+    synchronized (FileWiring.class) {
+      if (cachedEventApplicationService != null) return cachedEventApplicationService;
+
+      cachedEventApplicationService =
+          new FileEventApplicationServiceImplV1(fileOutboxProcessorService());
+      return cachedEventApplicationService;
     }
   }
 

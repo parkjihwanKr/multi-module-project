@@ -5,8 +5,6 @@ import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
 import com.memecommerce.emoji.wiring.EmojiWiring;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.port.service.FileApplicationServiceV1;
-import com.memecommerce.file.port.service.FileOutboxProcessorServiceV1;
 import com.memecommerce.file.wiring.FileWiring;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.wiring.InventoryWiring;
@@ -175,10 +173,6 @@ public final class PlatformWiring {
   private static volatile SessionQueryOutboundPortV1 cachedSessionOutboundPort;
 
 
-  // File BC
-  private static volatile FileApplicationServiceV1 cachedFileApp;
-  private static volatile FileOutboxProcessorServiceV1 cachedFileOutboxProcessorService;
-
   // Payment BC
   private static volatile PaymentApplicationServiceV1 cachedPaymentApp;
   private static volatile PaymentEventApplicationServiceV1 cachedPaymentEventApp;
@@ -305,18 +299,6 @@ public final class PlatformWiring {
     }
   }
 
-  public static FileApplicationServiceV1 fileApplicationService() {
-    if (cachedFileApp != null) return cachedFileApp;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedFileApp == null) {
-        cachedFileApp =
-            FileWiring.fileApplicationService(userQueryOutboundPort());
-      }
-      return cachedFileApp;
-    }
-  }
-
   public static OrderOutboxProcessorServiceV1 orderOutboxProcessorService() {
     if (cachedOrderOutboxProcessorService != null) return cachedOrderOutboxProcessorService;
 
@@ -370,17 +352,6 @@ public final class PlatformWiring {
         cachedOrderService = OrderWiring.orderService();
       }
       return cachedOrderService;
-    }
-  }
-
-  public static FileOutboxProcessorServiceV1 fileOutboxProcessorService() {
-    if (cachedFileOutboxProcessorService != null) return cachedFileOutboxProcessorService;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedFileOutboxProcessorService == null) {
-        cachedFileOutboxProcessorService = FileWiring.fileOutboxProcessorService();
-      }
-      return cachedFileOutboxProcessorService;
     }
   }
 
