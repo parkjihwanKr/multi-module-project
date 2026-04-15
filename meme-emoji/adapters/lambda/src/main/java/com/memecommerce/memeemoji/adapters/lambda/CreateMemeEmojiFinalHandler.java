@@ -20,6 +20,8 @@ import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
+import java.util.Objects;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -37,8 +39,12 @@ public class CreateMemeEmojiFinalHandler
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
 
+  public CreateMemeEmojiFinalHandler() {
+    this(PlatformWiring.memeEmojiApplicationService());
+  }
+
   public CreateMemeEmojiFinalHandler(MemeEmojiApplicationServiceV1 memeApplicationService) {
-    this.memeEmojiApplicationService = memeApplicationService;
+    this.memeEmojiApplicationService = Objects.requireNonNull(memeApplicationService);
   }
 
   @Override

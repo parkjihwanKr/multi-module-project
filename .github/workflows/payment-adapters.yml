@@ -92,6 +92,30 @@ jobs:
           ARTIFACT_NAME="$(basename "${MODULE_DIR}")"
           echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> $GITHUB_ENV
 
+      - name: Resolve Gradle project and artifact name
+        shell: bash
+        run: |
+          set -euo pipefail
+          DERIVED_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
+          LEAF_NAME="$(basename "${MODULE_DIR}")"
+          PARENT_PATH="${DERIVED_PROJECT%:${LEAF_NAME}}"
+          RENAMED_LEAF="$(
+            grep -F "project(\"${DERIVED_PROJECT}\").name =" settings.gradle |
+            sed -E 's/.*"([^"]+)".*/\1/' |
+            head -n1
+          )"
+          if [[ -n "${RENAMED_LEAF}" ]]; then
+            RESOLVED_PROJECT="${PARENT_PATH}:${RENAMED_LEAF}"
+            RESOLVED_ARTIFACT_NAME="${RENAMED_LEAF}"
+          else
+            RESOLVED_PROJECT="${DERIVED_PROJECT}"
+            RESOLVED_ARTIFACT_NAME="${LEAF_NAME}"
+          fi
+          echo "GRADLE_PROJECT=${RESOLVED_PROJECT}" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=${RESOLVED_ARTIFACT_NAME}" >> "$GITHUB_ENV"
+          echo "Resolved GRADLE_PROJECT=${RESOLVED_PROJECT}"
+          echo "Resolved ARTIFACT_NAME=${RESOLVED_ARTIFACT_NAME}"
+
       # 6) 릴리즈/스냅샷 S3 경로 결정
       #    - tag(v*)면 releases
       #    - 그 외는 snapshots + 브랜치/sha로 key 버저닝

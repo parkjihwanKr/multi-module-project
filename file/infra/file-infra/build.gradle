@@ -4,6 +4,7 @@ dependencies {
     implementation project(':common:infra')
     implementation project(':platform:adapters:core')
     implementation project(':platform:adapters:s3')
+    implementation project(':platform:adapters:sqs')
 
     // AWS SDK v2 (DynamoDB)
     implementation(platform("software.amazon.awssdk:bom:2.35.0"))

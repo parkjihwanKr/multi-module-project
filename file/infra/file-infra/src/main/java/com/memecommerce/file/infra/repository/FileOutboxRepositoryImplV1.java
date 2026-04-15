@@ -12,9 +12,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ScanRequest;
 import software.amazon.awssdk.services.dynamodb.model.ScanResponse;
@@ -36,7 +38,6 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
 
     FileOutboxStatus status = safeStatus(command.getStatus());
     FileOutboxReason reason = safeReason(command.getReason());
-
     Instant createdAt = (command.getNow() == null ? Instant.now() : command.getNow());
 
     FileOutbox outbox = FileOutbox.builder()
@@ -50,7 +51,6 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
         .attempts(0L)
         .build();
 
-    // 기존 put(FileOutbox) 로직 재사용 (조건부 put + 멱등 처리)
     put(outbox);
   }
 
@@ -60,7 +60,6 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
     PutItemRequest req = PutItemRequest.builder()
         .tableName(tableName)
         .item(item)
-        // outbox overwrite 방지(멱등). 이미 있으면 무시.
         .conditionExpression("attribute_not_exists(#id)")
         .expressionAttributeNames(Map.of("#id", FileOutboxConstants.ATTR_ID))
         .build();
@@ -68,32 +67,58 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
     try {
       dynamoDb.putItem(req);
     } catch (ConditionalCheckFailedException ignore) {
-      // 이미 존재하면 멱등 처리
+      // Idempotent insert.
     }
   }
 
   @Override
+  public Optional<GetFileOutboxResult> getOrEmpty(String id) {
+    if (id == null || id.isBlank()) return Optional.empty();
+
+    Map<String, AttributeValue> item = dynamoDb.getItem(
+        GetItemRequest.builder()
+            .tableName(tableName)
+            .key(Map.of(FileOutboxConstants.ATTR_ID, AttributeValue.fromS(id)))
+            .build()
+    ).item();
+
+    if (item == null || item.isEmpty()) return Optional.empty();
+
+    FileOutbox outbox = toDomain(item);
+    if (outbox == null) return Optional.empty();
+
+    return Optional.of(
+        GetFileOutboxResult.builder()
+            .id(outbox.getId())
+            .userSub(outbox.getUserSub())
+            .pkList(outbox.getPkList())
+            .skList(outbox.getSkList())
+            .attempts(outbox.getAttempts())
+            .build()
+    );
+  }
+
+  @Override
   public List<GetFileOutboxResult> listPending(int limit, Instant now) {
-    List<FileOutbox> box = listPendingInternal(limit, now);
+    List<FileOutbox> outboxes = listPendingInternal(limit, now);
 
     List<GetFileOutboxResult> result = new ArrayList<>();
-    for (FileOutbox o : box) {
-      if (o == null) continue;
+    for (FileOutbox outbox : outboxes) {
+      if (outbox == null) continue;
       result.add(GetFileOutboxResult.builder()
-          .id(o.getId())
-          .userSub(o.getUserSub())
-          .pkList(o.getPkList())
-          .skList(o.getSkList())
-          .attempts(o.getAttempts())
+          .id(outbox.getId())
+          .userSub(outbox.getUserSub())
+          .pkList(outbox.getPkList())
+          .skList(outbox.getSkList())
+          .attempts(outbox.getAttempts())
           .build());
     }
     return result;
   }
 
   @Override
-  public void markProcessing(String id) {
-    // (PENDING or FAILED) -> PROCESSING
-    updateStatusWithCondition(
+  public boolean markProcessingIfClaimable(String id) {
+    return updateStatusWithCondition(
         id,
         FileOutboxStatus.PROCESSING,
         "(#s = :pending OR #s = :failed)"
@@ -101,9 +126,8 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
   }
 
   @Override
-  public void markDone(String id) {
-    // PROCESSING -> DONE
-    updateStatusWithCondition(
+  public boolean markDoneIfProcessing(String id) {
+    return updateStatusWithCondition(
         id,
         FileOutboxStatus.DONE,
         "#s = :processing"
@@ -111,7 +135,8 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
   }
 
   @Override
-  public void markFailedAndBackoff(String id, long attempts, Instant nextRetryAt, String message) {
+  public boolean markFailedAndBackoffIfProcessing(
+      String id, long attempts, Instant nextRetryAt, String message) {
     long nextRetryMs = (nextRetryAt == null ? Instant.now() : nextRetryAt).toEpochMilli();
 
     Map<String, String> names = new HashMap<>();
@@ -131,7 +156,6 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
         .tableName(tableName)
         .key(Map.of(FileOutboxConstants.ATTR_ID, AttributeValue.fromS(id)))
         .updateExpression("SET #s = :failed, #a = :a, #nr = :nr, #m = :m")
-        // 중복 워커 경쟁에서 DONE 이후 FAILED로 덮어쓰는 것 방지
         .conditionExpression("#s = :processing")
         .expressionAttributeNames(names)
         .expressionAttributeValues(values)
@@ -139,12 +163,13 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
 
     try {
       dynamoDb.updateItem(req);
+      return true;
     } catch (ConditionalCheckFailedException ignore) {
-      // 이미 DONE이거나 상태가 달라졌으면 멱등 처리
+      return false;
     }
   }
 
-  private void updateStatusWithCondition(
+  private boolean updateStatusWithCondition(
       String id,
       FileOutboxStatus newStatus,
       String conditionExpression
@@ -169,24 +194,28 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
 
     try {
       dynamoDb.updateItem(req);
+      return true;
     } catch (ConditionalCheckFailedException ignore) {
-      // 멱등 처리:
-      // - 이미 다른 워커가 가져갔거나
-      // - 이미 DONE이거나
-      // - 이미 PROCESSING인데 또 처리하려는 경우
+      return false;
     }
   }
 
-  private Map<String, AttributeValue> toItem(FileOutbox o) {
+  private Map<String, AttributeValue> toItem(FileOutbox outbox) {
     Map<String, AttributeValue> item = new HashMap<>();
-    item.put(FileOutboxConstants.ATTR_ID, AttributeValue.fromS(o.getId()));
-    item.put(FileOutboxConstants.ATTR_STATUS, AttributeValue.fromS(o.getStatus().name()));
-    item.put(FileOutboxConstants.ATTR_USER_SUB, AttributeValue.fromS(o.getUserSub()));
-    item.put(FileOutboxConstants.ATTR_PK_LIST, toStringList(o.getPkList()));
-    item.put(FileOutboxConstants.ATTR_SK_LIST, toStringList(o.getSkList()));
-    item.put(FileOutboxConstants.ATTR_REASON, AttributeValue.fromS(o.getReason().name()));
-    item.put(FileOutboxConstants.ATTR_CREATED_AT, AttributeValue.fromN(Long.toString(o.getCreatedAt().toEpochMilli())));
-    item.put(FileOutboxConstants.ATTR_ATTEMPTS, AttributeValue.fromN(Long.toString(o.getAttempts())));
+    item.put(FileOutboxConstants.ATTR_ID, AttributeValue.fromS(outbox.getId()));
+    item.put(FileOutboxConstants.ATTR_STATUS, AttributeValue.fromS(outbox.getStatus().name()));
+    item.put(FileOutboxConstants.ATTR_USER_SUB, AttributeValue.fromS(outbox.getUserSub()));
+    item.put(FileOutboxConstants.ATTR_PK_LIST, toStringList(outbox.getPkList()));
+    item.put(FileOutboxConstants.ATTR_SK_LIST, toStringList(outbox.getSkList()));
+    item.put(FileOutboxConstants.ATTR_REASON, AttributeValue.fromS(outbox.getReason().name()));
+    item.put(
+        FileOutboxConstants.ATTR_CREATED_AT,
+        AttributeValue.fromN(Long.toString(outbox.getCreatedAt().toEpochMilli()))
+    );
+    item.put(
+        FileOutboxConstants.ATTR_ATTEMPTS,
+        AttributeValue.fromN(Long.toString(outbox.getAttempts()))
+    );
     return item;
   }
 
@@ -194,79 +223,73 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
     if (item == null || item.isEmpty()) return null;
 
     String id = getS(item, FileOutboxConstants.ATTR_ID);
-    String statusS = getS(item, FileOutboxConstants.ATTR_STATUS);
+    String status = getS(item, FileOutboxConstants.ATTR_STATUS);
     String userSub = getS(item, FileOutboxConstants.ATTR_USER_SUB);
-    String reasonS = getS(item, FileOutboxConstants.ATTR_REASON);
-
+    String reason = getS(item, FileOutboxConstants.ATTR_REASON);
     Long createdAtMs = getNLongObj(item, FileOutboxConstants.ATTR_CREATED_AT);
     Instant createdAt = (createdAtMs == null) ? Instant.EPOCH : Instant.ofEpochMilli(createdAtMs);
-
     long attempts = getNLong(item, FileOutboxConstants.ATTR_ATTEMPTS);
 
-    List<String> pkList = getStringList(item, FileOutboxConstants.ATTR_PK_LIST);
-    List<String> skList = getStringList(item, FileOutboxConstants.ATTR_SK_LIST);
-
-    // 도메인 생성 규칙은 pendingProductCreateFailed 같은 팩토리를 쓰지만,
-    // Repository는 "재구성"이 목적이라 builder를 사용(불변 유지).
     return FileOutbox.builder()
         .id(id)
-        .status(FileOutboxStatus.valueOf(statusS))
+        .status(FileOutboxStatus.valueOf(status))
         .userSub(userSub)
-        .pkList(pkList)
-        .skList(skList)
-        .reason(FileOutboxReason.valueOf(reasonS))
+        .pkList(getStringList(item, FileOutboxConstants.ATTR_PK_LIST))
+        .skList(getStringList(item, FileOutboxConstants.ATTR_SK_LIST))
+        .reason(FileOutboxReason.valueOf(reason))
         .createdAt(createdAt)
         .attempts(attempts)
         .build();
   }
 
-  private static AttributeValue toStringList(List<String> xs) {
-    List<AttributeValue> list = new ArrayList<>();
-    if (xs != null) {
-      for (String s : xs) list.add(AttributeValue.fromS(s));
+  private static AttributeValue toStringList(List<String> values) {
+    List<AttributeValue> out = new ArrayList<>();
+    if (values != null) {
+      for (String value : values) out.add(AttributeValue.fromS(value));
     }
-    return AttributeValue.fromL(list);
+    return AttributeValue.fromL(out);
   }
 
-  private static List<String> getStringList(Map<String, AttributeValue> item, String k) {
-    AttributeValue v = item.get(k);
-    if (v == null || v.l() == null) return List.of();
+  private static List<String> getStringList(Map<String, AttributeValue> item, String key) {
+    AttributeValue value = item.get(key);
+    if (value == null || value.l() == null) return List.of();
+
     List<String> out = new ArrayList<>();
-    for (AttributeValue av : v.l()) {
-      if (av != null && av.s() != null) out.add(av.s());
+    for (AttributeValue attr : value.l()) {
+      if (attr != null && attr.s() != null) out.add(attr.s());
     }
     return out;
   }
 
-  private static String getS(Map<String, AttributeValue> item, String k) {
-    AttributeValue v = item.get(k);
-    return (v == null) ? null : v.s();
+  private static String getS(Map<String, AttributeValue> item, String key) {
+    AttributeValue value = item.get(key);
+    return value == null ? null : value.s();
   }
 
-  private static long getNLong(Map<String, AttributeValue> item, String k) {
-    Long x = getNLongObj(item, k);
-    return x == null ? 0L : x;
+  private static long getNLong(Map<String, AttributeValue> item, String key) {
+    Long value = getNLongObj(item, key);
+    return value == null ? 0L : value;
   }
 
-  private static Long getNLongObj(Map<String, AttributeValue> item, String k) {
-    AttributeValue v = item.get(k);
-    if (v == null || v.n() == null || v.n().isBlank()) return null;
-    return Long.parseLong(v.n());
+  private static Long getNLongObj(Map<String, AttributeValue> item, String key) {
+    AttributeValue value = item.get(key);
+    if (value == null || value.n() == null || value.n().isBlank()) return null;
+    return Long.parseLong(value.n());
   }
 
-  private static FileOutboxStatus safeStatus(String s) {
-    if (s == null || s.isBlank()) return null;
+  private static FileOutboxStatus safeStatus(String value) {
+    if (value == null || value.isBlank()) return null;
     try {
-      return FileOutboxStatus.valueOf(s);
+      return FileOutboxStatus.valueOf(value);
     } catch (Exception ignore) {
       return null;
     }
   }
 
-  private static FileOutboxReason safeReason(String s) {
-    if (s == null || s.isBlank()) return null;
+  private static FileOutboxReason safeReason(String value) {
+    if (value == null || value.isBlank()) return null;
     try {
-      return FileOutboxReason.valueOf(s);
+      return FileOutboxReason.valueOf(value);
     } catch (Exception ignore) {
       return null;
     }
@@ -285,13 +308,12 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
     values.put(":failed", AttributeValue.fromS(FileOutboxStatus.FAILED.name()));
     values.put(":now", AttributeValue.fromN(Long.toString(nowMs)));
 
-    String filterExpr =
-        "(#s = :pending OR #s = :failed) AND (attribute_not_exists(#nr) OR #nr <= :now)";
-
     ScanRequest req = ScanRequest.builder()
         .tableName(tableName)
         .limit(safeLimit)
-        .filterExpression(filterExpr)
+        .filterExpression(
+            "(#s = :pending OR #s = :failed) AND (attribute_not_exists(#nr) OR #nr <= :now)"
+        )
         .expressionAttributeNames(names)
         .expressionAttributeValues(values)
         .build();
@@ -300,8 +322,8 @@ public class FileOutboxRepositoryImplV1 implements FileCleanupOutboxRepositoryV1
 
     List<FileOutbox> result = new ArrayList<>();
     for (Map<String, AttributeValue> item : resp.items()) {
-      FileOutbox o = toDomain(item);
-      if (o != null) result.add(o);
+      FileOutbox outbox = toDomain(item);
+      if (outbox != null) result.add(outbox);
     }
     return result;
   }

@@ -1,11 +1,6 @@
 name: cfn - Deploy file Infra (CFN only)
 
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'infra/cfn/file/file.yml'
-      - './.github/workflows/cfn-setup-file.yml'
   workflow_dispatch:
     inputs:
       deploy_env:
@@ -64,7 +59,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: cfn-file-${{ github.ref }}-${{ inputs.deploy_env || 'dev' }}
+  group: cfn-file-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -73,7 +68,9 @@ jobs:
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
-      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      # 1) file CFN deploy 전용 role
+      #   1-1) CloudFormation stack create/update 는 gitAction-CFN role 기준으로 수행
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/file/file.yml
 
       DEPLOY_ENV: ${{ inputs.deploy_env || 'dev' }}
@@ -86,21 +83,20 @@ jobs:
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
-      # 1) 소스 체크아웃
+      # 2) repository checkout
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      # 2) (선택) 서브모듈
+      # 3) submodule 초기화
       - name: Init submodules (use PAT)
-        
         run: |
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
-      # 3) AWS OIDC AssumeRole
+      # 4) GitHub Actions -> AWS OIDC AssumeRole
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -108,6 +104,9 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfn-setup-file
 
+      # 5) file bucket 이름 계산
+      #   5-1) 입력값이 비어 있으면 account id 기준으로 private/public bucket 이름 자동 생성
+      #   5-2) file domain 안에서 직접 parameter key/value 를 계산
       - name: Derive file bucket names
         shell: bash
         run: |
@@ -127,14 +126,16 @@ jobs:
           echo "PRIVATE_BUCKET_NAME=${PRIVATE_BUCKET_NAME}" >> "$GITHUB_ENV"
           echo "PUBLIC_BUCKET_NAME=${PUBLIC_BUCKET_NAME}" >> "$GITHUB_ENV"
 
-      # 4) CFN 템플릿 검증
+      # 6) CloudFormation template validate
       - name: Validate CloudFormation template
         shell: bash
         run: |
           set -euo pipefail
           aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
 
-      # 5) Stack deploy (create/update)
+      # 7) CloudFormation stack deploy
+      #   7-1) file domain 전용 parameter key/value 를 여기서 직접 넘김
+      #   7-2) PrivateBucketName / PublicBucketName 누락으로 실패하지 않도록 고정
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -151,7 +152,7 @@ jobs:
               PrivateBucketName="${PRIVATE_BUCKET_NAME}" \
               PublicBucketName="${PUBLIC_BUCKET_NAME}"
 
-      # 6) Outputs 확인
+      # 8) 성공 시 stack outputs 확인
       - name: Print stack outputs
         shell: bash
         run: |

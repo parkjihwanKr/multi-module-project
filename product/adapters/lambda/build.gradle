@@ -10,7 +10,7 @@ dependencies {
 
     implementation project(":platform:wiring")
     implementation project(":platform:adapters:core")
-    implementation project(":platform:adapters:platform-adapters-lambda")
+    implementation project(":platform:adapters:http-lambda")
 
     implementation project(':common:web')
     implementation project(':common:types')

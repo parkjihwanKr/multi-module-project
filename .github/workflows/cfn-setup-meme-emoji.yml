@@ -42,6 +42,8 @@ jobs:
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
+      # 1) meme-emoji CFN validate 전용 role
+      #   1-1) template validate도 실제 deploy와 같은 gitAction-CFN role로 실행
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/memeemoji/memeemoji.yml
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
@@ -60,6 +62,7 @@ jobs:
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
+      # 2) GitHub Actions -> AWS OIDC AssumeRole
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -67,6 +70,7 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupMemeEmojiValidate
 
+      # 3) template 문법 검증
       - name: Validate CloudFormation template
         shell: bash
         run: |
@@ -74,7 +78,6 @@ jobs:
           aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
 
   deploy:
-    if: github.event_name == 'push'
     needs: validate
     runs-on: ubuntu-latest
 
@@ -85,6 +88,15 @@ jobs:
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-meme-emoji-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      RUNTIME: java17
+      MEMORY_SIZE: "1024"
+      TIMEOUT: "30"
+      API_NAME: api-meme-emoji
+      HOSTED_ZONE_NAME: baegobiseu.com
+      API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
+      CREATE_CUSTOM_DOMAIN: "false"
+      HTTP_API_AUTHORIZER_ID: ""
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -101,6 +113,8 @@ jobs:
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
+      # 4) deploy 입력값 검증
+      #   4-1) deploy_env / stack_name / artifact_key 누락 시 바로 실패 처리
       - name: Validate deploy parameters
         shell: bash
         run: |
@@ -121,47 +135,22 @@ jobs:
             exit 1
           fi
 
-      - name: Create meme-emoji param json
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/cfn-env
-
-          cat > /tmp/cfn-env/meme-emoji-dev.json <<EOF
-          [
-            { "ParameterKey": "DeployEnv", "ParameterValue": "${DEPLOY_ENV}" },
-            { "ParameterKey": "ArtifactBucket", "ParameterValue": "${{ secrets.ARTIFACT_BUCKET_DEV }}" },
-            { "ParameterKey": "ArtifactKey", "ParameterValue": "${ARTIFACT_KEY}" },
-            { "ParameterKey": "Runtime", "ParameterValue": "java17" },
-            { "ParameterKey": "MemorySize", "ParameterValue": "1024" },
-            { "ParameterKey": "Timeout", "ParameterValue": "30" },
-            { "ParameterKey": "ApiName", "ParameterValue": "api-meme-emoji" },
-            { "ParameterKey": "HostedZoneName", "ParameterValue": "baegobiseu.com" },
-            { "ParameterKey": "ApiCertificateArn", "ParameterValue": "${{ secrets.API_CERTIFICATE_ARN_DEV }}" },
-            { "ParameterKey": "CreateCustomDomain", "ParameterValue": "false" },
-            { "ParameterKey": "HttpApiAuthorizerId", "ParameterValue": "" }
-          ]
-          EOF
-
-      - name: Validate param json
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m json.tool /tmp/cfn-env/meme-emoji-dev.json > /dev/null
-
+      # 5) meme-emoji domain 내부에서 CFN parameter key/value 직접 관리
+      #   5-1) 공통 aws-infra-env-dev.yml 없이 필요한 값만 이 workflow 안에서 결정
       - name: Print deploy debug values
         shell: bash
         run: |
           set -euo pipefail
           echo "DEPLOY_ENV=${DEPLOY_ENV}"
           echo "STACK_NAME=${STACK_NAME}"
-          echo "ARTIFACT_BUCKET=$(jq -r '.[] | select(.ParameterKey=="ArtifactBucket") | .ParameterValue' /tmp/cfn-env/meme-emoji-dev.json)"
-          echo "ARTIFACT_KEY=$(jq -r '.[] | select(.ParameterKey=="ArtifactKey") | .ParameterValue' /tmp/cfn-env/meme-emoji-dev.json)"
-          echo "HOSTED_ZONE_NAME=$(jq -r '.[] | select(.ParameterKey=="HostedZoneName") | .ParameterValue' /tmp/cfn-env/meme-emoji-dev.json)"
-          echo "API_CERTIFICATE_ARN_PREFIX=$(jq -r '.[] | select(.ParameterKey=="ApiCertificateArn") | .ParameterValue' /tmp/cfn-env/meme-emoji-dev.json | cut -c1-20)"
-          echo "CREATE_CUSTOM_DOMAIN=$(jq -r '.[] | select(.ParameterKey=="CreateCustomDomain") | .ParameterValue' /tmp/cfn-env/meme-emoji-dev.json)"
-          echo "HTTP_API_AUTHORIZER_ID=$(jq -r '.[] | select(.ParameterKey=="HttpApiAuthorizerId") | .ParameterValue' /tmp/cfn-env/meme-emoji-dev.json)"
+          echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
+          echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
+          echo "HOSTED_ZONE_NAME=${HOSTED_ZONE_NAME}"
+          echo "API_CERTIFICATE_ARN_PREFIX=$(printf '%s' "${API_CERTIFICATE_ARN}" | cut -c1-20)"
+          echo "CREATE_CUSTOM_DOMAIN=${CREATE_CUSTOM_DOMAIN}"
+          echo "HTTP_API_AUTHORIZER_ID=${HTTP_API_AUTHORIZER_ID}"
 
+      # 6) deploy용 AWS 인증
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -169,20 +158,22 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupMemeEmojiDeploy
 
+      # 7) ACM certificate 사전 확인
       - name: Check ACM certificate
         shell: bash
         run: |
           set -euo pipefail
-          CERT_ARN=$(jq -r '.[] | select(.ParameterKey=="ApiCertificateArn") | .ParameterValue' /tmp/cfn-env/meme-emoji-dev.json)
 
-          if [[ -n "${CERT_ARN}" ]]; then
+          if [[ -n "${API_CERTIFICATE_ARN}" ]]; then
             aws acm describe-certificate \
-              --certificate-arn "${CERT_ARN}" \
+              --certificate-arn "${API_CERTIFICATE_ARN}" \
               --region "${AWS_REGION}" \
               --query 'Certificate.{Arn:CertificateArn,Domain:DomainName,Status:Status}' \
               --output table
           fi
 
+      # 8) CloudFormation stack deploy
+      #   8-1) meme-emoji domain parameter key/value를 여기서 직접 넘겨 create/update 수행
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -193,8 +184,20 @@ jobs:
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
-            --parameter-overrides file:///tmp/cfn-env/meme-emoji-dev.json
+            --parameter-overrides \
+              DeployEnv="${DEPLOY_ENV}" \
+              ArtifactBucket="${ARTIFACT_BUCKET}" \
+              ArtifactKey="${ARTIFACT_KEY}" \
+              Runtime="${RUNTIME}" \
+              MemorySize="${MEMORY_SIZE}" \
+              Timeout="${TIMEOUT}" \
+              ApiName="${API_NAME}" \
+              HostedZoneName="${HOSTED_ZONE_NAME}" \
+              ApiCertificateArn="${API_CERTIFICATE_ARN}" \
+              CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}" \
+              HttpApiAuthorizerId="${HTTP_API_AUTHORIZER_ID}"
 
+      # 9) 실패 시 stack 상태 확인
       - name: Print stack status on failure
         if: failure()
         shell: bash
@@ -205,6 +208,7 @@ jobs:
             --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
             --output table || true
 
+      # 10) 실패 시 stack event 확인
       - name: Print stack events on failure
         if: failure()
         shell: bash
@@ -216,6 +220,7 @@ jobs:
             --query 'StackEvents[].{Time:Timestamp,LogicalId:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}' \
             --output table || true
 
+      # 11) 성공 시 stack output 확인
       - name: Print stack outputs
         if: success()
         shell: bash

@@ -48,7 +48,7 @@ jobs:
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
-      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      AWS_ROLE: ${{ secrets.AWS_ARTIFACT_ROLE_ARN }}
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}

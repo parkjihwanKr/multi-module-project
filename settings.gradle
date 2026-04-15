@@ -73,7 +73,8 @@ include(
         ":platform",
         ":platform:adapters",
         ":platform:adapters:core",
-        ":platform:adapters:lambda",
+        ":platform:adapters:ddb-lambda",
+        ":platform:adapters:http-lambda",
         ":platform:adapters:s3",
         ":platform:adapters:sqs",
         ":platform:ops",
@@ -183,7 +184,6 @@ include(
 )
 
 // adapters:lambda leaf name 충돌 방지
-project(":platform:adapters:lambda").name = "platform-adapters-lambda"
 project(":order:adapters:lambda").name = "order-adapters-lambda"
 project(":payment:adapters:lambda").name = "payment-adapters-lambda"
 project(":product:adapters:lambda").name = "product-adapters-lambda"

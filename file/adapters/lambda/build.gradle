@@ -6,10 +6,13 @@ plugins {
 dependencies {
     api project(":file:api:file-api")
     implementation project(":file:port:file-port")
+    implementation project(":file:wiring:file-wiring")
+    implementation project(":user:port:user-port")
 
-    implementation project(":platform:adapters:platform-adapters-lambda")
+    implementation project(":platform:adapters:http-lambda")
+    implementation project(":platform:adapters:ddb-lambda")
     implementation project(':platform:adapters:core')
-    implementation project(':platform:wiring')
+    implementation project(':user:wiring:user-wiring')
 
     implementation project(':common:web')
 

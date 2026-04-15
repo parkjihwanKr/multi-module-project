@@ -13,6 +13,7 @@ dependencies {
     implementation project(":session:wiring:session-wiring")
     implementation project(":meme:wiring:meme-wiring")
     implementation project(":emoji:wiring:emoji-wiring")
+    implementation project(":meme-emoji:wiring:meme-emoji-wiring")
 
     implementation project(":user:port:user-port")
     implementation project(":product:port:product-port")
@@ -24,6 +25,7 @@ dependencies {
     implementation project(":session:port:session-port")
     implementation project(":meme:port:meme-port")
     implementation project(":emoji:port:emoji-port")
+    implementation project(":meme-emoji:port:meme-emoji-port")
 
     implementation project(":common:domain")
     implementation project(":common:infra")

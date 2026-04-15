@@ -43,6 +43,7 @@ jobs:
     secrets: inherit
 
   user-adapters:
+    needs: user-except-adapters
     uses: ./.github/workflows/user-adapters.yml
     secrets: inherit
     with:
@@ -50,6 +51,7 @@ jobs:
       alias_name: ${{ inputs.alias_name || 'dev' }}
 
   cfn-setup-user:
+    needs: user-adapters
     uses: ./.github/workflows/cfn-setup-user.yml
     secrets: inherit
     with:

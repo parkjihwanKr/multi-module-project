@@ -1,15 +1,6 @@
 name: Emojis
 
 on:
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'emoji/**'
-      - 'infra/cfn/emoji/emoji.yml'
-      - '.github/workflows/emojis.yml'
-      - '.github/workflows/emoji-adapters.yml'
-      - '.github/workflows/emoji-except-adapters.yml'
-      - '.github/workflows/cfn-setup-emoji.yml'
   push:
     branches: [ master ]
     paths:

@@ -20,6 +20,7 @@ import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : "get-summarized-emojis-adapters"
@@ -36,7 +37,7 @@ public class GetSummarizedEmojiListHandler
   }
 
   public GetSummarizedEmojiListHandler(EmojiApplicationServiceV1 emojiApplicationService) {
-    this.emojiApplicationService = emojiApplicationService;
+    this.emojiApplicationService = Objects.requireNonNull(emojiApplicationService);
   }
 
   @Override

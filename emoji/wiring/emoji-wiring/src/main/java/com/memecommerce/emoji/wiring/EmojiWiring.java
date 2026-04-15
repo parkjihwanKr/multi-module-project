@@ -4,12 +4,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.emoji.app.EmojiApplicationServiceImplV1;
 import com.memecommerce.emoji.domain.factory.EmojiFactory;
+import com.memecommerce.emoji.infra.export.EmojiQueryOutboundPortImplV1;
 import com.memecommerce.emoji.infra.codec.EmojiCursorCodec;
 import com.memecommerce.emoji.infra.repository.EmojiAtomicRepositoryImplV1;
 import com.memecommerce.emoji.infra.repository.EmojiQueryRepositoryImplV2;
 import com.memecommerce.emoji.infra.service.EmojiCommandServiceImplV1;
 import com.memecommerce.emoji.infra.service.EmojiQueryServiceImplV1;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
+import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.repository.EmojiAtomicRepositoryV1;
 import com.memecommerce.emoji.port.repository.EmojiQueryRepositoryV2;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
@@ -41,6 +43,7 @@ public class EmojiWiring {
   private static volatile EmojiQueryServiceV1 cachedQueryService;
   private static volatile EmojiCommandServiceV1 cachedCommandService;
   private static volatile EmojiApplicationServiceV1 cachedApplicationService;
+  private static volatile EmojiQueryOutboundPortV1 cachedQueryOutboundPort;
 
   private static DynamoDbClient ddb() {
     DynamoDbClient local = cachedDdb;
@@ -163,6 +166,18 @@ public class EmojiWiring {
           factory(),
           atomicRepository());
       return cachedCommandService;
+    }
+  }
+
+  public static EmojiQueryOutboundPortV1 queryOutboundPort() {
+    EmojiQueryOutboundPortV1 local = cachedQueryOutboundPort;
+    if (local != null) return local;
+
+    synchronized (EmojiWiring.class) {
+      if (cachedQueryOutboundPort != null) return cachedQueryOutboundPort;
+
+      cachedQueryOutboundPort = new EmojiQueryOutboundPortImplV1(queryRepository());
+      return cachedQueryOutboundPort;
     }
   }
 

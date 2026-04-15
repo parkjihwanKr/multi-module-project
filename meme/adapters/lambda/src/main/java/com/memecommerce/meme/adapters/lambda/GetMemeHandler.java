@@ -11,6 +11,8 @@ import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : get-meme-adapters-${DeployEnv}
@@ -22,8 +24,12 @@ public class GetMemeHandler
   // 일관성을 위해, QueryService 의존성을 끊고 ApplicationService로 이동
   private final MemeApplicationServiceV1 memeApplicationService;
 
+  public GetMemeHandler() {
+    this(PlatformWiring.memeApplicationService());
+  }
+
   public GetMemeHandler(MemeApplicationServiceV1 memeApplicationService){
-    this.memeApplicationService = memeApplicationService;
+    this.memeApplicationService = Objects.requireNonNull(memeApplicationService);
   }
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){

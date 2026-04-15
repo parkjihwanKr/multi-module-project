@@ -1,15 +1,6 @@
 name: Memes
 
 on:
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'meme/**'
-      - 'infra/cfn/meme/meme.yml'
-      - '.github/workflows/memes.yml'
-      - '.github/workflows/meme-adapters.yml'
-      - '.github/workflows/meme-except-adapters.yml'
-      - '.github/workflows/cfn-setup-meme.yml'
   push:
     branches: [ master ]
     paths:

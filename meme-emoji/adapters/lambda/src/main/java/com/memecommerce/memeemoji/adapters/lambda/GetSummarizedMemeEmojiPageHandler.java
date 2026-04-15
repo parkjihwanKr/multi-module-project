@@ -21,6 +21,8 @@ import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 /*
@@ -33,8 +35,12 @@ public class GetSummarizedMemeEmojiPageHandler
 
   private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
 
+  public GetSummarizedMemeEmojiPageHandler() {
+    this(PlatformWiring.memeEmojiApplicationService());
+  }
+
   public GetSummarizedMemeEmojiPageHandler(MemeEmojiApplicationServiceV1 memeApplicationService) {
-    this.memeEmojiApplicationService = memeApplicationService;
+    this.memeEmojiApplicationService = Objects.requireNonNull(memeApplicationService);
   }
 
   @Override
