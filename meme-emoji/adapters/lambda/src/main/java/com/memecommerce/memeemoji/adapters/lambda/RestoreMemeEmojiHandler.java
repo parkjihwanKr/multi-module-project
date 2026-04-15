@@ -14,6 +14,8 @@ import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -22,8 +24,12 @@ public class RestoreMemeEmojiHandler
 
   private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
 
+  public RestoreMemeEmojiHandler() {
+    this(PlatformWiring.memeEmojiApplicationService());
+  }
+
   public RestoreMemeEmojiHandler(MemeEmojiApplicationServiceV1 memeApplicationService){
-    this.memeEmojiApplicationService = memeApplicationService;
+    this.memeEmojiApplicationService = Objects.requireNonNull(memeApplicationService);
   }
 
   @Override

@@ -13,6 +13,7 @@ import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
+import java.util.Objects;
 
 // Lambda Func Name : "restore-emojis-adapters"
 // PATCH /v1/emojis/{id}/restore
@@ -26,7 +27,7 @@ public class RestoreEmojiHandler
   }
 
   public RestoreEmojiHandler(EmojiApplicationServiceV1 emojiApplicationService) {
-    this.emojiApplicationService = emojiApplicationService;
+    this.emojiApplicationService = Objects.requireNonNull(emojiApplicationService);
   }
 
   @Override

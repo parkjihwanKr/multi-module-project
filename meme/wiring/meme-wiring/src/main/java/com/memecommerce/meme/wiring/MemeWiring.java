@@ -4,8 +4,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.meme.app.MemeApplicationServiceImplV1;
 import com.memecommerce.meme.domain.entity.MemeFactoryV2;
+import com.memecommerce.meme.infra.export.MemeQueryOutboundPortImplV1;
 import com.memecommerce.meme.infra.repository.MemeAtomicRepositoryImplV1;
 import com.memecommerce.meme.infra.repository.MemeQueryRepositoryImplV1;
+import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.infra.service.MemeCommandServiceImplV1;
 import com.memecommerce.meme.infra.service.MemeQueryServiceImplV1;
 import com.memecommerce.meme.infra.validator.MemeValidator;
@@ -37,6 +39,7 @@ public class MemeWiring {
   private static volatile MemeApplicationServiceV1 cachedApplicationService;
   private static volatile MemeQueryServiceV1 cachedQueryService;
   private static volatile MemeCommandServiceV1 cachedCommandService;
+  private static volatile MemeQueryOutboundPortV1 cachedQueryOutboundPort;
   private static volatile MemeValidator cachedValidator;
   private static volatile MemeQueryRepositoryV1 cachedQueryRepository;
   private static volatile MemeAtomicRepositoryV1 cachedAtomicRepository;
@@ -182,6 +185,18 @@ public class MemeWiring {
             atomicRepository());
       }
       return cachedCommandService;
+    }
+  }
+
+  public static MemeQueryOutboundPortV1 queryOutboundPort() {
+    MemeQueryOutboundPortV1 local = cachedQueryOutboundPort;
+    if (local != null) return local;
+
+    synchronized (MemeWiring.class) {
+      if (cachedQueryOutboundPort == null) {
+        cachedQueryOutboundPort = new MemeQueryOutboundPortImplV1(queryRepository());
+      }
+      return cachedQueryOutboundPort;
     }
   }
 

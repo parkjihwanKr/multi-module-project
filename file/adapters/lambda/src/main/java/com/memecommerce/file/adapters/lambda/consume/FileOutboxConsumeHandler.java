@@ -8,14 +8,20 @@ import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.memecommerce.file.adapters.lambda.converter.FileOutboxConsumeConverter;
 import com.memecommerce.file.port.service.FileEventApplicationServiceV1;
 import com.memecommerce.file.port.usecase.sqs.event.FileOutboxQueueMessage;
+import com.memecommerce.file.wiring.FileWiring;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class FileOutboxConsumeHandler implements RequestHandler<SQSEvent, SQSBatchResponse> {
   private final FileEventApplicationServiceV1 fileEventApplicationService;
 
-  public FileOutboxConsumeHandler(FileEventApplicationServiceV1 fileEventApplicationService){
-    this.fileEventApplicationService = fileEventApplicationService;
+  public FileOutboxConsumeHandler() {
+    this(FileWiring.fileEventApplicationService());
+  }
+
+  public FileOutboxConsumeHandler(FileEventApplicationServiceV1 fileEventApplicationService) {
+    this.fileEventApplicationService = Objects.requireNonNull(fileEventApplicationService);
   }
 
   @Override

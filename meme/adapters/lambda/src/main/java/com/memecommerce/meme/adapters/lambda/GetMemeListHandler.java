@@ -16,6 +16,8 @@ import com.memecommerce.meme.port.usecase.response.GetMemeListResponse;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : get-memes-adapters-${DeployEnv}
@@ -29,8 +31,12 @@ public class GetMemeListHandler
 
   private final MemeApplicationServiceV1 memeApplicationService;
 
+  public GetMemeListHandler() {
+    this(PlatformWiring.memeApplicationService());
+  }
+
   public GetMemeListHandler(MemeApplicationServiceV1 memeApplicationService){
-    this.memeApplicationService = memeApplicationService;
+    this.memeApplicationService = Objects.requireNonNull(memeApplicationService);
   }
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){

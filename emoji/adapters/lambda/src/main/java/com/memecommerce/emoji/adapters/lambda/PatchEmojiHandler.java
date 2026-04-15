@@ -19,6 +19,7 @@ import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
+import java.util.Objects;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
@@ -37,7 +38,7 @@ public class PatchEmojiHandler
   }
 
   public PatchEmojiHandler(EmojiApplicationServiceV1 emojiApplicationService) {
-    this.emojiApplicationService = emojiApplicationService;
+    this.emojiApplicationService = Objects.requireNonNull(emojiApplicationService);
   }
 
   @Override

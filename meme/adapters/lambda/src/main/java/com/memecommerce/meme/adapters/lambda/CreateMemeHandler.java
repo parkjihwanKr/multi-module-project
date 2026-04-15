@@ -19,6 +19,8 @@ import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
+import java.util.Objects;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
@@ -31,8 +33,12 @@ public class CreateMemeHandler implements RequestHandler<APIGatewayV2HTTPEvent, 
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
 
+  public CreateMemeHandler() {
+    this(PlatformWiring.memeApplicationService());
+  }
+
   public CreateMemeHandler(MemeApplicationServiceV1 memeApplicationService){
-    this.memeApplicationService = memeApplicationService;
+    this.memeApplicationService = Objects.requireNonNull(memeApplicationService);
   }
 
   @Override

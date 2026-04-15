@@ -23,6 +23,7 @@ import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.user.wiring.UserWiring;
+import java.util.Objects;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -31,11 +32,18 @@ import lombok.extern.slf4j.Slf4j;
 public class UploadsPresignHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final FileApplicationServiceV1 fileApplicationService =
-      FileWiring.fileApplicationService(UserWiring.useOutboundPort());
+  private final FileApplicationServiceV1 fileApplicationService;
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
+
+  public UploadsPresignHandler() {
+    this(FileWiring.fileApplicationService(UserWiring.useOutboundPort()));
+  }
+
+  public UploadsPresignHandler(FileApplicationServiceV1 fileApplicationService) {
+    this.fileApplicationService = Objects.requireNonNull(fileApplicationService);
+  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context ctx) {

@@ -11,6 +11,8 @@ import com.memecommerce.inventory.wiring.InventoryWiring;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.wiring.MemeWiring;
+import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
 import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
@@ -183,6 +185,7 @@ public final class PlatformWiring {
   // Meme BC
   private static volatile MemeCommandServiceV1 cachedMemeCommandService;
   private static volatile MemeApplicationServiceV1 cachedMemeApplicationService;
+  private static volatile MemeEmojiApplicationServiceV1 cachedMemeEmojiApplicationService;
 
   // Emoji BC
   private static volatile EmojiApplicationServiceV1 cachedEmojiApplicationService;
@@ -410,6 +413,22 @@ public final class PlatformWiring {
         cachedMemeApplicationService = MemeWiring.applicationService(userQueryOutboundPort());
       }
       return cachedMemeApplicationService;
+    }
+  }
+
+  public static MemeEmojiApplicationServiceV1 memeEmojiApplicationService() {
+    if (cachedMemeEmojiApplicationService != null)
+      return cachedMemeEmojiApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedMemeEmojiApplicationService == null) {
+        cachedMemeEmojiApplicationService = MemeEmojiWiring.applicationService(
+            MemeWiring.queryOutboundPort(),
+            EmojiWiring.queryOutboundPort(),
+            userQueryOutboundPort(),
+            fileOutboundPort());
+      }
+      return cachedMemeEmojiApplicationService;
     }
   }
 
