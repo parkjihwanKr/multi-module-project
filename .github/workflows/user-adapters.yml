@@ -33,7 +33,7 @@ jobs:
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
-      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      AWS_ROLE: ${{ secrets.AWS_ARTIFACT_ROLE_ARN }}
       BUCKET_BASE: s3://maven-meme-commerce-apne2
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
@@ -118,7 +118,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*.jar | head -n1)
+          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*all.jar | head -n1)
           echo "Uploading ${JAR_PATH} to ${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
@@ -148,7 +148,7 @@ jobs:
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
-      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      AWS_ROLE: ${{ secrets.AWS_ARTIFACT_ROLE_ARN }}
       S3_BUCKET: ${{ needs.build.outputs.s3_bucket }}
       S3_KEY: ${{ needs.build.outputs.s3_key }}
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
