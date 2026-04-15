@@ -36,10 +36,6 @@ on:
         description: "Public asset bucket name"
         required: false
         default: ""
-      alias_name:
-        description: "Lambda alias name"
-        required: false
-        default: "dev"
 
 permissions:
   contents: read
@@ -54,8 +50,6 @@ jobs:
     needs: file-except-adapters
     uses: ./.github/workflows/file-adapters.yml
     secrets: inherit
-    with:
-      alias_name: ${{ inputs.alias_name || 'dev' }}
 
   cfn-setup-file:
     if: github.event_name == 'push'

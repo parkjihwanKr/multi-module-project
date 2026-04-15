@@ -1,0 +1,92 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Platform - shared operational lambda"
+
+Parameters:
+  DeployEnv:
+    Type: String
+    Description: "Environment name used for naming"
+    Default: "dev"
+
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing lambda jar"
+
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing lambda jar"
+
+  Runtime:
+    Type: String
+    Default: "java17"
+
+  MemorySize:
+    Type: Number
+    Default: 512
+
+  Timeout:
+    Type: Number
+    Default: 30
+
+  TargetFunctionName:
+    Type: String
+    Description: "Default target lambda function name handled by platform ops"
+    Default: "api-auth-callback"
+
+  TargetAlias:
+    Type: String
+    Description: "Default target lambda alias handled by platform ops"
+    Default: "dev"
+
+Resources:
+  PlatformOpsLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-platform-ops-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: platform-ops-lambda
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ManageProvisionedConcurrency
+                Effect: Allow
+                Action:
+                  - lambda:PutProvisionedConcurrencyConfig
+                  - lambda:GetProvisionedConcurrencyConfig
+                Resource: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:*"
+
+  PlatformProvisionedConcurrencySetterFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "memecommerce-platform-provisioned-concurrency-setter-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.platform.ops.ProvisionedConcurrencySetter::handleRequest"
+      Role: !GetAtt PlatformOpsLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          TRIGGER_FUNCTION_NAME: !Ref TargetFunctionName
+          TARGET_ALIAS: !Ref TargetAlias
+
+Outputs:
+  PlatformOpsLambdaRoleArn:
+    Description: "Platform ops lambda role ARN"
+    Value: !GetAtt PlatformOpsLambdaRole.Arn
+
+  PlatformProvisionedConcurrencySetterFnName:
+    Description: "Platform ops lambda function name"
+    Value: !Ref PlatformProvisionedConcurrencySetterFn
