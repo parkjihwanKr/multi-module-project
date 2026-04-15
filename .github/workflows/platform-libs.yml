@@ -5,7 +5,8 @@ on:
     branches: [ master ]
     paths:
       - 'platform/**'
-      - './.github/workflows/platform-libs.yml'
+      - '.github/workflows/platform.yml'
+      - '.github/workflows/platform-libs.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 
@@ -20,9 +21,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: platform
+          - id: platform-core
             gradlePath: ':platform:adapters:core'
             dir: 'platform/adapters/core'
+          - id: platform-http-lambda
+            gradlePath: ':platform:adapters:http-lambda'
+            dir: 'platform/adapters/http-lambda'
+          - id: platform-ddb-lambda
+            gradlePath: ':platform:adapters:ddb-lambda'
+            dir: 'platform/adapters/ddb-lambda'
+          - id: platform-s3
+            gradlePath: ':platform:adapters:s3'
+            dir: 'platform/adapters/s3'
+          - id: platform-sqs
+            gradlePath: ':platform:adapters:sqs'
+            dir: 'platform/adapters/sqs'
+          - id: platform-wiring
+            gradlePath: ':platform:wiring'
+            dir: 'platform/wiring'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
