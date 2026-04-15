@@ -80,6 +80,30 @@ jobs:
       - name: Grant gradlew executable
         run: chmod +x ./gradlew
 
+      - name: Resolve Gradle project and artifact name
+        shell: bash
+        run: |
+          set -euo pipefail
+          DERIVED_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
+          LEAF_NAME="$(basename "${MODULE_DIR}")"
+          PARENT_PATH="${DERIVED_PROJECT%:${LEAF_NAME}}"
+          RENAMED_LEAF="$(
+            grep -F "project(\"${DERIVED_PROJECT}\").name =" settings.gradle |
+            sed -E 's/.*"([^"]+)".*/\1/' |
+            head -n1
+          )"
+          if [[ -n "${RENAMED_LEAF}" ]]; then
+            RESOLVED_PROJECT="${PARENT_PATH}:${RENAMED_LEAF}"
+            RESOLVED_ARTIFACT_NAME="${RENAMED_LEAF}"
+          else
+            RESOLVED_PROJECT="${DERIVED_PROJECT}"
+            RESOLVED_ARTIFACT_NAME="${LEAF_NAME}"
+          fi
+          echo "GRADLE_PROJECT=${RESOLVED_PROJECT}" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=${RESOLVED_ARTIFACT_NAME}" >> "$GITHUB_ENV"
+          echo "Resolved GRADLE_PROJECT=${RESOLVED_PROJECT}"
+          echo "Resolved ARTIFACT_NAME=${RESOLVED_ARTIFACT_NAME}"
+
       - name: Select repo bases & stage
         id: repo
         shell: bash
@@ -102,7 +126,7 @@ jobs:
 
       - name: Build order adapters fat jar (shadow)
         run: |
-          ./gradlew :order:adapters:order-adapters-lambda:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+          ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
       - name: Inspect built jar (class presence)
         shell: bash
