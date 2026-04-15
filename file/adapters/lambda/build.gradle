@@ -9,7 +9,8 @@ dependencies {
     implementation project(":file:wiring:file-wiring")
     implementation project(":user:port:user-port")
 
-    implementation project(":platform:adapters:platform-adapters-lambda")
+    implementation project(":platform:adapters:http-lambda")
+    implementation project(":platform:adapters:ddb-lambda")
     implementation project(':platform:adapters:core')
     implementation project(':user:wiring:user-wiring')
 

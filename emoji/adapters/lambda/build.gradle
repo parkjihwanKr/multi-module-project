@@ -14,7 +14,7 @@ dependencies {
     // #fix 의존성 충돌 이슈 :
     // "emoji:apdaters:lambda <-> platform:adapters:lambda로 인한 패키지 명명 수정
     /* @link{ settings.gradle} */
-    implementation project(":platform:adapters:platform-adapters-lambda")
+    implementation project(":platform:adapters:http-lambda")
 
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
     implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'

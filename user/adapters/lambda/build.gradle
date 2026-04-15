@@ -8,7 +8,8 @@ dependencies {
     implementation project(":user:port:user-port")
 
     implementation project(":platform:adapters:core")
-    implementation project(":platform:adapters:platform-adapters-lambda")
+    implementation project(":platform:adapters:http-lambda")
+    implementation project(":platform:adapters:ddb-lambda")
     implementation project(':platform:wiring')
 
     implementation project(':common:web')
