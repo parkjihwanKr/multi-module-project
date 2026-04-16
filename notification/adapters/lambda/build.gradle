@@ -1,0 +1,27 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    implementation project(':common:web')
+    implementation project(':common:types')
+
+    implementation project(":notification:api:notification-api")
+    implementation project(":notification:port:notification-port")
+    implementation project(":notification:wiring:notification-wiring")
+    implementation project(":platform:adapters:core")
+    implementation project(":platform:wiring")
+
+    // #fix 의존성 충돌 이슈 :
+    // "notification:apdaters:lambda <-> platform:adapters:lambda로 인한 패키지 명명 수정
+    /* @link{ settings.gradle} */
+    implementation project(":platform:adapters:http-lambda")
+    implementation project(":platform:adapters:ddb-lambda")
+
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+
+    // valid
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+}
