@@ -1,0 +1,8 @@
+package com.memecommerce.notifcation.port.export;
+
+import com.memecommerce.notifcation.port.usecase.command.SendMemeEmojiCommissionCommand;
+import com.memecommerce.notifcation.port.usecase.snapshot.NotificationSnapshot;
+
+public interface NotificationCommandOutboundPortV1 {
+  NotificationSnapshot sendMemeEmojiCommission(SendMemeEmojiCommissionCommand command);
+}

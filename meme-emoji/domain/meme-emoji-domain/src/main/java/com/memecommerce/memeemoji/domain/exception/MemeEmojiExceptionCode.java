@@ -50,8 +50,10 @@ public enum MemeEmojiExceptionCode {
       "밈모지을 활성화할 수 있는 주체가 아닙니다. "),
   UNSUPPORTED_ACTOR(
       HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-014",
-      "지원하지 않는 주체의 접근입니다. "
-  ),
+      "지원하지 않는 주체의 접근입니다. "),
+  DERIVATIVE_NOT_ALLOWED(
+      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-015",
+      "이모지 소유자가 2차 가공을 허용하지 않았습니다. "),
   ;
   private final int status;
   private final String code;

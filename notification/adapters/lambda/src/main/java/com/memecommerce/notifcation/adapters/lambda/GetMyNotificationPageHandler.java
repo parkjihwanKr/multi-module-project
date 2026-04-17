@@ -55,40 +55,27 @@ public class GetMyNotificationPageHandler
 
       // 4) page request 생성
       int size = PageRequest.parseIntOrClamp(
-          sizeRaw,
-          PageRequestDefaults.DEFAULT_SIZE,
-          PageRequestDefaults.MIN_SIZE,
-          PageRequestDefaults.MAX_SIZE
-      );
+          sizeRaw, PageRequestDefaults.DEFAULT_SIZE,
+          PageRequestDefaults.MIN_SIZE, PageRequestDefaults.MAX_SIZE);
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
       // 5) app request 생성 및 조회
       PageResult<GetNotificationResponse> response = notificationApplicationService.getMyPage(
-          NotificationApiConverter.toGetMyPageRequest(sub, pageRequest)
-      );
+          NotificationApiConverter.toGetMyPageRequest(sub, pageRequest));
 
       // 6) 응답 반환
       StandardResponse<PageResult<GetNotificationResponse>> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(),
-          e.getMessage(),
-          t0
-      );
+          ErrorCode.BAD_REQUEST.getCode(), e.getMessage(), t0);
     } catch (DomainException e) {
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(e.getErrorCode()),
-          e.getErrorCode(),
-          e.getMessage(),
-          t0
-      );
+          e.getErrorCode(), e.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError(
-          ErrorCode.SERVER_ERROR.getCode(),
-          e.getMessage(),
-          t0
-      );
+          ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);
     }
   }
 }

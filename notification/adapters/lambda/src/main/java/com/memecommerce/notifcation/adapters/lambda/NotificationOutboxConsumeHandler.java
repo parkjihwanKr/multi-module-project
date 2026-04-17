@@ -47,8 +47,7 @@ public class NotificationOutboxConsumeHandler
         failures.add(new BatchItemFailure(record.getMessageId()));
         if (context != null && context.getLogger() != null) {
           context.getLogger().log(
-              "FAILED messageId=" + record.getMessageId() + " err=" + e.getMessage()
-          );
+              "FAILED messageId=" + record.getMessageId() + " err=" + e.getMessage());
         }
       }
     }

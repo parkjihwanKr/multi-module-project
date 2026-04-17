@@ -34,7 +34,7 @@ public class CreateMemeEmojiItemMapper extends MemeEmojiItemMapper {
     item.put(MemeEmojiDdbConstants.FIELD_DELETED_AT,
         memeEmoji.getDeletedAt() != null ? instantAttr(memeEmoji.getDeletedAt()) : nullAttr());
     item.put(MemeEmojiDdbConstants.FIELD_REASON,
-        memeEmoji.getReason() != null ? stringAttr(memeEmoji.getReason()) : nullAttr());
+        memeEmoji.getReason() != null ? stringAttr(memeEmoji.getReason().getCode()) : nullAttr());
     return item;
   }
 }

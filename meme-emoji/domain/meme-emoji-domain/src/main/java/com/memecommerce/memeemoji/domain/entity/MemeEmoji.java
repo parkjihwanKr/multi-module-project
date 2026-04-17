@@ -37,7 +37,7 @@ public final class MemeEmoji {
   private final boolean finalApprovedByAdmin;
   private final boolean finalApprovedByOwner;
   private final boolean finalRejected;
-  private final String reason;
+  private final MemeEmojiReason reason;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
@@ -108,7 +108,8 @@ public final class MemeEmoji {
   public boolean getFinalRejected() { return finalRejected; }
 
   @DynamoDbAttribute("reason")
-  public String getReason() { return reason; }
+  @DynamoDbConvertedBy(MemeEmojiReasonConverter.class)
+  public MemeEmojiReason getReason() { return reason; }
 
   public static final class Builder {
     private String id;
@@ -131,7 +132,7 @@ public final class MemeEmoji {
     private boolean finalApprovedByAdmin;
     private boolean finalApprovedByOwner;
     private boolean finalRejected;
-    private String reason;
+    private MemeEmojiReason reason;
 
     public Builder() {}
     public static Builder builder() { return new Builder(); }
@@ -155,7 +156,7 @@ public final class MemeEmoji {
     public Builder finalApprovedByAdmin(boolean v) { this.finalApprovedByAdmin = v; return this; }
     public Builder finalApprovedByOwner(boolean v) { this.finalApprovedByOwner = v; return this; }
     public Builder finalRejected(boolean v) { this.finalRejected = v; return this; }
-    public Builder reason(String v) { this.reason = v; return this; }
+    public Builder reason(MemeEmojiReason v) { this.reason = v; return this; }
 
     public MemeEmoji build() {
       return new MemeEmoji(

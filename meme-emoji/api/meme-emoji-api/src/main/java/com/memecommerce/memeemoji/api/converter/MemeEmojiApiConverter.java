@@ -3,6 +3,7 @@ package com.memecommerce.memeemoji.api.converter;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.CreateOneDto;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.CreateOneDto.ImageOneDto;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiFinalRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiDraftRequest;
@@ -28,7 +29,7 @@ public class MemeEmojiApiConverter {
   }
 
   public static RejectMemeEmojiDraftRequest toRejectDraftRequest(String sub, String id, String reason) {
-    return RejectMemeEmojiDraftRequest.of(sub, id, reason);
+    return RejectMemeEmojiDraftRequest.of(sub, id, MemeEmojiReason.fromCode(reason));
   }
 
   public static ApproveMemeEmojiFinalRequest toApproveFinalRequest(String sub, String id) {
@@ -36,7 +37,7 @@ public class MemeEmojiApiConverter {
   }
 
   public static RejectMemeEmojiFinalRequest toRejectFinalRequest(String sub, String id, String reason) {
-    return RejectMemeEmojiFinalRequest.of(sub, id, reason);
+    return RejectMemeEmojiFinalRequest.of(sub, id, MemeEmojiReason.fromCode(reason));
   }
 
   public static GetMemeEmojiRequest toGetRequest(String sub, String id) {

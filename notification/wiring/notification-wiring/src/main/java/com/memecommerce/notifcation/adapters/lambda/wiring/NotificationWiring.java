@@ -4,19 +4,24 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.notifcation.app.NotificationApplicationServiceImplV1;
 import com.memecommerce.notifcation.app.NotificationEventApplicationServiceImplV1;
+import com.memecommerce.notifcation.infra.export.NotificationCommandOutboundPortImplV1;
+import com.memecommerce.notifcation.infra.repository.NotificationAtomicRepositoryImplV1;
 import com.memecommerce.notifcation.infra.repository.NotificationQueryRepositoryImplV1;
 import com.memecommerce.notifcation.infra.repository.NotificationTransactionRepositoryImplV1;
 import com.memecommerce.notifcation.infra.service.NotificationOutboxProcessorServiceImplV1;
 import com.memecommerce.notifcation.infra.service.NotificationQueryServiceImplV1;
+import com.memecommerce.notifcation.infra.validator.NotificationValidator;
 import com.memecommerce.notifcation.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notifcation.port.app.NotificationEventApplicationServiceV1;
+import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notifcation.port.repository.NotificationAtomicRepositoryV1;
 import com.memecommerce.notifcation.port.repository.NotificationQueryRepositoryV1;
 import com.memecommerce.notifcation.port.repository.NotificationTransactionRepositoryV1;
 import com.memecommerce.notifcation.port.service.NotificationOutboxProcessorServiceV1;
 import com.memecommerce.notifcation.port.service.NotificationQueryServiceV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
-import com.memecommerce.platform.wiring.PlatformWiring;
+import com.memecommerce.user.wiring.UserWiring;
 import java.time.Clock;
 import java.util.Optional;
 
@@ -30,15 +35,29 @@ public final class NotificationWiring {
       Optional.ofNullable(System.getenv("NOTIFICATION_OUTBOX_QUEUE_URL"))
           .orElse("notification.outbox.fifo");
 
+  private static volatile Clock cachedClock;
   private static volatile ObjectMapper cachedObjectMapper;
   private static volatile SqsEventPublisher cachedSqsEventPublisher;
+  private static volatile NotificationValidator cachedValidator;
   private static volatile NotificationOutboxProcessorServiceV1 cachedOutboxProcessorService;
   private static volatile NotificationEventApplicationServiceV1 cachedEventApplicationService;
+  private static volatile NotificationCommandOutboundPortV1 cachedNotificationCommandOutboundPort;
   private static volatile NotificationQueryRepositoryV1 cachedQueryRepository;
+  private static volatile NotificationAtomicRepositoryV1 cachedAtomicRepository;
   private static volatile NotificationTransactionRepositoryV1 cachedTransactionRepository;
   private static volatile NotificationQueryServiceV1 cachedQueryService;
   private static volatile NotificationApplicationServiceV1 cachedApplicationService;
   private NotificationWiring() {}
+
+  private static Clock clock() {
+    Clock local = cachedClock;
+    if (local != null) return local;
+    synchronized (NotificationWiring.class) {
+      if (cachedClock == null) cachedClock = Clock.systemUTC();
+
+      return cachedClock;
+    }
+  }
 
   private static ObjectMapper objectMapper() {
     ObjectMapper local = cachedObjectMapper;
@@ -49,6 +68,18 @@ public final class NotificationWiring {
         cachedObjectMapper = JsonMapperFactory.defaultMapper();
       }
       return cachedObjectMapper;
+    }
+  }
+
+  private static NotificationValidator validator(){
+    NotificationValidator local = cachedValidator;
+    if (local != null) return local;
+
+    synchronized (NotificationWiring.class) {
+      if (cachedValidator == null) {
+        cachedValidator = new NotificationValidator();
+      }
+      return cachedValidator;
     }
   }
 
@@ -104,7 +135,7 @@ public final class NotificationWiring {
       if (cachedApplicationService == null) {
         cachedApplicationService =
             new NotificationApplicationServiceImplV1(
-                PlatformWiring.userQueryOutboundPort(),
+                UserWiring.useOutboundPort(),
                 notificationQueryService()
             );
       }
@@ -139,6 +170,21 @@ public final class NotificationWiring {
     }
   }
 
+  public static NotificationAtomicRepositoryV1 atomicRepo() {
+    NotificationAtomicRepositoryV1 local = cachedAtomicRepository;
+    if (local != null) return local;
+
+    synchronized (NotificationWiring.class) {
+      if (cachedAtomicRepository == null) {
+        cachedAtomicRepository = new NotificationAtomicRepositoryImplV1(
+            AwsClients.DDB,
+            requireNonBlank("NOTIFICATION_TABLE_NAME", NOTIFICATION_TABLE_NAME),
+            validator());
+      }
+      return cachedAtomicRepository;
+    }
+  }
+
   public static NotificationTransactionRepositoryV1 notificationTransactionRepository() {
     NotificationTransactionRepositoryV1 local = cachedTransactionRepository;
     if (local != null) return local;
@@ -151,6 +197,19 @@ public final class NotificationWiring {
         );
       }
       return cachedTransactionRepository;
+    }
+  }
+
+  public static NotificationCommandOutboundPortV1 commandOutboundPort() {
+    NotificationCommandOutboundPortV1 local = cachedNotificationCommandOutboundPort;
+    if (local != null) return local;
+
+    synchronized (NotificationWiring.class) {
+      if (cachedNotificationCommandOutboundPort == null) {
+        cachedNotificationCommandOutboundPort
+            = new NotificationCommandOutboundPortImplV1(clock(), atomicRepo());
+      }
+      return cachedNotificationCommandOutboundPort;
     }
   }
 

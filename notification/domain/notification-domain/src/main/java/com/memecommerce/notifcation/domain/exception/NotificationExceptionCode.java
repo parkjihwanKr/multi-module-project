@@ -28,7 +28,14 @@ public enum NotificationExceptionCode {
       "Notification DDB Table과 연결되지 않았습니다."),
   REQUIRE_DDB_TABLE(
       HttpStatusCode.BAD_REQUEST, "NOTIFICATION-007",
-      "Notification DDB Table 명과 일치하지 않습니다."
+      "Notification DDB Table 명과 일치하지 않습니다."),
+  REQUIRED_FIELDS(
+      HttpStatusCode.BAD_REQUEST, "NOTIFICATION-008",
+      "해당 필드가 필수적으로 필요합니다. : "
+  ),
+  MUST_BE_POSITIVE(
+      HttpStatusCode.BAD_REQUEST, "NOTIFICATION-009",
+      "Value must be positive."
   );
 
   private final int status;
