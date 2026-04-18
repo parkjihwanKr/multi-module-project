@@ -31,7 +31,7 @@ public class RejectMemeEmojiFinalResponse {
         .id(memeEmoji.getId())
         .name(memeEmoji.getName())
         .status(memeEmoji.getStatus())
-        .reason(memeEmoji.getReason())
+        .reason(memeEmoji.getReason() == null ? null : memeEmoji.getReason().getCode())
         .updatedAt(memeEmoji.getUpdatedAt())
         .build();
   }

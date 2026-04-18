@@ -11,7 +11,7 @@ public class EmojiFactory {
 
   public Emoji of(
       String name, String description, String ownerSub,
-      String primaryImageKey, List<EmojiImageRef> emojiImageRefs, Instant now) {
+      String primaryImageKey, List<EmojiImageRef> emojiImageRefs, boolean isDerivative, Instant now) {
     return Emoji.Builder.builder()
         .id(UUID.randomUUID().toString())
         .ver(1L)
@@ -24,6 +24,7 @@ public class EmojiFactory {
         .isDeleted(false)
         .primaryImageKey(primaryImageKey)
         .emojiImageRefs(emojiImageRefs)
+        .isDerivative(isDerivative)
         .build();
   }
 

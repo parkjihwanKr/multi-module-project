@@ -1,0 +1,217 @@
+name: cfn - Deploy notification infra
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_key:
+        description: "S3 key containing deployment jar"
+        required: true
+      deploy_env:
+        description: "Environment"
+        required: false
+        default: "dev"
+      stack_name:
+        description: "CloudFormation stack name"
+        required: false
+        default: "memecommerce-notification-dev"
+  workflow_call:
+    inputs:
+      artifact_key:
+        required: true
+        type: string
+      deploy_env:
+        required: false
+        type: string
+        default: "dev"
+      stack_name:
+        required: false
+        type: string
+        default: "memecommerce-notification-dev"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cfn-notification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      TEMPLATE_FILE: infra/cfn/notification/notification.yml
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Init submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupNotificationValidate
+
+      - name: Validate CloudFormation template
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      TEMPLATE_FILE: infra/cfn/notification/notification.yml
+      DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-notification-dev' }}
+      ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      RUNTIME: java17
+      MEMORY_SIZE: "1024"
+      TIMEOUT: "30"
+      API_NAME: api-notification
+      HOSTED_ZONE_NAME: baegobiseu.com
+      API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
+      CREATE_CUSTOM_DOMAIN: "false"
+      HTTP_API_AUTHORIZER_ID: ""
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Init submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+
+      - name: Validate deploy parameters
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${DEPLOY_ENV}" ]]; then
+            echo "DEPLOY_ENV is empty"
+            exit 1
+          fi
+
+          if [[ -z "${STACK_NAME}" ]]; then
+            echo "STACK_NAME is empty"
+            exit 1
+          fi
+
+          if [[ -z "${ARTIFACT_KEY}" ]]; then
+            echo "ARTIFACT_KEY is empty"
+            exit 1
+          fi
+
+      - name: Print deploy debug values
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "DEPLOY_ENV=${DEPLOY_ENV}"
+          echo "STACK_NAME=${STACK_NAME}"
+          echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
+          echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
+          echo "HOSTED_ZONE_NAME=${HOSTED_ZONE_NAME}"
+          echo "API_CERTIFICATE_ARN_PREFIX=$(printf '%s' "${API_CERTIFICATE_ARN}" | cut -c1-20)"
+          echo "CREATE_CUSTOM_DOMAIN=${CREATE_CUSTOM_DOMAIN}"
+          echo "HTTP_API_AUTHORIZER_ID=${HTTP_API_AUTHORIZER_ID}"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupNotificationDeploy
+
+      - name: Check ACM certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -n "${API_CERTIFICATE_ARN}" ]]; then
+            aws acm describe-certificate \
+              --certificate-arn "${API_CERTIFICATE_ARN}" \
+              --region "${AWS_REGION}" \
+              --query 'Certificate.{Arn:CertificateArn,Domain:DomainName,Status:Status}' \
+              --output table
+          fi
+
+      - name: Deploy CloudFormation stack
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          aws cloudformation deploy \
+            --stack-name "${STACK_NAME}" \
+            --template-file "${TEMPLATE_FILE}" \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              DeployEnv="${DEPLOY_ENV}" \
+              ArtifactBucket="${ARTIFACT_BUCKET}" \
+              ArtifactKey="${ARTIFACT_KEY}" \
+              Runtime="${RUNTIME}" \
+              MemorySize="${MEMORY_SIZE}" \
+              Timeout="${TIMEOUT}" \
+              ApiName="${API_NAME}" \
+              HostedZoneName="${HOSTED_ZONE_NAME}" \
+              ApiCertificateArn="${API_CERTIFICATE_ARN}" \
+              CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}" \
+              HttpApiAuthorizerId="${HTTP_API_AUTHORIZER_ID}"
+
+      - name: Print stack status on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
+            --output table || true
+
+      - name: Print stack events on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stack-events \
+            --stack-name "${STACK_NAME}" \
+            --max-items 50 \
+            --query 'StackEvents[].{Time:Timestamp,LogicalId:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}' \
+            --output table || true
+
+      - name: Print stack outputs
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query "Stacks[0].Outputs" \
+            --output table

@@ -70,7 +70,7 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
     // 5) 이모지를 생성
     CreateEmojiCommand emojiCommand = CreateEmojiCommand.of(
         request.getName(), request.getDescription(),
-        request.getSub(), emojiImageCommands);
+        request.getSub(), request.isDerivative(), emojiImageCommands);
 
     Emoji emoji = emojiCommandService.create(emojiCommand);
 

@@ -31,6 +31,7 @@ import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.V
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
 import com.memecommerce.memeemoji.infra.mapper.ApproveMemeEmojiItemMapper;
 import com.memecommerce.memeemoji.infra.mapper.CreateMemeEmojiItemMapper;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiItemMapper;
@@ -312,7 +313,7 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
       String id,
       MemeEmojiApprovalActor actor,
       String fromStatus,
-      String reason,
+      MemeEmojiReason reason,
       Instant now,
       boolean isDraftStage) {
     // 1) 단계와 반려 주체가 유효한지 먼저 확인

@@ -7,7 +7,8 @@ import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
-import com.memecommerce.user.infra.constants.UserConstants;
+import com.memecommerce.user.infra.constants.UserDdbConstants;
+import com.memecommerce.user.infra.mapper.UserRecordMapper;
 import com.memecommerce.user.port.repository.UserAtomicRepositoryV1;
 import com.memecommerce.user.port.usecase.general.query.PatchUserQuery;
 import java.time.Instant;
@@ -36,17 +37,17 @@ public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
 
     UpdateItemRequest request = UpdateItemRequest.builder()
         .tableName(tableName)
-        .key(Map.of(UserConstants.SUB, s(user.getSub())))
-        .updateExpression("SET #lastLoginAt = :lastLoginAt, #updatedAt = :updatedAt")
-        .conditionExpression("attribute_exists(#sub)")
+        .key(Map.of(UserDdbConstants.FIELD_SUB, s(user.getSub())))
+        .updateExpression(UserDdbConstants.UPDATE_LAST_LOGIN_AT)
+        .conditionExpression(UserDdbConstants.CONDITION_ATTRIBUTE_EXISTS_SUB)
         .expressionAttributeNames(Map.of(
-            "#sub", UserConstants.SUB,
-            "#lastLoginAt", UserConstants.LAST_LOGIN_AT,
-            "#updatedAt", UserConstants.UPDATED_AT
+            UserDdbConstants.NAME_SUB, UserDdbConstants.FIELD_SUB,
+            UserDdbConstants.NAME_LAST_LOGIN_AT, UserDdbConstants.FIELD_LAST_LOGIN_AT,
+            UserDdbConstants.NAME_UPDATED_AT, UserDdbConstants.FIELD_UPDATED_AT
         ))
         .expressionAttributeValues(Map.of(
-            ":lastLoginAt", n(now.toEpochMilli()),
-            ":updatedAt", n(now.toEpochMilli())
+            UserDdbConstants.VALUE_LAST_LOGIN_AT, n(now.toEpochMilli()),
+            UserDdbConstants.VALUE_UPDATED_AT, n(now.toEpochMilli())
         ))
         .build();
 
@@ -66,39 +67,39 @@ public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
     Map<String, AttributeValue> values = new HashMap<>();
     StringBuilder update = new StringBuilder("SET #updatedAt = :updatedAt");
 
-    names.put("#sub", UserConstants.SUB);
-    names.put("#updatedAt", UserConstants.UPDATED_AT);
-    values.put(":updatedAt", n(query.getUpdatedAt().toEpochMilli()));
+    names.put(UserDdbConstants.NAME_SUB, UserDdbConstants.FIELD_SUB);
+    names.put(UserDdbConstants.NAME_UPDATED_AT, UserDdbConstants.FIELD_UPDATED_AT);
+    values.put(UserDdbConstants.VALUE_UPDATED_AT, n(query.getUpdatedAt().toEpochMilli()));
 
     if (hasText(query.getNickname())) {
-      names.put("#nickname", UserConstants.NICKNAME);
-      values.put(":nickname", s(query.getNickname()));
-      update.append(", #nickname = :nickname");
+      names.put(UserDdbConstants.NAME_NICKNAME, UserDdbConstants.FIELD_NICKNAME);
+      values.put(UserDdbConstants.VALUE_NICKNAME, s(query.getNickname()));
+      update.append(", ").append(UserDdbConstants.NAME_NICKNAME).append(" = ").append(UserDdbConstants.VALUE_NICKNAME);
     }
 
     if (hasText(query.getPhoneNumber())) {
-      names.put("#phoneNumber", UserConstants.PHONE_NUMBER);
-      values.put(":phoneNumber", s(query.getPhoneNumber()));
-      update.append(", #phoneNumber = :phoneNumber");
+      names.put(UserDdbConstants.NAME_PHONE_NUMBER, UserDdbConstants.FIELD_PHONE_NUMBER);
+      values.put(UserDdbConstants.VALUE_PHONE_NUMBER, s(query.getPhoneNumber()));
+      update.append(", ").append(UserDdbConstants.NAME_PHONE_NUMBER).append(" = ").append(UserDdbConstants.VALUE_PHONE_NUMBER);
     }
 
     if (hasText(query.getAddress())) {
-      names.put("#address", UserConstants.ADDRESS);
-      values.put(":address", s(query.getAddress()));
-      update.append(", #address = :address");
+      names.put(UserDdbConstants.NAME_ADDRESS, UserDdbConstants.FIELD_ADDRESS);
+      values.put(UserDdbConstants.VALUE_ADDRESS, s(query.getAddress()));
+      update.append(", ").append(UserDdbConstants.NAME_ADDRESS).append(" = ").append(UserDdbConstants.VALUE_ADDRESS);
     }
 
     if (hasText(query.getEmail())) {
-      names.put("#email", UserConstants.EMAIL);
-      values.put(":email", s(query.getEmail()));
-      update.append(", #email = :email");
+      names.put(UserDdbConstants.NAME_EMAIL, UserDdbConstants.FIELD_EMAIL);
+      values.put(UserDdbConstants.VALUE_EMAIL, s(query.getEmail()));
+      update.append(", ").append(UserDdbConstants.NAME_EMAIL).append(" = ").append(UserDdbConstants.VALUE_EMAIL);
     }
 
     UpdateItemRequest request = UpdateItemRequest.builder()
         .tableName(tableName)
-        .key(Map.of(UserConstants.SUB, s(query.getSub())))
+        .key(Map.of(UserDdbConstants.FIELD_SUB, s(query.getSub())))
         .updateExpression(update.toString())
-        .conditionExpression("attribute_exists(#sub)")
+        .conditionExpression(UserDdbConstants.CONDITION_ATTRIBUTE_EXISTS_SUB)
         .expressionAttributeNames(names)
         .expressionAttributeValues(values)
         .returnValues(ReturnValue.ALL_NEW)
@@ -115,17 +116,17 @@ public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
 
     UpdateItemRequest request = UpdateItemRequest.builder()
         .tableName(tableName)
-        .key(Map.of(UserConstants.SUB, s(sub)))
+        .key(Map.of(UserDdbConstants.FIELD_SUB, s(sub)))
         .updateExpression("SET #role = :role, #updatedAt = :updatedAt")
-        .conditionExpression("attribute_exists(#sub)")
+        .conditionExpression(UserDdbConstants.CONDITION_ATTRIBUTE_EXISTS_SUB)
         .expressionAttributeNames(Map.of(
-            "#sub", UserConstants.SUB,
-            "#role", UserConstants.ROLE,
-            "#updatedAt", UserConstants.UPDATED_AT
+            UserDdbConstants.NAME_SUB, UserDdbConstants.FIELD_SUB,
+            UserDdbConstants.NAME_ROLE, UserDdbConstants.FIELD_ROLE,
+            UserDdbConstants.NAME_UPDATED_AT, UserDdbConstants.FIELD_UPDATED_AT
         ))
         .expressionAttributeValues(Map.of(
-            ":role", s(requestRole),
-            ":updatedAt", n(Instant.now().toEpochMilli())
+            UserDdbConstants.VALUE_ROLE, s(requestRole),
+            UserDdbConstants.VALUE_UPDATED_AT, n(Instant.now().toEpochMilli())
         ))
         .returnValues(ReturnValue.ALL_NEW)
         .build();
@@ -143,27 +144,27 @@ public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
     Instant updatedAt = firstNonNull(user.getUpdatedAt(), createdAt);
 
     Map<String, AttributeValue> item = new HashMap<>();
-    item.put(UserConstants.SUB, s(user.getSub()));
-    putIfHasText(item, UserConstants.EMAIL, user.getEmail());
-    putIfHasText(item, UserConstants.PROVIDER_NAME, user.getProvider());
-    putIfHasText(item, UserConstants.NICKNAME, user.getNickname());
-    putIfHasText(item, UserConstants.PHONE_NUMBER, user.getPhoneNumber());
-    putIfHasText(item, UserConstants.ADDRESS, user.getAddress());
-    putIfHasText(item, UserConstants.ROLE, user.getRole().getAuthority());
-    putIfHasText(item, UserConstants.PUB_ID, user.getPubId());
+    item.put(UserDdbConstants.FIELD_SUB, s(user.getSub()));
+    putIfHasText(item, UserDdbConstants.FIELD_EMAIL, user.getEmail());
+    putIfHasText(item, UserDdbConstants.FIELD_PROVIDER_NAME, user.getProvider());
+    putIfHasText(item, UserDdbConstants.FIELD_NICKNAME, user.getNickname());
+    putIfHasText(item, UserDdbConstants.FIELD_PHONE_NUMBER, user.getPhoneNumber());
+    putIfHasText(item, UserDdbConstants.FIELD_ADDRESS, user.getAddress());
+    putIfHasText(item, UserDdbConstants.FIELD_ROLE, user.getRole().getAuthority());
+    putIfHasText(item, UserDdbConstants.FIELD_PUB_ID, user.getPubId());
 
     if (user.getLastLoginAt() != null) {
-      item.put(UserConstants.LAST_LOGIN_AT, n(user.getLastLoginAt().toEpochMilli()));
+      item.put(UserDdbConstants.FIELD_LAST_LOGIN_AT, n(user.getLastLoginAt().toEpochMilli()));
     }
 
-    item.put(UserConstants.CREATED_AT, n(createdAt.toEpochMilli()));
-    item.put(UserConstants.UPDATED_AT, n(updatedAt.toEpochMilli()));
+    item.put(UserDdbConstants.FIELD_CREATED_AT, n(createdAt.toEpochMilli()));
+    item.put(UserDdbConstants.FIELD_UPDATED_AT, n(updatedAt.toEpochMilli()));
 
     dynamoDb.putItem(r -> r
         .tableName(tableName)
         .item(item)
         .conditionExpression("attribute_not_exists(#sub)")
-        .expressionAttributeNames(Map.of("#sub", UserConstants.SUB)));
+        .expressionAttributeNames(Map.of(UserDdbConstants.NAME_SUB, UserDdbConstants.FIELD_SUB)));
   }
 
   private User mapToUser(Map<String, AttributeValue> attrs) {
@@ -171,24 +172,12 @@ public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
       throw new UserCustomException(UserExceptionCode.NOT_FOUND);
     }
 
-    String sub = getS(attrs, UserConstants.SUB);
+    String sub = getS(attrs, UserDdbConstants.FIELD_SUB);
     if (!hasText(sub)) {
       throw new UserCustomException(UserExceptionCode.NOT_FOUND);
     }
 
-    return User.builder()
-        .sub(sub)
-        .email(getS(attrs, UserConstants.EMAIL))
-        .provider(getS(attrs, UserConstants.PROVIDER_NAME))
-        .nickname(getS(attrs, UserConstants.NICKNAME))
-        .phoneNumber(getS(attrs, UserConstants.PHONE_NUMBER))
-        .address(getS(attrs, UserConstants.ADDRESS))
-        .role(Role.fromAuthority(getS(attrs, UserConstants.ROLE)))
-        .pubId(getS(attrs, UserConstants.PUB_ID))
-        .lastLoginAt(getInstant(attrs, UserConstants.LAST_LOGIN_AT))
-        .createdAt(getInstant(attrs, UserConstants.CREATED_AT))
-        .updatedAt(getInstant(attrs, UserConstants.UPDATED_AT))
-        .build();
+    return UserRecordMapper.toDomain(attrs);
   }
 
   private static void assertSub(String sub) {

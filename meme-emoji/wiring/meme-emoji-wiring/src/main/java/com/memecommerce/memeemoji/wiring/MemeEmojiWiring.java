@@ -7,6 +7,7 @@ import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceImplV1;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.app.MemeEmojiNotificationOrchestrator;
 import com.memecommerce.memeemoji.domain.factory.MemeEmojiFactory;
 import com.memecommerce.memeemoji.infra.repository.MemeEmojiAtomicRepositoryImplV1;
 import com.memecommerce.memeemoji.infra.repository.MemeEmojiQueryRepositoryImplV1;
@@ -39,6 +40,10 @@ import com.memecommerce.memeemoji.repository.MemeEmojiAtomicRepositoryV1;
 import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.notifcation.domain.factory.NotificationFactory;
+import com.memecommerce.notifcation.infra.validator.NotificationValidator;
+import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notifcation.port.repository.NotificationAtomicRepositoryV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
@@ -74,6 +79,11 @@ public class MemeEmojiWiring {
   private static volatile MemeEmojiValidator cachedValidator;
   private static volatile MemeEmojiQueryRepositoryV1 cachedQueryRepository;
   private static volatile MemeEmojiAtomicRepositoryV1 cachedAtomicRepository;
+  private static volatile NotificationValidator cachedNotificationValidator;
+  private static volatile NotificationFactory cachedNotificationFactory;
+  private static volatile NotificationAtomicRepositoryV1 cachedNotificationAtomicRepository;
+  private static volatile NotificationCommandOutboundPortV1 cachedNotificationCommandOutboundPort;
+  private static volatile MemeEmojiNotificationOrchestrator cachedNotificationOrchestrator;
 
   private static String requireNonBlank(String name, String value) {
     if (value == null || value.trim().isEmpty())
@@ -288,11 +298,27 @@ public class MemeEmojiWiring {
     }
   }
 
+  public static MemeEmojiNotificationOrchestrator notificationOrchestrator(
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort
+  ) {
+    if (cachedNotificationOrchestrator != null) return cachedNotificationOrchestrator;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedNotificationOrchestrator == null) {
+        cachedNotificationOrchestrator = new MemeEmojiNotificationOrchestrator(
+            userQueryOutboundPort,
+            notificationCommandOutboundPort);
+      }
+      return cachedNotificationOrchestrator;
+    }
+  }
+
   public static MemeEmojiApplicationServiceV1 applicationService(
       MemeQueryOutboundPortV1 memeQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      FileOutboundPortV1 fileOutboundPort) {
+      FileOutboundPortV1 fileOutboundPort,
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
     if (cachedApplicationService != null) return cachedApplicationService;
     synchronized (MemeEmojiWiring.class) {
       if (cachedApplicationService == null) {
@@ -303,7 +329,8 @@ public class MemeEmojiWiring {
             memeQueryOutboundPort,
             emojiQueryOutboundPort,
             userQueryOutboundPort,
-            fileOutboundPort);
+            fileOutboundPort,
+            notificationOrchestrator(userQueryOutboundPort, notificationCommandOutboundPort));
       }
       return cachedApplicationService;
     }

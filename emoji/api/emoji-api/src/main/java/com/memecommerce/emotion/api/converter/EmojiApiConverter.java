@@ -16,7 +16,7 @@ public class EmojiApiConverter {
 
   public static CreateEmojiRequest toCreateRequest(String sub, CreateOneDto dto) {
     return CreateEmojiRequest.of(
-        sub, dto.getName(), dto.getDescription(), toCreateImageRequests(dto.getImages()));
+        sub, dto.getName(), dto.getDescription(), dto.isDerivative(), toCreateImageRequests(dto.getImages()));
   }
 
   public static List<CreateEmojiImageRequest> toCreateImageRequests(List<ImageDto> imageDtoList){

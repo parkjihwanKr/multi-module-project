@@ -54,16 +54,18 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationServiceV1 {
-  // 내부 BC: meme-emoji 내부 흐름을 직접 처리하는 query/command/policy 의존성
+
+  // 내부 BC
   private final MemeEmojiQueryServiceV1 memeEmojiQueryService;
   private final MemeEmojiCommandServiceV1 memeEmojiCommandService;
   private final MemeEmojiPolicies policies;
 
-  // 외부 BC: 다른 BC와 연동하기 위한 outbound port 의존성
+  // 외부 BC
   private final MemeQueryOutboundPortV1 memeQueryOutboundPort;
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
+  private final MemeEmojiNotificationOrchestrator memeEmojiNotificationOrchestrator;
 
   @Override
   public CreateMemeEmojiDraftResponse createDraft(CreateMemeEmojiDraftRequest request) {
@@ -71,18 +73,19 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     UserIdentitySnapshot userIdentitySnapshot =
         userQueryOutboundPort.getIdentitySnapshot(request.getSub());
 
-    // 2) draft 생성 정책 기준으로 ADMIN 권한 제외 여부를 검증
-    boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(userIdentitySnapshot.getRole());
-    policies.createDraft().validateCanCreateDraft(isAdmin);
-
-    // 3) 연결된 meme/emoji가 실제로 존재하는지 확인
+    // 2) 연결된 meme/emoji 가 실제로 존재하는지 확인
     MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(request.getMemeId());
     EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(request.getEmojiId());
+    boolean isDerivative = emojiSnapshot.isDerivative();
 
-    // 4) emoji 소유자의 닉네임을 조회해서 illustrator 담당자 이름을 확보
+    // 3) draft 생성 정책 기준으로 권한과 파생 여부를 검증
+    boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(userIdentitySnapshot.getRole());
+    policies.createDraft().validateCanCreateDraft(isAdmin, isDerivative);
+
+    // 4) emoji 소유자의 닉네임을 illustrator 정보로 사용
     String emojiIllustrator = userQueryOutboundPort.getNickname(emojiSnapshot.getOwnerSub());
 
-    // 5) draft 생성 command를 만들고 실제 draft를 생성
+    // 5) draft 생성 command 를 만들고 실제 draft 를 생성
     CreateMemeEmojiDraftCommand command = CreateMemeEmojiDraftCommand.of(
         userIdentitySnapshot.getSub(),
         memeSnapshot.getId(),
@@ -93,72 +96,102 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
         request.getDetails());
     MemeEmoji memeEmoji = memeEmojiCommandService.createDraft(command);
 
-    // 6) 생성 결과를 응답 모델로 변환해서 반환
+    // 6) draft 생성 이후 emoji 담당자와 관리자에게 작업 요청 알림을 전송
+    memeEmojiNotificationOrchestrator.sendCreateDraftNotifications(
+        userIdentitySnapshot,
+        memeSnapshot,
+        emojiSnapshot,
+        memeEmoji);
+
+    // 7) 생성 결과를 응답 모델로 변환해 반환
     return CreateMemeEmojiDraftResponse.from(memeEmoji);
   }
 
   @Override
   public ApproveMemeEmojiDraftResponse approveDraft(ApproveMemeEmojiDraftRequest request) {
-    // 1) 요청 사용자의 신원과 승인 대상 엔티티를 먼저 조회
+    // 1) 요청 사용자의 신원과 대상 draft 엔티티를 조회
     UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     MemeEmoji before = getValidMemeEmoji(request.getId());
+    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(before.getMemeId());
+    EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
 
-    // 2) draft 승인 정책 기준으로 역할과 현재 승인/거절 이력을 함께 검증
+    // 2) draft 승인 정책 기준으로 역할과 상태를 검증
     boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
     boolean isIllustrator = MemeEmojiRoleAuthorities.ILLUSTRATOR.equals(identity.getRole());
     policies.approveDraft().validateCanApproveDraft(isAdmin, isIllustrator, before);
 
-    // 3) 이번 승인 주체와 기존 승인 이력을 기준으로 다음 상태를 계산
+    // 3) 이번 승인 주체와 다음 상태를 계산
     MemeEmojiApprovalActor actor = resolveDraftApprovalActor(isAdmin, isIllustrator);
     MemeEmojiStatus nextStatus = resolveDraftApproveStatus(actor, before);
 
-    // 4) 승인 주체와 이전 상태를 함께 command에 담아 원자적으로 갱신
+    // 4) command 로 승인 상태를 반영
     MemeEmoji after = memeEmojiCommandService.approveDraft(
         ApproveMemeEmojiDraftCommand.of(before.getId(), actor, before.getStatus(), nextStatus));
 
-    // 5) 승인 결과를 응답 모델로 변환해서 반환
+    // 5) 초안 심사 결과 알림은 승인 플로우가 최종 확정된 경우에만 생성자에게 전송
+    //    - 두 심사자가 모두 승인해서 APPROVED 로 끝난 경우 승인 알림 전송
+    //    - 한 명이라도 reject 해서 REJECTED 로 끝난 경우 반려 알림 전송
+    //    - 중간 상태(DRAFT_ADMIN_APPROVED, DRAFT_ILLUSTRATOR_APPROVED) 에서는 알림을 보내지 않음
+    memeEmojiNotificationOrchestrator.sendDraftDecisionNotification(
+        identity,
+        memeSnapshot,
+        emojiSnapshot,
+        after);
+
+    // 6) 승인 결과를 응답 모델로 변환해 반환
     return ApproveMemeEmojiDraftResponse.from(after);
   }
 
   @Override
   public RejectMemeEmojiDraftResponse rejectDraft(RejectMemeEmojiDraftRequest request) {
-    // 1) 요청 사용자의 신원과 반려 대상 엔티티를 먼저 조회
+    // 1) 요청 사용자의 신원과 대상 draft 엔티티를 조회
     UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     MemeEmoji before = getValidMemeEmoji(request.getId());
+    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(before.getMemeId());
+    EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
 
-    // 2) draft 반려 정책 기준으로 역할과 현재 승인/거절 이력을 함께 검증
+    // 2) draft 반려 정책 기준으로 역할과 상태를 검증
     boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
     boolean isIllustrator = MemeEmojiRoleAuthorities.ILLUSTRATOR.equals(identity.getRole());
     policies.rejectDraft().validateCanRejectDraft(isAdmin, isIllustrator, before);
 
-    // 3) 반려 주체를 command에 담아 이후 승인으로 뒤집히지 않게 처리
+    // 3) 반려 주체를 계산하고 command 로 상태를 반영
     MemeEmojiApprovalActor actor = resolveDraftApprovalActor(isAdmin, isIllustrator);
     MemeEmoji after = memeEmojiCommandService.rejectDraft(
         RejectMemeEmojiDraftCommand.of(before.getId(), actor, before.getStatus(), request.getReason()));
 
-    // 4) 반려 결과를 응답 모델로 변환해서 반환
+    // 4) 초안 심사 결과 알림은 반려/승인이 최종 확정된 경우에만 생성자에게 전송
+    //    - reject 는 즉시 최종 상태가 되므로 REJECTED 결과 알림이 발송됨
+    //    - 중간 승인 상태만 남는 경우에는 알림을 보내지 않음
+    memeEmojiNotificationOrchestrator.sendDraftDecisionNotification(
+        identity,
+        memeSnapshot,
+        emojiSnapshot,
+        after);
+
+    // 5) 반려 결과를 응답 모델로 변환해 반환
     return RejectMemeEmojiDraftResponse.from(after);
   }
 
   @Override
   public CreateMemeEmojiResponse create(CreateMemeEmojiRequest request) {
-    // 1) 요청 사용자의 신원과 파일 처리용 사용자 정보를 먼저 확인
+    // 1) 요청 사용자의 신원과 파일 처리 권한 정보를 먼저 확인
     UserIdentitySnapshot userIdentitySnapshot =
         userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     userQueryOutboundPort.getUserFileIdentitySnapshot(userIdentitySnapshot.getSub());
 
-    // 2) 기존 meme-emoji를 조회하고 생성 정책 기준으로 역할/소유권/삭제 여부/상태를 검증
+    // 2) 기존 meme-emoji 상태를 조회하고 생성 가능 여부를 검증
     MemeEmoji before = getValidMemeEmoji(request.getId());
     boolean isIllustrator = MemeEmojiRoleAuthorities.ILLUSTRATOR.equals(userIdentitySnapshot.getRole());
     boolean isOwner = userIdentitySnapshot.getSub().equals(before.getOwnerSub());
     boolean isDeleted = before.getIsDeleted();
     policies.create().validateCanCreate(isIllustrator, isOwner, isDeleted, before.getStatus());
 
-    // 3) 연결된 meme/emoji가 실제로 존재하는지 다시 확인
-    memeQueryOutboundPort.getById(before.getMemeId());
-    emojiQueryOutboundPort.getById(before.getEmojiId());
+    // 3) 연결된 meme/emoji 가 사전에 존재하는지 다시 확인
+    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(before.getMemeId());
+    EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
 
-    // 4) 업로드한 이미지 메타를 file BC에 전달해서 저장
+    // 4) 업로드한 이미지 메타를 file BC 에 전달해 실제 파일을 생성
     List<FileSnapshot> fileSnapshots = fileOutboundPort.createMemeEmojiFile(
         CreateMemeEmojiImageCommand.of(
             userIdentitySnapshot.getSub(),
@@ -172,11 +205,20 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
                     imageRequest.getIsPrimary()))
                 .toList()));
 
-    // 5) draft 승인 완료 상태를 final 승인 대기 상태로 넘기기 위해 create command를 실행
+    // 5) draft 승인 완료 상태를 final 대기 상태로 넘기기 위해 create command 를 수행
     MemeEmoji created = memeEmojiCommandService.create(
         CreateMemeEmojiCommand.of(request.getId(), userIdentitySnapshot.getSub(), before.getStatus()));
 
-    // 6) 파일 응답까지 포함해서 최종 응답을 반환
+    // 6) 최종안 이미지가 등록되었음을 밈모지 생성자에게 알림
+    //    - 이 단계는 이모지 담당자가 최종안을 이미지와 함께 올린 시점
+    //    - 생성자는 이 알림을 보고 최종 승인/반려를 진행
+    memeEmojiNotificationOrchestrator.sendFinalProposalCreatedNotification(
+        userIdentitySnapshot,
+        memeSnapshot,
+        emojiSnapshot,
+        created);
+
+    // 7) 파일 응답까지 포함한 최종 응답을 반환
     return CreateMemeEmojiResponse.from(
         created,
         fileSnapshots.stream()
@@ -192,55 +234,77 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
 
   @Override
   public ApproveMemeEmojiFinalResponse approveFinal(ApproveMemeEmojiFinalRequest request) {
-    // 1) 요청 사용자의 신원과 최종 승인 대상 엔티티를 먼저 조회
+    // 1) 요청 사용자의 신원과 최종 승인 대상 엔티티를 조회
     UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     MemeEmoji before = getValidMemeEmoji(request.getId());
+    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(before.getMemeId());
+    EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
 
-    // 2) final 승인 정책 기준으로 역할과 현재 승인/거절 이력을 함께 검증
+    // 2) final 승인 정책 기준으로 역할과 상태를 검증
     boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
     boolean isOwner = identity.getSub().equals(before.getOwnerSub());
     policies.approveFinal().validateCanApproveFinal(isAdmin, isOwner, before);
 
-    // 3) 이번 승인 주체와 기존 승인 이력을 기준으로 다음 상태를 계산
+    // 3) 이번 승인 주체와 다음 상태를 계산
     MemeEmojiApprovalActor actor = resolveFinalApprovalActor(isAdmin, isOwner);
     MemeEmojiStatus nextStatus = resolveFinalApproveStatus(actor, before);
 
-    // 4) 승인 주체와 이전 상태를 함께 command에 담아 원자적으로 갱신
+    // 4) command 로 승인 상태를 반영
     MemeEmoji after = memeEmojiCommandService.approveFinal(
         ApproveMemeEmojiFinalCommand.of(before.getId(), actor, before.getStatus(), nextStatus));
 
-    // 5) 승인 결과를 응답 모델로 변환해서 반환
+    // 5) 최종안 승인 알림은 실제 최종 상태가 확정된 경우에만 이모지 담당자에게 전송
+    //    - ACTIVE 로 끝난 경우 최종 승인 완료 알림 전송
+    //    - 중간 상태(FINAL_ADMIN_APPROVED, FINAL_OWNER_APPROVED) 에서는 알림을 보내지 않음
+    memeEmojiNotificationOrchestrator.sendFinalDecisionNotification(
+        identity,
+        memeSnapshot,
+        emojiSnapshot,
+        after);
+
+    // 6) 승인 결과를 응답 모델로 변환해 반환
     return ApproveMemeEmojiFinalResponse.from(after);
   }
 
   @Override
   public RejectMemeEmojiFinalResponse rejectFinal(RejectMemeEmojiFinalRequest request) {
-    // 1) 요청 사용자의 신원과 최종 반려 대상 엔티티를 먼저 조회
+    // 1) 요청 사용자의 신원과 최종 반려 대상 엔티티를 조회
     UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     MemeEmoji before = getValidMemeEmoji(request.getId());
+    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(before.getMemeId());
+    EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
 
-    // 2) final 반려 정책 기준으로 역할과 현재 승인/거절 이력을 함께 검증
+    // 2) final 반려 정책 기준으로 역할과 상태를 검증
     boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
     boolean isOwner = identity.getSub().equals(before.getOwnerSub());
     policies.rejectFinal().validateCanRejectFinal(isAdmin, isOwner, before);
 
-    // 3) 반려 주체를 command에 담아 이후 승인으로 뒤집히지 않게 처리
+    // 3) 반려 주체를 계산하고 command 로 상태와 반려 사유 enum 을 반영
     MemeEmojiApprovalActor actor = resolveFinalApprovalActor(isAdmin, isOwner);
     MemeEmoji after = memeEmojiCommandService.rejectFinal(
         RejectMemeEmojiFinalCommand.of(before.getId(), actor, before.getStatus(), request.getReason()));
 
-    // 4) 반려 결과를 응답 모델로 변환해서 반환
+    // 4) 최종안 반려가 확정되었음을 이모지 담당자에게 알림
+    //    - rejectFinal reason 은 enum 으로 저장되며
+    //    - 알림 메시지에도 반려 사유 코드가 함께 포함됨
+    memeEmojiNotificationOrchestrator.sendFinalDecisionNotification(
+        identity,
+        memeSnapshot,
+        emojiSnapshot,
+        after);
+
+    // 5) 반려 결과를 응답 모델로 변환해 반환
     return RejectMemeEmojiFinalResponse.from(after);
   }
 
   @Override
   public PatchMemeEmojiResponse patch(PatchMemeEmojiRequest request) {
-    // 1) 요청 사용자의 신원과 수정 대상 엔티티를 먼저 조회
+    // 1) 요청 사용자의 신원과 수정 대상 엔티티를 조회
     UserIdentitySnapshot userIdentitySnapshot =
         userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     MemeEmoji before = getValidMemeEmoji(request.getId());
 
-    // 2) patch 정책 기준으로 소유권/삭제 여부/상태를 검증
+    // 2) patch 정책 기준으로 소유권과 상태를 검증
     boolean isOwner = userIdentitySnapshot.getSub().equals(before.getOwnerSub());
     boolean isDeleted = before.getIsDeleted();
     MemeEmojiStatus status = before.getStatus();
@@ -260,7 +324,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
                     imageRequest.getIsPrimary()))
                 .toList()));
 
-    // 4) patch command를 실행해서 수정 내용과 상태를 다시 PENDING으로 반영
+    // 4) patch command 를 수행해 수정 내용과 상태를 반영
     MemeEmoji patched = memeEmojiCommandService.patch(
         PatchMemeEmojiCommand.of(
             request.getId(),
@@ -269,13 +333,13 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
             request.getDescription(),
             request.getDetails()));
 
-    // 5) 수정 결과를 응답 모델로 변환해서 반환
+    // 5) 수정 결과를 응답 모델로 변환해 반환
     return PatchMemeEmojiResponse.from(patched);
   }
 
   @Override
   public GetMemeEmojiResponse get(GetMemeEmojiRequest request) {
-    // 1) 대상 meme-emoji를 먼저 조회
+    // 1) 대상 meme-emoji 를 먼저 조회
     MemeEmoji memeEmoji = getValidMemeEmoji(request.getId());
 
     // 2) 요청자의 역할 정보를 해석
@@ -304,48 +368,48 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
   @Override
   public PageResult<GetSummarizedMemeEmojiResponse> getSummarized(
       GetSummarizedMemeEmojiPageRequest request) {
-    // 1) 요약 조회용 query를 먼저 구성
+    // 1) 요약 조회용 query 를 구성
     GetSummarizedMemeEmojiQuery query = GetSummarizedMemeEmojiQuery.from(request);
 
     // 2) 요약 페이지 결과를 조회
     PageResult<GetSummarizedMemeEmojiResult> pageResult =
         memeEmojiQueryService.getSummaries(query);
 
-    // 3) 조회 결과를 응답 모델로 매핑해서 반환
+    // 3) 조회 결과를 응답 모델로 매핑해 반환
     return pageResult.mapItems(GetSummarizedMemeEmojiResponse::from);
   }
 
   private MemeEmoji getValidMemeEmoji(String id) {
-    // 1) 대상 meme-emoji를 먼저 조회
+    // 1) 대상 meme-emoji 를 먼저 조회
     MemeEmoji before = memeEmojiQueryService.getById(id);
 
-    // 2) 연결된 meme/emoji가 사전에 존재하는지 확인
+    // 2) 연결된 meme/emoji 가 사전에 존재하는지 확인
     memeQueryOutboundPort.getById(before.getMemeId());
     emojiQueryOutboundPort.getById(before.getEmojiId());
 
-    // 3) 검증이 끝난 엔티티를 그대로 반환
+    // 3) 검증된 엔티티를 그대로 반환
     return before;
   }
 
   @Override
   public void softDeleteOrRestore(DeleteMemeEmojiRequest request) {
-    // 0) 상수화
+    // 0) 요청 값 추출
     final String sub = request.getSub();
     final String id = request.getId();
     final boolean flag = request.isDeleted();
 
-    // 1) 사용자 확인
+    // 1) 사용자 신원을 확인
     userQueryOutboundPort.getIdentitySnapshot(sub);
 
-    // 2) 밈모지 조회
+    // 2) 대상 밈모지를 조회
     MemeEmoji memeEmoji = memeEmojiQueryService.getById(id);
 
-    // 3) 삭제 정책 확인
+    // 3) 삭제/복구 정책을 검증
     boolean isOwner = memeEmoji.getOwnerSub().equals(sub);
     boolean allowDeleted = memeEmoji.getIsDeleted() != flag;
     policies.softDelete().validateCanSoftDelete(isOwner, allowDeleted);
 
-    // 4) 밈모지 소프트 딜리트
+    // 4) 삭제 플래그에 따라 soft delete 또는 restore 처리
     DeleteMemeEmojiCommand command = DeleteMemeEmojiCommand.of(id, flag);
     if (flag) {
       memeEmojiCommandService.softDelete(command);
@@ -355,63 +419,59 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
   }
 
   private MemeEmojiApprovalActor resolveDraftApprovalActor(boolean isAdmin, boolean isIllustrator) {
-    // 1) ADMIN인 경우 이번 draft 승인/반려 주체를 ADMIN으로 고정
+    // 1) ADMIN 은 draft 승인/반려 주체를 ADMIN 으로 고정
     if (isAdmin) return MemeEmojiApprovalActor.ADMIN;
-
-    // 2) 그 외에는 ILLUSTRATOR가 draft 승인/반려 주체가 되도록 계산
+    // 2) 그 외에는 ILLUSTRATOR 가 draft 승인/반려 주체
     if (isIllustrator) return MemeEmojiApprovalActor.ILLUSTRATOR;
-
-    // 3) 정책에서 걸러졌어야 하는 케이스이므로 방어적으로 예외 처리
+    // 3) 허용되지 않은 경우 방어적으로 예외 처리
     throw new MemeEmojiCustomException(MemeEmojiExceptionCode.ACTOR_REQUIRED);
   }
 
   private MemeEmojiStatus resolveDraftApproveStatus(
       MemeEmojiApprovalActor actor, MemeEmoji memeEmoji) {
-    // 1) ADMIN이 승인하는 경우 illustrator 승인 이력이 이미 있으면 바로 APPROVED로 전이
+    // 1) ADMIN 승인 시 illustrator 승인 여부를 기준으로 다음 상태를 계산
     if (MemeEmojiApprovalActor.ADMIN.equals(actor)) {
       return Boolean.TRUE.equals(memeEmoji.getDraftApprovedByIllustrator())
           ? MemeEmojiStatus.APPROVED
           : MemeEmojiStatus.DRAFT_ADMIN_APPROVED;
     }
 
-    // 2) ILLUSTRATOR가 승인하는 경우 admin 승인 이력이 이미 있으면 바로 APPROVED로 전이
+    // 2) ILLUSTRATOR 승인 시 admin 승인 여부를 기준으로 다음 상태를 계산
     if (MemeEmojiApprovalActor.ILLUSTRATOR.equals(actor)) {
       return Boolean.TRUE.equals(memeEmoji.getDraftApprovedByAdmin())
           ? MemeEmojiStatus.APPROVED
           : MemeEmojiStatus.DRAFT_ILLUSTRATOR_APPROVED;
     }
 
-    // 3) 지원하지 않는 주체라면 방어적으로 예외 처리
+    // 3) 지원하지 않는 주체는 예외 처리
     throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNSUPPORTED_ACTOR);
   }
 
   private MemeEmojiApprovalActor resolveFinalApprovalActor(boolean isAdmin, boolean isOwner) {
-    // 1) ADMIN인 경우 이번 final 승인/반려 주체를 ADMIN으로 고정
+    // 1) ADMIN 은 final 승인/반려 주체를 ADMIN 으로 고정
     if (isAdmin) return MemeEmojiApprovalActor.ADMIN;
-
-    // 2) 그 외에는 초안 소유자가 final 승인/반려 주체가 되도록 계산
+    // 2) 그 외에는 생성자(OWNER)가 final 승인/반려 주체
     if (isOwner) return MemeEmojiApprovalActor.OWNER;
-
-    // 3) 정책에서 걸러졌어야 하는 케이스이므로 방어적으로 예외 처리
+    // 3) 허용되지 않은 경우 방어적으로 예외 처리
     throw new MemeEmojiCustomException(MemeEmojiExceptionCode.ACTOR_REQUIRED);
   }
 
   private MemeEmojiStatus resolveFinalApproveStatus(
       MemeEmojiApprovalActor actor, MemeEmoji memeEmoji) {
-    // 1) ADMIN이 승인하는 경우 owner 승인 이력이 이미 있으면 바로 ACTIVE로 전이
+    // 1) ADMIN 승인 시 owner 승인 여부를 기준으로 다음 상태를 계산
     if (MemeEmojiApprovalActor.ADMIN.equals(actor)) {
       return Boolean.TRUE.equals(memeEmoji.getFinalApprovedByOwner())
           ? MemeEmojiStatus.ACTIVE
           : MemeEmojiStatus.FINAL_ADMIN_APPROVED;
     }
-    // 2) OWNER가 승인하는 경우 admin 승인 이력이 이미 있으면 바로 ACTIVE로 전이
+    // 2) OWNER 승인 시 admin 승인 여부를 기준으로 다음 상태를 계산
     if (MemeEmojiApprovalActor.OWNER.equals(actor)) {
       return Boolean.TRUE.equals(memeEmoji.getFinalApprovedByAdmin())
           ? MemeEmojiStatus.ACTIVE
           : MemeEmojiStatus.FINAL_OWNER_APPROVED;
     }
 
-    // 3) 지원하지 않는 주체라면 방어적으로 예외 처리
+    // 3) 지원하지 않는 주체는 예외 처리
     throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNSUPPORTED_ACTOR);
   }
 }

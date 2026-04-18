@@ -9,28 +9,30 @@ import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
 import com.memecommerce.user.port.snapshot.UserFileIdentitySnapshot;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import com.memecommerce.user.port.snapshot.UserSnapshot;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
-  private final UserQueryRepositoryV1 userCrudRepository;
+  private final UserQueryRepositoryV1 userQueryRepository;
 
   @Override
   public void validateUserOrThrow(String sub) {
-    userCrudRepository.findBySub(sub).orElseThrow(
+    userQueryRepository.findBySub(sub).orElseThrow(
         () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
   }
 
   @Override
   public UserSnapshot getUserSnapshot(String sub) {
-    User user = userCrudRepository.findBySub(sub).orElseThrow(
+    User user = userQueryRepository.findBySub(sub).orElseThrow(
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
     return UserSnapshot.from(user);
   }
 
   @Override
   public String isAllowedRoleAndGetNickname(String sub) {
-    User allowedUser = userCrudRepository.getUser(sub);
+    User allowedUser = userQueryRepository.getUser(sub);
     if(allowedUser.getRole().getAuthority().equals("ROLE_USER"))
       throw new IllegalStateException("해당 유저는 권한이 없습니다.");
     return allowedUser.getNickname();
@@ -38,7 +40,7 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
 
   @Override
   public void validateSellerOrAdminOrThrow(String sub){
-    User admin = userCrudRepository.findBySub(sub).orElseThrow(
+    User admin = userQueryRepository.findBySub(sub).orElseThrow(
         () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
     if(admin.getRole().equals(Role.USER))
       throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
@@ -46,7 +48,7 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
 
   @Override
   public void validateSellerOrThrow(String sub){
-    User admin = userCrudRepository.findBySub(sub).orElseThrow(
+    User admin = userQueryRepository.findBySub(sub).orElseThrow(
         () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
     if(!admin.getRole().equals(Role.SELLER))
       throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
@@ -55,26 +57,26 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
 
   @Override
   public String getPubId(String sub) {
-    return userCrudRepository.getPubIdBySubOrThrow(sub);
+    return userQueryRepository.getPubIdBySubOrThrow(sub);
   }
 
   @Override
   public UserFileIdentitySnapshot getUserFileIdentitySnapshot(String sub) {
-    User user = userCrudRepository.findBySub(sub).orElseThrow(
+    User user = userQueryRepository.findBySub(sub).orElseThrow(
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
     return UserFileIdentitySnapshot.of(user.getSub(), user.getNickname(), user.getPubId());
   }
 
   @Override
   public UserIdentitySnapshot getIdentitySnapshot(String sub) {
-    User user = userCrudRepository.findBySub(sub).orElseThrow(
+    User user = userQueryRepository.findBySub(sub).orElseThrow(
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
     return UserIdentitySnapshot.of(user.getId(), user.getSub(), user.getRole().getAuthority());
   }
 
   @Override
   public void validAdminRole(String sub) {
-    User user = userCrudRepository.findBySub(sub).orElseThrow(
+    User user = userQueryRepository.findBySub(sub).orElseThrow(
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
     if (!user.getRole().equals(Role.ADMIN))
       throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
@@ -82,8 +84,22 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
 
   @Override
   public String getNickname(String sub) {
-    User user = userCrudRepository.findBySub(sub).orElseThrow(
+    User user = userQueryRepository.findBySub(sub).orElseThrow(
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
     return user.getNickname();
+  }
+  
+  @Override
+  public UserIdentitySnapshot getAdmin(){
+    List<User> adminList = userQueryRepository.findAllAdmin(Role.ADMIN.getAuthority());
+    // 2) 랜덤으로 admin 한 명 선택
+    User admin = adminList.get(getRandomIndex(adminList.size()));
+
+    // 3) admin Snapshot
+    return UserIdentitySnapshot.from(admin);
+  }
+
+  private int getRandomIndex(int size) {
+    return ThreadLocalRandom.current().nextInt(size);
   }
 }

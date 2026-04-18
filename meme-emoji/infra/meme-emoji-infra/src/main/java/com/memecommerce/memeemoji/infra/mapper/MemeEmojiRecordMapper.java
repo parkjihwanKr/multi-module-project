@@ -1,6 +1,7 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -31,7 +32,7 @@ public class MemeEmojiRecordMapper extends MemeEmojiItemMapper {
         .finalApprovedByAdmin(boolValue(item, MemeEmojiDdbConstants.FIELD_FINAL_APPROVED_BY_ADMIN))
         .finalApprovedByOwner(boolValue(item, MemeEmojiDdbConstants.FIELD_FINAL_APPROVED_BY_OWNER))
         .finalRejected(boolValue(item, MemeEmojiDdbConstants.FIELD_FINAL_REJECTED))
-        .reason(stringValue(item, MemeEmojiDdbConstants.FIELD_REASON))
+        .reason(MemeEmojiReason.fromCode(stringValue(item, MemeEmojiDdbConstants.FIELD_REASON)))
         .build();
   }
 }

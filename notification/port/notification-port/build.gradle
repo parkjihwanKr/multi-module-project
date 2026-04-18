@@ -1,0 +1,5 @@
+dependencies {
+    api project(':notification:domain:notification-domain')
+    implementation project(":common:contract")
+    api project(":common:types")
+}

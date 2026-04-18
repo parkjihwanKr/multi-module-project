@@ -1,5 +1,6 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
 import java.time.Instant;
 import java.util.HashMap;
@@ -22,11 +23,11 @@ public final class RejectMemeEmojiItemMapper extends MemeEmojiItemMapper {
   }
 
   public static Map<String, AttributeValue> toValues(
-      String fromStatus, String reason, Instant updatedAt) {
+      String fromStatus, MemeEmojiReason reason, Instant updatedAt) {
     Map<String, AttributeValue> values = new HashMap<>();
     values.put(MemeEmojiDdbConstants.VALUE_FROM_STATUS, stringAttr(fromStatus));
     values.put(MemeEmojiDdbConstants.VALUE_REJECTED, stringAttr(MemeEmojiDdbConstants.STATUS_REJECTED));
-    values.put(MemeEmojiDdbConstants.VALUE_REASON, stringAttr(reason));
+    values.put(MemeEmojiDdbConstants.VALUE_REASON, stringAttr(reason.getCode()));
     values.put(MemeEmojiDdbConstants.VALUE_FALSE, boolAttr(false));
     values.put(MemeEmojiDdbConstants.VALUE_TRUE, boolAttr(true));
     values.put(MemeEmojiDdbConstants.VALUE_UPDATED_AT, instantAttr(updatedAt));

@@ -181,6 +181,22 @@ include(
         ":meme-emoji:port:meme-emoji-port",
         ":meme-emoji:wiring",
         ":meme-emoji:wiring:meme-emoji-wiring",
+
+        ":notification",
+        ":notification:adapters",
+        ":notification:adapters:lambda",
+        ":notification:api",
+        ":notification:api:notification-api",
+        ":notification:app",
+        ":notification:app:notification-app",
+        ":notification:domain",
+        ":notification:domain:notification-domain",
+        ":notification:infra",
+        ":notification:infra:notification-infra",
+        ":notification:port",
+        ":notification:port:notification-port",
+        ":notification:wiring",
+        ":notification:wiring:notification-wiring",
 )
 
 // adapters:lambda leaf name 충돌 방지
@@ -192,3 +208,4 @@ project(":user:adapters:lambda").name = "user-adapters-lambda"
 project(":meme:adapters:lambda").name = "meme-adapters-lambda"
 project(":emoji:adapters:lambda").name = "emoji-adapters-lambda"
 project(":meme-emoji:adapters:lambda").name = "meme-emoji-adapters-lambda"
+project(":notification:adapters:lambda").name = "notification-adapters-lambda"

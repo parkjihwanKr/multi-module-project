@@ -29,6 +29,9 @@ public class EmojiRequestDto {
     @Size(max = 100, message = "이모지 설명은 100자 이하여야 합니다.")
     private String description;
 
+    @NotBlank(message = "2차 가공 여부 필드는 필수적으로 체크 되어야합니다.")
+    private boolean isDerivative;
+
     @Valid
     @NotNull(message = "images는 필수입니다.")
     @Size(min = 1, max = 10, message = "images는 1개 이상 10개 이하여야 합니다.")

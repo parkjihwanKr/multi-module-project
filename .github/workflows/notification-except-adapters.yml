@@ -1,0 +1,98 @@
+name: Notification - Build & Publish libs
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: notification-api
+            gradlePath: ':notification:api:notification-api'
+            dir: 'notification/api/notification-api'
+          - id: notification-domain
+            gradlePath: ':notification:domain:notification-domain'
+            dir: 'notification/domain/notification-domain'
+          - id: notification-port
+            gradlePath: ':notification:port:notification-port'
+            dir: 'notification/port/notification-port'
+          - id: notification-app
+            gradlePath: ':notification:app:notification-app'
+            dir: 'notification/app/notification-app'
+          - id: notification-wiring
+            gradlePath: ':notification:wiring:notification-wiring'
+            dir: 'notification/wiring/notification-wiring'
+          - id: notification-infra
+            gradlePath: ':notification:infra:notification-infra'
+            dir: 'notification/infra/notification-infra'
+
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_ARTIFACT_ROLE_ARN }}
+      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
+      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Init submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: githubActionsNotificationLibs
+          aws-region: ${{ env.AWS_REGION }}
+
+      - run: chmod +x ./gradlew
+      - run: ./gradlew ${{ matrix.gradlePath }}:help
+      - run: ./gradlew ${{ matrix.gradlePath }}:clean ${{ matrix.gradlePath }}:test -x javadoc --no-daemon --info
+
+      - name: Upload test reports (only on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.id }}-test-reports
+          retention-days: 3
+          path: |
+            ${{ matrix.dir }}/build/test-results/test/**
+            ${{ matrix.dir }}/build/reports/tests/test/**
+          if-no-files-found: ignore
+
+      - name: Publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            REPO="s3://maven-meme-commerce-apne2/releases/maven"
+          else
+            VERSION="${SNAPSHOT_VERSION}"
+            REPO="s3://maven-meme-commerce-apne2/snapshots/maven"
+          fi
+          ./gradlew ${{ matrix.gradlePath }}:publish \
+            -PmavenRepoUrl="${REPO}" \
+            -PlibVersion="${VERSION}" \
+            -x javadoc

@@ -30,6 +30,7 @@ public final class Emoji {
   private final String ownerSub;
   private final String primaryImageKey;
   private final List<EmojiImageRef> emojiImageRefs;
+  private final boolean isDerivative;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
@@ -102,6 +103,11 @@ public final class Emoji {
     return emojiImageRefs;
   }
 
+  @DynamoDbAttribute("isDerivative")
+  public boolean isDerivative(){
+    return isDerivative;
+  }
+
   public static final class Builder {
     private String id;
     private String name;
@@ -115,7 +121,7 @@ public final class Emoji {
     private String ownerSub;
     private String primaryImageKey;
     private List<EmojiImageRef> emojiImageRefs;
-
+    private boolean isDerivative;
     public Builder() {}
 
     public static Builder builder() {
@@ -182,6 +188,11 @@ public final class Emoji {
       return this;
     }
 
+    public Builder isDerivative(boolean v) {
+      this.isDerivative = v;
+      return this;
+    }
+
     public Emoji build() {
       return new Emoji(
           id,
@@ -195,7 +206,8 @@ public final class Emoji {
           ver,
           ownerSub,
           primaryImageKey,
-          emojiImageRefs
+          emojiImageRefs,
+          isDerivative
       );
     }
   }
@@ -213,6 +225,7 @@ public final class Emoji {
         .ver(ver)
         .ownerSub(ownerSub)
         .primaryImageKey(primaryImageKey)
-        .emojiImageRefs(emojiImageRefs);
+        .emojiImageRefs(emojiImageRefs)
+        .isDerivative(isDerivative);
   }
 }

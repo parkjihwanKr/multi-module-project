@@ -40,7 +40,7 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
     // 5) Emoji 생성
     Emoji emoji = emojiFactory.of(
         command.getName(), command.getDescription(),
-        command.getOwnerSub(), primaryImageKey, normalizedImageRefs, now);
+        command.getOwnerSub(), primaryImageKey, normalizedImageRefs, command.isDerivative(), now);
 
     // 6) 저장 및 반환
     emojiAtomicRepository.create(emoji);

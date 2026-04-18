@@ -13,6 +13,8 @@ import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.wiring.MemeWiring;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
+import com.memecommerce.notifcation.adapters.lambda.wiring.NotificationWiring;
+import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
 import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
@@ -191,6 +193,9 @@ public final class PlatformWiring {
   private static volatile EmojiApplicationServiceV1 cachedEmojiApplicationService;
   private static volatile EmojiCommandServiceV1 cachedEmojiCommandService;
   private static volatile EmojiQueryServiceV1 cachedEmojiQueryService;
+
+  // Notification BC
+  private static volatile NotificationCommandOutboundPortV1 cachedNotificationCommandOutboundPort;
 
   public static ProductApplicationServiceV1 productApplicationService() {
     if (cachedProductApp != null) return cachedProductApp;
@@ -426,7 +431,8 @@ public final class PlatformWiring {
             MemeWiring.queryOutboundPort(),
             EmojiWiring.queryOutboundPort(),
             userQueryOutboundPort(),
-            fileOutboundPort());
+            fileOutboundPort(),
+            notificationCommandOutboundPort());
       }
       return cachedMemeEmojiApplicationService;
     }
@@ -457,16 +463,16 @@ public final class PlatformWiring {
     }
   }
 
-//  public static EmojiQueryServiceV1 emojiQueryService(){
-//    if (cachedEmojiQueryService != null)
-//      return cachedEmojiQueryService;
-//
-//    synchronized (PlatformWiring.class) {
-//      if (cachedEmojiQueryService == null) {
-//        cachedEmojiQueryService = EmojiWiring.queryService();
-//      }
-//      return cachedEmojiQueryService;
-//    }
-//  }
+  public static NotificationCommandOutboundPortV1 notificationCommandOutboundPort() {
+    if (cachedNotificationCommandOutboundPort != null)
+      return cachedNotificationCommandOutboundPort;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedNotificationCommandOutboundPort == null) {
+        cachedNotificationCommandOutboundPort = NotificationWiring.commandOutboundPort();
+      }
+      return cachedNotificationCommandOutboundPort;
+    }
+  }
 }
 

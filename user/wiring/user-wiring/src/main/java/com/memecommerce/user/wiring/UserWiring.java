@@ -12,22 +12,24 @@ import com.memecommerce.user.infra.env.EnvProvider;
 import com.memecommerce.user.infra.env.EnvVars;
 import com.memecommerce.user.infra.env.EnvVarsLoader;
 import com.memecommerce.user.infra.env.SystemEnvProvider;
+import com.memecommerce.user.infra.export.UserQueryOutboundPortImplV1;
+import com.memecommerce.user.infra.factory.UserFactory;
 import com.memecommerce.user.infra.generator.PubIdGeneratorImplV1;
+import com.memecommerce.user.infra.identity.IdentityParserImpl;
 import com.memecommerce.user.infra.repository.UserAtomicRepositoryImplV1;
 import com.memecommerce.user.infra.repository.UserQueryRepositoryImplV1;
 import com.memecommerce.user.infra.service.AuthServiceImplV1;
 import com.memecommerce.user.infra.service.CognitoTokenClientImplV1;
+import com.memecommerce.user.infra.service.UserServiceImplV1;
+import com.memecommerce.user.infra.validator.UserAttributeValidator;
+import com.memecommerce.user.infra.validator.UserValidator;
+import com.memecommerce.user.port.app.AuthApplicationServiceV1;
+import com.memecommerce.user.port.app.UserApplicationServiceV1;
+import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.generator.PubIdGenerator;
 import com.memecommerce.user.port.identity.IdentityParser;
-import com.memecommerce.user.infra.identity.IdentityParserImpl;
-import com.memecommerce.user.infra.export.UserQueryOutboundPortImplV1;
-import com.memecommerce.user.infra.factory.UserFactory;
-import com.memecommerce.user.infra.service.UserServiceImplV1;
-import com.memecommerce.user.port.app.AuthApplicationServiceV1;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.repository.UserAtomicRepositoryV1;
 import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
-import com.memecommerce.user.port.app.UserApplicationServiceV1;
 import com.memecommerce.user.port.service.AuthServiceV1;
 import com.memecommerce.user.port.service.UserServiceV1;
 import java.net.http.HttpClient;
@@ -41,6 +43,8 @@ public final class UserWiring {
   private UserWiring(){}
   private static volatile UserFactory cachedFactory;
   private static volatile PubIdGenerator cachedPubIdGenerator;
+  private static volatile UserValidator cachedValidator;
+  private static volatile UserAttributeValidator cachedAttributeValidator;
   private static volatile UserServiceV1 cachedService;
   private static volatile AuthServiceV1 cachedAuthService;
   private static volatile UserQueryRepositoryV1 cachedCrudRepo;
@@ -106,7 +110,7 @@ public final class UserWiring {
     }
   }
 
-  public static UserFactory userFactory() {
+  public static UserFactory factory() {
     UserFactory local = cachedFactory;
     if (local != null) return local;
 
@@ -118,6 +122,30 @@ public final class UserWiring {
     }
   }
 
+  public static UserValidator validator() {
+    UserValidator local = cachedValidator;
+    if (local != null) return local;
+
+    synchronized (UserWiring.class) {
+      if (cachedValidator == null) {
+        cachedValidator = new UserValidator();
+      }
+      return cachedValidator;
+    }
+  }
+
+  public static UserAttributeValidator attributeValidator() {
+    UserAttributeValidator local = cachedAttributeValidator;
+    if (local != null) return local;
+
+    synchronized (UserWiring.class) {
+      if (cachedAttributeValidator == null) {
+        cachedAttributeValidator = new UserAttributeValidator();
+      }
+      return cachedAttributeValidator;
+    }
+  }
+
   public static UserServiceV1 userService() {
     UserServiceV1 local = cachedService;
     if (local != null) return local;
@@ -125,7 +153,7 @@ public final class UserWiring {
     synchronized (UserWiring.class) {
       if (cachedService == null) {
         cachedService = new UserServiceImplV1(
-            clock(), userFactory(), userCrudRepo(), userAtomicRepo());
+            clock(), factory(), queryRepo(), atomicRepo());
       }
       return cachedService;
     }
@@ -146,19 +174,20 @@ public final class UserWiring {
     }
   }
 
-  public static UserQueryRepositoryV1 userCrudRepo() {
+  public static UserQueryRepositoryV1 queryRepo() {
     UserQueryRepositoryV1 local = cachedCrudRepo;
     if (local != null) return local;
 
     synchronized (UserWiring.class) {
       if (cachedCrudRepo == null) {
-        cachedCrudRepo = new UserQueryRepositoryImplV1(enhancedClient(), ENV_TABLE);
+        cachedCrudRepo = new UserQueryRepositoryImplV1(
+            ddbClient(), ENV_TABLE, objectMapper(), validator(), attributeValidator());
       }
       return cachedCrudRepo;
     }
   }
 
-  public static UserAtomicRepositoryV1 userAtomicRepo() {
+  public static UserAtomicRepositoryV1 atomicRepo() {
     UserAtomicRepositoryV1 local = cachedAtomicRepo;
     if (local != null) return local;
 
@@ -207,7 +236,7 @@ public final class UserWiring {
 
     synchronized (UserWiring.class) {
       if (cachedPort == null) {
-        cachedPort = new UserQueryOutboundPortImplV1(userCrudRepo());
+        cachedPort = new UserQueryOutboundPortImplV1(queryRepo());
       }
       return cachedPort;
     }

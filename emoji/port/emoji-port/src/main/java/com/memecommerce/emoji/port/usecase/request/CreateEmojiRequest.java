@@ -13,27 +13,30 @@ public class CreateEmojiRequest {
   private final String sub;
   private final String name;
   private final String description;
+  private final boolean isDerivative;
   private final List<CreateEmojiImageRequest> emojiImageRequests;
 
   @Builder
   private CreateEmojiRequest(
       String sub, String name, String description,
-      List<CreateEmojiImageRequest> emojiImageRequests){
+      boolean isDerivative, List<CreateEmojiImageRequest> emojiImageRequests){
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.description = ValidationAssert.requireNonBlank("description", description);
     if (emojiImageRequests.isEmpty())
       throw new EmojiCustomException(EmojiExceptionCode.REQUIRED_IMAGE_FILE);
+    this.isDerivative = isDerivative;
     this.emojiImageRequests = emojiImageRequests;
   }
 
   public static CreateEmojiRequest of(
       String sub, String name, String description,
-      List<CreateEmojiImageRequest> emojiImageRequests){
+      boolean isDerivative, List<CreateEmojiImageRequest> emojiImageRequests){
     return CreateEmojiRequest.builder()
         .sub(sub)
         .name(name)
         .description(description)
+        .isDerivative(isDerivative)
         .emojiImageRequests(emojiImageRequests)
         .build();
   }

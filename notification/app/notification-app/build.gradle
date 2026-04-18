@@ -1,0 +1,7 @@
+dependencies {
+
+    implementation project(":notification:port:notification-port")
+    implementation project(":notification:domain:notification-domain")
+
+    implementation project(":user:port:user-port")
+}

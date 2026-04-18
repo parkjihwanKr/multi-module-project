@@ -5,7 +5,9 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
@@ -59,8 +61,19 @@ public class RejectMemeEmojiFinalHandler
       RejectMemeEmojiFinalResponse response = memeEmojiApplicationService.rejectFinal(
           MemeEmojiApiConverter.toRejectFinalRequest(sub, id, dto.getReason()));
       return ApiSuccessResponses.ok(StandardResponse.ok(response), t0, context.getAwsRequestId());
+    } catch (IllegalStateException ise) {
+      return ApiErrorResponses.serverError(
+          ErrorCode.INVALID_JSON.getCode(), ise.getMessage(), t0);
+    } catch (IllegalArgumentException iae) {
+      return ApiErrorResponses.badRequest(
+          ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
+    } catch (DomainException de) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
+          de.getErrorCode(), de.getMessage(), t0);
     } catch (Exception e) {
-      return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), "error", t0);
+      return ApiErrorResponses.serverError(
+          ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);
     }
   }
 }
