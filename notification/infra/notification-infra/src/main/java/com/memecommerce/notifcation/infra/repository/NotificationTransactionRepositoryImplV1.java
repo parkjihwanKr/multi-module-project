@@ -65,6 +65,83 @@ public class NotificationTransactionRepositoryImplV1
     );
   }
 
+  @Override
+  public boolean markReadIfUnread(String notificationId, Instant now) {
+    if (notificationId == null || notificationId.isBlank()) return false;
+
+    Instant effectiveNow = now == null ? Instant.now() : now;
+    Update update = Update.builder()
+        .tableName(notificationTable)
+        .key(Map.of("id", AttributeValue.fromS(notificationId.trim())))
+        .updateExpression("SET #readAt = :now, #updatedAt = :now")
+        .conditionExpression("attribute_exists(#id) AND attribute_not_exists(#readAt)")
+        .expressionAttributeNames(Map.of(
+            "#id", "id",
+            "#readAt", "readAt",
+            "#updatedAt", "updatedAt"
+        ))
+        .expressionAttributeValues(Map.of(
+            ":now", AttributeValue.fromN(Long.toString(effectiveNow.toEpochMilli()))
+        ))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    try {
+      dynamoDbClient.transactWriteItems(
+          TransactWriteItemsRequest.builder()
+              .transactItems(TransactWriteItem.builder().update(update).build())
+              .build()
+      );
+      return true;
+    } catch (ConditionalCheckFailedException e) {
+      return false;
+    } catch (TransactionCanceledException e) {
+      return false;
+    }
+  }
+
+  @Override
+  public boolean markCancelledIfDeleted(String notificationId, Instant now) {
+    if (notificationId == null || notificationId.isBlank()) return false;
+
+    Instant effectiveNow = now == null ? Instant.now() : now;
+    Update update = Update.builder()
+        .tableName(notificationTable)
+        .key(Map.of("id", AttributeValue.fromS(notificationId.trim())))
+        .updateExpression("SET #status = :target, #updatedAt = :now")
+        .conditionExpression(
+            "attribute_exists(#id) AND #isDeleted = :true "
+                + "AND (#status = :pending OR #status = :processing)")
+        .expressionAttributeNames(Map.of(
+            "#id", "id",
+            "#status", "status",
+            "#isDeleted", "isDeleted",
+            "#updatedAt", "updatedAt"
+        ))
+        .expressionAttributeValues(Map.of(
+            ":true", AttributeValue.fromBool(true),
+            ":pending", AttributeValue.fromS(NotificationStatus.PENDING.getValue()),
+            ":processing", AttributeValue.fromS(NotificationStatus.PROCESSING.getValue()),
+            ":target", AttributeValue.fromS(NotificationStatus.CANCELLED.getValue()),
+            ":now", AttributeValue.fromN(Long.toString(effectiveNow.toEpochMilli()))
+        ))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    try {
+      dynamoDbClient.transactWriteItems(
+          TransactWriteItemsRequest.builder()
+              .transactItems(TransactWriteItem.builder().update(update).build())
+              .build()
+      );
+      return true;
+    } catch (ConditionalCheckFailedException e) {
+      return false;
+    } catch (TransactionCanceledException e) {
+      return false;
+    }
+  }
+
   private boolean transactStatusUpdate(
       String notificationId,
       NotificationStatus expected,

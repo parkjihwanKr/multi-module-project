@@ -1,15 +1,21 @@
 package com.memecommerce.notifcation.infra.repository;
 
 import com.memecommerce.notifcation.domain.entity.Notification;
+import com.memecommerce.notifcation.domain.exception.NotificationCustomException;
+import com.memecommerce.notifcation.domain.exception.NotificationExceptionCode;
+import com.memecommerce.notifcation.infra.mapper.CreateNotificationItemMapper;
 import com.memecommerce.notifcation.infra.validator.NotificationValidator;
 import com.memecommerce.notifcation.port.repository.NotificationAtomicRepositoryV1;
 import java.time.Instant;
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 @RequiredArgsConstructor
 public class NotificationAtomicRepositoryImplV1 implements NotificationAtomicRepositoryV1 {
@@ -26,59 +32,58 @@ public class NotificationAtomicRepositoryImplV1 implements NotificationAtomicRep
             .tableName(table)
             .conditionExpression("attribute_not_exists(#id)")
             .expressionAttributeNames(Map.of("#id", "id"))
-            .item(toItem(notification))
+            .item(CreateNotificationItemMapper.toItem(notification))
             .build()
     );
   }
 
-  private Map<String, AttributeValue> toItem(Notification notification) {
-    Map<String, AttributeValue> item = new HashMap<>();
-    putString(item, "id", notification.getId());
-    putString(item, "sourceEventId", notification.getSourceEventId());
-    putString(item, "sourceDomain", notification.getSourceDomain());
-    putString(item, "sourceAggregateType", notification.getSourceAggregateType());
-    putString(item, "sourceAggregateId", notification.getSourceAggregateId());
-    putString(item, "eventType", notification.getEventType());
-    putString(item, "category", notification.getCategory());
-    putString(item, "status", notification.getStatus() == null ? null : notification.getStatus().getValue());
-    putString(item, "severity", notification.getSeverity() == null ? null : notification.getSeverity().getValue());
-    putString(item, "audienceType", notification.getAudienceType() == null ? null : notification.getAudienceType().getValue());
-    putString(item, "senderAudienceType", notification.getSenderAudienceType() == null ? null : notification.getSenderAudienceType().getValue());
-    putString(item, "channel", notification.getChannel() == null ? null : notification.getChannel().getValue());
-    putString(item, "targetKey", notification.getTargetKey());
-    putString(item, "senderKey", notification.getSenderKey());
-    putString(item, "channelTarget", notification.getChannelTarget());
-    putString(item, "broadcastId", notification.getBroadcastId());
-    putString(item, "templateCode", notification.getTemplateCode());
-    putString(item, "title", notification.getTitle());
-    putString(item, "message", notification.getMessage());
-    putString(item, "dedupeKey", notification.getDedupeKey());
-    putString(item, "metadataJson", notification.getMetadataJson());
-    putString(item, "payloadJson", notification.getPayloadJson());
-    putInstant(item, "occurredAt", notification.getOccurredAt());
-    putInstant(item, "scheduledAt", notification.getScheduledAt());
-    putInstant(item, "deliveredAt", notification.getDeliveredAt());
-    putInstant(item, "readAt", notification.getReadAt());
-    putInstant(item, "expiresAt", notification.getExpiresAt());
-    putInstant(item, "createdAt", notification.getCreatedAt());
-    putInstant(item, "updatedAt", notification.getUpdatedAt());
-    item.put("isDeleted", AttributeValue.fromBool(notification.getIsDeleted()));
-    putInstant(item, "deletedAt", notification.getDeletedAt());
-    if (notification.getVer() != null) {
-      item.put("ver", AttributeValue.fromN(Long.toString(notification.getVer())));
+  @Override
+  public List<String> deleteBulk(List<String> idList, String sub) {
+    if (idList == null || idList.isEmpty()) {
+      throw new NotificationCustomException(NotificationExceptionCode.REQUIRED_FIELDS, "idList");
     }
-    return item;
-  }
+    if (sub == null || sub.isBlank()) {
+      throw new NotificationCustomException(NotificationExceptionCode.REQUIRED_FIELDS, "sub");
+    }
 
-  private void putString(Map<String, AttributeValue> item, String key, String value) {
-    if (value != null && !value.isBlank()) {
-      item.put(key, AttributeValue.fromS(value));
-    }
-  }
+    Instant now = Instant.now();
+    List<String> deletedIds = new ArrayList<>();
 
-  private void putInstant(Map<String, AttributeValue> item, String key, Instant value) {
-    if (value != null) {
-      item.put(key, AttributeValue.fromN(Long.toString(value.toEpochMilli())));
+    for (String id : idList) {
+      if (id == null || id.isBlank()) continue;
+
+      try {
+        dynamoDbClient.updateItem(
+            UpdateItemRequest.builder()
+                .tableName(table)
+                .key(Map.of("id", AttributeValue.fromS(id.trim())))
+                .updateExpression(
+                    "SET #isDeleted = :true, #deletedAt = :deletedAt, #updatedAt = :updatedAt")
+                .conditionExpression(
+                    "attribute_exists(#id) AND #sub = :sub "
+                        + "AND (#isDeleted = :false OR attribute_not_exists(#isDeleted))")
+                .expressionAttributeNames(Map.of(
+                    "#id", "id",
+                    "#sub", "sub",
+                    "#isDeleted", "isDeleted",
+                    "#deletedAt", "deletedAt",
+                    "#updatedAt", "updatedAt"
+                ))
+                .expressionAttributeValues(Map.of(
+                    ":sub", AttributeValue.fromS(sub.trim()),
+                    ":true", AttributeValue.fromBool(true),
+                    ":false", AttributeValue.fromBool(false),
+                    ":deletedAt", AttributeValue.fromN(Long.toString(now.toEpochMilli())),
+                    ":updatedAt", AttributeValue.fromN(Long.toString(now.toEpochMilli()))
+                ))
+                .build()
+        );
+        deletedIds.add(id.trim());
+      } catch (ConditionalCheckFailedException e) {
+        // 이미 삭제됐거나 소유자가 다른 알림은 무시한다.
+      }
     }
+
+    return deletedIds;
   }
 }

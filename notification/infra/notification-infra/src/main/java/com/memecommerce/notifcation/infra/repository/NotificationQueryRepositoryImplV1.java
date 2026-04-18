@@ -75,7 +75,7 @@ public class NotificationQueryRepositoryImplV1 implements NotificationQueryRepos
     Page<Notification> page = iterator.next();
     List<Notification> items = new ArrayList<>();
     for (Notification item : page.items()) {
-      if (item == null || item.getIsDeleted()) continue;
+      if (item == null || item.isDeleted()) continue;
       items.add(item);
     }
 

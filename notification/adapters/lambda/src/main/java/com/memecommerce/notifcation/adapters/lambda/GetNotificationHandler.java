@@ -10,7 +10,7 @@ import com.memecommerce.notifcation.adapters.lambda.wiring.NotificationWiring;
 import com.memecommerce.notifcation.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notifcation.port.usecase.request.GetNotificationRequest;
 import com.memecommerce.notifcation.port.usecase.response.GetNotificationResponse;
-import com.memecommerce.notification.api.NotificationApiConverter;
+import com.memecommerce.notification.api.converter.NotificationApiConverter;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;

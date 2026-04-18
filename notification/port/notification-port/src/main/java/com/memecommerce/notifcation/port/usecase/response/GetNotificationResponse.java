@@ -38,12 +38,22 @@ public class GetNotificationResponse {
   private final Instant scheduledAt;
   private final Instant deliveredAt;
   private final Instant readAt;
+  private final boolean isRead;
   private final Instant expiresAt;
   private final Instant createdAt;
   private final Instant updatedAt;
 
   public static GetNotificationResponse from(Notification notification){
+    return from(notification, false);
+  }
+
+  public static GetNotificationResponse from(Notification notification, boolean optimisticRead){
     if (notification == null) return null;
+
+    Instant responseReadAt = notification.getReadAt();
+    if (responseReadAt == null && optimisticRead) {
+      responseReadAt = Instant.now();
+    }
 
     return GetNotificationResponse.builder()
         .id(notification.getId())
@@ -71,7 +81,8 @@ public class GetNotificationResponse {
         .occurredAt(notification.getOccurredAt())
         .scheduledAt(notification.getScheduledAt())
         .deliveredAt(notification.getDeliveredAt())
-        .readAt(notification.getReadAt())
+        .readAt(responseReadAt)
+        .isRead(responseReadAt != null)
         .expiresAt(notification.getExpiresAt())
         .createdAt(notification.getCreatedAt())
         .updatedAt(notification.getUpdatedAt())

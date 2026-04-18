@@ -52,6 +52,7 @@ public final class Notification {
   private final boolean isDeleted;
   private final Instant deletedAt;
   private final Long ver;
+  private final String sub;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
@@ -166,7 +167,7 @@ public final class Notification {
   public Instant getUpdatedAt() { return updatedAt; }
 
   @DynamoDbAttribute("isDeleted")
-  public boolean getIsDeleted() { return isDeleted; }
+  public boolean isDeleted() { return isDeleted; }
 
   @DynamoDbAttribute("deletedAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
@@ -174,6 +175,9 @@ public final class Notification {
 
   @DynamoDbVersionAttribute
   public Long getVer() { return ver; }
+
+  @DynamoDbAttribute("sub")
+  public String getSub() { return sub; }
 
   public static final class Builder {
     private String id;
@@ -208,6 +212,7 @@ public final class Notification {
     private boolean isDeleted;
     private Instant deletedAt;
     private Long ver;
+    private String sub;
 
     public Builder() {}
 
@@ -244,7 +249,7 @@ public final class Notification {
     public Builder isDeleted(boolean v) { this.isDeleted = v; return this; }
     public Builder deletedAt(Instant v) { this.deletedAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
-
+    public Builder sub(String v) { this.sub = v; return this; }
     public Notification build() {
       return new Notification(
           id, sourceEventId, sourceDomain, sourceAggregateType, sourceAggregateId,
@@ -252,7 +257,7 @@ public final class Notification {
           targetKey, senderKey, channelTarget, broadcastId, templateCode,
           title, message, dedupeKey, metadataJson, payloadJson,
           occurredAt, scheduledAt, deliveredAt, readAt, expiresAt,
-          createdAt, updatedAt, isDeleted, deletedAt, ver
+          createdAt, updatedAt, isDeleted, deletedAt, ver, sub
       );
     }
   }

@@ -3,11 +3,17 @@ package com.memecommerce.notifcation.app;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.notifcation.domain.entity.Notification;
 import com.memecommerce.notifcation.port.app.NotificationApplicationServiceV1;
+import com.memecommerce.notifcation.port.app.NotificationEventApplicationServiceV1;
+import com.memecommerce.notifcation.port.service.NotificationCommandServiceV1;
 import com.memecommerce.notifcation.port.service.NotificationQueryServiceV1;
+import com.memecommerce.notifcation.port.usecase.command.DeleteNotificationCommand;
+import com.memecommerce.notifcation.port.usecase.outbox.PublishNotificationOutboxToQueueCommand;
+import com.memecommerce.notifcation.port.usecase.request.DeleteNotificationRequest;
 import com.memecommerce.notifcation.port.usecase.request.GetMyNotificationPageRequest;
 import com.memecommerce.notifcation.port.usecase.request.GetNotificationRequest;
 import com.memecommerce.notifcation.port.usecase.response.GetNotificationResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -15,11 +21,21 @@ public class NotificationApplicationServiceImplV1 implements NotificationApplica
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final NotificationQueryServiceV1 notificationQueryService;
+  private final NotificationCommandServiceV1 notificationCommandService;
+  private final NotificationEventApplicationServiceV1 notificationEventApplicationService;
+
   @Override
   public GetNotificationResponse get(GetNotificationRequest request) {
     userQueryOutboundPort.getUserSnapshot(request.getSub());
     Notification notification = notificationQueryService.getById(request.getId());
-    return GetNotificationResponse.from(notification);
+    if (notification == null) return null;
+
+    boolean shouldMarkRead = notification.getReadAt() == null && !notification.isDeleted();
+    if (shouldMarkRead) {
+      notificationEventApplicationService.publishOutbox(
+          PublishNotificationOutboxToQueueCommand.markRead(List.of(notification.getId())));
+    }
+    return GetNotificationResponse.from(notification, shouldMarkRead);
   }
 
   @Override
@@ -27,5 +43,21 @@ public class NotificationApplicationServiceImplV1 implements NotificationApplica
     userQueryOutboundPort.getUserSnapshot(request.getSub());
     return notificationQueryService.getMyPage(request.getSub(), request.getPageRequest())
         .mapItems(GetNotificationResponse::from);
+  }
+
+  @Override
+  public void delete(DeleteNotificationRequest request) {
+    // 1) 사용자 신원 검증
+    userQueryOutboundPort.validateUserOrThrow(request.getSub());
+
+    // 2) 알림 삭제 요청
+    DeleteNotificationCommand command =
+        DeleteNotificationCommand.of(request.getIdList(), request.getSub());
+    List<String> deletedIds = notificationCommandService.delete(command);
+    if (deletedIds.isEmpty()) return;
+
+    // 3) delete outbox publish (1 id = 1 SQS message)
+    notificationEventApplicationService.publishOutbox(
+        PublishNotificationOutboxToQueueCommand.softDelete(deletedIds));
   }
 }

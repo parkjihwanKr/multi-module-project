@@ -5,6 +5,7 @@ import com.memecommerce.notifcation.domain.entity.NotificationStatus;
 import com.memecommerce.notifcation.port.repository.NotificationQueryRepositoryV1;
 import com.memecommerce.notifcation.port.repository.NotificationTransactionRepositoryV1;
 import com.memecommerce.notifcation.port.service.NotificationOutboxProcessorServiceV1;
+import com.memecommerce.notifcation.port.usecase.outbox.NotificationOutboxActionType;
 import com.memecommerce.notifcation.port.usecase.outbox.PublishNotificationOutboxToQueueCommand;
 import com.memecommerce.notifcation.port.usecase.sqs.event.NotificationOutboxQueueMessage;
 import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
@@ -40,13 +41,25 @@ public class NotificationOutboxProcessorServiceImplV1 implements NotificationOut
 
     for (String notificationId : command.getNotificationIds()) {
       if (notificationId == null || notificationId.isBlank()) continue;
-      sqsEventPublisher.publish(queueUrl, NotificationOutboxQueueMessage.of(notificationId));
+      sqsEventPublisher.publish(
+          queueUrl,
+          NotificationOutboxQueueMessage.of(notificationId, command.getActionType()));
     }
   }
 
   @Override
   public void consume(NotificationOutboxQueueMessage message) {
     if (message == null || message.notificationId() == null || message.notificationId().isBlank()) {
+      return;
+    }
+
+    if (message.actionType() == NotificationOutboxActionType.MARK_READ) {
+      markRead(message.notificationId());
+      return;
+    }
+
+    if (message.actionType() == NotificationOutboxActionType.SOFT_DELETE) {
+      handleSoftDelete(message.notificationId());
       return;
     }
 
@@ -104,5 +117,28 @@ public class NotificationOutboxProcessorServiceImplV1 implements NotificationOut
 
     Instant now = Instant.now(clock);
     notificationTransactionRepository.markFailedIfProcessing(notificationId, now);
+  }
+
+  private void markRead(String notificationId) {
+    Notification current = get(notificationId);
+    if (current == null || current.isDeleted() || current.getReadAt() != null) {
+      return;
+    }
+
+    Instant now = Instant.now(clock);
+    notificationTransactionRepository.markReadIfUnread(notificationId, now);
+  }
+
+  private void handleSoftDelete(String notificationId) {
+    Notification current = get(notificationId);
+    if (current == null || !current.isDeleted()) {
+      return;
+    }
+    if (current.getStatus() == null || current.getStatus().isFinalStatus()) {
+      return;
+    }
+
+    Instant now = Instant.now(clock);
+    notificationTransactionRepository.markCancelledIfDeleted(notificationId, now);
   }
 }
