@@ -1,6 +1,28 @@
 name: Notification - Build notification-adapters-lambda
 
 on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'notification/adapters/**'
+      - 'notification/api/**'
+      - 'notification/app/**'
+      - 'notification/domain/**'
+      - 'notification/infra/**'
+      - 'notification/port/**'
+      - 'notification/wiring/**'
+      - '.github/workflows/notification-adapters.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'notification/adapters/**'
+      - 'notification/api/**'
+      - 'notification/app/**'
+      - 'notification/domain/**'
+      - 'notification/infra/**'
+      - 'notification/port/**'
+      - 'notification/wiring/**'
+      - '.github/workflows/notification-adapters.yml'
   workflow_dispatch:
   workflow_call:
     outputs:

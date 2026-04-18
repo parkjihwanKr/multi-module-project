@@ -24,6 +24,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
+// POST /v1/notifications/broadcasts
 @Slf4j
 public class SendBroadcastNotificationHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

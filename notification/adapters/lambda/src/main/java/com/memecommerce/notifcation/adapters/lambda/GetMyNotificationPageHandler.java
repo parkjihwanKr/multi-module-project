@@ -23,6 +23,7 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
+// GET /v1/notifications/me
 @Slf4j
 public class GetMyNotificationPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

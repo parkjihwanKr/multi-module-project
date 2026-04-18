@@ -10,6 +10,15 @@ on:
       - '.github/workflows/notification-adapters.yml'
       - '.github/workflows/notification-except-adapters.yml'
       - '.github/workflows/cfn-setup-notification.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'notification/**'
+      - 'infra/cfn/notification/notification.yml'
+      - '.github/workflows/notifications.yml'
+      - '.github/workflows/notification-adapters.yml'
+      - '.github/workflows/notification-except-adapters.yml'
+      - '.github/workflows/cfn-setup-notification.yml'
 
 permissions:
   contents: read
