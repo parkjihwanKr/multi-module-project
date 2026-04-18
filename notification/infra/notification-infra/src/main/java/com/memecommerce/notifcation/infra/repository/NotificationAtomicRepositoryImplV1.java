@@ -3,6 +3,7 @@ package com.memecommerce.notifcation.infra.repository;
 import com.memecommerce.notifcation.domain.entity.Notification;
 import com.memecommerce.notifcation.domain.exception.NotificationCustomException;
 import com.memecommerce.notifcation.domain.exception.NotificationExceptionCode;
+import com.memecommerce.notifcation.infra.constants.NotificationDdbConstants;
 import com.memecommerce.notifcation.infra.mapper.CreateNotificationItemMapper;
 import com.memecommerce.notifcation.infra.validator.NotificationValidator;
 import com.memecommerce.notifcation.port.repository.NotificationAtomicRepositoryV1;
@@ -30,8 +31,10 @@ public class NotificationAtomicRepositoryImplV1 implements NotificationAtomicRep
     dynamoDbClient.putItem(
         PutItemRequest.builder()
             .tableName(table)
-            .conditionExpression("attribute_not_exists(#id)")
-            .expressionAttributeNames(Map.of("#id", "id"))
+            .conditionExpression(NotificationDdbConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID)
+            .expressionAttributeNames(Map.of(
+                NotificationDdbConstants.NAME_ID,
+                NotificationDdbConstants.FIELD_ID))
             .item(CreateNotificationItemMapper.toItem(notification))
             .build()
     );
@@ -39,51 +42,74 @@ public class NotificationAtomicRepositoryImplV1 implements NotificationAtomicRep
 
   @Override
   public List<String> deleteBulk(List<String> idList, String sub) {
-    if (idList == null || idList.isEmpty()) {
-      throw new NotificationCustomException(NotificationExceptionCode.REQUIRED_FIELDS, "idList");
-    }
-    if (sub == null || sub.isBlank()) {
-      throw new NotificationCustomException(NotificationExceptionCode.REQUIRED_FIELDS, "sub");
-    }
+    validateDeleteBulkArguments(idList, sub);
 
     Instant now = Instant.now();
+    String normalizedSub = sub.trim();
     List<String> deletedIds = new ArrayList<>();
 
     for (String id : idList) {
-      if (id == null || id.isBlank()) continue;
+      String normalizedId = normalizeId(id);
+      if (normalizedId == null) continue;
 
       try {
-        dynamoDbClient.updateItem(
-            UpdateItemRequest.builder()
-                .tableName(table)
-                .key(Map.of("id", AttributeValue.fromS(id.trim())))
-                .updateExpression(
-                    "SET #isDeleted = :true, #deletedAt = :deletedAt, #updatedAt = :updatedAt")
-                .conditionExpression(
-                    "attribute_exists(#id) AND #sub = :sub "
-                        + "AND (#isDeleted = :false OR attribute_not_exists(#isDeleted))")
-                .expressionAttributeNames(Map.of(
-                    "#id", "id",
-                    "#sub", "sub",
-                    "#isDeleted", "isDeleted",
-                    "#deletedAt", "deletedAt",
-                    "#updatedAt", "updatedAt"
-                ))
-                .expressionAttributeValues(Map.of(
-                    ":sub", AttributeValue.fromS(sub.trim()),
-                    ":true", AttributeValue.fromBool(true),
-                    ":false", AttributeValue.fromBool(false),
-                    ":deletedAt", AttributeValue.fromN(Long.toString(now.toEpochMilli())),
-                    ":updatedAt", AttributeValue.fromN(Long.toString(now.toEpochMilli()))
-                ))
-                .build()
-        );
-        deletedIds.add(id.trim());
+        dynamoDbClient.updateItem(buildSoftDeleteRequest(normalizedId, normalizedSub, now));
+        deletedIds.add(normalizedId);
       } catch (ConditionalCheckFailedException e) {
         // 이미 삭제됐거나 소유자가 다른 알림은 무시한다.
       }
     }
 
     return deletedIds;
+  }
+
+  private void validateDeleteBulkArguments(List<String> idList, String sub) {
+    if (idList == null || idList.isEmpty()) {
+      throw new NotificationCustomException(NotificationExceptionCode.REQUIRED_FIELDS, "idList");
+    }
+    if (sub == null || sub.isBlank()) {
+      throw new NotificationCustomException(NotificationExceptionCode.REQUIRED_FIELDS, "sub");
+    }
+  }
+
+  private String normalizeId(String id) {
+    if (id == null || id.isBlank()) return null;
+    return id.trim();
+  }
+
+  private UpdateItemRequest buildSoftDeleteRequest(String notificationId, String sub, Instant now) {
+    return UpdateItemRequest.builder()
+        .tableName(table)
+        .key(notificationKey(notificationId))
+        .updateExpression(NotificationDdbConstants.SET_SOFT_DELETE_NOW)
+        .conditionExpression(NotificationDdbConstants.CONDITION_SOFT_DELETE_BY_SUB)
+        .expressionAttributeNames(softDeleteAttributeNames())
+        .expressionAttributeValues(softDeleteAttributeValues(sub, now))
+        .build();
+  }
+
+  private Map<String, AttributeValue> notificationKey(String notificationId) {
+    return Map.of(
+        NotificationDdbConstants.FIELD_ID,
+        AttributeValue.fromS(notificationId));
+  }
+
+  private Map<String, String> softDeleteAttributeNames() {
+    return Map.of(
+        NotificationDdbConstants.NAME_ID, NotificationDdbConstants.FIELD_ID,
+        NotificationDdbConstants.NAME_SUB, NotificationDdbConstants.FIELD_SUB,
+        NotificationDdbConstants.NAME_IS_DELETED, NotificationDdbConstants.FIELD_IS_DELETED,
+        NotificationDdbConstants.NAME_DELETED_AT, NotificationDdbConstants.FIELD_DELETED_AT,
+        NotificationDdbConstants.NAME_UPDATED_AT, NotificationDdbConstants.FIELD_UPDATED_AT);
+  }
+
+  private Map<String, AttributeValue> softDeleteAttributeValues(String sub, Instant now) {
+    String epochMillis = Long.toString(now.toEpochMilli());
+    return Map.of(
+        NotificationDdbConstants.VALUE_SUB, AttributeValue.fromS(sub),
+        NotificationDdbConstants.VALUE_TRUE, AttributeValue.fromBool(true),
+        NotificationDdbConstants.VALUE_FALSE, AttributeValue.fromBool(false),
+        NotificationDdbConstants.VALUE_DELETED_AT, AttributeValue.fromN(epochMillis),
+        NotificationDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromN(epochMillis));
   }
 }

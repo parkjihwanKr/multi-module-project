@@ -39,6 +39,7 @@ public class DeleteNotificationHandler
   public DeleteNotificationHandler(NotificationApplicationServiceV1 notificationApplicationService){
     this.notificationApplicationService = notificationApplicationService;
   }
+
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
     // 1) 시간 측정

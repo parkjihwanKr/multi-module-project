@@ -24,10 +24,12 @@ public class NotificationTransactionRepositoryImplV1
 
   public NotificationTransactionRepositoryImplV1(
       DynamoDbClient dynamoDbClient, String notificationTable) {
-    if (dynamoDbClient == null)
+    if (dynamoDbClient == null) {
       throw new NotificationCustomException(NotificationExceptionCode.NOT_CONNECT_DDB_TABLE);
-    if (notificationTable == null || notificationTable.isBlank())
+    }
+    if (notificationTable == null || notificationTable.isBlank()) {
       throw new NotificationCustomException(NotificationExceptionCode.REQUIRE_DDB_TABLE);
+    }
     this.dynamoDbClient = dynamoDbClient;
     this.notificationTable = notificationTable.trim();
   }
@@ -72,32 +74,15 @@ public class NotificationTransactionRepositoryImplV1
     Instant effectiveNow = now == null ? Instant.now() : now;
     Update update = Update.builder()
         .tableName(notificationTable)
-        .key(Map.of("id", AttributeValue.fromS(notificationId.trim())))
-        .updateExpression("SET #readAt = :now, #updatedAt = :now")
-        .conditionExpression("attribute_exists(#id) AND attribute_not_exists(#readAt)")
-        .expressionAttributeNames(Map.of(
-            "#id", "id",
-            "#readAt", "readAt",
-            "#updatedAt", "updatedAt"
-        ))
-        .expressionAttributeValues(Map.of(
-            ":now", AttributeValue.fromN(Long.toString(effectiveNow.toEpochMilli()))
-        ))
+        .key(notificationKey(notificationId.trim()))
+        .updateExpression(NotificationDdbConstants.SET_READ_AT_UPDATED_AT_NOW)
+        .conditionExpression(NotificationDdbConstants.CONDITION_MARK_READ_IF_UNREAD)
+        .expressionAttributeNames(readAttributeNames())
+        .expressionAttributeValues(nowValues(effectiveNow))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
-    try {
-      dynamoDbClient.transactWriteItems(
-          TransactWriteItemsRequest.builder()
-              .transactItems(TransactWriteItem.builder().update(update).build())
-              .build()
-      );
-      return true;
-    } catch (ConditionalCheckFailedException e) {
-      return false;
-    } catch (TransactionCanceledException e) {
-      return false;
-    }
+    return execute(update);
   }
 
   @Override
@@ -107,39 +92,25 @@ public class NotificationTransactionRepositoryImplV1
     Instant effectiveNow = now == null ? Instant.now() : now;
     Update update = Update.builder()
         .tableName(notificationTable)
-        .key(Map.of("id", AttributeValue.fromS(notificationId.trim())))
-        .updateExpression("SET #status = :target, #updatedAt = :now")
-        .conditionExpression(
-            "attribute_exists(#id) AND #isDeleted = :true "
-                + "AND (#status = :pending OR #status = :processing)")
-        .expressionAttributeNames(Map.of(
-            "#id", "id",
-            "#status", "status",
-            "#isDeleted", "isDeleted",
-            "#updatedAt", "updatedAt"
-        ))
+        .key(notificationKey(notificationId.trim()))
+        .updateExpression(NotificationDdbConstants.SET_STATUS_UPDATED_AT_NOW)
+        .conditionExpression(NotificationDdbConstants.CONDITION_CANCELLED_IF_DELETED)
+        .expressionAttributeNames(cancelledAttributeNames())
         .expressionAttributeValues(Map.of(
-            ":true", AttributeValue.fromBool(true),
-            ":pending", AttributeValue.fromS(NotificationStatus.PENDING.getValue()),
-            ":processing", AttributeValue.fromS(NotificationStatus.PROCESSING.getValue()),
-            ":target", AttributeValue.fromS(NotificationStatus.CANCELLED.getValue()),
-            ":now", AttributeValue.fromN(Long.toString(effectiveNow.toEpochMilli()))
+            NotificationDdbConstants.VALUE_TRUE, AttributeValue.fromBool(true),
+            NotificationDdbConstants.VALUE_PENDING,
+            AttributeValue.fromS(NotificationStatus.PENDING.getValue()),
+            NotificationDdbConstants.VALUE_PROCESSING,
+            AttributeValue.fromS(NotificationStatus.PROCESSING.getValue()),
+            NotificationDdbConstants.VALUE_TARGET,
+            AttributeValue.fromS(NotificationStatus.CANCELLED.getValue()),
+            NotificationDdbConstants.VALUE_NOW,
+            AttributeValue.fromN(Long.toString(effectiveNow.toEpochMilli()))
         ))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
-    try {
-      dynamoDbClient.transactWriteItems(
-          TransactWriteItemsRequest.builder()
-              .transactItems(TransactWriteItem.builder().update(update).build())
-              .build()
-      );
-      return true;
-    } catch (ConditionalCheckFailedException e) {
-      return false;
-    } catch (TransactionCanceledException e) {
-      return false;
-    }
+    return execute(update);
   }
 
   private boolean transactStatusUpdate(
@@ -158,23 +129,58 @@ public class NotificationTransactionRepositoryImplV1
 
     Update update = Update.builder()
         .tableName(notificationTable)
-        .key(Map.of("id", AttributeValue.fromS(notificationId.trim())))
+        .key(notificationKey(notificationId.trim()))
         .updateExpression(updateExpression)
-        .conditionExpression("attribute_exists(#id) AND #status = :expected")
-        .expressionAttributeNames(Map.of(
-            "#id", "id",
-            "#status", "status",
-            "#updatedAt", "updatedAt",
-            "#deliveredAt", "deliveredAt"
-        ))
+        .conditionExpression(NotificationDdbConstants.CONDITION_STATUS_EQUALS_EXPECTED)
+        .expressionAttributeNames(statusUpdateAttributeNames())
         .expressionAttributeValues(Map.of(
-            ":expected", AttributeValue.fromS(expected.getValue()),
-            ":target", AttributeValue.fromS(target.getValue()),
-            ":now", AttributeValue.fromN(Long.toString(effectiveNow.toEpochMilli()))
+            NotificationDdbConstants.VALUE_EXPECTED, AttributeValue.fromS(expected.getValue()),
+            NotificationDdbConstants.VALUE_TARGET, AttributeValue.fromS(target.getValue()),
+            NotificationDdbConstants.VALUE_NOW,
+            AttributeValue.fromN(Long.toString(effectiveNow.toEpochMilli()))
         ))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
+    return execute(update);
+  }
+
+  private Map<String, AttributeValue> notificationKey(String notificationId) {
+    return Map.of(
+        NotificationDdbConstants.FIELD_ID,
+        AttributeValue.fromS(notificationId));
+  }
+
+  private Map<String, String> statusUpdateAttributeNames() {
+    return Map.of(
+        NotificationDdbConstants.NAME_ID, NotificationDdbConstants.FIELD_ID,
+        NotificationDdbConstants.NAME_STATUS, NotificationDdbConstants.FIELD_STATUS,
+        NotificationDdbConstants.NAME_UPDATED_AT, NotificationDdbConstants.FIELD_UPDATED_AT,
+        NotificationDdbConstants.NAME_DELIVERED_AT, NotificationDdbConstants.FIELD_DELIVERED_AT);
+  }
+
+  private Map<String, String> readAttributeNames() {
+    return Map.of(
+        NotificationDdbConstants.NAME_ID, NotificationDdbConstants.FIELD_ID,
+        NotificationDdbConstants.NAME_READ_AT, NotificationDdbConstants.FIELD_READ_AT,
+        NotificationDdbConstants.NAME_UPDATED_AT, NotificationDdbConstants.FIELD_UPDATED_AT);
+  }
+
+  private Map<String, String> cancelledAttributeNames() {
+    return Map.of(
+        NotificationDdbConstants.NAME_ID, NotificationDdbConstants.FIELD_ID,
+        NotificationDdbConstants.NAME_STATUS, NotificationDdbConstants.FIELD_STATUS,
+        NotificationDdbConstants.NAME_IS_DELETED, NotificationDdbConstants.FIELD_IS_DELETED,
+        NotificationDdbConstants.NAME_UPDATED_AT, NotificationDdbConstants.FIELD_UPDATED_AT);
+  }
+
+  private Map<String, AttributeValue> nowValues(Instant now) {
+    return Map.of(
+        NotificationDdbConstants.VALUE_NOW,
+        AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+  }
+
+  private boolean execute(Update update) {
     try {
       dynamoDbClient.transactWriteItems(
           TransactWriteItemsRequest.builder()

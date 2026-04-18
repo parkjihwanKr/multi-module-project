@@ -37,6 +37,7 @@ public final class NotificationDdbConstants {
   public static final String FIELD_IS_DELETED = "isDeleted";
   public static final String FIELD_DELETED_AT = "deletedAt";
   public static final String FIELD_VER = "ver";
+  public static final String FIELD_SUB = "sub";
 
   public static final String NAME_ID = "#id";
   public static final String NAME_SOURCE_EVENT_ID = "#sourceEventId";
@@ -70,6 +71,7 @@ public final class NotificationDdbConstants {
   public static final String NAME_IS_DELETED = "#isDeleted";
   public static final String NAME_DELETED_AT = "#deletedAt";
   public static final String NAME_VER = "#ver";
+  public static final String NAME_SUB = "#sub";
 
   public static final String VALUE_STATUS = ":status";
   public static final String VALUE_IS_DELETED = ":isDeleted";
@@ -83,9 +85,31 @@ public final class NotificationDdbConstants {
   public static final String VALUE_NULL = ":null";
   public static final String VALUE_FALSE = ":false";
   public static final String VALUE_TRUE = ":true";
+  public static final String VALUE_SUB = ":sub";
+  public static final String VALUE_NOW = ":now";
+  public static final String VALUE_TARGET = ":target";
+  public static final String VALUE_EXPECTED = ":expected";
+  public static final String VALUE_PENDING = ":pending";
+  public static final String VALUE_PROCESSING = ":processing";
 
   public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_ID =
       "attribute_not_exists(" + FIELD_ID + ")";
+  public static final String CONDITION_ATTRIBUTE_EXISTS_ID =
+      "attribute_exists(" + NAME_ID + ")";
+  public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_READ_AT =
+      "attribute_not_exists(" + NAME_READ_AT + ")";
+  public static final String CONDITION_NOT_DELETED =
+      "(" + NAME_IS_DELETED + " = " + VALUE_FALSE + " OR attribute_not_exists(" + NAME_IS_DELETED + "))";
+  public static final String CONDITION_SOFT_DELETE_BY_SUB =
+      CONDITION_ATTRIBUTE_EXISTS_ID + " AND " + NAME_SUB + " = " + VALUE_SUB + " AND " + CONDITION_NOT_DELETED;
+  public static final String CONDITION_MARK_READ_IF_UNREAD =
+      CONDITION_ATTRIBUTE_EXISTS_ID + " AND " + CONDITION_ATTRIBUTE_NOT_EXISTS_READ_AT;
+  public static final String CONDITION_STATUS_EQUALS_EXPECTED =
+      CONDITION_ATTRIBUTE_EXISTS_ID + " AND " + NAME_STATUS + " = " + VALUE_EXPECTED;
+  public static final String CONDITION_CANCELLED_IF_DELETED =
+      CONDITION_ATTRIBUTE_EXISTS_ID + " AND " + NAME_IS_DELETED + " = " + VALUE_TRUE
+          + " AND (" + NAME_STATUS + " = " + VALUE_PENDING + " OR "
+          + NAME_STATUS + " = " + VALUE_PROCESSING + ")";
 
   public static final Map<String, String> CREATE_EXPRESSION_ATTRIBUTE_NAMES = Map.ofEntries(
       Map.entry(NAME_ID, FIELD_ID),
@@ -122,8 +146,18 @@ public final class NotificationDdbConstants {
       Map.entry(NAME_VER, FIELD_VER)
   );
 
-  public static final String SET_STATUS_DATE_NOW
-      = "SET #status = :target, #updatedAt = :now, #deliveredAt = :now";
-  public static final String SET_STATUS_UPDATED_AT_NOW
-      = "SET #status = :target, #updatedAt = :now";
+  public static final String SET_STATUS_DATE_NOW =
+      "SET " + NAME_STATUS + " = " + VALUE_TARGET + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_NOW + ", "
+          + NAME_DELIVERED_AT + " = " + VALUE_NOW;
+  public static final String SET_STATUS_UPDATED_AT_NOW =
+      "SET " + NAME_STATUS + " = " + VALUE_TARGET + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_NOW;
+  public static final String SET_READ_AT_UPDATED_AT_NOW =
+      "SET " + NAME_READ_AT + " = " + VALUE_NOW + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_NOW;
+  public static final String SET_SOFT_DELETE_NOW =
+      "SET " + NAME_IS_DELETED + " = " + VALUE_TRUE + ", "
+          + NAME_DELETED_AT + " = " + VALUE_DELETED_AT + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT;
 }

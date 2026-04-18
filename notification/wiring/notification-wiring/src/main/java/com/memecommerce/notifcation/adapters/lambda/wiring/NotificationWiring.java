@@ -141,7 +141,8 @@ public final class NotificationWiring {
                 UserWiring.useOutboundPort(),
                 notificationQueryService(),
                 notificationCommandService(),
-                notificationEventApplicationService());
+                notificationEventApplicationService(),
+                commandOutboundPort());
       }
       return cachedApplicationService;
     }

@@ -4,7 +4,6 @@ import com.memecommerce.notifcation.port.repository.NotificationAtomicRepository
 import com.memecommerce.notifcation.port.service.NotificationCommandServiceV1;
 import com.memecommerce.notifcation.port.usecase.command.DeleteNotificationCommand;
 import java.util.List;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -14,7 +13,7 @@ public class NotificationCommandServiceImplV1 implements NotificationCommandServ
 
   @Override
   public List<String> delete(DeleteNotificationCommand command) {
-    Objects.requireNonNull(command);
-    return notificationAtomicRepository.deleteBulk(command.getIdList(), command.getSub());
+    return notificationAtomicRepository.deleteBulk(
+        command.getIdList(), command.getSub());
   }
 }

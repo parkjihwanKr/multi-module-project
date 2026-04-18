@@ -2,6 +2,11 @@ package com.memecommerce.notifcation.port.usecase.constants;
 
 public class NotificationConstants {
   private NotificationConstants(){}
+  public static final String SOURCE_DOMAIN_NOTIFICATION = "notification";
+  public static final String SOURCE_AGGREGATE_TYPE_BROADCAST = "BroadcastNotification";
+  public static final String EVENT_TYPE_NOTIFICATION_BROADCAST_REQUESTED =
+      "NOTIFICATION_BROADCAST_REQUESTED";
+  public static final String CATEGORY_NOTIFICATION_BROADCAST = "NOTIFICATION_BROADCAST";
   public static final String SOURCE_DOMAIN_MEME_EMOJI = "meme-emoji";
   public static final String SOURCE_AGGREGATE_TYPE_MEME_EMOJI = "MemeEmoji";
   public static final String EVENT_TYPE_MEME_EMOJI_COMMISSION_REQUESTED =

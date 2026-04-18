@@ -1,10 +1,16 @@
 package com.memecommerce.notification.api.converter;
 
 import com.memecommerce.common.pagination.PageRequest;
+import com.memecommerce.notifcation.domain.entity.NotificationAudienceType;
+import com.memecommerce.notifcation.domain.entity.NotificationChannel;
+import com.memecommerce.notifcation.domain.entity.NotificationSeverity;
 import com.memecommerce.notifcation.port.usecase.request.DeleteNotificationRequest;
 import com.memecommerce.notifcation.port.usecase.request.GetMyNotificationPageRequest;
 import com.memecommerce.notifcation.port.usecase.request.GetNotificationRequest;
+import com.memecommerce.notifcation.port.usecase.request.SendBroadcastRequest;
 import com.memecommerce.notification.api.dto.NotificationRequestDto.DeleteDto;
+import com.memecommerce.notification.api.dto.NotificationRequestDto.SendBroadcastDto;
+import java.time.Instant;
 
 public final class NotificationApiConverter {
   private NotificationApiConverter() {}
@@ -18,6 +24,56 @@ public final class NotificationApiConverter {
   }
 
   public static DeleteNotificationRequest toDeleteRequest(DeleteDto dto, String sub){
-    return DeleteNotificationRequest.of(dto.getIdList(), sub);
+    return DeleteNotificationRequest.of(
+        dto.getIdList(),
+        sub,
+        trimToNull(dto.getReason()),
+        parseInstant(dto.getRequestedAt(), "requestedAt"),
+        trimToNull(dto.getIdempotencyKey())
+    );
+  }
+
+  public static SendBroadcastRequest toSendBroadcastRequest(SendBroadcastDto dto, String sub){
+    NotificationAudienceType audienceType = NotificationAudienceType.from(dto.getAudienceType());
+    String targetKey = normalizeTargetKey(dto.getTargetKey(), audienceType);
+
+    return SendBroadcastRequest.of(
+        sub,
+        dto.getTitle(),
+        dto.getMessage(),
+        NotificationChannel.from(dto.getChannel()),
+        audienceType,
+        targetKey,
+        dto.getBroadcastId(),
+        NotificationSeverity.from(dto.getSeverity()),
+        dto.getTemplateCode(),
+        dto.getDedupeKey(),
+        dto.getMetadataJson(),
+        dto.getPayloadJson(),
+        parseInstant(dto.getScheduledAt(), "scheduledAt"),
+        parseInstant(dto.getExpiresAt(), "expiresAt")
+    );
+  }
+
+  private static String normalizeTargetKey(String targetKey, NotificationAudienceType audienceType) {
+    String normalized = trimToNull(targetKey);
+    if (normalized != null) return normalized;
+    return audienceType == null ? null : audienceType.getValue();
+  }
+
+  private static Instant parseInstant(String value, String fieldName) {
+    String normalized = trimToNull(value);
+    if (normalized == null) return null;
+    try {
+      return Instant.parse(normalized);
+    } catch (Exception e) {
+      throw new IllegalArgumentException(fieldName + " must be ISO-8601 instant");
+    }
+  }
+
+  private static String trimToNull(String value) {
+    if (value == null) return null;
+    String normalized = value.trim();
+    return normalized.isEmpty() ? null : normalized;
   }
 }

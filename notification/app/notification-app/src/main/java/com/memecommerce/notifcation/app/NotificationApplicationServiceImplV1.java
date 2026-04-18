@@ -4,14 +4,19 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.notifcation.domain.entity.Notification;
 import com.memecommerce.notifcation.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notifcation.port.app.NotificationEventApplicationServiceV1;
+import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notifcation.port.service.NotificationCommandServiceV1;
 import com.memecommerce.notifcation.port.service.NotificationQueryServiceV1;
 import com.memecommerce.notifcation.port.usecase.command.DeleteNotificationCommand;
+import com.memecommerce.notifcation.port.usecase.command.SendBroadcastCommand;
 import com.memecommerce.notifcation.port.usecase.outbox.PublishNotificationOutboxToQueueCommand;
 import com.memecommerce.notifcation.port.usecase.request.DeleteNotificationRequest;
 import com.memecommerce.notifcation.port.usecase.request.GetMyNotificationPageRequest;
 import com.memecommerce.notifcation.port.usecase.request.GetNotificationRequest;
+import com.memecommerce.notifcation.port.usecase.request.SendBroadcastRequest;
 import com.memecommerce.notifcation.port.usecase.response.GetNotificationResponse;
+import com.memecommerce.notifcation.port.usecase.response.SendBroadcastResponse;
+import com.memecommerce.notifcation.port.usecase.snapshot.NotificationSnapshot;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +28,7 @@ public class NotificationApplicationServiceImplV1 implements NotificationApplica
   private final NotificationQueryServiceV1 notificationQueryService;
   private final NotificationCommandServiceV1 notificationCommandService;
   private final NotificationEventApplicationServiceV1 notificationEventApplicationService;
+  private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
 
   @Override
   public GetNotificationResponse get(GetNotificationRequest request) {
@@ -47,17 +53,31 @@ public class NotificationApplicationServiceImplV1 implements NotificationApplica
 
   @Override
   public void delete(DeleteNotificationRequest request) {
-    // 1) 사용자 신원 검증
+    // 1) 사용자 권한 검증
     userQueryOutboundPort.validateUserOrThrow(request.getSub());
 
-    // 2) 알림 삭제 요청
+    // 2) 삭제 커맨드 생성 및 soft delete 수행
     DeleteNotificationCommand command =
-        DeleteNotificationCommand.of(request.getIdList(), request.getSub());
+        DeleteNotificationCommand.of(
+            request.getIdList(),
+            request.getSub(),
+            request.getReason(),
+            request.getRequestedAt(),
+            request.getIdempotencyKey());
     List<String> deletedIds = notificationCommandService.delete(command);
     if (deletedIds.isEmpty()) return;
 
-    // 3) delete outbox publish (1 id = 1 SQS message)
+    // 3) 삭제 후처리를 위한 outbox publish (1 id = 1 SQS message)
     notificationEventApplicationService.publishOutbox(
         PublishNotificationOutboxToQueueCommand.softDelete(deletedIds));
+  }
+
+  @Override
+  public SendBroadcastResponse send(SendBroadcastRequest request) {
+    userQueryOutboundPort.validateUserOrThrow(request.getSub());
+
+    NotificationSnapshot snapshot =
+        notificationCommandOutboundPort.sendBroadcast(SendBroadcastCommand.from(request));
+    return SendBroadcastResponse.from(snapshot, request.getBroadcastId());
   }
 }

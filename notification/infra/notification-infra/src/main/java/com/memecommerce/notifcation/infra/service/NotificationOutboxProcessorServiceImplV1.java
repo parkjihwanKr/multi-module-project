@@ -65,7 +65,10 @@ public class NotificationOutboxProcessorServiceImplV1 implements NotificationOut
 
     String notificationId = message.notificationId();
     Notification current = get(notificationId);
-    if (current == null || current.getStatus() == null || current.getStatus().isFinalStatus()) {
+    if (current == null
+        || current.isDeleted()
+        || current.getStatus() == null
+        || current.getStatus().isFinalStatus()) {
       return;
     }
 
@@ -73,6 +76,7 @@ public class NotificationOutboxProcessorServiceImplV1 implements NotificationOut
       if (!moveToProcessingIfNeeded(current)) {
         Notification latest = get(notificationId);
         if (latest == null
+            || latest.isDeleted()
             || latest.getStatus() == null
             || latest.getStatus().isFinalStatus()
             || latest.getStatus() != NotificationStatus.PROCESSING) {
