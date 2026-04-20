@@ -3,6 +3,7 @@ name: User - Build & Publish libs
 
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
