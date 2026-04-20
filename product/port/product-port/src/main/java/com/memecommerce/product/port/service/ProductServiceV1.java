@@ -4,17 +4,14 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.domain.converter.ProductCreateSpec;
 import com.memecommerce.product.domain.converter.ProductUpdateSpec;
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.domain.query.ProductPageQuery;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
-import com.memecommerce.product.port.snapshot.ProductThumbnailSnapshot;
-import com.memecommerce.product.port.usecase.result.GetProductResult;
+import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 public interface ProductServiceV1 {
   Product create(ProductCreateSpec createSpec);
-  PageResult<Product> getProductsPage(Map<String, String> qsp, String sub);
+  PageResult<Product> getSummarizedProductPage(GetSummarizedProductPageRequest request);
   Product findById(String productId);
   ProductSnapshot findSnapshotById(String productId);
   List<Product> findByIds(Set<String> ids);

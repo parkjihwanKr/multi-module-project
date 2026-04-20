@@ -33,6 +33,8 @@ Resources:
     Properties:
       TableName: memecommerce-products
       BillingMode: PAY_PER_REQUEST
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
 
       AttributeDefinitions:
         - AttributeName: id
@@ -115,6 +117,21 @@ Resources:
           Projection:
             ProjectionType: ALL
 
+  ProductDraftCreatedDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memecommerce-product-draft-created-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+
+  ProductDraftCreatedQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "memecommerce-product-draft-created-${DeployEnv}"
+      VisibilityTimeout: 180
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt ProductDraftCreatedDlq.Arn
+        maxReceiveCount: 5
+
   # 1) Lambda execution role
   ProductLambdaRole:
     Type: AWS::IAM::Role
@@ -158,6 +175,33 @@ Resources:
                   - !GetAtt ProductsTable.Arn
                   - !Sub "${ProductsTable.Arn}/index/*"
 
+              - Sid: ProductTableStreamRead
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource:
+                  - !GetAtt ProductsTable.StreamArn
+
+        - PolicyName: product-sqs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ProductDraftQueuePublishConsume
+                Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:ChangeMessageVisibility
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !GetAtt ProductDraftCreatedQueue.Arn
+                  - !GetAtt ProductDraftCreatedDlq.Arn
+
                 # 추가 여지가 존재함.
 #              - Sid: ProductTableTxnOptional
 #                Effect: Allow
@@ -199,11 +243,39 @@ Resources:
     Properties:
       FunctionName: "create-product-adapters"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.CreateProductHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapters.lambda.CreateProductDraftHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+
+  ProductDraftCreatedStreamFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "product-draft-created-stream-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.ProductDraftCreatedStreamHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCT_DRAFT_EVENT_QUEUE_URL: !Ref ProductDraftCreatedQueue
+
+  ProductDraftCreatedConsumeFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "product-draft-created-consume-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.ProductDraftCreatedConsumeHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: 60
+      Environment:
+        Variables:
+          PRODUCT_DRAFT_EVENT_QUEUE_URL: !Ref ProductDraftCreatedQueue
 
   PatchProductFn:
     Type: AWS::Lambda::Function
@@ -211,6 +283,28 @@ Resources:
       FunctionName: "patch-product-adapters"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.product.adapters.lambda.PatchProductHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  ApproveProductFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "approve-product-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.ApproveProductHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  RejectProductFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "reject-product-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.RejectProductHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
@@ -243,7 +337,7 @@ Resources:
     Properties:
       FunctionName: "get-summarized-products-adapters"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.GetSummarizedProductsHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapters.lambda.GetSummarizedProductListHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
@@ -307,6 +401,36 @@ Resources:
       ApiId: !Ref ProductHttpApi
       RouteKey: "PATCH /v1/products/{id}"
       Target: !Sub "integrations/${IntegPatchProduct}"
+
+  IntegApproveProduct:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApproveProductFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteApproveProduct:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      RouteKey: "POST /v1/products/approve"
+      Target: !Sub "integrations/${IntegApproveProduct}"
+
+  IntegRejectProduct:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RejectProductFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteRejectProduct:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      RouteKey: "POST /v1/products/reject"
+      Target: !Sub "integrations/${IntegRejectProduct}"
 
   IntegDeleteProduct:
     Type: AWS::ApiGatewayV2::Integration
@@ -393,6 +517,22 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
+  PermInvokeApproveProduct:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ApproveProductFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
+
+  PermInvokeRejectProduct:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RejectProductFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
+
   PermInvokeDeleteProduct:
     Type: AWS::Lambda::Permission
     Properties:
@@ -425,6 +565,26 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
+  ProductDraftCreatedStreamEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      BatchSize: 10
+      StartingPosition: LATEST
+      EventSourceArn: !GetAtt ProductsTable.StreamArn
+      FunctionName: !Ref ProductDraftCreatedStreamFn
+      Enabled: true
+      MaximumRetryAttempts: 3
+
+  ProductDraftCreatedConsumeEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt ProductDraftCreatedQueue.Arn
+      FunctionName: !Ref ProductDraftCreatedConsumeFn
+      BatchSize: 10
+      Enabled: true
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
 Outputs:
   ProductApiId:
     Description: "HTTP API id for product"
@@ -437,3 +597,27 @@ Outputs:
   ProductsTableName:
     Description: "DynamoDB products table name"
     Value: !Ref ProductsTable
+
+  ProductsTableStreamArn:
+    Description: "DynamoDB products table stream ARN"
+    Value: !GetAtt ProductsTable.StreamArn
+
+  ProductDraftCreatedQueueName:
+    Description: "Product draft created queue name"
+    Value: !GetAtt ProductDraftCreatedQueue.QueueName
+
+  ProductDraftCreatedQueueArn:
+    Description: "Product draft created queue ARN"
+    Value: !GetAtt ProductDraftCreatedQueue.Arn
+
+  ProductDraftCreatedDlqName:
+    Description: "Product draft created DLQ name"
+    Value: !GetAtt ProductDraftCreatedDlq.QueueName
+
+  ProductDraftCreatedStreamFnName:
+    Description: "Product draft created stream handler name"
+    Value: !Ref ProductDraftCreatedStreamFn
+
+  ProductDraftCreatedConsumeFnName:
+    Description: "Product draft created consume handler name"
+    Value: !Ref ProductDraftCreatedConsumeFn

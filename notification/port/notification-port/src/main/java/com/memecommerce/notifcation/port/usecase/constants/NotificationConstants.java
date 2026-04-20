@@ -12,4 +12,8 @@ public class NotificationConstants {
   public static final String EVENT_TYPE_MEME_EMOJI_COMMISSION_REQUESTED =
       "MEME_EMOJI_COMMISSION_REQUESTED";
   public static final String CATEGORY_MEME_EMOJI_COMMISSION = "MEME_EMOJI_COMMISSION";
+  public static final String SOURCE_DOMAIN_PRODUCT = "product";
+  public static final String SOURCE_AGGREGATE_TYPE_PRODUCT = "Product";
+  public static final String EVENT_TYPE_PRODUCT_DRAFT_CREATED = "PRODUCT_DRAFT_CREATED";
+  public static final String CATEGORY_PRODUCT_DRAFT = "PRODUCT_DRAFT";
 }

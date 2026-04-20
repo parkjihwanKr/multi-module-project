@@ -30,6 +30,10 @@ public enum ProductExceptionCode {
   REQUIRED_DDB_CLIENT(
       HttpStatusCode.NOT_FOUND, "PRODUCT-009",
       "해당 상품의 DDB 클라이언트와 연결되지 않았습니다."),
+  NOT_ALLOW_UPDATE_STATUS(
+      HttpStatusCode.NOT_FOUND, "PRODUCT-010",
+      "해당 상품은 수정할 수 없는 상태입니다."
+  ),
   ;
   private final int httpStatus;
   private final String errorCode;

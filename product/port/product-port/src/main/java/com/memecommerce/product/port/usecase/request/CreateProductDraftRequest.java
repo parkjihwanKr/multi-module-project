@@ -2,7 +2,6 @@ package com.memecommerce.product.port.usecase.request;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.types.S3ObjectMeta;
-import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
@@ -10,7 +9,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class CreateProductRequest {
+public class CreateProductDraftRequest {
   private final String userSub;
   private final String name;
   private final String description;
@@ -25,7 +24,7 @@ public class CreateProductRequest {
   private final List<S3ObjectMeta> images;
 
   @Builder
-  private CreateProductRequest(
+  private CreateProductDraftRequest(
       String userSub, String name, String description,
       Long quantity, BigDecimal price, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList,
@@ -87,18 +86,5 @@ public class CreateProductRequest {
         throw new IllegalArgumentException(fieldName + "에 공란 값이 포함될 수 없습니다.");
       }
     }
-  }
-
-  public static CreateTxnCommand toTxnCommand(CreateProductRequest command, String nickname) {
-    return CreateTxnCommand.builder()
-        .userSub(command.getUserSub())
-        .name(command.getName())
-        .description(command.getDescription())
-        .price(command.getPrice())
-        .coverImageKey(command.getCoverImageKey())
-        .imageKeyList(command.getImageKeyList())
-        .certificateKeyList(command.getCertificateKeyList())
-        .ownerNickname(nickname)
-        .build();
   }
 }

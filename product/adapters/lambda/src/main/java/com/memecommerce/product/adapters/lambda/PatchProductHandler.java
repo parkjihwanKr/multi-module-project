@@ -29,8 +29,14 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class PatchProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final ProductApplicationServiceV1 productApplicationService
-      = PlatformWiring.productApplicationService();
+  private final ProductApplicationServiceV1 productApplicationService;
+  public PatchProductHandler(){
+    this(PlatformWiring.productApplicationService());
+  }
+
+  public PatchProductHandler(ProductApplicationServiceV1 productApplicationService){
+    this.productApplicationService = productApplicationService;
+  }
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
@@ -68,7 +74,7 @@ public class PatchProductHandler
 
       UpdateProductResult productResult
           = productApplicationService.update(
-              ProductApiConverter.toUpdateCommand(dto));
+              ProductApiConverter.toUpdateCommand(dto, productId, userSub));
 
       ProductView view = ProductApiConverter.toView(productResult);
       StandardResponse<ProductView> payload = StandardResponse.ok(view);

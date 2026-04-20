@@ -4,16 +4,22 @@ plugins {
 }
 
 dependencies {
-    api project(":product:api:product-api")
-    implementation project(":product:wiring:product-wiring")
-    implementation project(":product:port:product-port")
-
-    implementation project(":platform:wiring")
-    implementation project(":platform:adapters:core")
-    implementation project(":platform:adapters:http-lambda")
-
     implementation project(':common:web')
     implementation project(':common:types')
+
+    implementation project(":product:api:product-api")
+    implementation project(":product:port:product-port")
+    implementation project(":platform:adapters:core")
+    implementation project(":platform:adapters:ddb-lambda")
+    implementation project(":platform:wiring")
+
+    // #fix 의존성 충돌 이슈 :
+    // "product:apdaters:lambda <-> platform:adapters:lambda로 인한 패키지 명명 수정
+    /* @link{ settings.gradle} */
+    implementation project(":platform:adapters:http-lambda")
+
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
 
     // valid
     implementation 'jakarta.validation:jakarta.validation-api:3.0.2'

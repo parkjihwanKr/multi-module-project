@@ -1,26 +1,6 @@
 name: Notification - Build & Publish libs
 
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'notification/api/**'
-      - 'notification/app/**'
-      - 'notification/domain/**'
-      - 'notification/infra/**'
-      - 'notification/port/**'
-      - 'notification/wiring/**'
-      - '.github/workflows/notification-except-adapters.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'notification/api/**'
-      - 'notification/app/**'
-      - 'notification/domain/**'
-      - 'notification/infra/**'
-      - 'notification/port/**'
-      - 'notification/wiring/**'
-      - '.github/workflows/notification-except-adapters.yml'
   workflow_dispatch:
   workflow_call:
 

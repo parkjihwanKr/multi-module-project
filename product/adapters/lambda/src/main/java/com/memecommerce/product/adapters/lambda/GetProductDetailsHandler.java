@@ -22,9 +22,15 @@ import lombok.extern.slf4j.Slf4j;
 public class GetProductDetailsHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final ProductApplicationServiceV1 productApplicationService
-      = PlatformWiring.productApplicationService();
+  private final ProductApplicationServiceV1 productApplicationService;
 
+  public GetProductDetailsHandler(){
+    this(PlatformWiring.productApplicationService());
+  }
+
+  public GetProductDetailsHandler(ProductApplicationServiceV1 productApplicationService){
+    this.productApplicationService = productApplicationService;
+  }
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
       APIGatewayV2HTTPEvent event, Context context) {

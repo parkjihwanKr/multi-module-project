@@ -37,6 +37,7 @@ public class UpdateProductResult {
         .certificatesToString(updated.getCertificateKeyList())
         .imageListToString(updated.getImageKeyList())
         .coverImageKey(updated.getCoverImageKey())
+        .certVisibility(updated.isCertVisibility())
         .availableQty(availableQty)
         .totalQty(totalQty)
         .build();
