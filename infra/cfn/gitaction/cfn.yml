@@ -196,6 +196,16 @@ Resources:
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-handler"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-handler-*"
 
+          - Sid: ManageLambdaEventSourceMappings
+            Effect: Allow
+            Action:
+              - lambda:CreateEventSourceMapping
+              - lambda:DeleteEventSourceMapping
+              - lambda:GetEventSourceMapping
+              - lambda:ListEventSourceMappings
+              - lambda:UpdateEventSourceMapping
+            Resource: !Sub "arn:${AWS::Partition}:lambda:*:*:event-source-mapping:*"
+
           # 2) API Gateway 관리
           - Sid: ManageHttpApis
             Effect: Allow

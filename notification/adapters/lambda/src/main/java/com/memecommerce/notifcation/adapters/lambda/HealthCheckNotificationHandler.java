@@ -16,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * NotificationHealthCheckHandler
  * - Lambda func name : health-check-Notification-adapters
- * - Route Path : GET v1/Notifications/health
+ * - Route Path : GET /v1/notifications/health
  * - 목적: Notification 도메인 "헬스 체크(bootstrap)" 전용 핸들러
  * - 원칙:
  *   1) 외부 의존성 호출 금지(DB/Redis/타 서비스/SSM 등)

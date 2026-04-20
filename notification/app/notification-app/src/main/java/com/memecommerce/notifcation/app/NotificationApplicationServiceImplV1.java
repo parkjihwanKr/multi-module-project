@@ -2,6 +2,8 @@ package com.memecommerce.notifcation.app;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.notifcation.domain.entity.Notification;
+import com.memecommerce.notifcation.domain.exception.NotificationCustomException;
+import com.memecommerce.notifcation.domain.exception.NotificationExceptionCode;
 import com.memecommerce.notifcation.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notifcation.port.app.NotificationEventApplicationServiceV1;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
@@ -33,8 +35,7 @@ public class NotificationApplicationServiceImplV1 implements NotificationApplica
   @Override
   public GetNotificationResponse get(GetNotificationRequest request) {
     userQueryOutboundPort.getUserSnapshot(request.getSub());
-    Notification notification = notificationQueryService.getById(request.getId());
-    if (notification == null) return null;
+    Notification notification = getReadableNotificationOrThrow(request);
 
     boolean shouldMarkRead = notification.getReadAt() == null && !notification.isDeleted();
     if (shouldMarkRead) {
@@ -79,5 +80,24 @@ public class NotificationApplicationServiceImplV1 implements NotificationApplica
     NotificationSnapshot snapshot =
         notificationCommandOutboundPort.sendBroadcast(SendBroadcastCommand.from(request));
     return SendBroadcastResponse.from(snapshot, request.getBroadcastId());
+  }
+
+  private Notification getReadableNotificationOrThrow(GetNotificationRequest request) {
+    Notification notification = notificationQueryService.getById(request.getId());
+    if (notification == null || notification.isDeleted()) {
+      throw new NotificationCustomException(NotificationExceptionCode.NOT_FOUND);
+    }
+
+    String requesterSub = request.getSub();
+    String targetKey = notification.getTargetKey();
+    if (requesterSub == null
+        || requesterSub.isBlank()
+        || targetKey == null
+        || targetKey.isBlank()
+        || !requesterSub.trim().equals(targetKey.trim())) {
+      throw new NotificationCustomException(NotificationExceptionCode.NOT_FOUND);
+    }
+
+    return notification;
   }
 }

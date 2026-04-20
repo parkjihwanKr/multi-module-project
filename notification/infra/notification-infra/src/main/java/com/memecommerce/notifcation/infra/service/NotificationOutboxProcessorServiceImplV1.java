@@ -1,6 +1,7 @@
 package com.memecommerce.notifcation.infra.service;
 
 import com.memecommerce.notifcation.domain.entity.Notification;
+import com.memecommerce.notifcation.domain.entity.NotificationChannel;
 import com.memecommerce.notifcation.domain.entity.NotificationStatus;
 import com.memecommerce.notifcation.port.repository.NotificationQueryRepositoryV1;
 import com.memecommerce.notifcation.port.repository.NotificationTransactionRepositoryV1;
@@ -86,6 +87,11 @@ public class NotificationOutboxProcessorServiceImplV1 implements NotificationOut
 
       Notification processing = get(notificationId);
       if (processing == null || processing.getStatus() != NotificationStatus.PROCESSING) {
+        return;
+      }
+
+      if (processing.getChannel() != NotificationChannel.IN_APP) {
+        markFailedIfPossible(notificationId);
         return;
       }
 

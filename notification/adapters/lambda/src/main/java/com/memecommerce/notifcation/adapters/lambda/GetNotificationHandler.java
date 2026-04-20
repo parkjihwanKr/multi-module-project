@@ -4,6 +4,8 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.notifcation.adapters.lambda.wiring.NotificationWiring;
@@ -11,8 +13,10 @@ import com.memecommerce.notifcation.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notifcation.port.usecase.request.GetNotificationRequest;
 import com.memecommerce.notifcation.port.usecase.response.GetNotificationResponse;
 import com.memecommerce.notification.api.converter.NotificationApiConverter;
+import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import lombok.extern.slf4j.Slf4j;
 
@@ -51,8 +55,16 @@ public class GetNotificationHandler
       // 5) 최종 응답
       StandardResponse<GetNotificationResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    }catch (Exception e) {
-      throw new RuntimeException();
+    } catch (IllegalArgumentException e) {
+      return ApiErrorResponses.badRequest(
+          ErrorCode.BAD_REQUEST.getCode(), e.getMessage(), t0);
+    } catch (DomainException e) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(e.getErrorCode()),
+          e.getErrorCode(), e.getMessage(), t0);
+    } catch (Exception e) {
+      return ApiErrorResponses.serverError(
+          ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);
     }
   }
 }
