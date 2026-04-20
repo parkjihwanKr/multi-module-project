@@ -5,6 +5,5 @@ import java.util.Optional;
 
 public interface ProductQueryRepositoryV1 {
   Optional<Product> findById(String productId);
-  Product create(Product product);
-  Product update(Product product);
+  void assertNameNotDuplicated(String name);
 }

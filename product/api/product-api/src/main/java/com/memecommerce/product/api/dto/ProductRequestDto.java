@@ -19,7 +19,7 @@ public class ProductRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
-  public static class CreateDto {
+  public static class CreateDraftDto {
 
     private static final long MAX_FILE_SIZE_BYTES = 10L * 1024 * 1024;
 
@@ -41,6 +41,8 @@ public class ProductRequestDto {
     private List<S3ObjectMeta> images;        // 업로드 메타(선택)
     @Valid
     private List<S3ObjectMeta> certificates;  // 업로드 메타(선택)
+
+    private boolean isCertificateVisible;
   }
 
   @Getter

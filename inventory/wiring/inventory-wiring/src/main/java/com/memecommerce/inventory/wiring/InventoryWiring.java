@@ -3,6 +3,7 @@ package com.memecommerce.inventory.wiring;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.inventory.domain.factory.InventoryFactory;
 import com.memecommerce.inventory.infra.export.InventoryCommandOutboundPortImplV1;
+import com.memecommerce.inventory.infra.export.InventoryQueryOutboundPortImplV1;
 import com.memecommerce.inventory.infra.repository.InventoryAtomicRepositoryImplV1;
 import com.memecommerce.inventory.infra.repository.InventoryQueryRepositoryImplV1;
 import com.memecommerce.inventory.infra.repository.InventoryTxnRepositoryImplV1;
@@ -26,7 +27,7 @@ public final class InventoryWiring {
   private static volatile Clock cachedClock;
   private static volatile InventoryFactory cachedInventoryFactory;
 
-  // private static volatile InventoryQueryOutboundPortV1 cachedInventoryQueryOutboundPort;
+  private static volatile InventoryQueryOutboundPortV1 cachedInventoryQueryOutboundPort;
   private static volatile InventoryCommandOutboundPortV1 cachedInventoryCommandOutboundPort;
   private static volatile InventoryQueryRepositoryV1 cachedInventoryQueryRepository;
   private static volatile InventoryAtomicRepositoryV1 cachedInventoryAtomicRepository;
@@ -75,6 +76,19 @@ public final class InventoryWiring {
                 inventoryAtomicRepository());
       }
       return cachedInventoryCommandOutboundPort;
+    }
+  }
+
+  public static InventoryQueryOutboundPortV1 inventoryQueryOutboundPort() {
+    InventoryQueryOutboundPortV1 local = cachedInventoryQueryOutboundPort;
+    if (local != null) return local;
+
+    synchronized (InventoryWiring.class) {
+      if (cachedInventoryQueryOutboundPort == null) {
+        cachedInventoryQueryOutboundPort =
+            new InventoryQueryOutboundPortImplV1(inventoryQueryRepository());
+      }
+      return cachedInventoryQueryOutboundPort;
     }
   }
 

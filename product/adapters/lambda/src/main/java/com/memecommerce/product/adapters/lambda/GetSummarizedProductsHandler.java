@@ -21,8 +21,15 @@ import lombok.extern.slf4j.Slf4j;
 public class GetSummarizedProductsHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final ProductApplicationServiceV1 productApplicationService
-      = PlatformWiring.productApplicationService();
+  private final ProductApplicationServiceV1 productApplicationService;
+
+  public GetSummarizedProductsHandler(){
+    this(PlatformWiring.productApplicationService());
+  }
+
+  public GetSummarizedProductsHandler(ProductApplicationServiceV1 productApplicationService){
+    this.productApplicationService = productApplicationService;
+  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(

@@ -9,11 +9,8 @@ import com.memecommerce.payment.port.service.PaymentEventApplicationServiceV1;
 import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.usecase.outbox.ConsumePaymentOutboxCommand;
 import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
-import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
-import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
-import com.memecommerce.reservation.port.usecase.query.ReleaseInventoryReservationQuery;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 

@@ -1,0 +1,43 @@
+name: Products
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'product/**'
+      - 'infra/cfn/product/product.yml'
+      - '.github/workflows/products.yml'
+      - '.github/workflows/product-adapters.yml'
+      - '.github/workflows/product-except-adapters.yml'
+      - '.github/workflows/cfn-setup-product.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'product/**'
+      - 'infra/cfn/product/product.yml'
+      - '.github/workflows/products.yml'
+      - '.github/workflows/product-adapters.yml'
+      - '.github/workflows/product-except-adapters.yml'
+      - '.github/workflows/cfn-setup-product.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  product-except-adapters:
+    uses: ./.github/workflows/product-except-adapters.yml
+    secrets: inherit
+
+  product-adapters:
+    needs: product-except-adapters
+    uses: ./.github/workflows/product-adapters.yml
+    secrets: inherit
+
+  cfn-setup-product:
+    if: github.event_name == 'push'
+    needs: product-adapters
+    uses: ./.github/workflows/cfn-setup-product.yml
+    secrets: inherit
+    with:
+      artifact_key: ${{ needs.product-adapters.outputs.artifact_key }}

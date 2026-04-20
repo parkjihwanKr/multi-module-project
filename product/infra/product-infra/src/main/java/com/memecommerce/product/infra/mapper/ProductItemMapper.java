@@ -1,0 +1,143 @@
+package com.memecommerce.product.infra.mapper;
+
+import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductStatus;
+import com.memecommerce.product.domain.exception.ProductCustomException;
+import com.memecommerce.product.domain.exception.ProductExceptionCode;
+import com.memecommerce.product.infra.constants.ProductDdbConstants;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+
+public abstract class ProductItemMapper {
+  protected ProductItemMapper() {}
+
+  public static AttributeValue stringAttr(String value) {
+    return AttributeValue.builder().s(value).build();
+  }
+
+  public static AttributeValue numberAttr(Number value) {
+    return AttributeValue.builder().n(String.valueOf(value)).build();
+  }
+
+  public static AttributeValue decimalAttr(BigDecimal value) {
+    return AttributeValue.builder().n(value.toPlainString()).build();
+  }
+
+  public static AttributeValue boolAttr(Boolean value) {
+    return AttributeValue.builder().bool(Boolean.TRUE.equals(value)).build();
+  }
+
+  public static AttributeValue instantEpochMillisAttr(Instant value) {
+    return AttributeValue.builder().n(Long.toString(value.toEpochMilli())).build();
+  }
+
+  public static AttributeValue nullAttr() {
+    return AttributeValue.builder().nul(true).build();
+  }
+
+  public static AttributeValue stringListAttr(List<String> values) {
+    List<AttributeValue> list = new ArrayList<>();
+    if (values != null) {
+      for (String value : values) {
+        if (value == null) {
+          continue;
+        }
+        list.add(stringAttr(value));
+      }
+    }
+    return AttributeValue.builder().l(list).build();
+  }
+
+  public static Product toDomain(Map<String, AttributeValue> attrs) {
+    if (attrs == null || attrs.isEmpty()) {
+      throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
+    }
+
+    String id = stringValue(attrs, ProductDdbConstants.FIELD_ID);
+    if (id == null || id.isBlank()) {
+      throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
+    }
+
+    return Product.Builder.builder()
+        .id(id)
+        .userSub(stringValue(attrs, ProductDdbConstants.FIELD_USER_SUB))
+        .name(stringValue(attrs, ProductDdbConstants.FIELD_NAME))
+        .description(stringValue(attrs, ProductDdbConstants.FIELD_DESCRIPTION))
+        .price(decimalValue(attrs, ProductDdbConstants.FIELD_PRICE))
+        .status(statusValue(attrs, ProductDdbConstants.FIELD_STATUS))
+        .createdAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_CREATED_AT))
+        .updatedAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_UPDATED_AT))
+        .certVisibility(boolValue(attrs, ProductDdbConstants.FIELD_CERT_VISIBILITY, false))
+        .coverImageKey(stringValue(attrs, ProductDdbConstants.FIELD_COVER_IMAGE_KEY))
+        .imageKeyList(stringListValue(attrs, ProductDdbConstants.FIELD_IMAGE_KEY_LIST))
+        .certificateKeyList(stringListValue(attrs, ProductDdbConstants.FIELD_CERTIFICATE_KEY_LIST))
+        .statusCreatedAt(stringValue(attrs, ProductDdbConstants.FIELD_STATUS_CREATED_AT))
+        .ver(longValue(attrs, ProductDdbConstants.FIELD_VER))
+        .ownerNickname(stringValue(attrs, ProductDdbConstants.FIELD_OWNER_NICKNAME))
+        .build();
+  }
+
+  protected static String stringValue(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || Boolean.TRUE.equals(attributeValue.nul())) {
+      return null;
+    }
+    String value = attributeValue.s();
+    return (value == null || value.isBlank()) ? null : value;
+  }
+
+  protected static Long longValue(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || attributeValue.n() == null || attributeValue.n().isBlank()) {
+      return null;
+    }
+    return Long.parseLong(attributeValue.n());
+  }
+
+  protected static BigDecimal decimalValue(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || attributeValue.n() == null || attributeValue.n().isBlank()) {
+      return null;
+    }
+    return new BigDecimal(attributeValue.n());
+  }
+
+  protected static boolean boolValue(
+      Map<String, AttributeValue> item, String fieldName, boolean defaultValue) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || attributeValue.bool() == null) {
+      return defaultValue;
+    }
+    return attributeValue.bool();
+  }
+
+  protected static Instant instantEpochMillisValue(Map<String, AttributeValue> item, String fieldName) {
+    Long epochMillis = longValue(item, fieldName);
+    return epochMillis == null ? null : Instant.ofEpochMilli(epochMillis);
+  }
+
+  protected static ProductStatus statusValue(Map<String, AttributeValue> item, String fieldName) {
+    String statusCode = stringValue(item, fieldName);
+    return statusCode == null ? null : ProductStatus.from(statusCode);
+  }
+
+  protected static List<String> stringListValue(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || attributeValue.l() == null) {
+      return null;
+    }
+
+    List<String> values = new ArrayList<>();
+    for (AttributeValue entry : attributeValue.l()) {
+      if (entry == null || entry.s() == null) {
+        continue;
+      }
+      values.add(entry.s());
+    }
+    return values;
+  }
+}

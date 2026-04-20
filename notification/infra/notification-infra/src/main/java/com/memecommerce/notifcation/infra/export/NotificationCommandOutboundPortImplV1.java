@@ -5,6 +5,7 @@ import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV
 import com.memecommerce.notifcation.port.repository.NotificationAtomicRepositoryV1;
 import com.memecommerce.notifcation.port.usecase.command.SendBroadcastCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendMemeEmojiCommissionCommand;
+import com.memecommerce.notifcation.port.usecase.command.SendProductDraftCommand;
 import com.memecommerce.notifcation.port.usecase.snapshot.NotificationSnapshot;
 import java.time.Clock;
 import java.time.Instant;
@@ -18,20 +19,39 @@ public class NotificationCommandOutboundPortImplV1 implements NotificationComman
 
   @Override
   public NotificationSnapshot sendMemeEmojiCommission(SendMemeEmojiCommissionCommand command) {
+    // 1) 현재 시간 측정
     Instant now = Instant.now(clock);
 
+    // 2) 알림 도메인화
     Notification notification = SendMemeEmojiCommissionCommand.toNotification(now, command);
 
+    // 3) 알림 생성 및 스냅샷 응답
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }
 
   @Override
   public NotificationSnapshot sendBroadcast(SendBroadcastCommand command) {
+    // 1) 현재 시간 측정
     Instant now = Instant.now(clock);
 
+    // 2) 알림 도메인화
     Notification notification = SendBroadcastCommand.toNotification(now, command);
 
+    // 3) 알림 생성 및 스냅샷 응답
+    notificationAtomicRepository.create(notification);
+    return NotificationSnapshot.from(notification);
+  }
+
+  @Override
+  public NotificationSnapshot sendProductDraft(SendProductDraftCommand command) {
+    // 1) 현재 시간 측정
+    Instant now = Instant.now(clock);
+
+    // 2) 알림 도메인화
+    Notification notification = SendProductDraftCommand.toNotification(now, command);
+
+    // 3) 알림 생성 및 스냅샷 응답
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }

@@ -4,6 +4,7 @@ import com.memecommerce.common.infra.CursorCodec;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.query.ProductPageQuery;
+import com.memecommerce.product.infra.constants.ProductDdbConstants;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,8 +40,6 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
   private final DynamoDbClient dynamoDb;
   private final DynamoDbEnhancedClient enhanced;
 
-  private static final String NAME_INDEX = "NameIndex";
-
   public ProductRepositoryImplV1(
       DynamoDbEnhancedClient enhanced, String tableName, DynamoDbClient dynamoDb) {
     this.table = enhanced.table(tableName, TableSchema.fromImmutableClass(Product.class));
@@ -53,8 +52,8 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
     assertKeys(product.getId());
     // 조건부 Put — id 중복 방지
     Expression notExists = Expression.builder()
-        .expression("attribute_not_exists(#id)")
-        .putExpressionName("#id", "id")
+        .expression(ProductDdbConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID_NAME)
+        .putExpressionName(ProductDdbConstants.NAME_ID, ProductDdbConstants.FIELD_ID)
         .build();
     try {
       table.putItem(r -> r.item(product).conditionExpression(notExists));
@@ -74,11 +73,11 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
 
     switch (q.getIndex()) {
       case USER_SUB -> {
-        idx = table.index("UserSubCreatedAtIndex");  // PK=userSub, SK=createdAt
+        idx = table.index(ProductDdbConstants.INDEX_USER_SUB_CREATED_AT);  // PK=userSub, SK=createdAt
         keyCond = buildUserSubCreatedAtKeyCond(q);      // 상태 필터 없음 = 모든 상태 허용
       }
       case STATUS_CREATED_AT -> {
-        idx = table.index("StatusCreatedAtIndex");   // PK=status, SK=createdAt
+        idx = table.index(ProductDdbConstants.INDEX_STATUS_CREATED_AT);   // PK=status, SK=createdAt
         keyCond = buildStatusCreatedAtKeyCond(q);       // status는 필수 (ON_SALE 기본)
       }
       default -> throw new IllegalArgumentException("Unsupported index hint: " + q.getIndex());
@@ -193,7 +192,7 @@ public class ProductRepositoryImplV1 implements ProductRepositoryV1 {
       throw new IllegalArgumentException("name is required");
     }
 
-    DynamoDbIndex<Product> nameIdx = table.index(NAME_INDEX);
+    DynamoDbIndex<Product> nameIdx = table.index(ProductDdbConstants.INDEX_NAME);
 
     QueryConditional keyCond = QueryConditional.keyEqualTo(
         Key.builder().partitionValue(name).build()

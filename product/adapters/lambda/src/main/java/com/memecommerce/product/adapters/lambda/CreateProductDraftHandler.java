@@ -17,9 +17,8 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.dto.ProductRequestDto;
-import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
-import com.memecommerce.product.port.usecase.response.CreateProductResponse;
+import com.memecommerce.product.port.usecase.response.CreateProductDraftResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -28,7 +27,7 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class CreateProductHandler
+public class CreateProductDraftHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final ProductApplicationServiceV1 productApplicationService
@@ -50,8 +49,8 @@ public class CreateProductHandler
             ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
 
       // 2) 파싱 + Bean Validation (형식/범위)
-      ProductRequestDto.CreateDto dto
-          = OM.readValue(req.body(), ProductRequestDto.CreateDto.class);
+      ProductRequestDto.CreateDraftDto dto
+          = OM.readValue(req.body(), ProductRequestDto.CreateDraftDto.class);
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty()) {
         return ApiErrorResponses.badRequest(
@@ -59,13 +58,11 @@ public class CreateProductHandler
       }
 
       // 3) 상품 생성
-      CreateProductResponse productResult
-          = productApplicationService.create(ProductApiConverter.toCreateRequest(dto, sub));
+      CreateProductDraftResponse response
+          = productApplicationService.createDraft(ProductApiConverter.toCreateRequest(dto, sub));
 
-      // 4) 응답
-      StandardResponse<ProductView> payload
-          = StandardResponse.ok(ProductApiConverter.toView(productResult));
-
+      // 4) 최종 응답
+      StandardResponse<CreateProductDraftResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
@@ -76,7 +73,7 @@ public class CreateProductHandler
     }
   }
 
-  private static String joinMessages(Set<ConstraintViolation<ProductRequestDto.CreateDto>> v) {
+  private static String joinMessages(Set<ConstraintViolation<ProductRequestDto.CreateDraftDto>> v) {
     return v.stream()
         .map(cv -> cv.getPropertyPath() + " " + cv.getMessage())
         .collect(Collectors.joining("; "));

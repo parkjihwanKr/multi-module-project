@@ -11,10 +11,10 @@ import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.view.ProductView;
-import com.memecommerce.product.port.service.ProductServiceV1;
-import com.memecommerce.product.wiring.ProductWiring;
+import com.memecommerce.product.port.service.ProductApplicationServiceV1;
 import java.util.Map;
 
 // Lambda Func name : api-check-product-name-availability
@@ -22,7 +22,15 @@ import java.util.Map;
 public class CheckProductNameAvailabilityHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final ProductServiceV1 productService = ProductWiring.productService();
+  private final ProductApplicationServiceV1 productApplicationService;
+
+  public CheckProductNameAvailabilityHandler(){
+    this(PlatformWiring.productApplicationService());
+  }
+
+  public CheckProductNameAvailabilityHandler(ProductApplicationServiceV1 productApplicationService){
+    this.productApplicationService = productApplicationService;
+  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
@@ -45,7 +53,7 @@ public class CheckProductNameAvailabilityHandler
       name = qs.get("name");
 
       // 3) 중복 확인
-      productService.checkDuplicateName(name);
+      productApplicationService.checkDuplicateName(name);
 
       ProductView view = ProductApiConverter.toAvailNameView(name, true);
       StandardResponse<ProductView> payload = StandardResponse.ok(view);

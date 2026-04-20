@@ -3,52 +3,73 @@ package com.memecommerce.product.infra.repository;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
+import com.memecommerce.product.infra.constants.ProductDdbConstants;
+import com.memecommerce.product.infra.mapper.ProductItemMapper;
+import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.repository.ProductQueryRepositoryV1;
+import java.util.Map;
 import java.util.Optional;
-import software.amazon.awssdk.annotations.NotNull;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
-import software.amazon.awssdk.enhanced.dynamodb.Key;
-import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 
 public class ProductQueryRepositoryImplV1 implements ProductQueryRepositoryV1 {
+  private final String table;
+  private final DynamoDbClient dynamoDbClient;
+  private final ProductValidator validator;
 
-  private final DynamoDbTable<Product> productTable;
-
-  public ProductQueryRepositoryImplV1(DynamoDbEnhancedClient enhanced, String tableName) {
-    this.productTable = enhanced.table(
-        tableName, TableSchema.fromImmutableClass(Product.class));
+  public ProductQueryRepositoryImplV1(
+      String table, DynamoDbClient dynamoDbClient, ProductValidator validator) {
+    if (table == null || table.isBlank()) {
+      throw new ProductCustomException(ProductExceptionCode.REQUIRED_TABLE);
+    }
+    if (dynamoDbClient == null) {
+      throw new ProductCustomException(ProductExceptionCode.REQUIRED_DDB_CLIENT);
+    }
+    this.table = table;
+    this.dynamoDbClient = dynamoDbClient;
+    this.validator = validator;
   }
 
   @Override
   public Optional<Product> findById(String productId) {
-    // 1) productId 검증
-    if (productId == null || productId.isEmpty())
-      throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
+    validator.requireNonBlank("productId", productId);
 
-    // 2) Optional 반환
-    return Optional.ofNullable(productTable.getItem(keyOf(productId)));
+    Map<String, AttributeValue> item =
+        dynamoDbClient.getItem(
+            GetItemRequest.builder()
+                .tableName(table)
+                .key(pk(productId))
+                .build())
+            .item();
+
+    if (item == null || item.isEmpty()) return Optional.empty();
+
+    return Optional.of(ProductItemMapper.toDomain(item));
   }
 
   @Override
-  public Product create(@NotNull Product product){
-    if (product == null)
-      throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
+  public void assertNameNotDuplicated(String name) {
+    validator.requireNonBlank("name", name);
 
-    productTable.putItem(product);
-    return product;
+    QueryRequest request =
+        QueryRequest.builder()
+            .tableName(table)
+            .indexName(ProductDdbConstants.INDEX_NAME)
+            .keyConditionExpression(ProductDdbConstants.CONDITION_NAME_EQUALS)
+            .expressionAttributeValues(
+                Map.of(ProductDdbConstants.VALUE_NAME, ProductItemMapper.stringAttr(name)))
+            .projectionExpression(ProductDdbConstants.FIELD_ID)
+            .limit(1)
+            .build();
+
+    if (!dynamoDbClient.query(request).items().isEmpty())
+      throw new ProductCustomException(ProductExceptionCode.DUPLICATE_NAME);
+
   }
 
-  @Override
-  public Product update(Product product) {
-    if (product == null)
-      throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
-
-    productTable.updateItem(product);
-    return product;
-  }
-
-  public Key keyOf(String partitionKey){
-    return Key.builder().partitionValue(partitionKey).build();
+  private Map<String, AttributeValue> pk(String id) {
+    return Map.of(ProductDdbConstants.FIELD_ID, ProductItemMapper.stringAttr(id));
   }
 }

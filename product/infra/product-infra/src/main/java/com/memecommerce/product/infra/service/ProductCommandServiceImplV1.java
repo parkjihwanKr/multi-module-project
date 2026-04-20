@@ -1,10 +1,66 @@
 package com.memecommerce.product.infra.service;
 
+import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.factory.ProductFactoryV2;
+import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
+import com.memecommerce.product.port.usecase.command.CreateProductDraftCommand;
+import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
+import java.time.Clock;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 
-@Deprecated
 @RequiredArgsConstructor
 public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
 
+  private final Clock clock;
+  private final ProductFactoryV2 factory;
+  private final ProductAtomicRepositoryV1 productAtomicRepository;
+
+  @Override
+  public Product createDraft(CreateProductDraftCommand command){
+    // 1) 현재 시간 측정
+    Instant now = Instant.now(clock);
+
+    // 2) Product 조립
+    Product product = factory.of(
+        command.getUserSub(), command.getOwnerNickname(), command.getName(),
+        command.getDescription(), command.getPrice(), command.getCoverImageKey(),
+        command.getImageKeyList(), command.getCertificateKeyList(),
+        now, command.isCertificateVisible());
+
+    // 3) Product 저장 요청
+    productAtomicRepository.createDraft(product);
+
+    // 4) 응답
+    return product;
+  }
+
+  @Override
+  public Product update(UpdateProductCommand command) {
+    // 1) 현재 시간 측정
+    Instant now = Instant.now(clock);
+
+    // 2) 상품 승인 및 반환
+    return productAtomicRepository.update(command, now);
+  }
+
+  @Override
+  public Product approve(ApproveRejectProductCommand command) {
+    // 1) 현재 시간 측정
+    Instant now = Instant.now(clock);
+
+    // 2) 상품 승인 및 반환
+    return productAtomicRepository.approve(command, now);
+  }
+
+  @Override
+  public Product reject(ApproveRejectProductCommand command) {
+    // 1) 현재 시간 측정
+    Instant now = Instant.now(clock);
+
+    // 2) 상품 승인 및 반환
+    return productAtomicRepository.reject(command, now);
+  }
 }

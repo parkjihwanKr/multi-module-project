@@ -9,7 +9,7 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class CreateProductResponse {
+public class CreateProductDraftResponse {
   private final String id;
   private final String name;
   private final String description;
@@ -25,10 +25,11 @@ public class CreateProductResponse {
   private final long availableQty;
   private final long reservedQty;
   private final long totalQty;
+  private final String message;
 
-  public static CreateProductResponse from(
+  public static CreateProductDraftResponse from(
       Product product, Long availQty, Long reservedQty, Long totalQty){
-    return CreateProductResponse.builder()
+    return CreateProductDraftResponse.builder()
         .id(product.getId())
         .name(product.getName())
         .description(product.getDescription())
@@ -42,6 +43,7 @@ public class CreateProductResponse {
         .availableQty(availQty)
         .reservedQty(reservedQty)
         .totalQty(totalQty)
+        .message("상품 초안 검토 후, 상품이 등록됩니다.")
         .build();
   }
 }

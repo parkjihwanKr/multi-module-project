@@ -7,6 +7,7 @@ import com.memecommerce.emoji.wiring.EmojiWiring;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.wiring.FileWiring;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
+import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.inventory.wiring.InventoryWiring;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
@@ -31,6 +32,7 @@ import com.memecommerce.payment.wiring.PaymentWiring;
 import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
+import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.wiring.ProductWiring;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
@@ -53,7 +55,7 @@ public final class PlatformWiring {
   private static volatile ProductCommandOutboundPortV1 cachedProductCommandOutboundPort;
   private static volatile OrderQueryOutboundPortV1 cachedOrderQueryOutboundPort;
   private static volatile OrderCommandOutboundPortV1 cachedOrderCommandOutboundPort;
-  // private static volatile InventoryOutboundPortV1 cachedInventoryQueryOutboundPort;
+  private static volatile InventoryQueryOutboundPortV1 cachedInventoryQueryOutboundPort;
   private static volatile InventoryCommandOutboundPortV1 cachedInventoryCommandOutboundPort;
   private static volatile InventoryReservationCommandOutboundPortV1 cachedInventoryReservationOutboundPort;
   private static volatile InventoryReservationQueryOutboundPortV1
@@ -124,6 +126,15 @@ public final class PlatformWiring {
     }
   }
 
+  public static InventoryQueryOutboundPortV1 inventoryQueryOutboundPort() {
+    if (cachedInventoryQueryOutboundPort != null) return cachedInventoryQueryOutboundPort;
+    synchronized (PlatformWiring.class) {
+      if (cachedInventoryQueryOutboundPort == null)
+        cachedInventoryQueryOutboundPort = InventoryWiring.inventoryQueryOutboundPort();
+      return cachedInventoryQueryOutboundPort;
+    }
+  }
+
   public static InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort() {
     if (cachedInventoryReservationOutboundPort != null)
       return cachedInventoryReservationOutboundPort;
@@ -160,6 +171,7 @@ public final class PlatformWiring {
   // Product BC
   private static volatile ProductServiceV1 cachedProductService;
   private static volatile ProductApplicationServiceV1 cachedProductApp;
+  private static volatile ProductEventApplicationServiceV1 cachedProductEventApp;
 
   // Order BC
   private static volatile OrderApplicationServiceV2 cachedOrderApp;
@@ -206,10 +218,23 @@ public final class PlatformWiring {
             ProductWiring.productApplicationService(
                 userQueryOutboundPort(),
                 fileOutboundPort(),
-                inventoryCommandOutboundPort()
+                inventoryCommandOutboundPort(),
+                inventoryQueryOutboundPort()
             );
       }
       return cachedProductApp;
+    }
+  }
+
+  public static ProductEventApplicationServiceV1 productEventApplicationService() {
+    if (cachedProductEventApp != null) return cachedProductEventApp;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedProductEventApp == null) {
+        cachedProductEventApp =
+            ProductWiring.productEventApplicationService(notificationCommandOutboundPort());
+      }
+      return cachedProductEventApp;
     }
   }
 
@@ -346,7 +371,7 @@ public final class PlatformWiring {
 
     synchronized (PlatformWiring.class) {
       if (cachedProductService == null) {
-        cachedProductService = ProductWiring.productService();
+        cachedProductService = ProductWiring.service();
       }
       return cachedProductService;
     }
