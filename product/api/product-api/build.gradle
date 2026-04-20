@@ -5,10 +5,9 @@ plugins {
 dependencies {
     implementation project(':product:port:product-port')
     api project(':common:api')
-    api project(':common:types')
 
-    implementation "com.fasterxml.jackson.core:jackson-databind:2.17.+"
-    implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.+"
+    api "com.fasterxml.jackson.core:jackson-databind:2.17.+"
+    api "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.+"
 }
 
 // fat jar 이름을 CI 기대값과 일치시키기 (api-user.jar)
