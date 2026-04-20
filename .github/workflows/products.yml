@@ -10,15 +10,6 @@ on:
       - '.github/workflows/product-adapters.yml'
       - '.github/workflows/product-except-adapters.yml'
       - '.github/workflows/cfn-setup-product.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'product/**'
-      - 'infra/cfn/product/product.yml'
-      - '.github/workflows/products.yml'
-      - '.github/workflows/product-adapters.yml'
-      - '.github/workflows/product-except-adapters.yml'
-      - '.github/workflows/cfn-setup-product.yml'
 
 permissions:
   contents: read

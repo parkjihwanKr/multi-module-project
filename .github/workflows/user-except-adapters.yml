@@ -2,18 +2,6 @@
 name: User - Build & Publish libs
 
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'user/domain/**'
-      - 'user/port/**'
-      - 'user/api/**'
-      - 'user/app/**'
-      - 'user/wiring/**'
-      - 'user/infra/**'
-      - './.github/workflows/user-except-adapters.yml'
-      - './.github/workflows/users.yml'
-    tags: [ 'v*' ]
   workflow_dispatch:
 
 permissions:

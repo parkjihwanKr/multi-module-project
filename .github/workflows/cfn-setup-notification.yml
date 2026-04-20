@@ -1,16 +1,6 @@
 name: cfn - Deploy notification infra
 
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'infra/cfn/notification/notification.yml'
-      - '.github/workflows/cfn-setup-notification.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'infra/cfn/notification/notification.yml'
-      - '.github/workflows/cfn-setup-notification.yml'
   workflow_dispatch:
     inputs:
       artifact_key:
