@@ -85,6 +85,13 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-user-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      RUNTIME: java17
+      MEMORY_SIZE: "1024"
+      TIMEOUT: "30"
+      API_NAME: api-user
+      HOSTED_ZONE_NAME: baegobiseu.com
+      API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
+      CREATE_CUSTOM_DOMAIN: "false"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -129,6 +136,9 @@ jobs:
           echo "STACK_NAME=${STACK_NAME}"
           echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
           echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
+          echo "HOSTED_ZONE_NAME=${HOSTED_ZONE_NAME}"
+          echo "API_CERTIFICATE_ARN_PREFIX=$(printf '%s' "${API_CERTIFICATE_ARN}" | cut -c1-20)"
+          echo "CREATE_CUSTOM_DOMAIN=${CREATE_CUSTOM_DOMAIN}"
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -136,6 +146,19 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupUserDeploy
+
+      - name: Check ACM certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -n "${API_CERTIFICATE_ARN}" ]]; then
+            aws acm describe-certificate \
+              --certificate-arn "${API_CERTIFICATE_ARN}" \
+              --region "${AWS_REGION}" \
+              --query 'Certificate.{Arn:CertificateArn,Domain:DomainName,Status:Status}' \
+              --output table
+          fi
 
       - name: Deploy CloudFormation stack
         shell: bash
@@ -149,7 +172,14 @@ jobs:
             --parameter-overrides \
               DeployEnv="${DEPLOY_ENV}" \
               ArtifactBucket="${ARTIFACT_BUCKET}" \
-              ArtifactKey="${ARTIFACT_KEY}"
+              ArtifactKey="${ARTIFACT_KEY}" \
+              Runtime="${RUNTIME}" \
+              MemorySize="${MEMORY_SIZE}" \
+              Timeout="${TIMEOUT}" \
+              ApiName="${API_NAME}" \
+              HostedZoneName="${HOSTED_ZONE_NAME}" \
+              ApiCertificateArn="${API_CERTIFICATE_ARN}" \
+              CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}"
 
       - name: Print stack status on failure
         if: failure()
