@@ -192,7 +192,9 @@ Resources:
               - lambda:UntagResource
             Resource:
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:memecommerce-*"
+              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-adapters"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-adapters-*"
+              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:api-*"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-handler"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-handler-*"
 
