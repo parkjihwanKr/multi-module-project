@@ -10,4 +10,6 @@ public interface ProductCommandServiceV1 {
   Product update(UpdateProductCommand command);
   Product approve(ApproveRejectProductCommand command);
   Product reject(ApproveRejectProductCommand command);
+  Product softDelete(ApproveRejectProductCommand command);
+  Product restore(ApproveRejectProductCommand command);
 }

@@ -63,4 +63,15 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
     // 2) 상품 승인 및 반환
     return productAtomicRepository.reject(command, now);
   }
+  @Override
+  public Product softDelete(ApproveRejectProductCommand command) {
+    Instant now = Instant.now(clock);
+    return productAtomicRepository.softDelete(command, now);
+  }
+
+  @Override
+  public Product restore(ApproveRejectProductCommand command) {
+    Instant now = Instant.now(clock);
+    return productAtomicRepository.restore(command, now);
+  }
 }

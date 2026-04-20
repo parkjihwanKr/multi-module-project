@@ -3,8 +3,8 @@ package com.memecommerce.product.app.policy;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
+import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
 import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -36,8 +36,8 @@ public class ProductPoliciesImplV1 implements ProductPolicies{
   }
 
   @Override
-  public void validateGetProductsPage(Map<String, String> query, String sub) {
-    this.query.validateGetProductsPage(query, sub);
+  public void validateGetSummarizedProductPage(GetSummarizedProductPageRequest request) {
+    this.query.validateGetSummarizedProductPage(request);
   }
 
   @Override

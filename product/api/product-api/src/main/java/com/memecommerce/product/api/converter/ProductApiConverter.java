@@ -6,11 +6,10 @@ import com.memecommerce.product.api.dto.ProductRequestDto.UpdateOneDto;
 import com.memecommerce.product.api.view.ProductPageView;
 import com.memecommerce.product.api.view.ProductPageView.ItemView;
 import com.memecommerce.product.api.view.ProductView;
-import com.memecommerce.product.port.usecase.command.DeleteProductCommand;
+import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
-import com.memecommerce.product.port.usecase.response.CreateProductDraftResponse;
 import com.memecommerce.product.port.usecase.result.GetProductResult;
 import com.memecommerce.product.port.usecase.result.GetSummarizedProductResult;
 import com.memecommerce.product.port.usecase.result.UpdateProductResult;
@@ -37,11 +36,11 @@ public final class ProductApiConverter {
 
   public static ApproveRejectProductRequest toApproveRejectRequest(
       String sub, String id, boolean flags) {
-    return ApproveRejectProductRequest.of(sub, id);
+    return ApproveRejectProductRequest.of(sub, id, flags);
   }
 
-  public static DeleteProductCommand toDeleteCommand(String userSub, String productId) {
-    return DeleteProductCommand.builder().id(productId).userSub(userSub).build();
+  public static DeleteProductRequest toDeleteRequest(String productId, String userSub, boolean flags) {
+    return DeleteProductRequest.of(productId, userSub, flags);
   }
 
   public static UpdateProductRequest toUpdateCommand(
@@ -90,19 +89,6 @@ public final class ProductApiConverter {
 
   public static ProductView toAvailNameView(String name, boolean isAvail) {
     return ProductView.builder().name(name).isAvailName(isAvail).build();
-  }
-
-  public static ProductView toView(CreateProductDraftResponse productResult) {
-    return ProductView.builder()
-        .id(productResult.getId())
-        .name(productResult.getName())
-        .description(productResult.getDescription())
-        .ownerNickname(productResult.getOwnerNickname())
-        .price(productResult.getPrice())
-        .coverImageKey(productResult.getCoverImageKey())
-        .imageKeyList(productResult.getImageKeyList())
-        .certVisibility(productResult.isCertVisibility())
-        .build();
   }
 
   public static ProductView toView(GetProductResult productResult) {

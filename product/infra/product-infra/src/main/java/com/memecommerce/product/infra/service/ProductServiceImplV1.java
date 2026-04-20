@@ -13,8 +13,10 @@ import com.memecommerce.product.domain.support.ProductAssert;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
+import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -52,8 +54,8 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
   }
 
   @Override
-  public PageResult<Product> getProductsPage(Map<String, String> qsp, String sub) {
-    ProductPageQuery query = ProductPageQuery.from(qsp, sub);
+  public PageResult<Product> getSummarizedProductPage(GetSummarizedProductPageRequest request) {
+    ProductPageQuery query = ProductPageQuery.from(toQueryMap(request), request.getOwnerSub());
     ProductAssert.requireNonNull("query", query);
     return productRepository.getProducts(query);
   }
@@ -201,5 +203,37 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
       if (!t.isEmpty()) set.add(t);
     }
     return new ArrayList<>(set);
+  }
+
+  private static Map<String, String> toQueryMap(GetSummarizedProductPageRequest request) {
+    Map<String, String> query = new HashMap<>();
+    if (request == null) {
+      return query;
+    }
+
+    put(query, "cursor", request.getPageRequest() == null ? null : request.getPageRequest().getCursor());
+    if (request.getPageRequest() != null) {
+      query.put("size", String.valueOf(request.getPageRequest().getSize()));
+    }
+    put(query, "mine", request.isMine() ? "true" : null);
+    put(query, "index", request.getIndex());
+    put(query, "asc", request.getAsc() == null ? null : String.valueOf(request.getAsc()));
+    put(query, "status", request.getStatus());
+    put(query, "statusPrefix", request.getStatusPrefix());
+    put(query, "name", request.getName());
+    put(query, "namePrefix", request.getNamePrefix());
+    put(query, "priceFrom", request.getPriceFrom() == null ? null : String.valueOf(request.getPriceFrom()));
+    put(query, "priceTo", request.getPriceTo() == null ? null : String.valueOf(request.getPriceTo()));
+    put(query, "createdFrom", request.getCreatedFrom() == null ? null : String.valueOf(request.getCreatedFrom()));
+    put(query, "createdTo", request.getCreatedTo() == null ? null : String.valueOf(request.getCreatedTo()));
+    put(query, "updatedFrom", request.getUpdatedFrom() == null ? null : String.valueOf(request.getUpdatedFrom()));
+    put(query, "updatedTo", request.getUpdatedTo() == null ? null : String.valueOf(request.getUpdatedTo()));
+    return query;
+  }
+
+  private static void put(Map<String, String> query, String key, String value) {
+    if (value != null && !value.isBlank()) {
+      query.put(key, value);
+    }
   }
 }

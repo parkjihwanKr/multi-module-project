@@ -10,5 +10,7 @@ public interface ProductAtomicRepositoryV1 {
   Product update(UpdateProductCommand command, Instant now);
   Product approve(ApproveRejectProductCommand command, Instant now);
   Product reject(ApproveRejectProductCommand command, Instant now);
+  Product softDelete(ApproveRejectProductCommand command, Instant now);
+  Product restore(ApproveRejectProductCommand command, Instant now);
   Product updateSoldOut(String id, Instant now);
 }

@@ -5,6 +5,7 @@ plugins {
 dependencies {
     implementation project(':product:port:product-port')
     api project(':common:api')
+    implementation project(':common:types')
 
     api "com.fasterxml.jackson.core:jackson-databind:2.17.+"
     api "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.+"

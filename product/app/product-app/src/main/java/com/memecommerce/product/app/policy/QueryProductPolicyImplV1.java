@@ -1,7 +1,7 @@
 package com.memecommerce.product.app.policy;
 
 import com.memecommerce.product.domain.entity.Product;
-import java.util.Map;
+import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -14,7 +14,7 @@ public class QueryProductPolicyImplV1 implements QueryProductPolicy {
   }
 
   @Override
-  public void validateGetProductsPage(Map<String, String> query, String sub) {
+  public void validateGetSummarizedProductPage(GetSummarizedProductPageRequest request) {
     // Public/private paging is controlled by downstream query logic.
   }
 

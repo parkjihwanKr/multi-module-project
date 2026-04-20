@@ -337,7 +337,7 @@ Resources:
     Properties:
       FunctionName: "get-summarized-products-adapters"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.GetSummarizedProductsHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapters.lambda.GetSummarizedProductListHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize

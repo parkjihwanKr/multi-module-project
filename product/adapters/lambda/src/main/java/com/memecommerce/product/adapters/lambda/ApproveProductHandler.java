@@ -14,7 +14,7 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.port.service.ProductApplicationServiceV1;
-import com.memecommerce.product.port.usecase.response.ApproveProductResponse;
+import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -42,11 +42,11 @@ public class ApproveProductHandler implements RequestHandler<APIGatewayV2HTTPEve
       String id = GatewayRequestParams.requireQueryParam(httpRequest, "id");
 
       // 4) 상품 승인 요청
-      ApproveProductResponse response = productApplicationService.approve(
+      ApproveRejectProductResponse response = productApplicationService.approveOrReject(
           ProductApiConverter.toApproveRejectRequest(sub, id, true));
 
       // 5) 최종 응답
-      StandardResponse<ApproveProductResponse> payload = StandardResponse.ok(response);
+      StandardResponse<ApproveRejectProductResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {
       return ApiErrorResponses.serverError(

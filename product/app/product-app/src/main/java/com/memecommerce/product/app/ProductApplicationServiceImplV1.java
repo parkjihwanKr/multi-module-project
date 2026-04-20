@@ -3,7 +3,6 @@ package com.memecommerce.product.app;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
-import com.memecommerce.file.port.usecase.command.product.DeleteOwnedProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.product.ReplaceProductFilesCommand;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
@@ -17,21 +16,18 @@ import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
 import com.memecommerce.product.port.usecase.command.CreateProductDraftCommand;
-import com.memecommerce.product.port.usecase.command.DeleteProductCommand;
+import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
+import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
 import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
-import com.memecommerce.product.port.usecase.response.ApproveProductResponse;
+import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
 import com.memecommerce.product.port.usecase.response.CreateProductDraftResponse;
-import com.memecommerce.product.port.usecase.response.RejectProductResponse;
+import com.memecommerce.product.port.usecase.response.GetSummarizedProductResponse;
 import com.memecommerce.product.port.usecase.result.GetProductResult;
-import com.memecommerce.product.port.usecase.result.GetSummarizedProductResult;
 import com.memecommerce.product.port.usecase.result.UpdateProductResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -124,27 +120,20 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
   }
 
   @Override
-  public void delete(DeleteProductCommand command) {
-    String userSub = command.getUserSub();
+  public void softDeleteOfRestore(DeleteProductRequest request) {
+    String userSub = request.getUserSub();
     userQueryOutboundPort.validateUserOrThrow(userSub);
 
-    Product product = productService.existAndValidById(command.getId(), userSub);
+    Product product = productService.existAndValidById(request.getId(), userSub);
     policies.validateDelete(product, userSub);
+    ApproveRejectProductCommand command = ApproveRejectProductCommand.of(userSub, request.getId());
 
-    List<String> keys = new ArrayList<>();
-    if (product.getImageKeyList() != null) {
-      keys.addAll(product.getImageKeyList());
-    }
-    if (product.getCertificateKeyList() != null) {
-      keys.addAll(product.getCertificateKeyList());
+    if (request.isFlags()) {
+      productCommandService.softDelete(command);
+      return;
     }
 
-    productService.deleteOwnedById(command.getId(), userSub);
-
-    if (!keys.isEmpty()) {
-      fileOutboundPort.deleteOwnedProductFilesByKeys(
-          DeleteOwnedProductFilesCommand.of(userSub, keys));
-    }
+    productCommandService.restore(command);
   }
 
   @Override
@@ -155,40 +144,37 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
   }
 
   @Override
-  public PageResult<GetSummarizedProductResult> getProductsPage(
-      Map<String, String> query, String sub) {
-    policies.validateGetProductsPage(query, sub);
-    PageResult<Product> productPageResult = productService.getProductsPage(query, sub);
-    return GetSummarizedProductResult.listOf(
+  public PageResult<GetSummarizedProductResponse> getSummarizedProductPage(
+      GetSummarizedProductPageRequest request) {
+    policies.validateGetSummarizedProductPage(request);
+    PageResult<Product> productPageResult = productService.getSummarizedProductPage(request);
+    return GetSummarizedProductResponse.listOf(
         productPageResult.getItems(),
         productPageResult.getNextCursor(),
         productPageResult.isHasMore());
   }
 
   @Override
-  public ApproveProductResponse approve(ApproveRejectProductRequest request) {
-    userQueryOutboundPort.validAdminRole(request.getSub());
+  public ApproveRejectProductResponse approveOrReject(ApproveRejectProductRequest request) {
+    // 0) 상수 선언
+    final String id = request.getId();
+    final String sub = request.getSub();
+    final boolean flags = request.isFlags();
 
-    Product before = productQueryService.getById(request.getId());
+    // 1) Admin 권한 검증
+    userQueryOutboundPort.validAdminRole(sub);
+
+    // 2) Product approve or reject 검증
+    Product before = productQueryService.getById(id);
     policies.validateApprove(before.getStatus());
 
-    Product after =
-        productCommandService.approve(ApproveRejectProductCommand.of(request.getSub(), before.getId()));
+    // 3) flags에 따라, Product approve/reject 요청
+    Product after = flags
+        ? productCommandService.approve(ApproveRejectProductCommand.of(sub, id))
+        : productCommandService.reject(ApproveRejectProductCommand.of(sub, id));
 
-    return ApproveProductResponse.from(after);
-  }
-
-  @Override
-  public RejectProductResponse reject(ApproveRejectProductRequest request) {
-    userQueryOutboundPort.validAdminRole(request.getSub());
-
-    Product before = productQueryService.getById(request.getId());
-    policies.validateReject(before.getStatus());
-
-    Product after =
-        productCommandService.reject(ApproveRejectProductCommand.of(request.getSub(), before.getId()));
-
-    return RejectProductResponse.from(after);
+    // 4) 최종응답
+    return ApproveRejectProductResponse.from(after, flags);
   }
 
   @Override
