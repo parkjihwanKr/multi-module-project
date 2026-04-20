@@ -39,7 +39,13 @@ Parameters:
 
   ApiCertificateArn:
     Type: String
+    Default: ""
     Description: "ACM certificate ARN for API custom domain"
+
+  CreateCustomDomain:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
 
 Mappings:
   ApiDomainMap:
@@ -47,6 +53,12 @@ Mappings:
       DomainName: "api.dev.baegobiseu.com"
     prod:
       DomainName: "api-prod.baegobiseu.com"
+
+Conditions:
+  HasApiCertificateArn: !Not [!Equals [!Ref ApiCertificateArn, ""]]
+  UseCustomDomain: !And
+    - !Condition HasApiCertificateArn
+    - !Equals [!Ref CreateCustomDomain, "true"]
 
 Resources:
   # Lambda execution role
@@ -148,6 +160,7 @@ Resources:
 
   # API custom domain
   UserApiCustomDomain:
+    Condition: UseCustomDomain
     Type: AWS::ApiGatewayV2::DomainName
     Properties:
       DomainName: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
@@ -158,6 +171,7 @@ Resources:
 
   # Custom domain to API stage mapping
   UserApiMapping:
+    Condition: UseCustomDomain
     Type: AWS::ApiGatewayV2::ApiMapping
     Properties:
       ApiId: !Ref UserHttpApi
@@ -166,6 +180,7 @@ Resources:
 
   # Route53 record for custom domain
   UserApiCustomDomainRecord:
+    Condition: UseCustomDomain
     Type: AWS::Route53::RecordSet
     Properties:
       HostedZoneName: !Sub "${HostedZoneName}."
@@ -473,13 +488,19 @@ Outputs:
 
   UserCustomDomainName:
     Description: "User custom domain name"
-    Value: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+    Value: !If
+      - UseCustomDomain
+      - !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+      - ""
 
   UserCustomDomainUrl:
     Description: "User custom domain base URL"
-    Value: !Sub
-      - "https://${ApiDomain}"
-      - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+    Value: !If
+      - UseCustomDomain
+      - !Sub
+        - "https://${ApiDomain}"
+        - ApiDomain: !FindInMap [ApiDomainMap, !Ref DeployEnv, DomainName]
+      - ""
 
   FnAuthCallback:
     Description: "Auth callback lambda function name"
