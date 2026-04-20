@@ -1,16 +1,6 @@
 name: cfn - Deploy product infra
 
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'infra/cfn/product/product.yml'
-      - '.github/workflows/cfn-setup-product.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'infra/cfn/product/product.yml'
-      - '.github/workflows/cfn-setup-product.yml'
   workflow_dispatch:
     inputs:
       artifact_key:

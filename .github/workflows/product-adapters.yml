@@ -1,28 +1,6 @@
 name: Product - Build product-adapters-lambda
 
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'product/adapters/**'
-      - 'product/api/**'
-      - 'product/app/**'
-      - 'product/domain/**'
-      - 'product/infra/**'
-      - 'product/port/**'
-      - 'product/wiring/**'
-      - '.github/workflows/product-adapters.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'product/adapters/**'
-      - 'product/api/**'
-      - 'product/app/**'
-      - 'product/domain/**'
-      - 'product/infra/**'
-      - 'product/port/**'
-      - 'product/wiring/**'
-      - '.github/workflows/product-adapters.yml'
   workflow_dispatch:
   workflow_call:
     outputs:

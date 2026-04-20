@@ -1,26 +1,6 @@
 name: Product - Build & Publish libs
 
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'product/api/**'
-      - 'product/app/**'
-      - 'product/domain/**'
-      - 'product/infra/**'
-      - 'product/port/**'
-      - 'product/wiring/**'
-      - '.github/workflows/product-except-adapters.yml'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'product/api/**'
-      - 'product/app/**'
-      - 'product/domain/**'
-      - 'product/infra/**'
-      - 'product/port/**'
-      - 'product/wiring/**'
-      - '.github/workflows/product-except-adapters.yml'
   workflow_dispatch:
   workflow_call:
 
