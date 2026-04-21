@@ -14,7 +14,7 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.view.ProductView;
-import com.memecommerce.product.port.service.ProductApplicationServiceV1;
+import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import java.util.Map;
 
 // Lambda Func name : api-check-product-name-availability
