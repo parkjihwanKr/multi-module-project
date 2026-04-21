@@ -23,20 +23,21 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
-// GET /v1/notifications/me
+// Lambda Func name : "get-summarized-notification-list-adapters"
+// Route Path :
+//   GET /v1/notifications/me?cursor=xxx&size=20
 @Slf4j
-public class GetMyNotificationPageHandler
+public class GetSummarizedNotificationListHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final NotificationApplicationServiceV1 notificationApplicationService;
 
-  public GetMyNotificationPageHandler() {
+  public GetSummarizedNotificationListHandler() {
     this(NotificationWiring.notificationApplicationService());
   }
 
-  public GetMyNotificationPageHandler(
-      NotificationApplicationServiceV1 notificationApplicationService
-  ) {
+  public GetSummarizedNotificationListHandler(
+      NotificationApplicationServiceV1 notificationApplicationService) {
     this.notificationApplicationService = Objects.requireNonNull(notificationApplicationService);
   }
 
@@ -45,7 +46,7 @@ public class GetMyNotificationPageHandler
     // 1) 시간 측정
     long t0 = System.nanoTime();
 
-    // 2) 사용자 식별값 추출
+    // 2) 사용자 식별 값 추출
     var httpRequest = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(httpRequest);
 
@@ -56,8 +57,10 @@ public class GetMyNotificationPageHandler
 
       // 4) page request 생성
       int size = PageRequest.parseIntOrClamp(
-          sizeRaw, PageRequestDefaults.DEFAULT_SIZE,
-          PageRequestDefaults.MIN_SIZE, PageRequestDefaults.MAX_SIZE);
+          sizeRaw,
+          PageRequestDefaults.DEFAULT_SIZE,
+          PageRequestDefaults.MIN_SIZE,
+          PageRequestDefaults.MAX_SIZE);
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
       // 5) app request 생성 및 조회

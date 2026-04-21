@@ -288,14 +288,14 @@ Resources:
           NOTIFICATION_TABLE_NAME: !Ref NotificationTable
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueue
 
-  GetMyNotificationPageFunction:
+  GetSummarizedNotificationListFunction:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "get-my-notification-page-adapters-${DeployEnv}"
+      FunctionName: !Sub "get-summarized-notification-list-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.notifcation.adapters.lambda.GetMyNotificationPageHandler::handleRequest
+      Handler: com.memecommerce.notifcation.adapters.lambda.GetSummarizedNotificationListHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -429,7 +429,7 @@ Resources:
     Properties:
       ApiId: !Ref NotificationHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !GetAtt GetMyNotificationPageFunction.Arn
+      IntegrationUri: !GetAtt GetSummarizedNotificationListFunction.Arn
       PayloadFormatVersion: "2.0"
 
   DeleteNotificationIntegration:
@@ -516,7 +516,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetMyNotificationPageFunction
+      FunctionName: !Ref GetSummarizedNotificationListFunction
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${NotificationHttpApi}/*/*"
 
@@ -613,9 +613,9 @@ Outputs:
     Description: "get notification lambda function name"
     Value: !Ref GetNotificationFunction
 
-  GetMyNotificationPageFunctionName:
-    Description: "get my notification page lambda function name"
-    Value: !Ref GetMyNotificationPageFunction
+  GetSummarizedNotificationListFunctionName:
+    Description: "get summarized notification list lambda function name"
+    Value: !Ref GetSummarizedNotificationListFunction
 
   DeleteNotificationFunctionName:
     Description: "delete notification lambda function name"
