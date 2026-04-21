@@ -10,7 +10,7 @@ import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
 import com.memecommerce.product.app.policy.ProductPolicies;
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.port.service.ProductApplicationServiceV1;
+import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;

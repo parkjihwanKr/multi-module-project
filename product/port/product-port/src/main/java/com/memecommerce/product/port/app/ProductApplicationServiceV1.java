@@ -1,4 +1,4 @@
-package com.memecommerce.product.port.service;
+package com.memecommerce.product.port.app;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;

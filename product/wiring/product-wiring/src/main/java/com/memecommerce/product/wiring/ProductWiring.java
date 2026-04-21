@@ -43,7 +43,7 @@ import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.repository.ProductQueryRepositoryV1;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
-import com.memecommerce.product.port.service.ProductApplicationServiceV1;
+import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductDraftEventProcessorServiceV1;
 import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
@@ -320,7 +320,8 @@ public final class ProductWiring {
 
       cachedEventApplicationService =
           new ProductEventApplicationServiceImplV1(
-              productDraftEventProcessorService(notificationCommandOutboundPort));
+              productDraftEventProcessorService(),
+              notificationCommandOutboundPort);
       return cachedEventApplicationService;
     }
   }
@@ -399,8 +400,7 @@ public final class ProductWiring {
     }
   }
 
-  private static ProductDraftEventProcessorServiceV1 productDraftEventProcessorService(
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
+  private static ProductDraftEventProcessorServiceV1 productDraftEventProcessorService() {
     ProductDraftEventProcessorServiceV1 local = cachedDraftEventProcessorService;
     if (local != null) return local;
 
@@ -410,7 +410,6 @@ public final class ProductWiring {
       cachedDraftEventProcessorService =
           new ProductDraftEventProcessorServiceImplV1(
               sqsEventPublisher(),
-              notificationCommandOutboundPort,
               requireNonBlank("PRODUCT_DRAFT_EVENT_QUEUE_URL", PRODUCT_DRAFT_EVENT_QUEUE_URL));
       return cachedDraftEventProcessorService;
     }

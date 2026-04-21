@@ -1,7 +1,6 @@
 dependencies {
     api project(':product:domain:product-domain');
     api project(':product:port:product-port');
-    implementation project(':notification:port:notification-port')
 
     implementation project(':platform:adapters:core')
     implementation project(':platform:adapters:sqs')

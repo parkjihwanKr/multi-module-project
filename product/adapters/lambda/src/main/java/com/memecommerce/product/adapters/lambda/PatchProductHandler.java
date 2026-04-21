@@ -15,7 +15,7 @@ import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.dto.ProductRequestDto.UpdateOneDto;
 import com.memecommerce.product.api.view.ProductView;
-import com.memecommerce.product.port.service.ProductApplicationServiceV1;
+import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.usecase.result.UpdateProductResult;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
