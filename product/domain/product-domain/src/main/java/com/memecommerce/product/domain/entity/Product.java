@@ -50,6 +50,7 @@ public final class Product {
   private final String description;
 
   private final BigDecimal price;          // GSI: StatusPriceIndex SK
+  private final ProductCategory categories;
 
   private final ProductStatus status;      // 여러 GSI의 PK (Status* 계열, UpdatedAtIndex 등)
   private final Instant createdAt;         // 여러 GSI의 SK
@@ -62,6 +63,7 @@ public final class Product {
   private final List<String> certificateKeyList;
 
   private final String statusCreatedAt;
+  private final ProductStatus previousStatus;
   private final Long ver;
   private final String ownerNickname;
 
@@ -71,6 +73,7 @@ public final class Product {
       String name,
       String description,
       BigDecimal price,
+      ProductCategory categories,
       ProductStatus status,
       Instant createdAt,
       Instant updatedAt,
@@ -79,6 +82,7 @@ public final class Product {
       List<String> imageKeyList,
       List<String> certificateKeyList,
       String statusCreatedAt,
+      ProductStatus previousStatus,
       Long ver,
       String ownerNickname
   ) {
@@ -87,6 +91,7 @@ public final class Product {
     this.name = name;
     this.description = description;
     this.price = price;
+    this.categories = categories;
     this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
@@ -95,6 +100,7 @@ public final class Product {
     this.imageKeyList = imageKeyList;
     this.certificateKeyList = certificateKeyList;
     this.statusCreatedAt = statusCreatedAt;
+    this.previousStatus = previousStatus;
     this.ver = ver;
     this.ownerNickname = ownerNickname;
   }
@@ -126,6 +132,14 @@ public final class Product {
       "StatusCreatedAtIndex", "StatusPriceIndex", "UpdatedAtIndex"
   })
   public ProductStatus getStatus() { return status; }
+
+  @DynamoDbAttribute("categories")
+  @DynamoDbConvertedBy(ProductCategoryConverter.class)
+  public ProductCategory getCategories() { return categories; }
+
+  @DynamoDbAttribute("previousStatus")
+  @DynamoDbConvertedBy(ProductStatusConverter.class)
+  public ProductStatus getPreviousStatus() { return previousStatus; }
 
   @DynamoDbAttribute("price")
   @DynamoDbSecondarySortKey(indexNames = { "StatusPriceIndex" })
@@ -160,6 +174,8 @@ public final class Product {
   public static final class Builder {
     private String id, userSub, name, description, statusCreatedAt;
     private ProductStatus status;
+    private ProductStatus previousStatus;
+    private ProductCategory categories;
     private BigDecimal price;
     private Long ver;
     private Instant createdAt, updatedAt;
@@ -178,7 +194,9 @@ public final class Product {
     public Builder name(String v) { this.name = v; return this; }
     public Builder description(String v) { this.description = v; return this; }
     public Builder price(BigDecimal v) { this.price = v; return this; }
+    public Builder categories(ProductCategory v) { this.categories = v; return this; }
     public Builder status(ProductStatus v) { this.status = v; return this; }
+    public Builder previousStatus(ProductStatus v) { this.previousStatus = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder certVisibility(boolean v) { this.certVisibility = v; return this; }
@@ -203,10 +221,10 @@ public final class Product {
       String derived = (this.statusCreatedAt != null) ? this.statusCreatedAt : buildStatusCreatedAt();
       return new Product(
           id, userSub, name, description, price,
-          status, createdAt, updatedAt,
+          categories, status, createdAt, updatedAt,
           certVisibility,
           coverImageKey, imageKeyList, certificateKeyList,
-          derived, ver, ownerNickname
+          derived, previousStatus, ver, ownerNickname
       );
     }
   }

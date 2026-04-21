@@ -8,7 +8,7 @@ on:
       - 'infra/cfn/product/product.yml'
       - '.github/workflows/products.yml'
       - '.github/workflows/product-adapters.yml'
-      - '.github/workflows/product-except-adapters.yml'
+      - '.github/workflows/product-libs.yml'
       - '.github/workflows/cfn-setup-product.yml'
 
 permissions:
@@ -16,12 +16,12 @@ permissions:
   id-token: write
 
 jobs:
-  product-except-adapters:
-    uses: ./.github/workflows/product-except-adapters.yml
+  product-libs:
+    uses: ./.github/workflows/product-libs.yml
     secrets: inherit
 
   product-adapters:
-    needs: product-except-adapters
+    needs: product-libs
     uses: ./.github/workflows/product-adapters.yml
     secrets: inherit
 

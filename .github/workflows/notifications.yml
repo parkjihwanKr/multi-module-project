@@ -8,19 +8,19 @@ on:
       - 'infra/cfn/notification/notification.yml'
       - '.github/workflows/notifications.yml'
       - '.github/workflows/notification-adapters.yml'
-      - '.github/workflows/notification-except-adapters.yml'
+      - '.github/workflows/notification-libs.yml'
       - '.github/workflows/cfn-setup-notification.yml'
 permissions:
   contents: read
   id-token: write
 
 jobs:
-  notification-except-adapters:
-    uses: ./.github/workflows/notification-except-adapters.yml
+  notification-libs:
+    uses: ./.github/workflows/notification-libs.yml
     secrets: inherit
 
   notification-adapters:
-    needs: notification-except-adapters
+    needs: notification-libs
     uses: ./.github/workflows/notification-adapters.yml
     secrets: inherit
 

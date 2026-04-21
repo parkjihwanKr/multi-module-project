@@ -593,6 +593,10 @@ Outputs:
     Description: "notification outbox queue arn"
     Value: !GetAtt NotificationOutboxQueue.Arn
 
+  NotificationOutboxQueueUrl:
+    Description: "notification outbox queue url"
+    Value: !Ref NotificationOutboxQueue
+
   NotificationOutboxDlqName:
     Description: "notification outbox dlq name"
     Value: !GetAtt NotificationOutboxDlq.QueueName

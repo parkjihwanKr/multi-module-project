@@ -6,6 +6,7 @@ import com.memecommerce.product.api.dto.ProductRequestDto.UpdateOneDto;
 import com.memecommerce.product.api.view.ProductPageView;
 import com.memecommerce.product.api.view.ProductPageView.ItemView;
 import com.memecommerce.product.api.view.ProductView;
+import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
@@ -26,6 +27,7 @@ public final class ProductApiConverter {
         .description(dto.getDescription())
         .quantity(dto.getQuantity())
         .price(dto.getPrice())
+        .categories(ProductCategory.from(dto.getCategories()))
         .coverImageKey(dto.getCoverImageKey())
         .imageKeyList(dto.getImageKeyList())
         .certificateKeyList(dto.getCertificateKeyList())
@@ -52,6 +54,7 @@ public final class ProductApiConverter {
         .description(dto.getDescription())
         .quantity(dto.getQuantity())
         .price(dto.getPrice())
+        .categories(ProductCategory.from(dto.getCategories()))
         .coverImageKey(dto.getCoverImageKey())
         .imageKeyList(dto.getImageKeyList())
         .certificateKeyList(dto.getCertificateKeyList())
@@ -98,6 +101,9 @@ public final class ProductApiConverter {
         .description(productResult.getDescription())
         .ownerNickname(productResult.getOwnerNickname())
         .price(productResult.getPrice())
+        .status(productResult.getStatus())
+        .categories(
+            productResult.getCategories() == null ? null : productResult.getCategories().getCode())
         .coverImageKey(productResult.getCoverImageKey())
         .imageKeyList(productResult.getImageKeyList())
         .certVisibility(productResult.isCertVisibility())
@@ -111,6 +117,8 @@ public final class ProductApiConverter {
         .description(productResult.getDescription())
         .ownerNickname(productResult.getOwnerNickname())
         .price(productResult.getPrice())
+        .categories(
+            productResult.getCategories() == null ? null : productResult.getCategories().getCode())
         .coverImageKey(productResult.getCoverImageKey())
         .imageKeyList(productResult.getImageKeyList())
         .certVisibility(productResult.isCertVisibility())

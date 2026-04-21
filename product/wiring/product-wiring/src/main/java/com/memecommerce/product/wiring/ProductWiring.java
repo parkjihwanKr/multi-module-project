@@ -28,9 +28,9 @@ import com.memecommerce.product.domain.factory.ProductFactoryV2;
 import com.memecommerce.product.infra.export.ProductCommandOutboundPortImplV1;
 import com.memecommerce.product.infra.export.ProductQueryOutboundPortImplV1;
 import com.memecommerce.product.infra.repository.ProductAtomicRepositoryImplV1;
-import com.memecommerce.product.infra.repository.ProductCatalogTxnRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductQueryRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductRepositoryImplV1;
+import com.memecommerce.product.infra.repository.ProductTxnRepositoryImplV1;
 import com.memecommerce.product.infra.service.ProductCommandServiceImplV1;
 import com.memecommerce.product.infra.service.ProductDraftEventProcessorServiceImplV1;
 import com.memecommerce.product.infra.service.ProductQueryServiceImplV1;
@@ -43,13 +43,13 @@ import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.repository.ProductQueryRepositoryV1;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
+import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
 import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductDraftEventProcessorServiceV1;
 import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
-import com.memecommerce.product.port.txn.ProductCatalogTxnRepositoryV1;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -76,7 +76,7 @@ public final class ProductWiring {
   private static Clock clock() { return Clock.systemUTC(); }
 
   private static volatile ProductRepositoryV1 cachedRepository;
-  private static volatile ProductCatalogTxnRepositoryV1 cachedCatalogTxnRepository;
+  private static volatile ProductTxnRepositoryV1 cachedTxnRepository;
   private static volatile ProductQueryRepositoryV1 cachedQueryRepository;
   private static volatile ProductAtomicRepositoryV1 cachedAtomicRepository;
   private static volatile ProductFactory cachedFactory;
@@ -147,16 +147,14 @@ public final class ProductWiring {
     }
   }
 
-  // 2) catalog txn repo (Product + Inventory + UniqueName 등)
-  private static ProductCatalogTxnRepositoryV1 productCatalogTxnRepository() {
-    ProductCatalogTxnRepositoryV1 local = cachedCatalogTxnRepository;
+  private static ProductTxnRepositoryV1 productTxnRepository() {
+    ProductTxnRepositoryV1 local = cachedTxnRepository;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
-      if (cachedCatalogTxnRepository != null) return cachedCatalogTxnRepository;
-      cachedCatalogTxnRepository = new ProductCatalogTxnRepositoryImplV1(
-          ddb(), clock(), PRODUCT_TABLE, INVENTORY_TABLE);
-      return cachedCatalogTxnRepository;
+      if (cachedTxnRepository != null) return cachedTxnRepository;
+      cachedTxnRepository = new ProductTxnRepositoryImplV1(ddb(), PRODUCT_TABLE, INVENTORY_TABLE);
+      return cachedTxnRepository;
     }
   }
 
@@ -286,7 +284,7 @@ public final class ProductWiring {
     synchronized (ProductWiring.class) {
       if (cachedCommandService != null) return cachedCommandService;
       cachedCommandService
-          = new ProductCommandServiceImplV1(clock(), factoryV2(), atomicRepository());
+          = new ProductCommandServiceImplV1(clock(), factoryV2(), atomicRepository(), productTxnRepository());
       return cachedCommandService;
     }
   }
@@ -303,12 +301,10 @@ public final class ProductWiring {
 
     synchronized (ProductWiring.class) {
       if (cachedApplicationService != null) return cachedApplicationService;
-
       cachedApplicationService = new ProductApplicationServiceImplV1(
           service(), queryService(), commandService(), productPolicies(),
           userOutboundPort,
           fileOutboundPort,
-          inventoryCommandOutboundPort,
           inventoryQueryOutboundPort,
           notificationCommandOutboundPort);
       return cachedApplicationService;

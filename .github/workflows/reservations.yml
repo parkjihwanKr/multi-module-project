@@ -1,0 +1,26 @@
+name: Reservations
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'reservation/**'
+      - 'infra/cfn/reservation/reservation.yml'
+      - '.github/workflows/reservations.yml'
+      - '.github/workflows/reservation-libs.yml'
+      - '.github/workflows/cfn-setup-reservation.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  reservation-libs:
+    uses: ./.github/workflows/reservation-libs.yml
+    secrets: inherit
+
+  cfn-setup-reservation:
+    if: github.event_name == 'push'
+    needs: reservation-libs
+    uses: ./.github/workflows/cfn-setup-reservation.yml
+    secrets: inherit

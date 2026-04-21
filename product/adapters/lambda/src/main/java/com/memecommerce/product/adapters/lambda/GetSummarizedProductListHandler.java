@@ -8,6 +8,7 @@ import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
@@ -70,10 +71,15 @@ public class GetSummarizedProductListHandler
           StandardResponse.ok(response);
 
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+    } catch (SecurityException forbidden) {
+      return ApiErrorResponses.forbidden(
+          ErrorCode.FORBIDDEN.getCode(), forbidden.getMessage(), t0);
     } catch (IllegalArgumentException | IllegalStateException bad) {
-      return ApiErrorResponses.badRequest("BAD_REQUEST", bad.getMessage(), t0);
+      return ApiErrorResponses.badRequest(
+          ErrorCode.BAD_REQUEST.getCode(), bad.getMessage(), t0);
     } catch (Exception e) {
-      return ApiErrorResponses.serverError("SERVER_ERROR", e.getMessage(), t0);
+      return ApiErrorResponses.serverError(
+          ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);
     }
   }
 }

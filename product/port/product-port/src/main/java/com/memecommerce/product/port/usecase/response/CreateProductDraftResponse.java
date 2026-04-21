@@ -1,6 +1,8 @@
 package com.memecommerce.product.port.usecase.response;
 
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.port.usecase.result.CreateTxnResult;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -14,13 +16,13 @@ public class CreateProductDraftResponse {
   private final String name;
   private final String description;
   private final BigDecimal price;
+  private final ProductCategory categories;
   private final String ownerNickname;
   private final Instant createdAt;
   private final List<String> certificatesToString;
   private final List<String> imageListToString;
   private final String coverImageKey;
   private final List<String> imageKeyList;
-  // Not Null
   private final boolean certVisibility;
   private final long availableQty;
   private final long reservedQty;
@@ -28,22 +30,45 @@ public class CreateProductDraftResponse {
   private final String message;
 
   public static CreateProductDraftResponse from(
-      Product product, Long availQty, Long reservedQty, Long totalQty){
+      Product product, Long availQty, Long reservedQty, Long totalQty) {
     return CreateProductDraftResponse.builder()
         .id(product.getId())
         .name(product.getName())
         .description(product.getDescription())
         .price(product.getPrice())
+        .categories(product.getCategories())
         .ownerNickname(product.getOwnerNickname())
         .createdAt(product.getCreatedAt())
         .imageKeyList(product.getImageKeyList())
         .certificatesToString(product.getCertificateKeyList())
         .imageListToString(product.getImageKeyList())
         .coverImageKey(product.getCoverImageKey())
+        .certVisibility(product.isCertVisibility())
         .availableQty(availQty)
         .reservedQty(reservedQty)
         .totalQty(totalQty)
-        .message("상품 초안 검토 후, 상품이 등록됩니다.")
+        .message("?곹뭹 珥덉븞 寃???? ?곹뭹???깅줉?⑸땲??")
+        .build();
+  }
+
+  public static CreateProductDraftResponse from(CreateTxnResult result) {
+    return CreateProductDraftResponse.builder()
+        .id(result.getId())
+        .name(result.getName())
+        .description(result.getDescription())
+        .price(result.getPrice())
+        .categories(result.getCategories())
+        .ownerNickname(result.getOwnerNickname())
+        .createdAt(result.getCreatedAt())
+        .imageKeyList(result.getImageKeyList())
+        .certificatesToString(result.getCertificateKeyList())
+        .imageListToString(result.getImageKeyList())
+        .coverImageKey(result.getCoverImageKey())
+        .certVisibility(result.isCertVisibility())
+        .availableQty(result.getAvailQty())
+        .reservedQty(result.getReservedQty())
+        .totalQty(result.getTotalQty())
+        .message("?곹뭹 珥덉븞 寃???? ?곹뭹???깅줉?⑸땲??")
         .build();
   }
 }

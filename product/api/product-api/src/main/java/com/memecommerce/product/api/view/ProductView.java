@@ -14,36 +14,16 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ProductView {
-
   private String id;
   private String name;
   private String description;
   private BigDecimal price;
   private String status;
+  private String categories;
   private String ownerNickname;
   private Long createdAt;
-  // private List<FileRef> certificates;
-  // private List<FileRef> imageList;
   private String coverImageKey;
   private List<String> imageKeyList;
-  // Not Null
   private boolean certVisibility;
-
   private boolean isAvailName;
-
-//  public static ProductView toViewByNotOwner(
-//      String id, String name, String description,
-//      BigDecimal price, ProductStatus status, String coverImageKey,
-//      List<String> imageKeyList, Instant createdAt) {
-//    return ProductView.builder()
-//        .id(id)
-//        .name(name)
-//        .description(description)
-//        .price(price)
-//        .status(status.getCode())
-//        .coverImageKey(coverImageKey)
-//        .imageKeyList(imageKeyList)
-//        .createdAt(createdAt.toEpochMilli())
-//        .build();
-//  }
 }

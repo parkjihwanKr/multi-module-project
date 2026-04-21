@@ -14,6 +14,10 @@ on:
         description: "CloudFormation stack name"
         required: false
         default: "memecommerce-product-dev"
+      notification_stack_name:
+        description: "Notification CloudFormation stack name"
+        required: false
+        default: ""
   workflow_call:
     inputs:
       artifact_key:
@@ -27,6 +31,10 @@ on:
         required: false
         type: string
         default: "memecommerce-product-dev"
+      notification_stack_name:
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -78,12 +86,14 @@ jobs:
       TEMPLATE_FILE: infra/cfn/product/product.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-product-dev' }}
+      NOTIFICATION_STACK_NAME: ${{ inputs.notification_stack_name || github.event.inputs.notification_stack_name || '' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
       API_NAME: api-product
+      INVENTORY_TABLE_NAME: memecommerce-inventory
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
       - name: Checkout
@@ -103,6 +113,7 @@ jobs:
           set -euo pipefail
           test -n "${DEPLOY_ENV}"
           test -n "${STACK_NAME}"
+          test -n "${NOTIFICATION_STACK_NAME}"
           test -n "${ARTIFACT_KEY}"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -110,6 +121,30 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupProductDeploy
+      - name: Resolve notification stack outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${NOTIFICATION_STACK_NAME}" ]]; then
+            NOTIFICATION_STACK_NAME="memecommerce-notification-${DEPLOY_ENV}"
+          fi
+          NOTIFICATION_TABLE_NAME="$(
+            aws cloudformation describe-stacks \
+              --stack-name "${NOTIFICATION_STACK_NAME}" \
+              --query "Stacks[0].Outputs[?OutputKey=='NotificationTableName'].OutputValue" \
+              --output text
+          )"
+          NOTIFICATION_OUTBOX_QUEUE_URL="$(
+            aws cloudformation describe-stacks \
+              --stack-name "${NOTIFICATION_STACK_NAME}" \
+              --query "Stacks[0].Outputs[?OutputKey=='NotificationOutboxQueueUrl'].OutputValue" \
+              --output text
+          )"
+          test -n "${NOTIFICATION_TABLE_NAME}"
+          test -n "${NOTIFICATION_OUTBOX_QUEUE_URL}"
+          echo "NOTIFICATION_STACK_NAME=${NOTIFICATION_STACK_NAME}" >> "$GITHUB_ENV"
+          echo "NOTIFICATION_TABLE_NAME=${NOTIFICATION_TABLE_NAME}" >> "$GITHUB_ENV"
+          echo "NOTIFICATION_OUTBOX_QUEUE_URL=${NOTIFICATION_OUTBOX_QUEUE_URL}" >> "$GITHUB_ENV"
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -126,7 +161,10 @@ jobs:
               Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
-              ApiName="${API_NAME}"
+              ApiName="${API_NAME}" \
+              InventoryTableName="${INVENTORY_TABLE_NAME}" \
+              NotificationTableName="${NOTIFICATION_TABLE_NAME}" \
+              NotificationOutboxQueueUrl="${NOTIFICATION_OUTBOX_QUEUE_URL}"
       - name: Print stack status on failure
         if: failure()
         shell: bash

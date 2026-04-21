@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    implementation project(':product:domain:product-domain')
     implementation project(':product:port:product-port')
     api project(':common:api')
     implementation project(':common:types')

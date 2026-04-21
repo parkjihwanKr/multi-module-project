@@ -1,6 +1,7 @@
 package com.memecommerce.product.infra.mapper;
 
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
@@ -68,6 +69,7 @@ public abstract class ProductItemMapper {
         .name(stringValue(attrs, ProductDdbConstants.FIELD_NAME))
         .description(stringValue(attrs, ProductDdbConstants.FIELD_DESCRIPTION))
         .price(decimalValue(attrs, ProductDdbConstants.FIELD_PRICE))
+        .categories(categoryValue(attrs, ProductDdbConstants.FIELD_CATEGORIES))
         .status(statusValue(attrs, ProductDdbConstants.FIELD_STATUS))
         .createdAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_CREATED_AT))
         .updatedAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_UPDATED_AT))
@@ -76,6 +78,7 @@ public abstract class ProductItemMapper {
         .imageKeyList(stringListValue(attrs, ProductDdbConstants.FIELD_IMAGE_KEY_LIST))
         .certificateKeyList(stringListValue(attrs, ProductDdbConstants.FIELD_CERTIFICATE_KEY_LIST))
         .statusCreatedAt(stringValue(attrs, ProductDdbConstants.FIELD_STATUS_CREATED_AT))
+        .previousStatus(statusValue(attrs, ProductDdbConstants.FIELD_PREVIOUS_STATUS))
         .ver(longValue(attrs, ProductDdbConstants.FIELD_VER))
         .ownerNickname(stringValue(attrs, ProductDdbConstants.FIELD_OWNER_NICKNAME))
         .build();
@@ -123,6 +126,11 @@ public abstract class ProductItemMapper {
   protected static ProductStatus statusValue(Map<String, AttributeValue> item, String fieldName) {
     String statusCode = stringValue(item, fieldName);
     return statusCode == null ? null : ProductStatus.from(statusCode);
+  }
+
+  protected static ProductCategory categoryValue(Map<String, AttributeValue> item, String fieldName) {
+    String categoryCode = stringValue(item, fieldName);
+    return categoryCode == null ? null : ProductCategory.from(categoryCode);
   }
 
   protected static List<String> stringListValue(Map<String, AttributeValue> item, String fieldName) {

@@ -2,6 +2,7 @@ package com.memecommerce.product.port.usecase.response;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.port.usecase.result.GetSummarizedProductResult;
 import java.math.BigDecimal;
 import java.util.List;
@@ -14,6 +15,7 @@ public class GetSummarizedProductResponse {
   private final String name;
   private final String description;
   private final BigDecimal price;
+  private final ProductCategory categories;
   private final String ownerNickname;
   private final String createdAt;
   private final List<String> certificateKeyList;
@@ -27,6 +29,7 @@ public class GetSummarizedProductResponse {
       String name,
       String description,
       BigDecimal price,
+      ProductCategory categories,
       String ownerNickname,
       String createdAt,
       List<String> certificateKeyList,
@@ -37,6 +40,7 @@ public class GetSummarizedProductResponse {
     this.name = name;
     this.description = description;
     this.price = price;
+    this.categories = categories;
     this.ownerNickname = ownerNickname;
     this.createdAt = createdAt;
     this.certificateKeyList = certificateKeyList;
@@ -57,6 +61,7 @@ public class GetSummarizedProductResponse {
         .name(product.getName())
         .description(product.getDescription())
         .price(product.getPrice())
+        .categories(product.getCategories())
         .ownerNickname(product.getOwnerNickname())
         .createdAt(product.getCreatedAt() == null ? null : product.getCreatedAt().toString())
         .certificateKeyList(product.getCertificateKeyList())
@@ -72,6 +77,7 @@ public class GetSummarizedProductResponse {
         .name(result.getName())
         .description(result.getDescription())
         .price(result.getPrice())
+        .categories(null)
         .ownerNickname(result.getOwnerNickname())
         .createdAt(result.getCreatedAt() == null ? null : result.getCreatedAt().toString())
         .certificateKeyList(result.getCertificatesToString())
