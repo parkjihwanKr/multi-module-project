@@ -15,6 +15,7 @@ public class PatchProductItemMapper extends ProductItemMapper{
         Map.entry(ProductDdbConstants.NAME_NAME, ProductDdbConstants.FIELD_NAME),
         Map.entry(ProductDdbConstants.NAME_DESCRIPTION, ProductDdbConstants.FIELD_DESCRIPTION),
         Map.entry(ProductDdbConstants.NAME_PRICE, ProductDdbConstants.FIELD_PRICE),
+        Map.entry(ProductDdbConstants.NAME_STATUS, ProductDdbConstants.FIELD_STATUS),
         Map.entry(ProductDdbConstants.NAME_COVER_IMAGE_KEY, ProductDdbConstants.FIELD_COVER_IMAGE_KEY),
         Map.entry(ProductDdbConstants.NAME_IMAGE_KEY_LIST, ProductDdbConstants.FIELD_IMAGE_KEY_LIST),
         Map.entry(ProductDdbConstants.NAME_CERTIFICATE_KEY_LIST, ProductDdbConstants.FIELD_CERTIFICATE_KEY_LIST),
@@ -26,28 +27,38 @@ public class PatchProductItemMapper extends ProductItemMapper{
 
   public static Map<String, AttributeValue> updateAttributeValues(
       UpdateProductCommand command, Instant now) {
-    return Map.of(
-        ProductDdbConstants.VALUE_USER_SUB, ProductItemMapper.stringAttr(command.getUserSub()),
-        ProductDdbConstants.VALUE_NAME, ProductItemMapper.stringAttr(command.getName()),
-        ProductDdbConstants.VALUE_DESCRIPTION,
-        command.getDescription() == null
-            ? ProductItemMapper.nullAttr()
-            : ProductItemMapper.stringAttr(command.getDescription()),
-        ProductDdbConstants.VALUE_PRICE, ProductItemMapper.decimalAttr(command.getPrice()),
-        ProductDdbConstants.VALUE_COVER_IMAGE_KEY,
-        command.getCoverImageKey() == null
-            ? ProductItemMapper.nullAttr()
-            : ProductItemMapper.stringAttr(command.getCoverImageKey()),
-        ProductDdbConstants.VALUE_IMAGE_KEY_LIST,
-        ProductItemMapper.stringListAttr(command.getImageKeyList()),
-        ProductDdbConstants.VALUE_CERTIFICATE_KEY_LIST,
-        ProductItemMapper.stringListAttr(command.getCertificateKeyList()),
-        ProductDdbConstants.VALUE_CERT_VISIBILITY,
-        ProductItemMapper.boolAttr(command.getCertVisibility()),
-        ProductDdbConstants.VALUE_UPDATED_AT,
-        ProductItemMapper.instantEpochMillisAttr(now),
-        ProductDdbConstants.VALUE_STATUS_CREATED_AT,
-        ProductItemMapper.stringAttr(statusCreatedAt(ProductStatus.REVIEW_PENDING, now)));
+    return Map.ofEntries(
+        Map.entry(ProductDdbConstants.VALUE_USER_SUB, ProductItemMapper.stringAttr(command.getUserSub())),
+        Map.entry(ProductDdbConstants.VALUE_NAME, ProductItemMapper.stringAttr(command.getName())),
+        Map.entry(
+            ProductDdbConstants.VALUE_DESCRIPTION,
+            command.getDescription() == null
+                ? ProductItemMapper.nullAttr()
+                : ProductItemMapper.stringAttr(command.getDescription())),
+        Map.entry(ProductDdbConstants.VALUE_PRICE, ProductItemMapper.decimalAttr(command.getPrice())),
+        Map.entry(
+            ProductDdbConstants.VALUE_STATUS,
+            ProductItemMapper.stringAttr(ProductStatus.REVIEW_PENDING.getCode())),
+        Map.entry(
+            ProductDdbConstants.VALUE_COVER_IMAGE_KEY,
+            command.getCoverImageKey() == null
+                ? ProductItemMapper.nullAttr()
+                : ProductItemMapper.stringAttr(command.getCoverImageKey())),
+        Map.entry(
+            ProductDdbConstants.VALUE_IMAGE_KEY_LIST,
+            ProductItemMapper.stringListAttr(command.getImageKeyList())),
+        Map.entry(
+            ProductDdbConstants.VALUE_CERTIFICATE_KEY_LIST,
+            ProductItemMapper.stringListAttr(command.getCertificateKeyList())),
+        Map.entry(
+            ProductDdbConstants.VALUE_CERT_VISIBILITY,
+            ProductItemMapper.boolAttr(command.getCertVisibility())),
+        Map.entry(
+            ProductDdbConstants.VALUE_UPDATED_AT,
+            ProductItemMapper.instantEpochMillisAttr(now)),
+        Map.entry(
+            ProductDdbConstants.VALUE_STATUS_CREATED_AT,
+            ProductItemMapper.stringAttr(statusCreatedAt(ProductStatus.REVIEW_PENDING, now))));
   }
 
   private static String statusCreatedAt(ProductStatus status, Instant now) {

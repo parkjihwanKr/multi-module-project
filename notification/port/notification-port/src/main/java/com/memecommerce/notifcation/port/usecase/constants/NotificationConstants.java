@@ -16,4 +16,9 @@ public class NotificationConstants {
   public static final String SOURCE_AGGREGATE_TYPE_PRODUCT = "Product";
   public static final String EVENT_TYPE_PRODUCT_DRAFT_CREATED = "PRODUCT_DRAFT_CREATED";
   public static final String CATEGORY_PRODUCT_DRAFT = "PRODUCT_DRAFT";
+  public static final String EVENT_TYPE_PRODUCT_APPROVED = "PRODUCT_APPROVED";
+  public static final String EVENT_TYPE_PRODUCT_REJECTED = "PRODUCT_REJECTED";
+  public static final String EVENT_TYPE_PRODUCT_SOFT_DELETED = "PRODUCT_SOFT_DELETED";
+  public static final String EVENT_TYPE_PRODUCT_RESTORED = "PRODUCT_RESTORED";
+  public static final String CATEGORY_PRODUCT_STATUS = "PRODUCT_STATUS";
 }

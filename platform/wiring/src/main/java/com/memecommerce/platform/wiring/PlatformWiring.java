@@ -219,7 +219,8 @@ public final class PlatformWiring {
                 userQueryOutboundPort(),
                 fileOutboundPort(),
                 inventoryCommandOutboundPort(),
-                inventoryQueryOutboundPort()
+                inventoryQueryOutboundPort(),
+                notificationCommandOutboundPort()
             );
       }
       return cachedProductApp;
