@@ -85,6 +85,7 @@ public final class ProductDdbConstants {
           + NAME_NAME + " = " + VALUE_NAME
           + ", " + NAME_DESCRIPTION + " = " + VALUE_DESCRIPTION
           + ", " + NAME_PRICE + " = " + VALUE_PRICE
+          + ", " + NAME_STATUS + " = " + VALUE_STATUS
           + ", " + NAME_COVER_IMAGE_KEY + " = " + VALUE_COVER_IMAGE_KEY
           + ", " + NAME_IMAGE_KEY_LIST + " = " + VALUE_IMAGE_KEY_LIST
           + ", " + NAME_CERTIFICATE_KEY_LIST + " = " + VALUE_CERTIFICATE_KEY_LIST

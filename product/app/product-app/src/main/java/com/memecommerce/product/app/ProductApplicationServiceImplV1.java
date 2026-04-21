@@ -8,18 +8,21 @@ import com.memecommerce.file.port.usecase.command.product.ReplaceProductFilesCom
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
+import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notifcation.port.usecase.command.SendProductStatusCommand;
 import com.memecommerce.product.app.policy.ProductPolicies;
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
 import com.memecommerce.product.port.usecase.command.CreateProductDraftCommand;
-import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
+import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
 import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
 import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
@@ -41,6 +44,7 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
   private final FileOutboundPortV1 fileOutboundPort;
   private final InventoryCommandOutboundPortV1 inventoryCommandOutboundPort;
   private final InventoryQueryOutboundPortV1 inventoryQueryOutboundPort;
+  private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
 
   @Override
   public CreateProductDraftResponse createDraft(CreateProductDraftRequest request) {
@@ -82,32 +86,44 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
 
   @Override
   public UpdateProductResult update(UpdateProductRequest request) {
+    // 0) 호출자 확인 및 기본 값 준비
     String userSub = request.getUserSub();
     String nickname = userQueryOutboundPort.isAllowedRoleAndGetNickname(userSub);
 
+    // 1) 수정 대상 조회 및 정책 검증
     Product before = productService.existAndValidById(request.getId(), userSub);
     policies.validateUpdate(before, request);
 
+    // 2) 파일 교체 가능성에 대비한 cleanup handle 준비
     EnqueueProductFileCleanupCommand cleanupHandle = EnqueueProductFileCleanupCommand.of(userSub);
     boolean changeCerts = request.getCertificates() != null;
     boolean changeImages = request.getImages() != null;
 
     try {
+      // 3) 파일 변경이 있으면 먼저 교체 작업 수행
       if (changeCerts || changeImages) {
         cleanupHandle = fileOutboundPort.replaceProductFilesWithCleanupHandle(
             ReplaceProductFilesCommand.of(
                 request.getCertificates(), request.getImages(), userSub, nickname));
       }
 
+      // 4) 상품 수정 후, 최종 상태가 REVIEW_PENDING 으로 재설정되었는지 확인
       Product updated =
           productCommandService.update(UpdateProductCommand.of(before, request, nickname));
+      if (updated.getStatus() != ProductStatus.REVIEW_PENDING) {
+        throw new IllegalStateException("updated product status must be REVIEW_PENDING");
+      }
+
+      // 5) 수량이 바뀐 경우만 inventory 갱신, 아니면 조회만 수행
       InventorySnapshot inventorySnapshot = request.getQuantity() == null
           ? inventoryQueryOutboundPort.getById(updated.getId())
           : inventoryCommandOutboundPort.update(updated.getId(), request.getQuantity());
 
+      // 6) 최종 응답 반환
       return UpdateProductResult.from(
           updated, inventorySnapshot.getAvailableQty(), inventorySnapshot.getTotalQty());
     } catch (RuntimeException e) {
+      // 7) 중간 실패 시 교체된 파일 정리 작업을 outbox 로 위임
       if (cleanupHandle != null && !cleanupHandle.isEmpty()) {
         try {
           fileOutboundPort.enqueueProductFileCleanupOutbox(cleanupHandle);
@@ -121,6 +137,7 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
 
   @Override
   public void softDeleteOfRestore(DeleteProductRequest request) {
+    // 0) 호출자 검증 및 대상 상품 확인
     String userSub = request.getUserSub();
     userQueryOutboundPort.validateUserOrThrow(userSub);
 
@@ -128,12 +145,20 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
     policies.validateDelete(product, userSub);
     ApproveRejectProductCommand command = ApproveRejectProductCommand.of(userSub, request.getId());
 
+    // 1) flags=true 면 soft delete 후 알림 발송
     if (request.isFlags()) {
-      productCommandService.softDelete(command);
+      Product after = productCommandService.softDelete(command);
+      notificationCommandOutboundPort.sendProductStatus(
+          SendProductStatusCommand.softDeleted(
+              after.getUserSub(), userSub, after.getId(), after.getName(), after.getOwnerNickname()));
       return;
     }
 
-    productCommandService.restore(command);
+    // 2) flags=false 면 restore 후 알림 발송
+    Product after = productCommandService.restore(command);
+    notificationCommandOutboundPort.sendProductStatus(
+        SendProductStatusCommand.restored(
+            after.getUserSub(), userSub, after.getId(), after.getName(), after.getOwnerNickname()));
   }
 
   @Override
@@ -168,12 +193,20 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
     Product before = productQueryService.getById(id);
     policies.validateApprove(before.getStatus());
 
-    // 3) flags에 따라, Product approve/reject 요청
+    // 3) flags 에 따라 Product approve/reject 요청
     Product after = flags
         ? productCommandService.approve(ApproveRejectProductCommand.of(sub, id))
         : productCommandService.reject(ApproveRejectProductCommand.of(sub, id));
 
-    // 4) 최종응답
+    // 4) 처리 결과를 상품 소유자에게 알림으로 기록
+    notificationCommandOutboundPort.sendProductStatus(
+        flags
+            ? SendProductStatusCommand.approved(
+                after.getUserSub(), sub, after.getId(), after.getName(), after.getOwnerNickname())
+            : SendProductStatusCommand.rejected(
+                after.getUserSub(), sub, after.getId(), after.getName(), after.getOwnerNickname()));
+
+    // 5) 최종 응답
     return ApproveRejectProductResponse.from(after, flags);
   }
 

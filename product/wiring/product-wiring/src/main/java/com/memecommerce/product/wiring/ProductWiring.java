@@ -296,7 +296,8 @@ public final class ProductWiring {
       UserQueryOutboundPortV1 userOutboundPort,
       FileOutboundPortV1 fileOutboundPort,
       InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
-      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort) {
+      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
     ProductApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -305,7 +306,11 @@ public final class ProductWiring {
 
       cachedApplicationService = new ProductApplicationServiceImplV1(
           service(), queryService(), commandService(), productPolicies(),
-          userOutboundPort, fileOutboundPort, inventoryCommandOutboundPort, inventoryQueryOutboundPort);
+          userOutboundPort,
+          fileOutboundPort,
+          inventoryCommandOutboundPort,
+          inventoryQueryOutboundPort,
+          notificationCommandOutboundPort);
       return cachedApplicationService;
     }
   }
