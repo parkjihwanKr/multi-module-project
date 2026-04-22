@@ -13,4 +13,5 @@ public class OrderPolicies {
   private final RefundOrderPolicyV1 refund;
   private final CheckoutOrderPolicyV1 checkout;
   private final DeleteRestoreOrderPolicyV1 deleteRestore;
+  private final GetOrderPolicyV1 get;
 }

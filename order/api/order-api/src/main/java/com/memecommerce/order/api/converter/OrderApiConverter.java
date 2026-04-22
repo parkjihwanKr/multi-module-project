@@ -20,6 +20,8 @@ import com.memecommerce.order.port.usecase.general.result.GetMyOrderResult;
 import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
 import com.memecommerce.order.port.usecase.general.response.UpdateOrderResponse;
 import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
+import com.memecommerce.order.port.usecase.request.GetOrderRequest;
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -43,8 +45,12 @@ public class OrderApiConverter {
 
   public static CheckoutOrderRequest toCheckoutRequest(
       OrderRequestDto.CheckoutDto dto, String sub, String idempotencyKey){
+    BigDecimal totalPrice = BigDecimal.valueOf(dto.getPrice())
+        .multiply(BigDecimal.valueOf(dto.getQuantity()));
+
     return CheckoutOrderRequest.builder()
         .quantity(dto.getQuantity())
+        .totalPrice(totalPrice)
         .idempotencyKey(idempotencyKey)
         .recipientAddress(dto.getRecipientAddress())
         .recipientName(dto.getRecipientName())
@@ -219,4 +225,7 @@ public class OrderApiConverter {
     return DeleteRestoreOrderRequest.of(id, sub, flag);
   }
 
+  public static GetOrderRequest toGetRequest(String id, String sub){
+    return GetOrderRequest.of(id, sub);
+  }
 }

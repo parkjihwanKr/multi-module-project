@@ -12,21 +12,21 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
 
-  private final OrderQueryRepositoryV1 orderCrudRepository;
+  private final OrderQueryRepositoryV1 orderQueryRepository;
   @Override
   public Optional<Order> findPrepareByProductIdAndSub(
       String productId, String orderedSub) {
     // 여기 안에 검증이 있음.
-    return orderCrudRepository.existingOrderOpt(productId, orderedSub);
+    return orderQueryRepository.existingOrderOpt(productId, orderedSub);
     //    boolean b = orderOpt.isPresent()
     //        && orderOpt.get().getStatus().equals(OrderStatus.PAYMENT_PENDING);
     //    return orderOpt;
   }
 
   @Override
-  public Optional<Order> exist(String productId, String orderedSub) {
+  public Optional<Order> findExistingPaymentPendingOrder(String productId, String orderedSub) {
     Optional<Order> orderOpt
-        = orderCrudRepository.existingOrderOpt(productId, orderedSub);
+        = orderQueryRepository.existingOrderOpt(productId, orderedSub);
     boolean b = orderOpt.isPresent()
         && orderOpt.get().getStatus().equals(OrderStatus.PAYMENT_PENDING);
     return b ? orderOpt : Optional.empty();
@@ -43,7 +43,7 @@ public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
 
   @Override
   public Order findById(String id){
-    return orderCrudRepository.findById(id).orElseThrow(
+    return orderQueryRepository.findById(id).orElseThrow(
         ()-> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
   }
 

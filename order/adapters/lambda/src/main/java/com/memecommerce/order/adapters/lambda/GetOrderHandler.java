@@ -9,9 +9,8 @@ import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
-import com.memecommerce.order.api.view.OrderView;
-import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.port.service.OrderServiceV1;
+import com.memecommerce.order.port.app.OrderApplicationServiceV2;
+import com.memecommerce.order.port.usecase.response.GetOrderResponse;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
@@ -24,7 +23,15 @@ import com.memecommerce.platform.wiring.PlatformWiring;
 public class GetOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final OrderServiceV1 orderService = PlatformWiring.orderService();
+  private final OrderApplicationServiceV2 orderApplicationService;
+
+  public GetOrderHandler (OrderApplicationServiceV2 orderApplicationService){
+    this.orderApplicationService = orderApplicationService;
+  }
+
+  public GetOrderHandler(){
+    this(PlatformWiring.orderApplicationService());
+  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
@@ -40,15 +47,15 @@ public class GetOrderHandler
           ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
 
     try {
-      // 2) route path parameter orderId 추출
+      // 3) route path parameter orderId 추출
       String id = GatewayRequestParams.requirePathParam(request, "id");
 
-      // 3) Order 찾기 (본인 주문인지 검증 포함)
-      Order order = orderService.findByIdAndSub(id, sub);
+      // 4) Order 찾기 (본인 주문인지 검증 포함)
+      GetOrderResponse response
+          = orderApplicationService.get(OrderApiConverter.toGetRequest(id, sub));
 
-      // 4) 응답 뷰 생성 및 반환
-      OrderView view = OrderApiConverter.toDetailView(order);
-      StandardResponse<OrderView> payload = StandardResponse.ok(view);
+      // 5) 응답 뷰 생성 및 반환
+      StandardResponse<GetOrderResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(

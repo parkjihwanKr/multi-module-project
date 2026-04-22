@@ -6,13 +6,13 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
-import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.usecase.general.response.CheckoutOrderResponse;
 import com.memecommerce.platform.adapters.core.http.HttpHeaders;
@@ -69,13 +69,20 @@ import lombok.extern.slf4j.Slf4j;
 public class CheckoutOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final OrderApplicationServiceV2 orderApplicationService
-      = PlatformWiring.orderApplicationService();
+  private final OrderApplicationServiceV2 orderApplicationService;
 
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
 
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
+
+  public CheckoutOrderHandler(OrderApplicationServiceV2 orderApplicationService) {
+    this.orderApplicationService = orderApplicationService;
+  }
+
+  public CheckoutOrderHandler(){
+    this(PlatformWiring.orderApplicationService());
+  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
@@ -110,11 +117,8 @@ public class CheckoutOrderHandler
           orderApplicationService.checkout(
               OrderApiConverter.toCheckoutRequest(dto, sub, uuidIdemKey));
 
-      // 5) 응답 뷰 구성
-      OrderView view = OrderView.toCheckoutView(response);
-
       // 6) 응답 반환
-      StandardResponse<OrderView> payload = StandardResponse.ok(view);
+      StandardResponse<CheckoutOrderResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
 
     } catch (JsonProcessingException jpe) {
@@ -122,26 +126,13 @@ public class CheckoutOrderHandler
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", iae.getMessage(), t0);
     } catch (DomainException de) {
-      String errorCode = safe(de.getErrorCode());
-      if (isConflict(errorCode)) {
-        return ApiErrorResponses.conflict(errorCode, de.getMessage(), t0);
-      }
-      log.warn("domain error (mapped to 500): code={}, msg={}", errorCode, de.getMessage());
-      return ApiErrorResponses.serverError(
-          errorCode.isBlank() ? "SERVER-ERROR" : errorCode, de.getMessage(), t0);
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
+          de.getErrorCode(), de.getMessage(), t0);
     } catch (Exception e) {
       log.error("checkout order error", e);
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
-  }
-
-  private static boolean isConflict(String errorCode) {
-    if (errorCode == null) return false;
-    String c = errorCode.trim().toUpperCase();
-    return c.equals("CONFLICT")
-        || c.equals(ErrorCode.CONFLICT.getCode())
-        || c.contains("CONFLICT")
-        || c.contains("DUPLICATE");
   }
 
   private static String safe(String v) {

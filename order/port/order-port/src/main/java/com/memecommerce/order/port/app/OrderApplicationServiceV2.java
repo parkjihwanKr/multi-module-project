@@ -1,21 +1,19 @@
 package com.memecommerce.order.port.app;
 
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
 import com.memecommerce.order.port.usecase.general.request.CancelOrderRequest;
 import com.memecommerce.order.port.usecase.general.request.CheckoutOrderRequest;
 import com.memecommerce.order.port.usecase.general.request.GetMyProductOrderPageRequest;
-import com.memecommerce.order.port.usecase.general.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.general.request.RefundOrderRequest;
 import com.memecommerce.order.port.usecase.general.request.UpdateOrderRequest;
 import com.memecommerce.order.port.usecase.general.response.CancelOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.CheckoutOrderResponse;
-import com.memecommerce.order.port.usecase.general.response.PrepareOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.RefundOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.UpdateOrderResponse;
-import com.memecommerce.order.port.usecase.general.result.CreateOrderResult;
 import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
 import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
+import com.memecommerce.order.port.usecase.request.GetOrderRequest;
+import com.memecommerce.order.port.usecase.response.GetOrderResponse;
 
 public interface OrderApplicationServiceV2 {
   /**
@@ -28,11 +26,8 @@ public interface OrderApplicationServiceV2 {
    *      v1 : 서버에서 직접 멱등성 키 생성 후, 만들어준 뒤, Client에서 해당 키를 받아 검증
    *      v2 : Client에서 멱등성 키 생성 후, prefix를 서버에서 추가한 버전으로 변경
    * */
-  @Deprecated
-  PrepareOrderResponse prepare(PrepareOrderRequest request);
   CheckoutOrderResponse checkout(CheckoutOrderRequest request);
-  @Deprecated
-  CreateOrderResult create(CreateOrderCommand command);
+
   /**
    * OrderStatus.PREPARE 상태만 주문을 취소할 수 있음.
    * 그 이외의 완료되지 않은 상태(SHIPPING, PAID)는 refund 메서드만 접근 가능
@@ -41,8 +36,7 @@ public interface OrderApplicationServiceV2 {
   PageResult<GetMyProductOrderResult> getMyProductSummarizedPage(
       GetMyProductOrderPageRequest request);
   UpdateOrderResponse update(UpdateOrderRequest request);
-  @Deprecated
-  RefundOrderResponse refund(RefundOrderRequest request);
   RefundOrderResponse refundSync(RefundOrderRequest request);
   void softDeleteOrRestore(DeleteRestoreOrderRequest request);
+  GetOrderResponse get(GetOrderRequest request);
 }

@@ -12,6 +12,7 @@ import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.Prepare
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
 import com.memecommerce.user.port.snapshot.UserSnapshot;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,25 +27,21 @@ public class CheckoutOrderPolicyImplV1 implements CheckoutOrderPolicyV1 {
       CheckoutOrderRequest request,
       ProductSnapshot productSnapshot,
       Optional<Order> existingOrderOpt,
-      UserSnapshot userSnapshot
-  ) {
+      UserSnapshot userSnapshot) {
     DomainAssert.requireNonNull("request", request);
     DomainAssert.requireNonNull("productSnapshot", productSnapshot);
 
-    // 0) 기본 파라미터 검증(정책 관점)
     DomainAssert.requireNonBlank("orderedSub", request.getOrderedSub());
     DomainAssert.requireNonBlank("productId", request.getProductId());
     DomainAssert.requireNonBlank("idempotencyKey", request.getIdempotencyKey());
-    if (request.getQuantity() <= 0L)
+    if (request.getQuantity() <= 0L) {
       throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
+    }
 
-    // 1) recipient 결정(정책 강제)
     RecipientFields recipient = resolveRecipient(request, userSnapshot);
-
-    // 2) checkout idemKey: "CHECK_OUT#" prefix 보장
     String checkoutIdemKey = normalizeCheckoutIdemKey(request.getIdempotencyKey());
+    long serverTotalPrice = calculateServerTotalPrice(productSnapshot, request.getQuantity());
 
-    // 3) 기존 주문 없음 => NEW
     if (existingOrderOpt.isEmpty()) {
       String newOrderId = newId();
 
@@ -56,8 +53,7 @@ public class CheckoutOrderPolicyImplV1 implements CheckoutOrderPolicyV1 {
               request.getQuantity(),
               HOLD_TTL,
               request.getOrderedSub(),
-              checkoutIdemKey
-          );
+              checkoutIdemKey);
 
       DraftPrepareCommand orderDraftPrepareCommand =
           DraftPrepareCommand.of(
@@ -66,99 +62,94 @@ public class CheckoutOrderPolicyImplV1 implements CheckoutOrderPolicyV1 {
               checkoutIdemKey,
               request.getOrderedSub(),
               request.getProductId(),
+              serverTotalPrice,
               request.getQuantity(),
-              Long.parseLong(request.getTotalPrice().toString()),
               recipient.recipientName,
               recipient.recipientAddress,
               recipient.recipientPhoneNumber,
-              recipient.shippingMemo
-          );
-
-      long delta = request.getQuantity(); // old=0 -> delta=+newQty
+              recipient.shippingMemo);
 
       return CheckoutOrderPlan.of(
           orderDraftPrepareCommand,
           reservationHoldCommand,
-          StockAction.APPLY_DELTA,
-          delta,
+          StockAction.INCREASE_RESERVED,
+          request.getQuantity(),
           PrepareMode.NEW,
-          false
-      );
+          false);
     }
 
-    // 4) 기존 주문 있음 => REUSE or OVERWRITE
     Order existing = existingOrderOpt.get();
 
     if (!request.isOverwriteExisting()) {
-      // REUSE
       DraftPrepareCommand orderDraftPrepareCommand =
           DraftPrepareCommand.of(
               existing.getId(),
               existing.getId(),
-              existing.getIdempotencyKey(), // 기존 키 유지 (정책: REUSE는 기존 주문을 그대로 재사용)
+              existing.getIdempotencyKey(),
               request.getOrderedSub(),
               request.getProductId(),
+              serverTotalPrice,
               request.getQuantity(),
-              Long.parseLong(request.getTotalPrice().toString()),
               recipient.recipientName,
               recipient.recipientAddress,
               recipient.recipientPhoneNumber,
-              recipient.shippingMemo
-          );
+              recipient.shippingMemo);
+
+      HoldInventoryReservationCommand reservationHoldCommand =
+          HoldInventoryReservationCommand.of(
+              existing.getId(),
+              existing.getId(),
+              request.getProductId(),
+              existing.getQuantity(),
+              HOLD_TTL,
+              request.getOrderedSub(),
+              existing.getIdempotencyKey());
 
       return CheckoutOrderPlan.of(
           orderDraftPrepareCommand,
-          null,                 // REUSE는 hold/release 불필요
-          StockAction.NONE,      // 재고 변경 없음
+          reservationHoldCommand,
+          StockAction.NONE,
           0L,
           PrepareMode.REUSE,
-          true
-      );
+          true);
     }
 
-    // OVERWRITE
     String newOrderId = newId();
-
     long oldQty = existing.getQuantity();
     long newQty = request.getQuantity();
     long delta = newQty - oldQty;
 
     DraftPrepareCommand orderDraftPrepareCommand =
         DraftPrepareCommand.of(
-            existing.getId(),      // prevOrderId
-            newOrderId,            // currentOrderId
-            checkoutIdemKey,       // OVERWRITE는 "이번 checkout 시도"를 idem으로 (클라 UUID 기반)
+            existing.getId(),
+            newOrderId,
+            checkoutIdemKey,
             request.getOrderedSub(),
             request.getProductId(),
+            serverTotalPrice,
             request.getQuantity(),
-            Long.parseLong(request.getTotalPrice().toString()),
             recipient.recipientName,
             recipient.recipientAddress,
             recipient.recipientPhoneNumber,
-            recipient.shippingMemo
-        );
+            recipient.shippingMemo);
 
     HoldInventoryReservationCommand reservationHoldCommand =
         HoldInventoryReservationCommand.of(
-            existing.getId(),   // prevOrderId
-            newOrderId,         // currentOrderId
+            existing.getId(),
+            newOrderId,
             request.getProductId(),
             request.getQuantity(),
             HOLD_TTL,
             request.getOrderedSub(),
-            checkoutIdemKey
-        );
-
-    StockAction action = (delta == 0L) ? StockAction.NONE : StockAction.APPLY_DELTA;
+            checkoutIdemKey);
 
     return CheckoutOrderPlan.of(
         orderDraftPrepareCommand,
         reservationHoldCommand,
-        action,
-        delta,
+        resolveStockAction(delta),
+        Math.abs(delta),
         PrepareMode.OVERWRITE,
-        true
-    );
+        true);
   }
 
   private RecipientFields resolveRecipient(CheckoutOrderRequest request, UserSnapshot userSnapshot) {
@@ -171,7 +162,6 @@ public class CheckoutOrderPolicyImplV1 implements CheckoutOrderPolicyV1 {
       String phone = userSnapshot.getPhoneNumber();
       String addr = userSnapshot.getAddress();
 
-      // 프로필 사용이면 request recipient 필드가 “의미적으로” 들어오면 정책 위반
       if (request.getRecipientName() != null
           || request.getRecipientPhoneNumber() != null
           || request.getRecipientAddress() != null) {
@@ -185,7 +175,6 @@ public class CheckoutOrderPolicyImplV1 implements CheckoutOrderPolicyV1 {
       return new RecipientFields(true, name, phone, addr, request.getShippingMemo());
     }
 
-    // request 생성자에서 이미 필수 검증되지만, 정책 레벨에서도 방어
     DomainAssert.requireNonBlank("recipientName", request.getRecipientName());
     DomainAssert.requireNonBlank("recipientPhoneNumber", request.getRecipientPhoneNumber());
     DomainAssert.requireNonBlank("recipientAddress", request.getRecipientAddress());
@@ -195,8 +184,7 @@ public class CheckoutOrderPolicyImplV1 implements CheckoutOrderPolicyV1 {
         request.getRecipientName(),
         request.getRecipientPhoneNumber(),
         request.getRecipientAddress(),
-        request.getShippingMemo()
-    );
+        request.getShippingMemo());
   }
 
   private static String normalizeCheckoutIdemKey(String raw) {
@@ -204,13 +192,30 @@ public class CheckoutOrderPolicyImplV1 implements CheckoutOrderPolicyV1 {
     return v.startsWith(IDEM_PREFIX) ? v : (IDEM_PREFIX + v);
   }
 
-  private static String newId() { return UUID.randomUUID().toString(); }
+  private static long calculateServerTotalPrice(ProductSnapshot productSnapshot, long quantity) {
+    BigDecimal price =
+        DomainAssert.requireNonNull("productSnapshot.price", productSnapshot.getPrice());
+    return price.multiply(BigDecimal.valueOf(quantity)).longValueExact();
+  }
+
+  private static StockAction resolveStockAction(long delta) {
+    if (delta > 0L) {
+      return StockAction.INCREASE_RESERVED;
+    }
+    if (delta < 0L) {
+      return StockAction.DECREASE_RESERVED;
+    }
+    return StockAction.NONE;
+  }
+
+  private static String newId() {
+    return UUID.randomUUID().toString();
+  }
 
   private record RecipientFields(
       boolean useProfileShippingInfo,
       String recipientName,
       String recipientPhoneNumber,
       String recipientAddress,
-      String shippingMemo
-  ) {}
+      String shippingMemo) {}
 }
