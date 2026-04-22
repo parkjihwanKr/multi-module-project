@@ -72,7 +72,7 @@ public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
 
   // 확장 가능성 존재
   private void validIdemKey(String idemKey){
-    final String PREFIX_CHECKOUT = "CHECK_OUT";
+    final String PREFIX_PREPARE = "PREPARE";
     if (idemKey == null || idemKey.isBlank())
       throw new IllegalArgumentException("idempotencyKey is blank");
 
@@ -82,7 +82,7 @@ public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
 
     String prefix = idemKey.substring(0, idx);
 
-    if (!PREFIX_CHECKOUT.equals(prefix))
+    if (!PREFIX_PREPARE.equals(prefix))
       throw new IllegalArgumentException("invalid idempotencyKey prefix: " + prefix);
 
     String rest = idemKey.substring(idx + 1);

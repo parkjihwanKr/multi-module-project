@@ -1,11 +1,11 @@
-package com.memecommerce.order.app;
+package com.memecommerce.order.app.compensate;
 
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
-import com.memecommerce.order.app.plan.CheckoutOrderPlan;
-import com.memecommerce.order.app.plan.CheckoutOrderPlan.StockAction;
+import com.memecommerce.order.app.plan.PrepareOrderPlan;
+import com.memecommerce.order.app.plan.PrepareOrderPlan.InventoryAction;
 import com.memecommerce.order.port.service.OrderOutboxCompensateServiceV1;
 import com.memecommerce.order.port.usecase.event.OrderOutboxPrepareCompensateRequest;
-import com.memecommerce.order.port.usecase.general.request.CheckoutOrderRequest;
+import com.memecommerce.order.port.usecase.general.request.PrepareOrderRequest;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
@@ -15,9 +15,9 @@ public class OrderCompensateApplicationServiceImplV1 {
   private final InventoryCommandOutboundPortV1 inventoryCommandOutboundPort;
   private final OrderOutboxCompensateServiceV1 orderOutboxCompensateService;
 
-  public void compensateCheckoutFailure(
-      CheckoutOrderPlan plan,
-      CheckoutOrderRequest request,
+  public void compensatePrepareFailure(
+      PrepareOrderPlan plan,
+      PrepareOrderRequest request,
       String productId,
       boolean holdDone,
       boolean inventoryApplied,
@@ -28,7 +28,7 @@ public class OrderCompensateApplicationServiceImplV1 {
 
     if (inventoryApplied) {
       try {
-        rollbackInventoryDelta(productId, plan.getStockAction(), appliedDelta);
+        rollbackInventoryDelta(productId, plan.getInventoryAction(), appliedDelta);
       } catch (Exception ignore) {
         invRollbackFailed = true;
       }
@@ -61,17 +61,17 @@ public class OrderCompensateApplicationServiceImplV1 {
     }
   }
 
-  private void rollbackInventoryDelta(String productId, StockAction stockAction, long delta) {
+  private void rollbackInventoryDelta(String productId, InventoryAction inventoryAction, long delta) {
     if (delta == 0L) {
       return;
     }
 
-    if (stockAction == StockAction.INCREASE_RESERVED) {
+    if (inventoryAction == InventoryAction.INCREASE_RESERVED) {
       inventoryCommandOutboundPort.release(productId, delta);
       return;
     }
 
-    if (stockAction == StockAction.DECREASE_RESERVED) {
+    if (inventoryAction == InventoryAction.DECREASE_RESERVED) {
       inventoryCommandOutboundPort.reserved(productId, delta);
     }
   }

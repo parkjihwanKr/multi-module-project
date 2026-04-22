@@ -16,7 +16,7 @@ public class OrderQueryOutboundPortImplV1 implements OrderQueryOutboundPortV1 {
   @Override
   public OrderSnapshot findByIdAndValidIdempotencyKey(String id, String idempotencyKey) {
     Order order = findByIdempotencyKey(idempotencyKey);
-    if(!order.getId().equals(id))
+    if (!order.getId().equals(id))
       throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDER_ID);
     if (!order.getStatus().equals(OrderStatus.PREPARE))
       throw new OrderCustomException(OrderExceptionCode.STATUS_IS_NOT_PREPARE);
@@ -25,8 +25,15 @@ public class OrderQueryOutboundPortImplV1 implements OrderQueryOutboundPortV1 {
         order.getProductId(), order.getQuantity(), order.getStatus().getCode());
   }
 
-  private Order findByIdempotencyKey(String idempotencyKey){
+  @Override
+  public OrderSnapshot findById(String id) {
+    Order order = orderCrudRepository.findById(id).orElseThrow(
+        () -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+    return OrderSnapshot.from(order);
+  }
+
+  private Order findByIdempotencyKey(String idempotencyKey) {
     return orderCrudRepository.findByIdempotencyKey(idempotencyKey).orElseThrow(
-        ()-> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+        () -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
   }
 }

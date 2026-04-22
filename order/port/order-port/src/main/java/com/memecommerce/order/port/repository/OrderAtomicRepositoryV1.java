@@ -5,6 +5,6 @@ import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
 import java.time.Instant;
 
 public interface OrderAtomicRepositoryV1 {
-  Order updatePaidStatus(String orderId);
+  Order markPaidIfAwaitingPayment(String orderId);
   void softDeleteOrRestore(DeleteRestoreCommand command, Instant now);
 }

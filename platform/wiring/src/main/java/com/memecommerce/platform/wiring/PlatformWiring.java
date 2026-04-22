@@ -326,6 +326,7 @@ public final class PlatformWiring {
             PaymentWiring.paymentEventApplicationService(
                 productCommandOutboundPort(),
                 orderCommandOutboundPort(),
+                orderQueryOutboundPort(),
                 inventoryCommandOutboundPort(),
                 inventoryReservationCommandOutboundPort());
       }

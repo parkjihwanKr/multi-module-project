@@ -1,7 +1,7 @@
 package com.memecommerce.order.api.view;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.memecommerce.order.port.usecase.general.response.CheckoutOrderResponse;
+import com.memecommerce.order.port.usecase.general.response.PrepareOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.RefundOrderResponse;
 import java.time.Instant;
 import lombok.AllArgsConstructor;
@@ -55,7 +55,7 @@ public class OrderView {
         .build();
   }
 
-  public static OrderView toCheckoutView(CheckoutOrderResponse response){
+  public static OrderView toPrepareView(PrepareOrderResponse response){
     return OrderView.builder().build();
   }
 

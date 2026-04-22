@@ -12,154 +12,144 @@ import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.Prepare
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
 import com.memecommerce.user.port.snapshot.UserSnapshot;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
 public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
   private static final Duration HOLD_TTL = Duration.ofMinutes(15);
+  private static final String IDEM_PREFIX = "PREPARE#";
 
   @Override
   public PrepareOrderPlan plan(
-      PrepareOrderRequest cmd,
+      PrepareOrderRequest request,
       ProductSnapshot snapshot,
       Optional<Order> existingOrderOpt,
-      UserSnapshot userSnapshot
-  ) {
-    DomainAssert.requireNonNull("cmd", cmd);
+      UserSnapshot userSnapshot) {
+    DomainAssert.requireNonNull("request", request);
     DomainAssert.requireNonNull("snapshot", snapshot);
 
-    // 0) 기본 파라미터 검증(정책 관점)
-    DomainAssert.requireNonBlank("orderedSub", cmd.getOrderedSub());
-    DomainAssert.requireNonBlank("productId", cmd.getProductId());
-    if (cmd.getQuantity() <= 0)
+    DomainAssert.requireNonBlank("orderedSub", request.getOrderedSub());
+    DomainAssert.requireNonBlank("productId", request.getProductId());
+    DomainAssert.requireNonBlank("idempotencyKey", request.getIdempotencyKey());
+    if (request.getQuantity() <= 0L) {
       throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
+    }
 
-    // 1) recipient 결정(정책 강제)
-    RecipientFields recipient = resolveRecipient(cmd, userSnapshot);
-
-    // 2) 신규 주문 생성(중복 없음)
-    String newOrderId = newId();
-    String newIdempotencyKey = newKey();
+    RecipientFields recipient = resolveRecipient(request, userSnapshot);
+    String prepareIdemKey = normalizePrepareIdemKey(request.getIdempotencyKey());
+    long serverTotalPrice = calculateServerTotalPrice(snapshot, request.getQuantity());
 
     if (existingOrderOpt.isEmpty()) {
+      String newOrderId = newId();
       HoldInventoryReservationCommand reservationHoldCommand =
           HoldInventoryReservationCommand.of(
               newOrderId,
               newOrderId,
-              cmd.getProductId(),
-              cmd.getQuantity(),
+              request.getProductId(),
+              request.getQuantity(),
               HOLD_TTL,
-              cmd.getOrderedSub(),
-              newIdempotencyKey
-          );
+              request.getOrderedSub(),
+              prepareIdemKey);
 
       DraftPrepareCommand orderDraftPrepareCommand =
           DraftPrepareCommand.of(
               newOrderId,
               newOrderId,
-              newIdempotencyKey,
-              cmd.getOrderedSub(),
-              cmd.getProductId(),
-              cmd.getQuantity(),
-              Long.parseLong(cmd.getTotalPrice().toString()),
+              prepareIdemKey,
+              request.getOrderedSub(),
+              request.getProductId(),
+              serverTotalPrice,
+              request.getQuantity(),
               recipient.recipientName,
               recipient.recipientAddress,
               recipient.recipientPhoneNumber,
-              recipient.shippingMemo
-          );
-
-      long delta = cmd.getQuantity(); // old=0 -> delta=+newQty
+              recipient.shippingMemo);
 
       return PrepareOrderPlan.of(
           orderDraftPrepareCommand,
           reservationHoldCommand,
-          InventoryAction.APPLY_DELTA,
-          delta,
+          InventoryAction.INCREASE_RESERVED,
+          request.getQuantity(),
           PrepareMode.NEW,
-          false
-      );
+          false);
     }
 
-    // 3) 중복이면 REUSE or OVERWRITE
     Order existing = existingOrderOpt.get();
 
-    if (!cmd.isOverwriteExisting()) {
-      // REUSE
+    if (!request.isOverwriteExisting()) {
       DraftPrepareCommand orderDraftPrepareCommand =
           DraftPrepareCommand.of(
               existing.getId(),
               existing.getId(),
               existing.getIdempotencyKey(),
-              cmd.getOrderedSub(),
-              cmd.getProductId(),
-              cmd.getQuantity(),
-              Long.parseLong(cmd.getTotalPrice().toString()),
+              request.getOrderedSub(),
+              request.getProductId(),
+              serverTotalPrice,
+              request.getQuantity(),
               recipient.recipientName,
               recipient.recipientAddress,
               recipient.recipientPhoneNumber,
-              recipient.shippingMemo
-          );
+              recipient.shippingMemo);
+
+      HoldInventoryReservationCommand reservationHoldCommand =
+          HoldInventoryReservationCommand.of(
+              existing.getId(),
+              existing.getId(),
+              request.getProductId(),
+              existing.getQuantity(),
+              HOLD_TTL,
+              request.getOrderedSub(),
+              existing.getIdempotencyKey());
 
       return PrepareOrderPlan.of(
           orderDraftPrepareCommand,
-          null,
+          reservationHoldCommand,
           InventoryAction.NONE,
           0L,
           PrepareMode.REUSE,
-          true
-      );
+          true);
     }
 
-    // OVERWRITE
-    long oldQty = existing.getQuantity();
-    long newQty = cmd.getQuantity();
-    long delta = newQty - oldQty;
+    String newOrderId = newId();
+    long delta = request.getQuantity() - existing.getQuantity();
 
-    // order draft
     DraftPrepareCommand orderDraftPrepareCommand =
         DraftPrepareCommand.of(
-            existing.getId(),         // prevOrderId
-            newOrderId,               // currentOrderId
-            existing.getIdempotencyKey(),
-            cmd.getOrderedSub(),
-            cmd.getProductId(),
-            cmd.getQuantity(),
-            Long.parseLong(cmd.getTotalPrice().toString()),
+            existing.getId(),
+            newOrderId,
+            prepareIdemKey,
+            request.getOrderedSub(),
+            request.getProductId(),
+            serverTotalPrice,
+            request.getQuantity(),
             recipient.recipientName,
             recipient.recipientAddress,
             recipient.recipientPhoneNumber,
-            recipient.shippingMemo
-        );
+            recipient.shippingMemo);
 
-    // reservation hold (prev -> current)
     HoldInventoryReservationCommand reservationHoldCommand =
         HoldInventoryReservationCommand.of(
-            existing.getId(),      // prevOrderId
-            newOrderId,            // currentOrderId
-            cmd.getProductId(),
-            cmd.getQuantity(),
+            existing.getId(),
+            newOrderId,
+            request.getProductId(),
+            request.getQuantity(),
             HOLD_TTL,
-            cmd.getOrderedSub(),
-            newIdempotencyKey
-        );
-
-    InventoryAction action = (delta == 0L)
-        ? InventoryAction.NONE
-        : InventoryAction.APPLY_DELTA;
+            request.getOrderedSub(),
+            prepareIdemKey);
 
     return PrepareOrderPlan.of(
         orderDraftPrepareCommand,
         reservationHoldCommand,
-        action,
-        delta,
+        resolveInventoryAction(delta),
+        Math.abs(delta),
         PrepareMode.OVERWRITE,
-        true
-    );
+        true);
   }
 
-  private RecipientFields resolveRecipient(PrepareOrderRequest cmd, UserSnapshot userSnapshot) {
-    boolean useProfile = Boolean.TRUE.equals(cmd.getUseProfileShippingInfo());
+  private RecipientFields resolveRecipient(PrepareOrderRequest request, UserSnapshot userSnapshot) {
+    boolean useProfile = Boolean.TRUE.equals(request.getUseProfileShippingInfo());
 
     if (useProfile) {
       DomainAssert.requireNonNull("userSnapshot", userSnapshot);
@@ -168,9 +158,9 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
       String phone = userSnapshot.getPhoneNumber();
       String addr = userSnapshot.getAddress();
 
-      if (cmd.getRecipientName() != null
-          || cmd.getRecipientPhoneNumber() != null
-          || cmd.getRecipientAddress() != null) {
+      if (request.getRecipientName() != null
+          || request.getRecipientPhoneNumber() != null
+          || request.getRecipientAddress() != null) {
         throw new OrderCustomException(OrderExceptionCode.NEED_TO_WRITE_RECIPIENT_FIELDS);
       }
 
@@ -178,30 +168,49 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
       DomainAssert.requireNonBlank("recipientPhoneNumber(profile)", phone);
       DomainAssert.requireNonBlank("recipientAddress(profile)", addr);
 
-      return new RecipientFields(true, name, phone, addr, cmd.getShippingMemo());
+      return new RecipientFields(true, name, phone, addr, request.getShippingMemo());
     }
 
-    DomainAssert.requireNonBlank("recipientName", cmd.getRecipientName());
-    DomainAssert.requireNonBlank("recipientPhoneNumber", cmd.getRecipientPhoneNumber());
-    DomainAssert.requireNonBlank("recipientAddress", cmd.getRecipientAddress());
+    DomainAssert.requireNonBlank("recipientName", request.getRecipientName());
+    DomainAssert.requireNonBlank("recipientPhoneNumber", request.getRecipientPhoneNumber());
+    DomainAssert.requireNonBlank("recipientAddress", request.getRecipientAddress());
 
     return new RecipientFields(
         false,
-        cmd.getRecipientName(),
-        cmd.getRecipientPhoneNumber(),
-        cmd.getRecipientAddress(),
-        cmd.getShippingMemo()
-    );
+        request.getRecipientName(),
+        request.getRecipientPhoneNumber(),
+        request.getRecipientAddress(),
+        request.getShippingMemo());
   }
 
-  private static String newId() { return UUID.randomUUID().toString(); }
-  private static String newKey() { return UUID.randomUUID().toString(); }
+  private static String normalizePrepareIdemKey(String raw) {
+    String v = DomainAssert.requireNonBlank("idempotencyKey", raw);
+    return v.startsWith(IDEM_PREFIX) ? v : (IDEM_PREFIX + v);
+  }
+
+  private static long calculateServerTotalPrice(ProductSnapshot snapshot, long quantity) {
+    BigDecimal price = DomainAssert.requireNonNull("productSnapshot.price", snapshot.getPrice());
+    return price.multiply(BigDecimal.valueOf(quantity)).longValueExact();
+  }
+
+  private static InventoryAction resolveInventoryAction(long delta) {
+    if (delta > 0L) {
+      return InventoryAction.INCREASE_RESERVED;
+    }
+    if (delta < 0L) {
+      return InventoryAction.DECREASE_RESERVED;
+    }
+    return InventoryAction.NONE;
+  }
+
+  private static String newId() {
+    return UUID.randomUUID().toString();
+  }
 
   private record RecipientFields(
       boolean useProfileShippingInfo,
       String recipientName,
       String recipientPhoneNumber,
       String recipientAddress,
-      String shippingMemo
-  ) {}
+      String shippingMemo) {}
 }

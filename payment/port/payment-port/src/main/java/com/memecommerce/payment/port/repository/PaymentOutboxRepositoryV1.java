@@ -15,6 +15,8 @@ public interface PaymentOutboxRepositoryV1 {
 
   boolean markFailedIfPending(PaymentOutboxQuery query);
 
+  boolean markPendingIfProcessing(PaymentOutboxQuery query);
+
   boolean updateStatusIfExpected(
       PaymentOutboxQuery query,
       PaymentOutboxStatusPort expected,

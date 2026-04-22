@@ -5,8 +5,8 @@ import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.order.app.OrderApplicationServiceImplV2;
 import com.memecommerce.order.app.OrderCancelApplicationServiceImplV1;
-import com.memecommerce.order.app.OrderCheckoutApplicationServiceImplV1;
-import com.memecommerce.order.app.OrderCompensateApplicationServiceImplV1;
+import com.memecommerce.order.app.OrderPrepareApplicationServiceImplV1;
+import com.memecommerce.order.app.compensate.OrderCompensateApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderDeleteRestoreApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderEventApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderGetApplicationServiceImplV1;
@@ -14,7 +14,7 @@ import com.memecommerce.order.app.OrderMyProductOrderPageApplicationServiceImplV
 import com.memecommerce.order.app.OrderRefundApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderUpdateApplicationServiceImplV1;
 import com.memecommerce.order.app.policy.CancelOrderPolicyImplV1;
-import com.memecommerce.order.app.policy.CheckoutOrderPolicyImplV1;
+import com.memecommerce.order.app.policy.PrepareOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.DeleteRestoreOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.GetOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.UpdateOrderPolicyImplV1;
@@ -34,7 +34,7 @@ import com.memecommerce.order.infra.service.RefundOrderOutboxProcessorServiceImp
 import com.memecommerce.order.infra.validator.OrderValidator;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.app.OrderCancelApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderCheckoutApplicationServiceV1;
+import com.memecommerce.order.port.app.OrderPrepareApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderDeleteRestoreApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderGetApplicationServiceV1;
@@ -100,8 +100,8 @@ public class OrderWiring {
   private static volatile RefundOrderOutboxProcessorServiceV1 cachedRefundOutboxInfraService;
   private static volatile OrderCommandServiceV1 cachedCommandService;
   private static volatile OrderQueryServiceV1 cachedQueryService;
-  private static volatile OrderCheckoutApplicationServiceV1 cachedCheckoutApplicationService;
-  private static volatile OrderCompensateApplicationServiceImplV1 cachedCheckoutCompensateService;
+  private static volatile OrderPrepareApplicationServiceV1 cachedPrepareApplicationService;
+  private static volatile OrderCompensateApplicationServiceImplV1 cachedPrepareCompensateService;
   private static volatile OrderRefundApplicationServiceV1 cachedRefundApplicationService;
   private static volatile OrderDeleteRestoreApplicationServiceV1 cachedDeleteRestoreApplicationService;
   private static volatile OrderGetApplicationServiceV1 cachedGetApplicationService;
@@ -268,47 +268,47 @@ public class OrderWiring {
     }
   }
 
-  public static OrderCompensateApplicationServiceImplV1 checkoutCompensateApplicationService(
+  public static OrderCompensateApplicationServiceImplV1 prepareCompensateApplicationService(
       InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
       InventoryCommandOutboundPortV1 inventoryCommandOutboundPort) {
-    OrderCompensateApplicationServiceImplV1 local = cachedCheckoutCompensateService;
+    OrderCompensateApplicationServiceImplV1 local = cachedPrepareCompensateService;
     if (local != null) return local;
 
     synchronized (OrderWiring.class) {
-      if (cachedCheckoutCompensateService != null) return cachedCheckoutCompensateService;
+      if (cachedPrepareCompensateService != null) return cachedPrepareCompensateService;
 
-      cachedCheckoutCompensateService =
+      cachedPrepareCompensateService =
           new OrderCompensateApplicationServiceImplV1(
               inventoryReservationOutboundPort,
               inventoryCommandOutboundPort,
               orderCompensateService());
-      return cachedCheckoutCompensateService;
+      return cachedPrepareCompensateService;
     }
   }
 
-  public static OrderCheckoutApplicationServiceV1 checkoutApplicationService(
+  public static OrderPrepareApplicationServiceV1 prepareApplicationService(
       UserQueryOutboundPortV1 userOutboundPort,
       ProductQueryOutboundPortV1 productQueryOutboundPort,
       InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
       InventoryCommandOutboundPortV1 inventoryCommandOutboundPort) {
-    OrderCheckoutApplicationServiceV1 local = cachedCheckoutApplicationService;
+    OrderPrepareApplicationServiceV1 local = cachedPrepareApplicationService;
     if (local != null) return local;
 
     synchronized (OrderWiring.class) {
-      if (cachedCheckoutApplicationService != null) return cachedCheckoutApplicationService;
+      if (cachedPrepareApplicationService != null) return cachedPrepareApplicationService;
 
-      cachedCheckoutApplicationService =
-          new OrderCheckoutApplicationServiceImplV1(
-              new CheckoutOrderPolicyImplV1(),
+      cachedPrepareApplicationService =
+          new OrderPrepareApplicationServiceImplV1(
+              new PrepareOrderPolicyImplV1(),
               queryService(),
               commandService(),
-              checkoutCompensateApplicationService(
+              prepareCompensateApplicationService(
                   inventoryReservationOutboundPort, inventoryCommandOutboundPort),
               userOutboundPort,
               productQueryOutboundPort,
               inventoryReservationOutboundPort,
               inventoryCommandOutboundPort);
-      return cachedCheckoutApplicationService;
+      return cachedPrepareApplicationService;
     }
   }
 
@@ -438,7 +438,7 @@ public class OrderWiring {
       if (cachedApplicationService != null) return cachedApplicationService;
 
       cachedApplicationService = new OrderApplicationServiceImplV2(
-          checkoutApplicationService(
+          prepareApplicationService(
               userOutboundPort,
               productQueryOutboundPort,
               inventoryReservationOutboundPort,

@@ -388,6 +388,7 @@ public class PaymentWiring {
   public static PaymentEventApplicationServiceV1 paymentEventApplicationService(
       ProductCommandOutboundPortV1 productCommandOutboundPort,
       OrderCommandOutboundPortV1 orderCommandOutboundPort,
+      OrderQueryOutboundPortV1 orderQueryOutboundPort,
       InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
       InventoryReservationCommandOutboundPortV1 inventoryReservationCommandOutboundPort) {
 
@@ -402,6 +403,7 @@ public class PaymentWiring {
                 paymentOutboxProcessorService(),
                 productCommandOutboundPort,
                 orderCommandOutboundPort,
+                orderQueryOutboundPort,
                 inventoryCommandOutboundPort,
                 inventoryReservationCommandOutboundPort);
       }
