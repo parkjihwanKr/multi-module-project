@@ -55,6 +55,9 @@ public class GetProductDetailsHandler implements
       // 5) 응답 반환
       StandardResponse<ProductView> payload = StandardResponse.ok(view);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+    } catch (SecurityException forbidden) {
+      return ApiErrorResponses.forbidden(
+          ErrorCode.FORBIDDEN.getCode(), forbidden.getMessage(), t0);
     } catch (IllegalArgumentException | IllegalStateException bad) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), bad.getMessage(), t0);

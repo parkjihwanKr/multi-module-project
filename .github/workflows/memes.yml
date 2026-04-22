@@ -8,7 +8,7 @@ on:
       - 'infra/cfn/meme/meme.yml'
       - '.github/workflows/memes.yml'
       - '.github/workflows/meme-adapters.yml'
-      - '.github/workflows/meme-except-adapters.yml'
+      - '.github/workflows/meme-libs.yml'
       - '.github/workflows/cfn-setup-meme.yml'
 
 permissions:
@@ -16,12 +16,12 @@ permissions:
   id-token: write
 
 jobs:
-  meme-except-adapters:
-    uses: ./.github/workflows/meme-except-adapters.yml
+  meme-libs:
+    uses: ./.github/workflows/meme-libs.yml
     secrets: inherit
 
   meme-adapters:
-    needs: meme-except-adapters
+    needs: meme-libs
     uses: ./.github/workflows/meme-adapters.yml
     secrets: inherit
 

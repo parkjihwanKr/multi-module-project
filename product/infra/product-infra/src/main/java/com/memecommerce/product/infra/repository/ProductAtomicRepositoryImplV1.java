@@ -17,6 +17,7 @@ import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
@@ -94,19 +95,140 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   @Override
   public Product softDelete(ApproveRejectProductCommand command, Instant now) {
     validator.validateUpdate(command, now);
-    return updateOwnedStatus(command, now, ProductStatus.ACTIVE);
+
+    UpdateItemRequest request =
+        UpdateItemRequest.builder()
+            .tableName(table)
+            .key(pk(command.getId()))
+            .updateExpression(
+                "SET "
+                    + ProductDdbConstants.NAME_PREVIOUS_STATUS
+                    + " = "
+                    + ProductDdbConstants.NAME_STATUS
+                    + ", "
+                    + ProductDdbConstants.NAME_STATUS
+                    + " = "
+                    + ProductDdbConstants.VALUE_STATUS
+                    + ", "
+                    + ProductDdbConstants.NAME_UPDATED_AT
+                    + " = "
+                    + ProductDdbConstants.VALUE_UPDATED_AT
+                    + ", "
+                    + ProductDdbConstants.NAME_STATUS_CREATED_AT
+                    + " = "
+                    + ProductDdbConstants.VALUE_STATUS_CREATED_AT)
+            .conditionExpression(
+                ProductDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB
+                    + " AND "
+                    + ProductDdbConstants.NAME_STATUS
+                    + " <> "
+                    + ProductDdbConstants.VALUE_STATUS)
+            .expressionAttributeNames(
+                Map.of(
+                    ProductDdbConstants.NAME_ID, ProductDdbConstants.FIELD_ID,
+                    ProductDdbConstants.NAME_USER_SUB, ProductDdbConstants.FIELD_USER_SUB,
+                    ProductDdbConstants.NAME_STATUS, ProductDdbConstants.FIELD_STATUS,
+                    ProductDdbConstants.NAME_PREVIOUS_STATUS, ProductDdbConstants.FIELD_PREVIOUS_STATUS,
+                    ProductDdbConstants.NAME_UPDATED_AT, ProductDdbConstants.FIELD_UPDATED_AT,
+                    ProductDdbConstants.NAME_STATUS_CREATED_AT, ProductDdbConstants.FIELD_STATUS_CREATED_AT))
+            .expressionAttributeValues(
+                Map.of(
+                    ProductDdbConstants.VALUE_USER_SUB,
+                    ProductItemMapper.stringAttr(command.getSub()),
+                    ProductDdbConstants.VALUE_STATUS,
+                    ProductItemMapper.stringAttr(ProductStatus.DELETED.getCode()),
+                    ProductDdbConstants.VALUE_UPDATED_AT,
+                    ProductItemMapper.instantEpochMillisAttr(now),
+                    ProductDdbConstants.VALUE_STATUS_CREATED_AT,
+                    ProductItemMapper.stringAttr(
+                        PatchProductItemMapper.getStatusCreatedAt(ProductStatus.DELETED, now))))
+            .returnValues(ReturnValue.ALL_NEW)
+            .build();
+
+    try {
+      UpdateItemResponse response = dynamoDbClient.updateItem(request);
+      return ProductItemMapper.toDomain(response.attributes());
+    } catch (ConditionalCheckFailedException e) {
+      throw new ProductCustomException(ProductExceptionCode.NOT_MATCH_OWNER);
+    }
   }
 
   @Override
   public Product restore(ApproveRejectProductCommand command, Instant now) {
     validator.validateUpdate(command, now);
-    return updateOwnedStatus(command, now, ProductStatus.ON_SALE);
+
+    Product deleted = findOwnedProduct(command);
+    ProductStatus targetStatus = deleted.getPreviousStatus();
+
+    if (deleted.getStatus() != ProductStatus.DELETED || targetStatus == null) {
+      throw new ProductCustomException(ProductExceptionCode.NOT_ALLOW_UPDATE_STATUS);
+    }
+
+    UpdateItemRequest request =
+        UpdateItemRequest.builder()
+            .tableName(table)
+            .key(pk(command.getId()))
+            .updateExpression(
+                "SET "
+                    + ProductDdbConstants.NAME_STATUS
+                    + " = "
+                    + ProductDdbConstants.VALUE_STATUS
+                    + ", "
+                    + ProductDdbConstants.NAME_UPDATED_AT
+                    + " = "
+                    + ProductDdbConstants.VALUE_UPDATED_AT
+                    + ", "
+                    + ProductDdbConstants.NAME_STATUS_CREATED_AT
+                    + " = "
+                    + ProductDdbConstants.VALUE_STATUS_CREATED_AT
+                    + " REMOVE "
+                    + ProductDdbConstants.NAME_PREVIOUS_STATUS)
+            .conditionExpression(
+                ProductDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB
+                    + " AND "
+                    + ProductDdbConstants.NAME_STATUS
+                    + " = "
+                    + ProductDdbConstants.VALUE_EXPECTED_STATUS
+                    + " AND "
+                    + ProductDdbConstants.NAME_PREVIOUS_STATUS
+                    + " = "
+                    + ProductDdbConstants.VALUE_PREVIOUS_STATUS)
+            .expressionAttributeNames(
+                Map.of(
+                    ProductDdbConstants.NAME_ID, ProductDdbConstants.FIELD_ID,
+                    ProductDdbConstants.NAME_USER_SUB, ProductDdbConstants.FIELD_USER_SUB,
+                    ProductDdbConstants.NAME_STATUS, ProductDdbConstants.FIELD_STATUS,
+                    ProductDdbConstants.NAME_PREVIOUS_STATUS, ProductDdbConstants.FIELD_PREVIOUS_STATUS,
+                    ProductDdbConstants.NAME_UPDATED_AT, ProductDdbConstants.FIELD_UPDATED_AT,
+                    ProductDdbConstants.NAME_STATUS_CREATED_AT, ProductDdbConstants.FIELD_STATUS_CREATED_AT))
+            .expressionAttributeValues(
+                Map.of(
+                    ProductDdbConstants.VALUE_USER_SUB,
+                    ProductItemMapper.stringAttr(command.getSub()),
+                    ProductDdbConstants.VALUE_STATUS,
+                    ProductItemMapper.stringAttr(targetStatus.getCode()),
+                    ProductDdbConstants.VALUE_UPDATED_AT,
+                    ProductItemMapper.instantEpochMillisAttr(now),
+                    ProductDdbConstants.VALUE_STATUS_CREATED_AT,
+                    ProductItemMapper.stringAttr(
+                        PatchProductItemMapper.getStatusCreatedAt(targetStatus, now)),
+                    ProductDdbConstants.VALUE_EXPECTED_STATUS,
+                    ProductItemMapper.stringAttr(ProductStatus.DELETED.getCode()),
+                    ProductDdbConstants.VALUE_PREVIOUS_STATUS,
+                    ProductItemMapper.stringAttr(targetStatus.getCode())))
+            .returnValues(ReturnValue.ALL_NEW)
+            .build();
+
+    try {
+      UpdateItemResponse response = dynamoDbClient.updateItem(request);
+      return ProductItemMapper.toDomain(response.attributes());
+    } catch (ConditionalCheckFailedException e) {
+      throw new ProductCustomException(ProductExceptionCode.NOT_ALLOW_UPDATE_STATUS);
+    }
   }
 
-  // 여기 수정해야함
   @Override
   public Product updateSoldOut(String id, Instant now) {
-
     UpdateItemRequest request =
         UpdateItemRequest.builder()
             .tableName(table)
@@ -164,41 +286,24 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
     }
   }
 
-  private Product updateOwnedStatus(
-      ApproveRejectProductCommand command, Instant now, ProductStatus targetStatus) {
-    UpdateItemRequest request =
-        UpdateItemRequest.builder()
-            .tableName(table)
-            .key(pk(command.getId()))
-            .updateExpression(ProductDdbConstants.UPDATE_SET_STATUS_WITH_TIMESTAMPS)
-            .conditionExpression(ProductDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB)
-            .expressionAttributeNames(
-                Map.of(
-                    ProductDdbConstants.NAME_ID, ProductDdbConstants.FIELD_ID,
-                    ProductDdbConstants.NAME_USER_SUB, ProductDdbConstants.FIELD_USER_SUB,
-                    ProductDdbConstants.NAME_STATUS, ProductDdbConstants.FIELD_STATUS,
-                    ProductDdbConstants.NAME_UPDATED_AT, ProductDdbConstants.FIELD_UPDATED_AT,
-                    ProductDdbConstants.NAME_STATUS_CREATED_AT, ProductDdbConstants.FIELD_STATUS_CREATED_AT))
-            .expressionAttributeValues(
-                Map.of(
-                    ProductDdbConstants.VALUE_USER_SUB,
-                    ProductItemMapper.stringAttr(command.getSub()),
-                    ProductDdbConstants.VALUE_STATUS,
-                    ProductItemMapper.stringAttr(targetStatus.getCode()),
-                    ProductDdbConstants.VALUE_UPDATED_AT,
-                    ProductItemMapper.instantEpochMillisAttr(now),
-                    ProductDdbConstants.VALUE_STATUS_CREATED_AT,
-                    ProductItemMapper.stringAttr(
-                        PatchProductItemMapper.getStatusCreatedAt(targetStatus, now))))
-            .returnValues(ReturnValue.ALL_NEW)
-            .build();
+  private Product findOwnedProduct(ApproveRejectProductCommand command) {
+    Map<String, AttributeValue> item =
+        dynamoDbClient.getItem(
+                GetItemRequest.builder()
+                    .tableName(table)
+                    .key(pk(command.getId()))
+                    .build())
+            .item();
 
-    try {
-      UpdateItemResponse response = dynamoDbClient.updateItem(request);
-      return ProductItemMapper.toDomain(response.attributes());
-    } catch (ConditionalCheckFailedException e) {
+    if (item == null || item.isEmpty()) {
+      throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
+    }
+
+    Product product = ProductItemMapper.toDomain(item);
+    if (!command.getSub().equals(product.getUserSub())) {
       throw new ProductCustomException(ProductExceptionCode.NOT_MATCH_OWNER);
     }
+    return product;
   }
 
   private Map<String, AttributeValue> pk(String id) {

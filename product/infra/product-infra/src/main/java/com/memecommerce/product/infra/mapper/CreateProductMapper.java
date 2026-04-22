@@ -18,6 +18,9 @@ public final class CreateProductMapper extends ProductItemMapper {
         ProductDdbConstants.FIELD_DESCRIPTION,
         product.getDescription() == null ? nullAttr() : stringAttr(product.getDescription()));
     item.put(ProductDdbConstants.FIELD_PRICE, decimalAttr(product.getPrice()));
+    item.put(
+        ProductDdbConstants.FIELD_CATEGORIES,
+        product.getCategories() == null ? nullAttr() : stringAttr(product.getCategories().getCode()));
     item.put(ProductDdbConstants.FIELD_STATUS, stringAttr(product.getStatus().getCode()));
     item.put(
         ProductDdbConstants.FIELD_CREATED_AT,
@@ -40,7 +43,14 @@ public final class CreateProductMapper extends ProductItemMapper {
     item.put(
         ProductDdbConstants.FIELD_STATUS_CREATED_AT,
         product.getStatusCreatedAt() == null ? nullAttr() : stringAttr(product.getStatusCreatedAt()));
-    item.put(ProductDdbConstants.FIELD_VER, numberAttr(product.getVer()));
+    item.put(
+        ProductDdbConstants.FIELD_PREVIOUS_STATUS,
+        product.getPreviousStatus() == null
+            ? nullAttr()
+            : stringAttr(product.getPreviousStatus().getCode()));
+    item.put(
+        ProductDdbConstants.FIELD_VER,
+        product.getVer() == null ? nullAttr() : numberAttr(product.getVer()));
     item.put(
         ProductDdbConstants.FIELD_OWNER_NICKNAME,
         product.getOwnerNickname() == null ? nullAttr() : stringAttr(product.getOwnerNickname()));

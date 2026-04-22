@@ -138,5 +138,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH=$(ls -1 "${MODULE_DIR}/build/libs/"*.jar | head -n1)
+          JAR_PATH=$(find "${MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
+          if [[ -z "${JAR_PATH}" ]]; then
+            echo "shadowJar output (*-all.jar) not found in ${MODULE_DIR}/build/libs"
+            exit 1
+          fi
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"

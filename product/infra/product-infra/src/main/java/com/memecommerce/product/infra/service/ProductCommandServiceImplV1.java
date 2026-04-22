@@ -3,10 +3,15 @@ package com.memecommerce.product.infra.service;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.factory.ProductFactoryV2;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
+import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
 import com.memecommerce.product.port.usecase.command.CreateProductDraftCommand;
+import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
+import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
+import com.memecommerce.product.port.usecase.result.CreateTxnResult;
+import com.memecommerce.product.port.usecase.result.UpdateTxnResult;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +22,7 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
   private final Clock clock;
   private final ProductFactoryV2 factory;
   private final ProductAtomicRepositoryV1 productAtomicRepository;
+  private final ProductTxnRepositoryV1 productTxnRepository;
 
   @Override
   public Product createDraft(CreateProductDraftCommand command){
@@ -73,5 +79,17 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
   public Product restore(ApproveRejectProductCommand command) {
     Instant now = Instant.now(clock);
     return productAtomicRepository.restore(command, now);
+  }
+
+  @Override
+  public CreateTxnResult create(CreateTxnCommand txnCommand){
+    Instant now = Instant.now(clock);
+    return productTxnRepository.create(txnCommand, now);
+  }
+
+  @Override
+  public UpdateTxnResult update(UpdateTxnCommand txnCommand) {
+    Instant now = Instant.now(clock);
+    return productTxnRepository.update(txnCommand, now);
   }
 }

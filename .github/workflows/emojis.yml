@@ -8,7 +8,7 @@ on:
       - 'infra/cfn/emoji/emoji.yml'
       - '.github/workflows/emojis.yml'
       - '.github/workflows/emoji-adapters.yml'
-      - '.github/workflows/emoji-except-adapters.yml'
+      - '.github/workflows/emoji-libs.yml'
       - '.github/workflows/cfn-setup-emoji.yml'
 
 permissions:
@@ -16,12 +16,12 @@ permissions:
   id-token: write
 
 jobs:
-  emoji-except-adapters:
-    uses: ./.github/workflows/emoji-except-adapters.yml
+  emoji-libs:
+    uses: ./.github/workflows/emoji-libs.yml
     secrets: inherit
 
   emoji-adapters:
-    needs: emoji-except-adapters
+    needs: emoji-libs
     uses: ./.github/workflows/emoji-adapters.yml
     secrets: inherit
 

@@ -15,6 +15,7 @@ public class PatchProductItemMapper extends ProductItemMapper{
         Map.entry(ProductDdbConstants.NAME_NAME, ProductDdbConstants.FIELD_NAME),
         Map.entry(ProductDdbConstants.NAME_DESCRIPTION, ProductDdbConstants.FIELD_DESCRIPTION),
         Map.entry(ProductDdbConstants.NAME_PRICE, ProductDdbConstants.FIELD_PRICE),
+        Map.entry(ProductDdbConstants.NAME_CATEGORIES, ProductDdbConstants.FIELD_CATEGORIES),
         Map.entry(ProductDdbConstants.NAME_STATUS, ProductDdbConstants.FIELD_STATUS),
         Map.entry(ProductDdbConstants.NAME_COVER_IMAGE_KEY, ProductDdbConstants.FIELD_COVER_IMAGE_KEY),
         Map.entry(ProductDdbConstants.NAME_IMAGE_KEY_LIST, ProductDdbConstants.FIELD_IMAGE_KEY_LIST),
@@ -36,6 +37,11 @@ public class PatchProductItemMapper extends ProductItemMapper{
                 ? ProductItemMapper.nullAttr()
                 : ProductItemMapper.stringAttr(command.getDescription())),
         Map.entry(ProductDdbConstants.VALUE_PRICE, ProductItemMapper.decimalAttr(command.getPrice())),
+        Map.entry(
+            ProductDdbConstants.VALUE_CATEGORIES,
+            command.getCategories() == null
+                ? ProductItemMapper.nullAttr()
+                : ProductItemMapper.stringAttr(command.getCategories().getCode())),
         Map.entry(
             ProductDdbConstants.VALUE_STATUS,
             ProductItemMapper.stringAttr(ProductStatus.REVIEW_PENDING.getCode())),

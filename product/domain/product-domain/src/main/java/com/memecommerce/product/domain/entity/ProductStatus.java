@@ -16,7 +16,8 @@ public enum ProductStatus {
   // 반려됨(노출 불가)
   REJECTED("REJECTED"),
   // 판매 예정(사전 공개/오픈 전), 보이지만 필터링
-  COMING_SOON("COMING_SOON");
+  COMING_SOON("COMING_SOON"),
+  DELETED("DELETED");
 
   private final String code;
   ProductStatus(String code) { this.code = code; }
@@ -48,14 +49,15 @@ public enum ProductStatus {
     return switch (this) {
       // 검수 대기 → 판매중 / 반려 / 판매예정
       case REVIEW_PENDING, ACTIVE
-          -> target == ON_SALE || target == REJECTED || target == COMING_SOON;
+          -> target == ON_SALE || target == REJECTED || target == COMING_SOON || target == DELETED;
       // 판매 예정 → 판매중 / 반려
       case COMING_SOON -> target == ON_SALE || target == REJECTED;
       // 판매 중 → 검수 대기(수정/재검), 반려(운영 중단)
-      case ON_SALE -> target == REVIEW_PENDING || target == REJECTED;
+      case ON_SALE -> target == REVIEW_PENDING || target == REJECTED || target == DELETED;
       case SOLD_OUT -> target == SOLD_OUT;
       // 반려는 종단 상태
-      case REJECTED -> false;
+      case REJECTED -> target == DELETED;
+      case DELETED -> false;
     };
   }
 

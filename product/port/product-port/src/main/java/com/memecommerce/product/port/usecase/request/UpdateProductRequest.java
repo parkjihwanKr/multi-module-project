@@ -2,6 +2,7 @@ package com.memecommerce.product.port.usecase.request;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.types.S3ObjectMeta;
+import com.memecommerce.product.domain.entity.ProductCategory;
 import java.math.BigDecimal;
 import java.util.List;
 import lombok.Builder;
@@ -11,16 +12,14 @@ import lombok.Getter;
 public class UpdateProductRequest {
   private final String id;
   private final String userSub;
-
   private final String name;
   private final String description;
   private final Long quantity;
   private final BigDecimal price;
-
+  private final ProductCategory categories;
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
-
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
   private final Boolean certVisibility;
@@ -33,6 +32,7 @@ public class UpdateProductRequest {
       String description,
       Long quantity,
       BigDecimal price,
+      ProductCategory categories,
       String coverImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
@@ -54,7 +54,7 @@ public class UpdateProductRequest {
       throw new IllegalArgumentException("price must be greater than zero");
     }
     this.price = price;
-
+    this.categories = categories;
     this.imageKeyList = imageKeyList;
     this.certificateKeyList = certificateKeyList;
     this.images = images;

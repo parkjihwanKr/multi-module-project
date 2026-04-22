@@ -8,7 +8,7 @@ on:
       - 'infra/cfn/memeemoji/memeemoji.yml'
       - '.github/workflows/meme-emojis.yml'
       - '.github/workflows/meme-emoji-adapters.yml'
-      - '.github/workflows/meme-emoji-excpet-adapters.yml'
+      - '.github/workflows/meme-emoji-libs.yml'
       - '.github/workflows/cfn-setup-meme-emoji.yml'
 
 permissions:
@@ -16,12 +16,12 @@ permissions:
   id-token: write
 
 jobs:
-  meme-emoji-excpet-adapters:
-    uses: ./.github/workflows/meme-emoji-excpet-adapters.yml
+  meme-emoji-libs:
+    uses: ./.github/workflows/meme-emoji-libs.yml
     secrets: inherit
 
   meme-emoji-adapters:
-    needs: meme-emoji-excpet-adapters
+    needs: meme-emoji-libs
     uses: ./.github/workflows/meme-emoji-adapters.yml
     secrets: inherit
 

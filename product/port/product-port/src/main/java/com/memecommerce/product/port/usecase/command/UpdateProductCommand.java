@@ -3,6 +3,7 @@ package com.memecommerce.product.port.usecase.command;
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
@@ -16,17 +17,15 @@ import lombok.Getter;
 public class UpdateProductCommand {
   private final String userSub;
   private final String ownerNickname;
-
   private final String id;
   private final String name;
   private final String description;
   private final BigDecimal price;
-
+  private final ProductCategory categories;
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final Boolean certVisibility;
-
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
 
@@ -38,6 +37,7 @@ public class UpdateProductCommand {
       String name,
       String description,
       BigDecimal price,
+      ProductCategory categories,
       String coverImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
@@ -53,6 +53,7 @@ public class UpdateProductCommand {
       throw new IllegalArgumentException("price must be greater than zero");
     }
 
+    this.categories = categories;
     this.description = normalizeBlankToNull(description);
     this.coverImageKey = normalizeBlankToNull(coverImageKey);
     this.imageKeyList = normalizeList(imageKeyList);
@@ -74,6 +75,8 @@ public class UpdateProductCommand {
     String name = req.getName() == null ? before.getName() : req.getName();
     String description = req.getDescription() == null ? before.getDescription() : req.getDescription();
     BigDecimal price = req.getPrice() == null ? before.getPrice() : req.getPrice();
+    ProductCategory categories =
+        req.getCategories() == null ? before.getCategories() : req.getCategories();
     List<String> imageKeyList =
         req.getImageKeyList() == null ? before.getImageKeyList() : req.getImageKeyList();
     List<String> certificateKeyList =
@@ -105,6 +108,7 @@ public class UpdateProductCommand {
         .name(name)
         .description(description)
         .price(price)
+        .categories(categories)
         .coverImageKey(coverImageKey)
         .imageKeyList(imageKeyList)
         .certificateKeyList(certificateKeyList)

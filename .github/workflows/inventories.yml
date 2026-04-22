@@ -1,0 +1,26 @@
+name: Inventories
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'inventory/**'
+      - 'infra/cfn/inventory/inventory.yml'
+      - '.github/workflows/inventories.yml'
+      - '.github/workflows/inventory-libs.yml'
+      - '.github/workflows/cfn-setup-inventory.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  inventory-libs:
+    uses: ./.github/workflows/inventory-libs.yml
+    secrets: inherit
+
+  cfn-setup-inventory:
+    if: github.event_name == 'push'
+    needs: inventory-libs
+    uses: ./.github/workflows/cfn-setup-inventory.yml
+    secrets: inherit

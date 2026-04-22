@@ -7,7 +7,7 @@ on:
       - 'user/**'
       - 'infra/cfn/user/user.yml'
       - '.github/workflows/users.yml'
-      - '.github/workflows/user-except-adapters.yml'
+      - '.github/workflows/user-libs.yml'
       - '.github/workflows/user-adapters.yml'
       - '.github/workflows/cfn-setup-user.yml'
 
@@ -16,12 +16,12 @@ permissions:
   id-token: write
 
 jobs:
-  user-except-adapters:
-    uses: ./.github/workflows/user-except-adapters.yml
+  user-libs:
+    uses: ./.github/workflows/user-libs.yml
     secrets: inherit
 
   user-adapters:
-    needs: user-except-adapters
+    needs: user-libs
     uses: ./.github/workflows/user-adapters.yml
     secrets: inherit
 

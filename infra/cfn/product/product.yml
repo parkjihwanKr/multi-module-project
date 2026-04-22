@@ -25,6 +25,15 @@ Parameters:
   Timeout:
     Type: Number
     Default: 30
+  InventoryTableName:
+    Type: String
+    Default: "memecommerce-inventory"
+  NotificationTableName:
+    Type: String
+    Description: "Notification table name required by product lambdas"
+  NotificationOutboxQueueUrl:
+    Type: String
+    Description: "Notification outbox queue url required by product lambdas"
 
 Resources:
   # 0) DynamoDB: memecommerce-products (Entity의 indexNames 그대로 반영)
@@ -175,6 +184,28 @@ Resources:
                   - !GetAtt ProductsTable.Arn
                   - !Sub "${ProductsTable.Arn}/index/*"
 
+              - Sid: ProductAndInventoryTransactionWrite
+                Effect: Allow
+                Action:
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:TransactGetItems
+                Resource:
+                  - !GetAtt ProductsTable.Arn
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
+
+              - Sid: InventoryTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:Scan
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
+
               - Sid: ProductTableStreamRead
                 Effect: Allow
                 Action:
@@ -237,6 +268,12 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   CreateProductFn:
     Type: AWS::Lambda::Function
@@ -248,6 +285,12 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   ProductDraftCreatedStreamFn:
     Type: AWS::Lambda::Function
@@ -261,6 +304,10 @@ Resources:
       Timeout: !Ref Timeout
       Environment:
         Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
           PRODUCT_DRAFT_EVENT_QUEUE_URL: !Ref ProductDraftCreatedQueue
 
   ProductDraftCreatedConsumeFn:
@@ -275,6 +322,10 @@ Resources:
       Timeout: 60
       Environment:
         Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
           PRODUCT_DRAFT_EVENT_QUEUE_URL: !Ref ProductDraftCreatedQueue
 
   PatchProductFn:
@@ -287,6 +338,12 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   ApproveProductFn:
     Type: AWS::Lambda::Function
@@ -298,6 +355,12 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   RejectProductFn:
     Type: AWS::Lambda::Function
@@ -309,6 +372,12 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   DeleteProductFn:
     Type: AWS::Lambda::Function
@@ -320,6 +389,12 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   GetProductDetailsFn:
     Type: AWS::Lambda::Function
@@ -331,6 +406,12 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   GetSummarizedProductsFn:
     Type: AWS::Lambda::Function
@@ -342,6 +423,12 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   CheckProductNameAvailabilityFn:
     Type: AWS::Lambda::Function
@@ -353,6 +440,12 @@ Resources:
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
   # 4) Integrations + Routes
   #    (RouteKey는 handler 주석/일반 REST 관례 기반으로 매핑)
