@@ -1,4 +1,4 @@
-package com.memecommerce.order.app.service;
+package com.memecommerce.order.app;
 
 import com.memecommerce.inventory.port.service.InventoryServiceV1;
 import com.memecommerce.inventory.port.snapshot.InventorySnapshot;

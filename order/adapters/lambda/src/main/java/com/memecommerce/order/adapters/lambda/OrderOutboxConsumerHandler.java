@@ -1,9 +1,9 @@
-package com.memecommerce.platform.adapters.lambda.order.consume;
+package com.memecommerce.order.adapters.lambda;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
-import com.memecommerce.platform.adapters.lambda.order.converter.OrderOutboxConsumeConverter;
+import com.memecommerce.order.adapters.lambda.converter.OrderOutboxConsumeConverter;
 import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.ArrayList;

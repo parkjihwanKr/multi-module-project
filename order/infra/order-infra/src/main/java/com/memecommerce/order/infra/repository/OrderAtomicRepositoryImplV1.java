@@ -1,16 +1,17 @@
 package com.memecommerce.order.infra.repository;
 
-import com.memecommerce.order.domain.entity.OrderTerminationReason;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
+import com.memecommerce.order.infra.constants.OrderDdbConstants;
+import com.memecommerce.order.infra.mapper.OrderItemMapper;
+import com.memecommerce.order.infra.validator.OrderValidator;
 import com.memecommerce.order.port.repository.OrderAtomicRepositoryV1;
-import java.math.BigDecimal;
+import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
@@ -20,177 +21,98 @@ import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
 public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
 
-  private final String orderTable;
+  private final String table;
   private final DynamoDbClient dynamoDbClient;
+  private final OrderValidator validator;
 
-  public OrderAtomicRepositoryImplV1(String orderTable, DynamoDbClient dynamoDbClient){
-    this.orderTable = orderTable;
+  public OrderAtomicRepositoryImplV1(
+      String table, DynamoDbClient dynamoDbClient, OrderValidator validator) {
+    this.table = table;
     this.dynamoDbClient = dynamoDbClient;
-  }
-
-  @Override
-  public Optional<Order> findById(String id){
-    return null;
-  }
-
-  @Override
-  public Optional<Order> findByIdempotencyKey(String idempotencyKey) {
-    return null;
+    this.validator = validator;
   }
 
   @Override
   public Order updatePaidStatus(String orderId) {
-    if (orderId == null || orderId.isEmpty())
+    if (orderId == null || orderId.isEmpty()) {
       throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
+    }
 
-    UpdateItemRequest req = UpdateItemRequest.builder()
-        .tableName(orderTable)
+    UpdateItemRequest request = UpdateItemRequest.builder()
+        .tableName(table)
         .key(pk(orderId))
-        .updateExpression("SET #status = :status")
-        .conditionExpression("attribute_exists(id)")
-        .expressionAttributeNames(Map.of("#status", "status"))
+        .updateExpression(OrderDdbConstants.UPDATE_SET_STATUS)
+        .conditionExpression(OrderDdbConstants.CONDITION_ATTRIBUTE_EXISTS_ID)
+        .expressionAttributeNames(Map.of(
+            OrderDdbConstants.NAME_STATUS, OrderDdbConstants.FIELD_STATUS))
         .expressionAttributeValues(Map.of(
-            ":status", AttributeValue.fromS(OrderStatus.PAID.getCode())))
+            OrderDdbConstants.VALUE_STATUS, AttributeValue.fromS(OrderStatus.PAID.getCode())))
         .returnValues(ReturnValue.ALL_NEW)
         .build();
 
     try {
-      UpdateItemResponse res = dynamoDbClient.updateItem(req);
-      return mapToOrder(res.attributes());
-    }catch (ConditionalCheckFailedException ccfe) {
+      UpdateItemResponse response = dynamoDbClient.updateItem(request);
+      return OrderItemMapper.toDomain(response.attributes());
+    } catch (ConditionalCheckFailedException ccfe) {
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
     }
   }
 
-  private Map<String, AttributeValue> pk(String orderId) {
+  @Override
+  public void softDeleteOrRestore(DeleteRestoreCommand command, Instant now) {
+    // 1) 소프트 딜리트/재활성화 검증
+    validator.validDeleteOrRestore(command.getId(), now);
+
+    // 2) DDB Update 요청 조립
+    UpdateItemRequest request = buildDeleteRestoreRequest(command, now);
+    try {
+
+      // 3) DDB Update 요청
+      dynamoDbClient.updateItem(request);
+    } catch (ConditionalCheckFailedException ccfe) {
+      throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+    }
+  }
+
+  private Map<String, AttributeValue> pk(String id) {
     Map<String, AttributeValue> key = new HashMap<>();
-    key.put("orderId", AttributeValue.fromS(orderId));
+    key.put(OrderDdbConstants.FIELD_ID, AttributeValue.fromS(id));
     return key;
   }
 
-  private Order mapToOrder(Map<String, AttributeValue> attrs) {
-    if (attrs == null || attrs.isEmpty())
-      throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
+  private UpdateItemRequest buildDeleteRestoreRequest(DeleteRestoreCommand command, Instant now) {
+    Map<String, String> names = new HashMap<>();
+    names.put(OrderDdbConstants.NAME_DELETED_AT, OrderDdbConstants.FIELD_DELETED_AT);
+    names.put(OrderDdbConstants.NAME_IS_DELETED, OrderDdbConstants.FIELD_IS_DELETED);
+    names.put(OrderDdbConstants.NAME_UPDATED_AT, OrderDdbConstants.FIELD_UPDATED_AT);
+    names.put(OrderDdbConstants.NAME_VER, OrderDdbConstants.FIELD_VER);
 
-    String id = getS(attrs, "id");
-    if (id == null || id.isBlank())
-      throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(OrderDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromS(now.toString()));
+    values.put(OrderDdbConstants.VALUE_FLAG, AttributeValue.fromBool(command.isFlag()));
+    values.put(OrderDdbConstants.VALUE_EXPECTED_FLAG, AttributeValue.fromBool(!command.isFlag()));
+    values.put(OrderDdbConstants.VALUE_EXPECTED_VER, AttributeValue.fromN(Long.toString(command.getExpectedVer())));
+    values.put(OrderDdbConstants.VALUE_VER_INCREMENT, AttributeValue.fromN("1"));
 
-    String productId = getS(attrs, "productId");
-    BigDecimal price = getBigDecimal(attrs, "price");
-    BigDecimal totalPrice = getBigDecimal(attrs, "totalPrice");
-    Long quantity = getNLong(attrs, "quantity");
+    UpdateItemRequest.Builder builder = UpdateItemRequest.builder()
+        .tableName(table)
+        .key(pk(command.getId()))
+        .expressionAttributeNames(names)
+        .expressionAttributeValues(values);
 
-    String statusCode = getS(attrs, "status");
-    OrderStatus status = parseOrderStatus(statusCode);
-
-    Instant createdAt = getInstantEpochMillis(attrs, "createdAt");
-    Instant updatedAt = getInstantEpochMillis(attrs, "updatedAt");
-    Instant paidAt = getInstantEpochMillis(attrs, "paidAt");
-
-    Long ver = getNLong(attrs, "ver");
-    String orderedSub = getS(attrs, "orderedSub");
-
-    // product snapshot
-    String productOwnerSub = getS(attrs, "productOwnerSub");
-    String productOwnerNickname = getS(attrs, "productOwnerNickname");
-    String productCoverImageKey = getS(attrs, "productCoverImageKey");
-    String productName = getS(attrs, "productName");
-    String productDescription = getS(attrs, "productDescription");
-
-    String idempotencyKey = getS(attrs, "idempotencyKey");
-
-    Instant cancelledAt = getInstantEpochMillis(attrs, "cancelledAt");
-    String cancelReasonCode = getS(attrs, "cancelReason");
-    OrderTerminationReason cancelReason = parseCancelReason(cancelReasonCode);
-
-    Boolean isDeleted = getBool(attrs, "isDeleted");
-
-    // shipping
-    String recipientName = getS(attrs, "recipientName");
-    String recipientPhoneNumber = getS(attrs, "recipientPhoneNumber");
-    String recipientAddress = getS(attrs, "recipientAddress");
-    String shippingMemo = getS(attrs, "shippingMemo");
-
-    return Order.Builder.builder()
-        .id(id)
-        .productId(productId)
-        .price(price)
-        .totalPrice(totalPrice)
-        .quantity(quantity)
-        .status(status)
-        .createdAt(createdAt)
-        .updatedAt(updatedAt)
-        .paidAt(paidAt)
-        .ver(ver)
-        .orderedSub(orderedSub)
-        .productOwnerSub(productOwnerSub)
-        .productOwnerNickname(productOwnerNickname)
-        .productCoverImageKey(productCoverImageKey)
-        .productName(productName)
-        .productDescription(productDescription)
-        .idempotencyKey(idempotencyKey)
-        .cancelledAt(cancelledAt)
-        .cancelReason(cancelReason)
-        .isDeleted(isDeleted)
-        .recipientName(recipientName)
-        .recipientPhoneNumber(recipientPhoneNumber)
-        .recipientAddress(recipientAddress)
-        .shippingMemo(shippingMemo)
-        .build();
-  }
-
-  private static String getS(Map<String, AttributeValue> attrs, String key) {
-    AttributeValue v = attrs.get(key);
-    if (v == null) return null;
-    String s = v.s();
-    return (s == null || s.isBlank()) ? null : s;
-  }
-
-  private static Long getNLong(Map<String, AttributeValue> attrs, String key) {
-    AttributeValue v = attrs.get(key);
-    if (v == null || v.n() == null || v.n().isBlank()) return null;
-    try { return Long.parseLong(v.n()); }
-    catch (NumberFormatException e) { return null; }
-  }
-
-  private static BigDecimal getBigDecimal(Map<String, AttributeValue> attrs, String key) {
-    AttributeValue v = attrs.get(key);
-    if (v == null || v.n() == null || v.n().isBlank()) return null;
-    try { return new BigDecimal(v.n()); }
-    catch (NumberFormatException e) { return null; }
-  }
-
-  private static Instant getInstantEpochMillis(Map<String, AttributeValue> attrs, String key) {
-    Long ms = getNLong(attrs, key);
-    return ms == null ? null : Instant.ofEpochMilli(ms);
-  }
-
-  private static Boolean getBool(Map<String, AttributeValue> attrs, String key) {
-    AttributeValue v = attrs.get(key);
-    if (v == null) return null;
-    return v.bool(); // null 가능
-  }
-
-  private static OrderStatus parseOrderStatus(String code) {
-    if (code == null || code.isBlank()) return null;
-    // 프로젝트에 fromCode/ofCode가 있으면 그걸로 바꾸면 됨
-    // 예: return OrderStatus.fromCode(code);
-    try {
-      return OrderStatus.valueOf(code);
-    } catch (Exception ignore) {
-      return null;
+    if (command.isFlag()) {
+      values.put(OrderDdbConstants.VALUE_DELETED_AT, AttributeValue.fromS(now.toString()));
+      builder.conditionExpression(
+          OrderDdbConstants.CONDITION_SOFT_DELETE_ALLOWED
+              + " AND " + OrderDdbConstants.CONDITION_VERSION_MATCH);
+      builder.updateExpression(OrderDdbConstants.UPDATE_SET_SOFT_DELETE_FIELDS);
+    } else {
+      builder.conditionExpression(
+          OrderDdbConstants.CONDITION_RESTORE_ALLOWED
+              + " AND " + OrderDdbConstants.CONDITION_VERSION_MATCH);
+      builder.updateExpression(OrderDdbConstants.UPDATE_RESTORE_FIELDS);
     }
-  }
 
-  private static OrderTerminationReason parseCancelReason(String code) {
-    if (code == null || code.isBlank()) return null;
-    // 프로젝트에 fromCode/ofCode가 있으면 그걸로 바꾸면 됨
-    // 예: return CancelReason.fromCode(code);
-    try {
-      return OrderTerminationReason.valueOf(code);
-    } catch (Exception ignore) {
-      return null;
-    }
+    return builder.build();
   }
 }

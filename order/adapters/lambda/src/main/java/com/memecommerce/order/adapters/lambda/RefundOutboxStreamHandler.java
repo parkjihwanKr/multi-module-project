@@ -1,11 +1,11 @@
-package com.memecommerce.platform.adapters.lambda.order.stream;
+package com.memecommerce.order.adapters.lambda;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
+import com.memecommerce.order.adapters.lambda.converter.OrderOutboxStreamCommandConverter;
 import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
 import com.memecommerce.order.port.usecase.outbox.command.PublishOrderOutboxToQueueCommand;
-import com.memecommerce.platform.adapters.lambda.order.converter.OrderOutboxStreamCommandConverter;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import lombok.extern.slf4j.Slf4j;
 

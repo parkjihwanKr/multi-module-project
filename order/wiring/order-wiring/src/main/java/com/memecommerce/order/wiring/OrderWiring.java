@@ -3,12 +3,15 @@ package com.memecommerce.order.wiring;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
+import com.memecommerce.order.app.OrderApplicationServiceImplV2;
 import com.memecommerce.order.app.policy.CancelOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.CancelOrderPolicyV1;
 import com.memecommerce.order.app.policy.CheckoutOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.CheckoutOrderPolicyV1;
 import com.memecommerce.order.app.policy.CreateOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.CreateOrderPolicyV1;
+import com.memecommerce.order.app.policy.DeleteRestoreOrderPolicyImplV1;
+import com.memecommerce.order.app.policy.DeleteRestoreOrderPolicyV1;
 import com.memecommerce.order.app.policy.OrderPolicies;
 import com.memecommerce.order.app.policy.PrepareOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.PrepareOrderPolicyV1;
@@ -16,7 +19,6 @@ import com.memecommerce.order.app.policy.RefundOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.RefundOrderPolicyV1;
 import com.memecommerce.order.app.policy.UpdateOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.UpdateOrderPolicyV1;
-import com.memecommerce.order.app.service.OrderApplicationServiceImplV2;
 import com.memecommerce.order.domain.factory.OrderFactory;
 import com.memecommerce.order.infra.export.OrderCommandOutboundPortImplV1;
 import com.memecommerce.order.infra.export.OrderQueryOutboundPortImplV1;
@@ -24,12 +26,13 @@ import com.memecommerce.order.infra.repository.OrderAtomicRepositoryImplV1;
 import com.memecommerce.order.infra.repository.OrderQueryRepositoryImplV1;
 import com.memecommerce.order.infra.repository.OrderRepositoryImplV1;
 import com.memecommerce.order.infra.repository.OrderTxnRepositoryImplV2;
-import com.memecommerce.order.infra.service.OrderTxnServiceImplV1;
+import com.memecommerce.order.infra.service.OrderCommandServiceImplV1;
 import com.memecommerce.order.infra.service.OrderOutboxCompensateServiceImplV1;
 import com.memecommerce.order.infra.service.OrderOutboxProcessorServiceImplV1;
 import com.memecommerce.order.infra.service.OrderQueryServiceImplV1;
 import com.memecommerce.order.infra.service.OrderServiceImplV1;
 import com.memecommerce.order.infra.service.RefundOrderOutboxProcessorServiceImplV1;
+import com.memecommerce.order.infra.validator.OrderValidator;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
 import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
@@ -84,7 +87,7 @@ public class OrderWiring {
   private static volatile OrderQueryRepositoryV1 cachedCrudRepo;
   private static volatile OrderAtomicRepositoryV1 cachedAtomicRepo;
   private static volatile OrderTxnRepositoryV2 cachedTxnRepo;
-
+  private static volatile OrderValidator cachedValidator;
   private static volatile OrderServiceV1 cachedService;
   private static volatile OrderOutboxCompensateServiceV1 cachedCompensateService;
   private static volatile OrderOutboxProcessorServiceV1 cachedOutboxInfraService;
@@ -176,6 +179,16 @@ public class OrderWiring {
     }
   }
 
+  public static OrderValidator validator(){
+    OrderValidator local = cachedValidator;
+    if (local != null) return local;
+
+    synchronized (OrderWiring.class) {
+      if (cachedValidator == null) cachedValidator = new OrderValidator();
+      return cachedValidator;
+    }
+  }
+
   public static OrderQueryRepositoryV1 orderCrudRepository() {
     OrderQueryRepositoryV1 local = cachedCrudRepo;
     if (local != null) return local;
@@ -183,7 +196,7 @@ public class OrderWiring {
     synchronized (OrderWiring.class) {
       if (cachedCrudRepo == null) {
         cachedCrudRepo = new OrderQueryRepositoryImplV1(
-            enhanced(), ORDERS_TABLE);
+            ddb(), ORDERS_TABLE, objectMapper(), validator());
       }
       return cachedCrudRepo;
     }
@@ -195,7 +208,8 @@ public class OrderWiring {
 
     synchronized (OrderWiring.class) {
       if (cachedAtomicRepo == null) {
-        cachedAtomicRepo = new OrderAtomicRepositoryImplV1(ORDERS_TABLE, ddb());
+        cachedAtomicRepo
+            = new OrderAtomicRepositoryImplV1(ORDERS_TABLE, ddb(), validator());
       }
       return cachedAtomicRepo;
     }
@@ -214,7 +228,7 @@ public class OrderWiring {
     }
   }
 
-  public static OrderCommandServiceV1 orderCommandService() {
+  public static OrderCommandServiceV1 commandService() {
     OrderCommandServiceV1 local = cachedCommandService;
     if (local != null) return local;
 
@@ -222,13 +236,13 @@ public class OrderWiring {
       if (cachedCommandService != null) return cachedCommandService;
 
       OrderFactory orderFactory = new OrderFactory(clock());
-      cachedCommandService = new OrderTxnServiceImplV1(
-          clock(), orderFactory, orderTxnRepository());
+      cachedCommandService = new OrderCommandServiceImplV1(
+          clock(), orderFactory, orderAtomicRepository(), orderTxnRepository());
       return cachedCommandService;
     }
   }
 
-  public static OrderQueryServiceV1 orderQueryService() {
+  public static OrderQueryServiceV1 queryService() {
     OrderQueryServiceV1 local = cachedQueryService;
     if (local != null) return local;
 
@@ -240,7 +254,7 @@ public class OrderWiring {
     }
   }
 
-  public static OrderApplicationServiceV2 orderApplicationService(
+  public static OrderApplicationServiceV2 applicationService(
       UserQueryOutboundPortV1 userOutboundPort,
       ProductQueryOutboundPortV1 productQueryOutboundPort,
       InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
@@ -259,16 +273,17 @@ public class OrderWiring {
       UpdateOrderPolicyV1 updatePolicy = new UpdateOrderPolicyImplV1();
       RefundOrderPolicyV1 refundPolicy = new RefundOrderPolicyImplV1();
       CheckoutOrderPolicyV1 checkoutOrderPolicy = new CheckoutOrderPolicyImplV1();
+      DeleteRestoreOrderPolicyV1 deleteRestorePolicy = new DeleteRestoreOrderPolicyImplV1();
 
       OrderPolicies policies =
           new OrderPolicies(preparePolicy, createPolicy, cancelPolicy,
-              updatePolicy, refundPolicy, checkoutOrderPolicy);
+              updatePolicy, refundPolicy, checkoutOrderPolicy, deleteRestorePolicy);
 
       cachedApplicationService = new OrderApplicationServiceImplV2(
           policies,
           orderService(),
-          orderQueryService(),
-          orderCommandService(),
+          queryService(),
+          commandService(),
           orderOutboxProcessorService(),
           refundOrderOutboxProcessorService(),
           orderCompensateService(),
@@ -301,16 +316,17 @@ public class OrderWiring {
       UpdateOrderPolicyV1 updatePolicy = new UpdateOrderPolicyImplV1();
       RefundOrderPolicyV1 refundPolicy = new RefundOrderPolicyImplV1();
       CheckoutOrderPolicyV1 checkoutOrderPolicy = new CheckoutOrderPolicyImplV1();
+      DeleteRestoreOrderPolicyV1 deleteRestorePolicy = new DeleteRestoreOrderPolicyImplV1();
 
       OrderPolicies policies =
           new OrderPolicies(preparePolicy, createPolicy, cancelPolicy,
-              updatePolicy, refundPolicy, checkoutOrderPolicy);
+              updatePolicy, refundPolicy, checkoutOrderPolicy, deleteRestorePolicy);
 
       cachedEventApplicationService = new OrderApplicationServiceImplV2(
           policies,
           orderService(),
-          orderQueryService(),
-          orderCommandService(),
+          queryService(),
+          commandService(),
           orderOutboxProcessorService(),
           refundOrderOutboxProcessorService(),
           orderCompensateService(),

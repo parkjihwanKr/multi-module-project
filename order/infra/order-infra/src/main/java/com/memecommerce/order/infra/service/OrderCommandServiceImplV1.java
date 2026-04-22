@@ -5,8 +5,10 @@ import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.domain.factory.OrderFactory;
+import com.memecommerce.order.port.repository.OrderAtomicRepositoryV1;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;
+import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
 import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderCommand;
 import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
@@ -15,11 +17,11 @@ import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class OrderTxnServiceImplV1 implements OrderCommandServiceV1 {
-
+public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
   private final Clock clock;
-  private final OrderFactory orderFactory;
+  private final OrderFactory factory;
 
+  private final OrderAtomicRepositoryV1 orderAtomicRepository;
   private final OrderTxnRepositoryV2 orderTxnRepository;
 
   @Override
@@ -42,7 +44,7 @@ public class OrderTxnServiceImplV1 implements OrderCommandServiceV1 {
     }
 
     // 2) 리턴은 Projection이 아니라 domain Order로 (App에서 Result 조립)
-    return orderFactory.fromDraft(
+    return factory.fromDraft(
         cmd.getCurrentOrderId(),
         cmd.getIdempotencyKey(),
         cmd.getProductId(),
@@ -70,5 +72,14 @@ public class OrderTxnServiceImplV1 implements OrderCommandServiceV1 {
 
     // 2) 환불 동기 요청
     orderTxnRepository.refundSync(cmd, Instant.now(clock));
+  }
+
+  @Override
+  public void softDeleteOrRestore(DeleteRestoreCommand command) {
+    // 1) 현재 시간 측정
+    Instant now = Instant.now(clock);
+
+    // 2) flag에 따른 softDelete/Restore 요청
+    orderAtomicRepository.softDeleteOrRestore(command, now);
   }
 }

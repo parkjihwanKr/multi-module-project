@@ -1,13 +1,13 @@
-package com.memecommerce.platform.adapters.lambda.order.consume;
+package com.memecommerce.order.adapters.lambda;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse.BatchItemFailure;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
+import com.memecommerce.order.adapters.lambda.converter.OrderOutboxConsumeConverter;
 import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
 import com.memecommerce.order.port.usecase.outbox.reqeust.ConsumeOrderOutboxRequest;
-import com.memecommerce.platform.adapters.lambda.order.converter.OrderOutboxConsumeConverter;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.ArrayList;
 import java.util.List;

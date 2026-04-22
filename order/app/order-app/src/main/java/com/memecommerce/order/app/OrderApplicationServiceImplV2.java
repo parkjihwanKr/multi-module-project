@@ -1,4 +1,4 @@
-package com.memecommerce.order.app.service;
+package com.memecommerce.order.app;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
@@ -7,6 +7,7 @@ import com.memecommerce.order.app.plan.CancelOrderPlan;
 import com.memecommerce.order.app.plan.CheckoutOrderPlan;
 import com.memecommerce.order.app.plan.CheckoutOrderPlan.StockAction;
 import com.memecommerce.order.app.plan.CreateOrderPlan;
+import com.memecommerce.order.app.plan.DeleteRestoreOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan.InventoryAction;
 import com.memecommerce.order.app.plan.RefundOrderPlan;
@@ -22,6 +23,7 @@ import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
 import com.memecommerce.order.port.service.OrderQueryServiceV1;
 import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.order.port.service.RefundOrderOutboxProcessorServiceV1;
+import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
 import com.memecommerce.order.port.usecase.event.OrderOutboxPrepareCompensateRequest;
 import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
 import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderCommand;
@@ -40,6 +42,7 @@ import com.memecommerce.order.port.usecase.general.result.CreateOrderResult;
 import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
 import com.memecommerce.order.port.usecase.outbox.reqeust.ConsumeOrderOutboxRequest;
 import com.memecommerce.order.port.usecase.outbox.result.ConsumeOrderOutboxMessageResult;
+import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
 import com.memecommerce.order.port.usecase.txn.result.UpdateTxnResult;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
@@ -539,5 +542,21 @@ public class OrderApplicationServiceImplV2
 
       throw e;
     }
+  }
+
+  @Override
+  public void softDeleteOrRestore(DeleteRestoreOrderRequest request) {
+    // 1) 사용자 확인
+    userOutboundPort.validateUserOrThrow(request.getSub());
+
+    // 2) 주문 조회
+    Order order = orderQueryService.findById(request.getId());
+
+    // 3) 주문 삭제/재활성화 정책 확인
+    DeleteRestoreOrderPlan plan = policies.getDeleteRestore().plan(request, order);
+
+    // 4) 플래그에 따른 주문 삭제/재활성화 요청
+    orderCommandService.softDeleteOrRestore(
+        DeleteRestoreCommand.of(plan.getOrderId(), plan.isFlag(), plan.getExpectedVer()));
   }
 }

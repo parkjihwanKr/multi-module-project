@@ -15,6 +15,7 @@ import com.memecommerce.order.port.usecase.general.response.RefundOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.UpdateOrderResponse;
 import com.memecommerce.order.port.usecase.general.result.CreateOrderResult;
 import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
+import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
 
 public interface OrderApplicationServiceV2 {
   /**
@@ -28,7 +29,7 @@ public interface OrderApplicationServiceV2 {
    *      v2 : Client에서 멱등성 키 생성 후, prefix를 서버에서 추가한 버전으로 변경
    * */
   @Deprecated
-  PrepareOrderResponse prepare(PrepareOrderRequest reqeust);
+  PrepareOrderResponse prepare(PrepareOrderRequest request);
   CheckoutOrderResponse checkout(CheckoutOrderRequest request);
   @Deprecated
   CreateOrderResult create(CreateOrderCommand command);
@@ -36,11 +37,12 @@ public interface OrderApplicationServiceV2 {
    * OrderStatus.PREPARE 상태만 주문을 취소할 수 있음.
    * 그 이외의 완료되지 않은 상태(SHIPPING, PAID)는 refund 메서드만 접근 가능
    * */
-  CancelOrderResponse cancel(CancelOrderRequest reqeust);
+  CancelOrderResponse cancel(CancelOrderRequest request);
   PageResult<GetMyProductOrderResult> getMyProductSummarizedPage(
-      GetMyProductOrderPageRequest reqeust);
-  UpdateOrderResponse update(UpdateOrderRequest reqeust);
+      GetMyProductOrderPageRequest request);
+  UpdateOrderResponse update(UpdateOrderRequest request);
   @Deprecated
-  RefundOrderResponse refund(RefundOrderRequest reqeust);
-  RefundOrderResponse refundSync(RefundOrderRequest reqeust);
+  RefundOrderResponse refund(RefundOrderRequest request);
+  RefundOrderResponse refundSync(RefundOrderRequest request);
+  void softDeleteOrRestore(DeleteRestoreOrderRequest request);
 }

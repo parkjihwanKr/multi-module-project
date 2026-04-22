@@ -245,7 +245,7 @@ public final class PlatformWiring {
     synchronized (PlatformWiring.class) {
       if (cachedOrderApp == null) {
         cachedOrderApp =
-            OrderWiring.orderApplicationService(
+            OrderWiring.applicationService(
                 userQueryOutboundPort(), productQueryOutboundPort(),
                 inventoryReservationOutboundPort(), inventoryCommandOutboundPort(),
                 paymentQueryOutboundPort(), paymentCommandOutboundPort());

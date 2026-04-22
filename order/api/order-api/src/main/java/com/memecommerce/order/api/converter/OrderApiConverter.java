@@ -19,6 +19,7 @@ import com.memecommerce.order.port.usecase.general.request.CheckoutOrderRequest;
 import com.memecommerce.order.port.usecase.general.result.GetMyOrderResult;
 import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
 import com.memecommerce.order.port.usecase.general.response.UpdateOrderResponse;
+import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -211,6 +212,11 @@ public class OrderApiConverter {
         .paymentKey(dto.getPaymentKey())
         .reasonCode(dto.getReasonCode())
         .build();
+  }
+
+  public static DeleteRestoreOrderRequest toDeleteRestoreRequest(
+      String id, String sub, boolean flag){
+    return DeleteRestoreOrderRequest.of(id, sub, flag);
   }
 
 }

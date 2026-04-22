@@ -1,4 +1,4 @@
-package com.memecommerce.platform.adapters.lambda.order.converter;
+package com.memecommerce.order.adapters.lambda.converter;
 
 import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
 import com.amazonaws.services.lambda.runtime.events.models.dynamodb.AttributeValue;

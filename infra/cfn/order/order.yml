@@ -287,7 +287,7 @@ Resources:
     Properties:
       FunctionName: !Sub "get-my-product-orders-page-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.GetMyProductOrdersPageHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.GetSummarizedMyProductOrderListHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket

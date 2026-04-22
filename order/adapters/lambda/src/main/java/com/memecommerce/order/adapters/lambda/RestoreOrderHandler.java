@@ -7,7 +7,8 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.order.port.service.OrderServiceV1;
+import com.memecommerce.order.api.converter.OrderApiConverter;
+import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
@@ -18,36 +19,45 @@ import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 // Lambda Func name : restore-orders-adapters
-// Route Path : PATCH /v1/orders/{orderId}/restore
+// Route Path : PATCH /v1/orders/{id}/restore
 
 /**
- * 주문이 완료된 상태의 주문을 '삭제'하는 메서드
+ * 주문이 완료된 상태의 주문을 '소프트 삭제'된 주문을 다시 활성화하는 메서드
  * */
 @Slf4j
 public class RestoreOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final OrderServiceV1 orderService = PlatformWiring.orderService();
+  private final OrderApplicationServiceV2 orderApplicationService;
+
+  public RestoreOrderHandler (OrderApplicationServiceV2 orderApplicationService){
+    this.orderApplicationService = orderApplicationService;
+  }
+
+  public RestoreOrderHandler(){
+    this(PlatformWiring.orderApplicationService());
+  }
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(
-      APIGatewayV2HTTPEvent event, Context context) {
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
 
     long t0 = System.nanoTime();
-    var request = new ApiGwV2RequestAdapter(event);
+    var httpRequest = new ApiGwV2RequestAdapter(event);
 
     // 2) sub 추출
-    String sub = AuthClaims.extractSub(request);
+    String sub = AuthClaims.extractSub(httpRequest);
     if (sub == null || sub.isBlank())
       return ApiErrorResponses.forbidden(
           ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
 
     try {
-      String orderId = GatewayRequestParams.requirePathParam(request, "orderId");
-      orderService.softDeleteOrRestore(orderId, sub, false);
+      String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
+
+      orderApplicationService.softDeleteOrRestore(
+          OrderApiConverter.toDeleteRestoreRequest(id, sub, false));
 
       return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {
-      return ApiErrorResponses.serverError(
-          ErrorCode.INVALID_JSON.getCode(), ise.getMessage(), t0);
+      return ApiErrorResponses.badRequest(
+          ErrorCode.BAD_REQUEST.getCode(), ise.getMessage(), t0);
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);

@@ -22,9 +22,9 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Map;
 
-// Lambda Func name : get-my-order-page-adapters
+// Lambda Func name : get-summarized-my-orders-adapters
 // Route Path : GET /v1/orders/me?cursor=xxx&size=20&status=PAYMENT_PENDING
-public class GetMyOrderPageHandler
+public class GetSummarizedMyOrderListHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final OrderServiceV1 orderService = PlatformWiring.orderService();

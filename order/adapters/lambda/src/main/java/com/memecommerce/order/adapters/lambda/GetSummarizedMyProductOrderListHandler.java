@@ -22,9 +22,9 @@ import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Map;
 
-// Lambda Func name : get-summarized-orders-adapters
+// Lambda Func name : get-summarized-my-product-orders-adapters
 // Route Path : GET /v1/orders/summarized?cursor=xxx&size=20&status=PAYMENT_PENDING
-public class GetMyProductOrderSummaryPageHandler
+public class GetSummarizedMyProductOrderListHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private static final OrderApplicationServiceV2 orderApplicationService
       = PlatformWiring.orderApplicationService();
@@ -64,7 +64,7 @@ public class GetMyProductOrderSummaryPageHandler
 
       // 4) 응답
       StandardResponse<PageResult<GetMyProductOrderResult>> payload = StandardResponse.ok(myPageResult);
-      return ApiSuccessResponses.ok(payload, t0, event.getRequestContext().getRequestId());
+      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
