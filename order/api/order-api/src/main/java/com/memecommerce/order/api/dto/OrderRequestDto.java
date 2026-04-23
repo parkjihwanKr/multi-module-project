@@ -18,33 +18,24 @@ public class OrderRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class PrepareDto {
-
     @NotNull(message = "상품 ID는 필수입니다.")
     private String productId;
-
     @NotNull(message = "가격은 필수입니다.")
     @Positive(message = "가격은 0보다 커야 합니다.")
     private Long price;
-
     @NotNull(message = "수량은 필수입니다.")
     @Positive(message = "수량은 0보다 커야 합니다.")
     private Long quantity;
-
     @NotNull(message = "기존 주문 덮어쓰기 여부는 필수입니다.")
     private Boolean overwriteExisting;
-
     @NotNull(message = "프로필 배송지 정보 사용 여부는 필수입니다.")
     private Boolean useProfileShippingInfo;
-
     @Size(max = 64, message = "수령인 이름은 64자 이하여야 합니다.")
     private String recipientName;
-
     @Size(max = 32, message = "수령인 전화번호는 32자 이하여야 합니다.")
     private String recipientPhoneNumber;
-
     @Size(max = 255, message = "수령인 주소는 255자 이하여야 합니다.")
     private String recipientAddress;
-
     @Size(max = 255, message = "배송 메모는 255자 이하여야 합니다.")
     private String shippingMemo;
   }
@@ -92,11 +83,6 @@ public class OrderRequestDto {
     @Size(min = 8, max = 128, message = "멱등 키는 8자 이상 128자 이하여야 합니다.")
     @Pattern(regexp = "^[A-Za-z0-9._:-]+$", message = "멱등 키 형식이 올바르지 않습니다.")
     private String idempotencyKey;
-    @NotBlank(message = "결제 키는 필수입니다.")
-    private String paymentKey;
-    @NotNull(message = "금액은 필수입니다.")
-    @Positive(message = "금액은 0보다 커야 합니다.")
-    private Long amount;
     @Size(max = 32, message = "취소 사유 코드는 32자 이하여야 합니다.")
     private String reasonCode;
     @Size(max = 255, message = "사유는 255자 이하여야 합니다.")

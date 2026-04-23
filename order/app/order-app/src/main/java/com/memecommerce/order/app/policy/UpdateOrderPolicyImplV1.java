@@ -11,6 +11,7 @@ import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
+/** 수정 요청을 상태별 정책에 따라 트랜잭션 명세로 변환한다. */
 public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
 
   // private static final Duration REUSE_MIN_REMAINING = Duration.ofSeconds(30);

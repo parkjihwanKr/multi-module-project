@@ -7,6 +7,7 @@ import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
 
+/** 삭제/복구 요청을 검증하고 기대 상태를 계산한다. */
 public class DeleteRestoreOrderPolicyImplV1 implements DeleteRestoreOrderPolicyV1 {
 
   @Override

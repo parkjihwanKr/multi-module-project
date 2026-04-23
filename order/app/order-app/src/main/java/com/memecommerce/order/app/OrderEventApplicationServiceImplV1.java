@@ -21,6 +21,7 @@ import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSn
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
+/** 주문 아웃박스 이벤트를 해석하고 후속 외부 작업을 실행한다. */
 public class OrderEventApplicationServiceImplV1 implements OrderEventApplicationServiceV1 {
   private final OrderQueryServiceV1 orderQueryService;
   private final OrderOutboxProcessorServiceV1 orderOutboxProcessorService;
@@ -44,7 +45,7 @@ public class OrderEventApplicationServiceImplV1 implements OrderEventApplication
         continue;
       }
 
-      Order order = orderQueryService.findRefundingOrderById(orderId);
+      Order order = orderQueryService.getRefundingOrderById(orderId);
       final String refundIdemKey = order.getIdempotencyKey();
 
       RefundPaymentSnapshot refundPaymentSnapshot =
@@ -79,7 +80,7 @@ public class OrderEventApplicationServiceImplV1 implements OrderEventApplication
       }
 
       try {
-        Order order = orderQueryService.findRefundingOrderById(orderId);
+        Order order = orderQueryService.getRefundingOrderById(orderId);
         final String refundIdemKey = order.getIdempotencyKey();
 
         RefundPaymentSnapshot refundPaymentSnapshot =

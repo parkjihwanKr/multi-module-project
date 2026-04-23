@@ -21,7 +21,6 @@ import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
 import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
-import com.memecommerce.order.port.service.OrderServiceV1;
 import com.memecommerce.order.wiring.OrderWiring;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
@@ -176,7 +175,6 @@ public final class PlatformWiring {
   // Order BC
   private static volatile OrderApplicationServiceV2 cachedOrderApp;
   private static volatile OrderEventApplicationServiceV1 cachedOrderEventApp;
-  private static volatile OrderServiceV1 cachedOrderService;
   private static volatile OrderOutboxProcessorServiceV1 cachedOrderOutboxProcessorService;
 
   // User BC
@@ -248,6 +246,7 @@ public final class PlatformWiring {
             OrderWiring.applicationService(
                 userQueryOutboundPort(), productQueryOutboundPort(),
                 inventoryReservationOutboundPort(), inventoryCommandOutboundPort(),
+                inventoryQueryOutboundPort(),
                 paymentQueryOutboundPort(), paymentCommandOutboundPort());
       }
       return cachedOrderApp;
@@ -376,17 +375,6 @@ public final class PlatformWiring {
         cachedProductService = ProductWiring.service();
       }
       return cachedProductService;
-    }
-  }
-
-  public static OrderServiceV1 orderService(){
-    if (cachedOrderService != null) return cachedOrderService;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedOrderService == null) {
-        cachedOrderService = OrderWiring.orderService();
-      }
-      return cachedOrderService;
     }
   }
 

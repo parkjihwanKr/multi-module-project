@@ -10,6 +10,7 @@ import com.memecommerce.reservation.port.export.InventoryReservationCommandOutbo
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
+/** Prepare 처리 중 실패한 외부 작업을 보상한다. */
 public class OrderCompensateApplicationServiceImplV1 {
   private final InventoryReservationCommandOutboundPortV1 inventoryReservationCommandOutboundPort;
   private final InventoryCommandOutboundPortV1 inventoryCommandOutboundPort;

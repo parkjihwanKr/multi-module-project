@@ -22,20 +22,23 @@ public class GetMyProductOrderResult {
   private final String paymentMethod;
   private final String productCoverImageKey;
 
-  public static GetMyProductOrderResult toGetMyProductOrderResult(Order order){
+  public static GetMyProductOrderResult toGetMyProductOrderResult(Order order) {
     return GetMyProductOrderResult.builder()
         .id(order.getId())
         .productId(order.getProductId())
         .orderStatus(order.getStatus().getCode())
         .quantity(order.getQuantity())
+        .createdAt(order.getCreatedAt() != null ? order.getCreatedAt().toString() : null)
         .cancelReason(
-            order.getCancelReason().getCode() != null ? order.getCancelReason().getCode() : null)
-        .cancelledAt(
-            order.getCancelledAt() != null ? order.getCancelledAt().toString() : null)
-        .paidAt(
-            order.getPaidAt() != null ? order.getPaidAt().toString() : null)
+            order.getCancelReason() != null && order.getCancelReason().getCode() != null
+                ? order.getCancelReason().getCode()
+                : null)
+        .cancelledAt(order.getCancelledAt() != null ? order.getCancelledAt().toString() : null)
+        .paidAt(order.getPaidAt() != null ? order.getPaidAt().toString() : null)
         .totalPrice(order.getTotalPrice())
-        .productOwnerNickname(order.getProductOwnerSub())
+        .paymentProvider(order.getPaymentProvider())
+        .paymentMethod(order.getPaymentMethod())
+        .productOwnerNickname(order.getProductOwnerNickname())
         .productCoverImageKey(order.getProductCoverImageKey())
         .build();
   }

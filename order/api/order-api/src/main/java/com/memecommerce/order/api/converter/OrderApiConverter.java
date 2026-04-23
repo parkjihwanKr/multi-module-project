@@ -11,6 +11,7 @@ import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.usecase.general.command.GetMyOrderPageCommand;
 import com.memecommerce.order.port.usecase.general.request.CancelOrderRequest;
+import com.memecommerce.order.port.usecase.general.request.GetMyOrderPageRequest;
 import com.memecommerce.order.port.usecase.general.request.GetMyProductOrderPageRequest;
 import com.memecommerce.order.port.usecase.general.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.general.request.RefundOrderRequest;
@@ -66,8 +67,6 @@ public class OrderApiConverter {
     return CancelOrderRequest.builder()
         .id(orderId)
         .productId(dto.getProductId())
-        .amount(dto.getAmount())
-        .paymentKey(dto.getPaymentKey())
         .idempotencyKey(dto.getIdempotencyKey())
         .orderedSub(orderedSub)
         .reasonCode(dto.getReasonCode())
@@ -124,6 +123,15 @@ public class OrderApiConverter {
   public static GetMyOrderPageCommand toGetMyOrderPageCommand(
       String sub, String status, PageRequest pageRequest) {
     return GetMyOrderPageCommand.builder()
+        .sub(sub)
+        .status(status)
+        .pageRequest(pageRequest)
+        .build();
+  }
+
+  public static GetMyOrderPageRequest toGetMyOrderPageRequest(
+      String sub, String status, PageRequest pageRequest) {
+    return GetMyOrderPageRequest.builder()
         .sub(sub)
         .status(status)
         .pageRequest(pageRequest)

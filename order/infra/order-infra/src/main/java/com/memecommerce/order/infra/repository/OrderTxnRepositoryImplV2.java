@@ -1,5 +1,6 @@
 package com.memecommerce.order.infra.repository;
 
+import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.entity.OrderTerminationReason;
@@ -700,6 +701,11 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
           ).item();
         }
         String status = getS(oldOrder, "status");
+        if ((OrderStatus.REFUNDING.getCode().equals(status)
+            || OrderStatus.REFUNDED.getCode().equals(status))
+            && !cmd.getIdempotencyKey().equals(getS(oldOrder, "idempotencyKey"))) {
+          throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_IDEMPOTENCY_KEY);
+        }
         if (OrderStatus.REFUNDING.getCode().equals(status)
             || OrderStatus.REFUNDED.getCode().equals(status)) {
           return; // 멱등 성공
@@ -726,6 +732,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
         String status = getS(oldOrder, "status");
         if (OrderStatus.REFUNDING.getCode().equals(status)
             || OrderStatus.REFUNDED.getCode().equals(status)) {
+          assertSameRefundIdempotencyKey(oldOrder, cmd);
           return;
         }
 
@@ -735,6 +742,14 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
 
       // 3) 그 외(프로비저닝/용량/알 수 없는 취소 등)는 그대로 에러
       throw tce;
+    }
+  }
+
+  private static void assertSameRefundIdempotencyKey(
+      Map<String, AttributeValue> oldOrder, RefundSyncOrderCommand cmd) {
+    String idempotencyKey = getS(oldOrder, "idempotencyKey");
+    if (!cmd.getIdempotencyKey().equals(idempotencyKey)) {
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_IDEMPOTENCY_KEY);
     }
   }
 
@@ -914,11 +929,6 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
   }
 
   private void validRefundPrefix(String idemKey){
-    int i = idemKey.indexOf('#');
-
-    if (i < 0) throw new IllegalArgumentException("Invalid format: " + idemKey);
-
-    if (!idemKey.substring(0, i).equals("REFUNDING"))
-      throw new OrderCustomException(OrderExceptionCode.NOT_ALLOWED_TO_REFUND_STATUS);
+    OrderAssert.assertRefundingIdempotencyKey(idemKey);
   }
 }

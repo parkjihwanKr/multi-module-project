@@ -1,7 +1,6 @@
 package com.memecommerce.order.infra.service;
 
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.domain.factory.OrderFactory;
@@ -20,13 +19,11 @@ import lombok.RequiredArgsConstructor;
 public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
   private final Clock clock;
   private final OrderFactory factory;
-
   private final OrderAtomicRepositoryV1 orderAtomicRepository;
   private final OrderTxnRepositoryV2 orderTxnRepository;
 
   @Override
-  public Order prepareDraft(DraftPrepareCommand cmd) {
-    // 1) 분기/판단은 Service에서
+  public Order prepare(DraftPrepareCommand cmd) {
     Instant now = Instant.now(clock);
     if (cmd.isOverwrite()) {
       orderTxnRepository.prepareOverwrite(cmd, now);
@@ -34,7 +31,6 @@ public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
       try {
         orderTxnRepository.prepareNew(cmd, now);
       } catch (OrderCustomException e) {
-        // NEW 실패(CONFLICT)면 "idem 조건 충족 시" REUSE 허용
         if (e.getCode() == OrderExceptionCode.CONFLICT) {
           orderTxnRepository.prepareReuse(cmd, now);
         } else {
@@ -43,7 +39,6 @@ public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
       }
     }
 
-    // 2) 리턴은 Projection이 아니라 domain Order로 (App에서 Result 조립)
     return factory.fromDraft(
         cmd.getCurrentOrderId(),
         cmd.getIdempotencyKey(),
@@ -53,33 +48,21 @@ public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
         cmd.getRecipientName(),
         cmd.getRecipientAddress(),
         cmd.getRecipientPhoneNumber(),
-        cmd.getShippingMemo()
-    );
+        cmd.getShippingMemo());
   }
 
   @Override
-  public Order cancelSync(CancelTxnCommand cmd) {
-    // 1) 실제 DDB 원자 갱신은 TxnRepository가 담당
-    //    - 조건: id exists + orderedSub 일치 + status=PREPARE (+ idem 일치/멱등)
+  public Order cancel(CancelTxnCommand cmd) {
     return orderTxnRepository.cancel(cmd, Instant.now(clock));
   }
 
   @Override
-  public void refundSync(RefundSyncOrderCommand cmd) {
-    // 1) Order SHIPPING, PAID 상태만 허용
-    if (!OrderStatus.isAllowedRefundStatus(cmd.getStatus()))
-      throw new OrderCustomException(OrderExceptionCode.NOT_ALLOWED_TO_REFUND_STATUS);
-
-    // 2) 환불 동기 요청
+  public void refund(RefundSyncOrderCommand cmd) {
     orderTxnRepository.refundSync(cmd, Instant.now(clock));
   }
 
   @Override
   public void softDeleteOrRestore(DeleteRestoreCommand command) {
-    // 1) 현재 시간 측정
-    Instant now = Instant.now(clock);
-
-    // 2) flag에 따른 softDelete/Restore 요청
-    orderAtomicRepository.softDeleteOrRestore(command, now);
+    orderAtomicRepository.softDeleteOrRestore(command, Instant.now(clock));
   }
 }

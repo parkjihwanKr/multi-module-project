@@ -4,12 +4,12 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.app.OrderCancelApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderDeleteRestoreApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderGetApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderMyProductOrderPageApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderPrepareApplicationServiceV1;
+import com.memecommerce.order.port.app.OrderQueryApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderRefundApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderUpdateApplicationServiceV1;
 import com.memecommerce.order.port.usecase.general.request.CancelOrderRequest;
+import com.memecommerce.order.port.usecase.general.request.GetMyOrderPageRequest;
 import com.memecommerce.order.port.usecase.general.request.GetMyProductOrderPageRequest;
 import com.memecommerce.order.port.usecase.general.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.general.request.RefundOrderRequest;
@@ -18,6 +18,7 @@ import com.memecommerce.order.port.usecase.general.response.CancelOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.PrepareOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.RefundOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.UpdateOrderResponse;
+import com.memecommerce.order.port.usecase.general.result.GetMyOrderResult;
 import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
 import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
 import com.memecommerce.order.port.usecase.request.GetOrderRequest;
@@ -29,11 +30,10 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2 
 
   private final OrderPrepareApplicationServiceV1 prepareApplicationService;
   private final OrderCancelApplicationServiceV1 cancelApplicationService;
-  private final OrderMyProductOrderPageApplicationServiceV1 myProductOrderPageApplicationService;
+  private final OrderQueryApplicationServiceV1 queryApplicationService;
   private final OrderUpdateApplicationServiceV1 updateApplicationService;
   private final OrderRefundApplicationServiceV1 refundApplicationService;
   private final OrderDeleteRestoreApplicationServiceV1 deleteRestoreApplicationService;
-  private final OrderGetApplicationServiceV1 getApplicationService;
 
   @Override
   public PrepareOrderResponse prepare(PrepareOrderRequest request) {
@@ -46,9 +46,19 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2 
   }
 
   @Override
+  public GetOrderResponse get(GetOrderRequest request) {
+    return queryApplicationService.get(request);
+  }
+
+  @Override
+  public PageResult<GetMyOrderResult> getMySummarizedPage(GetMyOrderPageRequest request) {
+    return queryApplicationService.getMySummarizedPage(request);
+  }
+
+  @Override
   public PageResult<GetMyProductOrderResult> getMyProductSummarizedPage(
       GetMyProductOrderPageRequest request) {
-    return myProductOrderPageApplicationService.getMyProductSummarizedPage(request);
+    return queryApplicationService.getMyProductSummarizedPage(request);
   }
 
   @Override
@@ -64,10 +74,5 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2 
   @Override
   public void softDeleteOrRestore(DeleteRestoreOrderRequest request) {
     deleteRestoreApplicationService.softDeleteOrRestore(request);
-  }
-
-  @Override
-  public GetOrderResponse get(GetOrderRequest request) {
-    return getApplicationService.get(request);
   }
 }

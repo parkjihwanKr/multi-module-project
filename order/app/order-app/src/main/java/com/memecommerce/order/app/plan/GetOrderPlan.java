@@ -5,6 +5,7 @@ import lombok.Getter;
 
 @Getter
 @Builder
+/** 단건 주문 조회 결과를 응답 정책과 함께 묶는다. */
 public class GetOrderPlan {
 
   private final String id;

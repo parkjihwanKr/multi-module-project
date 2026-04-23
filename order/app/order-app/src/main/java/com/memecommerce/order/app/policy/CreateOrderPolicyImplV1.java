@@ -2,6 +2,7 @@ package com.memecommerce.order.app.policy;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.order.app.plan.CreateOrderPlan;
+import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
@@ -13,6 +14,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
+/** 생성 요청을 검증하고 생성 트랜잭션 명세를 만든다. */
 public class CreateOrderPolicyImplV1 implements CreateOrderPolicyV1 {
 
   private static final Duration REUSE_MIN_REMAINING = Duration.ofSeconds(30);
@@ -33,8 +35,7 @@ public class CreateOrderPolicyImplV1 implements CreateOrderPolicyV1 {
     DomainAssert.requireNonBlank("idempotencyKey", cmd.getIdempotencyKey());
     DomainAssert.requireNonBlank("paymentKey", cmd.getPaymentKey());
     DomainAssert.requireNonNull("quantity", cmd.getQuantity());
-    if (cmd.getQuantity() <= 0)
-      throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
+    OrderAssert.assertPositiveQuantity(cmd.getQuantity());
 
     // 1) "현재 사용자/상품" 관점 PREPARE가 있다면, 반드시 그 orderId로만 create 가능
     //    (overwrite로 새 PREPARE를 만들었는데 옛 orderId로 create 들어오는 케이스 방지)

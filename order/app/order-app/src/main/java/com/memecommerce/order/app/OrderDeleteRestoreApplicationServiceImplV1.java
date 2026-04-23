@@ -23,7 +23,7 @@ public class OrderDeleteRestoreApplicationServiceImplV1
   public void softDeleteOrRestore(DeleteRestoreOrderRequest request) {
     userOutboundPort.validateUserOrThrow(request.getSub());
 
-    Order order = orderQueryService.findById(request.getId());
+    Order order = orderQueryService.getById(request.getId());
     DeleteRestoreOrderPlan plan = deleteRestoreOrderPolicy.plan(request, order);
 
     orderCommandService.softDeleteOrRestore(

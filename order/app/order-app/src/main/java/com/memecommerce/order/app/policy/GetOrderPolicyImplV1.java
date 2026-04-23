@@ -6,6 +6,7 @@ import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.usecase.request.GetOrderRequest;
 
+/** 조회 가능한 주문인지 식별자와 소유자를 기준으로 검증한다. */
 public class GetOrderPolicyImplV1 implements GetOrderPolicyV1{
 
   @Override

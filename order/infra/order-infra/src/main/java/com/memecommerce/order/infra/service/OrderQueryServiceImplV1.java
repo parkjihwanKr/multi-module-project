@@ -1,11 +1,17 @@
 package com.memecommerce.order.infra.service;
 
+import com.memecommerce.common.pagination.PageRequest;
+import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.repository.OrderQueryRepositoryV1;
 import com.memecommerce.order.port.service.OrderQueryServiceV1;
+import com.memecommerce.order.port.usecase.query.GetMyOrderPageQuery;
+import com.memecommerce.order.port.usecase.query.GetMyProductOrderPageQuery;
+import com.memecommerce.order.port.usecase.query.GetValidOrderQuery;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
@@ -13,80 +19,83 @@ import lombok.RequiredArgsConstructor;
 public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
 
   private final OrderQueryRepositoryV1 orderQueryRepository;
+
   @Override
-  public Optional<Order> findPrepareByProductIdAndSub(
-      String productId, String orderedSub) {
-    // 여기 안에 검증이 있음.
-    return orderQueryRepository.existingOrderOpt(productId, orderedSub);
-    //    boolean b = orderOpt.isPresent()
-    //        && orderOpt.get().getStatus().equals(OrderStatus.PAYMENT_PENDING);
-    //    return orderOpt;
+  public Optional<Order> findPendingOrderByProductIdAndOrderedSub(String productId, String orderedSub) {
+    Optional<Order> orderOpt = orderQueryRepository.existingOrderOpt(productId, orderedSub);
+    boolean existingPaymentPending =
+        orderOpt.isPresent() && orderOpt.get().getStatus().equals(OrderStatus.PAYMENT_PENDING);
+    return existingPaymentPending ? orderOpt : Optional.empty();
   }
 
   @Override
-  public Optional<Order> findExistingPaymentPendingOrder(String productId, String orderedSub) {
-    Optional<Order> orderOpt
-        = orderQueryRepository.existingOrderOpt(productId, orderedSub);
-    boolean b = orderOpt.isPresent()
-        && orderOpt.get().getStatus().equals(OrderStatus.PAYMENT_PENDING);
-    return b ? orderOpt : Optional.empty();
-  }
-
-  @Override
-  public Order findByIdAndSub(String id, String sub){
-    Order order = findById(id);
-    if (!order.getOrderedSub().equals(sub))
+  public Order getPrepareOrderByIdAndOrderedSub(String id, String orderedSub) {
+    Order order = getById(id);
+    if (!order.getOrderedSub().equals(orderedSub)) {
       throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDERED_SUB);
-    validIdemKey(order.getIdempotencyKey());
+    }
+    OrderAssert.assertPrepareIdempotencyKey(order.getIdempotencyKey());
     return order;
   }
 
   @Override
-  public Order findById(String id){
+  public Order getPayableOrderByIdAndIdempotencyKey(String orderId, String idempotencyKey) {
+    Order order = getById(orderId);
+    if (!OrderStatus.isAllowedPaid(order.getStatus())) {
+      throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_PREPARE);
+    }
+    if (!order.getIdempotencyKey().equals(idempotencyKey)) {
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDER_KEY);
+    }
+    return order;
+  }
+
+  @Override
+  public Order getById(String id) {
     return orderQueryRepository.findById(id).orElseThrow(
-        ()-> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+        () -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
   }
 
   @Override
-  public Order findUnCompletedExceptPrepare(String id, String idempotencyKey, String sub) {
-    Order order = findById(id);
-    if (!order.getOrderedSub().equals(sub))
+  public Order getOwnedPayableOrder(GetValidOrderQuery query) {
+    Order order = getPayableOrderByIdAndIdempotencyKey(query.getOrderId(), query.getIdempotencyKey());
+    if (!order.getOrderedSub().equals(query.getOrderSub())) {
       throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDERED_SUB);
-    if (!order.getIdempotencyKey().equals(idempotencyKey))
-      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_IDEMPOTENCY_KEY);
-    if(!OrderStatus.isUncompleted(order.getStatus()))
-      throw new OrderCustomException(OrderExceptionCode.ALLOWED_PRODUCT_STATUS_COMPLETED);
+    }
     return order;
   }
 
   @Override
-  public Order findRefundingOrderById(String id) {
-    Order order = findById(id);
-    if(!OrderStatus.isRefundingStatus(order.getStatus()))
+  public Order getRefundingOrderById(String id) {
+    Order order = getById(id);
+    if (!OrderStatus.isRefundingStatus(order.getStatus())) {
       throw new OrderCustomException(
           OrderExceptionCode.NOT_MATCH_STATUS,
-          "wanted status : " + OrderStatus.REFUNDED.getCode() +
-              " request status : " + order.getStatus().getCode());
+          "wanted status : "
+              + OrderStatus.REFUNDED.getCode()
+              + " request status : "
+              + order.getStatus().getCode());
+    }
     return order;
   }
 
-  // 확장 가능성 존재
-  private void validIdemKey(String idemKey){
-    final String PREFIX_PREPARE = "PREPARE";
-    if (idemKey == null || idemKey.isBlank())
-      throw new IllegalArgumentException("idempotencyKey is blank");
+  @Override
+  public PageResult<Order> getMyProductOrderPage(GetMyProductOrderPageQuery query) {
+    PageRequest pageRequest = query.getPageRequest();
+    PageRequest normalizedPageRequest =
+        PageRequest.of(pageRequest.clampSizeMax100(1), pageRequest.getCursor());
 
-    int idx = idemKey.indexOf('#');
-    if (idx <= 0) // 0이면 "#xxx" (prefix 없음), -1이면 구분자 없음
-      throw new IllegalArgumentException("idempotencyKey must be like PREFIX#<key>");
+    return orderQueryRepository.findMyProductOrderPage(
+        query.getProductOwnerSub(), query.getStatus(), normalizedPageRequest);
+  }
 
-    String prefix = idemKey.substring(0, idx);
+  @Override
+  public PageResult<Order> getMyOrderPage(GetMyOrderPageQuery query) {
+    PageRequest pageRequest = query.getPageRequest();
+    PageRequest normalizedPageRequest =
+        PageRequest.of(pageRequest.clampSizeMax100(1), pageRequest.getCursor());
 
-    if (!PREFIX_PREPARE.equals(prefix))
-      throw new IllegalArgumentException("invalid idempotencyKey prefix: " + prefix);
-
-    String rest = idemKey.substring(idx + 1);
-    if (rest.isBlank())
-      throw new IllegalArgumentException("idempotencyKey suffix is blank");
+    return orderQueryRepository.findMyOrderPage(
+        query.getOrderedSub(), query.getStatus(), normalizedPageRequest);
   }
 }

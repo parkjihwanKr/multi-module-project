@@ -42,6 +42,8 @@ public abstract class OrderItemMapper {
         .productName(stringValue(attrs, OrderDdbConstants.FIELD_PRODUCT_NAME))
         .productDescription(stringValue(attrs, OrderDdbConstants.FIELD_PRODUCT_DESCRIPTION))
         .idempotencyKey(stringValue(attrs, OrderDdbConstants.FIELD_IDEMPOTENCY_KEY))
+        .paymentProvider(stringValue(attrs, OrderDdbConstants.FIELD_PAYMENT_PROVIDER))
+        .paymentMethod(stringValue(attrs, OrderDdbConstants.FIELD_PAYMENT_METHOD))
         .cancelledAt(instantEpochMillisValue(attrs, OrderDdbConstants.FIELD_CANCELLED_AT))
         .cancelReason(cancelReasonValue(attrs, OrderDdbConstants.FIELD_CANCEL_REASON))
         .isDeleted(boolValue(attrs, OrderDdbConstants.FIELD_IS_DELETED, false))

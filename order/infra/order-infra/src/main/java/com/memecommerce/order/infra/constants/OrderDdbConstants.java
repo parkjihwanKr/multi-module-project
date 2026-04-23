@@ -20,6 +20,8 @@ public final class OrderDdbConstants {
   public static final String FIELD_PRODUCT_NAME = "productName";
   public static final String FIELD_PRODUCT_DESCRIPTION = "productDescription";
   public static final String FIELD_IDEMPOTENCY_KEY = "idempotencyKey";
+  public static final String FIELD_PAYMENT_PROVIDER = "paymentProvider";
+  public static final String FIELD_PAYMENT_METHOD = "paymentMethod";
   public static final String FIELD_CANCELLED_AT = "cancelledAt";
   public static final String FIELD_CANCEL_REASON = "cancelReason";
   public static final String FIELD_IS_DELETED = "isDeleted";

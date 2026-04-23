@@ -47,7 +47,7 @@ public class OrderPrepareApplicationServiceImplV1 implements OrderPrepareApplica
 
     // 3) 주문 이미 생성한 기록이 있는지 조회
     Optional<Order> existingOrderOpt =
-        orderQueryService.findExistingPaymentPendingOrder(
+        orderQueryService.findPendingOrderByProductIdAndOrderedSub(
             request.getProductId(), request.getOrderedSub());
 
     PrepareOrderPlan plan =
@@ -79,7 +79,7 @@ public class OrderPrepareApplicationServiceImplV1 implements OrderPrepareApplica
         appliedDelta = plan.getInventoryDelta();
       }
 
-      Order order = orderCommandService.prepareDraft(plan.getOrderCommand());
+      Order order = orderCommandService.prepare(plan.getOrderCommand());
 
       Long ttl =
           inventoryReservationSnapshot == null ? null : inventoryReservationSnapshot.getTtl();

@@ -3,6 +3,7 @@ package com.memecommerce.order.app.policy;
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan.InventoryAction;
+import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
@@ -17,9 +18,9 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
+/** 준비 요청을 검증하고 신규/재사용/덮어쓰기 계획으로 풀어낸다. */
 public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
   private static final Duration HOLD_TTL = Duration.ofMinutes(15);
-  private static final String IDEM_PREFIX = "PREPARE#";
 
   @Override
   public PrepareOrderPlan plan(
@@ -33,12 +34,10 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
     DomainAssert.requireNonBlank("orderedSub", request.getOrderedSub());
     DomainAssert.requireNonBlank("productId", request.getProductId());
     DomainAssert.requireNonBlank("idempotencyKey", request.getIdempotencyKey());
-    if (request.getQuantity() <= 0L) {
-      throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
-    }
+    OrderAssert.assertPositiveQuantity(request.getQuantity());
 
     RecipientFields recipient = resolveRecipient(request, userSnapshot);
-    String prepareIdemKey = normalizePrepareIdemKey(request.getIdempotencyKey());
+    String prepareIdemKey = OrderAssert.normalizePrepareIdempotencyKey(request.getIdempotencyKey());
     long serverTotalPrice = calculateServerTotalPrice(snapshot, request.getQuantity());
 
     if (existingOrderOpt.isEmpty()) {
@@ -183,11 +182,6 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
         request.getShippingMemo());
   }
 
-  private static String normalizePrepareIdemKey(String raw) {
-    String v = DomainAssert.requireNonBlank("idempotencyKey", raw);
-    return v.startsWith(IDEM_PREFIX) ? v : (IDEM_PREFIX + v);
-  }
-
   private static long calculateServerTotalPrice(ProductSnapshot snapshot, long quantity) {
     BigDecimal price = DomainAssert.requireNonNull("productSnapshot.price", snapshot.getPrice());
     return price.multiply(BigDecimal.valueOf(quantity)).longValueExact();
@@ -207,6 +201,7 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
     return UUID.randomUUID().toString();
   }
 
+  /** 준비 처리에서 사용할 수취인 정보를 정규화해 담는다. */
   private record RecipientFields(
       boolean useProfileShippingInfo,
       String recipientName,
