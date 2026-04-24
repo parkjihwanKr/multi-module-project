@@ -7,7 +7,8 @@ import com.memecommerce.order.domain.exception.OrderExceptionCode;
 
 public final class OrderAssert {
   private OrderAssert() {}
-
+  private static final String PREPARE_PREFIX = "PREPARE";
+  private static final String REFUNDING_PREFIX = "REFUNDING";
   public static String normalizeStatusOrNull(String rawStatus) {
     if (rawStatus == null) return null;
 
@@ -21,26 +22,41 @@ public final class OrderAssert {
                 OrderExceptionCode.INVALID_STATUS, "invalid status: " + rawStatus));
   }
 
+  public static String requireIdempotencyKey(String fieldName, String rawIdempotencyKey) {
+    return DomainAssert.requireNonBlank(fieldName, rawIdempotencyKey).trim();
+  }
+
   public static void assertPrepareIdempotencyKey(String idemKey) {
-    assertIdempotencyKeyPrefix(idemKey, "PREPARE", OrderExceptionCode.NOT_MATCH_IDEMPOTENCY_KEY);
+    assertIdempotencyKeyPrefix(idemKey, PREPARE_PREFIX, OrderExceptionCode.NOT_MATCH_IDEMPOTENCY_KEY);
   }
 
   public static String normalizePrepareIdempotencyKey(String rawIdempotencyKey) {
     String idempotencyKey = DomainAssert.requireNonBlank("idempotencyKey", rawIdempotencyKey);
-    return idempotencyKey.startsWith("PREPARE#")
+    return idempotencyKey.startsWith(PREPARE_PREFIX+"#")
         ? idempotencyKey
-        : "PREPARE#" + idempotencyKey;
+        : PREPARE_PREFIX+"#" + idempotencyKey;
   }
 
   public static void assertRefundingIdempotencyKey(String idemKey) {
     assertIdempotencyKeyPrefix(
-        idemKey, "REFUNDING", OrderExceptionCode.NOT_ALLOWED_TO_REFUND_STATUS);
+        idemKey, REFUNDING_PREFIX, OrderExceptionCode.NOT_ALLOWED_TO_REFUND_STATUS);
   }
 
   public static void assertPositiveQuantity(long quantity) {
     if (quantity <= 0L) {
       throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
     }
+  }
+
+  public static Long requirePositiveQuantity(String fieldName, Long quantity) {
+    DomainAssert.requireNonNull(fieldName, quantity);
+    assertPositiveQuantity(quantity);
+    return quantity;
+  }
+
+  public static long requirePositiveQuantity(long quantity) {
+    assertPositiveQuantity(quantity);
+    return quantity;
   }
 
   public static void assertMatchedIdempotencyKey(

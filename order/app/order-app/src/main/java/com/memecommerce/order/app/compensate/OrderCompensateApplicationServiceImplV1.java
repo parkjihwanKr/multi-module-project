@@ -1,6 +1,7 @@
 package com.memecommerce.order.app.compensate;
 
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
+import com.memecommerce.inventory.port.usecase.command.ReserveInventoryCommand;
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan.InventoryAction;
 import com.memecommerce.order.port.service.OrderOutboxCompensateServiceV1;
@@ -73,7 +74,7 @@ public class OrderCompensateApplicationServiceImplV1 {
     }
 
     if (inventoryAction == InventoryAction.DECREASE_RESERVED) {
-      inventoryCommandOutboundPort.reserved(productId, delta);
+      inventoryCommandOutboundPort.reserved(ReserveInventoryCommand.of(productId, delta));
     }
   }
 }

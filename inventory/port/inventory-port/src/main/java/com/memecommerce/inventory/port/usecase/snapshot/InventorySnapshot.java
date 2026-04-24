@@ -1,4 +1,4 @@
-package com.memecommerce.inventory.port.snapshot;
+package com.memecommerce.inventory.port.usecase.snapshot;
 
 import com.memecommerce.inventory.domain.entity.Inventory;
 import lombok.Builder;

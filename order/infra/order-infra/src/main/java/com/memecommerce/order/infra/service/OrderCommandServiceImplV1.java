@@ -11,6 +11,8 @@ import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
 import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderCommand;
 import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
+import com.memecommerce.order.port.usecase.txn.command.PatchTxnCommand;
+import com.memecommerce.order.port.usecase.txn.result.PatchTxnResult;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +56,11 @@ public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
   @Override
   public Order cancel(CancelTxnCommand cmd) {
     return orderTxnRepository.cancel(cmd, Instant.now(clock));
+  }
+
+  @Override
+  public PatchTxnResult patch(PatchTxnCommand cmd) {
+    return orderTxnRepository.patch(cmd, Instant.now(clock));
   }
 
   @Override

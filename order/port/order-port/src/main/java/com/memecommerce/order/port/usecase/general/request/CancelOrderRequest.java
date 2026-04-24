@@ -1,11 +1,12 @@
 package com.memecommerce.order.port.usecase.general.request;
 
-import com.memecommerce.order.domain.spec.OrderSpec;
+import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.domain.DomainStrings;
+import com.memecommerce.order.domain.OrderAssert;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-@Builder
 public final class CancelOrderRequest {
   private final String orderedSub;
   private final String id;
@@ -13,18 +14,30 @@ public final class CancelOrderRequest {
   private final String idempotencyKey;
   private final String reason;
   private final String reasonCode;
-  // private final BigDecimal price;
-  // private final String status;
 
-  @Deprecated(since = "2026-01-24", forRemoval = true)
-  public static OrderSpec.Cancel toCancelSpec(CancelOrderRequest command){
-    return OrderSpec.Cancel.builder()
-        .id(command.getId())
-        .productId(command.getProductId())
-        .idempotencyKey(command.getIdempotencyKey())
-        .orderedSub(command.getOrderedSub())
-        .reason(command.getReason())
-        .reasonCode(command.getReasonCode())
-        .build();
+  @Builder
+  private CancelOrderRequest(
+      String orderedSub,
+      String id,
+      String productId,
+      String idempotencyKey,
+      String reason,
+      String reasonCode) {
+    this.orderedSub = DomainAssert.requireNonBlank("orderedSub", orderedSub);
+    this.id = DomainAssert.requireNonBlank("id", id);
+    this.productId = DomainAssert.requireNonBlank("productId", productId);
+    this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
+    this.reason = DomainStrings.trimToNull(reason);
+    this.reasonCode = DomainStrings.trimToNull(reasonCode);
+  }
+
+  public static CancelOrderRequest of(
+      String orderedSub,
+      String id,
+      String productId,
+      String idempotencyKey,
+      String reason,
+      String reasonCode) {
+    return new CancelOrderRequest(orderedSub, id, productId, idempotencyKey, reason, reasonCode);
   }
 }

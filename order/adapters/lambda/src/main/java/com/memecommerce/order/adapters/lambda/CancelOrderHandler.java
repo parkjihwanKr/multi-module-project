@@ -14,7 +14,6 @@ import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
-import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.usecase.general.response.CancelOrderResponse;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
@@ -83,12 +82,8 @@ public class CancelOrderHandler
               OrderApiConverter.toCancelRequest(dto, orderId, sub));
 
       // 5) 응답 뷰 반환
-      StandardResponse<OrderView> payload = StandardResponse.ok(
-          OrderView.toCancelView(
-              response.getOrderId(), response.getProductId(),
-              response.getQuantity(), response.getOrderStatus()));
+      StandardResponse<CancelOrderResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-
     } catch (JsonProcessingException jpe) {
       log.warn("CancelOrderHandler JSON parse error reqId={} sub={} orderId={} productId={}",
           context.getAwsRequestId(), sub, safe(orderId), safe(productId), jpe);

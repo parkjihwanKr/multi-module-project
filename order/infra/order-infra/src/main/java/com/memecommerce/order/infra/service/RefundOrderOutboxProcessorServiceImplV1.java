@@ -74,7 +74,7 @@ public class RefundOrderOutboxProcessorServiceImplV1 implements RefundOrderOutbo
       publisher.publish(refundQueueUrl, payload, groupId, dedupId);
 
       // publish 성공 후 PROCESSING (stream 재처리 방지)
-      orderTxnRepository.markOutboxProcessing(id, Instant.now(clock));
+      orderTxnRepository.markOutboxPublished(id, Instant.now(clock));
     }
   }
 

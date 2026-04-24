@@ -6,11 +6,11 @@ import com.memecommerce.order.port.usecase.general.request.GetMyOrderPageRequest
 import com.memecommerce.order.port.usecase.general.request.GetMyProductOrderPageRequest;
 import com.memecommerce.order.port.usecase.general.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.general.request.RefundOrderRequest;
-import com.memecommerce.order.port.usecase.general.request.UpdateOrderRequest;
+import com.memecommerce.order.port.usecase.general.request.PatchOrderRequest;
 import com.memecommerce.order.port.usecase.general.response.CancelOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.PrepareOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.RefundOrderResponse;
-import com.memecommerce.order.port.usecase.general.response.UpdateOrderResponse;
+import com.memecommerce.order.port.usecase.general.response.PatchOrderResponse;
 import com.memecommerce.order.port.usecase.general.result.GetMyOrderResult;
 import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
 import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
@@ -23,7 +23,7 @@ public interface OrderApplicationServiceV2 {
   PageResult<GetMyOrderResult> getMySummarizedPage(GetMyOrderPageRequest request);
   PageResult<GetMyProductOrderResult> getMyProductSummarizedPage(
       GetMyProductOrderPageRequest request);
-  UpdateOrderResponse update(UpdateOrderRequest request);
+  PatchOrderResponse patch(PatchOrderRequest request);
   RefundOrderResponse refundSync(RefundOrderRequest request);
   void softDeleteOrRestore(DeleteRestoreOrderRequest request);
   GetOrderResponse get(GetOrderRequest request);

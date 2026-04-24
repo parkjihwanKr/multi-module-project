@@ -93,7 +93,7 @@ public class OrderRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
-  public static class UpdateOneDto {
+  public static class PatchOneDto {
     @NotBlank(message = "상품 ID는 필수입니다.")
     private String productId;
     @NotBlank(message = "결제 키는 필수입니다.")

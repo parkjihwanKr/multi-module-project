@@ -1,25 +1,26 @@
 package com.memecommerce.order.app.policy;
 
 import com.memecommerce.common.domain.DomainAssert;
-import com.memecommerce.order.app.plan.UpdateOrderPlan;
+import com.memecommerce.order.app.plan.PatchOrderPlan;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.port.usecase.general.request.UpdateOrderRequest;
-import com.memecommerce.order.port.usecase.txn.command.UpdateTxnCommand;
+import com.memecommerce.order.port.usecase.general.request.PatchOrderRequest;
+import com.memecommerce.order.port.usecase.txn.command.PatchTxnCommand;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
+import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 /** 수정 요청을 상태별 정책에 따라 트랜잭션 명세로 변환한다. */
-public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
+public class PatchOrderPolicyImplV1 implements PatchOrderPolicyV1 {
 
   // private static final Duration REUSE_MIN_REMAINING = Duration.ofSeconds(30);
 
   // private final InventoryReservationOutboundPortV1 inventoryReservationOutboundPort;
 
   @Override
-  public UpdateOrderPlan plan(UpdateOrderRequest command, Order order, ProductSnapshot productSnapshot) {
+  public PatchOrderPlan plan(PatchOrderRequest command, Order order, ProductSnapshot productSnapshot) {
     DomainAssert.requireNonNull("command", command);
     DomainAssert.requireNonNull("order", order);
     DomainAssert.requireNonNull("productSnapshot", productSnapshot);
@@ -29,6 +30,8 @@ public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
     DomainAssert.requireNonBlank("orderId", command.getId());
     DomainAssert.requireNonBlank("idempotencyKey", command.getIdempotencyKey());
     DomainAssert.requireNonNull("quantity", command.getQuantity());
+    DomainAssert.requireNonBlank("paymentKey", command.getPaymentKey());
+    DomainAssert.requireNonNull("amount", command.getAmount());
 
     // productId는 'order'가 기준.
     // command.productId가 들어오면 정합성 검증용으로만 사용.
@@ -37,16 +40,23 @@ public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
         throw new OrderCustomException(OrderExceptionCode.CONFLICT);
       }
     }
+    if (!order.getQuantity().equals(command.getQuantity())) {
+      throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+    }
+    BigDecimal expectedAmount = productSnapshot.getPrice().multiply(BigDecimal.valueOf(order.getQuantity()));
+    if (expectedAmount.compareTo(BigDecimal.valueOf(command.getAmount())) != 0) {
+      throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+    }
 
     // 1) 상태별 분기
     switch (order.getStatus()) {
 
-      case PREPARE -> {
+      case PREPARE, PAYMENT_PENDING -> {
         // PREPARE: 결제 미완료 -> TTL 여유만 있으면 수정 허용
         // inventoryReservationOutboundPort.assertReusableTtl(
         //     command.getId(), order.getProductId()/*, REUSE_MIN_REMAINING*/);
 
-        UpdateTxnCommand txn = UpdateTxnCommand.of(
+        PatchTxnCommand txn = PatchTxnCommand.of(
             command.getId(),
             order.getProductId(),
             command.getQuantity(),
@@ -60,7 +70,7 @@ public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
             command.getCurrency()
         );
 
-        return UpdateOrderPlan.from(txn);
+        return PatchOrderPlan.from(txn);
       }
 
 //      case PAID -> {
@@ -79,7 +89,7 @@ public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
 //            Instant.now()
 //        );
 //
-//        UpdateTxnCommand txn = UpdateTxnCommand.ofRefund(
+//        PatchTxnCommand txn = PatchTxnCommand.ofRefund(
 //            command.getId(),
 //            order.getProductId(),
 //            command.getQuantity(),
@@ -93,7 +103,7 @@ public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
 //            refund
 //        );
 //
-//        return UpdateOrderPlan.from(txn);
+//        return PatchOrderPlan.from(txn);
 //      }
 //
 //      case SHIPPING -> {
@@ -112,7 +122,7 @@ public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
 //            Instant.now()
 //        );
 //
-//        UpdateTxnCommand txn = UpdateTxnCommand.ofRefund(
+//        PatchTxnCommand txn = PatchTxnCommand.ofRefund(
 //            command.getId(),
 //            order.getProductId(),
 //            command.getQuantity(),
@@ -126,7 +136,7 @@ public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
 //            refund
 //        );
 //
-//        return UpdateOrderPlan.from(txn);
+//        return PatchOrderPlan.from(txn);
 //      }
 
       case PAID, SHIPPING, CANCELLED, COMPLETED, REFUNDED, REJECTED -> {
@@ -137,7 +147,7 @@ public class UpdateOrderPolicyImplV1 implements UpdateOrderPolicyV1 {
     }
   }
 
-  private static void requireRefundFields(UpdateOrderRequest command) {
+  private static void requireRefundFields(PatchOrderRequest command) {
     DomainAssert.requireNonBlank("paymentKey", command.getPaymentKey());
     DomainAssert.requireNonBlank("paymentProvider", command.getPaymentProvider());
     DomainAssert.requireNonBlank("paymentMethod", command.getPaymentMethod());

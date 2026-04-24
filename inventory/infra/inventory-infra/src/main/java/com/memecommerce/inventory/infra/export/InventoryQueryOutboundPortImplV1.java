@@ -4,7 +4,7 @@ import com.memecommerce.inventory.domain.exception.InventoryCustomException;
 import com.memecommerce.inventory.domain.exception.InventoryExceptionCode;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.inventory.port.repository.InventoryQueryRepositoryV1;
-import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
+import com.memecommerce.inventory.port.usecase.snapshot.InventorySnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

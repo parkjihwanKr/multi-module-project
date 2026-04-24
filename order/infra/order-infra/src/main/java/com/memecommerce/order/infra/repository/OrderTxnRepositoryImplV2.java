@@ -16,6 +16,8 @@ import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderComman
 import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareOutboxCommand;
+import com.memecommerce.order.port.usecase.txn.command.PatchTxnCommand;
+import com.memecommerce.order.port.usecase.txn.result.PatchTxnResult;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -26,6 +28,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.Put;
+import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValuesOnConditionCheckFailure;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
@@ -105,6 +108,58 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
           .expressionAttributeValues(reuseUpdate.expressionAttributeValues())
       );
     } catch (TransactionCanceledException tce) {
+      throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+    }
+  }
+
+  @Override
+  public PatchTxnResult patch(PatchTxnCommand cmd, Instant now) {
+    Map<String, String> names = new HashMap<>();
+    names.put("#id", OrderTxnConstants.ID);
+    names.put("#st", OrderTxnConstants.STATUS);
+    names.put("#orderedSub", OrderTxnConstants.ORDERED_SUB);
+    names.put("#idem", OrderTxnConstants.IDEM);
+    names.put("#productId", OrderTxnConstants.PRODUCT_ID);
+    names.put("#qty", OrderTxnConstants.QTY);
+    names.put("#paymentKey", OrderTxnConstants.PAYMENT_KEY);
+    names.put("#paymentProvider", OrderTxnConstants.PAYMENT_PROVIDER);
+    names.put("#paymentMethod", OrderTxnConstants.PAYMENT_METHOD);
+    names.put("#amount", OrderTxnConstants.AMOUNT);
+    names.put("#currency", OrderTxnConstants.CURRENCY);
+    names.put("#updatedAt", OrderTxnConstants.UPDATED_AT);
+
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(":sub", s(cmd.getOrderedSub()));
+    values.put(":idem", s(cmd.getIdempotencyKey()));
+    values.put(":productId", s(cmd.getProductId()));
+    values.put(":paymentPending", s(OrderStatus.PAYMENT_PENDING.getCode()));
+    values.put(":prepare", s(OrderStatus.PREPARE.getCode()));
+    values.put(":qty", n(cmd.getQuantity()));
+    values.put(":paymentKey", s(cmd.getPaymentKey()));
+    values.put(":paymentProvider", s(cmd.getPaymentProvider() == null ? "" : cmd.getPaymentProvider()));
+    values.put(":paymentMethod", s(cmd.getPaymentMethod() == null ? "" : cmd.getPaymentMethod()));
+    values.put(":amount", n(cmd.getAmount()));
+    values.put(":currency", s(cmd.getCurrency() == null ? "" : cmd.getCurrency()));
+    values.put(":now", n(now.toEpochMilli()));
+
+    try {
+      Map<String, AttributeValue> updated = dynamoDb.updateItem(r -> r
+              .tableName(orderTable)
+              .key(Map.of(OrderTxnConstants.ID, s(cmd.getOrderId())))
+              .updateExpression(
+                  "SET #qty=:qty, #paymentKey=:paymentKey, #paymentProvider=:paymentProvider, "
+                      + "#paymentMethod=:paymentMethod, #amount=:amount, #currency=:currency, "
+                      + "#updatedAt=:now")
+              .conditionExpression(
+                  "attribute_exists(#id) AND #orderedSub=:sub AND #idem=:idem "
+                      + "AND #productId=:productId AND (#st=:paymentPending OR #st=:prepare)")
+              .expressionAttributeNames(names)
+              .expressionAttributeValues(values)
+              .returnValues(ReturnValue.ALL_NEW))
+          .attributes();
+
+      return mapToPatchTxnResult(updated);
+    } catch (ConditionalCheckFailedException e) {
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
     }
   }
@@ -351,6 +406,30 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
   }
 
   @Override
+  public void markOutboxPublished(String outboxId, Instant now) {
+    Update upd = Update.builder()
+        .tableName(orderOutboxTable)
+        .key(Map.of("id", s(outboxId)))
+        .updateExpression("SET #st=:published, #updatedAt=:now")
+        .conditionExpression("attribute_exists(#id) AND #st=:pending")
+        .expressionAttributeNames(Map.of("#id", "id", "#st", "status", "#updatedAt", "updatedAt"))
+        .expressionAttributeValues(Map.of(
+            ":pending", s(OrderOutboxConstants.STATUS_PENDING),
+            ":published", s(OrderOutboxConstants.STATUS_PUBLISHED),
+            ":now", n(now.toEpochMilli())))
+        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
+        .build();
+
+    try {
+      dynamoDb.transactWriteItems(TransactWriteItemsRequest.builder()
+          .transactItems(TransactWriteItem.builder().update(upd).build())
+          .build());
+    } catch (TransactionCanceledException ignore) {
+      // Stream 재처리로 이미 발행/처리된 경우는 무시한다.
+    }
+  }
+
+  @Override
   public void markOutboxProcessing(String outboxId, Instant now) {
     
 
@@ -569,7 +648,8 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
           .key(Map.of(OrderOutboxConstants.OUTBOX_ID, s(outboxId))) // "id"
           .updateExpression("SET #st=:proc, #updatedAt=:now")
           // PENDING에서만 PROCESSING으로 선점
-          .conditionExpression("attribute_exists(#id) AND #st=:pending")
+          .conditionExpression(
+              "attribute_exists(#id) AND (#st=:published OR #st=:pending OR #st=:failed)")
           .expressionAttributeNames(Map.of(
               "#id", OrderOutboxConstants.OUTBOX_ID,
               "#st", OrderOutboxConstants.STATUS,
@@ -577,6 +657,8 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
           ))
           .expressionAttributeValues(Map.of(
               ":pending", s(OrderOutboxConstants.STATUS_PENDING),
+              ":published", s(OrderOutboxConstants.STATUS_PUBLISHED),
+              ":failed", s(OrderOutboxConstants.STATUS_FAILED),
               ":proc", s(OrderOutboxConstants.STATUS_PROCESSING),
               ":now", n(now.toEpochMilli())
           ))
@@ -777,6 +859,19 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
   private static String getS(AttributeValue av) {
     return av == null ? null : av.s();
   }
+  private PatchTxnResult mapToPatchTxnResult(Map<String, AttributeValue> attrs) {
+    if (attrs == null || attrs.isEmpty()) {
+      throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
+    }
+
+    return PatchTxnResult.of(
+        readS(attrs, OrderTxnConstants.ID),
+        readS(attrs, OrderTxnConstants.IDEM),
+        readS(attrs, OrderTxnConstants.PRODUCT_ID),
+        readLong(attrs, OrderTxnConstants.QTY),
+        readS(attrs, OrderTxnConstants.STATUS));
+  }
+
   private Order mapToOrder(Map<String, AttributeValue> attrs) {
     if (attrs == null || attrs.isEmpty()) return null;
 

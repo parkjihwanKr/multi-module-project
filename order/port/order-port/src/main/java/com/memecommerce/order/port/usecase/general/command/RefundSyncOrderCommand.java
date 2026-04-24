@@ -1,6 +1,7 @@
 package com.memecommerce.order.port.usecase.general.command;
 
 import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.order.domain.OrderAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -22,13 +23,13 @@ public class RefundSyncOrderCommand {
     DomainAssert.requireNonBlank("sub", sub);
     DomainAssert.requireNonBlank("orderId", orderId);
     DomainAssert.requireNonBlank("productId", productId);
-    DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     DomainAssert.requireNonBlank("reasonCode", reasonCode);
 
     this.sub = sub;
     this.orderId = orderId;
     this.productId = productId;
-    this.idempotencyKey = idempotencyKey;
+    this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     this.reasonCode = reasonCode;
   }
 

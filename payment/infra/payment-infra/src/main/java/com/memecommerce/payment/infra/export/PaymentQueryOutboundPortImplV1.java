@@ -25,7 +25,7 @@ public class PaymentQueryOutboundPortImplV1 implements PaymentQueryOutboundPortV
 
   @Override
   public RefundPaymentSnapshot find(GetPaymentQuery command) {
-    Payment payment = paymentCrudRepository.findById(command.getOrderId())
+    Payment payment = paymentCrudRepository.getVerById(command.getOrderId())
         .orElseThrow(() -> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
 
     return RefundPaymentSnapshot.from(payment);
@@ -49,7 +49,7 @@ public class PaymentQueryOutboundPortImplV1 implements PaymentQueryOutboundPortV
   }
 
   private PaymentSnapshot handleRefundingConflict(UpdatePaymentQuery query) {
-    Payment current = paymentCrudRepository.findById(query.getOrderId())
+    Payment current = paymentCrudRepository.getVerById(query.getOrderId())
         .orElseThrow(() -> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
 
     boolean sameIdempotencyKey =

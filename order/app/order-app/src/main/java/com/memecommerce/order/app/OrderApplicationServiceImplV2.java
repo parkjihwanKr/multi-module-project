@@ -7,17 +7,17 @@ import com.memecommerce.order.port.app.OrderDeleteRestoreApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderPrepareApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderQueryApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderRefundApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderUpdateApplicationServiceV1;
+import com.memecommerce.order.port.app.OrderPatchApplicationServiceV1;
 import com.memecommerce.order.port.usecase.general.request.CancelOrderRequest;
 import com.memecommerce.order.port.usecase.general.request.GetMyOrderPageRequest;
 import com.memecommerce.order.port.usecase.general.request.GetMyProductOrderPageRequest;
 import com.memecommerce.order.port.usecase.general.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.general.request.RefundOrderRequest;
-import com.memecommerce.order.port.usecase.general.request.UpdateOrderRequest;
+import com.memecommerce.order.port.usecase.general.request.PatchOrderRequest;
 import com.memecommerce.order.port.usecase.general.response.CancelOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.PrepareOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.RefundOrderResponse;
-import com.memecommerce.order.port.usecase.general.response.UpdateOrderResponse;
+import com.memecommerce.order.port.usecase.general.response.PatchOrderResponse;
 import com.memecommerce.order.port.usecase.general.result.GetMyOrderResult;
 import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
 import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
@@ -31,7 +31,7 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2 
   private final OrderPrepareApplicationServiceV1 prepareApplicationService;
   private final OrderCancelApplicationServiceV1 cancelApplicationService;
   private final OrderQueryApplicationServiceV1 queryApplicationService;
-  private final OrderUpdateApplicationServiceV1 updateApplicationService;
+  private final OrderPatchApplicationServiceV1 patchApplicationService;
   private final OrderRefundApplicationServiceV1 refundApplicationService;
   private final OrderDeleteRestoreApplicationServiceV1 deleteRestoreApplicationService;
 
@@ -62,8 +62,8 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2 
   }
 
   @Override
-  public UpdateOrderResponse update(UpdateOrderRequest request) {
-    return updateApplicationService.update(request);
+  public PatchOrderResponse patch(PatchOrderRequest request) {
+    return patchApplicationService.patch(request);
   }
 
   @Override

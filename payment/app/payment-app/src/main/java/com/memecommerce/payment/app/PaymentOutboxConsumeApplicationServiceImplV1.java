@@ -1,7 +1,7 @@
 package com.memecommerce.payment.app;
 
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
-import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
+import com.memecommerce.inventory.port.usecase.snapshot.InventorySnapshot;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;

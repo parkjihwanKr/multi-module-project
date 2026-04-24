@@ -6,15 +6,13 @@ import com.memecommerce.inventory.infra.export.InventoryCommandOutboundPortImplV
 import com.memecommerce.inventory.infra.export.InventoryQueryOutboundPortImplV1;
 import com.memecommerce.inventory.infra.repository.InventoryAtomicRepositoryImplV1;
 import com.memecommerce.inventory.infra.repository.InventoryQueryRepositoryImplV1;
-import com.memecommerce.inventory.infra.repository.InventoryTxnRepositoryImplV1;
+import com.memecommerce.inventory.infra.validator.InventoryValidator;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.inventory.port.repository.InventoryAtomicRepositoryV1;
 import com.memecommerce.inventory.port.repository.InventoryQueryRepositoryV1;
-import com.memecommerce.inventory.port.repository.InventoryTxnRepositoryV1;
 import java.time.Clock;
 import java.util.Optional;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public final class InventoryWiring {
@@ -22,7 +20,7 @@ public final class InventoryWiring {
 
   private static final String INVENTORY_TABLE =
       Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
-          .orElse("memecommerce-inventory");
+          .orElse("memecommerce-inventories");
 
   private static volatile Clock cachedClock;
   private static volatile InventoryFactory cachedInventoryFactory;
@@ -31,14 +29,10 @@ public final class InventoryWiring {
   private static volatile InventoryCommandOutboundPortV1 cachedInventoryCommandOutboundPort;
   private static volatile InventoryQueryRepositoryV1 cachedInventoryQueryRepository;
   private static volatile InventoryAtomicRepositoryV1 cachedInventoryAtomicRepository;
-  private static volatile InventoryTxnRepositoryV1 cachedInventoryTxnRepository;
+  private static volatile InventoryValidator cachedInventoryValidator;
 
   public static DynamoDbClient dynamoDbClient() {
     return AwsClients.DDB;
-  }
-
-  public static DynamoDbEnhancedClient enhancedClient() {
-    return AwsClients.ENH;
   }
 
   public static Clock clock() {
@@ -63,6 +57,16 @@ public final class InventoryWiring {
     }
   }
 
+  public static InventoryValidator inventoryValidator() {
+    InventoryValidator local = cachedInventoryValidator;
+    if (local != null) return local;
+
+    synchronized (InventoryWiring.class) {
+      if (cachedInventoryValidator == null) cachedInventoryValidator = new InventoryValidator();
+      return cachedInventoryValidator;
+    }
+  }
+
   public static InventoryCommandOutboundPortV1 inventoryCommandOutboundPort() {
     InventoryCommandOutboundPortV1 local = cachedInventoryCommandOutboundPort;
     if (local != null) return local;
@@ -71,9 +75,7 @@ public final class InventoryWiring {
       if (cachedInventoryCommandOutboundPort == null) {
         cachedInventoryCommandOutboundPort =
             new InventoryCommandOutboundPortImplV1(
-                inventoryFactory(),
-                inventoryQueryRepository(),
-                inventoryAtomicRepository());
+                clock(), inventoryAtomicRepository());
       }
       return cachedInventoryCommandOutboundPort;
     }
@@ -99,7 +101,8 @@ public final class InventoryWiring {
     synchronized (InventoryWiring.class) {
       if (cachedInventoryAtomicRepository == null) {
         cachedInventoryAtomicRepository =
-            new InventoryAtomicRepositoryImplV1(dynamoDbClient(), INVENTORY_TABLE);
+            new InventoryAtomicRepositoryImplV1(
+                dynamoDbClient(), INVENTORY_TABLE, inventoryValidator());
       }
       return cachedInventoryAtomicRepository;
     }
@@ -112,22 +115,10 @@ public final class InventoryWiring {
     synchronized (InventoryWiring.class) {
       if (cachedInventoryQueryRepository == null) {
         cachedInventoryQueryRepository =
-            new InventoryQueryRepositoryImplV1(enhancedClient(), INVENTORY_TABLE);
+            new InventoryQueryRepositoryImplV1(
+                dynamoDbClient(), INVENTORY_TABLE, inventoryValidator());
       }
       return cachedInventoryQueryRepository;
-    }
-  }
-
-  public static InventoryTxnRepositoryV1 inventoryTxnRepository() {
-    InventoryTxnRepositoryV1 local = cachedInventoryTxnRepository;
-    if (local != null) return local;
-
-    synchronized (InventoryWiring.class) {
-      if (cachedInventoryTxnRepository == null) {
-        cachedInventoryTxnRepository =
-            new InventoryTxnRepositoryImplV1(dynamoDbClient(), INVENTORY_TABLE);
-      }
-      return cachedInventoryTxnRepository;
     }
   }
 }

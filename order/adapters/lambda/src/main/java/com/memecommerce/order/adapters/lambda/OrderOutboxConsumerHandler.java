@@ -2,31 +2,74 @@ package com.memecommerce.order.adapters.lambda;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
+import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse;
+import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse.BatchItemFailure;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.memecommerce.order.adapters.lambda.converter.OrderOutboxConsumeConverter;
-import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
+import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
+import com.memecommerce.order.port.usecase.outbox.command.OrderOutboxConsumeMessage;
+import com.memecommerce.order.port.usecase.outbox.reqeust.ConsumeOrderOutboxRequest;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
-public class OrderOutboxConsumerHandler implements RequestHandler<SQSEvent, Void> {
-  private static final OrderOutboxProcessorServiceV1 orderOutboxProcessorService
-      = PlatformWiring.orderOutboxProcessorService();
+public class OrderOutboxConsumerHandler implements RequestHandler<SQSEvent, SQSBatchResponse> {
+  private static final String TYPE_REFUND_REQUESTED = "TYPE_REFUND_REQUESTED";
+
+  private final OrderEventApplicationServiceV1 orderEventApplicationService;
+
+  public OrderOutboxConsumerHandler() {
+    this(PlatformWiring.orderEventApplicationService());
+  }
+
+  public OrderOutboxConsumerHandler(
+      OrderEventApplicationServiceV1 orderEventApplicationService) {
+    if (orderEventApplicationService == null) {
+      throw new IllegalArgumentException("OrderEventApplicationService is required");
+    }
+    this.orderEventApplicationService = orderEventApplicationService;
+  }
 
   @Override
-  public Void handleRequest(SQSEvent event, Context context) {
-    List<String> bodies = new ArrayList<>();
+  public SQSBatchResponse handleRequest(SQSEvent event, Context context) {
+    ConsumeOrderOutboxRequest request = OrderOutboxConsumeConverter.toCommand(event);
+    if (request.messages() == null || request.messages().isEmpty()) {
+      return new SQSBatchResponse(List.of());
+    }
 
-    if (event != null && event.getRecords() != null) {
-      for (SQSEvent.SQSMessage m : event.getRecords()) {
-        if (m != null && m.getBody() != null && !m.getBody().isBlank()) {
-          bodies.add(m.getBody());
+    List<BatchItemFailure> failures = new ArrayList<>();
+    for (OrderOutboxConsumeMessage message : request.messages()) {
+      try {
+        ConsumeOrderOutboxRequest singleRequest =
+            new ConsumeOrderOutboxRequest(List.of(message));
+
+        if (isRefundRequested(message)) {
+          orderEventApplicationService.consumeRefund(singleRequest);
+        } else {
+          orderEventApplicationService.consume(singleRequest);
+        }
+      } catch (Exception e) {
+        failures.add(new BatchItemFailure(message.messageId()));
+        if (context != null) {
+          context.getLogger().log(
+              "Order outbox consume failed. messageId="
+                  + message.messageId()
+                  + ", error="
+                  + e.getMessage());
         }
       }
     }
 
-    var cmd = OrderOutboxConsumeConverter.toCommand(event);
-    orderOutboxProcessorService.consume(cmd);
-    return null;
+    return new SQSBatchResponse(failures);
+  }
+
+  private boolean isRefundRequested(OrderOutboxConsumeMessage message) {
+    Map<String, Object> envelope = message.envelope();
+    if (envelope == null) {
+      return false;
+    }
+    Object type = envelope.get("type");
+    return type != null && TYPE_REFUND_REQUESTED.equals(String.valueOf(type));
   }
 }

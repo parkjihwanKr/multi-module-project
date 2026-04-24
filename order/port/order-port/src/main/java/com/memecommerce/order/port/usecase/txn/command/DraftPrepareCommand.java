@@ -1,6 +1,7 @@
 package com.memecommerce.order.port.usecase.txn.command;
 
 import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.order.domain.OrderAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -31,11 +32,11 @@ public class DraftPrepareCommand {
       String shippingMemo) {
     DomainAssert.requireNonBlank("prevOrderId", prevOrderId);
     DomainAssert.requireNonBlank("currentOrderId", currentOrderId);
-    DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     DomainAssert.requireNonBlank("orderedSub", orderedSub);
 
     DomainAssert.requireNonBlank("productId", productId);
-    DomainAssert.requirePositive("quantity", quantity);
+    OrderAssert.requirePositiveQuantity(quantity);
     DomainAssert.requirePositive("amount", amount);
 
     DomainAssert.requireNonBlank("recipientName", recipientName);
@@ -44,11 +45,11 @@ public class DraftPrepareCommand {
 
     this.prevOrderId = prevOrderId;
     this.currentOrderId = currentOrderId;
-    this.idempotencyKey = idempotencyKey;
+    this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     this.orderedSub = orderedSub;
 
     this.productId = productId;
-    this.quantity = quantity;
+    this.quantity = OrderAssert.requirePositiveQuantity(quantity);
     this.amount = amount;
 
     this.recipientName = recipientName;

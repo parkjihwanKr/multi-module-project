@@ -2,7 +2,7 @@ package com.memecommerce.order.app;
 
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
-import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
+import com.memecommerce.inventory.port.usecase.snapshot.InventorySnapshot;
 import com.memecommerce.order.app.plan.CancelOrderPlan;
 import com.memecommerce.order.app.policy.CancelOrderPolicyV1;
 import com.memecommerce.order.domain.OrderAssert;

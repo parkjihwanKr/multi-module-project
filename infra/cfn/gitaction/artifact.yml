@@ -66,6 +66,12 @@ Resources:
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-gitaction-*"
+          - Sid: ListGitActionPolicies
+            Effect: Allow
+            Action:
+              - iam:ListPolicies
+              - iam:ListPolicyTags
+            Resource: "*"
 
   # 해당 Role 안에 신뢰 정책만 넣을 수 있음, 이외의 정책을 넣으면 Prohibit fields 에러, test
   GitHubOidcArtifactRole:

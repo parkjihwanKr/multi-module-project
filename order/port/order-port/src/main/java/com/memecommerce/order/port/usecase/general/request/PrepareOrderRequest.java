@@ -2,6 +2,7 @@ package com.memecommerce.order.port.usecase.general.request;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.domain.DomainStrings;
+import com.memecommerce.order.domain.OrderAssert;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
@@ -34,13 +35,9 @@ public class PrepareOrderRequest {
       String recipientAddress,
       String shippingMemo) {
     this.orderedSub = DomainAssert.requireNonBlank("orderedSub", orderedSub);
-    this.idempotencyKey = DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     this.productId = DomainAssert.requireNonBlank("productId", productId);
-
-    if (quantity <= 0L) {
-      throw new IllegalArgumentException("quantity must be positive");
-    }
-    this.quantity = quantity;
+    this.quantity = OrderAssert.requirePositiveQuantity(quantity);
 
     this.totalPrice = DomainAssert.requireNonNull("totalPrice", totalPrice);
     if (totalPrice.signum() < 0) {
@@ -62,5 +59,31 @@ public class PrepareOrderRequest {
     }
 
     this.shippingMemo = DomainStrings.trimToNull(shippingMemo);
+  }
+
+  public static PrepareOrderRequest of(
+      String orderedSub,
+      String idempotencyKey,
+      String productId,
+      long quantity,
+      BigDecimal totalPrice,
+      boolean overwriteExisting,
+      Boolean useProfileShippingInfo,
+      String recipientName,
+      String recipientPhoneNumber,
+      String recipientAddress,
+      String shippingMemo) {
+    return new PrepareOrderRequest(
+        orderedSub,
+        idempotencyKey,
+        productId,
+        quantity,
+        totalPrice,
+        overwriteExisting,
+        useProfileShippingInfo,
+        recipientName,
+        recipientPhoneNumber,
+        recipientAddress,
+        shippingMemo);
   }
 }

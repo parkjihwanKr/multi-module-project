@@ -16,6 +16,7 @@ public class RefundPaymentSnapshot {
   private final String paymentKey;
   private final Long amount;
   private final String currency;
+  private final Long ver;
 
   public static RefundPaymentSnapshot of() {
     return RefundPaymentSnapshot.builder().build();
@@ -35,6 +36,7 @@ public class RefundPaymentSnapshot {
         .paymentKey(payment.getPaymentKeyId())
         .amount(payment.getAmount() == null ? null : payment.getAmount().longValue())
         .currency(payment.getCurrency())
+        .ver(payment.getVer())
         .build();
   }
 }

@@ -1,6 +1,7 @@
 package com.memecommerce.order.port.usecase.query;
 
 import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.order.domain.OrderAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -13,7 +14,7 @@ public class GetValidOrderQuery {
   @Builder
   private GetValidOrderQuery(String orderId, String idempotencyKey, String orderSub) {
     this.orderId = ValidationAssert.requireNonBlank("orderId", orderId).trim();
-    this.idempotencyKey = ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey).trim();
+    this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     this.orderSub = ValidationAssert.requireNonBlank("orderSub", orderSub).trim();
   }
 

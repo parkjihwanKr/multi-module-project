@@ -21,4 +21,8 @@ public class GetMyOrderPageRequest {
     this.status = OrderAssert.normalizeStatusOrNull(status);
     this.pageRequest = pageRequest;
   }
+
+  public static GetMyOrderPageRequest of(String sub, String status, PageRequest pageRequest) {
+    return new GetMyOrderPageRequest(sub, status, pageRequest);
+  }
 }

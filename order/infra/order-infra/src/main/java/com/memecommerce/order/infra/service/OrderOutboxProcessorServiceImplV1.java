@@ -86,7 +86,7 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
       publisher.publish(queueUrl, payload, groupId, dedupId);
 
       // 2) publish 성공 후 outbox 상태 변경
-      orderTxnRepository.markOutboxProcessing(id, Instant.now(clock));
+      orderTxnRepository.markOutboxPublished(id, Instant.now(clock));
     }
   }
 

@@ -40,12 +40,15 @@ Resources:
               - cloudformation:CreateStack
               - cloudformation:UpdateStack
               - cloudformation:DeleteStack
+              - cloudformation:ListStacks
+              - cloudformation:ListStackResources
               - cloudformation:DescribeStacks
               - cloudformation:DescribeStackEvents
               - cloudformation:DescribeStackResources
               - cloudformation:GetTemplateSummary
               - cloudformation:ValidateTemplate
               - cloudformation:CreateChangeSet
+              - cloudformation:ListChangeSets
               - cloudformation:DescribeChangeSet
               - cloudformation:ExecuteChangeSet
               - cloudformation:DeleteChangeSet
@@ -92,6 +95,12 @@ Resources:
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-*"
+          - Sid: ListManagedPolicies
+            Effect: Allow
+            Action:
+              - iam:ListPolicies
+              - iam:ListPolicyTags
+            Resource: "*"
 
   # Gitaction / IAM 권한 생성 정책
   GitActionCfnRolePolicy:
@@ -109,6 +118,8 @@ Resources:
               - iam:CreateRole
               - iam:DeleteRole
               - iam:GetRole
+              - iam:UpdateRole
+              - iam:UpdateRoleDescription
               - iam:UpdateAssumeRolePolicy
               - iam:TagRole
               - iam:UntagRole
@@ -120,6 +131,7 @@ Resources:
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/gitAction-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-gitaction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-*-lambda-role-*"
 
           # 2) GitHub Actions 역할에 정책 연결 시 참조 가능한 정책 조회
           - Sid: ReadGitActionPoliciesForAttachment
@@ -131,6 +143,15 @@ Resources:
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-gitaction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-*"
+          - Sid: ListRolesAndAttachedPolicies
+            Effect: Allow
+            Action:
+              - iam:ListRoles
+              - iam:ListRoleTags
+              - iam:ListAttachedRolePolicies
+              - iam:ListEntitiesForPolicy
+            Resource: "*"
 
   GitActionCfnPassRolePolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -159,6 +180,8 @@ Resources:
               - iam:ListAttachedRolePolicies
               - iam:ListInstanceProfilesForRole
               - iam:ListRoleTags
+              - iam:UpdateRole
+              - iam:UpdateRoleDescription
               - iam:UpdateAssumeRolePolicy
               - iam:TagRole
               - iam:UntagRole
@@ -184,6 +207,9 @@ Resources:
               - lambda:DeleteFunction
               - lambda:GetFunction
               - lambda:GetFunctionConfiguration
+              - lambda:GetPolicy
+              - lambda:ListTags
+              - lambda:ListVersionsByFunction
               - lambda:UpdateFunctionCode
               - lambda:UpdateFunctionConfiguration
               - lambda:AddPermission
@@ -228,6 +254,7 @@ Resources:
               - dynamodb:CreateTable
               - dynamodb:DeleteTable
               - dynamodb:DescribeTable
+              - dynamodb:ListTagsOfResource
               - dynamodb:UpdateTable
               - dynamodb:TagResource
               - dynamodb:UntagResource
@@ -247,6 +274,7 @@ Resources:
               - sqs:DeleteQueue
               - sqs:GetQueueAttributes
               - sqs:GetQueueUrl
+              - sqs:ListQueueTags
               - sqs:SetQueueAttributes
               - sqs:TagQueue
               - sqs:UntagQueue

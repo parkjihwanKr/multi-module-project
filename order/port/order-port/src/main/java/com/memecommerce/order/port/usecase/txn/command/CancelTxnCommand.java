@@ -1,6 +1,7 @@
 package com.memecommerce.order.port.usecase.txn.command;
 
 import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.OrderTerminationReason;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
@@ -25,12 +26,9 @@ public class CancelTxnCommand {
       Long quantity, String orderedSub, String reason, String reasonCode){
     // 1) 검증
     DomainAssert.requireNonBlank("id", id);
-    DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     DomainAssert.requireNonBlank("productId", productId);
-    DomainAssert.requireNonNull("quantity", quantity);
-
-    if (quantity <= 0)
-      throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
+    OrderAssert.requirePositiveQuantity("quantity", quantity);
 
     DomainAssert.requireNonBlank("orderedSub", orderedSub);
     DomainAssert.requireNonBlank("reason", reason);
@@ -42,9 +40,9 @@ public class CancelTxnCommand {
       throw new OrderCustomException(OrderExceptionCode.NOT_EXIST_REASON_CODE);
 
     this.id = id;
-    this.idempotencyKey = idempotencyKey;
+    this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     this.productId = productId;
-    this.quantity = quantity;
+    this.quantity = OrderAssert.requirePositiveQuantity("quantity", quantity);
     this.orderedSub = orderedSub;
     this.reason = reason;
     this.reasonCode = reasonCode;

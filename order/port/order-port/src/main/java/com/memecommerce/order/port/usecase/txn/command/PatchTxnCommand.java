@@ -4,7 +4,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class UpdateTxnCommand {
+public class PatchTxnCommand {
   private final String orderId;
   private final String idempotencyKey;
 
@@ -27,7 +27,7 @@ public class UpdateTxnCommand {
   private final RefundOutboxCommand refundOutboxCommand;
 
   @Builder
-  private UpdateTxnCommand(
+  private PatchTxnCommand(
       String orderId, String idempotencyKey, String productId,
       long quantity, String orderedSub, String prevOrderId,
       long prevQuantity, String expectedPrevIdempotencyKey,
@@ -50,11 +50,11 @@ public class UpdateTxnCommand {
     this.refundOutboxCommand = refundOutboxCommand;
   }
 
-  public static UpdateTxnCommand of(
+  public static PatchTxnCommand of(
       String orderId, String productId, long quantity, String orderedSub,
       String idempotencyKey, String paymentKey, String paymentProvider, String paymentMethod,
       Long amount, String currency) {
-    return UpdateTxnCommand.builder()
+    return PatchTxnCommand.builder()
         .orderId(orderId)
         .productId(productId)
         .quantity(quantity)
@@ -69,12 +69,12 @@ public class UpdateTxnCommand {
         .build();
   }
 
-  public static UpdateTxnCommand ofRefund(
+  public static PatchTxnCommand ofRefund(
       String orderId, String productId, long quantity, String orderedSub,
       String idempotencyKey, String paymentKey, String paymentProvider, String paymentMethod,
       Long amount, String currency,
       RefundOutboxCommand refundOutboxCommand) {
-    return UpdateTxnCommand.builder()
+    return PatchTxnCommand.builder()
         .orderId(orderId)
         .productId(productId)
         .quantity(quantity)

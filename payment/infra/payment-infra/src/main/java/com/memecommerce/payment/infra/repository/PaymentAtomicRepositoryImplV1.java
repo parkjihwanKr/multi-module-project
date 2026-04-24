@@ -71,8 +71,7 @@ public class PaymentAtomicRepositoryImplV1 implements PaymentAtomicRepositoryV1 
         .conditionExpression(
             "attribute_exists(#id) " +
                 "AND #status <> :pending " +
-                "AND #refundStatus <> :none " +
-                "AND #refundStatus <> :succeeded " +
+                "AND (attribute_not_exists(#refundStatus) OR #refundStatus = :none) " +
                 "AND #ver = :expectedVer")
         .expressionAttributeNames(Map.of(
             "#id", ID,
@@ -87,7 +86,6 @@ public class PaymentAtomicRepositoryImplV1 implements PaymentAtomicRepositoryV1 
             ":pRefunding", AttributeValue.fromS(PaymentStatus.REFUNDING.getCode()),
             ":pending", AttributeValue.fromS(PaymentStatus.PENDING.getCode()),
             ":none", AttributeValue.fromS(RefundStatus.NONE.getCode()),
-            ":succeeded", AttributeValue.fromS(RefundStatus.SUCCEEDED.getCode()),
             ":expectedVer", AttributeValue.fromN(Long.toString(expectedVer)),
             ":paymentIntentId", AttributeValue.fromS(updatedIntentKey),
             ":inc", AttributeValue.fromN("1"),

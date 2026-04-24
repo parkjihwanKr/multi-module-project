@@ -12,12 +12,12 @@ import com.memecommerce.order.app.OrderDeleteRestoreApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderEventApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderQueryApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderRefundApplicationServiceImplV1;
-import com.memecommerce.order.app.OrderUpdateApplicationServiceImplV1;
+import com.memecommerce.order.app.OrderPatchApplicationServiceImplV1;
 import com.memecommerce.order.app.policy.CancelOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.PrepareOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.DeleteRestoreOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.GetOrderPolicyImplV1;
-import com.memecommerce.order.app.policy.UpdateOrderPolicyImplV1;
+import com.memecommerce.order.app.policy.PatchOrderPolicyImplV1;
 import com.memecommerce.order.domain.factory.OrderFactory;
 import com.memecommerce.order.infra.export.OrderCommandOutboundPortImplV1;
 import com.memecommerce.order.infra.export.OrderQueryOutboundPortImplV1;
@@ -37,7 +37,7 @@ import com.memecommerce.order.port.app.OrderDeleteRestoreApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderQueryApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderRefundApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderUpdateApplicationServiceV1;
+import com.memecommerce.order.port.app.OrderPatchApplicationServiceV1;
 import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.order.port.repository.OrderAtomicRepositoryV1;
@@ -65,9 +65,11 @@ public class OrderWiring {
 
   private static final String ORDERS_TABLE =
       Optional.ofNullable(System.getenv("ORDERS_TABLE"))
+          .or(() -> Optional.ofNullable(System.getenv("ORDER_TABLE_NAME")))
           .orElse("memecommerce-orders");
   private static final String OUTBOX_ORDERS_TABLE =
       Optional.ofNullable(System.getenv("OUTBOX_ORDERS_TABLE"))
+          .or(() -> Optional.ofNullable(System.getenv("ORDER_OUTBOX_TABLE_NAME")))
           .orElse("memecommerce-orders-outbox");
   private static final String ORDER_OUTBOX_QUEUE_URL =
       Optional.ofNullable(System.getenv("ORDER_OUTBOX_QUEUE_URL"))
@@ -99,7 +101,7 @@ public class OrderWiring {
   private static volatile OrderDeleteRestoreApplicationServiceV1 cachedDeleteRestoreApplicationService;
   private static volatile OrderQueryApplicationServiceV1 cachedQueryApplicationService;
   private static volatile OrderCancelApplicationServiceV1 cachedCancelApplicationService;
-  private static volatile OrderUpdateApplicationServiceV1 cachedUpdateApplicationService;
+  private static volatile OrderPatchApplicationServiceV1 cachedPatchApplicationService;
   private static volatile OrderApplicationServiceV2 cachedApplicationService;
   private static volatile OrderEventApplicationServiceV1 cachedEventApplicationService;
   private static volatile OrderQueryOutboundPortV1 cachedQueryOutboundPort;
@@ -359,22 +361,23 @@ public class OrderWiring {
     }
   }
 
-  public static OrderUpdateApplicationServiceV1 updateApplicationService(
+  public static OrderPatchApplicationServiceV1 patchApplicationService(
       UserQueryOutboundPortV1 userOutboundPort,
       ProductQueryOutboundPortV1 productQueryOutboundPort) {
-    OrderUpdateApplicationServiceV1 local = cachedUpdateApplicationService;
+    OrderPatchApplicationServiceV1 local = cachedPatchApplicationService;
     if (local != null) return local;
 
     synchronized (OrderWiring.class) {
-      if (cachedUpdateApplicationService != null) return cachedUpdateApplicationService;
+      if (cachedPatchApplicationService != null) return cachedPatchApplicationService;
 
-      cachedUpdateApplicationService =
-          new OrderUpdateApplicationServiceImplV1(
+      cachedPatchApplicationService =
+          new OrderPatchApplicationServiceImplV1(
               userOutboundPort,
               queryService(),
               productQueryOutboundPort,
-              new UpdateOrderPolicyImplV1());
-      return cachedUpdateApplicationService;
+              new PatchOrderPolicyImplV1(),
+              commandService());
+      return cachedPatchApplicationService;
     }
   }
 
@@ -404,7 +407,7 @@ public class OrderWiring {
               inventoryCommandOutboundPort,
               inventoryQueryOutboundPort),
           queryApplicationService(userOutboundPort),
-          updateApplicationService(userOutboundPort, productQueryOutboundPort),
+          patchApplicationService(userOutboundPort, productQueryOutboundPort),
           refundApplicationService(userOutboundPort, paymentQueryOutboundPort),
           deleteRestoreApplicationService(userOutboundPort));
       return cachedApplicationService;

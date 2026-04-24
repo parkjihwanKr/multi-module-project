@@ -5,10 +5,16 @@ on:
     branches: [ master ]
     paths:
       - 'reservation/**'
+      - 'order/**'
       - 'infra/cfn/reservation/reservation.yml'
+      - 'infra/cfn/order/order.yml'
       - '.github/workflows/reservations.yml'
       - '.github/workflows/reservation-libs.yml'
       - '.github/workflows/cfn-setup-reservation.yml'
+      - '.github/workflows/orders.yml'
+      - '.github/workflows/order-libs.yml'
+      - '.github/workflows/order-adapters.yml'
+      - '.github/workflows/cfn-setup-order.yml'
 
 permissions:
   contents: read

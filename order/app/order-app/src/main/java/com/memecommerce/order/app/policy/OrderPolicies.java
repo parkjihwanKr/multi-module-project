@@ -10,7 +10,7 @@ public class OrderPolicies {
   private final PrepareOrderPolicyV1 prepare;
   private final CreateOrderPolicyV1 create;
   private final CancelOrderPolicyV1 cancel;
-  private final UpdateOrderPolicyV1 update;
+  private final PatchOrderPolicyV1 patch;
   private final RefundOrderPolicyV1 refund;
   private final DeleteRestoreOrderPolicyV1 deleteRestore;
   private final GetOrderPolicyV1 get;

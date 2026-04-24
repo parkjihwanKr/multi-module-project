@@ -6,7 +6,7 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class UpdateTxnResult {
+public class PatchTxnResult {
   private final String orderId;
   private final String idempotencyKey;
   private final Instant expiresAt;
@@ -14,13 +14,25 @@ public class UpdateTxnResult {
   private final Long quantity;
   private final String orderStatus;
 
-  public static UpdateTxnResult of(
+  public static PatchTxnResult of(
       String orderId, String idempotencyKey, long expiresAtMillis,
       String productId, Long newQty, String orderStatus){
-    return UpdateTxnResult.builder()
+    return PatchTxnResult.builder()
         .orderId(orderId)
         .idempotencyKey(idempotencyKey)
         .expiresAt(Instant.ofEpochMilli(expiresAtMillis))
+        .productId(productId)
+        .quantity(newQty)
+        .orderStatus(orderStatus)
+        .build();
+  }
+
+  public static PatchTxnResult of(
+      String orderId, String idempotencyKey,
+      String productId, Long newQty, String orderStatus) {
+    return PatchTxnResult.builder()
+        .orderId(orderId)
+        .idempotencyKey(idempotencyKey)
         .productId(productId)
         .quantity(newQty)
         .orderStatus(orderStatus)
