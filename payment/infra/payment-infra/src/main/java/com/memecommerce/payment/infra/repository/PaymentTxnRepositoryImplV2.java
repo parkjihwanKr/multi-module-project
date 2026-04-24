@@ -23,6 +23,7 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 import software.amazon.awssdk.services.dynamodb.model.Put;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
+import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
 import software.amazon.awssdk.services.dynamodb.model.Update;
 
 public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
@@ -159,7 +160,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
 
       dynamoDbClient.transactWriteItems(req);
 
-    } catch (ConditionalCheckFailedException ccfe) {
+    } catch (ConditionalCheckFailedException | TransactionCanceledException ex) {
       // 이미 처리됐거나(멱등), 상태가 예상과 다름
       throw new PaymentCustomException(PaymentExceptionCode.CONFLICT);
     }
@@ -215,10 +216,33 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
               .key(Map.of(PaymentConstants.ID, s(cmd.getOrderId()))))
           .item();
       return mapToPayment(items);
-    } catch (ConditionalCheckFailedException ccfe) {
+    } catch (ConditionalCheckFailedException | TransactionCanceledException ex) {
       // 이미 처리됐거나(멱등), 상태가 예상과 다름
+      Payment current = findRefundedPayment(cmd);
+      if (current != null) {
+        return current;
+      }
       throw new PaymentCustomException(PaymentExceptionCode.CONFLICT);
     }
+  }
+
+  private Payment findRefundedPayment(RefundPaymentTxnCommand cmd) {
+    Map<String, AttributeValue> items = dynamoDbClient.getItem(g -> g
+            .tableName(paymentTable)
+            .key(Map.of(PaymentConstants.ID, s(cmd.getOrderId()))))
+        .item();
+    if (items == null || items.isEmpty()) {
+      return null;
+    }
+    String status = readS(items, PaymentConstants.STATUS);
+    String refundStatus = readS(items, PaymentConstants.REFUND_STATUS);
+    String idempotencyKey = readS(items, PaymentConstants.PAYMENT_INTENT_ID);
+    boolean sameIdempotencyKey =
+        cmd.getIdempotencyKey() != null && cmd.getIdempotencyKey().equals(idempotencyKey);
+    boolean refunded =
+        PaymentStatus.REFUNDED.name().equals(status)
+            && RefundStatus.SUCCEEDED.name().equals(refundStatus);
+    return sameIdempotencyKey && refunded ? mapToPayment(items) : null;
   }
 
   private static Map<String, AttributeValue> toPaymentItem(Payment p) {
@@ -347,7 +371,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     values.put(":idempotencyKey", s(cmd.getIdempotencyKey()));
     values.put(":refundCompletedAt", n(Long.toString(cmd.getCanceledAt().toInstant().toEpochMilli())));
     values.put(":refundReason", s(cmd.getCancelReason()));
-    values.put(":expectedRefundStatus", s(RefundStatus.PROCESSING.name()));
+    values.put(":expectedRefundStatus", s(RefundStatus.REFUNDING.name()));
     values.put(":refundSucceeded", s(RefundStatus.SUCCEEDED.name()));
     values.put(":expectedVer", n(Long.toString(cmd.getExpectedVer())));
     values.put(":inc", n("1"));

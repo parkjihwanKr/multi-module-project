@@ -1,0 +1,80 @@
+package com.memecommerce.order.adapters.lambda;
+
+import com.amazonaws.services.lambda.runtime.Context;
+import com.amazonaws.services.lambda.runtime.RequestHandler;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.pagination.PageQueryParamNames;
+import com.memecommerce.common.pagination.PageRequest;
+import com.memecommerce.common.pagination.PageRequestDefaults;
+import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.order.api.converter.OrderApiConverter;
+import com.memecommerce.order.port.app.OrderApplicationServiceV2;
+import com.memecommerce.order.port.usecase.general.result.GetMyOrderResult;
+import com.memecommerce.platform.adapters.core.response.ErrorCode;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
+import java.util.Map;
+
+// Lambda Func name : get-summarized-my-orders-adapters
+// Route Path : GET /v1/orders/me?cursor=xxx&size=20&status=PAYMENT_PENDING
+public class GetSummarizedMyOrderListHandler
+    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+
+  private static final OrderApplicationServiceV2 orderApplicationService =
+      PlatformWiring.orderApplicationService();
+
+  @Override
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+    long t0 = System.nanoTime();
+    var request = new ApiGwV2RequestAdapter(event);
+
+    String sub = AuthClaims.extractSub(request);
+    if (sub == null || sub.isBlank()) {
+      return ApiErrorResponses.forbidden(
+          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
+    }
+
+    try {
+      Map<String, String> qs = event.getQueryStringParameters();
+
+      String cursor =
+          qs == null ? null : PageRequest.trimToNull(qs.get(PageQueryParamNames.CURSOR));
+      int size =
+          PageRequest.parseIntOrClamp(
+              qs == null ? null : qs.get(PageQueryParamNames.SIZE),
+              PageRequestDefaults.DEFAULT_SIZE,
+              PageRequestDefaults.MIN_SIZE,
+              PageRequestDefaults.MAX_SIZE);
+
+      String status =
+          qs == null ? null : PageRequest.trimToNull(qs.get(PageQueryParamNames.STATUS));
+      PageRequest pageRequest = PageRequest.of(size, cursor);
+
+      PageResult<GetMyOrderResult> result =
+          orderApplicationService.getMySummarizedPage(
+              OrderApiConverter.toGetMyOrderPageRequest(sub, status, pageRequest));
+
+      StandardResponse<PageResult<GetMyOrderResult>> payload = StandardResponse.ok(result);
+      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+    } catch (IllegalArgumentException iae) {
+      return ApiErrorResponses.badRequest(
+          ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
+    } catch (DomainException be) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
+          be.getErrorCode(),
+          be.getMessage(),
+          t0);
+    } catch (Exception e) {
+      return ApiErrorResponses.serverError(
+          ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);
+    }
+  }
+}

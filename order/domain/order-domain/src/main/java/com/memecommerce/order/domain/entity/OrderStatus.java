@@ -3,6 +3,7 @@ package com.memecommerce.order.domain.entity;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 
 public enum OrderStatus {
@@ -18,10 +19,11 @@ public enum OrderStatus {
   REJECTED("REJECTED"),     // 결제 실패/재고 문제 등으로 거절(종결)
 
   // CANCEL Status
-  REFUNDING("REFUNDING"),     // PG사의 환불 요청
+  REFUNDING("REFUNDING"),   // PG사의 환불 요청
   CANCELLED("CANCELLED"),   // 사용자/시스템 취소(종결)
-  REFUNDED("REFUNDED");     // 환불 완료(종결)
+  REFUNDED("REFUNDED"),     // 환불 완료(종결)
 
+  ;
   private final String code;
 
   OrderStatus(String code) {
@@ -53,6 +55,22 @@ public enum OrderStatus {
     if (PREPARE.getCode().equals(s)) return PAYMENT_PENDING;
 
     return PAYMENT_PENDING;
+  }
+
+  public static Optional<OrderStatus> findByCodeOrName(String rawStatus) {
+    if (rawStatus == null) return Optional.empty();
+
+    String trimmed = rawStatus.trim();
+    if (trimmed.isEmpty()) return Optional.empty();
+
+    for (OrderStatus orderStatus : values()) {
+      if (orderStatus.name().equalsIgnoreCase(trimmed)
+          || orderStatus.getCode().equalsIgnoreCase(trimmed)) {
+        return Optional.of(orderStatus);
+      }
+    }
+
+    return Optional.empty();
   }
 
   public boolean isTerminal() {
@@ -148,5 +166,16 @@ public enum OrderStatus {
 
   public static boolean isRefundingStatus(OrderStatus status){
     return REFUNDING.equals(status);
+  }
+
+  public static boolean isTransitToSoftDeleteOrRestore(OrderStatus status){
+    // PREPARE, PAYMENT_PENDING, PAID, SHIPPING 상태는 softDelete/Restore가 아니라, Cancel을 통해 처리 가능
+    // 그러므로, 해당 메서드 안에서는 처리를 할 수 없게 함.
+    // 결론 : 아래의 상태는 프로세스 진행 중에 있는 상태이기에 처리 불가능
+    Set<OrderStatus> cannotTransitToResultSet
+        = Set.of(PREPARE, PAYMENT_PENDING, PAID, SHIPPING, REFUNDING);
+    for (OrderStatus orderStatus : cannotTransitToResultSet)
+      if (orderStatus.equals(status)) return false;
+    return true;
   }
 }

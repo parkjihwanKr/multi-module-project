@@ -48,7 +48,7 @@ public class HealthCheckOrderHandler
       body.put("ts", Instant.now().toString());
 
       StandardResponse<Map<String, Object>> payload = StandardResponse.ok(body);
-      // CheckoutOrderHandler와 동일하게 표준 Success Response 사용
+      // PrepareOrderHandler와 동일하게 표준 Success Response 사용
       return ApiSuccessResponses.ok(payload, t0, context == null ? null : context.getAwsRequestId());
 
     } catch (Exception e) {

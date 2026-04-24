@@ -23,4 +23,10 @@ public final class OrderTxnConstants {
   public static final String CANCELLED_AT = "cancelledAt";
   public static final String CANCEL_REASON = "cancelReason";
   public static final String CANCEL_REASON_CODE = "cancelReasonCode";
+
+  public static final String PAYMENT_KEY = "paymentKey";
+  public static final String PAYMENT_PROVIDER = "paymentProvider";
+  public static final String PAYMENT_METHOD = "paymentMethod";
+  public static final String AMOUNT = "amount";
+  public static final String CURRENCY = "currency";
 }

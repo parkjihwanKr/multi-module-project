@@ -11,7 +11,7 @@ public interface OrderTxnRepositoryV1 {
 //   // CancelTxnResult cancel(CancelTxnCommand command);
 //   CancelTxnResult cancelSync(CancelTxnCommand command);
 //   void cancelAsync(CancelPrepareOutboxEvent event);
-//   UpdateTxnResult update(UpdateTxnCommand command);
+//   PatchTxnResult patch(PatchTxnCommand command);
 
    // outbox: REQUESTED 생성(멱등)
    void putPrepareOutboxRequested(PrepareOutboxCommand command);

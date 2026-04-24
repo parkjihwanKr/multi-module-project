@@ -1,0 +1,75 @@
+package com.memecommerce.order.infra.service;
+
+import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.exception.OrderCustomException;
+import com.memecommerce.order.domain.exception.OrderExceptionCode;
+import com.memecommerce.order.domain.factory.OrderFactory;
+import com.memecommerce.order.port.repository.OrderAtomicRepositoryV1;
+import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
+import com.memecommerce.order.port.service.OrderCommandServiceV1;
+import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
+import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderCommand;
+import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
+import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
+import com.memecommerce.order.port.usecase.txn.command.PatchTxnCommand;
+import com.memecommerce.order.port.usecase.txn.result.PatchTxnResult;
+import java.time.Clock;
+import java.time.Instant;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
+  private final Clock clock;
+  private final OrderFactory factory;
+  private final OrderAtomicRepositoryV1 orderAtomicRepository;
+  private final OrderTxnRepositoryV2 orderTxnRepository;
+
+  @Override
+  public Order prepare(DraftPrepareCommand cmd) {
+    Instant now = Instant.now(clock);
+    if (cmd.isOverwrite()) {
+      orderTxnRepository.prepareOverwrite(cmd, now);
+    } else {
+      try {
+        orderTxnRepository.prepareNew(cmd, now);
+      } catch (OrderCustomException e) {
+        if (e.getCode() == OrderExceptionCode.CONFLICT) {
+          orderTxnRepository.prepareReuse(cmd, now);
+        } else {
+          throw e;
+        }
+      }
+    }
+
+    return factory.fromDraft(
+        cmd.getCurrentOrderId(),
+        cmd.getIdempotencyKey(),
+        cmd.getProductId(),
+        cmd.getQuantity(),
+        cmd.getOrderedSub(),
+        cmd.getRecipientName(),
+        cmd.getRecipientAddress(),
+        cmd.getRecipientPhoneNumber(),
+        cmd.getShippingMemo());
+  }
+
+  @Override
+  public Order cancel(CancelTxnCommand cmd) {
+    return orderTxnRepository.cancel(cmd, Instant.now(clock));
+  }
+
+  @Override
+  public PatchTxnResult patch(PatchTxnCommand cmd) {
+    return orderTxnRepository.patch(cmd, Instant.now(clock));
+  }
+
+  @Override
+  public void refund(RefundSyncOrderCommand cmd) {
+    orderTxnRepository.refundSync(cmd, Instant.now(clock));
+  }
+
+  @Override
+  public void softDeleteOrRestore(DeleteRestoreCommand command) {
+    orderAtomicRepository.softDeleteOrRestore(command, Instant.now(clock));
+  }
+}

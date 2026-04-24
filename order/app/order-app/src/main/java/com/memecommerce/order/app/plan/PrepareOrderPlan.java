@@ -8,33 +8,21 @@ import lombok.Getter;
 
 @Getter
 @Builder
+/** 주문 준비 단계에서 필요한 명령과 보조 정보를 담는다. */
 public class PrepareOrderPlan {
 
+  /** 준비 처리 시 재고 예약 수량을 어떻게 조정할지 나타낸다. */
   public enum InventoryAction {
-    NONE,         // REUSE: 재고 변경 없음
-    APPLY_DELTA   // NEW/OVERWRITE: delta 적용
+    NONE,
+    INCREASE_RESERVED,
+    DECREASE_RESERVED
   }
 
-  // 1) Order BC
   private final DraftPrepareCommand orderCommand;
-
-  // 2) InventoryReservation BC (REUSE면 null 가능)
   private final HoldInventoryReservationCommand reservationCommand;
-
-  // 3) Inventory BC (write-only) - delta 기반
   private final InventoryAction inventoryAction;
-
-  /**
-   * delta > 0 : 더 예약해야 함 => available 감소
-   * delta < 0 : 예약이 줄었음 => available 증가
-   * delta == 0: 변화 없음
-   */
   private final long inventoryDelta;
-
-  // order/reservation 쪽 분기에 필요한 모드(Inventory에는 사용하지 않음)
   private final PrepareMode prepareMode;
-
-  // 결과/플로우
   private final boolean duplicated;
 
   public static PrepareOrderPlan of(

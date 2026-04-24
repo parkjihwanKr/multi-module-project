@@ -2,9 +2,7 @@ package com.memecommerce.order.port.usecase.general.request;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.pagination.PageRequest;
-import com.memecommerce.order.domain.entity.OrderStatus;
-import com.memecommerce.order.domain.exception.OrderCustomException;
-import com.memecommerce.order.domain.exception.OrderExceptionCode;
+import com.memecommerce.order.domain.OrderAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -20,26 +18,12 @@ public class GetMyProductOrderPageRequest {
     DomainAssert.requireNonNull("pageRequest", pageRequest);
 
     this.sub = sub;
-    this.status = normalizeStatusOrNull(status);
+    this.status = OrderAssert.normalizeStatusOrNull(status);
     this.pageRequest = pageRequest;
   }
 
-  // OrderServiceImplV1 내부 메서드 교체
-  private String normalizeStatusOrNull(String rawStatus) {
-    if (rawStatus == null) return null;
-
-    String trimmed = rawStatus.trim();
-    if (trimmed.isEmpty()) return null;
-
-    // 저장값은 "code"로 통일
-    for (OrderStatus s : OrderStatus.values()) {
-      if (s.name().equalsIgnoreCase(trimmed) || s.getCode().equalsIgnoreCase(trimmed)) {
-        return s.getCode();
-      }
-    }
-
-    throw new OrderCustomException(
-        OrderExceptionCode.INVALID_STATUS, "invalid status: " + rawStatus);
+  public static GetMyProductOrderPageRequest of(
+      String sub, String status, PageRequest pageRequest) {
+    return new GetMyProductOrderPageRequest(sub, status, pageRequest);
   }
-
 }

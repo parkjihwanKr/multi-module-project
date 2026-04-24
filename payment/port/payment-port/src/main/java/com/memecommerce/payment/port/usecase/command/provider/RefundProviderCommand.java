@@ -48,7 +48,12 @@ public class RefundProviderCommand {
   public static RefundProviderCommand from(RefundPaymentCommand command){
     return RefundProviderCommand.builder()
         .orderId(command.getOrderId())
-
+        .paymentKey(command.getPaymentKeyId())
+        .cancelReason(command.getCancelReason())
+        .provider(command.getProvider())
+        .cancelAmount(BigDecimal.valueOf(command.getCancelAmount()))
+        .taxFreeAmount(command.getTaxFreeAmount())
+        .idempotencyKey(command.getIdempotencyKey())
         .build();
   }
 }

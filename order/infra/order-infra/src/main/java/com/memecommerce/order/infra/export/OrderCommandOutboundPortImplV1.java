@@ -11,11 +11,8 @@ public class OrderCommandOutboundPortImplV1 implements OrderCommandOutboundPortV
   private final OrderAtomicRepositoryV1 orderAtomicRepository;
 
   @Override
-  public OrderSnapshot updateStatus(String orderId) {
-    // 1) 주문 아이디 조회
-    Order order = orderAtomicRepository.updatePaidStatus(orderId);
-
-    // 2) 주문 스냅샷 반환
+  public OrderSnapshot markPaid(String orderId) {
+    Order order = orderAtomicRepository.markPaidIfAwaitingPayment(orderId);
     return OrderSnapshot.from(order);
   }
 }

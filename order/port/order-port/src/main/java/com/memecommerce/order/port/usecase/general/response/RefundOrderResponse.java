@@ -1,5 +1,7 @@
 package com.memecommerce.order.port.usecase.general.response;
 
+import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.order.domain.entity.Order;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -10,10 +12,21 @@ public class RefundOrderResponse {
   private final String outboxId;
   private final String productId;
   private final String idempotencyKey;
-  private final String status;    // 변경된 상태 -> 무조건 : REFUND 상태가 성공 상태
+  private final String status;
 
-  public static RefundOrderResponse from(){
+  public static RefundOrderResponse from(Order order) {
+    DomainAssert.requireNonNull("order", order);
+
     return RefundOrderResponse.builder()
+        .orderId(order.getId())
+        .outboxId(null)
+        .productId(order.getProductId())
+        .idempotencyKey(order.getIdempotencyKey())
+        .status(order.getStatus() == null ? null : order.getStatus().getCode())
         .build();
-  } 
+  }
+
+  public static RefundOrderResponse from() {
+    return RefundOrderResponse.builder().build();
+  }
 }

@@ -16,15 +16,19 @@ public class RefundPaymentCommand {
   private final Long cancelAmount;
   private final Long taxFreeAmount;
   private final String idempotencyKey;
+  private final String provider;
+  private final Long expectedVer;
 
   public RefundPaymentCommand(
       String orderId, String productId,
       String paymentKeyId, String cancelReason,
-      Long cancelAmount, Long taxFreeAmount, String idempotencyKey) {
+      Long cancelAmount, Long taxFreeAmount, String idempotencyKey,
+      String provider, Long expectedVer) {
     DomainAssert.requireNonNull("orderId", orderId);
     DomainAssert.requireNonNull("productId", productId);
     DomainAssert.requireNonNull("paymentKeyId", paymentKeyId);
     DomainAssert.requireNonNull("cancelReason", cancelReason);
+    DomainAssert.requireNonNull("provider", provider);
 
     // if (cancelAmount != null) DomainAssert.requireTrue(cancelAmount > 0, "cancelAmount must be > 0");
     // if (taxFreeAmount != null) DomainAssert.requireTrue(taxFreeAmount >= 0, "taxFreeAmount must be >= 0");
@@ -40,6 +44,8 @@ public class RefundPaymentCommand {
     this.cancelAmount = cancelAmount;
     this.taxFreeAmount = taxFreeAmount;
     this.idempotencyKey = idempotencyKey;
+    this.provider = provider;
+    this.expectedVer = expectedVer;
   }
 
   public static RefundPaymentCommand of(
@@ -49,7 +55,9 @@ public class RefundPaymentCommand {
       String cancelReason,
       Long cancelAmount,
       Long taxFreeAmount,
-      String idempotencyKey
+      String idempotencyKey,
+      String provider,
+      Long expectedVer
   ) {
     return RefundPaymentCommand.builder()
         .orderId(orderId)
@@ -59,6 +67,8 @@ public class RefundPaymentCommand {
         .cancelAmount(cancelAmount)
         .taxFreeAmount(taxFreeAmount)
         .idempotencyKey(idempotencyKey)
+        .provider(provider)
+        .expectedVer(expectedVer)
         .build();
   }
 
@@ -76,6 +86,8 @@ public class RefundPaymentCommand {
         .cancelAmount(refundPaymentSnapshot.getAmount())
         // .taxFreeAmount(refundPaymentSnapshot.getTaxFreeAmount())
         .idempotencyKey(refundPaymentSnapshot.getIdempotencyKey())
+        .provider(refundPaymentSnapshot.getProvider())
+        .expectedVer(refundPaymentSnapshot.getVer())
         .build();
   }
 }

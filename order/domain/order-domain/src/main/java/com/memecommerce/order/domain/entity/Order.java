@@ -36,6 +36,8 @@ public final class Order {
   private final String productDescription;
 
   private final String idempotencyKey;        // GSI 1 partitionKey
+  private final String paymentProvider;
+  private final String paymentMethod;
 
   private final Instant cancelledAt;
   private final OrderTerminationReason cancelReason;
@@ -104,6 +106,10 @@ public final class Order {
   @DynamoDbSecondaryPartitionKey(
       indexNames = { "idempotencyKeyIndex" })
   public String getIdempotencyKey() { return idempotencyKey; }
+  @DynamoDbAttribute("paymentProvider")
+  public String getPaymentProvider() { return paymentProvider; }
+  @DynamoDbAttribute("paymentMethod")
+  public String getPaymentMethod() { return paymentMethod; }
 
   @DynamoDbAttribute("cancelledAt")
   public Instant getCancelledAt(){
@@ -207,7 +213,7 @@ public final class Order {
           id, productId, price, totalPrice, quantity,
           status, createdAt, updatedAt, paidAt, ver,
           orderedSub, productOwnerSub, productOwnerNickname,
-          idempotencyKey, productCoverImageKey,
+          idempotencyKey, paymentProvider, paymentMethod, productCoverImageKey,
           productName, productDescription,
           cancelledAt, cancelReason, isDeleted, recipientName,
           recipientPhoneNumber, recipientAddress, shippingMemo
@@ -230,6 +236,8 @@ public final class Order {
         .orderedSub(orderedSub)
         .productOwnerSub(productOwnerSub)
         .idempotencyKey(idempotencyKey)
+        .paymentProvider(paymentProvider)
+        .paymentMethod(paymentMethod)
         .cancelledAt(cancelledAt)
         .cancelReason(cancelReason)
         .isDeleted(isDeleted)

@@ -20,6 +20,7 @@ public final class OrderOutboxConstants {
   public static final String TYPE_INVENTORY_RELEASE = "INVENTORY_RELEASE";
 
   public static final String STATUS_PENDING = "PENDING";
+  public static final String STATUS_PUBLISHED = "PUBLISHED";
   public static final String STATUS_PROCESSING = "PROCESSING";
   public static final String STATUS_DONE = "DONE";
   public static final String STATUS_FAILED = "FAILED";

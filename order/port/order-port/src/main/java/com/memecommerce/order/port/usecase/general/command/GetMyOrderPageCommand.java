@@ -2,6 +2,7 @@ package com.memecommerce.order.port.usecase.general.command;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.pagination.PageRequest;
+import com.memecommerce.order.domain.OrderAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -17,13 +18,7 @@ public class GetMyOrderPageCommand {
     DomainAssert.requireNonNull("pageRequest", pageRequest);
 
     this.sub = sub;
-    this.status = normalizeStatusOrNull(status);
+    this.status = OrderAssert.normalizeStatusOrNull(status);
     this.pageRequest = pageRequest;
-  }
-
-  private static String normalizeStatusOrNull(String status) {
-    if (status == null) return null;
-    String s = status.trim();
-    return s.isEmpty() ? null : s;
   }
 }

@@ -18,115 +18,56 @@ public class OrderRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class PrepareDto {
-
-    @NotNull(message = "productId는 필수 입력란입니다.")
+    @NotNull(message = "상품 ID는 필수입니다.")
     private String productId;
-
-    @NotNull(message = "price는 필수 입력란입니다.")
-    @Positive(message = "price는 양수만 가능합니다.")
+    @NotNull(message = "가격은 필수입니다.")
+    @Positive(message = "가격은 0보다 커야 합니다.")
     private Long price;
-
-    @NotNull(message = "quantity는 필수 입력란입니다.")
-    @Positive(message = "quantity는 양수만 가능합니다.")
+    @NotNull(message = "수량은 필수입니다.")
+    @Positive(message = "수량은 0보다 커야 합니다.")
     private Long quantity;
-
-    @NotNull(message = "overwriteExisting은 필수 입력란입니다.")
+    @NotNull(message = "기존 주문 덮어쓰기 여부는 필수입니다.")
     private Boolean overwriteExisting;
-
-    @NotNull(message = "useProfileShippingInfo는 필수 입력란입니다.")
+    @NotNull(message = "프로필 배송지 정보 사용 여부는 필수입니다.")
     private Boolean useProfileShippingInfo;
-
-    @Size(max = 64, message = "recipientName은 최대 64자까지 가능합니다.")
+    @Size(max = 64, message = "수령인 이름은 64자 이하여야 합니다.")
     private String recipientName;
-
-    @Size(max = 32, message = "recipientPhoneNumber는 최대 32자까지 가능합니다.")
+    @Size(max = 32, message = "수령인 전화번호는 32자 이하여야 합니다.")
     private String recipientPhoneNumber;
-
-    @Size(max = 255, message = "recipientAddress는 최대 255자까지 가능합니다.")
+    @Size(max = 255, message = "수령인 주소는 255자 이하여야 합니다.")
     private String recipientAddress;
-
-    @Size(max = 255, message = "shippingMemo는 최대 255자까지 가능합니다.")
+    @Size(max = 255, message = "배송 메모는 255자 이하여야 합니다.")
     private String shippingMemo;
   }
 
-  @Getter
-  @Builder
-  @AllArgsConstructor
-  @NoArgsConstructor
-  public static class CheckoutDto {
-
-    @NotNull(message = "productId는 필수 입력란입니다.")
-    private String productId;
-
-    @NotNull(message = "price는 필수 입력란입니다.")
-    @Positive(message = "price는 양수만 가능합니다.")
-    private Long price;
-
-    @NotNull(message = "quantity는 필수 입력란입니다.")
-    @Positive(message = "quantity는 양수만 가능합니다.")
-    private Long quantity;
-
-    @NotNull(message = "overwriteExisting은 필수 입력란입니다.")
-    private Boolean overwriteExisting;
-
-    @NotNull(message = "useProfileShippingInfo는 필수 입력란입니다.")
-    private Boolean useProfileShippingInfo;
-
-    @Size(max = 64, message = "recipientName은 최대 64자까지 가능합니다.")
-    private String recipientName;
-
-    @Size(max = 32, message = "recipientPhoneNumber는 최대 32자까지 가능합니다.")
-    private String recipientPhoneNumber;
-
-    @Size(max = 255, message = "recipientAddress는 최대 255자까지 가능합니다.")
-    private String recipientAddress;
-
-    @Size(max = 255, message = "shippingMemo는 최대 255자까지 가능합니다.")
-    private String shippingMemo;
-  }
-
-  // CreateOneDto v1
   @Deprecated(since = "2026-01-24", forRemoval = true)
   @Getter
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
   public static class CreateOneDto {
-
-    @NotBlank(message = "orderId는 필수 입력란입니다.")
+    @NotBlank(message = "주문 ID는 필수입니다.")
     private String orderId;
-
-    @NotBlank(message = "productId는 필수 입력란입니다.")
+    @NotBlank(message = "상품 ID는 필수입니다.")
     private String productId;
-
-    @NotBlank(message = "paymentKey는 필수 입력란입니다.")
+    @NotBlank(message = "결제 키는 필수입니다.")
     private String paymentKey;
-
-    @NotNull(message = "amount는 필수 입력란입니다.")
-    @Positive(message = "amount는 양수만 가능합니다.")
+    @NotNull(message = "금액은 필수입니다.")
+    @Positive(message = "금액은 0보다 커야 합니다.")
     private Long amount;
-
-    @NotNull(message = "quantity는 필수 입력란입니다.")
-    @Positive(message = "quantity는 양수만 가능합니다.")
+    @NotNull(message = "수량은 필수입니다.")
+    @Positive(message = "수량은 0보다 커야 합니다.")
     private Long quantity;
-
-    @Size(max = 32, message = "paymentMethod는 최대 32자까지 가능합니다.")
+    @Size(max = 32, message = "결제 수단은 32자 이하여야 합니다.")
     private String paymentMethod;
-
-    @Size(max = 32, message = "paymentProvider는 최대 32자까지 가능합니다.")
+    @Size(max = 32, message = "결제 제공자는 32자 이하여야 합니다.")
     private String paymentProvider;
-
-    @Size(max = 255, message = "memo는 최대 255자까지 가능합니다.")
+    @Size(max = 255, message = "메모는 255자 이하여야 합니다.")
     private String memo;
-
-    @NotBlank(message = "idempotencyKey는 필수 입력란입니다.")
-    @Size(min = 8, max = 128, message = "idempotencyKey는 최소 8, 최대 128자까지 가능합니다.")
-    @Pattern(
-        regexp = "^[A-Za-z0-9._:-]+$",
-        message = "idempotencyKey는 아래의 문자만 가능합니다.(A-Za-z0-9 . _ : -)")
+    @NotBlank(message = "멱등 키는 필수입니다.")
+    @Size(min = 8, max = 128, message = "멱등 키는 8자 이상 128자 이하여야 합니다.")
+    @Pattern(regexp = "^[A-Za-z0-9._:-]+$", message = "멱등 키 형식이 올바르지 않습니다.")
     private String idempotencyKey;
-
-    // 확대 가능
     @JsonAlias({"KRW"})
     private String currency;
   }
@@ -136,34 +77,15 @@ public class OrderRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class CancelOneDto {
-
-    @NotBlank(message = "productId는 필수 입력란입니다.")
+    @NotBlank(message = "상품 ID는 필수입니다.")
     private String productId;
-
-    // 멱등성
-    @NotBlank(message = "idempotencyKey는 필수 입력란입니다.")
-    @Size(min = 8, max = 128, message = "idempotencyKey는 최소 8, 최대 128자까지 가능합니다.")
-    @Pattern(
-        regexp = "^[A-Za-z0-9._:-]+$",
-        message = "idempotencyKey는 아래의 문자만 가능합니다.(A-Za-z0-9 . _ : -)"
-    )
+    @NotBlank(message = "멱등 키는 필수입니다.")
+    @Size(min = 8, max = 128, message = "멱등 키는 8자 이상 128자 이하여야 합니다.")
+    @Pattern(regexp = "^[A-Za-z0-9._:-]+$", message = "멱등 키 형식이 올바르지 않습니다.")
     private String idempotencyKey;
-
-    // 결제 컨텍스트 (Toss → 서버)
-    @NotBlank(message = "paymentKey는 필수 입력란입니다.")
-    private String paymentKey;
-
-    // 이번에 실제로 취소할 금액/수량
-    @NotNull(message = "cancelAmount는 필수 입력란입니다.")
-    @Positive(message = "cancelAmount는 양수만 가능합니다.")
-    private Long amount;
-
-    // ReasonCode -> Cancel Enum
-    @Size(max = 32, message = "cancelReasonCode는 최대 32자까지 가능합니다.")
-    private String reasonCode; // 예: USER_CHANGED_MIND
-
-    // Cancel Details
-    @Size(max = 255, message = "reason는 최대 255자까지 가능합니다.")
+    @Size(max = 32, message = "취소 사유 코드는 32자 이하여야 합니다.")
+    private String reasonCode;
+    @Size(max = 255, message = "사유는 255자 이하여야 합니다.")
     private String reason;
   }
 
@@ -171,42 +93,27 @@ public class OrderRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
-  public static class UpdateOneDto {
-
-//    @NotBlank(message = "orderId는 필수 입력란입니다.")
-//    private String orderId;
-
-    @NotBlank(message = "productId는 필수 입력란입니다.")
+  public static class PatchOneDto {
+    @NotBlank(message = "상품 ID는 필수입니다.")
     private String productId;
-
-    @NotBlank(message = "paymentKey는 필수 입력란입니다.")
+    @NotBlank(message = "결제 키는 필수입니다.")
     private String paymentKey;
-
-    @NotNull(message = "amount는 필수 입력란입니다.")
-    @Positive(message = "amount는 양수만 가능합니다.")
+    @NotNull(message = "금액은 필수입니다.")
+    @Positive(message = "금액은 0보다 커야 합니다.")
     private Long amount;
-
-    @NotNull(message = "quantity는 필수 입력란입니다.")
-    @Positive(message = "quantity는 양수만 가능합니다.")
+    @NotNull(message = "수량은 필수입니다.")
+    @Positive(message = "수량은 0보다 커야 합니다.")
     private Long quantity;
-
-    @Size(max = 32, message = "paymentMethod는 최대 32자까지 가능합니다.")
+    @Size(max = 32, message = "결제 수단은 32자 이하여야 합니다.")
     private String paymentMethod;
-
-    @Size(max = 32, message = "paymentProvider는 최대 32자까지 가능합니다.")
+    @Size(max = 32, message = "결제 제공자는 32자 이하여야 합니다.")
     private String paymentProvider;
-
-    @Size(max = 255, message = "memo는 최대 255자까지 가능합니다.")
+    @Size(max = 255, message = "메모는 255자 이하여야 합니다.")
     private String memo;
-
-    @NotBlank(message = "idempotencyKey는 필수 입력란입니다.")
-    @Size(min = 8, max = 128, message = "idempotencyKey는 최소 8, 최대 128자까지 가능합니다.")
-    @Pattern(
-        regexp = "^[A-Za-z0-9._:-]+$",
-        message = "idempotencyKey는 아래의 문자만 가능합니다.(A-Za-z0-9 . _ : -)")
+    @NotBlank(message = "멱등 키는 필수입니다.")
+    @Size(min = 8, max = 128, message = "멱등 키는 8자 이상 128자 이하여야 합니다.")
+    @Pattern(regexp = "^[A-Za-z0-9._:-]+$", message = "멱등 키 형식이 올바르지 않습니다.")
     private String idempotencyKey;
-
-    // 확대 가능
     @JsonAlias({"KRW"})
     private String currency;
   }
@@ -216,30 +123,17 @@ public class OrderRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class RefundDto {
-    // 어떤 상품 주문에 대한 환불인지(주문 id가 path라면 productId는 보조키로 검증/조회에 사용)
-    @NotBlank(message = "productId는 필수 입력란입니다.")
+    @NotBlank(message = "상품 ID는 필수입니다.")
     private String productId;
-
-    // 멱등성 (서버 기준 키)
-    @NotBlank(message = "idempotencyKey는 필수 입력란입니다.")
-    @Size(min = 8, max = 128, message = "idempotencyKey는 최소 8, 최대 128자까지 가능합니다.")
-    @Pattern(
-        regexp = "^[A-Za-z0-9._:-]+$",
-        message = "idempotencyKey는 아래의 문자만 가능합니다.(A-Za-z0-9 . _ : -)"
-    )
+    @NotBlank(message = "멱등 키는 필수입니다.")
+    @Size(min = 8, max = 128, message = "멱등 키는 8자 이상 128자 이하여야 합니다.")
+    @Pattern(regexp = "^[A-Za-z0-9._:-]+$", message = "멱등 키 형식이 올바르지 않습니다.")
     private String idempotencyKey;
-
-    // 결제 컨텍스트 (Toss 결제건 식별)
-    @NotBlank(message = "paymentKey는 필수 입력란입니다.")
+    @NotBlank(message = "결제 키는 필수입니다.")
     private String paymentKey;
-
-    // ReasonCode -> Refund Enum (서버에서 표준화)
-    @Size(max = 32, message = "refundReasonCode는 최대 32자까지 가능합니다.")
-    private String reasonCode; // 예: USER_CHANGED_MIND, OUT_OF_STOCK, SELLER_FAULT ...
-
-    // 환불 상세 사유
-    @Size(max = 255, message = "reason는 최대 255자까지 가능합니다.")
+    @Size(max = 32, message = "환불 사유 코드는 32자 이하여야 합니다.")
+    private String reasonCode;
+    @Size(max = 255, message = "사유는 255자 이하여야 합니다.")
     private String reason;
   }
-
 }

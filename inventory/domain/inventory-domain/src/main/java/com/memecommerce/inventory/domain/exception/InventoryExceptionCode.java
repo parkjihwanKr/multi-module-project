@@ -32,6 +32,9 @@ public enum InventoryExceptionCode {
   REQUIRED_ENH_DDB(
       HttpStatusCode.INTERNAL_SERVER_ERROR, "INVENTORY-008",
       "EnhancedDynamoDBClient 미연결 에러입니다."),
+  REQUIRED_DDB(
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "INVENTORY-014",
+      "DynamoDBClient is required."),
   REQUIRED_TABLE(
       HttpStatusCode.INTERNAL_SERVER_ERROR, "INVENTORY-009",
       "Inventory 테이블 이름과 현재 연결이 되지 않았습니다."),

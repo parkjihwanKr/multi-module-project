@@ -10,7 +10,6 @@ import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
-import com.memecommerce.order.api.view.OrderView;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.usecase.general.response.RefundOrderResponse;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
@@ -56,12 +55,11 @@ public class RefundOrderHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
       // 3) 응답 반환
-      RefundOrderResponse result = orderApplicationService.refundSync(
+      RefundOrderResponse response = orderApplicationService.refundSync(
           OrderApiConverter.toRefundOrderCommand(dto, pathOrderId, sub));
 
       // 4) 응답 뷰 반환
-      OrderView view = OrderView.toRefundView(result);
-      StandardResponse<OrderView> payload = StandardResponse.ok(view);
+      StandardResponse<RefundOrderResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     }catch (Exception e) {
       return ApiErrorResponses.badRequest(

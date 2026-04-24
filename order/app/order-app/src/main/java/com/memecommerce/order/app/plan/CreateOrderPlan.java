@@ -6,6 +6,7 @@ import lombok.Getter;
 
 @Getter
 @Builder
+/** 주문 생성에 필요한 트랜잭션 명세를 감싼다. */
 public class CreateOrderPlan {
 
   private final CreateTxnCommand txnCommand;

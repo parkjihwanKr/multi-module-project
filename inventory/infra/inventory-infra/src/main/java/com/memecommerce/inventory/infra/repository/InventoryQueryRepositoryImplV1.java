@@ -3,33 +3,48 @@ package com.memecommerce.inventory.infra.repository;
 import com.memecommerce.inventory.domain.entity.Inventory;
 import com.memecommerce.inventory.domain.exception.InventoryCustomException;
 import com.memecommerce.inventory.domain.exception.InventoryExceptionCode;
+import com.memecommerce.inventory.infra.constants.InventoryDdbConstants;
+import com.memecommerce.inventory.infra.mapper.InventoryItemMapper;
+import com.memecommerce.inventory.infra.validator.InventoryValidator;
 import com.memecommerce.inventory.port.repository.InventoryQueryRepositoryV1;
+import java.util.Map;
 import java.util.Optional;
-import software.amazon.awssdk.enhanced.dynamodb.*;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 
 public class InventoryQueryRepositoryImplV1 implements InventoryQueryRepositoryV1 {
-  private final DynamoDbTable<Inventory> table;
+  private final DynamoDbClient ddb;
+  private final String table;
+  private final InventoryValidator validator;
 
   public InventoryQueryRepositoryImplV1(
-      DynamoDbEnhancedClient enhanced, String inventoryTable) {
-    if (enhanced == null)
-      throw new InventoryCustomException(InventoryExceptionCode.REQUIRED_ENH_DDB);
-    if (inventoryTable == null || inventoryTable.isBlank())
-      throw new InventoryCustomException(InventoryExceptionCode.REQUIRED_TABLE);
+      DynamoDbClient ddb, String table, InventoryValidator validator) {
+    if (validator == null) {
+      throw new InventoryCustomException(InventoryExceptionCode.REQUIRED_OBJECT, "validator");
+    }
+    validator.validDdb(ddb);
+    validator.validTable(table);
 
-    this.table = enhanced.table(inventoryTable, TableSchema.fromImmutableClass(Inventory.class));
+    this.ddb = ddb;
+    this.table = table;
+    this.validator = validator;
   }
 
   @Override
   public Optional<Inventory> findById(String productId) {
-    if (productId == null || productId.isBlank())
-      throw new InventoryCustomException(
-          InventoryExceptionCode.REQUIRED_FIELDS, "productId");
-    Inventory item = table.getItem(keyOf(productId));
-    return Optional.ofNullable(item);
-  }
+    validator.validProductId(productId);
 
-  private Key keyOf(String partitionKey){
-    return Key.builder().partitionValue(partitionKey).build();
+    GetItemResponse res = ddb.getItem(GetItemRequest.builder()
+        .tableName(table)
+        .key(Map.of(InventoryDdbConstants.FIELD_PRODUCT_ID, AttributeValue.fromS(productId)))
+        .consistentRead(true)
+        .build());
+
+    if (res == null || !res.hasItem() || res.item() == null || res.item().isEmpty()) {
+      return Optional.empty();
+    }
+    return Optional.of(InventoryItemMapper.toDomain(res.item()));
   }
 }

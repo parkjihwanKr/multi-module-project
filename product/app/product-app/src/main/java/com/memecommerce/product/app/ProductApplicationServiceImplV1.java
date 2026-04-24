@@ -6,7 +6,7 @@ import com.memecommerce.file.port.usecase.command.product.CreateProductFilesComm
 import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.product.ReplaceProductFilesCommand;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
-import com.memecommerce.inventory.port.snapshot.InventorySnapshot;
+import com.memecommerce.inventory.port.usecase.snapshot.InventorySnapshot;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notifcation.port.usecase.command.SendProductStatusCommand;
 import com.memecommerce.product.app.policy.ProductPolicies;

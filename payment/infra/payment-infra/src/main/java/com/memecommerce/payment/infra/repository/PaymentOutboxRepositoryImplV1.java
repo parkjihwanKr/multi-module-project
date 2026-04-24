@@ -44,12 +44,19 @@ public class PaymentOutboxRepositoryImplV1 implements PaymentOutboxRepositoryV1 
   public Optional<PaymentOutboxQuery> getOrEmpty(String id) {
     DomainAssert.requireNonBlank("id", id);
     PaymentOutbox item = table.getItem(keyOf(id));
+    if (item == null) {
+      return Optional.empty();
+    }
 
-    PaymentOutboxQuery query
-        = PaymentOutboxQuery.of(item.getId(), item.getEventType().getCode(),
-        PaymentOutboxStatus.transitToPort(item.getStatus()), item.getOrderId(),
-        item.getVer(), item.getCreatedAt(), item.getUpdatedAt());
-    return Optional.ofNullable(query);
+    PaymentOutboxQuery query = PaymentOutboxQuery.of(
+        item.getId(),
+        item.getEventType().getCode(),
+        PaymentOutboxStatus.transitToPort(item.getStatus()),
+        item.getOrderId(),
+        item.getVer(),
+        item.getCreatedAt(),
+        item.getUpdatedAt());
+    return Optional.of(query);
   }
 
   @Override
@@ -73,6 +80,11 @@ public class PaymentOutboxRepositoryImplV1 implements PaymentOutboxRepositoryV1 
   }
 
   @Override
+  public boolean markPendingIfProcessing(PaymentOutboxQuery query) {
+    return updateStatusIfExpected(query, PaymentOutboxStatusPort.PROCESSING, PaymentOutboxStatusPort.PENDING);
+  }
+
+  @Override
   public boolean updateStatusIfExpected(
       PaymentOutboxQuery query,
       PaymentOutboxStatusPort expected,
@@ -82,7 +94,6 @@ public class PaymentOutboxRepositoryImplV1 implements PaymentOutboxRepositoryV1 
     DomainAssert.requireNonNull("expected", expected);
     DomainAssert.requireNonNull("toStatus", toStatus);
 
-    // port status 기준으로 선검증
     if (query.getStatus() != expected) return false;
 
     Instant now = Instant.now(clock);
@@ -100,8 +111,11 @@ public class PaymentOutboxRepositoryImplV1 implements PaymentOutboxRepositoryV1 
     Expression cond = Expression.builder()
         .expression("#s = :expected")
         .putExpressionName("#s", "status")
-        .putExpressionValue(":expected",
-            AttributeValue.builder().s(PaymentOutboxStatus.toInfraStatus(expected).getCode()).build())
+        .putExpressionValue(
+            ":expected",
+            AttributeValue.builder()
+                .s(PaymentOutboxStatus.toInfraStatus(expected).getCode())
+                .build())
         .build();
 
     try {

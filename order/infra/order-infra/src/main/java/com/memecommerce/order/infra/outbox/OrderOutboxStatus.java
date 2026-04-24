@@ -10,6 +10,7 @@ import lombok.Getter;
 
 public enum OrderOutboxStatus {
   PENDING("PENDING"),
+  PUBLISHED("PUBLISHED"),
   PROCESSING("PROCESSING"),
   REFUNDING("REFUNDING"),
   REFUNDED("REFUNDED"),
@@ -33,6 +34,7 @@ public enum OrderOutboxStatus {
     }
 
     if ("PENDING".equals(s)) return PENDING;
+    if ("PUBLISHED".equals(s)) return PUBLISHED;
     if ("PROCESSING".equals(s)) return PROCESSING;
     if ("DONE".equals(s)) return DONE;
     if ("FAILED".equals(s)) return FAILED;
@@ -41,7 +43,7 @@ public enum OrderOutboxStatus {
   }
 
   public static OrderOutboxStatus fromCode(String code){
-    Set<OrderOutboxStatus> statusSet = Set.of(PENDING, PROCESSING, DONE, FAILED);
+    Set<OrderOutboxStatus> statusSet = Set.of(PENDING, PUBLISHED, PROCESSING, DONE, FAILED);
     for (OrderOutboxStatus status : statusSet)
       if (status.getCode().equals(code))
         return status;

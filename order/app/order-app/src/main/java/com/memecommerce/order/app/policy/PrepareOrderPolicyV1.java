@@ -7,6 +7,7 @@ import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.user.port.snapshot.UserSnapshot;
 import java.util.Optional;
 
+/** 준비 요청을 도메인 처리 계획으로 변환한다. */
 public interface PrepareOrderPolicyV1 {
   PrepareOrderPlan plan(
       PrepareOrderRequest cmd, ProductSnapshot snapshot,

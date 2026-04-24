@@ -65,7 +65,7 @@ public class RefundPaymentTxnCommand {
         .canceledAt(providerResult.getCanceledAt())
         .cancelReason(providerResult.getCancelReason())
         .now(now)
-        .expectedVer(null)
+        .expectedVer(original.getExpectedVer())
         .build();
   }
 }

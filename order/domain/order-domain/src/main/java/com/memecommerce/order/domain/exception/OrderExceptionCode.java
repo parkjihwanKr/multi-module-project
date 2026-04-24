@@ -125,7 +125,14 @@ public enum OrderExceptionCode{
       "사유 코드는 필수로 작성되어야합니다."),
   NOT_MATCH_STATUS(
       HttpStatusCode.BAD_REQUEST, "ORDER-040",
-      "요청하신 상태와 일치하지 않습니다. : "
+      "요청하신 상태와 일치하지 않습니다. : "),
+  ALREADY_DELETE_OR_RESTORE(
+      HttpStatusCode.BAD_REQUEST, "ORDER-041",
+      "이미 요청한 주문은 삭제되었거나 재활성화되어있는 상태입니다. "
+  ),
+  INVALID_CURSOR(
+      HttpStatusCode.BAD_REQUEST, "ORDER-042",
+      "잘못된 페이지 커서입니다."
   ),
   ;
 

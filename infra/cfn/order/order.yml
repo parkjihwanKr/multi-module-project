@@ -32,19 +32,21 @@ Parameters:
     Type: Number
     Default: 30
 
+  OrdersTableName:
+    Type: String
+    Default: "memecommerce-orders"
+    Description: "Order DynamoDB table name"
+
+  OrderOutboxTableName:
+    Type: String
+    Default: "memecommerce-orders-outbox"
+    Description: "Order outbox DynamoDB table name"
+
 Resources:
-  # 0) Orders DynamoDB Table
-  # Order entity 기준
-  # - PK  : id
-  # - GSI :
-  #   1) orderedSubProductIdIndex : PK=orderedSub, SK=productId
-  #   2) orderedSubCreatedAtIndex : PK=orderedSub, SK=createdAt
-  #   3) productOwnerSubIndex     : PK=productOwnerSub
-  #   4) idempotencyKeyIndex      : PK=idempotencyKey
   OrdersTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memecommerce-orders
+      TableName: !Ref OrdersTableName
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: id
@@ -71,7 +73,6 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
-
         - IndexName: orderedSubCreatedAtIndex
           KeySchema:
             - AttributeName: orderedSub
@@ -80,29 +81,32 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
-
         - IndexName: productOwnerSubIndex
           KeySchema:
             - AttributeName: productOwnerSub
               KeyType: HASH
           Projection:
             ProjectionType: ALL
-
         - IndexName: idempotencyKeyIndex
           KeySchema:
             - AttributeName: idempotencyKey
               KeyType: HASH
           Projection:
             ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: order
 
-  # 1) Order Outbox DynamoDB Table
-  # OrderOutbox entity 기준
-  # - PK : id
-  # - DDB Stream 사용
   OrderOutboxTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memecommerce-order-outbox
+      TableName: !Ref OrderOutboxTableName
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: id
@@ -112,17 +116,22 @@ Resources:
           KeyType: HASH
       StreamSpecification:
         StreamViewType: NEW_AND_OLD_IMAGES
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: order
 
-
-  # 2) SQS DLQ
   OrderOutboxDlq:
     Type: AWS::SQS::Queue
     Properties:
       QueueName: !Sub "memecommerce-order-outbox-dlq-${DeployEnv}"
       MessageRetentionPeriod: 1209600
 
-  # 3) SQS Main Queue
-  # DDB Stream -> StreamHandler -> SQS -> ConsumerHandler
   OrderOutboxQueue:
     Type: AWS::SQS::Queue
     Properties:
@@ -132,8 +141,6 @@ Resources:
         deadLetterTargetArn: !GetAtt OrderOutboxDlq.Arn
         maxReceiveCount: 5
 
-  # 4) Lambda Role
-  # order api + outbox stream/consumer 공통 역할
   OrderLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -143,18 +150,38 @@ Resources:
         Statement:
           - Effect: Allow
             Principal:
-              Service:
-                - lambda.amazonaws.com
-            Action:
-              - sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+              Service: [lambda.amazonaws.com]
+            Action: ["sts:AssumeRole"]
       Policies:
-        - PolicyName: order-ddb-access
+        - PolicyName: order-lambda-basic-logs
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: OrderTableCrud
+              - Sid: Logs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: "*"
+        - PolicyName: order-dynamodb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: OrdersTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt OrdersTable.Arn
+                  - !Sub "${OrdersTable.Arn}/index/*"
+              - Sid: OrderOutboxCrud
                 Effect: Allow
                 Action:
                   - dynamodb:GetItem
@@ -164,23 +191,7 @@ Resources:
                   - dynamodb:Query
                   - dynamodb:DescribeTable
                 Resource:
-                  - !GetAtt OrdersTable.Arn
-                  - !Sub "${OrdersTable.Arn}/index/orderedSubProductIdIndex"
-                  - !Sub "${OrdersTable.Arn}/index/orderedSubCreatedAtIndex"
-                  - !Sub "${OrdersTable.Arn}/index/productOwnerSubIndex"
-                  - !Sub "${OrdersTable.Arn}/index/idempotencyKeyIndex"
-
-              - Sid: OrderOutboxCrud
-                Effect: Allow
-                Action:
-                  - dynamodb:GetItem
-                  - dynamodb:PutItem
-                  - dynamodb:UpdateItem
-                  - dynamodb:DeleteItem
-                  - dynamodb:DescribeTable
-                Resource:
                   - !GetAtt OrderOutboxTable.Arn
-
               - Sid: OrderTxn
                 Effect: Allow
                 Action:
@@ -189,7 +200,6 @@ Resources:
                 Resource:
                   - !GetAtt OrdersTable.Arn
                   - !GetAtt OrderOutboxTable.Arn
-
               - Sid: OrderOutboxStreamRead
                 Effect: Allow
                 Action:
@@ -199,7 +209,10 @@ Resources:
                   - dynamodb:ListStreams
                 Resource:
                   - !GetAtt OrderOutboxTable.StreamArn
-
+        - PolicyName: order-sqs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
               - Sid: OrderOutboxQueuePublishConsume
                 Effect: Allow
                 Action:
@@ -213,8 +226,6 @@ Resources:
                   - !GetAtt OrderOutboxQueue.Arn
                   - !GetAtt OrderOutboxDlq.Arn
 
-  # 5) HTTP API
-  # 기존 order route 용
   OrderHttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
@@ -228,77 +239,7 @@ Resources:
       StageName: !Ref DeployEnv
       AutoDeploy: true
 
-
-  # 6) Existing Order API Lambdas
-  # 아래 함수들은 기존 네 order.yml 내용 유지
-
-  CheckoutOrderAdaptersFn:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub "checkout-order-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.CheckoutOrderHandler::handleRequest"
-      Role: !GetAtt OrderLambdaRole.Arn
-      Code:
-        S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
-      MemorySize: !Ref MemorySize
-      Timeout: !Ref Timeout
-      Environment:
-        Variables:
-          ORDER_TABLE_NAME: !Ref OrdersTable
-          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
-
-  CancelOrderAdaptersFn:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub "cancel-order-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.CancelOrderHandler::handleRequest"
-      Role: !GetAtt OrderLambdaRole.Arn
-      Code:
-        S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
-      MemorySize: !Ref MemorySize
-      Timeout: !Ref Timeout
-      Environment:
-        Variables:
-          ORDER_TABLE_NAME: !Ref OrdersTable
-          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
-
-  GetOrderAdaptersFn:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub "get-order-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.GetOrderHandler::handleRequest"
-      Role: !GetAtt OrderLambdaRole.Arn
-      Code:
-        S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
-      MemorySize: !Ref MemorySize
-      Timeout: !Ref Timeout
-      Environment:
-        Variables:
-          ORDER_TABLE_NAME: !Ref OrdersTable
-
-  GetMyProductOrdersPageAdaptersFn:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub "get-my-product-orders-page-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.GetMyProductOrdersPageHandler::handleRequest"
-      Role: !GetAtt OrderLambdaRole.Arn
-      Code:
-        S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
-      MemorySize: !Ref MemorySize
-      Timeout: !Ref Timeout
-      Environment:
-        Variables:
-          ORDER_TABLE_NAME: !Ref OrdersTable
-
-  HealthCheckOrderAdaptersFn:
+  HealthCheckOrderFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "health-check-order-handler-${DeployEnv}"
@@ -310,25 +251,11 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: 512
       Timeout: 10
-
-  PatchMyOrderAdaptersFn:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub "patch-my-order-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.PatchMyOrderHandler::handleRequest"
-      Role: !GetAtt OrderLambdaRole.Arn
-      Code:
-        S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
-      MemorySize: !Ref MemorySize
-      Timeout: !Ref Timeout
       Environment:
         Variables:
-          ORDER_TABLE_NAME: !Ref OrdersTable
-          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          DEPLOY_ENV: !Ref DeployEnv
 
-  PrepareOrderAdaptersFn:
+  PrepareOrderFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "prepare-order-handler-${DeployEnv}"
@@ -345,7 +272,92 @@ Resources:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
 
-  RefundOrderAdaptersFn:
+  GetOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-order-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.order.adapters.lambda.GetOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+
+  GetMyOrdersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-my-orders-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.order.adapters.lambda.GetSummarizedMyOrderListHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+
+  GetMyProductOrdersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-my-product-orders-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.order.adapters.lambda.GetSummarizedMyProductOrderListHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+
+  PatchOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "patch-order-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.order.adapters.lambda.PatchMyOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+
+  CancelOrderFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "cancel-order-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.order.adapters.lambda.CancelOrderHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+
+  RefundOrderFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "refund-order-handler-${DeployEnv}"
@@ -362,7 +374,7 @@ Resources:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
 
-  RestoreOrderAdaptersFn:
+  RestoreOrderFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "restore-order-handler-${DeployEnv}"
@@ -377,8 +389,9 @@ Resources:
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
 
-  SoftDeleteOrderAdaptersFn:
+  SoftDeleteOrderFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "soft-delete-order-handler-${DeployEnv}"
@@ -393,26 +406,276 @@ Resources:
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
 
-  # 7) Order Outbox Stream Handler
-  # DDB Stream 이벤트를 읽어 publishToQueue 처리
   OrderOutboxStreamFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "order-outbox-stream-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.platform.adapters.lambda.order.stream.OrderOutboxStreamHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.OrderOutboxStreamHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
-      MemorySize: 1024
-      Timeout: 30
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
       Environment:
         Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
           ORDER_OUTBOX_QUEUE_URL: !Ref OrderOutboxQueue
-          ORDER_OUTBOX_QUEUE_ARN: !GetAtt OrderOutboxQueue.Arn
+          REFUND_ORDER_QUEUE_URL: !Ref OrderOutboxQueue
+
+  OrderOutboxConsumerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "order-outbox-consumer-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.order.adapters.lambda.OrderOutboxConsumerHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: 60
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          ORDER_OUTBOX_QUEUE_URL: !Ref OrderOutboxQueue
+          REFUND_ORDER_QUEUE_URL: !Ref OrderOutboxQueue
+
+  IntegHealthCheckOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${HealthCheckOrderFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteHealthCheckOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "GET /v1/orders/health"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${IntegHealthCheckOrder}"
+
+  IntegPrepareOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PrepareOrderFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RoutePrepareOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "POST /v1/orders/prepare"
+      Target: !Sub "integrations/${IntegPrepareOrder}"
+
+  IntegGetOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetOrderFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "GET /v1/orders/{id}"
+      Target: !Sub "integrations/${IntegGetOrder}"
+
+  IntegGetMyOrders:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetMyOrdersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetMyOrders:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "GET /v1/orders/me"
+      Target: !Sub "integrations/${IntegGetMyOrders}"
+
+  IntegGetMyProductOrders:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetMyProductOrdersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetMyProductOrders:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "GET /v1/orders/summarized"
+      Target: !Sub "integrations/${IntegGetMyProductOrders}"
+
+  IntegPatchOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchOrderFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RoutePatchOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "PATCH /v1/orders/{id}"
+      Target: !Sub "integrations/${IntegPatchOrder}"
+
+  IntegCancelOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CancelOrderFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteCancelOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "PATCH /v1/orders/{orderId}/cancel"
+      Target: !Sub "integrations/${IntegCancelOrder}"
+
+  IntegRefundOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RefundOrderFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteRefundOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "PATCH /v1/orders/{orderId}/refund"
+      Target: !Sub "integrations/${IntegRefundOrder}"
+
+  IntegRestoreOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestoreOrderFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteRestoreOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "PATCH /v1/orders/{id}/restore"
+      Target: !Sub "integrations/${IntegRestoreOrder}"
+
+  IntegSoftDeleteOrder:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteOrderFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteSoftDeleteOrder:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "PATCH /v1/orders/{id}/soft-delete"
+      Target: !Sub "integrations/${IntegSoftDeleteOrder}"
+
+  PermInvokeHealthCheckOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref HealthCheckOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokePrepareOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PrepareOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeGetOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeGetMyOrders:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetMyOrdersFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeGetMyProductOrders:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetMyProductOrdersFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokePatchOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PatchOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeCancelOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CancelOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeRefundOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RefundOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeRestoreOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RestoreOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeSoftDeleteOrder:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SoftDeleteOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
 
   OrderOutboxStreamEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
@@ -424,26 +687,6 @@ Resources:
       Enabled: true
       MaximumRetryAttempts: 3
 
-  # 8) Order Outbox Consumer Handler
-  # SQS 메시지를 읽어 consume 처리
-  OrderOutboxConsumerFn:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub "order-outbox-consumer-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.platform.adapters.lambda.order.consume.OrderOutboxConsumerHandler::handleRequest"
-      Role: !GetAtt OrderLambdaRole.Arn
-      Code:
-        S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
-      MemorySize: 1024
-      Timeout: 60
-      Environment:
-        Variables:
-          ORDER_TABLE_NAME: !Ref OrdersTable
-          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
-          ORDER_OUTBOX_QUEUE_URL: !Ref OrderOutboxQueue
-
   OrderOutboxConsumerEventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping
     Properties:
@@ -454,58 +697,38 @@ Resources:
       FunctionResponseTypes:
         - ReportBatchItemFailures
 
-  # 9) Existing API Integrations / Routes / Permissions
-  IntegCheckout:
-    Type: AWS::ApiGatewayV2::Integration
-    Properties:
-      ApiId: !Ref OrderHttpApi
-      IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CheckoutOrderAdaptersFn.Arn}/invocations"
-      PayloadFormatVersion: "2.0"
-
-  RouteCheckout:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref OrderHttpApi
-      RouteKey: "POST /checkout"
-      Target: !Sub "integrations/${IntegCheckout}"
-
-  PermApiInvokeCheckout:
-    Type: AWS::Lambda::Permission
-    Properties:
-      Action: lambda:InvokeFunction
-      FunctionName: !Ref CheckoutOrderAdaptersFn
-      Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*"
-
 Outputs:
   OrderApiId:
-    Description: "HTTP API ID"
+    Description: "HTTP API id for order"
     Value: !Ref OrderHttpApi
 
-  OrderStageName:
+  OrderApiStage:
     Description: "HTTP API stage name"
     Value: !Ref DeployEnv
 
   OrdersTableName:
-    Description: "Orders table name"
+    Description: "Order DynamoDB table name"
     Value: !Ref OrdersTable
 
   OrdersTableArn:
-    Description: "Orders table ARN"
+    Description: "Order DynamoDB table ARN"
     Value: !GetAtt OrdersTable.Arn
 
   OrderOutboxTableName:
-    Description: "Order outbox table name"
+    Description: "Order outbox DynamoDB table name"
     Value: !Ref OrderOutboxTable
 
   OrderOutboxTableArn:
-    Description: "Order outbox table ARN"
+    Description: "Order outbox DynamoDB table ARN"
     Value: !GetAtt OrderOutboxTable.Arn
 
   OrderOutboxTableStreamArn:
-    Description: "Order outbox table stream ARN"
+    Description: "Order outbox stream ARN"
     Value: !GetAtt OrderOutboxTable.StreamArn
+
+  OrderOutboxQueueUrl:
+    Description: "Order outbox queue URL"
+    Value: !Ref OrderOutboxQueue
 
   OrderOutboxQueueName:
     Description: "Order outbox queue name"
@@ -519,31 +742,50 @@ Outputs:
     Description: "Order outbox DLQ name"
     Value: !GetAtt OrderOutboxDlq.QueueName
 
-  OrderOutboxStreamFnName:
-    Description: "Order outbox stream lambda"
+  HealthCheckOrderFunctionName:
+    Description: "Health check lambda function name"
+    Value: !Ref HealthCheckOrderFn
+
+  PrepareOrderFunctionName:
+    Description: "Prepare order lambda function name"
+    Value: !Ref PrepareOrderFn
+
+  GetOrderFunctionName:
+    Description: "Get order lambda function name"
+    Value: !Ref GetOrderFn
+
+  GetMyOrdersFunctionName:
+    Description: "Get my orders lambda function name"
+    Value: !Ref GetMyOrdersFn
+
+  GetMyProductOrdersFunctionName:
+    Description: "Get my product orders lambda function name"
+    Value: !Ref GetMyProductOrdersFn
+
+  PatchOrderFunctionName:
+    Description: "Patch order lambda function name"
+    Value: !Ref PatchOrderFn
+
+  CancelOrderFunctionName:
+    Description: "Cancel order lambda function name"
+    Value: !Ref CancelOrderFn
+
+  RefundOrderFunctionName:
+    Description: "Refund order lambda function name"
+    Value: !Ref RefundOrderFn
+
+  RestoreOrderFunctionName:
+    Description: "Restore order lambda function name"
+    Value: !Ref RestoreOrderFn
+
+  SoftDeleteOrderFunctionName:
+    Description: "Soft delete order lambda function name"
+    Value: !Ref SoftDeleteOrderFn
+
+  OrderOutboxStreamFunctionName:
+    Description: "Order outbox stream handler lambda name"
     Value: !Ref OrderOutboxStreamFn
 
-  OrderOutboxConsumerFnName:
-    Description: "Order outbox consumer lambda"
+  OrderOutboxConsumerFunctionName:
+    Description: "Order outbox consumer handler lambda name"
     Value: !Ref OrderOutboxConsumerFn
-
-  FnCheckout:
-    Value: !Ref CheckoutOrderAdaptersFn
-  FnCancel:
-    Value: !Ref CancelOrderAdaptersFn
-  FnGetOne:
-    Value: !Ref GetOrderAdaptersFn
-  FnSummarized:
-    Value: !Ref GetMyProductOrdersPageAdaptersFn
-  FnHealthCheck:
-    Value: !Ref HealthCheckOrderAdaptersFn
-  FnPatch:
-    Value: !Ref PatchMyOrderAdaptersFn
-  FnPrepare:
-    Value: !Ref PrepareOrderAdaptersFn
-  FnRefund:
-    Value: !Ref RefundOrderAdaptersFn
-  FnRestore:
-    Value: !Ref RestoreOrderAdaptersFn
-  FnDelete:
-    Value: !Ref SoftDeleteOrderAdaptersFn

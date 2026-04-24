@@ -24,4 +24,5 @@ public interface PaymentOutboxProcessorServiceV1 {
    * - PROCESSING 상태일 때만 FAILED로 전이(optimistic lock)
    */
   void markFailed(String outboxId);
+  void requeue(String outboxId);
 }

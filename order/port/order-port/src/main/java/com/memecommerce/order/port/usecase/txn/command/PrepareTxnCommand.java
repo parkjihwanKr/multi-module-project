@@ -1,6 +1,7 @@
 package com.memecommerce.order.port.usecase.txn.command;
 
 import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import java.time.Duration;
@@ -49,8 +50,7 @@ public class PrepareTxnCommand {
       String productOwnerSub, String productOwnerNickname) {
     DomainAssert.requireNonNull("mode", mode);
     DomainAssert.requireNonBlank("productId", productId);
-    if (quantity <= 0L)
-      throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
+    OrderAssert.requirePositiveQuantity(quantity);
     DomainAssert.requireNonBlank("orderedSub", orderedSub);
 
     // REUSE는 "쓰기 없음"이므로 TTL/수령인 검증을 강제하지 않음
@@ -71,25 +71,29 @@ public class PrepareTxnCommand {
     switch (mode) {
       case NEW -> {
         DomainAssert.requireNonBlank("orderId", orderId);
-        DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+        OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
       }
       case REUSE -> {
         DomainAssert.requireNonBlank("prevOrderId", prevOrderId);
-        DomainAssert.requireNonBlank("expectedPrevIdempotencyKey", expectedPrevIdempotencyKey);
+        OrderAssert.requireIdempotencyKey(
+            "expectedPrevIdempotencyKey", expectedPrevIdempotencyKey);
       }
       case OVERWRITE -> {
         DomainAssert.requireNonBlank("orderId", orderId);
-        DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+        OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
         DomainAssert.requireNonBlank("prevOrderId", prevOrderId);
-        if (prevQuantity <= 0L) throw new OrderCustomException(OrderExceptionCode.QUANTITY_IS_POSITIVE);
+        OrderAssert.requirePositiveQuantity(prevQuantity);
       }
     }
 
     this.mode = mode;
     this.orderId = orderId;
-    this.idempotencyKey = idempotencyKey;
+    this.idempotencyKey =
+        idempotencyKey == null
+            ? null
+            : OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     this.productId = productId;
-    this.quantity = quantity;
+    this.quantity = OrderAssert.requirePositiveQuantity(quantity);
     this.orderedSub = orderedSub;
     this.holdTtl = holdTtl;
 
@@ -101,7 +105,11 @@ public class PrepareTxnCommand {
 
     this.prevOrderId = prevOrderId;
     this.prevQuantity = prevQuantity;
-    this.expectedPrevIdempotencyKey = expectedPrevIdempotencyKey;
+    this.expectedPrevIdempotencyKey =
+        expectedPrevIdempotencyKey == null
+            ? null
+            : OrderAssert.requireIdempotencyKey(
+                "expectedPrevIdempotencyKey", expectedPrevIdempotencyKey);
     this.productOwnerNickname = productOwnerNickname;
     this.productOwnerSub = productOwnerSub;
   }
