@@ -1,7 +1,5 @@
 package com.memecommerce.payment.infra.outbox;
 
-import static com.memecommerce.payment.port.usecase.query.status.PaymentOutboxStatusPort.PENDING;
-
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import com.memecommerce.payment.port.usecase.query.status.PaymentOutboxStatusPort;
@@ -13,7 +11,7 @@ public enum PaymentOutboxStatus {
   PROCESSING("PROCESSING"),
   DONE("DONE"),
   FAILED("FAILED"),
-  PROCESSED("PROCESSED"); // 기존 호환 필요하면 유지(없애도 됨)
+  PROCESSED("PROCESSED");
 
   @Getter
   private final String code;

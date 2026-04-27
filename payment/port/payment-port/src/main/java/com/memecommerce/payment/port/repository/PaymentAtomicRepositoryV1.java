@@ -1,8 +1,9 @@
 package com.memecommerce.payment.port.repository;
 
 import com.memecommerce.payment.domain.entity.Payment;
-import java.time.Instant;
+import com.memecommerce.payment.port.usecase.command.MarkRefundPaymentCommand;
 
 public interface PaymentAtomicRepositoryV1 {
-  Payment markRefunding(String orderId, Long expectedVer, Instant now, String updatedIntentKey);
+  void create(Payment payment);
+  Payment markRefunding(MarkRefundPaymentCommand command);
 }

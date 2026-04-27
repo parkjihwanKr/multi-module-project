@@ -1,9 +1,11 @@
-package com.memecommerce.platform.adapters.lambda.payment.converter;
+package com.memecommerce.payment.adapters.lambda.converter;
 
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.payment.port.usecase.outbox.ConsumePaymentOutboxCommand;
 import com.memecommerce.payment.port.usecase.sqs.event.ConsumePaymentOutboxEvent;
+import com.memecommerce.payment.port.usecase.sqs.event.PaymentOutboxQueueMessage;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import java.util.List;
 
@@ -27,8 +29,12 @@ public final class PaymentOutboxConsumeConverter {
 
   private static ConsumePaymentOutboxEvent parse(String body) {
     try {
-      return OM.readValue(body, ConsumePaymentOutboxEvent.class);
-    } catch (Exception e) {
+      PaymentOutboxQueueMessage message = OM.readValue(body, PaymentOutboxQueueMessage.class);
+      return new ConsumePaymentOutboxEvent(
+          message.outboxId(),
+          message.eventType(),
+          message.orderId());
+    } catch (JsonProcessingException e) {
       throw new IllegalArgumentException(
           "Failed to parse SQS body: " + safeSnippet(body), e);
     }

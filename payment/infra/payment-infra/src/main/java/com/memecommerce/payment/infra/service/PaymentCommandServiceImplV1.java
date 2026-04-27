@@ -2,17 +2,41 @@ package com.memecommerce.payment.infra.service;
 
 import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.factory.PaymentFactory;
+import com.memecommerce.payment.port.repository.PaymentAtomicRepositoryV1;
 import com.memecommerce.payment.port.repository.PaymentTxnRepositoryV2;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.port.usecase.command.ConfirmPaymentCommand;
+import com.memecommerce.payment.port.usecase.command.CreatePaymentCommand;
+import java.time.Clock;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
 
+  private final Clock clock;
   private final PaymentFactory paymentFactory;
+  private final PaymentAtomicRepositoryV1 paymentAtomicRepository;
   private final PaymentTxnRepositoryV2 paymentTxnRepository;
 
+  @Override
+  public Payment create(CreatePaymentCommand command) {
+    // 1) 현재 시간 조회
+    Instant now = Instant.now(clock);
+    
+    // 2) Payment 조립
+    Payment payment = paymentFactory.of(
+        command.getProductId(), command.getOrderId(), command.getIdempotencyKey(),
+        command.getProductQty(), command.getProvider(), command.getPrice(),
+        command.getProviderPaymentKey(), command.getProviderStatus(), now);
+
+    // 3) Payment 저장
+    paymentAtomicRepository.create(payment);
+
+    // 4) 반환
+    return payment;
+  }
+  
   @Override
   public Payment confirmSync(ConfirmPaymentCommand command) {
     // 1) Payment 조립

@@ -10,6 +10,13 @@ public class ConsumeOrderOutboxMessageResult {
   private final String orderId;
   private final String productId;
   private final String type;
+  private final String idempotencyKey;
+  private final String orderedSub;
+  private final Long reservedQty;
+  private final String inventoryAction;
+  private final long appliedDelta;
+  private final boolean invRollbackFailed;
+  private final boolean holdRollbackFailed;
   public static ConsumeOrderOutboxMessageResult of(
       String outboxId, String orderId, String productId){
     return ConsumeOrderOutboxMessageResult.builder()

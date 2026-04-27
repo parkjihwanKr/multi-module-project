@@ -12,8 +12,8 @@ import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.payment.api.converter.PaymentApiConverter;
 import com.memecommerce.payment.api.dto.PaymentRequestDto;
 import com.memecommerce.payment.api.view.PaymentView;
-import com.memecommerce.payment.port.service.PaymentApplicationServiceV1;
-import com.memecommerce.payment.port.usecase.result.ConfirmTossPaymentResult;
+import com.memecommerce.payment.port.app.PaymentApplicationServiceV1;
+import com.memecommerce.payment.port.usecase.response.ConfirmTossPaymentResponse;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
@@ -81,12 +81,12 @@ public class ConfirmTossPaymentHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
       // 4) Payment 오케스트레이션 레벨에서 결과 반환
-      ConfirmTossPaymentResult confirmResult
+      ConfirmTossPaymentResponse confirmResponse
           = paymentApplicationService.confirm(
-              PaymentApiConverter.toConfirmCommand(dto, orderId, "TOSS"));
+              PaymentApiConverter.toConfirmRequest(dto, orderId, "TOSS"));
 
       // 5) 응답 뷰 구성
-      PaymentView view = PaymentApiConverter.toView(confirmResult);
+      PaymentView view = PaymentApiConverter.toView(confirmResponse);
       StandardResponse<PaymentView> payload = StandardResponse.ok(view);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException | IllegalStateException bad) {
