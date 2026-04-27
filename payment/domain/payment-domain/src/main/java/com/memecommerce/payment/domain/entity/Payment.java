@@ -215,7 +215,7 @@ public final class Payment {
           id, status, createdAt, updatedAt, ver,
           productId, productQty,
           amount, currency,
-          provider, paymentIntentId, receiptUrl, paymentKeyId, paymentMethod,
+          provider, paymentMethod, paymentIntentId, receiptUrl, paymentKeyId,
           approvedAt, providerStatus, refundStatus, refundRequestedAt,
           refundProcessedAt, refundCompletedAt, refundReason
       );

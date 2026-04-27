@@ -11,11 +11,8 @@ public class PaymentSnapshot {
   private final String status;
   private final String provider;
   private final String providerStatus;
+  private final long ver;
   private final Long amount;
-
-  public static PaymentSnapshot of(){
-    return PaymentSnapshot.builder().build();
-  }
 
   public static PaymentSnapshot from(Payment payment){
     return PaymentSnapshot.builder()
@@ -23,7 +20,7 @@ public class PaymentSnapshot {
         .status(payment.getStatus().getCode())
         .provider(payment.getProvider().getCode())
         .providerStatus(payment.getProviderStatus())
-        // 변경해야함
+        .ver(payment.getVer())
         .amount(payment.getAmount().longValue())
         .build();
   }

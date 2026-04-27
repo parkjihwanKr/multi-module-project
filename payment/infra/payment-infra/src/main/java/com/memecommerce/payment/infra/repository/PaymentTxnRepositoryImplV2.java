@@ -6,14 +6,16 @@ import com.memecommerce.payment.domain.entity.PaymentStatus;
 import com.memecommerce.payment.domain.entity.RefundStatus;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
-import com.memecommerce.payment.infra.constants.PaymentConstants;
-import com.memecommerce.payment.infra.constants.PaymentOutboxConstants;
+import com.memecommerce.payment.infra.constants.PaymentDdbConstants;
+import com.memecommerce.payment.infra.constants.PaymentOutboxDdbConstants;
+import com.memecommerce.payment.infra.mapper.PaymentDdbAttributeReader;
+import com.memecommerce.payment.infra.mapper.PaymentItemMapper;
 import com.memecommerce.payment.infra.outbox.PaymentOutbox;
 import com.memecommerce.payment.infra.outbox.PaymentOutboxEventType;
 import com.memecommerce.payment.infra.outbox.PaymentOutboxStatus;
+import com.memecommerce.payment.infra.validator.PaymentValidator;
 import com.memecommerce.payment.port.repository.PaymentTxnRepositoryV2;
 import com.memecommerce.payment.port.usecase.command.RefundPaymentTxnCommand;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -31,9 +33,18 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
   private final DynamoDbClient dynamoDbClient;
   private final String paymentTable;
   private final String outboxTable;
+  private final PaymentValidator validator;
 
   public PaymentTxnRepositoryImplV2(
       DynamoDbClient dynamoDbClient, String paymentTable, String outboxTable){
+    this(dynamoDbClient, paymentTable, outboxTable, new PaymentValidator());
+  }
+
+  public PaymentTxnRepositoryImplV2(
+      DynamoDbClient dynamoDbClient,
+      String paymentTable,
+      String outboxTable,
+      PaymentValidator validator) {
     if (dynamoDbClient == null)
       throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_ENH_DDB);
 
@@ -44,22 +55,18 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     if (outboxTable == null || outboxTable.isBlank())
       throw new PaymentCustomException(
           PaymentExceptionCode.REQUIRED_TABLE, " (outboxTable)");
+    if (validator == null)
+      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_OBJECT, "PaymentValidator");
 
     this.dynamoDbClient = dynamoDbClient;
     this.paymentTable = paymentTable;
     this.outboxTable = outboxTable;
+    this.validator = validator;
   }
 
   @Override
   public void confirmSync(Payment payment) {
-    if (payment == null)
-      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_OBJECT);
-
-    if (isBlank(payment.getId()))
-      throw new PaymentCustomException(
-          PaymentExceptionCode.REQUIRED_FIELDS,
-          "payment.id"
-      );
+    validator.validConfirmSync(payment);
 
     // 1) Payment 저장
     // - 최초 생성: attribute_not_exists(id)
@@ -67,17 +74,15 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     Put putPayment = Put.builder()
         .tableName(paymentTable)
         .item(toPaymentItem(payment))
-        .conditionExpression(
-            "attribute_not_exists(#id) OR (#status = :pending AND #paymentKeyId = :pk)"
-        )
+        .conditionExpression(PaymentDdbConstants.CONDITION_CONFIRM_SYNC)
         .expressionAttributeNames(Map.of(
-            "#id", PaymentConstants.ID,
-            "#status", PaymentConstants.STATUS,
-            "#paymentKeyId", PaymentConstants.PAYMENT_KEY_ID
+            PaymentDdbConstants.NAME_ID, PaymentDdbConstants.FIELD_ID,
+            PaymentDdbConstants.NAME_STATUS, PaymentDdbConstants.FIELD_STATUS,
+            PaymentDdbConstants.NAME_PAYMENT_KEY_ID, PaymentDdbConstants.FIELD_PAYMENT_KEY_ID
         ))
         .expressionAttributeValues(Map.of(
-            ":pending", s(PaymentStatus.PENDING.name()),
-            ":pk", s(payment.getPaymentKeyId())
+            PaymentDdbConstants.VALUE_PENDING_STATUS, s(PaymentStatus.PENDING.name()),
+            PaymentDdbConstants.VALUE_PAYMENT_INTENT_ID, s(payment.getPaymentKeyId())
         ))
         .build();
 
@@ -89,8 +94,9 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     Put putOutbox = Put.builder()
         .tableName(outboxTable)
         .item(toOutboxItem(outbox))
-        .conditionExpression("attribute_not_exists(#id)")
-        .expressionAttributeNames(Map.of("#id", PaymentOutboxConstants.ID))
+        .conditionExpression(PaymentOutboxDdbConstants.CONDITION_ID_NOT_EXISTS)
+        .expressionAttributeNames(Map.of(
+            PaymentOutboxDdbConstants.NAME_ID, PaymentOutboxDdbConstants.FIELD_ID))
         .build();
 
     // 3) TransWrite
@@ -106,10 +112,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
 
   @Override
   public void confirmAsync(String orderId, String outboxId) {
-    if (isBlank(orderId))
-      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "orderId");
-    if (isBlank(outboxId))
-      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "outboxId");
+    validator.validConfirmAsync(orderId, outboxId);
 
     Instant now = Instant.now();
 
@@ -117,17 +120,19 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     Update updatePayment = Update.builder()
         .tableName(paymentTable)
         .key(pk(orderId))
-        .updateExpression("SET #status = :next, #updatedAt = :now")
-        .conditionExpression("attribute_exists(#id) AND #status = :pending")
+        .updateExpression(PaymentDdbConstants.UPDATE_PAYMENT_SUCCEEDED)
+        .conditionExpression(PaymentDdbConstants.CONDITION_PENDING_PAYMENT_EXISTS)
         .expressionAttributeNames(Map.of(
-            "#id", PaymentConstants.ID,
-            "#status", PaymentConstants.STATUS,
-            "#updatedAt", PaymentConstants.UPDATED_AT
+            PaymentDdbConstants.NAME_ID, PaymentDdbConstants.FIELD_ID,
+            PaymentDdbConstants.NAME_STATUS, PaymentDdbConstants.FIELD_STATUS,
+            PaymentDdbConstants.NAME_UPDATED_AT, PaymentDdbConstants.FIELD_UPDATED_AT,
+            PaymentDdbConstants.NAME_VER, PaymentDdbConstants.FIELD_VER
         ))
         .expressionAttributeValues(Map.of(
-            ":next", s(PaymentStatus.SUCCEEDED.name()),
-            ":pending", s(PaymentStatus.PENDING.name()),
-            ":now", n(now.toEpochMilli())
+            PaymentDdbConstants.VALUE_NEXT_STATUS, s(PaymentStatus.SUCCEEDED.name()),
+            PaymentDdbConstants.VALUE_PENDING_STATUS, s(PaymentStatus.PENDING.name()),
+            PaymentDdbConstants.VALUE_NOW, n(now.toEpochMilli()),
+            PaymentDdbConstants.VALUE_VER_INCREMENT, n(1L)
         ))
         .build();
 
@@ -135,17 +140,19 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     Update updateOutbox = Update.builder()
         .tableName(outboxTable)
         .key(pkOutbox(outboxId))
-        .updateExpression("SET #status = :done, #updatedAt = :now")
-        .conditionExpression("attribute_exists(#id) AND #status = :pending")
+        .updateExpression(PaymentOutboxDdbConstants.UPDATE_STATUS_ONLY)
+        .conditionExpression(PaymentOutboxDdbConstants.CONDITION_PENDING_EXISTS)
         .expressionAttributeNames(Map.of(
-            "#id", PaymentOutboxConstants.ID,
-            "#status", PaymentOutboxConstants.STATUS,
-            "#updatedAt", PaymentOutboxConstants.UPDATED_AT
+            PaymentOutboxDdbConstants.NAME_ID, PaymentOutboxDdbConstants.FIELD_ID,
+            PaymentOutboxDdbConstants.NAME_STATUS, PaymentOutboxDdbConstants.FIELD_STATUS,
+            PaymentOutboxDdbConstants.NAME_UPDATED_AT, PaymentOutboxDdbConstants.FIELD_UPDATED_AT,
+            PaymentOutboxDdbConstants.NAME_VER, PaymentOutboxDdbConstants.FIELD_VER
         ))
         .expressionAttributeValues(Map.of(
-            ":done", s(PaymentOutboxStatus.DONE.getCode()),
-            ":pending", s(PaymentOutboxStatus.PENDING.getCode()),
-            ":now", n(now.toEpochMilli())
+            PaymentOutboxDdbConstants.VALUE_TO_STATUS, s(PaymentOutboxStatus.DONE.getCode()),
+            PaymentOutboxDdbConstants.VALUE_EXPECTED_STATUS, s(PaymentOutboxStatus.PENDING.getCode()),
+            PaymentOutboxDdbConstants.VALUE_NOW, n(now.toEpochMilli()),
+            PaymentOutboxDdbConstants.VALUE_VER_INCREMENT, n(1L)
         ))
         .build();
 
@@ -168,8 +175,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
 
   @Override
   public Payment refund(RefundPaymentTxnCommand cmd) {
-    if (isBlank(cmd.getOrderId()))
-      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "orderId");
+    validator.validRefund(cmd);
 
     // 1) 환불
     Map<String, String> keys = getRefundAttributeKeys();
@@ -178,24 +184,8 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     Update updatePayment = Update.builder()
         .tableName(paymentTable)
         .key(pk(cmd.getOrderId()))
-        .updateExpression(
-            "SET #status = :refunded, " +
-                "    #updatedAt = :now, " +
-                "    #providerStatus = :cancelStatus, " +
-                "    #refundCompletedAt = :refundCompletedAt, " +
-                "    #refundReason = :refundReason, " +
-                "    #refundStatus = :refundSucceeded " +
-                "ADD #ver :inc"
-        )
-        .conditionExpression(
-            "attribute_exists(#id) " +
-                "AND #status = :refunding " +
-                "AND #amount = :cancelAmount " +
-                "AND #paymentIntentId = :idempotencyKey " +
-                "AND #refundStatus = :expectedRefundStatus " +
-                "AND #ver = :expectedVer " +
-                "AND attribute_not_exists(#refundCompletedAt)"
-        )
+        .updateExpression(PaymentDdbConstants.UPDATE_REFUND)
+        .conditionExpression(PaymentDdbConstants.CONDITION_REFUND)
         .expressionAttributeNames(keys)
         .expressionAttributeValues(values)
         .build();
@@ -213,7 +203,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
       // 4) 반환용 최신 Order 조회 (TransactWrite는 ALL_NEW 반환 불가)
       Map<String, AttributeValue> items = dynamoDbClient.getItem(g -> g
               .tableName(paymentTable)
-              .key(Map.of(PaymentConstants.ID, s(cmd.getOrderId()))))
+              .key(Map.of(PaymentDdbConstants.FIELD_ID, s(cmd.getOrderId()))))
           .item();
       return mapToPayment(items);
     } catch (ConditionalCheckFailedException | TransactionCanceledException ex) {
@@ -229,14 +219,14 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
   private Payment findRefundedPayment(RefundPaymentTxnCommand cmd) {
     Map<String, AttributeValue> items = dynamoDbClient.getItem(g -> g
             .tableName(paymentTable)
-            .key(Map.of(PaymentConstants.ID, s(cmd.getOrderId()))))
+            .key(Map.of(PaymentDdbConstants.FIELD_ID, s(cmd.getOrderId()))))
         .item();
     if (items == null || items.isEmpty()) {
       return null;
     }
-    String status = readS(items, PaymentConstants.STATUS);
-    String refundStatus = readS(items, PaymentConstants.REFUND_STATUS);
-    String idempotencyKey = readS(items, PaymentConstants.PAYMENT_INTENT_ID);
+    String status = PaymentDdbAttributeReader.readS(items, PaymentDdbConstants.FIELD_STATUS);
+    String refundStatus = PaymentDdbAttributeReader.readS(items, PaymentDdbConstants.FIELD_REFUND_STATUS);
+    String idempotencyKey = PaymentDdbAttributeReader.readS(items, PaymentDdbConstants.FIELD_PAYMENT_INTENT_ID);
     boolean sameIdempotencyKey =
         cmd.getIdempotencyKey() != null && cmd.getIdempotencyKey().equals(idempotencyKey);
     boolean refunded =
@@ -249,60 +239,69 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     Map<String, AttributeValue> m = new HashMap<>();
 
     // PK
-    m.put(PaymentConstants.ID, s(p.getId())); // policy: id == orderId
+    m.put(PaymentDdbConstants.FIELD_ID, s(p.getId())); // policy: id == orderId
 
     // status / timestamps / ver (버전은 Enhanced 전용이므로 low-level put에서는 직접 세팅 안 하는 편이 안전)
-    if (p.getStatus() != null) m.put(PaymentConstants.STATUS, s(p.getStatus().name()));
-    putInstantAsEpochMillis(m, PaymentConstants.CREATED_AT, p.getCreatedAt());
-    putInstantAsEpochMillis(m, PaymentConstants.UPDATED_AT, p.getUpdatedAt());
+    if (p.getStatus() != null) m.put(PaymentDdbConstants.FIELD_STATUS, s(p.getStatus().name()));
+    putInstantAsEpochMillis(m, PaymentDdbConstants.FIELD_CREATED_AT, p.getCreatedAt());
+    putInstantAsEpochMillis(m, PaymentDdbConstants.FIELD_UPDATED_AT, p.getUpdatedAt());
+    m.put(PaymentDdbConstants.FIELD_VER, n(defaultVer(p.getVer())));
 
     // product
     if (!isBlank(p.getProductId()))
-      m.put(PaymentConstants.PRODUCT_ID, s(p.getProductId()));
+      m.put(PaymentDdbConstants.FIELD_PRODUCT_ID, s(p.getProductId()));
     if (p.getproductQty() != null)
-      m.put(PaymentConstants.PRODUCT_QTY, n(p.getproductQty()));
+      m.put(PaymentDdbConstants.FIELD_PRODUCT_QTY, n(p.getproductQty()));
 
     // ledger
     if (p.getAmount() != null)
-      m.put(PaymentConstants.AMOUNT, n(p.getAmount().toPlainString()));
+      m.put(PaymentDdbConstants.FIELD_AMOUNT, n(p.getAmount().toPlainString()));
     if (!isBlank(p.getCurrency()))
-      m.put(PaymentConstants.CURRENCY, s(p.getCurrency()));
+      m.put(PaymentDdbConstants.FIELD_CURRENCY, s(p.getCurrency()));
 
     // pg
     PaymentProvider provider = p.getProvider();
-    if (provider != null) m.put(PaymentConstants.PROVIDER, s(provider.name()));
+    if (provider != null) m.put(PaymentDdbConstants.FIELD_PROVIDER, s(provider.name()));
     if (!isBlank(p.getPaymentMethod()))
-      m.put(PaymentConstants.PAYMENT_METHOD, s(p.getPaymentMethod()));
+      m.put(PaymentDdbConstants.FIELD_PAYMENT_METHOD, s(p.getPaymentMethod()));
     if (!isBlank(p.getPaymentIntentId()))
-      m.put(PaymentConstants.PAYMENT_INTENT_ID, s(p.getPaymentIntentId()));
+      m.put(PaymentDdbConstants.FIELD_PAYMENT_INTENT_ID, s(p.getPaymentIntentId()));
     if (!isBlank(p.getReceiptUrl()))
-      m.put(PaymentConstants.RECEIPT_URL, s(p.getReceiptUrl()));
+      m.put(PaymentDdbConstants.FIELD_RECEIPT_URL, s(p.getReceiptUrl()));
     if (!isBlank(p.getPaymentKeyId()))
-      m.put(PaymentConstants.PAYMENT_KEY_ID, s(p.getPaymentKeyId()));
+      m.put(PaymentDdbConstants.FIELD_PAYMENT_KEY_ID, s(p.getPaymentKeyId()));
     if (!isBlank(p.getProviderStatus()))
-      m.put(PaymentConstants.PROVIDER_STATUS, s(p.getProviderStatus()));
-    putInstantAsEpochMillis(m, PaymentConstants.APPROVED_AT, p.getApprovedAt());
+      m.put(PaymentDdbConstants.FIELD_PROVIDER_STATUS, s(p.getProviderStatus()));
+    putInstantAsEpochMillis(m, PaymentDdbConstants.FIELD_APPROVED_AT, p.getApprovedAt());
 
     // refund fields (있으면 저장)
-    if (p.getRefundStatus() != null) m.put(PaymentConstants.REFUND_STATUS, s(p.getRefundStatus().name()));
-    putInstantAsEpochMillis(m, PaymentConstants.REFUND_REQUESTED_AT, p.getRefundRequestedAt());
-    putInstantAsEpochMillis(m, PaymentConstants.REFUND_PROCESSED_AT, p.getRefundProcessedAt());
-    putInstantAsEpochMillis(m, PaymentConstants.REFUND_COMPLETED_AT, p.getRefundCompletedAt());
-    if (!isBlank(p.getRefundReason())) m.put(PaymentConstants.REFUND_REASON, s(p.getRefundReason()));
+    if (p.getRefundStatus() != null) {
+      m.put(PaymentDdbConstants.FIELD_REFUND_STATUS, s(p.getRefundStatus().name()));
+    }
+    putInstantAsEpochMillis(
+        m, PaymentDdbConstants.FIELD_REFUND_REQUESTED_AT, p.getRefundRequestedAt());
+    putInstantAsEpochMillis(
+        m, PaymentDdbConstants.FIELD_REFUND_PROCESSED_AT, p.getRefundProcessedAt());
+    putInstantAsEpochMillis(
+        m, PaymentDdbConstants.FIELD_REFUND_COMPLETED_AT, p.getRefundCompletedAt());
+    if (!isBlank(p.getRefundReason())) {
+      m.put(PaymentDdbConstants.FIELD_REFUND_REASON, s(p.getRefundReason()));
+    }
 
     return m;
   }
 
   private static Map<String, AttributeValue> toOutboxItem(PaymentOutbox o) {
     Map<String, AttributeValue> m = new HashMap<>();
-    m.put(PaymentOutboxConstants.ID, s(o.getId()));
-    m.put(PaymentOutboxConstants.EVENT_TYPE,
+    m.put(PaymentOutboxDdbConstants.FIELD_ID, s(o.getId()));
+    m.put(PaymentOutboxDdbConstants.FIELD_EVENT_TYPE,
         s(enumName(o.getEventType(), PaymentOutboxEventType.PAYMENT_CONFIRMED.name())));
-    m.put(PaymentOutboxConstants.STATUS,
+    m.put(PaymentOutboxDdbConstants.FIELD_STATUS,
         s(enumName(o.getStatus(), PaymentOutboxStatus.PENDING.name())));
-    putInstantAsEpochMillis(m, PaymentOutboxConstants.CREATED_AT, o.getCreatedAt());
-    putInstantAsEpochMillis(m, PaymentOutboxConstants.UPDATED_AT, o.getUpdatedAt());
-    m.put(PaymentOutboxConstants.ORDER_ID, s(o.getOrderId()));
+    putInstantAsEpochMillis(m, PaymentOutboxDdbConstants.FIELD_CREATED_AT, o.getCreatedAt());
+    putInstantAsEpochMillis(m, PaymentOutboxDdbConstants.FIELD_UPDATED_AT, o.getUpdatedAt());
+    m.put(PaymentOutboxDdbConstants.FIELD_VER, n(defaultVer(o.getVer())));
+    m.put(PaymentOutboxDdbConstants.FIELD_ORDER_ID, s(o.getOrderId()));
     return m;
   }
 
@@ -332,129 +331,62 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     return e == null ? fallback : e.name();
   }
 
+  private static Long defaultVer(Long ver) {
+    return ver == null ? 0L : ver;
+  }
+
   private Map<String, AttributeValue> pk(String paymentId) {
     Map<String, AttributeValue> key = new HashMap<>();
-    key.put(PaymentConstants.ID, s(paymentId));
+    key.put(PaymentDdbConstants.FIELD_ID, s(paymentId));
     return key;
   }
 
   private Map<String, AttributeValue> pkOutbox(String outboxId) {
     Map<String, AttributeValue> key = new HashMap<>();
-    key.put(PaymentOutboxConstants.ID, s(outboxId));
+    key.put(PaymentOutboxDdbConstants.FIELD_ID, s(outboxId));
     return key;
   }
 
   private Map<String, String> getRefundAttributeKeys() {
     Map<String, String> keys = new HashMap<>();
 
-    keys.put("#id", PaymentConstants.ID);
-    keys.put("#status", PaymentConstants.STATUS);
-    keys.put("#updatedAt", PaymentConstants.UPDATED_AT);
-    keys.put("#providerStatus", PaymentConstants.PROVIDER_STATUS);
-    keys.put("#amount", PaymentConstants.AMOUNT);
-    keys.put("#paymentIntentId", PaymentConstants.PAYMENT_INTENT_ID);
-    keys.put("#refundStatus", PaymentConstants.REFUND_STATUS);
-    keys.put("#refundCompletedAt", PaymentConstants.REFUND_COMPLETED_AT);
-    keys.put("#refundReason", PaymentConstants.REFUND_REASON);
-    keys.put("#ver", PaymentConstants.VER);
+    keys.put(PaymentDdbConstants.NAME_ID, PaymentDdbConstants.FIELD_ID);
+    keys.put(PaymentDdbConstants.NAME_STATUS, PaymentDdbConstants.FIELD_STATUS);
+    keys.put(PaymentDdbConstants.NAME_UPDATED_AT, PaymentDdbConstants.FIELD_UPDATED_AT);
+    keys.put(PaymentDdbConstants.NAME_PROVIDER_STATUS, PaymentDdbConstants.FIELD_PROVIDER_STATUS);
+    keys.put(PaymentDdbConstants.NAME_AMOUNT, PaymentDdbConstants.FIELD_AMOUNT);
+    keys.put(PaymentDdbConstants.NAME_PAYMENT_INTENT_ID, PaymentDdbConstants.FIELD_PAYMENT_INTENT_ID);
+    keys.put(PaymentDdbConstants.NAME_REFUND_STATUS, PaymentDdbConstants.FIELD_REFUND_STATUS);
+    keys.put(PaymentDdbConstants.NAME_REFUND_COMPLETED_AT, PaymentDdbConstants.FIELD_REFUND_COMPLETED_AT);
+    keys.put(PaymentDdbConstants.NAME_REFUND_REASON, PaymentDdbConstants.FIELD_REFUND_REASON);
+    keys.put(PaymentDdbConstants.NAME_VER, PaymentDdbConstants.FIELD_VER);
 
     return keys;
   }
 
   private Map<String, AttributeValue> refundAttributeValues(RefundPaymentTxnCommand cmd){
     Map<String, AttributeValue> values = new HashMap<>();
-    values.put(":refunded", s(PaymentStatus.REFUNDED.name()));
-    values.put(":refunding", s(PaymentStatus.REFUNDING.name()));
-    values.put(":now", n(Long.toString(cmd.getNow().toEpochMilli())));
-    values.put(":cancelStatus", s(cmd.getCancelStatus()));
-    values.put(":cancelAmount", n(Long.toString(cmd.getCancelAmount())));
-    values.put(":idempotencyKey", s(cmd.getIdempotencyKey()));
-    values.put(":refundCompletedAt", n(Long.toString(cmd.getCanceledAt().toInstant().toEpochMilli())));
-    values.put(":refundReason", s(cmd.getCancelReason()));
-    values.put(":expectedRefundStatus", s(RefundStatus.REFUNDING.name()));
-    values.put(":refundSucceeded", s(RefundStatus.SUCCEEDED.name()));
-    values.put(":expectedVer", n(Long.toString(cmd.getExpectedVer())));
-    values.put(":inc", n("1"));
+    values.put(PaymentDdbConstants.VALUE_REFUNDED_STATUS, s(PaymentStatus.REFUNDED.name()));
+    values.put(PaymentDdbConstants.VALUE_PAYMENT_REFUNDING_STATUS, s(PaymentStatus.REFUNDING.name()));
+    values.put(PaymentDdbConstants.VALUE_REFUNDING_STATUS, s(RefundStatus.REFUNDING.name()));
+    values.put(PaymentDdbConstants.VALUE_NOW, n(Long.toString(cmd.getNow().toEpochMilli())));
+    values.put(PaymentDdbConstants.VALUE_CANCEL_STATUS, s(cmd.getCancelStatus()));
+    values.put(PaymentDdbConstants.VALUE_CANCEL_AMOUNT, n(Long.toString(cmd.getCancelAmount())));
+    values.put(PaymentDdbConstants.VALUE_IDEMPOTENCY_KEY, s(cmd.getIdempotencyKey()));
+    values.put(
+        PaymentDdbConstants.VALUE_REFUND_COMPLETED_AT,
+        n(Long.toString(cmd.getCanceledAt().toInstant().toEpochMilli())));
+    values.put(PaymentDdbConstants.VALUE_REFUND_REASON, s(cmd.getCancelReason()));
+    values.put(PaymentDdbConstants.VALUE_REFUND_SUCCEEDED_STATUS, s(RefundStatus.SUCCEEDED.name()));
+    values.put(PaymentDdbConstants.VALUE_EXPECTED_VER, n(Long.toString(cmd.getExpectedVer())));
+    values.put(PaymentDdbConstants.VALUE_VER_INCREMENT, n("1"));
 
     return values;
   }
 
   private Payment mapToPayment(Map<String, AttributeValue> attrs) {
     if (attrs == null || attrs.isEmpty()) return null;
-
-    String id = readS(attrs, PaymentConstants.ID);
-    if (id == null || id.isBlank()) return null;
-
-    return Payment.Builder.builder()
-        // PK / status / timestamps / ver
-        .id(id)
-        .status(PaymentStatus.from(readS(attrs, PaymentConstants.STATUS)))
-        .createdAt(readInstantEpochMillis(attrs, PaymentConstants.CREATED_AT))
-        .updatedAt(readInstantEpochMillis(attrs, PaymentConstants.UPDATED_AT))
-        .ver(readLong(attrs, PaymentConstants.VER))
-
-        // product
-        .productId(readS(attrs, PaymentConstants.PRODUCT_ID))
-        .productQty(readLong(attrs, PaymentConstants.PRODUCT_QTY))
-
-        // ledger
-        .amount(readBigDecimal(attrs, PaymentConstants.AMOUNT))
-        .currency(readS(attrs, PaymentConstants.CURRENCY))
-
-        // pg
-        .provider(PaymentProvider.from(readS(attrs, PaymentConstants.PROVIDER)))
-        .paymentMethod(readS(attrs, PaymentConstants.PAYMENT_METHOD))
-        .paymentIntentId(readS(attrs, PaymentConstants.PAYMENT_INTENT_ID))
-        .receiptUrl(readS(attrs, PaymentConstants.RECEIPT_URL))
-        .paymentKeyId(readS(attrs, PaymentConstants.PAYMENT_KEY_ID))
-        .providerStatus(readS(attrs, PaymentConstants.PROVIDER_STATUS))
-        .approvedAt(readInstantEpochMillis(attrs, PaymentConstants.APPROVED_AT))
-
-        // refund
-        .refundStatus(RefundStatus.from(readS(attrs, PaymentConstants.REFUND_STATUS)))
-        .refundRequestedAt(readInstantEpochMillis(attrs, PaymentConstants.REFUND_REQUESTED_AT))
-        .refundProcessedAt(readInstantEpochMillis(attrs, PaymentConstants.REFUND_PROCESSED_AT))
-        .refundCompletedAt(readInstantEpochMillis(attrs, PaymentConstants.REFUND_COMPLETED_AT))
-        .refundReason(readS(attrs, PaymentConstants.REFUND_REASON))
-
-        .build();
-  }
-
-  private static String readS(Map<String, AttributeValue> attrs, String key) {
-    AttributeValue v = attrs.get(key);
-    if (v == null) return null;
-    String s = v.s();
-    return (s == null || s.isBlank()) ? null : s;
-  }
-
-  private static Long readLong(Map<String, AttributeValue> attrs, String key) {
-    AttributeValue v = attrs.get(key);
-    if (v == null) return null;
-    String n = v.n();
-    if (n == null || n.isBlank()) return null;
-    try {
-      return Long.parseLong(n);
-    } catch (Exception ignore) {
-      return null;
-    }
-  }
-
-  private static Instant readInstantEpochMillis(Map<String, AttributeValue> attrs, String key) {
-    Long ms = readLong(attrs, key);
-    return ms == null ? null : Instant.ofEpochMilli(ms);
-  }
-
-  private static BigDecimal readBigDecimal(Map<String, AttributeValue> attrs, String key) {
-    AttributeValue v = attrs.get(key);
-    if (v == null)
-      return null;
-    String n = v.n();
-    if (n == null || n.isBlank())
-      return null;
-    try {
-      return new BigDecimal(n);
-    } catch (Exception ignore) {
-      return null;
-    }
+    if (PaymentDdbAttributeReader.readS(attrs, PaymentDdbConstants.FIELD_ID) == null) return null;
+    return PaymentItemMapper.toDomain(attrs);
   }
 }

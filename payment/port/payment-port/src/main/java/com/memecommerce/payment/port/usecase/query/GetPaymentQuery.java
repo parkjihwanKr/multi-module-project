@@ -1,6 +1,6 @@
 package com.memecommerce.payment.port.usecase.query;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -9,16 +9,13 @@ import lombok.Getter;
 public class GetPaymentQuery {
   private final String orderId;
   private final String productId;
-  // 서버에 저장된 필드 명
   private final String paymentKeyId;
 
   public GetPaymentQuery(
       String orderId, String productId, String paymentKeyId){
-    DomainAssert.requireNonNull("orderId", orderId);
-    DomainAssert.requireNonNull("productId", productId);
+    ValidationAssert.requireNonBlank("orderId", orderId);
+    ValidationAssert.requireNonBlank("productId", productId);
 
-    // GetPaymentQuery안에서 paymentKeyId를 입력을 못 하는 가능성이 존재해서 주석 처리
-    // DomainAssert.requireNonNull("paymentKeyId", paymentKeyId);
     this.orderId = orderId;
     this.productId = productId;
     this.paymentKeyId = paymentKeyId;

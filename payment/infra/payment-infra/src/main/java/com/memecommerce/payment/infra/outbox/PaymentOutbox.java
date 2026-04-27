@@ -1,7 +1,7 @@
 package com.memecommerce.payment.infra.outbox;
 
-import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
+import com.memecommerce.common.domain.DomainAssert;
 import java.time.Instant;
 import java.util.UUID;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;

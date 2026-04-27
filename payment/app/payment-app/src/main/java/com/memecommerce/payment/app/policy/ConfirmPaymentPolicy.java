@@ -1,0 +1,17 @@
+package com.memecommerce.payment.app.policy;
+
+import com.memecommerce.order.port.snapshot.OrderSnapshot;
+import com.memecommerce.payment.app.plan.ConfirmPaymentPlan;
+import com.memecommerce.payment.domain.entity.Payment;
+import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
+import com.memecommerce.product.port.snapshot.ProductSnapshot;
+import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSnapshot;
+
+public interface ConfirmPaymentPolicy {
+  ConfirmPaymentPlan plan(
+      OrderSnapshot orderSnapshot,
+      ProductSnapshot productSnapshot,
+      InventoryReservationSnapshot inventoryReservationSnapshot,
+      Payment before,
+      ConfirmProviderResult providerConfirmResult);
+}

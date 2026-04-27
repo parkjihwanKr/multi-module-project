@@ -32,6 +32,43 @@ Parameters:
     Type: Number
     Default: 30
 
+  PaymentTableName:
+    Type: String
+    Default: "memecommerce-payments"
+
+  PaymentOutboxTableName:
+    Type: String
+    Default: "memecommerce-payments-outbox"
+
+  OrderTableName:
+    Type: String
+    Default: "memecommerce-orders"
+
+  OrderOutboxTableName:
+    Type: String
+    Default: "memecommerce-orders-outbox"
+
+  ProductTableName:
+    Type: String
+    Default: "memecommerce-products"
+
+  InventoryTableName:
+    Type: String
+    Default: "memecommerce-inventories"
+
+  ReservationTableName:
+    Type: String
+    Default: "memecommerce-reservations"
+
+  TossBaseUrl:
+    Type: String
+    Default: "https://api.tosspayments.com"
+
+  TossSecretKey:
+    Type: String
+    NoEcho: true
+    Description: "Toss Payments secret key"
+
 Resources:
 
   # Payment entity 기준
@@ -40,7 +77,7 @@ Resources:
   PaymentsTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memecommerce-payments
+      TableName: !Ref PaymentTableName
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: id
@@ -65,7 +102,7 @@ Resources:
   PaymentsOutboxTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memecommerce-payments-outbox
+      TableName: !Ref PaymentOutboxTableName
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: id
@@ -187,6 +224,30 @@ Resources:
                 Resource:
                   - !GetAtt PaymentsOutboxTable.StreamArn
 
+              # Cross-domain reads/writes used by payment confirmation and outbox follow-up.
+              - Sid: PaymentCrossDomainTables
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:TransactGetItems
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrderOutboxTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}/index/*"
+
         # SQS access
         - PolicyName: payment-sqs
           PolicyDocument:
@@ -239,6 +300,8 @@ Resources:
         Variables:
           PAYMENT_TABLE_NAME: !Ref PaymentsTable
           PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
 
   # Stream handler for payment outbox
   # Reads DynamoDB Stream and publishes to SQS
@@ -247,7 +310,7 @@ Resources:
     Properties:
       FunctionName: !Sub "payment-outbox-stream-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.platform.adapters.lambda.payment.stream.PaymentOutboxStreamHandler::handleRequest"
+      Handler: "com.memecommerce.payment.adapters.lambda.PaymentOutboxStreamHandler::handleRequest"
       Role: !GetAtt PaymentLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -259,6 +322,8 @@ Resources:
           PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
           PAYMENT_OUTBOX_QUEUE_URL: !Ref PaymentOutboxQueue
           PAYMENT_OUTBOX_QUEUE_ARN: !GetAtt PaymentOutboxQueue.Arn
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
 
   # Event source mapping for DynamoDB Stream
   PaymentOutboxStreamEventSourceMapping:
@@ -277,7 +342,7 @@ Resources:
     Properties:
       FunctionName: !Sub "payment-outbox-consumer-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.platform.adapters.lambda.payment.consume.PaymentOutboxConsumerHandler::handleRequest"
+      Handler: "com.memecommerce.payment.adapters.lambda.PaymentOutboxConsumerHandler::handleRequest"
       Role: !GetAtt PaymentLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -289,6 +354,8 @@ Resources:
           PAYMENT_TABLE_NAME: !Ref PaymentsTable
           PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
           PAYMENT_OUTBOX_QUEUE_URL: !Ref PaymentOutboxQueue
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
 
   # SQS event source mapping for consumer
   PaymentOutboxConsumerEventSourceMapping:
@@ -315,7 +382,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PaymentHttpApi
-      RouteKey: "GET /{paymentId}/confirm"
+      RouteKey: "GET /v1/payments/{orderId}/confirm"
       Target: !Sub "integrations/${IntegConfirm}"
 
   # API Gateway permission to invoke Lambda

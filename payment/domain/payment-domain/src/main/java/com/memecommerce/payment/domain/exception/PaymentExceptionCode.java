@@ -43,6 +43,9 @@ public enum PaymentExceptionCode {
   NOT_EXIST_PROVIDER(
       HttpStatusCode.BAD_REQUEST, "PAYMENT-011",
       "존재하지 않는 결제 지원자입니다."),
+  NOT_EXIST_EVENT(
+      HttpStatusCode.BAD_REQUEST, "PAYMENT-012",
+      "존재하지 않는 Outbox Event입니다."),
   ;
 
   private final int httpStatus;

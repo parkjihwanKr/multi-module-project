@@ -1,14 +1,15 @@
 package com.memecommerce.payment.port.usecase.command;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
-import java.time.Instant;
+import com.memecommerce.payment.domain.support.PaymentAssert;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
 public class ConfirmPaymentCommand {
+
   private final String orderId;
   private final String idempotencyKey;
 
@@ -25,20 +26,27 @@ public class ConfirmPaymentCommand {
 
   @Builder
   public ConfirmPaymentCommand(
-      String orderId, String idempotencyKey,
-      String productId, Long productQty, Long amount,
-      String provider, String paymentKey, String currency,
-      String providerMethod, String approvedAt, String rawReceipt){
-    DomainAssert.requireNonNull("orderId", orderId);
-    DomainAssert.requireNonNull("productId", productId);
-    DomainAssert.requireNonNull("idempotencyKey", idempotencyKey);
-    DomainAssert.requireNonNull("provider", provider);
-    DomainAssert.requireNonNull("paymentKey", paymentKey);
+      String orderId,
+      String idempotencyKey,
+      String productId,
+      Long productQty,
+      Long amount,
+      String provider,
+      String paymentKey,
+      String currency,
+      String providerMethod,
+      String approvedAt,
+      String rawReceipt) {
 
-    // TODO : Enum 검증을 추가해야 할 듯?
-    DomainAssert.requireNonNull("currency", currency);
-    if (amount > 0L)
-      throw new PaymentCustomException(PaymentExceptionCode.PRICE_IS_POSITIVE);
+    validateAll(
+        orderId,
+        idempotencyKey,
+        productId,
+        productQty,
+        amount,
+        provider,
+        paymentKey,
+        currency);
 
     this.orderId = orderId;
     this.productId = productId;
@@ -53,10 +61,56 @@ public class ConfirmPaymentCommand {
     this.rawReceipt = rawReceipt;
   }
 
+  private static void validateAll(
+      String orderId,
+      String idempotencyKey,
+      String productId,
+      Long productQty,
+      Long amount,
+      String provider,
+      String paymentKey,
+      String currency) {
+
+    // 1) 怨듯넻 ?앸퀎??寃利?
+    ValidationAssert.ValidationErrors errors =
+        ValidationAssert.collect(
+            () -> ValidationAssert.requireNonBlank("orderId", orderId),
+            () -> ValidationAssert.requireNonBlank("productId", productId));
+
+    // 2) Payment ?꾨뱶 寃利?
+    ValidationAssert.ValidationErrors paymentErrors =
+        ValidationAssert.collect(
+            () -> ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey),
+            () -> PaymentAssert.requireProvider("provider", provider),
+            () -> ValidationAssert.requireNonBlank("paymentKey", paymentKey),
+            () -> PaymentAssert.requireCurrency("currency", currency),
+            () -> PaymentAssert.requirePositiveAmount("amount", amount),
+            () -> PaymentAssert.requireProductQty("productQty", productQty));
+
+    // 3) ?먮윭 蹂묓빀
+    errors.merge(paymentErrors);
+
+    // 4) 寃곗젣 ?덉쇅濡?蹂??
+    if (errors.hasErrors()) {
+      throw new PaymentCustomException(
+          PaymentExceptionCode.REQUIRED_FIELDS,
+          errors.joinedMessage());
+    }
+  }
+
   public static ConfirmPaymentCommand of(
-      String orderId, String productId, String idempotencyKey, String provider,
-      String paymentKey, String currency, Long amount, String providerMethod,
-      String approvedAt, Long productQty, String rawReceipt){
+      String orderId,
+      String productId,
+      String idempotencyKey,
+      String provider,
+      String paymentKey,
+      String currency,
+      Long amount,
+      String providerMethod,
+      String approvedAt,
+      Long productQty,
+      String rawReceipt) {
+
     return ConfirmPaymentCommand.builder()
         .orderId(orderId)
         .productId(productId)

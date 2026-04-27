@@ -9,6 +9,8 @@ public interface OrderOutboxProcessorServiceV1 {
   void publishToQueue(PublishOrderOutboxToQueueCommand cmd);
   void consume(ConsumeOrderOutboxRequest cmd);
   boolean tryMarkProcessing(String outboxId);
+  void markDone(String outboxId);
+  void markFailed(String outboxId, String reason);
   ConsumeOrderOutboxMessageResult convertToMessageResult(OrderOutboxConsumeMessage message);
   // void consume(SQSEvent event);
 }
