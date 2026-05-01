@@ -6,7 +6,7 @@ import com.memecommerce.session.domain.exception.SessionExceptionCode;
 import com.memecommerce.session.domain.factory.SessionFactory;
 import com.memecommerce.session.port.export.SessionOutboundPortV1;
 import com.memecommerce.session.port.repository.SessionRepositoryV1;
-import com.memecommerce.session.port.usecase.query.CreateSessionQuery;
+import com.memecommerce.session.port.usecase.command.CreateSessionCommand;
 import com.memecommerce.session.port.usecase.snapshot.SessionSnapshot;
 import java.time.Clock;
 import java.time.Instant;
@@ -21,7 +21,7 @@ public class SessionOutboundPortImplV1 implements SessionOutboundPortV1 {
   private final SessionRepositoryV1 sessionRepository;
 
   @Override
-  public SessionSnapshot save(CreateSessionQuery command) {
+  public SessionSnapshot save(CreateSessionCommand command) {
     Instant now = Instant.now(clock);
     Session session = sessionFactory.of(
         command.getSub(), command.getRefreshToken(), command.getRefreshTtlSec(), now);

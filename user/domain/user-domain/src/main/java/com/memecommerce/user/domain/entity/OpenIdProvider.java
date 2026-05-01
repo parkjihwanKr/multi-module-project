@@ -20,7 +20,7 @@ public enum OpenIdProvider {
     return provider;
   }
 
-  // String → Enum 변환
+  // 문자열을 Enum으로 변환
   public static OpenIdProvider fromString(String value) {
     for (OpenIdProvider p : OpenIdProvider.values()) {
       if (p.getProvider().equalsIgnoreCase(value)) {

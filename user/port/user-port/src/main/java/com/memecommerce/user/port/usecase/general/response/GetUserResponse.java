@@ -1,4 +1,4 @@
-package com.memecommerce.user.port.usecase.general.result;
+package com.memecommerce.user.port.usecase.general.response;
 
 import com.memecommerce.common.web.pii.PiiMasker;
 import com.memecommerce.user.domain.entity.User;
@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class UserResult {
+public class GetUserResponse {
 
   private final String name;
   private final String nickname;
@@ -15,7 +15,7 @@ public class UserResult {
   private final String email;
 
   @Builder
-  private UserResult(
+  private GetUserResponse(
       String name, String nickname, String phoneNumber,
       String address, String email) {
     this.name = PiiMasker.maskName(name);
@@ -25,8 +25,8 @@ public class UserResult {
     this.email = PiiMasker.maskEmail(email);
   }
 
-  public static UserResult from(User user) {
-    return UserResult.builder()
+  public static GetUserResponse from(User user) {
+    return GetUserResponse.builder()
         .name(user.getName())
         .nickname(user.getNickname())
         .phoneNumber(user.getPhoneNumber())

@@ -21,7 +21,7 @@ public class UserRequestDto {
     @NotBlank(message = "실명은 필수 입력란입니다.")
     private String name;
     @NotBlank(message = "전화번호는 필수 입력란입니다.")
-    private String phoneNumber;         // updatable(예시)
+    private String phoneNumber;         // 수정 가능 항목 예시
     @NotBlank(message = "닉네임은 필수 입력란입니다.")
     private String nickname;
     @NotBlank(message = "주소는 필수 입력란입니다.")
@@ -50,7 +50,7 @@ public class UserRequestDto {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class FileMeta {
-      // Client에서 Server로 이동 (frontend에서 직접 계산해서 보내줌.)
+      // 클라이언트에서 서버로 이동 (프론트엔드에서 직접 계산해서 보냄)
       @NotBlank(message = "이미지/증명서 키는 필수 입력란입니다.")
       private String key;
       @NotBlank(message = "이미지/증명서의 컨텐츠타입은 필수 입력란입니다.")

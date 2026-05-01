@@ -15,6 +15,7 @@ import com.memecommerce.file.infra.service.MemeEmojiFileService;
 import com.memecommerce.file.infra.service.PresignServiceImplV1;
 import com.memecommerce.file.infra.service.ProductFileService;
 import com.memecommerce.file.infra.service.RoleProofFileService;
+import com.memecommerce.file.infra.service.UserProfileFileService;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
 import com.memecommerce.file.port.repository.FileRepositoryV1;
@@ -73,6 +74,7 @@ public final class FileWiring {
   private static volatile MemeEmojiFileService cachedMemeEmojiFileService;
   private static volatile ProductFileService cachedProductFileService;
   private static volatile RoleProofFileService cachedRoleProofFileService;
+  private static volatile UserProfileFileService cachedUserProfileFileService;
 
   private static volatile FileServiceV1 cachedService;
   private static volatile PresignServiceV1 cachedPresignService;
@@ -198,6 +200,17 @@ public final class FileWiring {
     }
   }
 
+  private static UserProfileFileService userProfileFileService() {
+    UserProfileFileService local = cachedUserProfileFileService;
+    if (local != null) return local;
+
+    synchronized (FileWiring.class) {
+      if (cachedUserProfileFileService != null) return cachedUserProfileFileService;
+      cachedUserProfileFileService = new UserProfileFileService(fileRepository());
+      return cachedUserProfileFileService;
+    }
+  }
+
   // 4) application/service
   private static String requireNonBlank(String name, String value) {
     if (value == null || value.trim().isEmpty()) {
@@ -273,7 +286,8 @@ public final class FileWiring {
           productFileService(),
           emojiFileService(),
           memeEmojiFileService(),
-          roleProofFileService()
+          roleProofFileService(),
+          userProfileFileService()
       );
       return cachedOutboundPort;
     }

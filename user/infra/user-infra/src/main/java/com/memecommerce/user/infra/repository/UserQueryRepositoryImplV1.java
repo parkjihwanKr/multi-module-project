@@ -1,15 +1,15 @@
 package com.memecommerce.user.infra.repository;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.infra.constants.UserDdbConstants;
+import com.memecommerce.user.infra.mapper.UserNicknameQueryMapper;
 import com.memecommerce.user.infra.mapper.UserRecordMapper;
 import com.memecommerce.user.infra.mapper.UserRoleQueryMapper;
-import com.memecommerce.user.infra.validator.UserAttributeValidator;
 import com.memecommerce.user.infra.validator.UserValidator;
 import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,104 +25,129 @@ import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
   private final DynamoDbClient dynamoDbClient;
   private final String table;
-  private final ObjectMapper objectMapper;
   private final UserValidator validator;
-  private final UserAttributeValidator attributeValidator;
 
   @Override
   public Optional<User> findBySub(String sub) {
-    // 1) sub 검증
     validator.validateSub(sub);
 
-    // 2) PK key 생성
-    Map<String, AttributeValue> key =
-        Map.of(UserDdbConstants.FIELD_SUB, AttributeValue.builder().s(sub).build());
+    GetItemResponse response =
+        dynamoDbClient.getItem(
+            GetItemRequest.builder()
+                .tableName(table)
+                .key(pk(sub))
+                .build());
 
-    // 3) 단건 조회
-    GetItemRequest request =
-        GetItemRequest.builder()
-            .tableName(table)
-            .key(key)
-            .build();
-
-    GetItemResponse response = dynamoDbClient.getItem(request);
     if (!response.hasItem() || response.item().isEmpty()) {
       return Optional.empty();
     }
 
-    // 4) Domain 변환
+    validateItem(response.item());
     return Optional.of(UserRecordMapper.toDomain(response.item()));
   }
 
   @Override
   public User getUser(String sub) {
-    // 1) sub 검증
-    validator.validateSub(sub);
-
-    // 2) 사용자 단건 조회
     return findBySub(sub)
         .orElseThrow(() -> new UserCustomException(UserExceptionCode.NOT_FOUND));
   }
 
   @Override
   public String getNicknameBySubOrThrow(String sub) {
-    // 1) sub 검증
-    validator.validateSub(sub);
-
-    // 2) 사용자 단건 조회
     User user = getUser(sub);
-
-    // 3) nickname 검증
     String nickname = user.getNickname();
     if (nickname == null || nickname.isBlank()) {
-      throw new UserCustomException(UserExceptionCode.REQUIRED_FILES, UserDdbConstants.FIELD_NICKNAME);
+      throw new UserCustomException(
+          UserExceptionCode.REQUIRED_FILES, UserDdbConstants.FIELD_NICKNAME);
     }
-
-    // 4) nickname 반환
     return nickname;
   }
 
   @Override
   public String getPubIdBySubOrThrow(String sub) {
-    // 1) sub 검증
-    validator.validateSub(sub);
-
-    // 2) 사용자 단건 조회
     User user = getUser(sub);
-
-    // 3) pubId 검증
     String pubId = user.getPubId();
     if (pubId == null || pubId.isBlank()) {
-      throw new UserCustomException(UserExceptionCode.REQUIRED_FILES, UserDdbConstants.FIELD_PUB_ID);
+      throw new UserCustomException(
+          UserExceptionCode.REQUIRED_FILES, UserDdbConstants.FIELD_PUB_ID);
     }
-
-    // 4) pubId 반환
     return pubId;
   }
 
   @Override
   public List<User> findAllAdmin(String role) {
-    // 1) role 검증
     validator.validateRole(role);
 
-    // 2) RoleIndex 기준 query 구성
-    QueryRequest request =
+    List<User> users = new ArrayList<>();
+    Map<String, AttributeValue> lastEvaluatedKey = null;
+    do {
+      QueryResponse response =
+          dynamoDbClient.query(buildRoleQueryRequest(role, lastEvaluatedKey));
+
+      for (Map<String, AttributeValue> item : response.items()) {
+        validateItem(item);
+        users.add(UserRecordMapper.toDomain(item));
+      }
+
+      lastEvaluatedKey = response.lastEvaluatedKey();
+    } while (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty());
+
+    return users;
+  }
+
+  @Override
+  public boolean isNicknameAvailable(String nickname) {
+    validator.validateNickname(nickname);
+
+    QueryResponse response =
+        dynamoDbClient.query(
+            QueryRequest.builder()
+                .tableName(table)
+                .indexName(UserDdbConstants.NICKNAME_INDEX)
+                .keyConditionExpression(UserDdbConstants.KEY_CONDITION_NICKNAME)
+                .expressionAttributeNames(UserNicknameQueryMapper.expressionAttributeNames())
+                .expressionAttributeValues(UserNicknameQueryMapper.buildNicknameValues(nickname))
+                .limit(1)
+                .build());
+
+    return response.count() == 0;
+  }
+
+  private QueryRequest buildRoleQueryRequest(
+      String role,
+      Map<String, AttributeValue> exclusiveStartKey) {
+    QueryRequest.Builder builder =
         QueryRequest.builder()
             .tableName(table)
             .indexName(UserDdbConstants.ROLE_INDEX)
             .keyConditionExpression(UserDdbConstants.KEY_CONDITION_ROLE)
             .expressionAttributeNames(UserRoleQueryMapper.expressionAttributeNames())
             .expressionAttributeValues(UserRoleQueryMapper.buildRoleValues(role))
-            .scanIndexForward(false)
-            .build();
+            .scanIndexForward(false);
 
-    // 3) query 실행
-    QueryResponse response = dynamoDbClient.query(request);
+    if (exclusiveStartKey != null && !exclusiveStartKey.isEmpty()) {
+      builder.exclusiveStartKey(exclusiveStartKey);
+    }
 
-    // 4) item -> domain 변환
-    return response.items().stream()
-        .peek(attributeValidator::validateItem)
-        .map(UserRecordMapper::toDomain)
-        .toList();
+    return builder.build();
+  }
+
+  private Map<String, AttributeValue> pk(String sub) {
+    return Map.of(UserDdbConstants.FIELD_SUB, AttributeValue.fromS(sub));
+  }
+
+  private void validateItem(Map<String, AttributeValue> item) {
+    if (item == null || item.isEmpty()) {
+      throw new UserCustomException(UserExceptionCode.NOT_FOUND);
+    }
+
+    requireNonBlank(item, UserDdbConstants.FIELD_SUB);
+  }
+
+  private void requireNonBlank(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue value = item.get(fieldName);
+    if (value == null || value.s() == null || value.s().isBlank()) {
+      throw new UserCustomException(UserExceptionCode.REQUIRED_FILES, fieldName);
+    }
   }
 }

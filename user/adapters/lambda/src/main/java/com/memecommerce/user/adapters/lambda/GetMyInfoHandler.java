@@ -8,21 +8,30 @@ import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
 import com.memecommerce.platform.adapters.lambda.response.GatewayResponsesV2;
 import com.memecommerce.platform.wiring.PlatformWiring;
-import com.memecommerce.user.api.view.UserView;
-import com.memecommerce.user.port.service.UserServiceV1;
-import com.memecommerce.user.port.usecase.general.result.UserResult;
-import java.util.Map;
+import com.memecommerce.user.port.app.UserApplicationServiceV1;
+import com.memecommerce.user.port.usecase.general.response.GetUserResponse;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+/*
+ * Lambda name : get-my-info-adapters-${DeployEnv}
+ * Route Path  : GET /v1/users/me
+ */
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private static final UserServiceV1 userService = PlatformWiring.userService();
+  private final UserApplicationServiceV1 userApplicationService;
+  public GetMyInfoHandler(){
+    this(PlatformWiring.userApplicationService());
+  }
+  public GetMyInfoHandler(UserApplicationServiceV1 userApplicationService){
+    this.userApplicationService = userApplicationService;
+  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
@@ -37,18 +46,13 @@ public class GetMyInfoHandler
       }
 
       // 2) 사용자 식별자 추출 (JWT authorizer claims)
-      String sub = extractSub(req);
-      if (isBlank(sub))
-        return ApiErrorResponses.forbidden(
-            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
-            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+      String sub = AuthClaims.extractSub(req);
 
       // 3) 유저 조회
-      UserResult userResult = userService.getUserInfo(sub);
+      GetUserResponse userResponse = userApplicationService.get(sub);
 
       // 4) 응답 구성
-      UserView view = UserView.from(userResult);
-      StandardResponse<UserView> payload = StandardResponse.ok(view);
+      StandardResponse<GetUserResponse> payload = StandardResponse.ok(userResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (Exception e) {
       log.info("GetMyInfo error: " + e.getMessage());
@@ -56,15 +60,5 @@ public class GetMyInfoHandler
           GlobalExceptionCode.SERVER_ERROR.getErrorCode(),
           GlobalExceptionCode.SERVER_ERROR.getMessage(), t0);
     }
-  }
-
-  private static String extractSub(GatewayHttpRequest req) {
-    Map<String, Object> claims = req.claims();
-    if (claims == null || claims.isEmpty()) return null;
-    return claims.get("sub").toString();
-  }
-
-  private static boolean isBlank(String s) {
-    return s == null || s.isBlank();
   }
 }

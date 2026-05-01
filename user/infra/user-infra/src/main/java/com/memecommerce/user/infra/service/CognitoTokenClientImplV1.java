@@ -17,37 +17,40 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
-import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class CognitoTokenClientImplV1 implements CognitoTokenClient {
 
+  private static final Base64.Encoder B64 = Base64.getEncoder();
+
   private final ObjectMapper OM;
   private final HttpClient httpClient;
-  private static final Base64.Encoder B64 = Base64.getEncoder();
-  private static final AtomicBoolean WARMED_UP = new AtomicBoolean(false);
+
   @Override
   public TokenBundle exchangeAuthCode(CognitoTokenRequest request) {
-    // 1) application/x-www-form-urlencoded body
     String form = createForm(request.getClientId(), request.getRedirectUri());
 
-    // 2) Authorization header or client_id in form
     String authorization = null;
     if (!isBlank(request.getClientSecret())) {
-      authorization = AuthConstants.BASIC + " " + B64.encodeToString(
-          (request.getClientId() + ":" + request.getClientSecret()).getBytes(StandardCharsets.UTF_8));
+      authorization =
+          AuthConstants.BASIC
+              + " "
+              + B64.encodeToString(
+                  (request.getClientId() + ":" + request.getClientSecret())
+                      .getBytes(StandardCharsets.UTF_8));
     } else {
       form += "&client_id=" + url(request.getClientId());
     }
 
     try {
-      HttpRequest.Builder rb = HttpRequest.newBuilder()
-          .uri(URI.create(request.getTokenEndpoint()))
-          .timeout(Duration.ofSeconds(10))
-          .header("Content-Type", "application/x-www-form-urlencoded")
-          .header("Accept", "application/json")
-          .POST(HttpRequest.BodyPublishers.ofString(form));
+      HttpRequest.Builder rb =
+          HttpRequest.newBuilder()
+              .uri(URI.create(request.getTokenEndpoint()))
+              .timeout(Duration.ofSeconds(10))
+              .header("Content-Type", "application/x-www-form-urlencoded")
+              .header("Accept", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString(form));
 
       if (authorization != null) {
         rb.header("Authorization", authorization);
@@ -73,9 +76,7 @@ public class CognitoTokenClientImplV1 implements CognitoTokenClient {
       int expiresIn = root.path(AuthConstants.EXPIRES_IN).asInt(3600);
 
       return TokenBundle.of(access, refresh, idToken, expiresIn);
-
     } catch (Exception e) {
-      // infra 레벨 예외: 상위(AuthServiceImplV1)에서 user-facing 메시지로 변환
       throw new RuntimeException("exchangeAuthCode failed", e);
     }
   }
@@ -83,31 +84,26 @@ public class CognitoTokenClientImplV1 implements CognitoTokenClient {
   @Override
   public TokenBundle refresh(CognitoRefreshRequest request) {
     String form = createRefreshTokenForm(request.getRefreshToken());
-
-    String authorization = buildBasicAuthorization(
-        request.getClientId(),
-        request.getClientSecret()
-    );
+    String authorization = buildBasicAuthorization(request.getClientId(), request.getClientSecret());
 
     if (authorization == null) {
       form = appendClientId(form, request.getClientId());
     }
 
     try {
-      HttpRequest.Builder rb = HttpRequest.newBuilder()
-          .uri(URI.create(request.getTokenEndpoint()))
-          .timeout(Duration.ofSeconds(10))
-          .header("Content-Type", "application/x-www-form-urlencoded")
-          .header("Accept", "application/json")
-          .POST(HttpRequest.BodyPublishers.ofString(form));
+      HttpRequest.Builder rb =
+          HttpRequest.newBuilder()
+              .uri(URI.create(request.getTokenEndpoint()))
+              .timeout(Duration.ofSeconds(10))
+              .header("Content-Type", "application/x-www-form-urlencoded")
+              .header("Accept", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString(form));
 
       if (authorization != null) {
         rb.header("Authorization", authorization);
       }
 
-      HttpResponse<String> res =
-          httpClient.send(rb.build(), HttpResponse.BodyHandlers.ofString());
-
+      HttpResponse<String> res = httpClient.send(rb.build(), HttpResponse.BodyHandlers.ofString());
       int sc = res.statusCode();
       String body = res.body();
 
@@ -130,33 +126,30 @@ public class CognitoTokenClientImplV1 implements CognitoTokenClient {
 
   @Override
   public void revoke(CognitoRevokeRequest request) {
-    // 1) 필수 변수 상수화
     final String revokeEndPoint = request.getRevokeEndpoint();
     final String refreshToken = request.getRefreshToken();
     final String clientId = request.getClientId();
     final String clientSecret = request.getClientSecret();
 
-    // 2) revokeForm 생성
     String form = createRevokeForm(refreshToken);
-
     String authorization = buildBasicAuthorization(clientId, clientSecret);
     if (authorization == null) {
       form = appendClientId(form, clientId);
     }
 
-    // 3) Cognito revoke 호출 : refreshToken invalidation
     try {
-      HttpRequest.Builder rb = HttpRequest.newBuilder()
-          .uri(URI.create(revokeEndPoint))
-          .timeout(Duration.ofSeconds(10))
-          .header("Content-Type", "application/x-www-form-urlencoded")
-          .header("Accept", "application/json")
-          .POST(HttpRequest.BodyPublishers.ofString(form));
+      HttpRequest.Builder rb =
+          HttpRequest.newBuilder()
+              .uri(URI.create(revokeEndPoint))
+              .timeout(Duration.ofSeconds(10))
+              .header("Content-Type", "application/x-www-form-urlencoded")
+              .header("Accept", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString(form));
 
-      if (authorization != null)
+      if (authorization != null) {
         rb.header("Authorization", authorization);
+      }
 
-      // 4) Cognito revoke resp 구성
       HttpResponse<String> res = httpClient.send(rb.build(), HttpResponse.BodyHandlers.ofString());
       int sc = res.statusCode();
       String body = res.body();
@@ -166,37 +159,6 @@ public class CognitoTokenClientImplV1 implements CognitoTokenClient {
       }
     } catch (Exception e) {
       throw new RuntimeException("revoke failed", e);
-    }
-  }
-
-  @Override
-  public void warmup(URI oidcConfigUri) {
-    if (oidcConfigUri == null) return;
-    if (!WARMED_UP.compareAndSet(false, true)) return;
-
-    try {
-      // 1) URI/HTTP path warm
-      HttpRequest req = HttpRequest.newBuilder()
-          .uri(oidcConfigUri)
-          .timeout(Duration.ofSeconds(2))
-          .header("Accept", "application/json")
-          .GET()
-          .build();
-
-      HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-
-      // 2) Jackson path warm (파싱까지 한번 태워두면 이후 readTree 비용이 줄어드는 편)
-      String body = res.body();
-      if (body != null && !body.isBlank()) {
-        try {
-          OM.readTree(body);
-        } catch (Exception ignore) {
-          // warmup 이므로 무시
-        }
-      }
-
-    } catch (Exception ignore) {
-      // warmup 이므로 무시
     }
   }
 
@@ -214,20 +176,21 @@ public class CognitoTokenClientImplV1 implements CognitoTokenClient {
   }
 
   private static String preview(String body) {
-    if (body == null) return "null";
+    if (body == null) {
+      return "null";
+    }
     String b = body.replace("\n", " ").replace("\r", " ");
     return b.substring(0, Math.min(300, b.length()));
   }
 
-  private String createForm(String code, String redirectUri){
+  private String createForm(String code, String redirectUri) {
     return "grant_type=authorization_code"
         + "&code=" + url(code)
         + "&redirect_uri=" + url(redirectUri);
   }
 
   private static String createRefreshTokenForm(String refreshToken) {
-    return "grant_type=refresh_token"
-        + "&refresh_token=" + url(refreshToken);
+    return "grant_type=refresh_token" + "&refresh_token=" + url(refreshToken);
   }
 
   private static String createRevokeForm(String refreshToken) {
@@ -245,7 +208,8 @@ public class CognitoTokenClientImplV1 implements CognitoTokenClient {
     if (isBlank(clientId) || isBlank(clientSecret)) {
       return null;
     }
-    return AuthConstants.BASIC + " "
+    return AuthConstants.BASIC
+        + " "
         + B64.encodeToString((clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
   }
 }

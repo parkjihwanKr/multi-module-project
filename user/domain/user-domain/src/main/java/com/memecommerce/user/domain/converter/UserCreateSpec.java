@@ -31,7 +31,7 @@ public class UserCreateSpec {
       String phoneNumber, String nickname, String address, Long ver, Role role) {
     this.sub = DomainAssert.requireNonBlank("sub", sub);
 
-    // email: null/blank 방지 + 형식 검증
+    // 이메일 null/blank 방지 + 형식 검증
     String nonBlankEmail = DomainAssert.requireNonBlank("email", email);
     this.email = validateEmail(nonBlankEmail);
     this.name = DomainAssert.requireNonBlank("name", name);

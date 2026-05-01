@@ -7,6 +7,7 @@ import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.user.app.AuthApplicationServiceImplV1;
 import com.memecommerce.user.app.UserApplicationServiceImplV1;
+import com.memecommerce.user.app.policy.PatchUserPolicyImplV1;
 import com.memecommerce.user.infra.cognito.CognitoTokenClient;
 import com.memecommerce.user.infra.env.EnvProvider;
 import com.memecommerce.user.infra.env.EnvVars;
@@ -21,7 +22,6 @@ import com.memecommerce.user.infra.repository.UserQueryRepositoryImplV1;
 import com.memecommerce.user.infra.service.AuthServiceImplV1;
 import com.memecommerce.user.infra.service.CognitoTokenClientImplV1;
 import com.memecommerce.user.infra.service.UserServiceImplV1;
-import com.memecommerce.user.infra.validator.UserAttributeValidator;
 import com.memecommerce.user.infra.validator.UserValidator;
 import com.memecommerce.user.port.app.AuthApplicationServiceV1;
 import com.memecommerce.user.port.app.UserApplicationServiceV1;
@@ -44,7 +44,6 @@ public final class UserWiring {
   private static volatile UserFactory cachedFactory;
   private static volatile PubIdGenerator cachedPubIdGenerator;
   private static volatile UserValidator cachedValidator;
-  private static volatile UserAttributeValidator cachedAttributeValidator;
   private static volatile UserServiceV1 cachedService;
   private static volatile AuthServiceV1 cachedAuthService;
   private static volatile UserQueryRepositoryV1 cachedCrudRepo;
@@ -134,18 +133,6 @@ public final class UserWiring {
     }
   }
 
-  public static UserAttributeValidator attributeValidator() {
-    UserAttributeValidator local = cachedAttributeValidator;
-    if (local != null) return local;
-
-    synchronized (UserWiring.class) {
-      if (cachedAttributeValidator == null) {
-        cachedAttributeValidator = new UserAttributeValidator();
-      }
-      return cachedAttributeValidator;
-    }
-  }
-
   public static UserServiceV1 userService() {
     UserServiceV1 local = cachedService;
     if (local != null) return local;
@@ -181,7 +168,7 @@ public final class UserWiring {
     synchronized (UserWiring.class) {
       if (cachedCrudRepo == null) {
         cachedCrudRepo = new UserQueryRepositoryImplV1(
-            ddbClient(), ENV_TABLE, objectMapper(), validator(), attributeValidator());
+            ddbClient(), ENV_TABLE, validator());
       }
       return cachedCrudRepo;
     }
@@ -193,7 +180,7 @@ public final class UserWiring {
 
     synchronized (UserWiring.class) {
       if (cachedAtomicRepo == null) {
-        cachedAtomicRepo = new UserAtomicRepositoryImplV1(ddbClient(), ENV_TABLE);
+        cachedAtomicRepo = new UserAtomicRepositoryImplV1(ddbClient(), ENV_TABLE, validator());
       }
       return cachedAtomicRepo;
     }
@@ -207,7 +194,8 @@ public final class UserWiring {
     synchronized (UserWiring.class) {
       if (cachedApplicationService == null) {
         cachedApplicationService
-            = new UserApplicationServiceImplV1(userService(), fileOutboundPort);
+            = new UserApplicationServiceImplV1(
+                userService(), fileOutboundPort, new PatchUserPolicyImplV1());
       }
       return cachedApplicationService;
     }

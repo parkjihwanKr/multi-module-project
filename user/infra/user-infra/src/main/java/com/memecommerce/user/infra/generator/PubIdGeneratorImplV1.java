@@ -4,7 +4,7 @@ import com.memecommerce.user.port.generator.PubIdGenerator;
 import java.security.SecureRandom;
 import java.util.Base64;
 
-// S3 인프라 안에서의 bucket Key 역할
+// S3 인프라 안에서의 버킷 키 역할
 public final class PubIdGeneratorImplV1 implements PubIdGenerator {
   private final SecureRandom random = new SecureRandom();
   private static final Base64.Encoder B64 = Base64.getUrlEncoder().withoutPadding();

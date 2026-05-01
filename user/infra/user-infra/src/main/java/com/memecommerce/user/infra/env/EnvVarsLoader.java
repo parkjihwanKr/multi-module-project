@@ -8,9 +8,9 @@ public final class EnvVarsLoader {
   public EnvVars load(EnvProvider env) {
     String domain = trimToNull(env.get(AuthConstants.COGNITO_DOMAIN));
     String clientId = trimToNull(env.get(AuthConstants.COGNITO_CLIENT_ID));
-    String clientSecret = trimToNull(env.get(AuthConstants.COGNITO_CLIENT_SECRET)); // optional
+    String clientSecret = trimToNull(env.get(AuthConstants.COGNITO_CLIENT_SECRET)); // 선택값
     String redirectUri = trimToNull(env.get(AuthConstants.REDIRECT_URI));
-    String cookieDomain = trimToNull(env.get(AuthConstants.COOKIE_DOMAIN)); // optional
+    String cookieDomain = trimToNull(env.get(AuthConstants.COOKIE_DOMAIN)); // 선택값
 
     String redirectAfterLogin = Optional.ofNullable(trimToNull(env.get(AuthConstants.REDIRECT_AFTER_LOGIN)))
         .filter(s -> !s.isBlank())

@@ -19,7 +19,7 @@ public class UserPatchSpec {
   @Builder(toBuilder = true)
   private UserPatchSpec(
       String name, String phoneNumber, String nickname, String address) {
-    // email: null/blank 방지 + 형식 검증
+    // 이메일 null/blank 방지 + 형식 검증
     this.name = DomainAssert.requireNonBlank("name", name);
     this.nickname = DomainAssert.requireNonBlank("nickname", nickname);
     this.phoneNumber = validatePhone(phoneNumber);
