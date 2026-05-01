@@ -6,8 +6,8 @@ dependencies {
     implementation project(':order:port:order-port')
     api project(':common:api')
 
-    api "com.fasterxml.jackson.core:jackson-databind:2.17.+"
-    api "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.+"
+    api "com.fasterxml.jackson.core:jackson-databind:2.17.2"
+    api "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2"
 }
 
 // fat jar 이름을 CI 기대값과 일치시키기 (api-user.jar)

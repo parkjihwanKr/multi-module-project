@@ -3,6 +3,6 @@ dependencies {
     implementation project(":file:domain:file-domain")
     implementation project(":user:port:user-port")
 
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.1'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
     implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
 }
