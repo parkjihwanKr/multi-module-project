@@ -9,8 +9,8 @@ import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 외부 Provider 사전 가입 처리
- * Kakao, Naver, Google 허용 예정 -> 현재는 Kakao만 허용
+ * 외부 제공자 사전 가입 처리
+ * 카카오, 네이버, 구글 허용 예정 -> 현재는 카카오만 허용
  * */
 @Slf4j
 public class PreSignupHandler

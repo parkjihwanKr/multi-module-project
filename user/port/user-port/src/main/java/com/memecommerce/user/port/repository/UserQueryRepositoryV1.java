@@ -10,4 +10,5 @@ public interface UserQueryRepositoryV1 {
   String getNicknameBySubOrThrow(String sub);
   String getPubIdBySubOrThrow(String sub);
   List<User> findAllAdmin(String role);
+  boolean isNicknameAvailable(String nickname);
 }

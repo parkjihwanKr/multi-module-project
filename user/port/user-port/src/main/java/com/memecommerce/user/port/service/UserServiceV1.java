@@ -1,19 +1,20 @@
 package com.memecommerce.user.port.service;
 
-import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.port.usecase.general.query.PostConfirmUserQuery;
-import com.memecommerce.user.port.usecase.general.request.PatchUserRequest;
-import com.memecommerce.user.port.usecase.general.request.PostConfirmRequest;
-import com.memecommerce.user.port.usecase.general.result.UserResult;
+import com.memecommerce.user.port.usecase.general.command.PatchUserCommand;
+import com.memecommerce.user.port.usecase.general.command.PatchUserRoleCommand;
+import com.memecommerce.user.port.usecase.general.command.PostConfirmUserCommand;
 
 public interface UserServiceV1 {
-  UserResult getUserInfo(String sub);
-  void touchLastLogin(String sub);
-  UserResult patchMyInfo(PatchUserRequest request);
+  User get(String sub);
+  User touchLastLogin(String sub);
   String getNickname(String sub);
-  User requestPatchRoleAndReturn(String sub, String requestRole);
+  User patchRole(PatchUserRoleCommand command);
   void validateUserOrThrow(String sub);
-  User postConfirmAndReturn(PostConfirmRequest request, String providerName);
+  void postConfirm(PostConfirmUserCommand command);
   User findBySub(String sub);
+  boolean isNicknameAvailable(String nickname);
+  User patch(PatchUserCommand command);
+  void softDelete(String sub);
+  void restore(String sub);
 }

@@ -6,10 +6,10 @@ import com.memecommerce.session.domain.exception.SessionExceptionCode;
 import com.memecommerce.session.domain.factory.SessionFactory;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.port.repository.SessionRepositoryV1;
-import com.memecommerce.session.port.usecase.query.CreateSessionQuery;
-import com.memecommerce.session.port.usecase.query.DeleteSessionQuery;
+import com.memecommerce.session.port.usecase.command.CreateSessionCommand;
+import com.memecommerce.session.port.usecase.command.DeleteSessionCommand;
 import com.memecommerce.session.port.usecase.query.GetSessionQuery;
-import com.memecommerce.session.port.usecase.query.UpsertSessionQuery;
+import com.memecommerce.session.port.usecase.command.UpsertSessionCommand;
 import com.memecommerce.session.port.usecase.snapshot.SessionSnapshot;
 import java.time.Clock;
 import java.time.Instant;
@@ -23,7 +23,7 @@ public class SessionQueryOutboundPortImplV1 implements SessionQueryOutboundPortV
   private final SessionRepositoryV1 sessionRepository;
 
   @Override
-  public SessionSnapshot save(CreateSessionQuery query) {
+  public SessionSnapshot save(CreateSessionCommand query) {
     Instant now = Instant.now(clock);
     Session session = sessionFactory.of(
         query.getSub(), query.getRefreshToken(), query.getRefreshTtlSec(), now);
@@ -39,7 +39,7 @@ public class SessionQueryOutboundPortImplV1 implements SessionQueryOutboundPortV
   }
 
   @Override
-  public SessionSnapshot upsert(UpsertSessionQuery query) {
+  public SessionSnapshot upsert(UpsertSessionCommand query) {
     Instant now = Instant.now(clock);
     Session updatedSession = sessionFactory.of(
         query.getUserSub(), query.getRefreshToken(), query.getRefreshTtl(), now);
@@ -48,7 +48,7 @@ public class SessionQueryOutboundPortImplV1 implements SessionQueryOutboundPortV
   }
 
   @Override
-  public void delete(DeleteSessionQuery query) {
+  public void delete(DeleteSessionCommand query) {
     sessionRepository.revoke(query.getSub(), query.getSessionType());
   }
 }

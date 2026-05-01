@@ -1,0 +1,47 @@
+package com.memecommerce.user.adapters.lambda;
+
+import com.amazonaws.services.lambda.runtime.Context;
+import com.amazonaws.services.lambda.runtime.RequestHandler;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
+import com.memecommerce.user.api.converter.UserApiConverter;
+import com.memecommerce.user.port.app.UserApplicationServiceV1;
+
+/*
+ * Lambda name : restore-user-adapters-${DeployEnv}
+ * Route Path  : PATCH /v1/users/restore
+ */
+public class RestoreUserHandler
+    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+
+  private final UserApplicationServiceV1 userApplicationService;
+
+  public RestoreUserHandler(){
+    this(PlatformWiring.userApplicationService());
+  }
+  public RestoreUserHandler(UserApplicationServiceV1 userApplicationService){
+    this.userApplicationService = userApplicationService;
+  }
+  @Override
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
+    var httpRequest = new ApiGwV2RequestAdapter(event);
+    long t0 = System.nanoTime();
+
+    try {
+      String sub = AuthClaims.extractSub(httpRequest);
+
+      userApplicationService.softDeleteOrRestore(
+          UserApiConverter.toSoftDeleteOrRestoreRequest(sub, false));
+      return ApiSuccessResponses.ok(null, t0, context.getAwsRequestId());
+    } catch (IllegalArgumentException e) {
+      return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
+    }catch (Exception e) {
+      return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
+    }
+  }
+}

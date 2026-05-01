@@ -29,7 +29,7 @@ public final class CognitoHostedUiWarmupBootstrap {
   private CognitoHostedUiWarmupBootstrap() {}
 
   /**
-   * Lambda cold start 시점에만 호출되도록 Handler static 블록에서 호출하는 용도.
+   * Lambda 콜드 스타트 시점에만 호출되도록 핸들러 정적 블록에서 호출하는 용도.
    * warmup 실패는 기능 장애가 아니므로 예외는 삼킨다.
    */
   public static void warmupIfNeeded() {

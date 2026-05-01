@@ -47,7 +47,7 @@ public class IdentityParserImpl implements IdentityParser {
     return s.isEmpty() ? null : s;
   }
 
-  // primary가 boolean 또는 "true"/"false" 문자열로 오는 케이스 방어
+  // 기본 여부(primary)가 불리언 또는 "true"/"false" 문자열로 오는 경우 방어
   private static boolean isTrue(JsonNode n) {
     if (n == null || n.isNull()) return false;
     if (n.isBoolean()) return n.booleanValue();

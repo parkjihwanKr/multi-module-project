@@ -96,7 +96,8 @@ Resources:
   # User table
   # - PK : userSub
   # - SK : -
-  # - GSI : EmailIndex, RoleIndex
+  # - GSI : EmailIndex, RoleIndex, NicknameIndex
+  # - Item attributes : deleted(Boolean)
   UserTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -110,6 +111,8 @@ Resources:
         - AttributeName: ageGroup
           AttributeType: S
         - AttributeName: role
+          AttributeType: S
+        - AttributeName: nickname
           AttributeType: S
         - AttributeName: createdAt
           AttributeType: N
@@ -131,6 +134,12 @@ Resources:
               KeyType: HASH
             - AttributeName: createdAt
               KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: NicknameIndex
+          KeySchema:
+            - AttributeName: nickname
+              KeyType: HASH
           Projection:
             ProjectionType: ALL
       SSESpecification:
@@ -262,6 +271,34 @@ Resources:
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
 
+  # Soft delete user lambda
+  SoftDeleteUserAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "soft-delete-user-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.user.adapters.lambda.SoftDeleteUserHandler::handleRequest"
+      Role: !GetAtt UserLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
+  # Restore user lambda
+  RestoreUserAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "restore-user-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.user.adapters.lambda.RestoreUserHandler::handleRequest"
+      Role: !GetAtt UserLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+
   # Refresh lambda
   RefreshAdaptersFn:
     Type: AWS::Lambda::Function
@@ -375,6 +412,40 @@ Resources:
       RouteKey: "PATCH /v1/users/role"
       Target: !Sub "integrations/${IntegPatchRole}"
 
+  # Soft delete user integration
+  IntegSoftDeleteUser:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteUserAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # PATCH /v1/users/softDelete
+  RouteSoftDeleteUser:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "PATCH /v1/users/softDelete"
+      Target: !Sub "integrations/${IntegSoftDeleteUser}"
+
+  # Restore user integration
+  IntegRestoreUser:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestoreUserAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # PATCH /v1/users/restore
+  RouteRestoreUser:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "PATCH /v1/users/restore"
+      Target: !Sub "integrations/${IntegRestoreUser}"
+
   # Refresh integration
   IntegRefresh:
     Type: AWS::ApiGatewayV2::Integration
@@ -455,6 +526,24 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
+  # API Gateway invoke permission for soft delete user
+  PermissionSoftDeleteUser:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SoftDeleteUserAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
+
+  # API Gateway invoke permission for restore user
+  PermissionRestoreUser:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref RestoreUserAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
+
   # API Gateway invoke permission for refresh
   PermissionRefresh:
     Type: AWS::Lambda::Permission
@@ -521,6 +610,14 @@ Outputs:
   FnPatchRole:
     Description: "Patch role lambda function name"
     Value: !Ref PatchRoleAdaptersFn
+
+  FnSoftDeleteUser:
+    Description: "Soft delete user lambda function name"
+    Value: !Ref SoftDeleteUserAdaptersFn
+
+  FnRestoreUser:
+    Description: "Restore user lambda function name"
+    Value: !Ref RestoreUserAdaptersFn
 
   FnRefresh:
     Description: "Refresh lambda function name"
