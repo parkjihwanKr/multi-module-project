@@ -355,6 +355,8 @@ Resources:
               - s3:PutBucketOwnershipControls
               - s3:GetBucketEncryption
               - s3:PutBucketEncryption
+              - s3:GetEncryptionConfiguration
+              - s3:PutEncryptionConfiguration
               - s3:GetBucketCors
               - s3:PutBucketCors
               - s3:GetBucketTagging
