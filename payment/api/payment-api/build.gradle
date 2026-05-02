@@ -1,5 +1,5 @@
 plugins {
-    id 'com.github.johnrengelman.shadow' // 여기서만 shadow 활성화
+    id 'com.github.johnrengelman.shadow'
 }
 
 dependencies {
@@ -10,12 +10,10 @@ dependencies {
     implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2"
 }
 
-// fat jar 이름을 CI 기대값과 일치시키기 (api-user.jar)
 tasks.named('shadowJar') {
-    archiveBaseName.set('payment-api')  // 파일명 앞부분
-    archiveClassifier.set('')           // '-all' 제거
-    archiveVersion.set('')              // 버전 접미사 제거
+    archiveBaseName.set('payment-api')
+    archiveClassifier.set('all')
+    archiveVersion.set('')
 }
 
-// `./gradlew build`만 해도 fat jar 나오도록 연결
 tasks.build { dependsOn tasks.shadowJar }
