@@ -31,6 +31,24 @@ on:
         description: Artifact S3 bucket
         required: true
         default: maven-meme-commerce-apne2
+  workflow_call:
+    inputs:
+      github_org:
+        required: false
+        type: string
+        default: parkjihwanKr
+      github_repo:
+        required: false
+        type: string
+        default: multi-module-project
+      github_branch:
+        required: false
+        type: string
+        default: master
+      artifact_bucket_name:
+        required: false
+        type: string
+        default: maven-meme-commerce-apne2
 
 permissions:
   contents: read
@@ -42,10 +60,10 @@ jobs:
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
-      GITHUB_ORG: ${{ github.event.inputs.github_org || 'parkjihwanKr' }}
-      GITHUB_REPO: ${{ github.event.inputs.github_repo || 'multi-module-project' }}
-      GITHUB_BRANCH: ${{ github.event.inputs.github_branch || 'master' }}
-      ARTIFACT_BUCKET_NAME: ${{ github.event.inputs.artifact_bucket_name || 'maven-meme-commerce-apne2' }}
+      GITHUB_ORG: ${{ inputs.github_org || github.event.inputs.github_org || 'parkjihwanKr' }}
+      GITHUB_REPO: ${{ inputs.github_repo || github.event.inputs.github_repo || 'multi-module-project' }}
+      GITHUB_BRANCH: ${{ inputs.github_branch || github.event.inputs.github_branch || 'master' }}
+      ARTIFACT_BUCKET_NAME: ${{ inputs.artifact_bucket_name || github.event.inputs.artifact_bucket_name || 'maven-meme-commerce-apne2' }}
 
     steps:
       - name: Checkout
