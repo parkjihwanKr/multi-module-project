@@ -6,8 +6,6 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.jwt.CookieUtils;
-import com.memecommerce.common.web.response.StandardResponse;
-import com.memecommerce.common.web.response.WebResponses;
 import com.memecommerce.platform.adapters.core.response.ErrorCode;
 import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
@@ -17,6 +15,7 @@ import com.memecommerce.user.api.utils.AuthConstants;
 import com.memecommerce.user.port.app.AuthApplicationServiceV1;
 import com.memecommerce.user.port.usecase.general.exception.LogoutForbiddenException;
 import com.memecommerce.user.port.usecase.general.response.LogoutResponse;
+import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
@@ -39,6 +38,9 @@ public final class LogoutHandlerV2
 
     try {
       // 1) 세션 쿠키 추출
+      if (event == null) {
+        throw new IllegalArgumentException("event is required");
+      }
       var request = new ApiGwV2RequestAdapter(event);
       Map<String, String> cookies = CookieUtils.parseCookies(event.getCookies(), SESSION_ID);
       String sessionId = cookies.get(AuthConstants.SESSION_ID);
@@ -53,11 +55,10 @@ public final class LogoutHandlerV2
       LogoutResponse logoutResponse = authApplicationService.logout(sessionId);
 
       // 3) 응답 payload, headers, cookies 구성
-      StandardResponse<LogoutResponse> payload = StandardResponse.ok(logoutResponse);
       GatewayHttpResponse response =
-          WebResponses.ok(payload, t0, requestId(context))
-              .withHeader(logoutResponse.getHeaders())
-              .withCookies(logoutResponse.getCookies());
+          GatewayHttpResponse.noContentWithCreds()
+              .withHeader(noStoreHeaders())
+              .withCookies(List.of(deleteSessionCookie(logoutResponse)));
       return GatewayResponsesV2.toGateway(response);
     } catch (IllegalArgumentException e) {
       log.warn("Logout invalid request: {}", e.getMessage());
@@ -75,11 +76,22 @@ public final class LogoutHandlerV2
     }
   }
 
-  private static String requestId(Context context) {
-    return context == null ? null : context.getAwsRequestId();
-  }
-
   private static String safeMessage(RuntimeException e) {
     return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+  }
+
+  private static Map<String, String> noStoreHeaders() {
+    return Map.of(
+        "Pragma", "no-cache",
+        "Cache-Control", "no-store");
+  }
+
+  private static String deleteSessionCookie(LogoutResponse response) {
+    return CookieUtils.buildCookie(
+        AuthConstants.SESSION_ID,
+        "",
+        0,
+        response.getCookieDomain(),
+        true);
   }
 }

@@ -15,7 +15,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortK
 public final class Session {
 
   private final String userSub;     // PK
-  private final String sessionType; // SK
+  private final SessionType sessionType; // SK
   private final String sessionId;   // GSI (sessionId-index)
   private final String refreshToken;
 
@@ -30,7 +30,8 @@ public final class Session {
 
   @DynamoDbSortKey
   @DynamoDbAttribute("sessionType")
-  public String getSessionType() { return sessionType; }
+  @DynamoDbConvertedBy(SessionTypeConverter.class)
+  public SessionType getSessionType() { return sessionType; }
 
   @DynamoDbSecondaryPartitionKey(indexNames = "sessionId-index")
   @DynamoDbAttribute("sessionId")
@@ -53,7 +54,7 @@ public final class Session {
 
   public static final class Builder {
     private String userSub;
-    private String sessionType;
+    private SessionType sessionType;
     private String sessionId;
     private String refreshToken;
     private Instant createdAt;
@@ -65,7 +66,7 @@ public final class Session {
     public static Builder builder() { return new Builder(); }
 
     public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder sessionType(String v) { this.sessionType = v; return this; }
+    public Builder sessionType(SessionType v) { this.sessionType = v; return this; }
     public Builder sessionId(String v) { this.sessionId = v; return this; }
     public Builder refreshToken(String v) { this.refreshToken = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }

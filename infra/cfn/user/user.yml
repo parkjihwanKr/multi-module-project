@@ -47,6 +47,47 @@ Parameters:
     Default: "false"
     AllowedValues: ["true", "false"]
 
+  CognitoDomain:
+    Type: String
+    Default: ""
+    Description: "Cognito Hosted UI domain for auth/refresh/logout lambdas"
+
+  CognitoClientId:
+    Type: String
+    Default: ""
+    Description: "Cognito user pool client id"
+
+  CognitoClientSecret:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: "Optional Cognito user pool client secret"
+
+  RedirectUri:
+    Type: String
+    Default: ""
+    Description: "Hosted UI callback URL registered in Cognito"
+
+  RedirectAfterLogin:
+    Type: String
+    Default: "https://dev.baegobiseu.com/"
+    Description: "Application URL after successful login"
+
+  RedirectAfterLogout:
+    Type: String
+    Default: "https://dev.baegobiseu.com/"
+    Description: "Application URL after successful logout"
+
+  CookieDomain:
+    Type: String
+    Default: ""
+    Description: "Optional cookie domain for auth session cookie"
+
+  RefreshTtlSec:
+    Type: Number
+    Default: 2592000
+    Description: "Refresh session cookie ttl seconds"
+
 Mappings:
   ApiDomainMap:
     dev:
@@ -214,6 +255,15 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COGNITO_DOMAIN: !Ref CognitoDomain
+          COGNITO_CLIENT_ID: !Ref CognitoClientId
+          COGNITO_CLIENT_SECRET: !Ref CognitoClientSecret
+          REDIRECT_URI: !Ref RedirectUri
+          REDIRECT_AFTER_LOGIN: !Ref RedirectAfterLogin
+          COOKIE_DOMAIN: !Ref CookieDomain
+          REFRESH_TTL_SEC: !Ref RefreshTtlSec
 
   # Get my info lambda
   GetMyInfoAdaptersFn:
@@ -242,6 +292,13 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COGNITO_DOMAIN: !Ref CognitoDomain
+          COGNITO_CLIENT_ID: !Ref CognitoClientId
+          COGNITO_CLIENT_SECRET: !Ref CognitoClientSecret
+          REDIRECT_AFTER_LOGOUT: !Ref RedirectAfterLogout
+          COOKIE_DOMAIN: !Ref CookieDomain
 
   # Patch my info lambda
   PatchMyInfoAdaptersFn:
@@ -312,6 +369,12 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COGNITO_DOMAIN: !Ref CognitoDomain
+          COGNITO_CLIENT_ID: !Ref CognitoClientId
+          COGNITO_CLIENT_SECRET: !Ref CognitoClientSecret
+          COOKIE_DOMAIN: !Ref CookieDomain
 
   # Health check lambda
   HealthCheckUserAdaptersFn:

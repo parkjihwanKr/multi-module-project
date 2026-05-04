@@ -7,6 +7,6 @@ dependencies {
     implementation project(":file:port:file-port")
     implementation project(":session:port:session-port")
 
-    implementation project(':platform:adapters:core')
+    implementation project(':common:wiring')
     implementation project(':common:infra')
 }

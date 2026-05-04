@@ -15,13 +15,6 @@ public class UserFactory {
     this.pubIdGenerator = Objects.requireNonNull(pubIdGenerator);
   }
 
-  public User draft(String sub, Instant now){
-    return User.builder()
-        .sub(sub)
-        .lastLoginAt(now)
-        .build();
-  }
-
   public User draft(String sub, String email, String providerName, Instant now){
     return User.builder()
         .sub(sub)

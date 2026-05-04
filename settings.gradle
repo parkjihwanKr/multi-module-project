@@ -10,6 +10,7 @@ include(
         ":common:utils",
         ":common:warmup",
         ":common:web",
+        ":common:wiring",
 
         ":file",
         ":file:adapters",

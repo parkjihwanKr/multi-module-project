@@ -54,6 +54,10 @@ public class PostConfirmationHandler
       log.info("[PostConfirm] missing sub. skip.");
       return event;
     }
+    if (email == null || email.isBlank()) {
+      log.info("[PostConfirm] missing email. skip. sub={}", sub);
+      return event;
+    }
 
     authApplicationService.postConfirm(
         UserApiConverter.toPostConfirmRequest(sub, email, identitiesJson));

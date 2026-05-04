@@ -19,6 +19,8 @@ import com.memecommerce.user.port.app.AuthApplicationServiceV1;
 import com.memecommerce.user.port.usecase.general.exception.RefreshForbiddenException;
 import com.memecommerce.user.port.usecase.general.request.RefreshRequest;
 import com.memecommerce.user.port.usecase.general.response.RefreshResponse;
+import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -40,11 +42,18 @@ public class RefreshHandlerV2
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     long t0 = System.nanoTime();
-    var request = new ApiGwV2RequestAdapter(event);
 
     try {
       // 1) 세션 쿠키 추출 및 요청 구성
-      String sessionId = CookieUtils.extractCookie(request.headers(), SESSION_ID);
+      if (event == null) {
+        throw new IllegalArgumentException("event is required");
+      }
+      var request = new ApiGwV2RequestAdapter(event);
+      String sessionId =
+          CookieUtils.parseCookies(event.getCookies(), SESSION_ID).get(SESSION_ID);
+      if (sessionId == null || sessionId.isBlank()) {
+        sessionId = CookieUtils.extractCookie(request.headers(), SESSION_ID);
+      }
       if (sessionId == null || sessionId.isBlank()) {
         throw new IllegalArgumentException("missing sessionId");
       }
@@ -57,8 +66,8 @@ public class RefreshHandlerV2
       StandardResponse<RefreshResponse> payload = StandardResponse.ok(refreshResponse);
       GatewayHttpResponse response =
           WebResponses.ok(payload, t0, requestId(context))
-              .withHeader(refreshResponse.getHeaders())
-              .withCookies(refreshResponse.getCookies());
+              .withHeader(noStoreHeaders())
+              .withCookies(List.of(refreshSessionCookie(refreshResponse)));
       return GatewayResponsesV2.toGateway(response);
     } catch (IllegalArgumentException e) {
       log.warn("RefreshHandler invalid request : {}", e.getMessage());
@@ -85,5 +94,20 @@ public class RefreshHandlerV2
 
   private static String safeMessage(RuntimeException e) {
     return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+  }
+
+  private static Map<String, String> noStoreHeaders() {
+    return Map.of(
+        "Pragma", "no-cache",
+        "Cache-Control", "no-store");
+  }
+
+  private static String refreshSessionCookie(RefreshResponse response) {
+    return CookieUtils.buildCookie(
+        SESSION_ID,
+        response.getSessionId(),
+        response.getRefreshTtlSec(),
+        response.getCookieDomain(),
+        true);
   }
 }
