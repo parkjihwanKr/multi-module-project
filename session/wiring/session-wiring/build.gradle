@@ -4,5 +4,6 @@ dependencies {
     implementation project(":session:domain:session-domain")
 
     implementation project(':platform:adapters:core')
+    implementation project(':common:wiring')
     implementation project(':common:infra')
 }

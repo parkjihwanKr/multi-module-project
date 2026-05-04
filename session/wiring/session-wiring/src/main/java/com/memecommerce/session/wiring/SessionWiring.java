@@ -3,31 +3,36 @@ package com.memecommerce.session.wiring;
 import com.memecomerce.session.infra.export.SessionQueryOutboundPortImplV1;
 import com.memecomerce.session.infra.repository.SessionRepositoryImplV1;
 import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.common.wiring.CommonWiring;
 import com.memecommerce.session.domain.factory.SessionFactory;
-import com.memecommerce.session.port.export.SessionOutboundPortV1;
+import com.memecommerce.session.domain.validator.SessionValidator;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.port.repository.SessionRepositoryV1;
 import java.time.Clock;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class SessionWiring {
   private SessionWiring(){}
   private static volatile SessionFactory cachedFactory;
+  private static volatile SessionValidator cachedValidator;
   private static volatile SessionQueryOutboundPortV1 cachedOutboundPort;
   private static volatile SessionRepositoryV1 cachedRepo;
-  private static volatile Clock cachedClock;
   private static final String ENV_TABLE = System.getenv()
       .getOrDefault("ENV_TABLE", "memecommerce-session");
-  private static DynamoDbEnhancedClient enhancedClient() {
-    return AwsClients.ENH;
+  private static DynamoDbClient dynamoDbClient() {
+    return AwsClients.DDB;
   }
 
   private static Clock clock() {
-    Clock local = cachedClock;
+    return CommonWiring.clock();
+  }
+
+  private static SessionValidator validator(){
+    SessionValidator local = cachedValidator;
     if (local != null) return local;
     synchronized (SessionWiring.class) {
-      if (cachedClock == null) cachedClock = Clock.systemUTC();
-      return cachedClock;
+      if (cachedValidator == null) cachedValidator = new SessionValidator();
+      return cachedValidator;
     }
   }
 
@@ -55,7 +60,8 @@ public class SessionWiring {
     SessionRepositoryV1 local = cachedRepo;
     if (local != null) return local;
     synchronized (SessionWiring.class) {
-      if (cachedRepo == null) cachedRepo = new SessionRepositoryImplV1(enhancedClient(), ENV_TABLE);
+      if (cachedRepo == null) cachedRepo
+          = new SessionRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
       return cachedRepo;
     }
   }

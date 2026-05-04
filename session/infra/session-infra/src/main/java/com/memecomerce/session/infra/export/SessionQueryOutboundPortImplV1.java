@@ -23,10 +23,10 @@ public class SessionQueryOutboundPortImplV1 implements SessionQueryOutboundPortV
   private final SessionRepositoryV1 sessionRepository;
 
   @Override
-  public SessionSnapshot save(CreateSessionCommand query) {
+  public SessionSnapshot save(CreateSessionCommand command) {
     Instant now = Instant.now(clock);
     Session session = sessionFactory.of(
-        query.getSub(), query.getRefreshToken(), query.getRefreshTtlSec(), now);
+        command.getSub(), command.getRefreshToken(), command.getRefreshTtlSec(), now);
     sessionRepository.create(session);
     return SessionSnapshot.from(session);
   }
@@ -39,16 +39,16 @@ public class SessionQueryOutboundPortImplV1 implements SessionQueryOutboundPortV
   }
 
   @Override
-  public SessionSnapshot upsert(UpsertSessionCommand query) {
+  public SessionSnapshot upsert(UpsertSessionCommand command) {
     Instant now = Instant.now(clock);
     Session updatedSession = sessionFactory.of(
-        query.getUserSub(), query.getRefreshToken(), query.getRefreshTtl(), now);
+        command.getUserSub(), command.getRefreshToken(), command.getRefreshTtl(), now);
     sessionRepository.upsert(updatedSession);
     return SessionSnapshot.from(updatedSession);
   }
 
   @Override
-  public void delete(DeleteSessionCommand query) {
-    sessionRepository.revoke(query.getSub(), query.getSessionType());
+  public void delete(DeleteSessionCommand command) {
+    sessionRepository.revoke(command.getSub(), command.getSessionType());
   }
 }
