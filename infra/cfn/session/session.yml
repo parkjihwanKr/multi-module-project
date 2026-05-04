@@ -36,8 +36,8 @@ Resources:
                   - dynamodb:Query
                   - dynamodb:DescribeTable
                 Resource:
-                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memecommerce-sessions"
-                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memecommerce-sessions/index/*"
+                  - !GetAtt SessionTable.Arn
+                  - !Sub "${SessionTable.Arn}/index/*"
 
   SessionTable:
     Type: AWS::DynamoDB::Table
@@ -45,19 +45,21 @@ Resources:
       TableName: "memecommerce-sessions"
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
-        - AttributeName: id
+        - AttributeName: userSub
           AttributeType: S
-        - AttributeName: sub
+        - AttributeName: sessionType
           AttributeType: S
-        - AttributeName: expiresAt
-          AttributeType: N
+        - AttributeName: sessionId
+          AttributeType: S
       KeySchema:
-        - AttributeName: id
+        - AttributeName: userSub
           KeyType: HASH
+        - AttributeName: sessionType
+          KeyType: RANGE
       GlobalSecondaryIndexes:
-        - IndexName: sub-index
+        - IndexName: sessionId-index
           KeySchema:
-            - AttributeName: sub
+            - AttributeName: sessionId
               KeyType: HASH
           Projection:
             ProjectionType: ALL

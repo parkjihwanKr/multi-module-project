@@ -290,6 +290,13 @@ Resources:
               - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-*/index/*"
               - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-*/stream/*"
 
+          - Sid: ReadDynamoDbAccountStateForCfn
+            Effect: Allow
+            Action:
+              - dynamodb:DescribeLimits
+              - dynamodb:ListTables
+            Resource: "*"
+
           # 4) SQS / DLQ 관리
           - Sid: ManageApplicationQueues
             Effect: Allow
