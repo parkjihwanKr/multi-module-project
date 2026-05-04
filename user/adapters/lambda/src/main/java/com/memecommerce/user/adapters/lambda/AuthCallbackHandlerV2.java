@@ -42,9 +42,11 @@ public class AuthCallbackHandlerV2
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     long startNano = System.nanoTime();
-    log.info("lambda qualifier version={}", context.getFunctionVersion());
 
     try {
+      String functionVersion = context == null ? null : context.getFunctionVersion();
+      log.info("lambda qualifier version={}", functionVersion);
+
       // 1) 콜백 쿼리 파라미터 파싱
       if (event == null) {
         throw new IllegalArgumentException("event is required");
@@ -53,7 +55,7 @@ public class AuthCallbackHandlerV2
           Optional.ofNullable(event.getQueryStringParameters()).orElse(Map.of());
       AuthCallbackRequest request =
           UserApiConverter.toAuthCallbackRequest(
-              queryParams, context.getFunctionVersion(), startNano);
+              queryParams, functionVersion, startNano);
 
       // 2) Hosted UI 콜백 처리
       AuthCallbackResponse response = authApplicationService.callbackHostUi(request);

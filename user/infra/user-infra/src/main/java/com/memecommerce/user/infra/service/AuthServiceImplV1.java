@@ -28,7 +28,6 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
 
   private static final int DEFAULT_REFRESH_TTL_SEC = 2592000;
   private static final String DEFAULT_REDIRECT_AFTER_LOGIN = "https://dev.baegobiseu.com/";
-  private static final String DEFAULT_REDIRECT_AFTER_LOGOUT = "https://dev.baegobiseu.com/";
 
   private final EnvProvider env;
   private final EnvVars envVars;
@@ -41,12 +40,12 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
     String err = trimToNull(qp.get("error"));
     if (err != null) {
       String desc = Optional.ofNullable(trimToNull(qp.get("error_description"))).orElse(err);
-      return AuthCallbackExchangeResult.forbidden("Cognito callback error: " + desc);
+      return AuthCallbackExchangeResult.rejected("Cognito callback error: " + desc);
     }
 
     String code = trimToNull(qp.get("code"));
     if (isBlank(code)) {
-      return AuthCallbackExchangeResult.badRequest("code is required");
+      return AuthCallbackExchangeResult.invalidRequest("code is required");
     }
 
     String domain = trimToNull(env.get(CognitoConstants.COGNITO_DOMAIN));
@@ -73,7 +72,7 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
     }
 
     if (!missing.isEmpty()) {
-      return AuthCallbackExchangeResult.badRequest(
+      return AuthCallbackExchangeResult.invalidRequest(
           "missing required env: " + String.join(",", missing));
     }
 
@@ -85,11 +84,11 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
           cognitoTokenClient.exchangeAuthCode(
               CognitoTokenRequest.of(tokenEndpoint, clientId, clientSecret, redirectUri, code));
     } catch (IllegalArgumentException e) {
-      return AuthCallbackExchangeResult.badRequest("invalid Cognito token request");
+      return AuthCallbackExchangeResult.invalidRequest("invalid Cognito token request");
     } catch (IllegalStateException e) {
-      return AuthCallbackExchangeResult.forbidden("Cognito token exchange rejected");
+      return AuthCallbackExchangeResult.rejected("Cognito token exchange rejected");
     } catch (RuntimeException e) {
-      return AuthCallbackExchangeResult.forbidden("Cognito token exchange failed");
+      return AuthCallbackExchangeResult.failed("Cognito token exchange failed");
     }
 
     String sub = null;
@@ -100,16 +99,16 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
       sub = JwtUtils.getSubFromAccess(tokens.getAccessToken());
     }
     if (isBlank(sub)) {
-      return AuthCallbackExchangeResult.forbidden("authentication subject is missing");
+      return AuthCallbackExchangeResult.rejected("authentication subject is missing");
     }
 
     if (isBlank(tokens.getRefreshToken())) {
-      return AuthCallbackExchangeResult.badRequest("refreshToken is missing");
+      return AuthCallbackExchangeResult.invalidRequest("refreshToken is missing");
     }
 
     int refreshTtlSec = parseIntOrDefault(refreshTtlSecStr, DEFAULT_REFRESH_TTL_SEC);
 
-    return AuthCallbackExchangeResult.redirect(
+    return AuthCallbackExchangeResult.success(
         sub,
         tokens.getRefreshToken(),
         refreshTtlSec,
@@ -121,11 +120,11 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
   public RefreshTokenResult refresh(RefreshTokenRequest request) {
     // 1) 요청 검증
     if (request == null) {
-      return RefreshTokenResult.badRequest("refresh request is required");
+      return RefreshTokenResult.invalidRequest("refresh request is required");
     }
     String refreshToken = trimToNull(request.getRefreshToken());
     if (isBlank(refreshToken)) {
-      return RefreshTokenResult.badRequest("refreshToken is required");
+      return RefreshTokenResult.invalidRequest("refreshToken is required");
     }
 
     // 2) 필수 환경값 조회
@@ -142,7 +141,7 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
     }
 
     if (!missing.isEmpty()) {
-      return RefreshTokenResult.badRequest("missing required env: " + String.join(",", missing));
+      return RefreshTokenResult.invalidRequest("missing required env: " + String.join(",", missing));
     }
 
     // 3) Cognito 갱신 endpoint 구성
@@ -159,12 +158,12 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
                   clientSecret,
                   refreshToken));
     } catch (RuntimeException e) {
-      return RefreshTokenResult.forbidden("Cognito refresh failed");
+      return RefreshTokenResult.failed("Cognito refresh failed");
     }
 
     // 5) 토큰 결과 검증
     if (isBlank(tokens.getAccessToken())) {
-      return RefreshTokenResult.forbidden("accessToken is missing");
+      return RefreshTokenResult.rejected("accessToken is missing");
     }
 
     String nextRefreshToken = trimToNull(tokens.getRefreshToken());
@@ -173,7 +172,7 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
     }
 
     if (isBlank(tokens.getIdToken())) {
-      return RefreshTokenResult.forbidden("idToken is missing");
+      return RefreshTokenResult.rejected("idToken is missing");
     }
 
     // 6) 갱신 결과 반환
@@ -189,25 +188,21 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
   public LogoutResult logout(LogoutRequest request) {
     // 1) 요청 검증
     if (request == null) {
-      return LogoutResult.badRequest("logout request is required");
+      return LogoutResult.invalidRequest("logout request is required");
     }
     String normalizedSessionId = trimToNull(request.getSessionId());
     if (isBlank(normalizedSessionId)) {
-      return LogoutResult.badRequest("sessionId is required");
+      return LogoutResult.invalidRequest("sessionId is required");
     }
     String refreshToken = trimToNull(request.getRefreshToken());
     if (isBlank(refreshToken)) {
-      return LogoutResult.badRequest("refreshToken is required");
+      return LogoutResult.invalidRequest("refreshToken is required");
     }
 
     // 2) 필수 환경값 조회
     String domain = trimToNull(env.get(CognitoConstants.COGNITO_DOMAIN));
     String clientId = trimToNull(env.get(CognitoConstants.COGNITO_CLIENT_ID));
     String clientSecret = trimToNull(env.get(CognitoConstants.COGNITO_CLIENT_SECRET));
-
-    String redirectAfterLogout =
-        Optional.ofNullable(trimToNull(env.get(CognitoConstants.REDIRECT_AFTER_LOGOUT)))
-            .orElse(DEFAULT_REDIRECT_AFTER_LOGOUT);
 
     String cookieDomain = trimToNull(env.get(CognitoConstants.COOKIE_DOMAIN));
 
@@ -220,7 +215,7 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
     }
 
     if (!missing.isEmpty()) {
-      return LogoutResult.badRequest("missing required env: " + String.join(",", missing));
+      return LogoutResult.invalidRequest("missing required env: " + String.join(",", missing));
     }
 
     try {
@@ -231,14 +226,9 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
               clientSecret,
               refreshToken));
 
-      return LogoutResult.redirect(
-          JwtUtils.getSub(refreshToken),
-          refreshToken,
-          DEFAULT_REFRESH_TTL_SEC,
-          redirectAfterLogout,
-          cookieDomain);
+      return LogoutResult.success(cookieDomain);
     } catch (RuntimeException e) {
-      return LogoutResult.forbidden("Cognito revoke failed");
+      return LogoutResult.failed("Cognito revoke failed");
     }
   }
 

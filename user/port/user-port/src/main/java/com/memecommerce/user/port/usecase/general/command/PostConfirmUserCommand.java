@@ -10,6 +10,8 @@ import lombok.Getter;
 @Getter
 public class PostConfirmUserCommand {
 
+  private static final String KAKAO = "KAKAO";
+
   private final String sub;
   private final String email;
   private final String providerName;
@@ -21,7 +23,7 @@ public class PostConfirmUserCommand {
     ValidationAssert.requireNonBlank("email", email);
     String normalizedProviderName = normalizeProviderName(providerName);
     // 현재 카카오만 지원
-    if (!"KAKAO".equals(normalizedProviderName)) {
+    if (!supports(providerName)) {
       throw new IllegalArgumentException("unsupported OAuth2 provider");
     }
     this.sub = sub;
@@ -36,6 +38,10 @@ public class PostConfirmUserCommand {
         .sub(request.getSub())
         .providerName(providerName)
         .build();
+  }
+
+  public static boolean supports(String providerName) {
+    return KAKAO.equals(normalizeProviderName(providerName));
   }
 
   private static String normalizeProviderName(String providerName) {

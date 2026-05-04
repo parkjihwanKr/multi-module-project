@@ -1,6 +1,6 @@
 package com.memecommerce.user.app;
 
-import com.memecommerce.common.web.jwt.CookieUtils;
+import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.port.usecase.command.CreateSessionCommand;
 import com.memecommerce.session.port.usecase.command.DeleteSessionCommand;
@@ -16,7 +16,7 @@ import com.memecommerce.user.port.identity.IdentityParser;
 import com.memecommerce.user.port.service.AuthServiceV1;
 import com.memecommerce.user.port.service.UserServiceV1;
 import com.memecommerce.user.port.usecase.general.command.PostConfirmUserCommand;
-import com.memecommerce.user.port.usecase.general.common.Outcome;
+import com.memecommerce.user.port.usecase.general.common.AuthProcessStatus;
 import com.memecommerce.user.port.usecase.general.exception.AuthCallbackForbiddenException;
 import com.memecommerce.user.port.usecase.general.exception.LogoutForbiddenException;
 import com.memecommerce.user.port.usecase.general.exception.RefreshForbiddenException;
@@ -31,10 +31,10 @@ import com.memecommerce.user.port.usecase.general.response.RefreshResponse;
 import com.memecommerce.user.port.usecase.general.result.AuthCallbackExchangeResult;
 import com.memecommerce.user.port.usecase.general.result.LogoutResult;
 import com.memecommerce.user.port.usecase.general.result.RefreshTokenResult;
-import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RequiredArgsConstructor
 public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
@@ -57,15 +57,15 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
     // 2) identity payload에서 provider 추출
     String providerName = identityParser.extractProviderNameOrNull(request.getIdentitiesJson());
+    if (!PostConfirmUserCommand.supports(providerName)) return;
+
     PostConfirmUserCommand command = PostConfirmUserCommand.from(request, providerName);
 
     // 3) 최초 사용자 생성
     try {
       userService.postConfirm(command);
     } catch (UserCustomException e) {
-      if (isUserException(e, UserExceptionCode.CONFLICT)) {
-        return;
-      }
+      if (isUserException(e, UserExceptionCode.CONFLICT)) return;
       throw e;
     }
   }
@@ -76,19 +76,25 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
     AuthCallbackExchangeResult ex = authService.callbackHostedUi(request);
 
     // 2) 애플리케이션 오류 처리
-    if (ex.getOutcome().equals(Outcome.BAD_REQUEST)) {
+    if (AuthProcessStatus.INVALID_REQUEST.equals(ex.getStatus())) {
       throw new IllegalArgumentException(ex.getMessage());
     }
-    if (ex.getOutcome().equals(Outcome.FORBIDDEN)) {
+    if (AuthProcessStatus.REJECTED.equals(ex.getStatus())) {
       throw new AuthCallbackForbiddenException(ex.getMessage());
     }
+    if (AuthProcessStatus.FAILED.equals(ex.getStatus())) {
+      throw new IllegalStateException(ex.getMessage());
+    }
 
-    // 3) 세션 생성
+    // 3) 콜백으로 받은 sub가 우리 서비스의 활성 사용자와 연결되는지 확인
+    User user = findActiveUserOrThrow(ex.getSub());
+
+    // 4) 세션 생성
     CreateSessionCommand command =
-        CreateSessionCommand.of(ex.getSub(), ex.getRefreshToken(), ex.getRefreshTtlSec());
+        CreateSessionCommand.of(user.getSub(), ex.getRefreshToken(), ex.getRefreshTtlSec());
     SessionSnapshot sessionSnapshot = sessionOutboundPort.save(command);
 
-    // 4) 콜백 성공 데이터 반환
+    // 5) 콜백 성공 데이터 반환
     return AuthCallbackResponse.of(
         sessionSnapshot.getSessionId(),
         ex.getRedirectUrl(),
@@ -100,32 +106,22 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
   public LogoutResponse logout(String sessionId) {
     // 1) 세션 조회
     final String sessionType = AuthConstants.WEB_PREFIX;
-    SessionSnapshot sessionSnapshot =
-        sessionOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
+    SessionSnapshot sessionSnapshot = findLogoutSessionOrThrow(sessionId, sessionType);
 
-    // 2) Cognito 로그아웃 요청
-    LogoutResult result =
-        authService.logout(LogoutRequest.of(sessionId, sessionSnapshot.getRefreshToken()));
-
-    if (Outcome.BAD_REQUEST.equals(result.getOutcome())) {
-      throw new IllegalArgumentException(result.getMessage());
-    }
-    if (Outcome.FORBIDDEN.equals(result.getOutcome())) {
-      throw new LogoutForbiddenException(result.getMessage());
-    }
-
-    // 3) 로컬 세션 삭제
+    // 2) 로컬 세션 삭제
     sessionOutboundPort.delete(
         DeleteSessionCommand.of(sessionSnapshot.getUserSub(), sessionType));
 
-    // 4) 세션 쿠키 만료 처리
-    String deleteCookie =
-        CookieUtils.buildCookie(AuthConstants.SESSION_ID, "", 0, result.getCookieDomain(), true);
+    // 3) Cognito revoke는 외부 인증 서버 정리이므로 로컬 로그아웃을 막지 않음
+    LogoutResult result =
+        authService.logout(LogoutRequest.of(sessionId, sessionSnapshot.getRefreshToken()));
+    if (!AuthProcessStatus.SUCCESS.equals(result.getStatus())) {
+      log.warn("Cognito logout skipped. status={}, message={}",
+          result.getStatus(), result.getMessage());
+    }
 
-    // 5) 응답 반환
-    Map<String, String> headers = getSuccessHeader();
-    return LogoutResponse.success(
-        Outcome.NO_CONTENT, "logout completed", headers, List.of(deleteCookie));
+    // 4) 쿠키 생성을 위한 로그아웃 결과 반환
+    return LogoutResponse.of(result.getCookieDomain());
   }
 
   @Override
@@ -133,8 +129,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
     // 1) 세션 조회
     final String sessionId = request.getSessionId();
     final String sessionType = AuthConstants.WEB_PREFIX;
-    SessionSnapshot sessionSnapshot =
-        sessionOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
+    SessionSnapshot sessionSnapshot = findRefreshSessionOrThrow(sessionId, sessionType);
 
     // 2) Cognito 갱신 요청
     RefreshTokenResult result =
@@ -143,11 +138,14 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
                 sessionId, sessionType, sessionSnapshot.getRefreshToken()));
 
     // 3) id token에서 sub 추출
-    if (Outcome.BAD_REQUEST.getCode().equals(result.getOutcome())) {
+    if (AuthProcessStatus.INVALID_REQUEST.equals(result.getStatus())) {
       throw new IllegalArgumentException(result.getMessage());
     }
-    if (Outcome.FORBIDDEN.getCode().equals(result.getOutcome())) {
+    if (AuthProcessStatus.REJECTED.equals(result.getStatus())) {
       throw new RefreshForbiddenException(result.getMessage());
+    }
+    if (AuthProcessStatus.FAILED.equals(result.getStatus())) {
+      throw new IllegalStateException(result.getMessage());
     }
 
     String newTokenOfSub = identityParser.extractSub(result.getIdToken());
@@ -158,7 +156,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
     }
 
     // 5) 사용자 조회
-    User user = userService.findBySub(newTokenOfSub);
+    User user = findRefreshUserOrThrow(newTokenOfSub);
 
     // 6) 세션 갱신
     SessionSnapshot newSessionSnapshot =
@@ -170,30 +168,66 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
                 result.getRefreshToken(),
                 result.getRefreshTtl()));
 
-    // 7) 세션 쿠키 재생성
+    // 7) 쿠키 생성을 위한 세션 결과 반환
     int refreshTtlSec = (int) newSessionSnapshot.getRefreshTtl();
-    String setCookie =
-        CookieUtils.buildCookie(
-            AuthConstants.SESSION_ID,
-            newSessionSnapshot.getSessionId(),
-            refreshTtlSec,
-            result.getCookieDomain(),
-            true);
-
     // 8) 응답 반환
-    Map<String, String> headers = getSuccessHeader();
-    return RefreshResponse.success(
-        Outcome.OK,
+    return RefreshResponse.of(
         "session refreshed",
-        headers,
-        List.of(setCookie),
-        newSessionSnapshot.getSessionId());
+        newSessionSnapshot.getSessionId(),
+        refreshTtlSec,
+        result.getCookieDomain());
   }
 
-  private Map<String, String> getSuccessHeader() {
-    return Map.of(
-        "Pragma", "no-cache",
-        "Cache-Control", "no-store");
+  private SessionSnapshot findLogoutSessionOrThrow(String sessionId, String sessionType) {
+    try {
+      return sessionOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
+    } catch (DomainException e) {
+      if (e.getStatus() == 400 || e.getStatus() == 404) {
+        throw new LogoutForbiddenException("session is not valid");
+      }
+      throw e;
+    }
+  }
+
+  private SessionSnapshot findRefreshSessionOrThrow(String sessionId, String sessionType) {
+    try {
+      return sessionOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
+    } catch (DomainException e) {
+      if (e.getStatus() == 400 || e.getStatus() == 404) {
+        throw new RefreshForbiddenException("session is not valid");
+      }
+      throw e;
+    }
+  }
+
+  private User findActiveUserOrThrow(String sub) {
+    try {
+      User user = userService.findBySub(sub);
+      if (user.isDeleted()) {
+        throw new AuthCallbackForbiddenException("user is deleted");
+      }
+      return user;
+    } catch (UserCustomException e) {
+      if (isUserException(e, UserExceptionCode.NOT_FOUND)) {
+        throw new AuthCallbackForbiddenException("user is not registered");
+      }
+      throw e;
+    }
+  }
+
+  private User findRefreshUserOrThrow(String sub) {
+    try {
+      User user = userService.findBySub(sub);
+      if (user.isDeleted()) {
+        throw new RefreshForbiddenException("user is deleted");
+      }
+      return user;
+    } catch (UserCustomException e) {
+      if (isUserException(e, UserExceptionCode.NOT_FOUND)) {
+        throw new RefreshForbiddenException("user is not registered");
+      }
+      throw e;
+    }
   }
 
   private boolean isUserException(UserCustomException e, UserExceptionCode code) {

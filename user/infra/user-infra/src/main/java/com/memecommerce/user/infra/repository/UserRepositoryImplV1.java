@@ -18,6 +18,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 
+@Deprecated
 public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   private final DynamoDbTable<User> table;
