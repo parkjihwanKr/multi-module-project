@@ -1,0 +1,762 @@
+openapi: 3.0.3
+info:
+  title: MemeCommerce API
+  version: 1.0.0
+  description: Static OpenAPI spec for end-to-end API testing.
+servers:
+  - url: https://api.dev.baegobiseu.com
+    description: dev
+  - url: https://api.baegobiseu.com
+    description: prod
+tags:
+  - name: Auth
+  - name: Users
+  - name: Files
+  - name: Products
+  - name: Orders
+  - name: Payments
+  - name: Emojis
+  - name: Memes
+  - name: MemeEmojis
+  - name: Notifications
+security:
+  - SessionCookie: []
+paths:
+  /v1/auth/callback:
+    get:
+      tags: [Auth]
+      summary: Cognito hosted UI callback
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/Error"
+        - $ref: "#/components/parameters/ErrorDescription"
+      responses:
+        "302":
+          description: Redirect after login
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout current web session
+      responses:
+        "204":
+          description: Logout completed
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh current web session
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /v1/users/health:
+    get:
+      tags: [Users]
+      summary: User API health check
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/users/me:
+    get:
+      tags: [Users]
+      summary: Get current user
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [Users]
+      summary: Patch current user
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/users/role:
+    patch:
+      tags: [Users]
+      summary: Patch user role
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/users/softDelete:
+    patch:
+      tags: [Users]
+      summary: Soft delete user
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/users/restore:
+    patch:
+      tags: [Users]
+      summary: Restore user
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /uploads/presign:
+    post:
+      tags: [Files]
+      summary: Create upload presigned URL
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /v1/products/health:
+    get:
+      tags: [Products]
+      summary: Product API health check
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/products:
+    post:
+      tags: [Products]
+      summary: Create product
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/products/{id}:
+    get:
+      tags: [Products]
+      summary: Get product
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [Products]
+      summary: Patch product
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      tags: [Products]
+      summary: Delete product
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/products/summarized:
+    get:
+      tags: [Products]
+      summary: Get summarized products
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Size"
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: mine
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/products/name/duplicate:
+    get:
+      tags: [Products]
+      summary: Check product name availability
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/products/approve:
+    post:
+      tags: [Products]
+      summary: Approve product
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/products/reject:
+    post:
+      tags: [Products]
+      summary: Reject product
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+
+  /v1/orders/health:
+    get:
+      tags: [Orders]
+      summary: Order API health check
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/orders/prepare:
+    post:
+      tags: [Orders]
+      summary: Prepare order
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/orders/{id}:
+    get:
+      tags: [Orders]
+      summary: Get order
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+    patch:
+      tags: [Orders]
+      summary: Patch order
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+    delete:
+      tags: [Orders]
+      summary: Delete order
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/orders/me:
+    get:
+      tags: [Orders]
+      summary: Get my orders
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Size"
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/orders/summarized:
+    get:
+      tags: [Orders]
+      summary: Get summarized product orders
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Size"
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/orders/{id}/restore:
+    patch:
+      tags: [Orders]
+      summary: Restore order
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/orders/{id}/soft-delete:
+    patch:
+      tags: [Orders]
+      summary: Soft delete order
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/orders/{orderId}/cancel:
+    patch:
+      tags: [Orders]
+      summary: Cancel order
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/orders/{orderId}/refund:
+    patch:
+      tags: [Orders]
+      summary: Refund order
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+
+  /v1/payments/{orderId}/confirm:
+    get:
+      tags: [Payments]
+      summary: Confirm Toss payment
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+        - name: paymentKey
+          in: query
+          schema: { type: string }
+        - name: amount
+          in: query
+          schema: { type: integer, format: int64 }
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /v1/emojis/health:
+    get:
+      tags: [Emojis]
+      summary: Emoji API health check
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/emojis:
+    post:
+      tags: [Emojis]
+      summary: Create emoji
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/emojis/{id}:
+    get:
+      tags: [Emojis]
+      summary: Get emoji
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+    patch:
+      tags: [Emojis]
+      summary: Patch emoji
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/emojis/summarized:
+    get:
+      tags: [Emojis]
+      summary: Get summarized emojis
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/Sort"
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: mine
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/emojis/{id}/approve:
+    patch:
+      tags: [Emojis]
+      summary: Approve emoji
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/emojis/{id}/restore:
+    patch:
+      tags: [Emojis]
+      summary: Restore emoji
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/emojis/{id}/soft-delete:
+    patch:
+      tags: [Emojis]
+      summary: Soft delete emoji
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+
+  /v1/memes/health:
+    get:
+      tags: [Memes]
+      summary: Meme API health check
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/memes:
+    get:
+      tags: [Memes]
+      summary: Get memes
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Size"
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: order
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+    post:
+      tags: [Memes]
+      summary: Create meme
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/memes/{id}:
+    get:
+      tags: [Memes]
+      summary: Get meme
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+    patch:
+      tags: [Memes]
+      summary: Patch meme
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+    delete:
+      tags: [Memes]
+      summary: Delete meme
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/memes/{id}/restore:
+    patch:
+      tags: [Memes]
+      summary: Restore meme
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+
+  /v1/meme-emojis/drafts:
+    post:
+      tags: [MemeEmojis]
+      summary: Create meme emoji draft
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/meme-emojis/{id}:
+    get:
+      tags: [MemeEmojis]
+      summary: Get meme emoji
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+    patch:
+      tags: [MemeEmojis]
+      summary: Patch meme emoji
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+    delete:
+      tags: [MemeEmojis]
+      summary: Delete meme emoji
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/meme-emojis/summarized:
+    get:
+      tags: [MemeEmojis]
+      summary: Get summarized meme emojis
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/Sort"
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: mine
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/meme-emojis/{id}/final:
+    patch:
+      tags: [MemeEmojis]
+      summary: Approve meme emoji final
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/meme-emojis/{id}/finals:
+    patch:
+      tags: [MemeEmojis]
+      summary: Create meme emoji final
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/meme-emojis/{id}/final/reject:
+    patch:
+      tags: [MemeEmojis]
+      summary: Reject meme emoji final
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/meme-emojis/{id}/restore:
+    patch:
+      tags: [MemeEmojis]
+      summary: Restore meme emoji
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/meme-emojis/drafts/{id}/approve:
+    patch:
+      tags: [MemeEmojis]
+      summary: Approve meme emoji draft
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/meme-emojis/drafts/{id}/reject:
+    patch:
+      tags: [MemeEmojis]
+      summary: Reject meme emoji draft
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+
+  /v1/notifications/health:
+    get:
+      tags: [Notifications]
+      summary: Notification API health check
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/notifications/{id}:
+    get:
+      tags: [Notifications]
+      summary: Get notification
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/notifications/me:
+    get:
+      tags: [Notifications]
+      summary: Get my notifications
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/notifications:
+    delete:
+      tags: [Notifications]
+      summary: Delete notifications
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+  /v1/notifications/broadcasts:
+    post:
+      tags: [Notifications]
+      summary: Send broadcast notification
+      requestBody:
+        $ref: "#/components/requestBodies/JsonBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+
+components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: sessionId
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: { type: string }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string }
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Sort:
+      name: sort
+      in: query
+      required: false
+      schema: { type: string }
+    Code:
+      name: code
+      in: query
+      required: false
+      schema: { type: string }
+    Error:
+      name: error
+      in: query
+      required: false
+      schema: { type: string }
+    ErrorDescription:
+      name: error_description
+      in: query
+      required: false
+      schema: { type: string }
+  requestBodies:
+    JsonBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+  responses:
+    Ok:
+      description: Successful response
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/StandardResponse"
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+  schemas:
+    StandardResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        success:
+          type: boolean
+        data:
+          nullable: true
+        message:
+          type: string
+          nullable: true
+        requestId:
+          type: string
+          nullable: true
+    ErrorResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        success:
+          type: boolean
+          example: false
+        code:
+          type: string
+        message:
+          type: string
