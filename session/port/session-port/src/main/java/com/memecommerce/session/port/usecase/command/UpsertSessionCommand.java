@@ -1,5 +1,6 @@
 package com.memecommerce.session.port.usecase.command;
 
+import com.memecommerce.common.contract.ValidationAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -14,10 +15,10 @@ public class UpsertSessionCommand {
   @Builder
   private UpsertSessionCommand(
       String sessionId, String sessionType, String userSub, String refreshToken, long refreshTtl){
-    this.sessionId = sessionId;
-    this.sessionType = sessionType;
-    this.userSub = userSub;
-    this.refreshToken = refreshToken;
+    this.sessionId = ValidationAssert.requireNonBlank("sessionId", sessionId);
+    this.sessionType = ValidationAssert.requireNonBlank("sessionType", sessionType);
+    this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
+    this.refreshToken = ValidationAssert.requireNonBlank("refreshToken", refreshToken);
     this.refreshTtl = refreshTtl;
   }
 

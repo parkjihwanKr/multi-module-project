@@ -1,6 +1,7 @@
 package com.memecommerce.user.app;
 
 import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.port.usecase.command.CreateSessionCommand;
 import com.memecommerce.session.port.usecase.command.DeleteSessionCommand;
@@ -41,7 +42,8 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
   private final AuthServiceV1 authService;
   private final UserServiceV1 userService;
   private final IdentityParser identityParser;
-  private final SessionQueryOutboundPortV1 sessionOutboundPort;
+  private final SessionQueryOutboundPortV1 sessionQueryOutboundPort;
+  private final SessionCommandOutboundPortV1 sessionCommandOutboundPort;
 
   @Override
   public void postConfirm(PostConfirmRequest request) {
@@ -92,7 +94,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
     // 4) 세션 생성
     CreateSessionCommand command =
         CreateSessionCommand.of(user.getSub(), ex.getRefreshToken(), ex.getRefreshTtlSec());
-    SessionSnapshot sessionSnapshot = sessionOutboundPort.save(command);
+    SessionSnapshot sessionSnapshot = sessionCommandOutboundPort.save(command);
 
     // 5) 콜백 성공 데이터 반환
     return AuthCallbackResponse.of(
@@ -109,7 +111,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
     SessionSnapshot sessionSnapshot = findLogoutSessionOrThrow(sessionId, sessionType);
 
     // 2) 로컬 세션 삭제
-    sessionOutboundPort.delete(
+    sessionCommandOutboundPort.delete(
         DeleteSessionCommand.of(sessionSnapshot.getUserSub(), sessionType));
 
     // 3) Cognito revoke는 외부 인증 서버 정리이므로 로컬 로그아웃을 막지 않음
@@ -160,7 +162,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
     // 6) 세션 갱신
     SessionSnapshot newSessionSnapshot =
-        sessionOutboundPort.upsert(
+        sessionCommandOutboundPort.upsert(
             UpsertSessionCommand.of(
                 sessionSnapshot.getSessionId(),
                 sessionType,
@@ -169,7 +171,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
                 result.getRefreshTtl()));
 
     // 7) 쿠키 생성을 위한 세션 결과 반환
-    int refreshTtlSec = (int) newSessionSnapshot.getRefreshTtl();
+    int refreshTtlSec = Math.toIntExact(result.getRefreshTtl());
     // 8) 응답 반환
     return RefreshResponse.of(
         "session refreshed",
@@ -180,7 +182,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
   private SessionSnapshot findLogoutSessionOrThrow(String sessionId, String sessionType) {
     try {
-      return sessionOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
+      return sessionQueryOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
     } catch (DomainException e) {
       if (e.getStatus() == 400 || e.getStatus() == 404) {
         throw new LogoutForbiddenException("session is not valid");
@@ -191,7 +193,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
   private SessionSnapshot findRefreshSessionOrThrow(String sessionId, String sessionType) {
     try {
-      return sessionOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
+      return sessionQueryOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
     } catch (DomainException e) {
       if (e.getStatus() == 400 || e.getStatus() == 404) {
         throw new RefreshForbiddenException("session is not valid");
