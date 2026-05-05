@@ -37,6 +37,7 @@ import com.memecommerce.product.wiring.ProductWiring;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import com.memecommerce.reservation.wiring.InventoryReservationWiring;
+import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.wiring.SessionWiring;
 import com.memecommerce.user.port.app.AuthApplicationServiceV1;
@@ -185,7 +186,8 @@ public final class PlatformWiring {
   private static volatile AuthApplicationServiceV1 cachedAuthApp;
 
   // Session BC
-  private static volatile SessionQueryOutboundPortV1 cachedSessionOutboundPort;
+  private static volatile SessionQueryOutboundPortV1 cachedSessionQueryOutboundPort;
+  private static volatile SessionCommandOutboundPortV1 cachedSessionCommandOutboundPort;
 
 
   // Payment BC
@@ -287,19 +289,30 @@ public final class PlatformWiring {
     synchronized (PlatformWiring.class) {
       if (cachedAuthApp == null) {
         cachedAuthApp
-            = UserWiring.authApplicationService(sessionOutboundPort());
+            = UserWiring.authApplicationService(
+                sessionQueryOutboundPort(), sessionCommandOutboundPort());
       }
       return cachedAuthApp;
     }
   }
 
-  public static SessionQueryOutboundPortV1 sessionOutboundPort() {
-    if (cachedSessionOutboundPort != null) return cachedSessionOutboundPort;
+  public static SessionQueryOutboundPortV1 sessionQueryOutboundPort() {
+    if (cachedSessionQueryOutboundPort != null) return cachedSessionQueryOutboundPort;
 
     synchronized (PlatformWiring.class) {
-      if (cachedSessionOutboundPort == null)
-        cachedSessionOutboundPort = SessionWiring.sessionQueryOutboundPort();
-      return cachedSessionOutboundPort;
+      if (cachedSessionQueryOutboundPort == null)
+        cachedSessionQueryOutboundPort = SessionWiring.sessionQueryOutboundPort();
+      return cachedSessionQueryOutboundPort;
+    }
+  }
+
+  public static SessionCommandOutboundPortV1 sessionCommandOutboundPort() {
+    if (cachedSessionCommandOutboundPort != null) return cachedSessionCommandOutboundPort;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedSessionCommandOutboundPort == null)
+        cachedSessionCommandOutboundPort = SessionWiring.sessionCommandOutboundPort();
+      return cachedSessionCommandOutboundPort;
     }
   }
 

@@ -37,9 +37,11 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
 
   @Override
   public void create(Session session) {
+    // 1) 세션 key 필수값 검증
     validator.requireKeys(session);
 
     try {
+      // 2) 동일 userSub + sessionType 세션 중복 생성 방지
       dynamoDbClient.putItem(
           PutItemRequest.builder()
               .tableName(tableName)
@@ -48,13 +50,17 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
               .expressionAttributeNames(sessionKeyNames())
               .build());
     } catch (ConditionalCheckFailedException exists) {
+      // 3) 조건 실패는 세션 중복으로 매핑
       throw new SessionCustomException(SessionExceptionCode.ALREADY_EXISTS);
     }
   }
 
   @Override
   public void upsert(Session session) {
+    // 1) 세션 key 필수값 검증
     validator.requireKeys(session);
+
+    // 2) refresh 흐름에서는 기존 key 기준으로 세션 정보를 덮어씀
     dynamoDbClient.putItem(
         PutItemRequest.builder()
             .tableName(tableName)
@@ -64,9 +70,11 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
 
   @Override
   public void revoke(String userSub, String sessionType) {
+    // 1) 삭제 key 검증
     validator.validField(userSub, SessionDbConstants.USER_SUB);
     validator.validField(sessionType, SessionDbConstants.SESSION_TYPE);
 
+    // 2) userSub + sessionType 기준으로 세션 삭제
     dynamoDbClient.deleteItem(
         DeleteItemRequest.builder()
             .tableName(tableName)
@@ -76,8 +84,10 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
 
   @Override
   public Optional<Session> findById(String sessionId) {
+    // 1) GSI 조회 key 검증
     validator.validField(sessionId, SessionDbConstants.SESSION_ID);
 
+    // 2) sessionId-index 기준으로 단건 조회
     QueryResponse response =
         dynamoDbClient.query(
             QueryRequest.builder()
@@ -93,20 +103,24 @@ public class SessionRepositoryImplV1 implements SessionRepositoryV1 {
                 .limit(1)
                 .build());
 
+    // 3) 조회 결과가 없으면 Optional.empty 반환
     if (!response.hasItems() || response.items().isEmpty()) {
       return Optional.empty();
     }
 
+    // 4) DynamoDB item을 domain session으로 변환
     return Optional.of(SessionRecordMapper.toDomain(response.items().get(0)));
   }
 
   private static Map<String, AttributeValue> key(String userSub, String sessionType) {
+    // PK=userSub, SK=sessionType
     return Map.of(
         SessionDbConstants.USER_SUB, AttributeValue.fromS(userSub),
         SessionDbConstants.SESSION_TYPE, AttributeValue.fromS(sessionType));
   }
 
   private static Map<String, String> sessionKeyNames() {
+    // 조건식에서 사용하는 예약어 회피용 attribute name 매핑
     return Map.of(
         SessionDbConstants.NAME_USER_SUB, SessionDbConstants.USER_SUB,
         SessionDbConstants.NAME_SESSION_TYPE, SessionDbConstants.SESSION_TYPE);

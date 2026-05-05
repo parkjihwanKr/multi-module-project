@@ -11,7 +11,6 @@ import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
 import com.memecommerce.platform.adapters.lambda.response.GatewayResponsesV2;
 import com.memecommerce.platform.wiring.PlatformWiring;
-import com.memecommerce.user.api.utils.AuthConstants;
 import com.memecommerce.user.port.app.AuthApplicationServiceV1;
 import com.memecommerce.user.port.usecase.general.exception.LogoutForbiddenException;
 import com.memecommerce.user.port.usecase.general.response.LogoutResponse;
@@ -43,7 +42,7 @@ public final class LogoutHandlerV2
       }
       var request = new ApiGwV2RequestAdapter(event);
       Map<String, String> cookies = CookieUtils.parseCookies(event.getCookies(), SESSION_ID);
-      String sessionId = cookies.get(AuthConstants.SESSION_ID);
+      String sessionId = cookies.get(SESSION_ID);
       if (sessionId == null || sessionId.isBlank()) {
         sessionId = CookieUtils.extractCookie(request.headers(), SESSION_ID);
       }
@@ -88,7 +87,7 @@ public final class LogoutHandlerV2
 
   private static String deleteSessionCookie(LogoutResponse response) {
     return CookieUtils.buildCookie(
-        AuthConstants.SESSION_ID,
+        SESSION_ID,
         "",
         0,
         response.getCookieDomain(),
