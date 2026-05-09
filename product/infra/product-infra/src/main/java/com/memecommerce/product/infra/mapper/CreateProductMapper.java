@@ -29,6 +29,16 @@ public final class CreateProductMapper extends ProductItemMapper {
         ProductDdbConstants.FIELD_UPDATED_AT,
         instantEpochMillisAttr(product.getUpdatedAt()));
     item.put(
+        ProductDdbConstants.FIELD_SALE_START_AT,
+        product.getSaleStartAt() == null
+            ? nullAttr()
+            : instantEpochMillisAttr(product.getSaleStartAt()));
+    item.put(
+        ProductDdbConstants.FIELD_SALE_END_AT,
+        product.getSaleEndAt() == null
+            ? nullAttr()
+            : instantEpochMillisAttr(product.getSaleEndAt()));
+    item.put(
         ProductDdbConstants.FIELD_CERT_VISIBILITY,
         boolAttr(product.isCertVisibility()));
     item.put(

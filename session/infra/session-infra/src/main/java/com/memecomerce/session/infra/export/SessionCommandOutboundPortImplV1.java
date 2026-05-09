@@ -1,0 +1,43 @@
+package com.memecomerce.session.infra.export;
+
+import com.memecommerce.session.domain.entity.Session;
+import com.memecommerce.session.domain.factory.SessionFactory;
+import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
+import com.memecommerce.session.port.repository.SessionRepositoryV1;
+import com.memecommerce.session.port.usecase.command.CreateSessionCommand;
+import com.memecommerce.session.port.usecase.command.DeleteSessionCommand;
+import com.memecommerce.session.port.usecase.command.UpsertSessionCommand;
+import com.memecommerce.session.port.usecase.snapshot.SessionSnapshot;
+import java.time.Clock;
+import java.time.Instant;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public class SessionCommandOutboundPortImplV1 implements SessionCommandOutboundPortV1 {
+  private final Clock clock;
+  private final SessionFactory sessionFactory;
+  private final SessionRepositoryV1 sessionRepository;
+
+  @Override
+  public SessionSnapshot save(CreateSessionCommand query) {
+    Instant now = Instant.now(clock);
+    Session session = sessionFactory.of(
+        query.getSub(), query.getRefreshToken(), query.getRefreshTtlSec(), now);
+    sessionRepository.create(session);
+    return SessionSnapshot.from(session);
+  }
+
+  @Override
+  public SessionSnapshot upsert(UpsertSessionCommand query) {
+    Instant now = Instant.now(clock);
+    Session updatedSession = sessionFactory.of(
+        query.getUserSub(), query.getRefreshToken(), query.getRefreshTtl(), now);
+    sessionRepository.upsert(updatedSession);
+    return SessionSnapshot.from(updatedSession);
+  }
+
+  @Override
+  public void delete(DeleteSessionCommand query) {
+    sessionRepository.revoke(query.getSub(), query.getSessionType());
+  }
+}

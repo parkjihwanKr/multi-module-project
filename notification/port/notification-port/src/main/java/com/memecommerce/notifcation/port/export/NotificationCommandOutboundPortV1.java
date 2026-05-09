@@ -4,6 +4,7 @@ import com.memecommerce.notifcation.port.usecase.command.SendMemeEmojiCommission
 import com.memecommerce.notifcation.port.usecase.command.SendBroadcastCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendProductDraftCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendProductStatusCommand;
+import com.memecommerce.notifcation.port.usecase.command.SendPromotionDraftCommand;
 import com.memecommerce.notifcation.port.usecase.snapshot.NotificationSnapshot;
 
 public interface NotificationCommandOutboundPortV1 {
@@ -11,4 +12,5 @@ public interface NotificationCommandOutboundPortV1 {
   NotificationSnapshot sendBroadcast(SendBroadcastCommand command);
   NotificationSnapshot sendProductDraft(SendProductDraftCommand command);
   NotificationSnapshot sendProductStatus(SendProductStatusCommand command);
+  NotificationSnapshot sendPromotionDraft(SendPromotionDraftCommand command);
 }

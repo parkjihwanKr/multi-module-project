@@ -1,0 +1,37 @@
+package com.memecommerce.promotion.domain.factory;
+
+import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.entity.PromotionStatus;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+public class PromotionFactory {
+
+  public Promotion register(
+      String productId,
+      String userSub,
+      String type,
+      String title,
+      String description,
+      BigDecimal promotionFee,
+      Instant startAt,
+      Instant endAt,
+      Instant now
+  ) {
+    return Promotion.builder()
+        .id(UUID.randomUUID().toString())
+        .productId(productId)
+        .userSub(userSub)
+        .type(type)
+        .status(PromotionStatus.REQUESTED)
+        .title(title)
+        .description(description)
+        .promotionFee(promotionFee)
+        .startAt(startAt)
+        .endAt(endAt)
+        .createdAt(now)
+        .updatedAt(now)
+        .build();
+  }
+}

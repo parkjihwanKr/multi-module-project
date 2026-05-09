@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.platform.adapters.core.time.PlatformClocks;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.user.app.AuthApplicationServiceImplV1;
 import com.memecommerce.user.app.UserApplicationServiceImplV1;
@@ -52,7 +53,6 @@ public final class UserWiring {
   private static volatile UserApplicationServiceV1 cachedApplicationService;
   private static volatile AuthApplicationServiceV1 cachedAuthApplicationService;
   private static volatile UserQueryOutboundPortV1 cachedPort;
-  private static volatile Clock cachedClock;
   private static volatile ObjectMapper om;
   private static volatile HttpClient httpClient;
   private static final String ENV_TABLE
@@ -90,12 +90,7 @@ public final class UserWiring {
   }
 
   private static Clock clock() {
-    Clock local = cachedClock;
-    if (local != null) return local;
-    synchronized (UserWiring.class) {
-      if (cachedClock == null) cachedClock = Clock.systemUTC();
-      return cachedClock;
-    }
+    return PlatformClocks.utc();
   }
 
   public static PubIdGenerator pubIdGenerator(){

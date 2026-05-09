@@ -2,10 +2,10 @@ package com.memecommerce.user.app;
 
 import com.memecommerce.common.web.jwt.CookieUtils;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
-import com.memecommerce.session.port.usecase.query.CreateSessionQuery;
-import com.memecommerce.session.port.usecase.query.DeleteSessionQuery;
+import com.memecommerce.session.port.usecase.command.CreateSessionCommand;
+import com.memecommerce.session.port.usecase.command.DeleteSessionCommand;
 import com.memecommerce.session.port.usecase.query.GetSessionQuery;
-import com.memecommerce.session.port.usecase.query.UpsertSessionQuery;
+import com.memecommerce.session.port.usecase.command.UpsertSessionCommand;
 import com.memecommerce.session.port.usecase.snapshot.SessionSnapshot;
 import com.memecommerce.user.app.constants.AuthConstants;
 import com.memecommerce.user.domain.entity.User;
@@ -60,7 +60,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
       return AuthCallbackResponse.forbidden(ex.getMessage());
 
     // 3) Session 저장 후, Set-Cookie : sessionId의 반환 결과를 추가
-    CreateSessionQuery query = CreateSessionQuery.of(
+    CreateSessionCommand query = CreateSessionCommand.of(
         ex.getSub(), ex.getRefreshToken(), ex.getRefreshTtlSec());
     SessionSnapshot sessionSnapshot = sessionOutboundPort.save(query);
     String sessionId = sessionSnapshot.getSessionId();
@@ -96,7 +96,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
     //  - 세션 조회 후, 삭제
     //  - 삭제는 deleteItem을 통한 완전 제거, 로그용으로 필요 없다고 생각
     sessionOutboundPort.delete(
-        DeleteSessionQuery.of(sessionSnapshot.getUserSub(), sessionType));
+        DeleteSessionCommand.of(sessionSnapshot.getUserSub(), sessionType));
 
     // 4) 만료된 쿠키로 변경
     String deleteCookie = CookieUtils.buildCookie(
@@ -133,7 +133,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
     // 6) 세션 갱신
     SessionSnapshot newSessionSnapshot
-        = sessionOutboundPort.upsert(UpsertSessionQuery.of(
+        = sessionOutboundPort.upsert(UpsertSessionCommand.of(
         sessionSnapshot.getSessionId(),
         sessionType,
         user.getSub(),

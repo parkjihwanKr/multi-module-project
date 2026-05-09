@@ -29,9 +29,13 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class CreateProductDraftHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
-  private static final ProductApplicationServiceV1 productApplicationService
-      = PlatformWiring.productApplicationService();
+  private final ProductApplicationServiceV1 productApplicationService;
+  public CreateProductDraftHandler(ProductApplicationServiceV1 productApplicationService){
+    this.productApplicationService = productApplicationService;
+  }
+  public CreateProductDraftHandler(){
+    this(PlatformWiring.productApplicationService());
+  }
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();

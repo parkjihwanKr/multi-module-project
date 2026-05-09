@@ -1,0 +1,92 @@
+package com.memecommerce.promotion.port.usecase.command;
+
+import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
+import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.entity.PromotionStatus;
+import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
+import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
+import com.memecommerce.promotion.port.usecase.request.RejectPromotionRequest;
+import java.math.BigDecimal;
+import java.time.Instant;
+import lombok.Builder;
+import lombok.Getter;
+
+@Getter
+public class PatchPromotionCommand {
+
+  private final String sub;
+  private final String id;
+  private final PromotionStatus status;
+  private final PromotionStatus expectedStatus;
+  private final PromotionStatus previousStatus;
+  private final String title;
+  private final String description;
+  private final BigDecimal promotionFee;
+  private final Instant startAt;
+  private final Instant endAt;
+  private final PromotionCancelReason cancelReason;
+
+  @Builder
+  private PatchPromotionCommand(
+      String sub,
+      String id,
+      PromotionStatus status,
+      PromotionStatus expectedStatus,
+      PromotionStatus previousStatus,
+      String title,
+      String description,
+      BigDecimal promotionFee,
+      Instant startAt,
+      Instant endAt,
+      PromotionCancelReason cancelReason
+  ) {
+    this.sub = sub;
+    this.id = id;
+    this.status = status;
+    this.expectedStatus = expectedStatus;
+    this.previousStatus = previousStatus;
+    this.title = title;
+    this.description = description;
+    this.promotionFee = promotionFee;
+    this.startAt = startAt;
+    this.endAt = endAt;
+    this.cancelReason = cancelReason;
+  }
+
+  public static PatchPromotionCommand from(PatchPromotionRequest request) {
+    return PatchPromotionCommand.builder()
+        .sub(request.getSub())
+        .id(request.getId())
+        .status(request.getStatus())
+        .expectedStatus(null)
+        .previousStatus(null)
+        .title(request.getTitle())
+        .description(request.getDescription())
+        .promotionFee(request.getPromotionFee())
+        .startAt(request.getStartAt())
+        .endAt(request.getEndAt())
+        .cancelReason(request.getCancelReason())
+        .build();
+  }
+
+  public static PatchPromotionCommand reject(RejectPromotionRequest request, Promotion before) {
+    return PatchPromotionCommand.builder()
+        .sub(before.getUserSub())
+        .id(request.getId())
+        .status(PromotionStatus.REJECTED)
+        .expectedStatus(PromotionStatus.REQUESTED)
+        .previousStatus(before.getStatus())
+        .cancelReason(request.getCancelReason())
+        .build();
+  }
+
+  public static PatchPromotionCommand apply(ApplyPromotionRequest request, Promotion before) {
+    return PatchPromotionCommand.builder()
+        .sub(before.getUserSub())
+        .id(request.getId())
+        .status(PromotionStatus.ACTIVE)
+        .expectedStatus(PromotionStatus.REQUESTED)
+        .previousStatus(before.getStatus())
+        .build();
+  }
+}

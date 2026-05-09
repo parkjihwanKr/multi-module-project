@@ -1,6 +1,7 @@
 package com.memecommerce.product.api.converter;
 
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.product.api.dto.ProductRequestDto;
 import com.memecommerce.product.api.dto.ProductRequestDto.CreateDraftDto;
 import com.memecommerce.product.api.dto.ProductRequestDto.UpdateOneDto;
 import com.memecommerce.product.api.view.ProductPageView;
@@ -10,6 +11,7 @@ import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
+import com.memecommerce.product.port.usecase.request.RegisterHotDealProductRequest;
 import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
 import com.memecommerce.product.port.usecase.result.GetProductResult;
 import com.memecommerce.product.port.usecase.result.GetSummarizedProductResult;
@@ -124,6 +126,11 @@ public final class ProductApiConverter {
         .certVisibility(productResult.isCertVisibility())
         .createdAt(productResult.getCreatedAt() == null ? null : productResult.getCreatedAt().toEpochMilli())
         .build();
+  }
+
+  public static RegisterHotDealProductRequest toRegisterHotDealRequest(
+      String sub, String id, ProductRequestDto.CreateHotDealDto dto){
+    return RegisterHotDealProductRequest.of(sub, id, dto.getHotDealStartAt(), dto.getHotDealEndAt());
   }
 
   private static String safeStr(Object value) {

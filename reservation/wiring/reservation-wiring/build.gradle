@@ -1,5 +1,6 @@
 dependencies {
     implementation project(":common:infra")
+    implementation project(":platform:adapters:core")
 
     implementation project(":reservation:port:reservation-port")
     implementation project(":reservation:infra:reservation-infra")

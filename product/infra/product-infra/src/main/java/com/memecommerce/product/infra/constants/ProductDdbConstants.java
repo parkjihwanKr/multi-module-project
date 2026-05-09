@@ -13,6 +13,8 @@ public final class ProductDdbConstants {
   public static final String FIELD_STATUS = "status";
   public static final String FIELD_CREATED_AT = "createdAt";
   public static final String FIELD_UPDATED_AT = "updatedAt";
+  public static final String FIELD_SALE_START_AT = "saleStartAt";
+  public static final String FIELD_SALE_END_AT = "saleEndAt";
   public static final String FIELD_CERT_VISIBILITY = "certVisibility";
   public static final String FIELD_COVER_IMAGE_KEY = "coverImageKey";
   public static final String FIELD_IMAGE_KEY_LIST = "imageKeyList";

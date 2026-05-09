@@ -21,6 +21,10 @@ public class IdempotencyKeys {
       throw new IllegalArgumentException(IdempotencyKeyValidator.HEADER + "는 prefix 없이 UUID만 보내야 합니다.");
     }
 
+    return getIdemKey(p, idemKey);
+  }
+
+  private static String getIdemKey(String p, String idemKey){
     return p + "#" + idemKey;
   }
 }

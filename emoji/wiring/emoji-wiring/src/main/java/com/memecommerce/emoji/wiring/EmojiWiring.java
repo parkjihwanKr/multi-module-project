@@ -18,6 +18,7 @@ import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.platform.adapters.core.time.PlatformClocks;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -33,8 +34,6 @@ public class EmojiWiring {
 
   private static volatile DynamoDbClient cachedDdb;
   private static volatile DynamoDbEnhancedClient cachedEnhanced;
-  private static volatile Clock cachedClock;
-
   private static volatile EmojiFactory cachedFactory;
   private static volatile ObjectMapper cachedObjectMapper;
   private static volatile EmojiCursorCodec emojiCursorCodec;
@@ -70,15 +69,7 @@ public class EmojiWiring {
   }
 
   private static Clock clock() {
-    Clock local = cachedClock;
-    if (local != null) return local;
-
-    synchronized (EmojiWiring.class) {
-      if (cachedClock == null) {
-        cachedClock = Clock.systemUTC();
-      }
-      return cachedClock;
-    }
+    return PlatformClocks.utc();
   }
 
   private static EmojiFactory factory() {

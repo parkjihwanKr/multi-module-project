@@ -24,6 +24,7 @@ import com.memecommerce.file.port.service.FileOutboxProcessorServiceV1;
 import com.memecommerce.file.port.service.FileServiceV1;
 import com.memecommerce.file.port.service.PresignServiceV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.platform.adapters.core.time.PlatformClocks;
 import com.memecommerce.platform.adapters.s3.S3ObjectStorage;
 import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
@@ -59,7 +60,7 @@ public final class FileWiring {
       Optional.ofNullable(System.getenv("FILE_OUTBOX_QUEUE_URL"))
           .orElse("");
 
-  private static Clock clock() { return Clock.systemUTC(); }
+  private static Clock clock() { return PlatformClocks.utc(); }
   private static DynamoDbEnhancedClient enh() { return AwsClients.ENH; }
   private static DynamoDbClient ddb() { return AwsClients.DDB; }
   private static S3Presigner presigner() { return S3Presigner.create(); }

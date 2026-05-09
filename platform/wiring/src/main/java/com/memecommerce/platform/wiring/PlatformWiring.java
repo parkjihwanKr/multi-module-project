@@ -34,6 +34,8 @@ import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.wiring.ProductWiring;
+import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
+import com.memecommerce.promotion.wiring.PromotionWiring;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import com.memecommerce.reservation.wiring.InventoryReservationWiring;
@@ -206,6 +208,9 @@ public final class PlatformWiring {
 
   // Notification BC
   private static volatile NotificationCommandOutboundPortV1 cachedNotificationCommandOutboundPort;
+
+  // Promotion BC
+  private static volatile PromotionApplicationServiceV1 cachedPromotionApplicationService;
 
   public static ProductApplicationServiceV1 productApplicationService() {
     if (cachedProductApp != null) return cachedProductApp;
@@ -487,6 +492,22 @@ public final class PlatformWiring {
         cachedNotificationCommandOutboundPort = NotificationWiring.commandOutboundPort();
       }
       return cachedNotificationCommandOutboundPort;
+    }
+  }
+
+  public static PromotionApplicationServiceV1 promotionApplicationService() {
+    if (cachedPromotionApplicationService != null)
+      return cachedPromotionApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedPromotionApplicationService == null) {
+        cachedPromotionApplicationService =
+            PromotionWiring.applicationService(
+                userQueryOutboundPort(),
+                productQueryOutboundPort(),
+                notificationCommandOutboundPort());
+      }
+      return cachedPromotionApplicationService;
     }
   }
 }

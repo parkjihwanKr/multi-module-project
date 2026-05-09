@@ -7,6 +7,7 @@ import com.memecommerce.notifcation.port.usecase.command.SendBroadcastCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendMemeEmojiCommissionCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendProductDraftCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendProductStatusCommand;
+import com.memecommerce.notifcation.port.usecase.command.SendPromotionDraftCommand;
 import com.memecommerce.notifcation.port.usecase.snapshot.NotificationSnapshot;
 import java.time.Clock;
 import java.time.Instant;
@@ -61,6 +62,14 @@ public class NotificationCommandOutboundPortImplV1 implements NotificationComman
   public NotificationSnapshot sendProductStatus(SendProductStatusCommand command) {
     Instant now = Instant.now(clock);
     Notification notification = SendProductStatusCommand.toNotification(now, command);
+    notificationAtomicRepository.create(notification);
+    return NotificationSnapshot.from(notification);
+  }
+
+  @Override
+  public NotificationSnapshot sendPromotionDraft(SendPromotionDraftCommand command) {
+    Instant now = Instant.now(clock);
+    Notification notification = SendPromotionDraftCommand.toNotification(now, command);
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }

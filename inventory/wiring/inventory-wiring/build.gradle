@@ -4,4 +4,5 @@ dependencies {
     implementation project(":inventory:domain:inventory-domain")
 
     implementation project(":common:infra")
+    implementation project(":platform:adapters:core")
 }

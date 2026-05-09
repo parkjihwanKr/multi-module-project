@@ -1,16 +1,16 @@
-package com.memecommerce.session.port.usecase.query;
+package com.memecommerce.session.port.usecase.command;
 
 import com.memecommerce.common.domain.DomainAssert;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class DeleteSessionQuery {
+public class DeleteSessionCommand {
   private final String sub;
   private final String sessionType;
 
   @Builder
-  private DeleteSessionQuery(String sub, String sessionType){
+  private DeleteSessionCommand(String sub, String sessionType){
     DomainAssert.requireNonBlank("sub", sub);
     DomainAssert.requireNonBlank("sessionType", sessionType);
 
@@ -18,8 +18,8 @@ public class DeleteSessionQuery {
     this.sessionType = sessionType;
   }
 
-  public static DeleteSessionQuery of(String sub, String sessionType){
-    return DeleteSessionQuery.builder()
+  public static DeleteSessionCommand of(String sub, String sessionType){
+    return DeleteSessionCommand.builder()
         .sub(sub)
         .sessionType(sessionType)
         .build();

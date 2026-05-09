@@ -51,6 +51,7 @@ import com.memecommerce.order.port.service.RefundOrderOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.platform.adapters.core.time.PlatformClocks;
 import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
@@ -81,7 +82,6 @@ public class OrderWiring {
   private static volatile DynamoDbClient cachedDdb;
   private static volatile DynamoDbEnhancedClient cachedEnhanced;
 
-  private static volatile Clock cachedClock;
   private static volatile ObjectMapper cachedObjectMapper;
 
   private static volatile SqsEventPublisher cachedSqsPublisher;
@@ -132,12 +132,7 @@ public class OrderWiring {
   }
 
   private static Clock clock() {
-    Clock local = cachedClock;
-    if (local != null) return local;
-    synchronized (OrderWiring.class) {
-      if (cachedClock == null) cachedClock = Clock.systemUTC();
-      return cachedClock;
-    }
+    return PlatformClocks.utc();
   }
 
   private static ObjectMapper objectMapper() {

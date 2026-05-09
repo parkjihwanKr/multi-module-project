@@ -1,0 +1,96 @@
+package com.memecommerce.promotion.infra.validator;
+
+import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.exception.PromotionCustomException;
+import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
+import com.memecommerce.promotion.infra.constants.PromotionDdbConstants;
+import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
+import java.math.BigDecimal;
+import java.time.Instant;
+
+public class PromotionValidator {
+
+  public void validateCreate(Promotion promotion) {
+    requireNonNull("promotion", promotion);
+    requireNonBlank(PromotionDdbConstants.FIELD_ID, promotion.getId());
+    requireNonBlank(PromotionDdbConstants.FIELD_PRODUCT_ID, promotion.getProductId());
+    requireNonBlank(PromotionDdbConstants.FIELD_USER_SUB, promotion.getUserSub());
+    requireNonBlank(PromotionDdbConstants.FIELD_TYPE, promotion.getType());
+    requireNonNull(PromotionDdbConstants.FIELD_STATUS, promotion.getStatus());
+    requireNonNull(PromotionDdbConstants.FIELD_PROMOTION_FEE, promotion.getPromotionFee());
+    requireNonNull(PromotionDdbConstants.FIELD_START_AT, promotion.getStartAt());
+    requireNonNull(PromotionDdbConstants.FIELD_END_AT, promotion.getEndAt());
+    requireNonNull(PromotionDdbConstants.FIELD_CREATED_AT, promotion.getCreatedAt());
+    requireNonNull(PromotionDdbConstants.FIELD_UPDATED_AT, promotion.getUpdatedAt());
+    requireNonNegative(PromotionDdbConstants.FIELD_PROMOTION_FEE, promotion.getPromotionFee());
+    requireBefore(
+        PromotionDdbConstants.FIELD_START_AT,
+        promotion.getStartAt(),
+        PromotionDdbConstants.FIELD_END_AT,
+        promotion.getEndAt());
+  }
+
+  public void validatePatch(PatchPromotionCommand command, Instant now){
+    requireNonNull("command", command);
+    requireNonBlank(PromotionDdbConstants.FIELD_ID, command.getId());
+    requireNonBlank(PromotionDdbConstants.FIELD_USER_SUB, command.getSub());
+    requireNonNull(PromotionDdbConstants.FIELD_UPDATED_AT, now);
+
+    if (!hasPatchField(command)) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.REQUIRED_FIELDS,
+          "수정할 프로모션 필드가 필요합니다.");
+    }
+
+    if (command.getPromotionFee() != null) {
+      requireNonNegative(PromotionDdbConstants.FIELD_PROMOTION_FEE, command.getPromotionFee());
+    }
+
+    if (command.getStartAt() != null && command.getEndAt() != null) {
+      requireBefore(
+          PromotionDdbConstants.FIELD_START_AT,
+          command.getStartAt(),
+          PromotionDdbConstants.FIELD_END_AT,
+          command.getEndAt());
+    }
+
+  }
+
+  private boolean hasPatchField(PatchPromotionCommand command) {
+    return command.getStatus() != null
+        || command.getPreviousStatus() != null
+        || command.getTitle() != null
+        || command.getDescription() != null
+        || command.getPromotionFee() != null
+        || command.getStartAt() != null
+        || command.getEndAt() != null
+        || command.getCancelReason() != null;
+  }
+
+
+  public void requireNonBlank(String fieldName, String value) {
+    if (value == null || value.isBlank()) {
+      throw new PromotionCustomException(PromotionExceptionCode.REQUIRED_FIELDS, fieldName);
+    }
+  }
+
+  public void requireNonNull(String fieldName, Object value) {
+    if (value == null) {
+      throw new PromotionCustomException(PromotionExceptionCode.REQUIRED_FIELDS, fieldName);
+    }
+  }
+
+  public void requireNonNegative(String fieldName, BigDecimal value) {
+    if (value == null || value.signum() < 0) {
+      throw new PromotionCustomException(PromotionExceptionCode.INVALID_ARGUMENT, fieldName);
+    }
+  }
+
+  public void requireBefore(String fromFieldName, Instant from, String toFieldName, Instant to) {
+    if (from == null || to == null || !from.isBefore(to)) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_ARGUMENT,
+          fromFieldName + "은 " + toFieldName + "보다 이전이어야 합니다.");
+    }
+  }
+}

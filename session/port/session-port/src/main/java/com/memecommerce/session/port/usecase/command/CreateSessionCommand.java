@@ -1,17 +1,17 @@
-package com.memecommerce.session.port.usecase.query;
+package com.memecommerce.session.port.usecase.command;
 
 import com.memecommerce.common.domain.DomainAssert;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class CreateSessionQuery {
+public class CreateSessionCommand {
   private final String sub;
   private final String refreshToken;
   private final long refreshTtlSec;
 
   @Builder
-  private CreateSessionQuery(
+  private CreateSessionCommand(
       String sub, String refreshToken, long refreshTtlSec){
     DomainAssert.requireNonBlank("sub", sub);
     DomainAssert.requireNonBlank("refreshToken", refreshToken);
@@ -21,9 +21,9 @@ public class CreateSessionQuery {
     this.refreshTtlSec = refreshTtlSec;
   }
 
-  public static CreateSessionQuery of(
+  public static CreateSessionCommand of(
       String sub, String refreshToken, long refreshTtlSec){
-    return CreateSessionQuery.builder()
+    return CreateSessionCommand.builder()
         .sub(sub)
         .refreshToken(refreshToken)
         .refreshTtlSec(refreshTtlSec)

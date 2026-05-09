@@ -21,4 +21,8 @@ public class NotificationConstants {
   public static final String EVENT_TYPE_PRODUCT_SOFT_DELETED = "PRODUCT_SOFT_DELETED";
   public static final String EVENT_TYPE_PRODUCT_RESTORED = "PRODUCT_RESTORED";
   public static final String CATEGORY_PRODUCT_STATUS = "PRODUCT_STATUS";
+  public static final String SOURCE_DOMAIN_PROMOTION = "promotion";
+  public static final String SOURCE_AGGREGATE_TYPE_PROMOTION = "Promotion";
+  public static final String EVENT_TYPE_PROMOTION_DRAFT_CREATED = "PROMOTION_DRAFT_CREATED";
+  public static final String CATEGORY_PROMOTION_DRAFT = "PROMOTION_DRAFT";
 }

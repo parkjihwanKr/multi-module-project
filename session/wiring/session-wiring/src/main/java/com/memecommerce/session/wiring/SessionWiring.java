@@ -1,21 +1,23 @@
 package com.memecommerce.session.wiring;
 
+import com.memecomerce.session.infra.export.SessionCommandOutboundPortImplV1;
 import com.memecomerce.session.infra.export.SessionQueryOutboundPortImplV1;
 import com.memecomerce.session.infra.repository.SessionRepositoryImplV1;
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.session.domain.factory.SessionFactory;
-import com.memecommerce.session.port.export.SessionOutboundPortV1;
+import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.port.repository.SessionRepositoryV1;
+import com.memecommerce.platform.adapters.core.time.PlatformClocks;
 import java.time.Clock;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 
-public class SessionWiring {
+public final class SessionWiring {
   private SessionWiring(){}
   private static volatile SessionFactory cachedFactory;
-  private static volatile SessionQueryOutboundPortV1 cachedOutboundPort;
+  private static volatile SessionQueryOutboundPortV1 cachedQueryOutboundPort;
+  private static volatile SessionCommandOutboundPortV1 cachedCommandOutboundPort;
   private static volatile SessionRepositoryV1 cachedRepo;
-  private static volatile Clock cachedClock;
   private static final String ENV_TABLE = System.getenv()
       .getOrDefault("ENV_TABLE", "memecommerce-session");
   private static DynamoDbEnhancedClient enhancedClient() {
@@ -23,12 +25,7 @@ public class SessionWiring {
   }
 
   private static Clock clock() {
-    Clock local = cachedClock;
-    if (local != null) return local;
-    synchronized (SessionWiring.class) {
-      if (cachedClock == null) cachedClock = Clock.systemUTC();
-      return cachedClock;
-    }
+    return PlatformClocks.utc();
   }
 
   private static SessionFactory sessionFactory(){
@@ -41,13 +38,23 @@ public class SessionWiring {
   }
 
   public static SessionQueryOutboundPortV1 sessionQueryOutboundPort(){
-    SessionQueryOutboundPortV1 local = cachedOutboundPort;
+    SessionQueryOutboundPortV1 local = cachedQueryOutboundPort;
     if (local != null) return local;
     synchronized (SessionWiring.class) {
-      if (cachedOutboundPort == null)
-        cachedOutboundPort = new SessionQueryOutboundPortImplV1(
-            clock(), sessionFactory(), sessionRepository());
-      return cachedOutboundPort;
+      if (cachedQueryOutboundPort == null)
+        cachedQueryOutboundPort = new SessionQueryOutboundPortImplV1(sessionRepository());
+      return cachedQueryOutboundPort;
+    }
+  }
+
+  public static SessionCommandOutboundPortV1 sessionCommandOutboundPort(){
+    SessionCommandOutboundPortV1 local = cachedCommandOutboundPort;
+    if (local != null) return local;
+    synchronized (SessionWiring.class) {
+      if (cachedCommandOutboundPort == null)
+        cachedCommandOutboundPort
+            = new SessionCommandOutboundPortImplV1(clock(), sessionFactory(), sessionRepository());
+      return cachedCommandOutboundPort;
     }
   }
 

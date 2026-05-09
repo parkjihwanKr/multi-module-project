@@ -55,6 +55,8 @@ public final class Product {
   private final ProductStatus status;      // 여러 GSI의 PK (Status* 계열, UpdatedAtIndex 등)
   private final Instant createdAt;         // 여러 GSI의 SK
   private final Instant updatedAt;         // GSI: UpdatedAtIndex SK
+  private final Instant saleStartAt;
+  private final Instant saleEndAt;
 
   private final boolean certVisibility;
 
@@ -77,6 +79,8 @@ public final class Product {
       ProductStatus status,
       Instant createdAt,
       Instant updatedAt,
+      Instant saleStartAt,
+      Instant saleEndAt,
       boolean certVisibility,
       String coverImageKey,
       List<String> imageKeyList,
@@ -95,6 +99,8 @@ public final class Product {
     this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
+    this.saleStartAt = saleStartAt;
+    this.saleEndAt = saleEndAt;
     this.certVisibility = certVisibility;
     this.coverImageKey = coverImageKey;
     this.imageKeyList = imageKeyList;
@@ -150,6 +156,14 @@ public final class Product {
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() { return updatedAt; }
 
+  @DynamoDbAttribute("saleStartAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getSaleStartAt() { return saleStartAt; }
+
+  @DynamoDbAttribute("saleEndAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getSaleEndAt() { return saleEndAt; }
+
   @DynamoDbAttribute("description")
   public String getDescription() { return description; }
 
@@ -178,7 +192,7 @@ public final class Product {
     private ProductCategory categories;
     private BigDecimal price;
     private Long ver;
-    private Instant createdAt, updatedAt;
+    private Instant createdAt, updatedAt, saleStartAt, saleEndAt;
     private boolean certVisibility;
 
     private String coverImageKey;
@@ -199,6 +213,8 @@ public final class Product {
     public Builder previousStatus(ProductStatus v) { this.previousStatus = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
+    public Builder saleStartAt(Instant v) { this.saleStartAt = v; return this; }
+    public Builder saleEndAt(Instant v) { this.saleEndAt = v; return this; }
     public Builder certVisibility(boolean v) { this.certVisibility = v; return this; }
 
     public Builder coverImageKey(String v) { this.coverImageKey = v; return this; }
@@ -221,7 +237,7 @@ public final class Product {
       String derived = (this.statusCreatedAt != null) ? this.statusCreatedAt : buildStatusCreatedAt();
       return new Product(
           id, userSub, name, description, price,
-          categories, status, createdAt, updatedAt,
+          categories, status, createdAt, updatedAt, saleStartAt, saleEndAt,
           certVisibility,
           coverImageKey, imageKeyList, certificateKeyList,
           derived, previousStatus, ver, ownerNickname

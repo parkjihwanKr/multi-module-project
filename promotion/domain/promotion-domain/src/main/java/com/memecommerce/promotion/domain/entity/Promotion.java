@@ -37,7 +37,9 @@ public final class Promotion {
   private final String productId;
   private final String userSub;
   private final String type;
-  private final String status;
+  private final PromotionStatus status;
+  private final PromotionStatus previousStatus;
+  private final PromotionCancelReason cancelReason;
   private final String title;
   private final String description;
   private final BigDecimal promotionFee;
@@ -45,6 +47,7 @@ public final class Promotion {
   private final Instant endAt;
   private final Instant createdAt;
   private final Instant updatedAt;
+  private final Instant deletedAt;
   private final Long ver;
 
   public Promotion(
@@ -52,7 +55,9 @@ public final class Promotion {
       String productId,
       String userSub,
       String type,
-      String status,
+      PromotionStatus status,
+      PromotionStatus previousStatus,
+      PromotionCancelReason cancelReason,
       String title,
       String description,
       BigDecimal promotionFee,
@@ -60,6 +65,7 @@ public final class Promotion {
       Instant endAt,
       Instant createdAt,
       Instant updatedAt,
+      Instant deletedAt,
       Long ver
   ) {
     this.id = id;
@@ -67,6 +73,8 @@ public final class Promotion {
     this.userSub = userSub;
     this.type = type;
     this.status = status;
+    this.previousStatus = previousStatus;
+    this.cancelReason = cancelReason;
     this.title = title;
     this.description = description;
     this.promotionFee = promotionFee;
@@ -74,6 +82,7 @@ public final class Promotion {
     this.endAt = endAt;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
+    this.deletedAt = deletedAt;
     this.ver = ver;
   }
 
@@ -94,7 +103,16 @@ public final class Promotion {
 
   @DynamoDbAttribute("status")
   @DynamoDbSecondaryPartitionKey(indexNames = { "StatusStartAtIndex" })
-  public String getStatus() { return status; }
+  @DynamoDbConvertedBy(PromotionStatusConverter.class)
+  public PromotionStatus getStatus() { return status; }
+
+  @DynamoDbAttribute("previousStatus")
+  @DynamoDbConvertedBy(PromotionStatusConverter.class)
+  public PromotionStatus getPreviousStatus() { return previousStatus; }
+
+  @DynamoDbAttribute("cancelReason")
+  @DynamoDbConvertedBy(PromotionCancelReasonConverter.class)
+  public PromotionCancelReason getCancelReason() { return cancelReason; }
 
   @DynamoDbAttribute("title")
   public String getTitle() { return title; }
@@ -123,6 +141,10 @@ public final class Promotion {
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() { return updatedAt; }
 
+  @DynamoDbAttribute("deletedAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getDeletedAt() { return deletedAt; }
+
   @DynamoDbVersionAttribute
   public Long getVer() { return ver; }
 
@@ -133,7 +155,9 @@ public final class Promotion {
     private String productId;
     private String userSub;
     private String type;
-    private String status;
+    private PromotionStatus status;
+    private PromotionStatus previousStatus;
+    private PromotionCancelReason cancelReason;
     private String title;
     private String description;
     private BigDecimal promotionFee;
@@ -141,6 +165,7 @@ public final class Promotion {
     private Instant endAt;
     private Instant createdAt;
     private Instant updatedAt;
+    private Instant deletedAt;
     private Long ver;
 
     public Builder() {}
@@ -149,7 +174,9 @@ public final class Promotion {
     public Builder productId(String v) { this.productId = v; return this; }
     public Builder userSub(String v) { this.userSub = v; return this; }
     public Builder type(String v) { this.type = v; return this; }
-    public Builder status(String v) { this.status = v; return this; }
+    public Builder status(PromotionStatus v) { this.status = v; return this; }
+    public Builder previousStatus(PromotionStatus v) { this.previousStatus = v; return this; }
+    public Builder cancelReason(PromotionCancelReason v) { this.cancelReason = v; return this; }
     public Builder title(String v) { this.title = v; return this; }
     public Builder description(String v) { this.description = v; return this; }
     public Builder promotionFee(BigDecimal v) { this.promotionFee = v; return this; }
@@ -157,6 +184,7 @@ public final class Promotion {
     public Builder endAt(Instant v) { this.endAt = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
+    public Builder deletedAt(Instant v) { this.deletedAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
 
     public Promotion build() {
@@ -166,6 +194,8 @@ public final class Promotion {
           userSub,
           type,
           status,
+          previousStatus,
+          cancelReason,
           title,
           description,
           promotionFee,
@@ -173,6 +203,7 @@ public final class Promotion {
           endAt,
           createdAt,
           updatedAt,
+          deletedAt,
           ver
       );
     }

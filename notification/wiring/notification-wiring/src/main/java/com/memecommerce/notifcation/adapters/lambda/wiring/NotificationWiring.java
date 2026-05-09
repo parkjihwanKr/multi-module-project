@@ -22,6 +22,7 @@ import com.memecommerce.notifcation.port.service.NotificationCommandServiceV1;
 import com.memecommerce.notifcation.port.service.NotificationOutboxProcessorServiceV1;
 import com.memecommerce.notifcation.port.service.NotificationQueryServiceV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.platform.adapters.core.time.PlatformClocks;
 import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
 import com.memecommerce.user.wiring.UserWiring;
 import java.time.Clock;
@@ -37,7 +38,6 @@ public final class NotificationWiring {
       Optional.ofNullable(System.getenv("NOTIFICATION_OUTBOX_QUEUE_URL"))
           .orElse("notification.outbox.fifo");
 
-  private static volatile Clock cachedClock;
   private static volatile ObjectMapper cachedObjectMapper;
   private static volatile SqsEventPublisher cachedSqsEventPublisher;
   private static volatile NotificationValidator cachedValidator;
@@ -54,13 +54,7 @@ public final class NotificationWiring {
   private NotificationWiring() {}
 
   private static Clock clock() {
-    Clock local = cachedClock;
-    if (local != null) return local;
-    synchronized (NotificationWiring.class) {
-      if (cachedClock == null) cachedClock = Clock.systemUTC();
-
-      return cachedClock;
-    }
+    return PlatformClocks.utc();
   }
 
   private static ObjectMapper objectMapper() {
@@ -110,7 +104,7 @@ public final class NotificationWiring {
                 notificationQueryRepository(),
                 notificationTransactionRepository(),
                 sqsEventPublisher(),
-                Clock.systemUTC(),
+                clock(),
                 requireNonBlank("NOTIFICATION_OUTBOX_QUEUE_URL", NOTIFICATION_OUTBOX_QUEUE_URL));
       }
       return cachedOutboxProcessorService;
