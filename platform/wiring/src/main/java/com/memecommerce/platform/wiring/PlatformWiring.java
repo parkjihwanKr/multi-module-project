@@ -39,6 +39,7 @@ import com.memecommerce.promotion.wiring.PromotionWiring;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import com.memecommerce.reservation.wiring.InventoryReservationWiring;
+import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.wiring.SessionWiring;
 import com.memecommerce.user.port.app.AuthApplicationServiceV1;
@@ -187,6 +188,7 @@ public final class PlatformWiring {
 
   // Session BC
   private static volatile SessionQueryOutboundPortV1 cachedSessionOutboundPort;
+  private static volatile SessionCommandOutboundPortV1 cachedCommandOutboundPort;
 
 
   // Payment BC
@@ -291,7 +293,7 @@ public final class PlatformWiring {
     synchronized (PlatformWiring.class) {
       if (cachedAuthApp == null) {
         cachedAuthApp
-            = UserWiring.authApplicationService(sessionOutboundPort());
+            = UserWiring.authApplicationService(sessionOutboundPort(), sessionCommandOutboundPort());
       }
       return cachedAuthApp;
     }
@@ -306,6 +308,17 @@ public final class PlatformWiring {
       return cachedSessionOutboundPort;
     }
   }
+
+  public static SessionCommandOutboundPortV1 sessionCommandOutboundPort() {
+    if (cachedCommandOutboundPort != null) return cachedCommandOutboundPort;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedCommandOutboundPort == null)
+        cachedCommandOutboundPort = SessionWiring.sessionCommandOutboundPort();
+      return cachedCommandOutboundPort;
+    }
+  }
+
 
   public static PaymentApplicationServiceV1 paymentApplicationService() {
     if (cachedPaymentApp != null) return cachedPaymentApp;

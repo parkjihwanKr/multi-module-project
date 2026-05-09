@@ -5,6 +5,7 @@ import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.core.time.PlatformClocks;
+import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.user.app.AuthApplicationServiceImplV1;
 import com.memecommerce.user.app.UserApplicationServiceImplV1;
@@ -209,7 +210,8 @@ public final class UserWiring {
   }
 
   public static AuthApplicationServiceV1 authApplicationService(
-      SessionQueryOutboundPortV1 sessionOutboundPort) {
+      SessionQueryOutboundPortV1 sessionOutboundPort,
+      SessionCommandOutboundPortV1 sessionCommandOutboundPort) {
 
     AuthApplicationServiceV1 local = cachedAuthApplicationService;
     if (local != null) return local;
@@ -219,7 +221,7 @@ public final class UserWiring {
         IdentityParser parser = new IdentityParserImpl(); // Jsons 주입 제거
         cachedAuthApplicationService =
             new AuthApplicationServiceImplV1(
-                authService(), userService(), parser, sessionOutboundPort);
+                authService(), userService(), parser, sessionOutboundPort, sessionCommandOutboundPort);
       }
       return cachedAuthApplicationService;
     }

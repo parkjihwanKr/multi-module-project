@@ -1,6 +1,7 @@
 package com.memecommerce.user.app;
 
 import com.memecommerce.common.web.jwt.CookieUtils;
+import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.port.usecase.command.CreateSessionCommand;
 import com.memecommerce.session.port.usecase.command.DeleteSessionCommand;
@@ -37,7 +38,8 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
   private final AuthServiceV1 authService;
   private final UserServiceV1 userService;
   private final IdentityParser identityParser;
-  private final SessionQueryOutboundPortV1 sessionOutboundPort;
+  private final SessionQueryOutboundPortV1 sessionQueryOutboundPort;
+  private final SessionCommandOutboundPortV1 sessionCommandOutboundPort;
 
   @Override
   public void postConfirm(PostConfirmRequest request) {
@@ -62,7 +64,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
     // 3) Session 저장 후, Set-Cookie : sessionId의 반환 결과를 추가
     CreateSessionCommand query = CreateSessionCommand.of(
         ex.getSub(), ex.getRefreshToken(), ex.getRefreshTtlSec());
-    SessionSnapshot sessionSnapshot = sessionOutboundPort.save(query);
+    SessionSnapshot sessionSnapshot = sessionCommandOutboundPort.save(query);
     String sessionId = sessionSnapshot.getSessionId();
 
     // 4) 쿠키 설정
@@ -85,7 +87,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
   public LogoutResponse logout(String sessionId) {
     // 1) 요청 받은 sessionId로 Session.getRefreshToken() 호출
     final String sessionType = AuthConstants.WEB_PREFIX;
-    SessionSnapshot sessionSnapshot = sessionOutboundPort.findById(
+    SessionSnapshot sessionSnapshot = sessionQueryOutboundPort.findById(
         GetSessionQuery.of(sessionId, sessionType));
 
     // 2) cognito 로그아웃 요청 /
@@ -95,7 +97,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
     //  - 현재는 Web밖에 구현이 안되어있기에, Web으로 고정
     //  - 세션 조회 후, 삭제
     //  - 삭제는 deleteItem을 통한 완전 제거, 로그용으로 필요 없다고 생각
-    sessionOutboundPort.delete(
+    sessionCommandOutboundPort.delete(
         DeleteSessionCommand.of(sessionSnapshot.getUserSub(), sessionType));
 
     // 4) 만료된 쿠키로 변경
@@ -114,7 +116,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
     final String sessionId = request.getSessionId();
     final String sessionType = AuthConstants.WEB_PREFIX;
     SessionSnapshot sessionSnapshot
-        = sessionOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
+        = sessionQueryOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
 
     // 2) Cognito refresh 호출
     RefreshTokenResult result
@@ -133,7 +135,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
     // 6) 세션 갱신
     SessionSnapshot newSessionSnapshot
-        = sessionOutboundPort.upsert(UpsertSessionCommand.of(
+        = sessionCommandOutboundPort.upsert(UpsertSessionCommand.of(
         sessionSnapshot.getSessionId(),
         sessionType,
         user.getSub(),

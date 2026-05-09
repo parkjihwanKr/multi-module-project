@@ -110,6 +110,6 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
   public GetPromotionListResponse getPromotionList(GetPromotionListRequest request) {
     List<Promotion> promotionList = queryService.getList(GetPromotionListQuery.from(request));
 
-    return GetPromotionListResponse.from(null);
+    return GetPromotionListResponse.from(promotionList);
   }
 }
