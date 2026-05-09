@@ -1,6 +1,7 @@
 package com.memecommerce.session.domain.factory;
 
 import com.memecommerce.session.domain.entity.Session;
+import com.memecommerce.session.domain.entity.SessionType;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -19,7 +20,7 @@ public class SessionFactory {
     return Session.Builder.builder()
         .userSub(sub)
         .sessionId(generateId())
-        .sessionType("WEB_PREFIX")
+        .sessionType(SessionType.WEB)
         .refreshToken(refreshToken)
         .ttl(refreshTtl)
         .createdAt(now)

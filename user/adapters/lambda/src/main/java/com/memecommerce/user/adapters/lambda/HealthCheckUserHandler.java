@@ -16,12 +16,16 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * HealthCheckUserHandler
  *
- * - Route Path : GET /health
- * - 목적: user 도메인 "헬스 체크(bootstrap)" 전용 핸들러
+ * - 라우트 경로: GET /health
+ * - 목적: 사용자 도메인 "헬스 체크(부트스트랩)" 전용 핸들러
  * - 원칙:
  *   1) 외부 의존성 호출 금지(DB/Redis/타 서비스/SSM 등)
- *   2) DI/무거운 초기화 금지 (cold start 비용 최소화)
- *   3) 빠르게 200 OK + 표준 응답 포맷 유지
+ *   2) 의존성 주입/무거운 초기화 금지 (콜드 스타트 비용 최소화)
+ *   3) 빠르게 200 성공 응답과 표준 응답 포맷 유지
+ */
+/*
+ * Lambda name : health-check-user-adapters-${DeployEnv}
+ * Route Path  : GET /v1/users/health
  */
 @Slf4j
 public class HealthCheckUserHandler

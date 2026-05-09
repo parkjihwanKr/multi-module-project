@@ -1,0 +1,32 @@
+name: Sessions
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'session/**'
+      - 'infra/cfn/session/session.yml'
+      - '.github/workflows/sessions.yml'
+      - '.github/workflows/session-libs.yml'
+      - '.github/workflows/session-adapters.yml'
+      - '.github/workflows/cfn-setup-session.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  session-libs:
+    uses: ./.github/workflows/session-libs.yml
+    secrets: inherit
+
+  session-adapters:
+    needs: session-libs
+    uses: ./.github/workflows/session-adapters.yml
+    secrets: inherit
+
+  cfn-setup-session:
+    if: github.event_name == 'push'
+    needs: session-libs
+    uses: ./.github/workflows/cfn-setup-session.yml
+    secrets: inherit

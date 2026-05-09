@@ -40,10 +40,7 @@ import com.memecommerce.memeemoji.repository.MemeEmojiAtomicRepositoryV1;
 import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
-import com.memecommerce.notifcation.domain.factory.NotificationFactory;
-import com.memecommerce.notifcation.infra.validator.NotificationValidator;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
-import com.memecommerce.notifcation.port.repository.NotificationAtomicRepositoryV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.core.time.PlatformClocks;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
@@ -79,10 +76,6 @@ public class MemeEmojiWiring {
   private static volatile MemeEmojiValidator cachedValidator;
   private static volatile MemeEmojiQueryRepositoryV1 cachedQueryRepository;
   private static volatile MemeEmojiAtomicRepositoryV1 cachedAtomicRepository;
-  private static volatile NotificationValidator cachedNotificationValidator;
-  private static volatile NotificationFactory cachedNotificationFactory;
-  private static volatile NotificationAtomicRepositoryV1 cachedNotificationAtomicRepository;
-  private static volatile NotificationCommandOutboundPortV1 cachedNotificationCommandOutboundPort;
   private static volatile MemeEmojiNotificationOrchestrator cachedNotificationOrchestrator;
 
   private static String requireNonBlank(String name, String value) {

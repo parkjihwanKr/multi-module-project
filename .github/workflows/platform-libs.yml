@@ -9,6 +9,7 @@ on:
       - '.github/workflows/platform-libs.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

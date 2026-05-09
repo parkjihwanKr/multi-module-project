@@ -1,7 +1,9 @@
 package com.memecommerce.payment.port.usecase.command.provider;
 
-import com.memecommerce.common.domain.DomainAssert;
-import com.memecommerce.payment.port.usecase.command.ConfirmPaymentCommand;
+import com.memecommerce.common.contract.ValidationAssert;
+
+import com.memecommerce.payment.domain.support.PaymentAssert;
+import com.memecommerce.payment.port.usecase.request.ConfirmPaymentRequest;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
@@ -13,8 +15,8 @@ public class ConfirmApplyProviderCommand {
   private final String provider;
   private final String paymentKey;
   private final String idempotencyKey;
-  private final BigDecimal productPrice;   // 단가
-  private final Long productQty;// 수량
+  private final BigDecimal productPrice;   // ?④?
+  private final Long productQty;// ?섎웾
   private final BigDecimal totalPrice;     // = price * qty
   private final String currency;           // ISO-4217 ("KRW")
 
@@ -23,24 +25,18 @@ public class ConfirmApplyProviderCommand {
       String orderId, String productId, String provider, String paymentKey,
       String idempotencyKey, BigDecimal productPrice, Long productQty,
       BigDecimal totalPrice, String currency) {
-    DomainAssert.requireNonBlank("paymentKey", paymentKey);
-    DomainAssert.requireNonBlank("provider", provider);
-    DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
-    DomainAssert.requireNonBlank("orderId", orderId);
-    DomainAssert.requireNonBlank("productId", productId);
-    DomainAssert.requireNonBlank("currency", currency);
+    ValidationAssert.requireNonBlank("paymentKey", paymentKey);
+    PaymentAssert.requireProvider("provider", provider);
+    ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    ValidationAssert.requireNonBlank("orderId", orderId);
+    ValidationAssert.requireNonBlank("productId", productId);
+    ValidationAssert.requireNonBlank("currency", currency);
 
-    if (productPrice == null || productPrice.signum() < 0)
-      throw new IllegalArgumentException("productPrice must be >= 0");
-    if (productQty == null || productQty < 1)
-      throw new IllegalArgumentException("productQty must be >= 1");
-    if (totalPrice == null || totalPrice.signum() < 0)
-      throw new IllegalArgumentException("totalPrice must be >= 0");
+    PaymentAssert.requireNonNegativeAmount("productPrice", productPrice);
+    PaymentAssert.requirePositiveQuantity("productQty", productQty);
+    PaymentAssert.requireNonNegativeAmount("totalPrice", totalPrice);
 
-    if (productPrice.multiply(
-        BigDecimal.valueOf(productQty)).compareTo(totalPrice) != 0)
-      throw new IllegalArgumentException(
-          "totalPrice must equal productPrice * productQty");
+    PaymentAssert.requireTotalAmount("totalPrice", productPrice, productQty, totalPrice);
 
     this.orderId = orderId;
     this.productId = productId;
@@ -54,7 +50,7 @@ public class ConfirmApplyProviderCommand {
   }
 
   public static ConfirmApplyProviderCommand from(
-      ConfirmPaymentCommand command, String productId, BigDecimal productPrice, Long productQty){
+      ConfirmPaymentRequest command, String productId, BigDecimal productPrice, Long productQty){
     return ConfirmApplyProviderCommand.builder()
         .orderId(command.getOrderId())
         .productId(productId)
@@ -63,6 +59,7 @@ public class ConfirmApplyProviderCommand {
         .idempotencyKey(command.getIdempotencyKey())
         .productPrice(productPrice)
         .productQty(productQty)
+        .totalPrice(productPrice.multiply(BigDecimal.valueOf(productQty)))
         .currency(command.getCurrency())
         .build();
   }

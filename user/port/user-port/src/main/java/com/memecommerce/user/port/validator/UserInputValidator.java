@@ -1,8 +1,6 @@
 package com.memecommerce.user.port.validator;
 
 import com.memecommerce.common.contract.ValidationAssert;
-import com.memecommerce.user.domain.exception.UserCustomException;
-import com.memecommerce.user.domain.exception.UserExceptionCode;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -59,7 +57,7 @@ public final class UserInputValidator {
 
     String compact = normalized.replaceAll("\\s+", "");
     if (!PHONE_NUMBER_BASIC.matcher(compact).matches()) {
-      throw new UserCustomException(UserExceptionCode.INVALID_FORMAT, "phoneNumber");
+      throw new IllegalArgumentException("invalid phoneNumber format");
     }
     return compact;
   }
@@ -72,7 +70,7 @@ public final class UserInputValidator {
 
     if (normalized.length() < ADDRESS_MIN_LENGTH
         || normalized.length() > ADDRESS_MAX_LENGTH) {
-      throw new UserCustomException(UserExceptionCode.INVALID_FORMAT, "address");
+      throw new IllegalArgumentException("invalid address format");
     }
     return normalized;
   }
@@ -81,12 +79,12 @@ public final class UserInputValidator {
     String normalized = email.toLowerCase();
 
     if (!EMAIL_BASIC.matcher(normalized).matches()) {
-      throw new UserCustomException(UserExceptionCode.INVALID_EMAIL_FORMAT);
+      throw new IllegalArgumentException("invalid email format");
     }
 
     String domain = normalized.substring(normalized.indexOf('@') + 1);
     if (!ALLOWED_EMAIL_DOMAINS.contains(domain)) {
-      throw new UserCustomException(UserExceptionCode.INVALID_EMAIL_FORMAT);
+      throw new IllegalArgumentException("invalid email format");
     }
 
     return normalized;

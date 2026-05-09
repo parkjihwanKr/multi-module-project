@@ -3,116 +3,112 @@ package com.memecommerce.user.triggers.cognito.userpool.postauth;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostAuthenticationEvent;
-import com.memecommerce.common.warmup.core.WarmupCore;
-import com.memecommerce.common.warmup.ddb.WarmupDdb;
-import com.memecommerce.common.warmup.http.WarmupHttp;
-import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.platform.wiring.PlatformWiring;
+import com.memecommerce.user.port.app.UserApplicationServiceV1;
+import com.memecommerce.user.port.usecase.general.response.TouchLastLoginUserResponse;
+import com.memecommerce.user.triggers.cognito.userpool.bootstrap.CognitoHostedUiWarmupBootstrap;
 import com.memecommerce.user.triggers.cognito.userpool.constants.CognitoUserPoolConstants;
-import com.memecommerce.user.wiring.UserWiring;
-import java.net.URI;
+import java.util.Map;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
+import software.amazon.awssdk.core.exception.SdkException;
 
 @Slf4j
 public class PostAuthenticationHandler
     implements RequestHandler<CognitoUserPoolPostAuthenticationEvent, CognitoUserPoolPostAuthenticationEvent> {
 
-  private static final String REGION =
-      System.getenv().getOrDefault(
-          CognitoUserPoolConstants.Env.AWS_REGION,
-          CognitoUserPoolConstants.Env.DEFAULT_REGION);
+  private final UserApplicationServiceV1 userApplicationService;
 
-  private static final String USER_TABLE =
-      System.getenv().getOrDefault(
-          CognitoUserPoolConstants.Env.USER_TABLE,
-          CognitoUserPoolConstants.Env.DEFAULT_USER_TABLE);
+  public PostAuthenticationHandler() {
+    this(PlatformWiring.userApplicationService());
+  }
 
-  private static final String SESS_TABLE =
-      System.getenv().getOrDefault(
-          CognitoUserPoolConstants.Env.SESSIONS_TABLE,
-          CognitoUserPoolConstants.Env.DEFAULT_SESSIONS_TABLE);
-
-  // e.g. https://cognito-idp.ap-northeast-2.amazonaws.com/ap-northeast-2_xxx
-  private static final String COGNITO_ISSUER =
-      System.getenv().get(CognitoUserPoolConstants.Env.COGNITO_ISSUER);
-
-  // e.g. https://auth.dev.baegobiseu.com
-  private static final String COGNITO_DOMAIN =
-      System.getenv().get(CognitoUserPoolConstants.Env.COGNITO_DOMAIN);
-
-  // e.g. https://<domain>/oauth2/token
-  private static final String TOKEN_URL =
-      System.getenv().get(CognitoUserPoolConstants.Env.TOKEN_URL);
-
-  private static final String WARM_TOUCH =
-      System.getenv().getOrDefault(
-          CognitoUserPoolConstants.Env.WARMUP_TOUCH_URL,
-          CognitoUserPoolConstants.Env.DEFAULT_WARMUP_TOUCH_URL);
-
-  // NOTE: 기존 로직 유지 (UserWiring 직접 사용)
-  private static final UserServiceV1 userService = UserWiring.userService();
+  public PostAuthenticationHandler(UserApplicationServiceV1 userApplicationService) {
+    this.userApplicationService =
+        Objects.requireNonNull(userApplicationService, "userApplicationService must not be null");
+  }
 
   static {
-    try {
-      // 0) JIT 등에 건드려서 JVM 기본 유틸 예열
-      WarmupCore.base(); // 아주 가볍고 안전
-
-      // 1) OIDC/JWKS/토큰 엔드포인트 비동기 터치(비차단)
-      URI oidcCfg = (COGNITO_ISSUER != null)
-          ? URI.create(COGNITO_ISSUER.endsWith("/")
-          ? COGNITO_ISSUER + ".well-known/openid-configuration"
-          : COGNITO_ISSUER + "/.well-known/openid-configuration")
-          : null;
-
-      if (oidcCfg != null) WarmupHttp.touch(oidcCfg);
-
-      if (COGNITO_DOMAIN != null && !COGNITO_DOMAIN.isBlank()) {
-        String base = COGNITO_DOMAIN.endsWith("/")
-            ? COGNITO_DOMAIN.substring(0, COGNITO_DOMAIN.length() - 1)
-            : COGNITO_DOMAIN;
-        WarmupHttp.touch(URI.create(base + "/oauth2/jwks"));
-      }
-
-      if (TOKEN_URL != null && !TOKEN_URL.isBlank()) {
-        WarmupHttp.touch(URI.create(TOKEN_URL));
-      }
-
-      if (!WARM_TOUCH.isBlank()) {
-        WarmupHttp.touch(URI.create(WARM_TOUCH));
-      }
-
-      // 2) DDB 경로 예열
-      var region = software.amazon.awssdk.regions.Region.of(REGION);
-      var ddb = WarmupDdb.newClient(region);
-
-      WarmupDdb.warmup(ddb, USER_TABLE, CognitoUserPoolConstants.Attr.SUB);
-      WarmupDdb.warmup(ddb, SESS_TABLE, "userSub"); // 세션 PK는 상수화 안 함(원본 유지)
-
-    } catch (Throwable t) {
-      log.info("warmup skipped: {}", t.getMessage());
-    }
+    CognitoHostedUiWarmupBootstrap.warmupIfNeeded();
   }
 
   @Override
   public CognitoUserPoolPostAuthenticationEvent handleRequest(
       CognitoUserPoolPostAuthenticationEvent event, Context context) {
-    log.info("Post Authentication handler start...");
-    long entire_t0 = System.nanoTime();
+    // 0) 핸들러 전체 처리 시간 측정
+    long startedAtNanos = System.nanoTime();
 
-    var attrs = event.getRequest().getUserAttributes();
-    String sub = attrs.get(CognitoUserPoolConstants.Attr.SUB);
-
-    try {
-      log.info("userAttributes : {}", attrs);
-      userService.touchLastLogin(sub);
-
-      log.info("[PostAuth] ok requestId={} sub={}", context.getAwsRequestId(), sub);
-    } catch (Exception e) {
-      log.error("[PostAuth] error requestId={}, msg={}, sub={}",
-          context.getAwsRequestId(), e.getMessage(), sub);
+    // 1) Warmup 또는 비정상 이벤트는 Cognito 흐름을 막지 않고 빠르게 반환
+    if (event == null
+        || event.getTriggerSource() == null
+        || !event.getTriggerSource().startsWith(
+        CognitoUserPoolConstants.TriggerSource.POST_AUTHENTICATION_PREFIX)
+        || event.getRequest() == null
+        || event.getRequest().getUserAttributes() == null) {
+      log.info("[PostAuth] warmup, invalid event, or non-PostAuthentication call. fast-return.");
+      return event;
     }
 
-    long entire_t1 = System.nanoTime();
-    log.info("[PostAuth] entire time : {}", (entire_t1 - entire_t0) / 1_000_000);
+    // 2) Cognito userAttributes 에서 사용자 식별자 추출
+    Map<String, String> attrs = event.getRequest().getUserAttributes();
+    String sub = attrs.get(CognitoUserPoolConstants.Attr.SUB);
+
+    // 3) sub 가 없으면 로그인 후처리 대상이 아니므로 스킵
+    if (sub == null || sub.isBlank()) {
+      log.info("[PostAuth] missing sub. skip.");
+      return event;
+    }
+
+    try {
+      // 4) 마지막 로그인 시간 갱신
+      TouchLastLoginUserResponse response = userApplicationService.touchLastLogin(sub);
+      log.info(
+          "[PostAuth] done. requestId={}, sub={}, lastLoginAt={}, elapsedMs={}",
+          requestId(context),
+          response.getSub(),
+          response.getLastLoginAt(),
+          elapsedMillis(startedAtNanos));
+    } catch (IllegalArgumentException e) {
+      log.warn(
+          "[PostAuth] invalid argument. requestId={}, sub={}, msg={}",
+          requestId(context),
+          sub,
+          e.getMessage());
+    } catch (IllegalStateException e) {
+      log.warn(
+          "[PostAuth] invalid state. requestId={}, sub={}, msg={}",
+          requestId(context),
+          sub,
+          e.getMessage());
+    } catch (SdkException e) {
+      log.error(
+          "[PostAuth] aws sdk error. requestId={}, sub={}, msg={}",
+          requestId(context),
+          sub,
+          e.getMessage());
+    } catch (RuntimeException e) {
+      log.error(
+          "[PostAuth] runtime error. requestId={}, sub={}, type={}, msg={}",
+          requestId(context),
+          sub,
+          e.getClass().getSimpleName(),
+          e.getMessage());
+    } catch (Exception e) {
+      log.error(
+          "[PostAuth] error. requestId={}, sub={}, msg={}",
+          requestId(context),
+          sub,
+          e.getMessage());
+    }
+
     return event;
+  }
+
+  private static String requestId(Context context) {
+    return context == null ? null : context.getAwsRequestId();
+  }
+
+  private static long elapsedMillis(long startedAtNanos) {
+    return (System.nanoTime() - startedAtNanos) / 1_000_000;
   }
 }

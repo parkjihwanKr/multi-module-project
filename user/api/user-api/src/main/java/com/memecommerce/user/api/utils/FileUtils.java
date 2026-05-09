@@ -7,8 +7,8 @@ import java.util.Set;
 
 /**
  * 파일 검증 유틸.
- * - HEAD/GetObject 없이, 클라이언트가 전달한 메타(key, contentType, size)만으로 정책 검증
- * - 태깅/실제 S3 I/O는 서비스 단계(예: replaceRoleProof)에서 수행
+ * - S3 조회 없이, 클라이언트가 전달한 메타(키, 콘텐츠 타입, 크기)만으로 정책 검증
+ * - 태깅/실제 S3 입출력은 서비스 단계에서 수행
  */
 public final class FileUtils {
 
@@ -19,7 +19,7 @@ public final class FileUtils {
 
   private FileUtils() {}
 
-  /** 클라이언트가 보낸 메타로만 1~3개 파일을 검증한다. (네트워크 I/O 없음) */
+  /** 클라이언트가 보낸 메타로만 1~3개 파일을 검증한다. (네트워크 입출력 없음) */
   public static List<UploadedFile> validateFilesNoHead(
       List<com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto.FileMeta> metas) {
 

@@ -1,4 +1,4 @@
-// user-infra
+// 사용자 인프라
 package com.memecommerce.user.infra.repository;
 
 import com.memecommerce.user.domain.converter.UserPatchSpec;
@@ -18,6 +18,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 
+@Deprecated
 public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   private final DynamoDbTable<User> table;
@@ -57,14 +58,14 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
 
   @Override
   public User patchMyInfo(String sub, UserPatchSpec spec) {
-    assertKeys(sub); // sub null/blank 방지
+    assertKeys(sub); // sub null/공백 방지
 
     User current = getItem(sub);
     if (current == null) throw new IllegalArgumentException("User not found");
 
     User.UserBuilder merged = UserFactory.merged(current, spec);
 
-    Expression cond = initExpression(); // attribute_exists(sub)
+    Expression cond = initExpression(); // sub 속성 존재 확인
     if (current.getVer() == null) {
       // 최초 갱신만 허용하고 경합 방지
       Expression noVersionYet = Expression.builder()
@@ -79,7 +80,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     return table.updateItem(
         UpdateItemEnhancedRequest.builder(User.class)
             .item(merged.build())                         // 누락 필드가 더 이상 null이 아님 → 삭제 안 됨
-            .conditionExpression(cond)                    // attribute_exists(sub)
+            .conditionExpression(cond)                    // sub 속성 존재 확인
             .returnValues(ReturnValue.ALL_NEW)
             .build());
   }
@@ -112,7 +113,7 @@ public class UserRepositoryImplV1 implements UserRepositoryV1 {
     // 2) 조건식 추가
     Expression notExists = Expression.builder()
         .expression("attribute_not_exists(#pk)")
-        .expressionNames(Map.of("#pk", "sub")) // PK attribute name
+        .expressionNames(Map.of("#pk", "sub")) // 파티션 키 속성명
         .build();
 
     // 3) put

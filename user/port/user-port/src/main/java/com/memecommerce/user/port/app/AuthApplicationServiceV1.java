@@ -12,5 +12,4 @@ public interface AuthApplicationServiceV1 {
   AuthCallbackResponse callbackHostUi(AuthCallbackRequest request);
   LogoutResponse logout(String sessionId);
   RefreshResponse refresh(RefreshRequest request);
-  void warmup();
 }

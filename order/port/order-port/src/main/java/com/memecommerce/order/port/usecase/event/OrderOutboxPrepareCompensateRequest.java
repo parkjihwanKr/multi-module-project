@@ -15,6 +15,7 @@ public class OrderOutboxPrepareCompensateRequest {
   private final String orderedSub;
   private final Long reservedQty;
   private final PrepareMode prepareMode;
+  private final String inventoryAction;
 
   private final long appliedDelta;
   private final boolean holdDone;
@@ -25,6 +26,7 @@ public class OrderOutboxPrepareCompensateRequest {
   private OrderOutboxPrepareCompensateRequest(
       String orderId, String idempotencyKey,
       String productId, String orderedSub, Long reservedQty, PrepareMode prepareMode,
+      String inventoryAction,
       long appliedDelta, boolean holdDone, boolean inventoryApplied,
       boolean invRollbackFailed, boolean holdRollbackFailed) {
 
@@ -34,6 +36,7 @@ public class OrderOutboxPrepareCompensateRequest {
     DomainAssert.requireNonBlank("productId", productId);
     DomainAssert.requireNonNull("reservedQty", reservedQty);
     DomainAssert.requireNonNull("prepareMode", prepareMode);
+    DomainAssert.requireNonBlank("inventoryAction", inventoryAction);
 
     this.orderId = orderId;
     this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
@@ -41,6 +44,7 @@ public class OrderOutboxPrepareCompensateRequest {
     this.productId = productId;
     this.reservedQty = reservedQty;
     this.prepareMode = prepareMode;
+    this.inventoryAction = inventoryAction;
 
     this.appliedDelta = appliedDelta;
     this.holdDone = holdDone;
@@ -52,6 +56,7 @@ public class OrderOutboxPrepareCompensateRequest {
   public static OrderOutboxPrepareCompensateRequest of(
       String orderId, String idempotencyKey,
       String productId, String orderedSub, Long reservedQty, PrepareMode prepareMode,
+      String inventoryAction,
       long appliedDelta, boolean holdDone, boolean inventoryApplied,
       boolean invRollbackFailed, boolean holdRollbackFailed) {
 
@@ -62,6 +67,7 @@ public class OrderOutboxPrepareCompensateRequest {
         .orderedSub(orderedSub)
         .reservedQty(reservedQty)
         .prepareMode(prepareMode)
+        .inventoryAction(inventoryAction)
         .appliedDelta(appliedDelta)
         .holdDone(holdDone)
         .inventoryApplied(inventoryApplied)

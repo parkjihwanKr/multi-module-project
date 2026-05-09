@@ -28,10 +28,10 @@ public class RefundPaymentSnapshot {
     return RefundPaymentSnapshot.builder()
         .orderId(payment.getId())
         .productId(payment.getProductId())
-        // 해당 부분이 IdempotencyKey의 역할을 함.
+        // ?대떦 遺遺꾩씠 IdempotencyKey????븷????
         .idempotencyKey(payment.getPaymentIntentId())
         .provider(payment.getProvider() == null ? null : payment.getProvider().getCode())
-        // 아직은 Enum 아님, 왜냐하면 한 개밖에 없음
+        // ?꾩쭅? Enum ?꾨떂, ?쒕깘?섎㈃ ??媛쒕컰???놁쓬
         .method(payment.getPaymentMethod() == null ? null : payment.getPaymentMethod())
         .paymentKey(payment.getPaymentKeyId())
         .amount(payment.getAmount() == null ? null : payment.getAmount().longValue())

@@ -8,18 +8,11 @@ import com.memecommerce.user.port.generator.PubIdGenerator;
 import java.time.Instant;
 import java.util.Objects;
 
-/** Persistence와 Domain의 데이터 변환 */
+/** 영속성 모델과 도메인 모델의 데이터 변환 */
 public class UserFactory {
   private final PubIdGenerator pubIdGenerator;
   public UserFactory(PubIdGenerator pubIdGenerator){
     this.pubIdGenerator = Objects.requireNonNull(pubIdGenerator);
-  }
-
-  public User draft(String sub, Instant now){
-    return User.builder()
-        .sub(sub)
-        .lastLoginAt(now)
-        .build();
   }
 
   public User draft(String sub, String email, String providerName, Instant now){

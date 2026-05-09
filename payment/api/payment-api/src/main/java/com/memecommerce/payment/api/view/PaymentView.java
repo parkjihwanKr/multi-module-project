@@ -1,7 +1,6 @@
 package com.memecommerce.payment.api.view;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -17,8 +16,10 @@ public class PaymentView {
   private String productId;
   private String orderId;
   private String paymentKey;
-  private BigDecimal amount;
+  private String amount;
   private String orderStatus;
+  private String approvedAt;
+  private String paymentMethod;
 
 //  public static PaymentView toView(Payment payment){
 //    return PaymentView.builder()

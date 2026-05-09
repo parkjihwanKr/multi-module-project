@@ -33,6 +33,7 @@ public class OrderOutboxCompensateServiceImplV1 implements OrderOutboxCompensate
       payload.put("productId", req.getProductId());
       payload.put("reservedQty", req.getReservedQty());
       payload.put("prepareMode", req.getPrepareMode().name());
+      payload.put("inventoryAction", req.getInventoryAction());
       payload.put("inventoryApplied", req.isInventoryApplied());
       payload.put("appliedDelta", req.getAppliedDelta());
       payload.put("invRollbackFailed", req.isInvRollbackFailed());

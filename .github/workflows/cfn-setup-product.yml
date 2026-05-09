@@ -113,8 +113,12 @@ jobs:
           set -euo pipefail
           test -n "${DEPLOY_ENV}"
           test -n "${STACK_NAME}"
+          if [[ -z "${NOTIFICATION_STACK_NAME}" ]]; then
+            NOTIFICATION_STACK_NAME="memecommerce-notification-${DEPLOY_ENV}"
+          fi
           test -n "${NOTIFICATION_STACK_NAME}"
           test -n "${ARTIFACT_KEY}"
+          echo "NOTIFICATION_STACK_NAME=${NOTIFICATION_STACK_NAME}" >> "$GITHUB_ENV"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:

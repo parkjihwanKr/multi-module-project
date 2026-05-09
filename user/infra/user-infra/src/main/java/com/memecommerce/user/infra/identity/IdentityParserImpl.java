@@ -1,9 +1,12 @@
 package com.memecommerce.user.infra.identity;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.web.utils.JwtUtils;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.user.port.identity.IdentityParser;
 
 public class IdentityParserImpl implements IdentityParser {
@@ -47,7 +50,7 @@ public class IdentityParserImpl implements IdentityParser {
     return s.isEmpty() ? null : s;
   }
 
-  // primary가 boolean 또는 "true"/"false" 문자열로 오는 케이스 방어
+  // 기본 여부(primary)가 불리언 또는 "true"/"false" 문자열로 오는 경우 방어
   private static boolean isTrue(JsonNode n) {
     if (n == null || n.isNull()) return false;
     if (n.isBoolean()) return n.booleanValue();
@@ -58,10 +61,18 @@ public class IdentityParserImpl implements IdentityParser {
   public static JsonNode readTreeOrNull(String json) {
     if (json == null || json.isBlank()) return null;
     try {
-      ObjectMapper OM = JsonMapperFactory.defaultMapper();
+      ObjectMapper OM = defaultMapper();
       return OM.readTree(json);
     } catch (Exception e) {
       return null;
     }
+  }
+
+  private static ObjectMapper defaultMapper(){
+    return JsonMapper.builder()
+        .serializationInclusion(JsonInclude.Include.NON_NULL)
+        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+        .build()
+        .registerModule(new JavaTimeModule());
   }
 }

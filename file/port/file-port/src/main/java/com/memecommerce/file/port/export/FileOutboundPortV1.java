@@ -13,6 +13,7 @@ import com.memecommerce.file.port.usecase.command.product.DeleteProductFilesComm
 import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.product.ReplaceProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.user.ReplaceRoleProofFilesCommand;
+import com.memecommerce.file.port.usecase.command.user.ReplaceUserFileCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import java.util.List;
 
@@ -34,4 +35,5 @@ public interface FileOutboundPortV1 {
   List<FileSnapshot> replaceEmojiImageFiles(PatchEmojiFileCommand command);
   List<FileSnapshot> createMemeEmojiFile(CreateMemeEmojiImageCommand command);
   List<FileSnapshot> replaceMemeEmojiFile(PatchMemeEmojiImageCommand command);
+  List<FileSnapshot> replaceUserFile(ReplaceUserFileCommand command);
 }

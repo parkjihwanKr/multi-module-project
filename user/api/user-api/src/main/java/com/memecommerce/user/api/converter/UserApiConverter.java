@@ -3,21 +3,22 @@ package com.memecommerce.user.api.converter;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchOneDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
-import com.memecommerce.user.port.usecase.general.command.PatchRoleCommand;
+import com.memecommerce.user.port.usecase.general.request.PatchRoleRequest;
 import com.memecommerce.user.port.usecase.general.request.AuthCallbackRequest;
 import com.memecommerce.user.port.usecase.general.request.LogoutRequest;
 import com.memecommerce.user.port.usecase.general.request.PatchUserRequest;
 import com.memecommerce.user.port.usecase.general.request.PostConfirmRequest;
 import com.memecommerce.user.port.usecase.general.request.RefreshRequest;
+import com.memecommerce.user.port.usecase.general.request.SoftDeleteOrRestoreRequest;
 import java.util.List;
 import java.util.Map;
 
 public class UserApiConverter {
   private UserApiConverter(){}
 
-  public static PatchRoleCommand toPatchRoleCommand(
+  public static PatchRoleRequest toPatchRoleCommand(
       String sub, PatchRoleDto dto){
-    return PatchRoleCommand.builder()
+    return PatchRoleRequest.builder()
         .role(dto.getRole())
         .sub(sub)
         .s3ObjectMetas(fromList(dto.getFileMetas()))
@@ -64,10 +65,14 @@ public class UserApiConverter {
     return RefreshRequest.builder().sessionId(sessionId).build();
   }
 
-  public static PatchUserRequest toPatchUserRequest(
+  public static PatchUserRequest toPatchRequest(
       String sub, PatchOneDto dto){
     return PatchUserRequest.of(
         sub, dto.getName(), dto.getNickname(),
         dto.getPhoneNumber(), dto.getAddress(), dto.getEmail());
+  }
+
+  public static SoftDeleteOrRestoreRequest toSoftDeleteOrRestoreRequest(String sub, boolean flags) {
+    return SoftDeleteOrRestoreRequest.of(sub, flags);
   }
 }

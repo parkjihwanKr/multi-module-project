@@ -1,5 +1,10 @@
 package com.memecommerce.common.contract;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 public final class ValidationAssert {
 
   private ValidationAssert() {}
@@ -19,26 +24,72 @@ public final class ValidationAssert {
   }
 
   public static Long requirePositive(String fieldName, Long value) {
-    if (value == null) {
-      throw new IllegalArgumentException(fieldName + "는(은) 필수 입력값입니다.");
-    }
+    requireNonNull(fieldName, value);
     if (value <= 0L) {
       throw new IllegalArgumentException(fieldName + "는(은) 0보다 커야 합니다.");
     }
     return value;
   }
 
-  public static String trimToNull(String v) {
-    if (v == null) return null;
-    String t = v.trim();
-    return t.isEmpty() ? null : t;
-  }
-
-  public static Integer requirePositive(Integer value, String message) {
-    if (value == null || value <= 0) {
-      throw new IllegalArgumentException(message);
+  public static long requirePositive(String fieldName, long value) {
+    if (value <= 0L) {
+      throw new IllegalArgumentException(fieldName + "는(은) 0보다 커야 합니다.");
     }
     return value;
+  }
+
+  public static BigDecimal requirePositive(String fieldName, BigDecimal value) {
+    requireNonNull(fieldName, value);
+    if (value.signum() <= 0) {
+      throw new IllegalArgumentException(fieldName + "는(은) 0보다 커야 합니다.");
+    }
+    return value;
+  }
+
+  public static BigDecimal requireNonNegative(String fieldName, BigDecimal value) {
+    requireNonNull(fieldName, value);
+    if (value.signum() < 0) {
+      throw new IllegalArgumentException(fieldName + "는(은) 0 이상이어야 합니다.");
+    }
+    return value;
+  }
+
+  public static Long requireNonNegative(String fieldName, Long value) {
+    requireNonNull(fieldName, value);
+    if (value < 0L) {
+      throw new IllegalArgumentException(fieldName + "는(은) 0 이상이어야 합니다.");
+    }
+    return value;
+  }
+
+  public static BigDecimal requireLessThanOrEqual(
+      String fieldName, BigDecimal value, BigDecimal maxValue) {
+    requireNonNull(fieldName, value);
+    requireNonNull("maxValue", maxValue);
+
+    if (value.compareTo(maxValue) > 0) {
+      throw new IllegalArgumentException(fieldName + "는(은) " + maxValue + " 이하여야 합니다.");
+    }
+
+    return value;
+  }
+
+  public static Long requireLessThanOrEqual(String fieldName, Long value, Long maxValue) {
+    requireNonNull(fieldName, value);
+    requireNonNull("maxValue", maxValue);
+
+    if (value > maxValue) {
+      throw new IllegalArgumentException(fieldName + "는(은) " + maxValue + " 이하여야 합니다.");
+    }
+
+    return value;
+  }
+
+  public static String trimToNull(String value) {
+    if (value == null) return null;
+
+    String trimmed = value.trim();
+    return trimmed.isEmpty() ? null : trimmed;
   }
 
   public static void requireTrue(boolean expression, String message) {
@@ -47,11 +98,55 @@ public final class ValidationAssert {
     }
   }
 
-  public static boolean equalsTo(String fieldOne, String fieldTwo) {
-    return fieldOne.equals(fieldTwo);
+  public static ValidationErrors collect(ValidationStep... steps) {
+    ValidationErrors errors = new ValidationErrors();
+
+    if (steps == null) {
+      return errors;
+    }
+
+    for (ValidationStep step : steps) {
+      if (step == null) {
+        continue;
+      }
+
+      try {
+        step.validate();
+      } catch (RuntimeException re) {
+        errors.add(re.getMessage());
+      }
+    }
+
+    return errors;
   }
 
-  public static boolean equalsTo(Long fieldOne, Long fieldTwo) {
-    return fieldOne.equals(fieldTwo);
+  public static final class ValidationErrors {
+    private final List<String> messages = new ArrayList<>();
+
+    private void add(String message) {
+      if (message == null || message.isBlank()) {
+        return;
+      }
+      messages.add(message);
+    }
+
+    public boolean hasErrors() {
+      return !messages.isEmpty();
+    }
+
+    public List<String> messages() {
+      return Collections.unmodifiableList(messages);
+    }
+
+    public String joinedMessage() {
+      return String.join(", ", messages);
+    }
+
+    public void merge(ValidationErrors other) {
+      if (other == null || other.messages.isEmpty()) {
+        return;
+      }
+      this.messages.addAll(other.messages);
+    }
   }
 }

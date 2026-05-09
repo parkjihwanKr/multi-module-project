@@ -4,11 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.api.exception.GlobalCustomException;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.utils.ValidationMessages;
@@ -26,23 +22,33 @@ import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchOneDto;
-import com.memecommerce.user.api.view.UserView;
-import com.memecommerce.user.port.service.UserServiceV1;
-import com.memecommerce.user.port.usecase.general.result.UserResult;
+import com.memecommerce.user.port.app.UserApplicationServiceV1;
+import com.memecommerce.user.port.usecase.general.response.PatchUserResponse;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+/*
+ * Lambda name : patch-my-info-adapters-${DeployEnv}
+ * Route Path  : PATCH /v1/users/me
+ */
 public class PatchMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final UserServiceV1 userService = PlatformWiring.userService();
+  private final UserApplicationServiceV1 userApplicationService;
 
+  public PatchMyInfoHandler(){
+    this(PlatformWiring.userApplicationService());
+  }
+
+  public PatchMyInfoHandler(UserApplicationServiceV1 userApplicationService){
+    this.userApplicationService = userApplicationService;
+  }
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
 
-  // JavaTimeModule 확인
+  // JavaTimeModule 등록 확인
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   @Override
@@ -80,14 +86,16 @@ public class PatchMyInfoHandler
 
       // 4) 업데이트 -> 해당 부분에 Fields 검증 & exist 관련 로직 존재
       // 마스킹을 Result 안에서 처리
-      UserResult updatedResult
-          = userService.patchMyInfo(UserApiConverter.toPatchUserRequest(sub, dto));
+      PatchUserResponse response
+          = userApplicationService.patch(UserApiConverter.toPatchRequest(sub, dto));
 
       // 5) 응답(민감정보 최소화)
-      // Map 자료구조는 fields마다의 null을 허용하지 않음 -> 이에 따른 null 확인 또한 디버깅도 힘듦.
-      UserView view = UserView.from(updatedResult);
-      StandardResponse<UserView> payload = StandardResponse.ok(view);
+      StandardResponse<PatchUserResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, event.getRequestContext().getRequestId());
+    } catch (IllegalArgumentException e) {
+      log.warn("PatchMyInfoHandler invalid request : {}", e.getMessage());
+      return ApiErrorResponses.badRequest(
+          ErrorCode.BAD_REQUEST.getCode(), e.getMessage(), t0);
     } catch (GlobalCustomException gce) {
       log.error("PatchMyInfoHandler error : {}", gce.toString());
       return GatewayResponsesV2.toGateway(

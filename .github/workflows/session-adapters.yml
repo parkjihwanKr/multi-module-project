@@ -1,0 +1,68 @@
+name: Session - Build session adapters
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    env:
+      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+      MODULE_DIR: session/adapters/lambda
+      GRADLE_PROJECT: :session:adapters:session-adapters-lambda
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Init submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+
+      - name: Detect session adapters module
+        id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f "${MODULE_DIR}/build.gradle" || -f "${MODULE_DIR}/build.gradle.kts" ]]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "session adapters module does not exist yet. skipping build."
+          fi
+
+      - name: Set up JDK 17
+        if: steps.detect.outputs.exists == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Grant gradlew executable
+        if: steps.detect.outputs.exists == 'true'
+        shell: bash
+        run: chmod +x ./gradlew
+
+      - name: Check adapters Gradle project
+        if: steps.detect.outputs.exists == 'true'
+        shell: bash
+        run: ./gradlew ${GRADLE_PROJECT}:help
+
+      - name: Build session adapters
+        if: steps.detect.outputs.exists == 'true'
+        shell: bash
+        run: ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test

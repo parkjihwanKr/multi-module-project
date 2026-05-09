@@ -92,6 +92,15 @@ jobs:
       HOSTED_ZONE_NAME: baegobiseu.com
       API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
       CREATE_CUSTOM_DOMAIN: "false"
+      AUTH_STACK_NAME: memecommerce-auth-dev
+      COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN_DEV }}
+      COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID_DEV }}
+      COGNITO_CLIENT_SECRET: ${{ secrets.COGNITO_CLIENT_SECRET_DEV }}
+      REDIRECT_URI: https://api.dev.baegobiseu.com/v1/auth/callback
+      REDIRECT_AFTER_LOGIN: https://dev.baegobiseu.com/
+      REDIRECT_AFTER_LOGOUT: https://dev.baegobiseu.com/
+      COOKIE_DOMAIN: ${{ secrets.COOKIE_DOMAIN_DEV }}
+      REFRESH_TTL_SEC: "2592000"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -160,6 +169,27 @@ jobs:
               --output table
           fi
 
+      - name: Resolve Cognito callback environment
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          AUTH_OUTPUTS="$(aws cloudformation describe-stacks \
+            --stack-name "${AUTH_STACK_NAME}" \
+            --query 'Stacks[0].Outputs' \
+            --output json 2>/dev/null || echo '[]')"
+
+          STACK_CLIENT_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolClientId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
+          STACK_DOMAIN_PREFIX="$(jq -r '.[] | select(.OutputKey=="UserPoolDomainName") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
+
+          if [[ -z "${COGNITO_CLIENT_ID}" && -n "${STACK_CLIENT_ID}" ]]; then
+            echo "COGNITO_CLIENT_ID=${STACK_CLIENT_ID}" >> "${GITHUB_ENV}"
+          fi
+
+          if [[ -z "${COGNITO_DOMAIN}" && -n "${STACK_DOMAIN_PREFIX}" ]]; then
+            echo "COGNITO_DOMAIN=${STACK_DOMAIN_PREFIX}.auth.${AWS_REGION}.amazoncognito.com" >> "${GITHUB_ENV}"
+          fi
+
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -179,7 +209,15 @@ jobs:
               ApiName="${API_NAME}" \
               HostedZoneName="${HOSTED_ZONE_NAME}" \
               ApiCertificateArn="${API_CERTIFICATE_ARN}" \
-              CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}"
+              CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}" \
+              CognitoDomain="${COGNITO_DOMAIN}" \
+              CognitoClientId="${COGNITO_CLIENT_ID}" \
+              CognitoClientSecret="${COGNITO_CLIENT_SECRET}" \
+              RedirectUri="${REDIRECT_URI}" \
+              RedirectAfterLogin="${REDIRECT_AFTER_LOGIN}" \
+              RedirectAfterLogout="${REDIRECT_AFTER_LOGOUT}" \
+              CookieDomain="${COOKIE_DOMAIN}" \
+              RefreshTtlSec="${REFRESH_TTL_SEC}"
 
       - name: Print stack status on failure
         if: failure()

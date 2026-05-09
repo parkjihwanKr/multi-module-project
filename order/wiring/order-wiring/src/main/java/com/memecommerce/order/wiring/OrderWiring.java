@@ -278,7 +278,8 @@ public class OrderWiring {
 
   public static OrderRefundApplicationServiceV1 refundApplicationService(
       UserQueryOutboundPortV1 userOutboundPort,
-      PaymentQueryOutboundPortV1 paymentQueryOutboundPort) {
+      PaymentQueryOutboundPortV1 paymentQueryOutboundPort,
+      PaymentCommandOutboundPortV1 paymentCommandOutboundPort) {
     OrderRefundApplicationServiceV1 local = cachedRefundApplicationService;
     if (local != null) return local;
 
@@ -289,6 +290,7 @@ public class OrderWiring {
           new OrderRefundApplicationServiceImplV1(
               userOutboundPort,
               paymentQueryOutboundPort,
+              paymentCommandOutboundPort,
               queryService(),
               commandService());
       return cachedRefundApplicationService;
@@ -403,7 +405,7 @@ public class OrderWiring {
               inventoryQueryOutboundPort),
           queryApplicationService(userOutboundPort),
           patchApplicationService(userOutboundPort, productQueryOutboundPort),
-          refundApplicationService(userOutboundPort, paymentQueryOutboundPort),
+          refundApplicationService(userOutboundPort, paymentQueryOutboundPort, paymentCommandOutboundPort),
           deleteRestoreApplicationService(userOutboundPort));
       return cachedApplicationService;
     }
