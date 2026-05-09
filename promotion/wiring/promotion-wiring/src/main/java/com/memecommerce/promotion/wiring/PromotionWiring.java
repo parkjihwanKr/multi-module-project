@@ -2,10 +2,13 @@ package com.memecommerce.promotion.wiring;
 
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.promotion.app.PromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.policy.PromotionPatchPolicy;
 import com.memecommerce.promotion.app.policy.PromotionPatchPolicyImplV1;
+import com.memecommerce.promotion.app.policy.PromotionPaymentPolicy;
+import com.memecommerce.promotion.app.policy.PromotionPaymentPolicyImplV1;
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
 import com.memecommerce.promotion.app.policy.PromotionPoliciesImplV1;
 import com.memecommerce.promotion.app.policy.PromotionApplyPolicy;
@@ -48,6 +51,7 @@ public final class PromotionWiring {
   private static volatile PromotionPatchPolicy cachedPatchPolicy;
   private static volatile PromotionRejectPolicy cachedRejectPolicy;
   private static volatile PromotionApplyPolicy cachedApplyPolicy;
+  private static volatile PromotionPaymentPolicy cachedPaymentPolicy;
   private static volatile PromotionPolicies cachedPolicies;
   private static volatile PromotionApplicationServiceV1 cachedApplicationService;
 
@@ -94,7 +98,7 @@ public final class PromotionWiring {
 
     synchronized (PromotionWiring.class) {
       if (cachedQueryRepository != null) return cachedQueryRepository;
-      cachedQueryRepository = new PromotionQueryRepositoryImplV1(PROMOTION_TABLE, ddb());
+      cachedQueryRepository = new PromotionQueryRepositoryImplV1(PROMOTION_TABLE, ddb(), validator());
       return cachedQueryRepository;
     }
   }
@@ -166,6 +170,17 @@ public final class PromotionWiring {
     }
   }
 
+  private static PromotionPaymentPolicy paymentPolicy() {
+    PromotionPaymentPolicy local = cachedPaymentPolicy;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedPaymentPolicy != null) return cachedPaymentPolicy;
+      cachedPaymentPolicy = new PromotionPaymentPolicyImplV1();
+      return cachedPaymentPolicy;
+    }
+  }
+
   private static PromotionPolicies policies() {
     PromotionPolicies local = cachedPolicies;
     if (local != null) return local;
@@ -177,7 +192,8 @@ public final class PromotionWiring {
               registrationPolicy(),
               patchPolicy(),
               rejectPolicy(),
-              applyPolicy());
+              applyPolicy(),
+              paymentPolicy());
       return cachedPolicies;
     }
   }
@@ -185,6 +201,7 @@ public final class PromotionWiring {
   public static PromotionApplicationServiceV1 applicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
       ProductQueryOutboundPortV1 productQueryOutboundPort,
+      PaymentQueryOutboundPortV1 paymentQueryOutboundPort,
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
     PromotionApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
@@ -198,6 +215,7 @@ public final class PromotionWiring {
               policies(),
               userQueryOutboundPort,
               productQueryOutboundPort,
+              paymentQueryOutboundPort,
               notificationCommandOutboundPort);
       return cachedApplicationService;
     }

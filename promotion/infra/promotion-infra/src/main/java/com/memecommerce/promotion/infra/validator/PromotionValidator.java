@@ -5,8 +5,11 @@ import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
 import com.memecommerce.promotion.infra.constants.PromotionDdbConstants;
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
+import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromotionCommand;
+import com.memecommerce.promotion.port.usecase.query.GetPromotionListQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class PromotionValidator {
 
@@ -54,6 +57,50 @@ public class PromotionValidator {
           command.getEndAt());
     }
 
+  }
+
+  public void validateRestore(SoftDeleteOrRestorePromotionCommand command, Instant now){
+    requireNonNull("command", command);
+    requireNonBlank(PromotionDdbConstants.FIELD_ID, command.getId());
+    requireNonBlank(PromotionDdbConstants.FIELD_USER_SUB, command.getSub());
+    requireNonNull(PromotionDdbConstants.FIELD_UPDATED_AT, now);
+    if (!command.isFlags())
+      throw new PromotionCustomException(PromotionExceptionCode.INVALID_ARGUMENT, "flags");
+  }
+
+  public void validateSoftDelete(SoftDeleteOrRestorePromotionCommand command, Instant now){
+    requireNonNull("command", command);
+    requireNonBlank(PromotionDdbConstants.FIELD_ID, command.getId());
+    requireNonBlank(PromotionDdbConstants.FIELD_USER_SUB, command.getSub());
+    requireNonNull(PromotionDdbConstants.FIELD_UPDATED_AT, now);
+    if (command.isFlags())
+      throw new PromotionCustomException(PromotionExceptionCode.INVALID_ARGUMENT, "flags");
+  }
+
+  public void validateQueryRepository(String table, DynamoDbClient dynamoDbClient) {
+    if (table == null || table.isBlank()) {
+      throw new PromotionCustomException(PromotionExceptionCode.REQUIRED_TABLE);
+    }
+
+    if (dynamoDbClient == null) {
+      throw new PromotionCustomException(PromotionExceptionCode.REQUIRED_DDB_CLIENT);
+    }
+  }
+
+  public void validateGetById(String id) {
+    requireNonBlank(PromotionDdbConstants.FIELD_ID, id);
+  }
+
+  public void validateGetList(GetPromotionListQuery query) {
+    requireNonNull("query", query);
+    requireNonNull(PromotionDdbConstants.FIELD_STATUS, query.getStatus());
+    requireNonNull("displayAt", query.getDisplayAt());
+
+    if (query.getSize() <= 0) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_ARGUMENT,
+          "size는 1 이상이어야 합니다.");
+    }
   }
 
   private boolean hasPatchField(PatchPromotionCommand command) {

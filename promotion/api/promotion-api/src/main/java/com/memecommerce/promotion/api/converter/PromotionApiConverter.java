@@ -1,12 +1,15 @@
 package com.memecommerce.promotion.api.converter;
 
+import com.memecommerce.promotion.api.dto.PromotionRequestDto.CompletePaymentDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.PatchDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.RegisterDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.RejectDto;
 import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
+import com.memecommerce.promotion.port.usecase.request.CompletePromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RegisterPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RejectPromotionRequest;
+import com.memecommerce.promotion.port.usecase.request.SoftDeleteOrRestorePromotionRequest;
 
 public class PromotionApiConverter {
   private PromotionApiConverter(){}
@@ -44,4 +47,18 @@ public class PromotionApiConverter {
     return ApplyPromotionRequest.of(sub, id, flags);
   }
 
+  public static CompletePromotionPaymentRequest toCompletePaymentRequest(
+      String sub,
+      String id,
+      CompletePaymentDto dto) {
+    return CompletePromotionPaymentRequest.of(
+        sub,
+        id,
+        dto == null ? null : dto.getPaymentKeyId());
+  }
+
+  public static SoftDeleteOrRestorePromotionRequest toSoftDeleteOrRestoreRequest(
+      String sub, String id, boolean flags){
+    return SoftDeleteOrRestorePromotionRequest.of(sub, id, flags);
+  }
 }

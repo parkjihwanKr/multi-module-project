@@ -1,6 +1,7 @@
 package com.memecommerce.promotion.app.policy;
 
 import com.memecommerce.product.port.snapshot.ProductSalesSnapshot;
+import com.memecommerce.payment.port.snapshot.PaymentSnapshot;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
@@ -18,14 +19,14 @@ public interface PromotionPolicies {
       Instant productOnSalesEndAt,
       Instant startAt,
       Instant endAt);
-
   void validatePatch(
       Promotion before,
       PatchPromotionRequest request,
       ProductSalesSnapshot productSalesSnapshot);
-
   void validateReject(
       PromotionStatus status, PromotionCancelReason reason);
   void validateApply(
       PromotionStatus status, PromotionCancelReason reason);
+  void validatePaymentCompleted(
+      Promotion promotion, PaymentSnapshot paymentSnapshot);
 }

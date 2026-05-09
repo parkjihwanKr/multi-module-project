@@ -111,4 +111,13 @@ public class PromotionRequestDto {
     @NotNull(message = "프로모션 거절 사유는 필수입니다.")
     private PromotionCancelReason cancelReason;
   }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class CompletePaymentDto {
+    @Size(max = 128, message = "결제 키는 128자 이하여야 합니다.")
+    private String paymentKeyId;
+  }
 }

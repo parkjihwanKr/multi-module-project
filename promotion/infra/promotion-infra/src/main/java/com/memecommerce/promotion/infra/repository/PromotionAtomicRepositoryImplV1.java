@@ -9,6 +9,7 @@ import com.memecommerce.promotion.infra.mapper.PromotionItemMapper;
 import com.memecommerce.promotion.infra.validator.PromotionValidator;
 import com.memecommerce.promotion.port.repository.PromotionAtomicRepositoryV1;
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
+import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromotionCommand;
 import java.time.Instant;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -75,6 +76,52 @@ public class PromotionAtomicRepositoryImplV1 implements PromotionAtomicRepositor
     try {
       UpdateItemResponse response = dynamoDbClient.updateItem(request);
       return PromotionItemMapper.toDomain(response.attributes());
+    } catch (ConditionalCheckFailedException e) {
+      throw new PromotionCustomException(PromotionExceptionCode.NOT_FOUND);
+    }
+  }
+
+  @Override
+  public void restore(SoftDeleteOrRestorePromotionCommand command, Instant now){
+    validator.validateRestore(command, now);
+
+    UpdateItemRequest request = null;
+//        UpdateItemRequest.builder()
+//            .tableName(table)
+//            .key(Map.of(
+//                PromotionDdbConstants.FIELD_ID, PromotionItemMapper.stringAttr(command.getId())))
+//            .updateExpression(PatchPromotionItemMapper.softDeleteOrRestoreExpression(command))
+//            .conditionExpression(conditionExpression(command))
+//            .expressionAttributeNames(PatchPromotionItemMapper.updateAttributeNames(command))
+//            .expressionAttributeValues(PatchPromotionItemMapper.updateAttributeValues(command, now))
+//            .returnValues(ReturnValue.ALL_NEW)
+//            .build();
+
+    try {
+      dynamoDbClient.updateItem(request);
+    } catch (ConditionalCheckFailedException e) {
+      throw new PromotionCustomException(PromotionExceptionCode.NOT_FOUND);
+    }
+  }
+
+  @Override
+  public void softDelete(SoftDeleteOrRestorePromotionCommand command, Instant now) {
+    validator.validateSoftDelete(command, now);
+
+    UpdateItemRequest request = null;
+//        UpdateItemRequest.builder()
+//            .tableName(table)
+//            .key(Map.of(
+//                PromotionDdbConstants.FIELD_ID, PromotionItemMapper.stringAttr(command.getId())))
+//            .updateExpression(PatchPromotionItemMapper.softDeleteOrRestoreExpression(command))
+//            .conditionExpression(conditionExpression(command))
+//            .expressionAttributeNames(PatchPromotionItemMapper.updateAttributeNames(command))
+//            .expressionAttributeValues(PatchPromotionItemMapper.updateAttributeValues(command, now))
+//            .returnValues(ReturnValue.ALL_NEW)
+//            .build();
+
+    try {
+      dynamoDbClient.updateItem(request);
     } catch (ConditionalCheckFailedException e) {
       throw new PromotionCustomException(PromotionExceptionCode.NOT_FOUND);
     }

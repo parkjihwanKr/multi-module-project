@@ -1,0 +1,71 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Promotion - DynamoDB"
+
+Parameters:
+  PromotionTableName:
+    Type: String
+    Default: "memecommerce-promotions"
+
+Resources:
+  PromotionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref PromotionTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: productId
+          AttributeType: S
+        - AttributeName: userSub
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: startAt
+          AttributeType: N
+        - AttributeName: createdAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: ProductIdIndex
+          KeySchema:
+            - AttributeName: productId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+        - IndexName: UserSubCreatedAtIndex
+          KeySchema:
+            - AttributeName: userSub
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: StatusStartAtIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: startAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: promotion
+
+Outputs:
+  PromotionTableName:
+    Description: "Promotion DynamoDB table name"
+    Value: !Ref PromotionsTable
+
+  PromotionTableArn:
+    Description: "Promotion DynamoDB table ARN"
+    Value: !GetAtt PromotionsTable.Arn

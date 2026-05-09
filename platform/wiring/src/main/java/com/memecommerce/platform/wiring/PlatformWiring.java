@@ -24,8 +24,8 @@ import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
 import com.memecommerce.order.wiring.OrderWiring;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
-import com.memecommerce.payment.port.service.PaymentApplicationServiceV1;
-import com.memecommerce.payment.port.service.PaymentEventApplicationServiceV1;
+import com.memecommerce.payment.port.app.PaymentApplicationServiceV1;
+import com.memecommerce.payment.port.app.PaymentEventApplicationServiceV1;
 import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.wiring.PaymentWiring;
 import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
@@ -328,6 +328,7 @@ public final class PlatformWiring {
         cachedPaymentApp =
             PaymentWiring.paymentApplicationService(
                 orderQueryOutboundPort(),
+                productQueryOutboundPort(),
                 inventoryReservationQueryOutboundPort());
       }
       return cachedPaymentApp;
@@ -518,6 +519,7 @@ public final class PlatformWiring {
             PromotionWiring.applicationService(
                 userQueryOutboundPort(),
                 productQueryOutboundPort(),
+                paymentQueryOutboundPort(),
                 notificationCommandOutboundPort());
       }
       return cachedPromotionApplicationService;

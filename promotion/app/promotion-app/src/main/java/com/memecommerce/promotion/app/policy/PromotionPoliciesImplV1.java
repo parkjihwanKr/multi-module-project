@@ -1,5 +1,6 @@
 package com.memecommerce.promotion.app.policy;
 
+import com.memecommerce.payment.port.snapshot.PaymentSnapshot;
 import com.memecommerce.product.port.snapshot.ProductSalesSnapshot;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
@@ -14,6 +15,7 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   private final PromotionPatchPolicy patch;
   private final PromotionRejectPolicy reject;
   private final PromotionApplyPolicy apply;
+  private final PromotionPaymentPolicy payment;
 
   @Override
   public void validateRegister(
@@ -54,5 +56,11 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   public void validateApply(
       PromotionStatus status, PromotionCancelReason reason) {
     apply.validate(status, reason);
+  }
+
+  @Override
+  public void validatePaymentCompleted(
+      Promotion promotion, PaymentSnapshot paymentSnapshot) {
+    payment.validate(promotion, paymentSnapshot);
   }
 }

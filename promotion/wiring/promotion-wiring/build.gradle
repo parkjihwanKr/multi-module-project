@@ -5,6 +5,7 @@ dependencies {
     implementation project(":promotion:domain:promotion-domain")
 
     implementation project(":product:port:product-port")
+    implementation project(":payment:port:payment-port")
     implementation project(":user:port:user-port")
     implementation project(":notification:port:notification-port")
 

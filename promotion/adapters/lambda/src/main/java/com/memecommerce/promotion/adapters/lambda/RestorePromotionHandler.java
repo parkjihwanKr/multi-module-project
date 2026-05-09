@@ -1,0 +1,46 @@
+package com.memecommerce.promotion.adapters.lambda;
+
+import com.amazonaws.services.lambda.runtime.Context;
+import com.amazonaws.services.lambda.runtime.RequestHandler;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
+import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
+import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
+import com.memecommerce.promotion.api.converter.PromotionApiConverter;
+import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
+
+// Lambda Func name : restore-promotion-adapters
+// Route Path : PATCH /v1/promotions/{id}/restore
+public class RestorePromotionHandler
+    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+
+  private final PromotionApplicationServiceV1 promotionApplicationService;
+
+  public RestorePromotionHandler(){
+    this(PlatformWiring.promotionApplicationService());
+  }
+
+  public RestorePromotionHandler(PromotionApplicationServiceV1 promotionApplicationService) {
+    this.promotionApplicationService = promotionApplicationService;
+  }
+
+  @Override
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
+    long t0 = System.nanoTime();
+    try {
+      var httpRequest = new ApiGwV2RequestAdapter(event);
+      String sub = AuthClaims.extractSub(httpRequest);
+
+      String id = GatewayRequestParams.requireQueryParam(httpRequest,"id");
+      promotionApplicationService.softDeleteOrRestore(
+          PromotionApiConverter.toSoftDeleteOrRestoreRequest(sub, id, true));
+      return ApiSuccessResponses.ok(null, t0, context.getAwsRequestId());
+    }catch (Exception e) {
+      return ApiErrorResponses.serverError("SERVER-ERROR", "에러", t0);
+    }
+  }
+}

@@ -7,6 +7,7 @@ import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
 import java.util.Locale;
 
 public enum PromotionStatus {
+  PAYMENT_PENDING("PAYMENT_PENDING"),
   REQUESTED("REQUESTED"),
   ACTIVE("ACTIVE"),
   ENDED("ENDED"),
