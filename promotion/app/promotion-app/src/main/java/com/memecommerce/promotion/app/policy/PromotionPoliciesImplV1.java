@@ -16,6 +16,7 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   private final PromotionRejectPolicy reject;
   private final PromotionApplyPolicy apply;
   private final PromotionPaymentPolicy payment;
+  private final PromotionSoftDeleteOrRestorePolicy softDeleteOrRestore;
 
   @Override
   public void validateRegister(
@@ -62,5 +63,10 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   public void validatePaymentCompleted(
       Promotion promotion, PaymentSnapshot paymentSnapshot) {
     payment.validate(promotion, paymentSnapshot);
+  }
+
+  @Override
+  public void validateSoftDeleteOrRestore(Instant deletedAt, boolean isFlags) {
+    softDeleteOrRestore.validate(deletedAt, isFlags);
   }
 }

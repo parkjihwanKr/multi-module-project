@@ -13,6 +13,7 @@ import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromot
 import java.time.Instant;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
@@ -39,8 +40,10 @@ public class PromotionAtomicRepositoryImplV1 implements PromotionAtomicRepositor
 
   @Override
   public void create(Promotion promotion) {
+    // 1) 프로모션 생성 요청값 검증
     validator.validateCreate(promotion);
 
+    // 2) 프로모션 신규 저장 요청 생성
     PutItemRequest request =
         PutItemRequest.builder()
             .tableName(table)
@@ -51,16 +54,20 @@ public class PromotionAtomicRepositoryImplV1 implements PromotionAtomicRepositor
             .build();
 
     try {
+      // 3) 동일 ID가 없을 때만 프로모션 저장
       dynamoDbClient.putItem(request);
     } catch (ConditionalCheckFailedException e) {
+      // 4) 조건 실패 시 이미 존재하는 프로모션 예외로 변환
       throw new PromotionCustomException(PromotionExceptionCode.ALREADY_EXISTS);
     }
   }
 
   @Override
   public Promotion patch(PatchPromotionCommand command, Instant now) {
+    // 1) 프로모션 수정 요청값 검증
     validator.validatePatch(command, now);
 
+    // 2) 프로모션 원자적 수정 요청 생성
     UpdateItemRequest request =
         UpdateItemRequest.builder()
             .tableName(table)
@@ -74,63 +81,143 @@ public class PromotionAtomicRepositoryImplV1 implements PromotionAtomicRepositor
             .build();
 
     try {
+      // 3) 조건을 만족하는 프로모션만 수정하고 변경 후 item 반환
       UpdateItemResponse response = dynamoDbClient.updateItem(request);
+
+      // 4) 변경된 DynamoDB item을 Promotion 도메인으로 변환
       return PromotionItemMapper.toDomain(response.attributes());
     } catch (ConditionalCheckFailedException e) {
-      throw new PromotionCustomException(PromotionExceptionCode.NOT_FOUND);
-    }
-  }
-
-  @Override
-  public void restore(SoftDeleteOrRestorePromotionCommand command, Instant now){
-    validator.validateRestore(command, now);
-
-    UpdateItemRequest request = null;
-//        UpdateItemRequest.builder()
-//            .tableName(table)
-//            .key(Map.of(
-//                PromotionDdbConstants.FIELD_ID, PromotionItemMapper.stringAttr(command.getId())))
-//            .updateExpression(PatchPromotionItemMapper.softDeleteOrRestoreExpression(command))
-//            .conditionExpression(conditionExpression(command))
-//            .expressionAttributeNames(PatchPromotionItemMapper.updateAttributeNames(command))
-//            .expressionAttributeValues(PatchPromotionItemMapper.updateAttributeValues(command, now))
-//            .returnValues(ReturnValue.ALL_NEW)
-//            .build();
-
-    try {
-      dynamoDbClient.updateItem(request);
-    } catch (ConditionalCheckFailedException e) {
+      // 5) 대상 없음 또는 조건 불일치를 NOT_FOUND 예외로 변환
       throw new PromotionCustomException(PromotionExceptionCode.NOT_FOUND);
     }
   }
 
   @Override
   public void softDelete(SoftDeleteOrRestorePromotionCommand command, Instant now) {
+    // 1) 프로모션 soft delete 요청값 검증
     validator.validateSoftDelete(command, now);
 
-    UpdateItemRequest request = null;
-//        UpdateItemRequest.builder()
-//            .tableName(table)
-//            .key(Map.of(
-//                PromotionDdbConstants.FIELD_ID, PromotionItemMapper.stringAttr(command.getId())))
-//            .updateExpression(PatchPromotionItemMapper.softDeleteOrRestoreExpression(command))
-//            .conditionExpression(conditionExpression(command))
-//            .expressionAttributeNames(PatchPromotionItemMapper.updateAttributeNames(command))
-//            .expressionAttributeValues(PatchPromotionItemMapper.updateAttributeValues(command, now))
-//            .returnValues(ReturnValue.ALL_NEW)
-//            .build();
+    // 2) 삭제되지 않은 프로모션만 soft delete하는 원자적 수정 요청 생성
+    UpdateItemRequest request =
+        UpdateItemRequest.builder()
+            .tableName(table)
+            .key(Map.of(
+                PromotionDdbConstants.FIELD_ID, PromotionItemMapper.stringAttr(command.getId())))
+            .updateExpression(softDeleteUpdateExpression())
+            .conditionExpression(softDeleteConditionExpression())
+            .expressionAttributeNames(softDeleteAttributeNames())
+            .expressionAttributeValues(softDeleteAttributeValues(command, now))
+            .build();
 
     try {
+      // 3) deletedAt이 없는 프로모션에만 deletedAt/updatedAt 반영
       dynamoDbClient.updateItem(request);
     } catch (ConditionalCheckFailedException e) {
+      // 4) 대상 없음 또는 이미 삭제된 경우 NOT_FOUND 예외로 변환
+      throw new PromotionCustomException(PromotionExceptionCode.NOT_FOUND);
+    }
+  }
+
+  @Override
+  public void restore(SoftDeleteOrRestorePromotionCommand command, Instant now) {
+    // 1) 프로모션 restore 요청값 검증
+    validator.validateRestore(command, now);
+
+    // 2) 삭제된 프로모션만 restore하는 원자적 수정 요청 생성
+    UpdateItemRequest request =
+        UpdateItemRequest.builder()
+            .tableName(table)
+            .key(Map.of(
+                PromotionDdbConstants.FIELD_ID, PromotionItemMapper.stringAttr(command.getId())))
+            .updateExpression(restoreUpdateExpression())
+            .conditionExpression(restoreConditionExpression())
+            .expressionAttributeNames(restoreAttributeNames())
+            .expressionAttributeValues(restoreAttributeValues(command, now))
+            .build();
+
+    try {
+      // 3) deletedAt이 있는 프로모션에만 deletedAt 제거 및 updatedAt 반영
+      dynamoDbClient.updateItem(request);
+    } catch (ConditionalCheckFailedException e) {
+      // 4) 대상 없음 또는 삭제되지 않은 경우 NOT_FOUND 예외로 변환
       throw new PromotionCustomException(PromotionExceptionCode.NOT_FOUND);
     }
   }
 
   private String conditionExpression(PatchPromotionCommand command) {
+    // 1) 기대 상태가 있으면 사용자와 현재 상태를 함께 검증
     if (command.getExpectedStatus() != null) {
       return PromotionDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB_AND_STATUS;
     }
+
+    // 2) 기대 상태가 없으면 사용자 소유 여부만 검증
     return PromotionDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB;
+  }
+
+  private String softDeleteUpdateExpression() {
+    // 1) soft delete 시 updatedAt과 deletedAt을 함께 갱신
+    return "SET "
+        + PromotionDdbConstants.NAME_UPDATED_AT
+        + " = "
+        + PromotionDdbConstants.VALUE_UPDATED_AT
+        + ", "
+        + PromotionDdbConstants.NAME_DELETED_AT
+        + " = "
+        + PromotionDdbConstants.VALUE_DELETED_AT;
+  }
+
+  private String restoreUpdateExpression() {
+    // 1) restore 시 updatedAt을 갱신하고 deletedAt을 제거
+    return "SET "
+        + PromotionDdbConstants.NAME_UPDATED_AT
+        + " = "
+        + PromotionDdbConstants.VALUE_UPDATED_AT
+        + " REMOVE "
+        + PromotionDdbConstants.NAME_DELETED_AT;
+  }
+
+  private String softDeleteConditionExpression() {
+    // 1) 존재하고 요청자 소유이며 아직 삭제되지 않은 프로모션만 삭제 허용
+    return PromotionDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB_AND_NOT_DELETED;
+  }
+
+  private String restoreConditionExpression() {
+    // 1) 존재하고 요청자 소유이며 삭제된 프로모션만 복원 허용
+    return PromotionDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB_AND_DELETED;
+  }
+
+  private Map<String, String> softDeleteAttributeNames() {
+    // 1) soft delete update/condition expression에 사용할 attribute name 매핑
+    return Map.of(
+        PromotionDdbConstants.NAME_ID, PromotionDdbConstants.FIELD_ID,
+        PromotionDdbConstants.NAME_USER_SUB, PromotionDdbConstants.FIELD_USER_SUB,
+        PromotionDdbConstants.NAME_UPDATED_AT, PromotionDdbConstants.FIELD_UPDATED_AT,
+        PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+  }
+
+  private Map<String, AttributeValue> softDeleteAttributeValues(
+      SoftDeleteOrRestorePromotionCommand command, Instant now) {
+    // 1) soft delete update/condition expression에 사용할 attribute value 매핑
+    return Map.of(
+        PromotionDdbConstants.VALUE_USER_SUB, PromotionItemMapper.stringAttr(command.getSub()),
+        PromotionDdbConstants.VALUE_UPDATED_AT, PromotionItemMapper.stringAttr(now.toString()),
+        PromotionDdbConstants.VALUE_DELETED_AT, PromotionItemMapper.stringAttr(now.toString()));
+  }
+
+  private Map<String, String> restoreAttributeNames() {
+    // 1) restore update/condition expression에 사용할 attribute name 매핑
+    return Map.of(
+        PromotionDdbConstants.NAME_ID, PromotionDdbConstants.FIELD_ID,
+        PromotionDdbConstants.NAME_USER_SUB, PromotionDdbConstants.FIELD_USER_SUB,
+        PromotionDdbConstants.NAME_UPDATED_AT, PromotionDdbConstants.FIELD_UPDATED_AT,
+        PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+  }
+
+  private Map<String, AttributeValue> restoreAttributeValues(
+      SoftDeleteOrRestorePromotionCommand command, Instant now) {
+    // 1) restore update/condition expression에 사용할 attribute value 매핑
+    return Map.of(
+        PromotionDdbConstants.VALUE_USER_SUB, PromotionItemMapper.stringAttr(command.getSub()),
+        PromotionDdbConstants.VALUE_UPDATED_AT, PromotionItemMapper.stringAttr(now.toString()));
   }
 }

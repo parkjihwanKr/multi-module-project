@@ -51,14 +51,26 @@ public final class PromotionDdbConstants {
   public static final String VALUE_END_AT = ":endAt";
   public static final String VALUE_CANCEL_REASON = ":cancelReason";
   public static final String VALUE_UPDATED_AT = ":updatedAt";
+  public static final String VALUE_DELETED_AT = ":deletedAt";
   public static final String VALUE_DISPLAY_AT = ":displayAt";
 
   public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_ID = "attribute_not_exists(#id)";
+
   public static final String CONDITION_EXISTS_ID_AND_MATCH_USER_SUB =
       "attribute_exists(" + NAME_ID + ") AND " + NAME_USER_SUB + " = " + VALUE_USER_SUB;
+
   public static final String CONDITION_EXISTS_ID_AND_MATCH_USER_SUB_AND_STATUS =
       CONDITION_EXISTS_ID_AND_MATCH_USER_SUB
           + " AND " + NAME_STATUS + " = " + VALUE_EXPECTED_STATUS;
+
+  public static final String CONDITION_EXISTS_ID_AND_MATCH_USER_SUB_AND_NOT_DELETED =
+      CONDITION_EXISTS_ID_AND_MATCH_USER_SUB
+          + " AND attribute_not_exists(" + NAME_DELETED_AT + ")";
+
+  public static final String CONDITION_EXISTS_ID_AND_MATCH_USER_SUB_AND_DELETED =
+      CONDITION_EXISTS_ID_AND_MATCH_USER_SUB
+          + " AND attribute_exists(" + NAME_DELETED_AT + ")";
+
   public static final String KEY_CONDITION_STATUS_AND_START_AT_LTE =
       NAME_STATUS + " = " + VALUE_STATUS
           + " AND " + NAME_START_AT + " <= " + VALUE_DISPLAY_AT;

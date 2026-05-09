@@ -15,12 +15,14 @@ public class PromotionQueryServiceImplV1 implements PromotionQueryServiceV1 {
 
   @Override
   public Promotion getById(String id) {
+    // 1) 프로모션 ID 기준 단건 조회
     return queryRepository.getById(id).orElseThrow(
-        ()-> new PromotionCustomException(PromotionExceptionCode.NOT_FOUND));
+        () -> new PromotionCustomException(PromotionExceptionCode.NOT_FOUND));
   }
 
   @Override
-  public List<Promotion> getList(GetPromotionListQuery query){
+  public List<Promotion> getList(GetPromotionListQuery query) {
+    // 1) 조회 조건 기준 프로모션 목록 조회
     return queryRepository.getList(query);
   }
 }

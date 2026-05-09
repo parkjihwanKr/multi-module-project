@@ -29,4 +29,5 @@ public interface PromotionPolicies {
       PromotionStatus status, PromotionCancelReason reason);
   void validatePaymentCompleted(
       Promotion promotion, PaymentSnapshot paymentSnapshot);
+  void validateSoftDeleteOrRestore(Instant deletedAt, boolean isFlags);
 }
