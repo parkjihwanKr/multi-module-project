@@ -11,8 +11,8 @@ import lombok.ToString;
 @RequiredArgsConstructor
 public final class ConfirmProviderResult {
   private final String provider;
-  private final String providerPaymentKey;  // PG 결제키
-  private final String rawReceipt;          // 원본 응답(로그/감사용)
+  private final String providerPaymentKey;  // PG 寃곗젣??
+  private final String rawReceipt;          // ?먮낯 ?묐떟(濡쒓렇/媛먯궗??
   private final String approvedAt;
   private final String providerStatus;
   private final Long amount;

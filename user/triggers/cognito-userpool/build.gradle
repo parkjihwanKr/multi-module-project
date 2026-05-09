@@ -19,7 +19,7 @@ dependencies {
     implementation project(':platform:wiring')
 
     // post-confirm에서 JSON 파싱 사용
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.1'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
 
     // logging
     implementation 'org.slf4j:slf4j-api:2.0.13'

@@ -1,147 +1,150 @@
 package com.memecommerce.payment.infra.repository;
 
-import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
-import com.memecommerce.payment.infra.outbox.PaymentOutbox;
-import com.memecommerce.payment.infra.outbox.PaymentOutbox.Builder;
-import com.memecommerce.payment.infra.outbox.PaymentOutboxEventType;
+import com.memecommerce.payment.infra.constants.PaymentOutboxDdbConstants;
+import com.memecommerce.payment.infra.mapper.PaymentOutboxItemMapper;
 import com.memecommerce.payment.infra.outbox.PaymentOutboxStatus;
+import com.memecommerce.payment.infra.validator.PaymentOutboxValidator;
 import com.memecommerce.payment.port.repository.PaymentOutboxRepositoryV1;
 import com.memecommerce.payment.port.usecase.query.PaymentOutboxQuery;
 import com.memecommerce.payment.port.usecase.query.status.PaymentOutboxStatusPort;
-import java.time.Clock;
+import com.memecommerce.payment.port.usecase.result.PaymentOutboxResult;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
-import software.amazon.awssdk.enhanced.dynamodb.Expression;
-import software.amazon.awssdk.enhanced.dynamodb.Key;
-import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
-import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
+import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
-@RequiredArgsConstructor
 public class PaymentOutboxRepositoryImplV1 implements PaymentOutboxRepositoryV1 {
 
-  private final DynamoDbTable<PaymentOutbox> table;
-  private final Clock clock;
+  private final String tableName;
+  private final DynamoDbClient dynamoDbClient;
+  private final PaymentOutboxValidator validator;
 
   public PaymentOutboxRepositoryImplV1(
-      DynamoDbEnhancedClient enhanced, String outboxTable, Clock clock) {
-    if (enhanced == null)
+      DynamoDbClient dynamoDbClient, String outboxTable, PaymentOutboxValidator validator) {
+    if (dynamoDbClient == null) {
       throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_ENH_DDB);
-    if (outboxTable == null || outboxTable.isEmpty())
+    }
+    if (outboxTable == null || outboxTable.isBlank()) {
       throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_TABLE);
-    this.table = enhanced.table(
-        outboxTable, TableSchema.fromImmutableClass(PaymentOutbox.class));
-    this.clock = clock;
+    }
+    this.tableName = outboxTable;
+    this.dynamoDbClient = dynamoDbClient;
+    this.validator = validator;
   }
 
   @Override
-  public Optional<PaymentOutboxQuery> getOrEmpty(String id) {
-    DomainAssert.requireNonBlank("id", id);
-    PaymentOutbox item = table.getItem(keyOf(id));
-    if (item == null) {
+  public Optional<PaymentOutboxResult> getOrEmpty(String id) {
+    validator.validId(id);
+
+    Map<String, AttributeValue> item =
+        dynamoDbClient.getItem(
+                GetItemRequest.builder().tableName(tableName).key(pk(id)).build())
+            .item();
+
+    if (item == null || item.isEmpty()) {
       return Optional.empty();
     }
 
-    PaymentOutboxQuery query = PaymentOutboxQuery.of(
-        item.getId(),
-        item.getEventType().getCode(),
-        PaymentOutboxStatus.transitToPort(item.getStatus()),
-        item.getOrderId(),
-        item.getVer(),
-        item.getCreatedAt(),
-        item.getUpdatedAt());
-    return Optional.of(query);
+    return Optional.of(PaymentOutboxItemMapper.toOutbox(item));
   }
 
   @Override
-  public boolean markProcessingIfPending(PaymentOutboxQuery query) {
-    return updateStatusIfExpected(query, PaymentOutboxStatusPort.PENDING, PaymentOutboxStatusPort.PROCESSING);
+  public boolean markProcessingIfPending(PaymentOutboxQuery query, Instant now) {
+    return updateStatusIfExpected(
+        query, PaymentOutboxStatusPort.PENDING, PaymentOutboxStatusPort.PROCESSING, now);
   }
 
   @Override
-  public boolean markDoneIfProcessing(PaymentOutboxQuery query) {
-    return updateStatusIfExpected(query, PaymentOutboxStatusPort.PROCESSING, PaymentOutboxStatusPort.DONE);
+  public boolean markProcessedIfProcessing(PaymentOutboxQuery query, Instant now) {
+    return updateStatusIfExpected(
+        query, PaymentOutboxStatusPort.PROCESSING, PaymentOutboxStatusPort.PROCESSED, now);
   }
 
   @Override
-  public boolean markFailedIfProcessing(PaymentOutboxQuery query) {
-    return updateStatusIfExpected(query, PaymentOutboxStatusPort.PROCESSING, PaymentOutboxStatusPort.FAILED);
+  public boolean markProcessingIfProcessed(PaymentOutboxQuery query, Instant now) {
+    return updateStatusIfExpected(
+        query, PaymentOutboxStatusPort.PROCESSED, PaymentOutboxStatusPort.PROCESSING, now);
   }
 
   @Override
-  public boolean markFailedIfPending(PaymentOutboxQuery query) {
-    return updateStatusIfExpected(query, PaymentOutboxStatusPort.PENDING, PaymentOutboxStatusPort.FAILED);
+  public boolean markDoneIfProcessing(PaymentOutboxQuery query, Instant now) {
+    return updateStatusIfExpected(
+        query, PaymentOutboxStatusPort.PROCESSING, PaymentOutboxStatusPort.DONE, now);
   }
 
   @Override
-  public boolean markPendingIfProcessing(PaymentOutboxQuery query) {
-    return updateStatusIfExpected(query, PaymentOutboxStatusPort.PROCESSING, PaymentOutboxStatusPort.PENDING);
+  public boolean markFailedIfProcessing(PaymentOutboxQuery query, Instant now) {
+    return updateStatusIfExpected(
+        query, PaymentOutboxStatusPort.PROCESSING, PaymentOutboxStatusPort.FAILED, now);
+  }
+
+  @Override
+  public boolean markFailedIfPending(PaymentOutboxQuery query, Instant now) {
+    return updateStatusIfExpected(
+        query, PaymentOutboxStatusPort.PENDING, PaymentOutboxStatusPort.FAILED, now);
+  }
+
+  @Override
+  public boolean markPendingIfProcessing(PaymentOutboxQuery query, Instant now) {
+    return updateStatusIfExpected(
+        query, PaymentOutboxStatusPort.PROCESSING, PaymentOutboxStatusPort.PENDING, now);
   }
 
   @Override
   public boolean updateStatusIfExpected(
       PaymentOutboxQuery query,
       PaymentOutboxStatusPort expected,
-      PaymentOutboxStatusPort toStatus) {
-
-    DomainAssert.requireNonNull("query", query);
-    DomainAssert.requireNonNull("expected", expected);
-    DomainAssert.requireNonNull("toStatus", toStatus);
+      PaymentOutboxStatusPort toStatus,
+      Instant now) {
+    validator.validStatusUpdate(query, expected, toStatus, now);
 
     if (query.getStatus() != expected) return false;
 
-    Instant now = Instant.now(clock);
-
-    PaymentOutbox updated = Builder.builder()
-        .id(query.getId())
-        .eventType(PaymentOutboxEventType.from(query.getEventType()))
-        .status(PaymentOutboxStatus.toInfraStatus(toStatus))
-        .createdAt(query.getCreatedAt())
-        .updatedAt(now)
-        .ver(query.getVer())
-        .orderId(query.getOrderId())
-        .build();
-
-    Expression cond = Expression.builder()
-        .expression("#s = :expected")
-        .putExpressionName("#s", "status")
-        .putExpressionValue(
-            ":expected",
-            AttributeValue.builder()
-                .s(PaymentOutboxStatus.toInfraStatus(expected).getCode())
-                .build())
-        .build();
+    UpdateItemRequest request =
+        UpdateItemRequest.builder()
+            .tableName(tableName)
+            .key(pk(query.getId()))
+            .updateExpression(PaymentOutboxDdbConstants.UPDATE_STATUS_AND_VERSION)
+            .conditionExpression(PaymentOutboxDdbConstants.CONDITION_STATUS_AND_VERSION_MATCH)
+            .expressionAttributeNames(
+                Map.of(
+                    PaymentOutboxDdbConstants.NAME_ID, PaymentOutboxDdbConstants.FIELD_ID,
+                    PaymentOutboxDdbConstants.NAME_STATUS, PaymentOutboxDdbConstants.FIELD_STATUS,
+                    PaymentOutboxDdbConstants.NAME_UPDATED_AT,
+                    PaymentOutboxDdbConstants.FIELD_UPDATED_AT,
+                    PaymentOutboxDdbConstants.NAME_VER, PaymentOutboxDdbConstants.FIELD_VER))
+            .expressionAttributeValues(
+                Map.of(
+                    PaymentOutboxDdbConstants.VALUE_TO_STATUS,
+                    AttributeValue.fromS(PaymentOutboxStatus.toInfraStatus(toStatus).getCode()),
+                    PaymentOutboxDdbConstants.VALUE_EXPECTED_STATUS,
+                    AttributeValue.fromS(PaymentOutboxStatus.toInfraStatus(expected).getCode()),
+                    PaymentOutboxDdbConstants.VALUE_EXPECTED_VER,
+                    AttributeValue.fromN(Long.toString(query.getVer())),
+                    PaymentOutboxDdbConstants.VALUE_NOW,
+                    AttributeValue.fromN(Long.toString(now.toEpochMilli())),
+                    PaymentOutboxDdbConstants.VALUE_VER_INCREMENT,
+                    AttributeValue.fromN("1")))
+            .returnValues(ReturnValue.ALL_NEW)
+            .build();
 
     try {
-      table.updateItem(UpdateItemEnhancedRequest.builder(PaymentOutbox.class)
-          .item(updated)
-          .conditionExpression(cond)
-          .build());
-      return true;
+      UpdateItemResponse response = dynamoDbClient.updateItem(request);
+      return response.hasAttributes();
     } catch (ConditionalCheckFailedException e) {
       return false;
     }
   }
 
-  public static PaymentOutboxStatusPort toPortStatus(PaymentOutboxStatus s) {
-    if (s == null) return null;
-    return switch (s) {
-      case PENDING -> PaymentOutboxStatusPort.PENDING;
-      case PROCESSING -> PaymentOutboxStatusPort.PROCESSING;
-      case DONE -> PaymentOutboxStatusPort.DONE;
-      case FAILED -> PaymentOutboxStatusPort.FAILED;
-      case PROCESSED -> null;
-      default -> throw new PaymentCustomException(PaymentExceptionCode.NOT_EXIST_STATUS);
-    };
-  }
-
-  private static Key keyOf(String partitionKey) {
-    return Key.builder().partitionValue(partitionKey).build();
+  private static Map<String, AttributeValue> pk(String id) {
+    return Map.of(PaymentOutboxDdbConstants.FIELD_ID, AttributeValue.fromS(id));
   }
 }

@@ -1,6 +1,9 @@
 package com.memecommerce.payment.port.usecase.command;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.payment.domain.exception.PaymentCustomException;
+import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
+import com.memecommerce.payment.domain.support.PaymentAssert;
 import com.memecommerce.payment.port.snapshot.RefundPaymentSnapshot;
 import lombok.Builder;
 import lombok.Getter;
@@ -8,6 +11,7 @@ import lombok.Getter;
 @Getter
 @Builder
 public class RefundPaymentCommand {
+
   private final String orderId;
   private final String productId;
   private final String paymentKeyId;
@@ -20,22 +24,26 @@ public class RefundPaymentCommand {
   private final Long expectedVer;
 
   public RefundPaymentCommand(
-      String orderId, String productId,
-      String paymentKeyId, String cancelReason,
-      Long cancelAmount, Long taxFreeAmount, String idempotencyKey,
-      String provider, Long expectedVer) {
-    DomainAssert.requireNonNull("orderId", orderId);
-    DomainAssert.requireNonNull("productId", productId);
-    DomainAssert.requireNonNull("paymentKeyId", paymentKeyId);
-    DomainAssert.requireNonNull("cancelReason", cancelReason);
-    DomainAssert.requireNonNull("provider", provider);
+      String orderId,
+      String productId,
+      String paymentKeyId,
+      String cancelReason,
+      Long cancelAmount,
+      Long taxFreeAmount,
+      String idempotencyKey,
+      String provider,
+      Long expectedVer) {
 
-    // if (cancelAmount != null) DomainAssert.requireTrue(cancelAmount > 0, "cancelAmount must be > 0");
-    // if (taxFreeAmount != null) DomainAssert.requireTrue(taxFreeAmount >= 0, "taxFreeAmount must be >= 0");
-    // if (cancelAmount != null && taxFreeAmount != null)
-    //  DomainAssert.requireTrue(taxFreeAmount <= cancelAmount, "taxFreeAmount must be <= cancelAmount");
-
-    if (idempotencyKey != null) DomainAssert.requireNonNull("idempotencyKey", idempotencyKey);
+    validateAll(
+        orderId,
+        productId,
+        paymentKeyId,
+        cancelReason,
+        cancelAmount,
+        taxFreeAmount,
+        idempotencyKey,
+        provider,
+        expectedVer);
 
     this.orderId = orderId;
     this.productId = productId;
@@ -48,6 +56,56 @@ public class RefundPaymentCommand {
     this.expectedVer = expectedVer;
   }
 
+  private static void validateAll(
+      String orderId,
+      String productId,
+      String paymentKeyId,
+      String cancelReason,
+      Long cancelAmount,
+      Long taxFreeAmount,
+      String idempotencyKey,
+      String provider,
+      Long expectedVer) {
+
+    // 1) 怨듯넻 ?앸퀎??寃利?
+    ValidationAssert.ValidationErrors errors =
+        ValidationAssert.collect(
+            () -> ValidationAssert.requireNonBlank("orderId", orderId),
+            () -> ValidationAssert.requireNonBlank("productId", productId));
+
+    // 2) Payment ?꾨뱶 寃利?
+    ValidationAssert.ValidationErrors paymentErrors =
+        ValidationAssert.collect(
+            () -> ValidationAssert.requireNonBlank("paymentKeyId", paymentKeyId),
+            () -> ValidationAssert.requireNonBlank("cancelReason", cancelReason),
+            () -> PaymentAssert.requirePositiveAmount("cancelAmount", cancelAmount),
+            () -> PaymentAssert.requireProvider("provider", provider),
+            () -> ValidationAssert.requirePositive("expectedVer", expectedVer));
+
+    // 3) ?좏깮 ?꾨뱶 寃利?
+    if (taxFreeAmount != null) {
+      paymentErrors.merge(
+          ValidationAssert.collect(
+              () -> PaymentAssert.requireNonNegativeAmount("taxFreeAmount", taxFreeAmount)));
+    }
+
+    if (idempotencyKey != null) {
+      paymentErrors.merge(
+          ValidationAssert.collect(
+              () -> ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey)));
+    }
+
+    // 4) ?먮윭 蹂묓빀
+    errors.merge(paymentErrors);
+
+    // 5) 寃곗젣 ?덉쇅濡?蹂??
+    if (errors.hasErrors()) {
+      throw new PaymentCustomException(
+          PaymentExceptionCode.REQUIRED_FIELDS,
+          errors.joinedMessage());
+    }
+  }
+
   public static RefundPaymentCommand of(
       String orderId,
       String productId,
@@ -57,8 +115,8 @@ public class RefundPaymentCommand {
       Long taxFreeAmount,
       String idempotencyKey,
       String provider,
-      Long expectedVer
-  ) {
+      Long expectedVer) {
+
     return RefundPaymentCommand.builder()
         .orderId(orderId)
         .productId(productId)
@@ -73,10 +131,10 @@ public class RefundPaymentCommand {
   }
 
   public static RefundPaymentCommand from(
-      RefundPaymentSnapshot refundPaymentSnapshot, String cancelReason) {
-    DomainAssert.requireNonNull("refundPaymentSnapshot", refundPaymentSnapshot);
-    DomainAssert.requireNonNull("orderId", refundPaymentSnapshot.getOrderId());
-    DomainAssert.requireNonNull("paymentKey", refundPaymentSnapshot.getPaymentKey());
+      RefundPaymentSnapshot refundPaymentSnapshot,
+      String cancelReason) {
+
+    ValidationAssert.requireNonNull("refundPaymentSnapshot", refundPaymentSnapshot);
 
     return RefundPaymentCommand.builder()
         .orderId(refundPaymentSnapshot.getOrderId())
@@ -84,7 +142,6 @@ public class RefundPaymentCommand {
         .paymentKeyId(refundPaymentSnapshot.getPaymentKey())
         .cancelReason(cancelReason)
         .cancelAmount(refundPaymentSnapshot.getAmount())
-        // .taxFreeAmount(refundPaymentSnapshot.getTaxFreeAmount())
         .idempotencyKey(refundPaymentSnapshot.getIdempotencyKey())
         .provider(refundPaymentSnapshot.getProvider())
         .expectedVer(refundPaymentSnapshot.getVer())

@@ -13,6 +13,6 @@ dependencies {
     implementation project(':platform:adapters:core')
     implementation project(':common:infra')
 
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.1'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
     implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
 }

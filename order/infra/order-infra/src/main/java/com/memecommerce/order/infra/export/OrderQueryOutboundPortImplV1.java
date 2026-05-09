@@ -11,29 +11,24 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class OrderQueryOutboundPortImplV1 implements OrderQueryOutboundPortV1 {
-  private final OrderQueryRepositoryV1 orderCrudRepository;
+  private final OrderQueryRepositoryV1 orderQueryRepository;
 
   @Override
   public OrderSnapshot findByIdAndValidIdempotencyKey(String id, String idempotencyKey) {
-    Order order = findByIdempotencyKey(idempotencyKey);
-    if (!order.getId().equals(id))
-      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDER_ID);
+    Order order = findById(id);
     if (!order.getStatus().equals(OrderStatus.PREPARE))
       throw new OrderCustomException(OrderExceptionCode.STATUS_IS_NOT_PREPARE);
-    return OrderSnapshot.of(
-        order.getId(), order.getIdempotencyKey(), order.getPrice(),
-        order.getProductId(), order.getQuantity(), order.getStatus().getCode());
-  }
-
-  @Override
-  public OrderSnapshot findById(String id) {
-    Order order = orderCrudRepository.findById(id).orElseThrow(
-        () -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
     return OrderSnapshot.from(order);
   }
 
-  private Order findByIdempotencyKey(String idempotencyKey) {
-    return orderCrudRepository.findByIdempotencyKey(idempotencyKey).orElseThrow(
+  @Override
+  public OrderSnapshot getById(String id) {
+    Order order = findById(id);
+    return OrderSnapshot.from(order);
+  }
+
+  private Order findById(String id){
+    return orderQueryRepository.findById(id).orElseThrow(
         () -> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
   }
 }

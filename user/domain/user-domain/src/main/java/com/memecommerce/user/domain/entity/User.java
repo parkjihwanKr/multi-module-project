@@ -14,7 +14,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 
 /** DDB 유일성을 보장하는 키 등록이 불가능
- * nickname은 유일성을 보장 받아야하지만, 이를 uk 지정할 수 있는 어노테이션이 존재하지 않음.
+ * 닉네임은 유일성을 보장 받아야하지만, 이를 유니크 키로 지정할 수 있는 어노테이션이 존재하지 않음.
  *
  * */
 @Getter
@@ -24,10 +24,10 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 public final class User {
 
   private String sub;        // 단일 PK
-  private String email;      // GSI index 1
-  private String ageGroup;   // GSI index 1
-  private Instant createdAt; // GSI Index 2
-  private Role role;         // GSI Index 2
+  private String email;      // GSI 인덱스 1
+  private String ageGroup;   // GSI 인덱스 1
+  private Instant createdAt; // GSI 인덱스 2
+  private Role role;         // GSI 인덱스 2
 
   private String address;
   private String id;
@@ -42,14 +42,15 @@ public final class User {
   private Instant updatedAt;
   private String pubId;
 
-  // optimistic lock
+  // 낙관적 잠금
   private Long ver;
+  private boolean deleted;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("sub")
   public String getSub() { return sub; }
 
-  // GSI partitionKey : role / sortKey : createdAt
+  // GSI 파티션 키: role / 정렬 키: createdAt
   @DynamoDbAttribute("role")
   @DynamoDbConvertedBy(RoleAuthorityConverter.class)
   @DynamoDbSecondaryPartitionKey(indexNames = "RoleIndex")
@@ -62,7 +63,7 @@ public final class User {
     return createdAt;
   }
 
-  // GSI partitionKey : email / sortKey : ageGroup
+  // GSI 파티션 키: email / 정렬 키: ageGroup
   @DynamoDbAttribute("email")
   @DynamoDbSecondaryPartitionKey(indexNames = "EmailIndex")
   public String getEmail() {
@@ -87,7 +88,7 @@ public final class User {
     return ageGroup;
   }
 
-  // Getter 설정
+  // 접근자 설정
   // #1 루트 셋업 테스트
   @DynamoDbAttribute("name")
   public String getName() {
@@ -109,4 +110,8 @@ public final class User {
     return pubId;
   }
 
+  @DynamoDbAttribute("deleted")
+  public boolean isDeleted() {
+    return deleted;
+  }
 }

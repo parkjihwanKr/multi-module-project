@@ -148,16 +148,63 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
   }
 
   @Override
+  public void markDone(String outboxId) {
+    orderTxnRepository.markOutboxDone(outboxId, Instant.now(clock));
+  }
+
+  @Override
+  public void markFailed(String outboxId, String reason) {
+    orderTxnRepository.markOutboxFailed(outboxId, reason, Instant.now(clock));
+  }
+
+  @Override
   public ConsumeOrderOutboxMessageResult convertToMessageResult(
       OrderOutboxConsumeMessage message) {
-    Map<String, Object> payload = message.envelope();
+    Map<String, Object> payload = normalizePayload(message.envelope());
 
     // 필수 필드
     String outboxId = ObjMapAttr.s(payload, "id");
     String orderId = ObjMapAttr.s(payload, "orderId");
     String productId = ObjMapAttr.s(payload, "productId");
+    String type = ObjMapAttr.s(payload, "type");
 
-    return ConsumeOrderOutboxMessageResult.of(outboxId, orderId, productId);
+    return ConsumeOrderOutboxMessageResult.builder()
+        .outboxId(outboxId)
+        .orderId(orderId)
+        .productId(productId)
+        .type(type)
+        .idempotencyKey(ObjMapAttr.s(payload, "idempotencyKey"))
+        .orderedSub(ObjMapAttr.s(payload, "orderedSub"))
+        .reservedQty(ObjMapAttr.lng(payload, "reservedQty"))
+        .inventoryAction(ObjMapAttr.s(payload, "inventoryAction"))
+        .appliedDelta(ObjMapAttr.lng(payload, "appliedDelta"))
+        .invRollbackFailed(ObjMapAttr.bool(payload, "invRollbackFailed"))
+        .holdRollbackFailed(ObjMapAttr.bool(payload, "holdRollbackFailed"))
+        .build();
+  }
+
+  private Map<String, Object> normalizePayload(Map<String, Object> envelope) {
+    if (envelope == null) {
+      return Map.of();
+    }
+
+    Map<String, Object> payload = envelope;
+    Object rawPayload = envelope.get("payload");
+    try {
+      if (rawPayload instanceof String payloadJson && !payloadJson.isBlank()) {
+        Map<String, Object> inner = om.readValue(payloadJson, MAP_REF2);
+        payload = new HashMap<>(envelope);
+        if (inner != null) payload.putAll(inner);
+      } else if (rawPayload instanceof Map<?, ?> payloadMap) {
+        payload = new HashMap<>(envelope);
+        for (Map.Entry<?, ?> e : payloadMap.entrySet()) {
+          if (e.getKey() != null) payload.put(String.valueOf(e.getKey()), e.getValue());
+        }
+      }
+    } catch (Exception e) {
+      throw new RuntimeException("Failed to parse payload JSON", e);
+    }
+    return payload;
   }
 
   // 여기도 외부 포트와의 연결 단계를 infra에서 끊고 app 단계(orchestration layer 이전)

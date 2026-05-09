@@ -19,6 +19,7 @@ public interface OrderTxnRepositoryV2 {
   boolean tryMarkOutboxProcessing(String outboxId, Instant now);
   void markOutboxPublished(String outboxId, Instant now);
   void markOutboxProcessing(String outboxId, Instant now);
+  void markOutboxDone(String outboxId, Instant now);
   void markOutboxDone(String orderId, String refundIdemKey, String outboxId, Instant now);
   void markOutboxFailed(String outboxId, String lastError, Instant now);
   void refundSync(RefundSyncOrderCommand cmd, Instant now);

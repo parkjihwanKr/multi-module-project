@@ -1,12 +1,13 @@
 package com.memecommerce.payment.port.usecase.query;
 
 import com.memecommerce.payment.port.usecase.query.status.PaymentOutboxStatusPort;
+import com.memecommerce.payment.port.usecase.result.PaymentOutboxResult;
 import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
 
 /*
- * Outbox 전체를 처리하는 Query
+ * Outbox ?꾩껜瑜?泥섎━?섎뒗 Query
  * ex) paymentProcessorOutboxService#method(param : PaymentOutboxQuery) -> paymentOutboxRepository
  * */
 @Getter
@@ -43,6 +44,17 @@ public final class PaymentOutboxQuery {
         .createdAt(createdAt)
         .updatedAt(updatedAt)
         .build();
+  }
+
+  public static PaymentOutboxQuery from(PaymentOutboxResult result) {
+    return PaymentOutboxQuery.of(
+        result.getId(),
+        result.getEventType(),
+        result.getStatus(),
+        result.getOrderId(),
+        result.getVer(),
+        result.getCreatedAt(),
+        result.getUpdatedAt());
   }
 
 }

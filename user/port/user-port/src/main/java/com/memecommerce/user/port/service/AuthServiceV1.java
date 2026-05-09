@@ -11,5 +11,4 @@ public interface AuthServiceV1 {
   AuthCallbackExchangeResult callbackHostedUi(AuthCallbackRequest request);
   RefreshTokenResult refresh(RefreshTokenRequest request);
   LogoutResult logout(LogoutRequest request);
-  void warmup();
 }

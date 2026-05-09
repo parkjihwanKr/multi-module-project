@@ -1,15 +1,20 @@
 package com.memecommerce.payment.app;
 
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.usecase.snapshot.InventorySnapshot;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.order.port.snapshot.OrderSnapshot;
+import com.memecommerce.payment.domain.exception.PaymentCustomException;
+import com.memecommerce.payment.port.app.PaymentEventApplicationServiceV1;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
-import com.memecommerce.payment.port.service.PaymentEventApplicationServiceV1;
 import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.usecase.outbox.ConsumePaymentOutboxCommand;
+import com.memecommerce.payment.port.usecase.outbox.PublishPaymentOutboxToQueueCommand;
+import com.memecommerce.payment.port.usecase.sqs.event.ConsumePaymentOutboxEvent;
+import com.memecommerce.payment.port.usecase.sqs.event.EventType;
 import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
@@ -19,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PaymentOutboxConsumeApplicationServiceImplV1
     implements PaymentEventApplicationServiceV1 {
+
   private final PaymentCommandServiceV1 paymentCommandService;
   private final PaymentOutboxProcessorServiceV1 paymentOutboxProcessorService;
   private final ProductCommandOutboundPortV1 productCommandOutboundPort;
@@ -28,59 +34,70 @@ public class PaymentOutboxConsumeApplicationServiceImplV1
   private final InventoryReservationCommandOutboundPortV1 inventoryReservationCommandOutboundPort;
 
   @Override
+  public void publishToQueue(PublishPaymentOutboxToQueueCommand cmd) {
+    if (cmd.getOutboxIds() == null || cmd.getOutboxIds().isEmpty()) return;
+
+    for (String outboxId : cmd.getOutboxIds())
+      paymentOutboxProcessorService.publishOneToQueue(outboxId);
+  }
+
+  @Override
   public void consume(ConsumePaymentOutboxCommand cmd) {
-    if (cmd == null || cmd.getEvents() == null || cmd.getEvents().isEmpty()) {
-      return;
-    }
+    for (ConsumePaymentOutboxEvent event : cmd.getEvents()) consumeOne(event);
+  }
 
-    for (var event : cmd.getEvents()) {
-      String outboxId = event.getOutboxId();
-      String orderId = event.getOrderId();
-      String idempotencyKey = event.getIdempotencyKey();
-      String productId = event.getProductId();
-      Long productQty = event.getProductQty();
+  private void consumeOne(ConsumePaymentOutboxEvent event) {
+    EventType eventType = EventType.from(event.getEventType());
+    if (eventType != EventType.PAYMENT_CONFIRMED) return;
 
-      boolean claimed = paymentOutboxProcessorService.claimForConsume(outboxId);
-      if (!claimed) continue;
+    String outboxId = event.getOutboxId();
+    String orderId = event.getOrderId();
 
-      boolean orderAlreadyPaid = false;
+    boolean claimed = paymentOutboxProcessorService.claimForConsume(outboxId);
+    if (!claimed) return;
 
-      try {
-        OrderSnapshot currentOrder = orderQueryOutboundPort.findById(orderId);
-        orderAlreadyPaid = OrderStatus.PAID.getCode().equals(currentOrder.getStatus());
+    try {
+      OrderSnapshot currentOrder = orderQueryOutboundPort.getById(orderId);
+      String idempotencyKey = currentOrder.getIdempotencyKey();
+      String productId = currentOrder.getProductId();
+      Long productQty = currentOrder.getProductQty();
 
-        if (!orderAlreadyPaid) {
-          inventoryReservationCommandOutboundPort.release(
-              HoldInventoryReservationCommand.of(
-                  null,
-                  orderId,
-                  productId,
-                  productQty,
-                  Duration.ofMinutes(10),
-                  null,
-                  idempotencyKey));
 
-          InventorySnapshot inventorySnapshot =
-              inventoryCommandOutboundPort.consume(productId, productQty);
+      boolean orderAlreadyPaid = OrderStatus.PAID.getCode().equals(currentOrder.getStatus());
+      if (!orderAlreadyPaid) {
+        inventoryReservationCommandOutboundPort.release(
+            // prevOrderId와 orderId는 같음
+            HoldInventoryReservationCommand.of(
+                orderId,
+                orderId,
+                productId,
+                productQty,
+                Duration.ofMinutes(10),
+                null,
+                idempotencyKey));
 
-          if (inventorySnapshot.getAvailableQty() == 0L) {
-            productCommandOutboundPort.updateSoldOut(inventorySnapshot.getProductId());
-          }
+        InventorySnapshot inventorySnapshot =
+            inventoryCommandOutboundPort.consume(productId, productQty);
 
-          OrderSnapshot paidOrder = orderCommandOutboundPort.markPaid(orderId);
-          orderAlreadyPaid = OrderStatus.PAID.getCode().equals(paidOrder.getStatus());
+        if (inventorySnapshot.getAvailableQty() == 0L) {
+          productCommandOutboundPort.updateSoldOut(inventorySnapshot.getProductId());
         }
 
-        paymentCommandService.confirmAsync(orderId, outboxId);
-
-      } catch (Exception e) {
-        if (orderAlreadyPaid) {
-          paymentOutboxProcessorService.requeue(outboxId);
-        } else {
-          paymentOutboxProcessorService.markFailed(outboxId);
-        }
-        throw e;
+        OrderSnapshot paidOrder = orderCommandOutboundPort.markPaid(orderId);
+        ValidationAssert.requireTrue(
+            OrderStatus.PAID.getCode().equals(paidOrder.getStatus()),
+            "order status must be PAID");
       }
+
+      paymentCommandService.confirmAsync(orderId, outboxId);
+      paymentOutboxProcessorService.markDone(outboxId);
+
+    } catch (PaymentCustomException | IllegalArgumentException | IllegalStateException e) {
+      paymentOutboxProcessorService.requeue(outboxId);
+      throw e;
+    } catch (RuntimeException e) {
+      paymentOutboxProcessorService.markFailed(outboxId);
+      throw e;
     }
   }
 }

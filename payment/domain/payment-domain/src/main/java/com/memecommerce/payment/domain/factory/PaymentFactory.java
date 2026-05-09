@@ -4,89 +4,75 @@ import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.domain.entity.PaymentStatus;
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.util.Objects;
-import java.util.UUID;
 
 public class PaymentFactory {
-  private final Clock clock;
 
-  public PaymentFactory(Clock clock) {
-    this.clock = Objects.requireNonNull(clock);
-  }
-
-  // providerStatus가 Failed 상태만 접근 가능
+  // PG confirm 실패 결과를 내부 Payment 레코드로 남길 때 사용한다.
   public Payment of(
-      String productId, String orderId, String idempotencyKey, Long productQty,
-      String provider, BigDecimal price, String paymentKeyId, String providerStatus){
-    // PG 사의 실패로 인한 Status 상태
+      String productId,
+      String orderId,
+      String idempotencyKey,
+      Long productQty,
+      String provider,
+      BigDecimal price,
+      String paymentKeyId,
+      String providerStatus,
+      Instant now) {
     PaymentStatus status = PaymentStatus.FAILED;
-    if (!providerStatus.equals("FAILED"))
+    if (!"FAILED".equals(providerStatus)) {
       status = PaymentStatus.PG_FAILED;
-    Instant now = Instant.now(clock);
+    }
+
     return Payment.Builder.builder()
         .id(orderId)
         .productId(productId)
-        .status(PaymentStatus.PENDING)
+        .status(status)
         .paymentIntentId(idempotencyKey)
         .productQty(productQty)
         .provider(PaymentProvider.from(provider))
         .amount(price)
         .paymentKeyId(paymentKeyId)
-        .status(status)
+        .providerStatus(providerStatus)
         .createdAt(now)
         .updatedAt(now)
         .build();
   }
 
-
+  // PG confirm 성공 후 payment/outbox 트랜잭션에 사용할 Payment를 생성한다.
   public Payment of(
-      String productId, String orderId, String rawReceiptUrl, String resultApprovedAt,
-      String currency, String idempotencyKey, Long productQty, String provider){
-    Instant approvedAt = null;
-    if (resultApprovedAt != null && !resultApprovedAt.isBlank())
-      approvedAt = OffsetDateTime.parse(resultApprovedAt).toInstant();
+      String orderId,
+      String productId,
+      String idempotencyKey,
+      String provider,
+      String paymentKey,
+      String paymentMethod,
+      String currency,
+      Long amount,
+      String approvedAt,
+      String rawReceiptUrl,
+      Long productQty) {
+    Instant parsedApprovedAt = null;
+    if (approvedAt != null && !approvedAt.isBlank()) {
+      parsedApprovedAt = OffsetDateTime.parse(approvedAt).toInstant();
+    }
 
-    Instant now = Instant.now(clock);
+    Instant now = Instant.now();
+
     return Payment.Builder.builder()
         .id(orderId)
         .productId(productId)
-        .receiptUrl(rawReceiptUrl)
-        .approvedAt(approvedAt)
-        .currency(currency)
         .status(PaymentStatus.PENDING)
         .paymentIntentId(idempotencyKey)
         .productQty(productQty)
         .provider(PaymentProvider.from(provider))
-        .createdAt(now)
-        .updatedAt(now)
-        .build();
-  }
-
-  public Payment of(
-      String orderId, String productId, String idempotencyKey, String provider,
-      String paymentKey, String paymentMethod, String currency, Long amount,
-      String resultApprovedAt, String rawReceiptUrl, Long productQty){
-    Instant approvedAt = null;
-    if (resultApprovedAt != null && !resultApprovedAt.isBlank())
-      approvedAt = OffsetDateTime.parse(resultApprovedAt).toInstant();
-
-    Instant now = Instant.now(clock);
-    return Payment.Builder.builder()
-        .id(orderId)
-        .productId(productId)
-        .receiptUrl(rawReceiptUrl)
-        .approvedAt(approvedAt)
+        .amount(amount == null ? null : BigDecimal.valueOf(amount))
         .currency(currency)
         .paymentKeyId(paymentKey)
         .paymentMethod(paymentMethod)
-        .amount(BigDecimal.valueOf(amount))
-        .status(PaymentStatus.PENDING)
-        .paymentIntentId(idempotencyKey)
-        .productQty(productQty)
-        .provider(PaymentProvider.from(provider))
+        .approvedAt(parsedApprovedAt)
+        .receiptUrl(rawReceiptUrl)
         .createdAt(now)
         .updatedAt(now)
         .build();

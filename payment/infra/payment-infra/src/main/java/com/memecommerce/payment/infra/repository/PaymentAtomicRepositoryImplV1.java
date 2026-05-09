@@ -1,102 +1,86 @@
 package com.memecommerce.payment.infra.repository;
 
-import static com.memecommerce.payment.infra.constants.PaymentConstants.AMOUNT;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.APPROVED_AT;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.CREATED_AT;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.CURRENCY;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.ID;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.PAYMENT_INTENT_ID;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.PAYMENT_KEY_ID;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.PAYMENT_METHOD;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.PRODUCT_ID;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.PRODUCT_QTY;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.PROVIDER;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.PROVIDER_STATUS;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.RECEIPT_URL;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.REFUND_COMPLETED_AT;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.REFUND_PROCESSED_AT;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.REFUND_REASON;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.REFUND_REQUESTED_AT;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.REFUND_STATUS;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.STATUS;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.UPDATED_AT;
-import static com.memecommerce.payment.infra.constants.PaymentConstants.VER;
-
 import com.memecommerce.payment.domain.entity.Payment;
-import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.domain.entity.PaymentStatus;
 import com.memecommerce.payment.domain.entity.RefundStatus;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
+import com.memecommerce.payment.infra.constants.PaymentDdbConstants;
+import com.memecommerce.payment.infra.mapper.PaymentItemMapper;
+import com.memecommerce.payment.infra.mapper.PaymentRecordMapper;
+import com.memecommerce.payment.infra.validator.PaymentValidator;
 import com.memecommerce.payment.port.repository.PaymentAtomicRepositoryV1;
-import java.math.BigDecimal;
+import com.memecommerce.payment.port.usecase.command.MarkRefundPaymentCommand;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
 public class PaymentAtomicRepositoryImplV1 implements PaymentAtomicRepositoryV1 {
-
-  private final String paymentTable;
+  private final String table;
   private final DynamoDbClient dynamoDbClient;
+  private final PaymentValidator validator;
 
-  public PaymentAtomicRepositoryImplV1(DynamoDbClient dynamoDbClient, String paymentTable) {
+  public PaymentAtomicRepositoryImplV1(
+      DynamoDbClient dynamoDbClient, String table, PaymentValidator validator) {
     this.dynamoDbClient = dynamoDbClient;
-    this.paymentTable = paymentTable;
+    this.table = table;
+    this.validator = validator;
   }
 
   @Override
-  public Payment markRefunding(String id, Long expectedVer, Instant now, String updatedIntentKey) {
-    // 1) 아이디 검증
-    if (id == null || id.isEmpty())
-      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, id);
-    if (expectedVer == null)
-      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "ver");
-    if (now == null)
-      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "now");
+  public void create(Payment payment) {
+    // 1) 결제 검증
+    validator.validCreate(payment);
 
-    // 2) UpdateRequest
-    UpdateItemRequest req = UpdateItemRequest.builder()
-        .tableName(paymentTable)
-        .key(pk(id))
-        .updateExpression(
-            "SET #status =: pRefunding, #refundStatus = :refunding,"
-                + " #paymentIntentId = :paymentIntentId, #updatedAt = :now,"
-                + " #refundRequestedAt = :now, #ver = #ver + :inc")
-        .conditionExpression(
-            "attribute_exists(#id) " +
-                "AND #status <> :pending " +
-                "AND (attribute_not_exists(#refundStatus) OR #refundStatus = :none) " +
-                "AND #ver = :expectedVer")
-        .expressionAttributeNames(Map.of(
-            "#id", ID,
-            "#status", STATUS,
-            "#refundStatus", REFUND_STATUS,
-            "#ver", VER,
-            "#updatedAt", UPDATED_AT,
-            "#refundRequestedAt", REFUND_REQUESTED_AT,
-            "#paymentIntentId", PAYMENT_INTENT_ID))
-        .expressionAttributeValues(Map.of(
-            ":refunding", AttributeValue.fromS(RefundStatus.REFUNDING.getCode()),
-            ":pRefunding", AttributeValue.fromS(PaymentStatus.REFUNDING.getCode()),
-            ":pending", AttributeValue.fromS(PaymentStatus.PENDING.getCode()),
-            ":none", AttributeValue.fromS(RefundStatus.NONE.getCode()),
-            ":expectedVer", AttributeValue.fromN(Long.toString(expectedVer)),
-            ":paymentIntentId", AttributeValue.fromS(updatedIntentKey),
-            ":inc", AttributeValue.fromN("1"),
-            ":now", AttributeValue.fromN(Long.toString(now.toEpochMilli()))
-        ))
-        .returnValues(ReturnValue.ALL_NEW)
+    // 2) DDB Put 요청 조립
+    PutItemRequest request = PutItemRequest.builder()
+        .tableName(table)
+        .item(PaymentRecordMapper.toItem(payment))
+        .conditionExpression(PaymentDdbConstants.CONDITION_ID_NOT_EXISTS)
+        .expressionAttributeNames(
+            Map.of(PaymentDdbConstants.NAME_ID, PaymentDdbConstants.FIELD_ID))
         .build();
 
     try {
-      UpdateItemResponse res = dynamoDbClient.updateItem(req);
-      return mapToPayment(res.attributes());
+      // 3) 실제 DDB PutItem 요청
+      dynamoDbClient.putItem(request);
+    } catch (ConditionalCheckFailedException ccfe) {
+      throw new PaymentCustomException(PaymentExceptionCode.CONFLICT);
+    }
+  }
+
+  @Override
+  public Payment markRefunding(MarkRefundPaymentCommand command) {
+    // 0) 상수 선언
+    final String id = command.getId();
+    final long expectedVer = command.getVer();
+    final Instant now = command.getNow();
+    final String updatedIntentKey = command.getPaymentKeyId();
+
+    // 1) MarkRefund 검증
+    validator.validMarkRefunding(id, now);
+
+    UpdateItemRequest request =
+        UpdateItemRequest.builder()
+            .tableName(table)
+            .key(pk(id))
+            .updateExpression(PaymentDdbConstants.UPDATE_MARK_REFUNDING)
+            .conditionExpression(PaymentDdbConstants.CONDITION_MARK_REFUNDING)
+            .expressionAttributeNames(attributeNames())
+            .expressionAttributeValues(attributeValues(expectedVer, updatedIntentKey, now))
+            .returnValues(ReturnValue.ALL_NEW)
+            .build();
+
+    try {
+      UpdateItemResponse response = dynamoDbClient.updateItem(request);
+      return PaymentItemMapper.toDomain(response.attributes());
     } catch (ConditionalCheckFailedException ccfe) {
       throw new PaymentCustomException(PaymentExceptionCode.CONFLICT);
     }
@@ -104,112 +88,55 @@ public class PaymentAtomicRepositoryImplV1 implements PaymentAtomicRepositoryV1 
 
   private Map<String, AttributeValue> pk(String id) {
     Map<String, AttributeValue> key = new HashMap<>();
-    key.put(ID, AttributeValue.fromS(id));
+    key.put(PaymentDdbConstants.FIELD_ID, AttributeValue.fromS(id));
     return key;
   }
 
-  private Payment mapToPayment(Map<String, AttributeValue> attrs) {
-    if (attrs == null || attrs.isEmpty())
-      throw new PaymentCustomException(PaymentExceptionCode.NOT_FOUND);
-
-    String id = getS(attrs, ID);
-    if (id == null || id.isBlank())
-      throw new PaymentCustomException(PaymentExceptionCode.NOT_FOUND);
-
-    // core
-    String statusCode = getS(attrs, STATUS);
-    PaymentStatus status = PaymentStatus.parsePaymentStatus(statusCode);
-
-    Instant createdAt = getInstantEpochMillis(attrs, CREATED_AT);
-    Instant updatedAt = getInstantEpochMillis(attrs, UPDATED_AT);
-    Long ver = getNLong(attrs, VER);
-
-    // order/product
-    String productId = getS(attrs, PRODUCT_ID);
-    Long productQty = getNLong(attrs, PRODUCT_QTY);
-
-    // ledger
-    BigDecimal amount = getBigDecimal(attrs, AMOUNT);
-    String currency = getS(attrs, CURRENCY);
-
-    // pg
-    String providerCode = getS(attrs, PROVIDER);
-    PaymentProvider provider = PaymentProvider.parsePaymentProvider(providerCode);
-
-    String paymentMethod = getS(attrs, PAYMENT_METHOD);
-    String paymentIntentId = getS(attrs, PAYMENT_INTENT_ID);
-    String receiptUrl = getS(attrs, RECEIPT_URL);
-    String paymentKeyId = getS(attrs, PAYMENT_KEY_ID);
-    String providerStatus = getS(attrs, PROVIDER_STATUS);
-    Instant approvedAt = getInstantEpochMillis(attrs, APPROVED_AT);
-
-    // refund
-    String refundStatusCode = getS(attrs, REFUND_STATUS);
-    RefundStatus refundStatus = RefundStatus.parseRefundStatus(refundStatusCode);
-
-    Instant refundRequestedAt = getInstantEpochMillis(attrs, REFUND_REQUESTED_AT);
-    Instant refundProcessedAt = getInstantEpochMillis(attrs, REFUND_PROCESSED_AT);
-    Instant refundCompletedAt = getInstantEpochMillis(attrs, REFUND_COMPLETED_AT);
-    String refundReason = getS(attrs, REFUND_REASON);
-
-    return Payment.Builder.builder()
-        .id(id)
-        .status(status)
-        .createdAt(createdAt)
-        .updatedAt(updatedAt)
-        .ver(ver)
-        .productId(productId)
-        .productQty(productQty)
-        .amount(amount)
-        .currency(currency)
-        .provider(provider)
-        .paymentMethod(paymentMethod)
-        .paymentIntentId(paymentIntentId)
-        .receiptUrl(receiptUrl)
-        .paymentKeyId(paymentKeyId)
-        .providerStatus(providerStatus)
-        .approvedAt(approvedAt)
-        .refundStatus(refundStatus)
-        .refundRequestedAt(refundRequestedAt)
-        .refundProcessedAt(refundProcessedAt)
-        .refundCompletedAt(refundCompletedAt)
-        .refundReason(refundReason)
-        .build();
+  private static Map<String, String> attributeNames() {
+    Map<String, String> names = new HashMap<>();
+    names.put(PaymentDdbConstants.NAME_ID, PaymentDdbConstants.FIELD_ID);
+    names.put(PaymentDdbConstants.NAME_STATUS, PaymentDdbConstants.FIELD_STATUS);
+    names.put(PaymentDdbConstants.NAME_REFUND_STATUS, PaymentDdbConstants.FIELD_REFUND_STATUS);
+    names.put(PaymentDdbConstants.NAME_VER, PaymentDdbConstants.FIELD_VER);
+    names.put(PaymentDdbConstants.NAME_UPDATED_AT, PaymentDdbConstants.FIELD_UPDATED_AT);
+    names.put(
+        PaymentDdbConstants.NAME_REFUND_REQUESTED_AT,
+        PaymentDdbConstants.FIELD_REFUND_REQUESTED_AT);
+    names.put(
+        PaymentDdbConstants.NAME_PAYMENT_INTENT_ID,
+        PaymentDdbConstants.FIELD_PAYMENT_INTENT_ID);
+    return names;
   }
 
-  private static String getS(Map<String, AttributeValue> attrs, String key) {
-    AttributeValue v = attrs.get(key);
-    if (v == null) return null;
-    String s = v.s();
-    return (s == null || s.isBlank()) ? null : s;
+  private static Map<String, AttributeValue> attributeValues(
+      long expectedVer, String updatedIntentKey, Instant now) {
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(
+        PaymentDdbConstants.VALUE_REFUNDING_STATUS,
+        AttributeValue.fromS(RefundStatus.REFUNDING.getCode()));
+    values.put(
+        PaymentDdbConstants.VALUE_PAYMENT_REFUNDING_STATUS,
+        AttributeValue.fromS(PaymentStatus.REFUNDING.getCode()));
+    values.put(
+        PaymentDdbConstants.VALUE_PENDING_STATUS,
+        AttributeValue.fromS(PaymentStatus.PENDING.getCode()));
+    values.put(
+        PaymentDdbConstants.VALUE_SUCCEEDED_STATUS,
+        AttributeValue.fromS(PaymentStatus.SUCCEEDED.getCode()));
+    values.put(
+        PaymentDdbConstants.VALUE_REFUND_NONE_STATUS,
+        AttributeValue.fromS(RefundStatus.NONE.getCode()));
+    values.put(
+        PaymentDdbConstants.VALUE_EXPECTED_VER,
+        AttributeValue.fromN(Long.toString(expectedVer)));
+    values.put(
+        PaymentDdbConstants.VALUE_PAYMENT_INTENT_ID,
+        AttributeValue.fromS(updatedIntentKey));
+    values.put(PaymentDdbConstants.VALUE_VER_INCREMENT, AttributeValue.fromN("1"));
+    values.put(
+        PaymentDdbConstants.VALUE_NOW,
+        AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    return values;
   }
 
-  private static Long getNLong(Map<String, AttributeValue> attrs, String key) {
-    AttributeValue v = attrs.get(key);
-    if (v == null) return null;
-    String n = v.n();
-    if (n == null || n.isBlank()) return null;
-    try {
-      return Long.parseLong(n);
-    } catch (NumberFormatException e) {
-      return null;
-    }
-  }
-
-  private static BigDecimal getBigDecimal(Map<String, AttributeValue> attrs, String key) {
-    AttributeValue v = attrs.get(key);
-    if (v == null) return null;
-    String n = v.n();
-    if (n == null || n.isBlank()) return null;
-    try {
-      return new BigDecimal(n);
-    } catch (NumberFormatException e) {
-      return null;
-    }
-  }
-
-  private static Instant getInstantEpochMillis(Map<String, AttributeValue> attrs, String key) {
-    Long ms = getNLong(attrs, key);
-    return ms == null ? null : Instant.ofEpochMilli(ms);
-  }
 }

@@ -5,6 +5,7 @@ import com.memecommerce.file.infra.service.EmojiFileService;
 import com.memecommerce.file.infra.service.MemeEmojiFileService;
 import com.memecommerce.file.infra.service.ProductFileService;
 import com.memecommerce.file.infra.service.RoleProofFileService;
+import com.memecommerce.file.infra.service.UserProfileFileService;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
@@ -18,6 +19,7 @@ import com.memecommerce.file.port.usecase.command.product.DeleteProductFilesComm
 import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.product.ReplaceProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.user.ReplaceRoleProofFilesCommand;
+import com.memecommerce.file.port.usecase.command.user.ReplaceUserFileCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   private final EmojiFileService emojiFileService;
   private final MemeEmojiFileService memeEmojiFileService;
   private final RoleProofFileService roleProofFileService;
+  private final UserProfileFileService userProfileFileService;
 
   @Override
   public List<FileSnapshot> replaceRoleProofFiles(ReplaceRoleProofFilesCommand command) {
@@ -103,5 +106,11 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   public List<FileSnapshot> replaceMemeEmojiFile(PatchMemeEmojiImageCommand command) {
     // 1) meme-emoji image 교체 처리를 전용 서비스에 위임
     return memeEmojiFileService.replaceMemeEmojiImageFiles(command);
+  }
+
+  @Override
+  public List<FileSnapshot> replaceUserFile(ReplaceUserFileCommand command) {
+    // 1) user profile 파일 메타 동기화를 전용 서비스에 위임
+    return userProfileFileService.replaceUserFile(command);
   }
 }

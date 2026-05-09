@@ -38,6 +38,7 @@ Resources:
             Effect: Allow
             Action:
               - s3:ListBucket
+              - s3:ListBucketMultipartUploads
               - s3:GetBucketLocation
             Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucketName}"
 
@@ -49,7 +50,23 @@ Resources:
               - s3:GetObjectVersion
               - s3:PutObject
               - s3:DeleteObject
+              - s3:AbortMultipartUpload
+              - s3:ListMultipartUploadParts
             Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactBucketName}/*"
+
+          # Buckets encrypted with AWS-managed or customer-managed KMS keys need
+          # these calls during Gradle publish / aws s3 cp.
+          - Sid: ArtifactBucketKmsUsage
+            Effect: Allow
+            Action:
+              - kms:Decrypt
+              - kms:Encrypt
+              - kms:GenerateDataKey
+              - kms:DescribeKey
+            Resource: "*"
+            Condition:
+              StringEquals:
+                kms:ViaService: !Sub "s3.${AWS::Region}.amazonaws.com"
           - Sid: ManageGitActionPolicies
             Effect: Allow
             Action:

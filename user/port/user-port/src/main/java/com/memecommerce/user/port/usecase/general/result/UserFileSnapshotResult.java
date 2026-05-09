@@ -2,7 +2,7 @@ package com.memecommerce.user.port.usecase.general.result;
 
 import lombok.Builder;
 
-// FileSnapshot을 알 수 없기에 여기서 처리
+// 파일 스냅샷을 알 수 없기에 여기서 처리
 @Builder
 public final class UserFileSnapshotResult {
   private final String id;

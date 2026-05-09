@@ -2,16 +2,16 @@ package com.memecommerce.payment.api.converter;
 
 import com.memecommerce.payment.api.dto.PaymentRequestDto.CreateOneDto;
 import com.memecommerce.payment.api.view.PaymentView;
-import com.memecommerce.payment.port.usecase.command.ConfirmPaymentCommand;
-import com.memecommerce.payment.port.usecase.result.ConfirmTossPaymentResult;
+import com.memecommerce.payment.port.usecase.request.ConfirmPaymentRequest;
+import com.memecommerce.payment.port.usecase.response.ConfirmTossPaymentResponse;
 
 public class PaymentApiConverter {
 
   private PaymentApiConverter(){}
 
-  public static ConfirmPaymentCommand toConfirmCommand(
+  public static ConfirmPaymentRequest toConfirmRequest(
       CreateOneDto dto, String orderId, String provider){
-    return ConfirmPaymentCommand.builder()
+    return ConfirmPaymentRequest.builder()
         .orderId(orderId)
         .paymentKey(dto.getTossPaymentConfirmDto().getPaymentKey())
         .idempotencyKey(dto.getTossPaymentConfirmDto().getIdempotencyKey())
@@ -21,12 +21,14 @@ public class PaymentApiConverter {
         .build();
   }
 
-  public static PaymentView toView(ConfirmTossPaymentResult result){
+  public static PaymentView toView(ConfirmTossPaymentResponse response){
     return PaymentView.builder()
-        //.productId(payment.getProductId())
-        //.orderId(payment.getOrderId())
-        //.paymentKey(payment.getPaymentKeyId())
-        //.amount(payment.getTotalPrice())
+        .orderId(response.getOrderId())
+        .paymentKey(response.getPaymentId())
+        .amount(response.getPrice())
+        .orderStatus(response.getOrderStatus())
+        .approvedAt(response.getApprovedAt())
+        .paymentMethod(response.getPaymentMethod())
         .build();
   }
 }
