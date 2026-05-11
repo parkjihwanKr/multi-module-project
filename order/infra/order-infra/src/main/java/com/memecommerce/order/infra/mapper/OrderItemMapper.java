@@ -8,11 +8,69 @@ import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.infra.constants.OrderDdbConstants;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public abstract class OrderItemMapper {
   protected OrderItemMapper() {}
+
+  public static Map<String, AttributeValue> toItem(Order order) {
+    Map<String, AttributeValue> item = new HashMap<>();
+    putString(item, OrderDdbConstants.FIELD_ID, order.getId());
+    putString(item, OrderDdbConstants.FIELD_PRODUCT_ID, order.getProductId());
+    putDecimal(item, OrderDdbConstants.FIELD_PRICE, order.getPrice());
+    putDecimal(item, OrderDdbConstants.FIELD_TOTAL_PRICE, order.getTotalPrice());
+    putLong(item, OrderDdbConstants.FIELD_QUANTITY, order.getQuantity());
+    putString(
+        item,
+        OrderDdbConstants.FIELD_STATUS,
+        order.getStatus() == null ? null : order.getStatus().getCode());
+    putInstant(item, OrderDdbConstants.FIELD_CREATED_AT, order.getCreatedAt());
+    putInstant(item, OrderDdbConstants.FIELD_UPDATED_AT, order.getUpdatedAt());
+    putInstant(item, OrderDdbConstants.FIELD_PAID_AT, order.getPaidAt());
+    putLong(item, OrderDdbConstants.FIELD_VER, order.getVer());
+    putString(item, OrderDdbConstants.FIELD_ORDERED_SUB, order.getOrderedSub());
+    putString(item, OrderDdbConstants.FIELD_PRODUCT_OWNER_SUB, order.getProductOwnerSub());
+    putString(item, OrderDdbConstants.FIELD_PRODUCT_OWNER_NICKNAME, order.getProductOwnerNickname());
+    putString(item, OrderDdbConstants.FIELD_PRODUCT_COVER_IMAGE_KEY, order.getProductCoverImageKey());
+    putString(item, OrderDdbConstants.FIELD_PRODUCT_NAME, order.getProductName());
+    putString(item, OrderDdbConstants.FIELD_PRODUCT_DESCRIPTION, order.getProductDescription());
+    putString(item, OrderDdbConstants.FIELD_IDEMPOTENCY_KEY, order.getIdempotencyKey());
+    putString(item, OrderDdbConstants.FIELD_PAYMENT_PROVIDER, order.getPaymentProvider());
+    putString(item, OrderDdbConstants.FIELD_PAYMENT_METHOD, order.getPaymentMethod());
+    putInstant(item, OrderDdbConstants.FIELD_CANCELLED_AT, order.getCancelledAt());
+    putString(
+        item,
+        OrderDdbConstants.FIELD_CANCEL_REASON,
+        order.getCancelReason() == null ? null : order.getCancelReason().getCode());
+    putBoolean(item, OrderDdbConstants.FIELD_IS_DELETED, order.getIsDeleted());
+    putString(item, OrderDdbConstants.FIELD_RECIPIENT_NAME, order.getRecipientName());
+    putString(item, OrderDdbConstants.FIELD_RECIPIENT_PHONE_NUMBER, order.getRecipientPhoneNumber());
+    putString(item, OrderDdbConstants.FIELD_RECIPIENT_ADDRESS, order.getRecipientAddress());
+    putString(item, OrderDdbConstants.FIELD_SHIPPING_MEMO, order.getShippingMemo());
+    return item;
+  }
+
+  public static AttributeValue stringAttr(String value) {
+    return value == null ? null : AttributeValue.fromS(value);
+  }
+
+  public static AttributeValue longAttr(Long value) {
+    return value == null ? null : AttributeValue.fromN(Long.toString(value));
+  }
+
+  public static AttributeValue decimalAttr(BigDecimal value) {
+    return value == null ? null : AttributeValue.fromN(value.toPlainString());
+  }
+
+  public static AttributeValue instantEpochMillisAttr(Instant value) {
+    return value == null ? null : AttributeValue.fromN(Long.toString(value.toEpochMilli()));
+  }
+
+  public static AttributeValue boolAttr(Boolean value) {
+    return value == null ? null : AttributeValue.fromBool(value);
+  }
 
   public static Order toDomain(Map<String, AttributeValue> attrs) {
     if (attrs == null || attrs.isEmpty()) {
@@ -102,5 +160,30 @@ public abstract class OrderItemMapper {
       Map<String, AttributeValue> item, String fieldName) {
     String cancelReasonCode = stringValue(item, fieldName);
     return cancelReasonCode == null ? null : OrderTerminationReason.fromCode(cancelReasonCode);
+  }
+
+  private static void putString(Map<String, AttributeValue> item, String fieldName, String value) {
+    AttributeValue attr = stringAttr(value);
+    if (attr != null) item.put(fieldName, attr);
+  }
+
+  private static void putLong(Map<String, AttributeValue> item, String fieldName, Long value) {
+    AttributeValue attr = longAttr(value);
+    if (attr != null) item.put(fieldName, attr);
+  }
+
+  private static void putDecimal(Map<String, AttributeValue> item, String fieldName, BigDecimal value) {
+    AttributeValue attr = decimalAttr(value);
+    if (attr != null) item.put(fieldName, attr);
+  }
+
+  private static void putInstant(Map<String, AttributeValue> item, String fieldName, Instant value) {
+    AttributeValue attr = instantEpochMillisAttr(value);
+    if (attr != null) item.put(fieldName, attr);
+  }
+
+  private static void putBoolean(Map<String, AttributeValue> item, String fieldName, Boolean value) {
+    AttributeValue attr = boolAttr(value);
+    if (attr != null) item.put(fieldName, attr);
   }
 }

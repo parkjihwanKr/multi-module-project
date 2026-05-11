@@ -6,6 +6,7 @@ import com.memecommerce.inventory.port.usecase.command.RestockInventoryCommand;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
 import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
+import com.memecommerce.order.port.service.OrderCommandServiceV1;
 import com.memecommerce.order.port.service.OrderQueryServiceV1;
 import com.memecommerce.order.port.service.RefundOrderOutboxProcessorServiceV1;
 import com.memecommerce.order.port.usecase.outbox.command.PublishOrderOutboxToQueueCommand;
@@ -25,9 +26,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OrderEventApplicationServiceImplV1 implements OrderEventApplicationServiceV1 {
   private static final String TYPE_PREPARE_COMPENSATE = "TYPE_PREPARE_COMPENSATE";
+  private static final String TYPE_STATUS_REQUESTED = "TYPE_STATUS_REQUESTED";
   private static final Duration HOLD_TTL = Duration.ofMinutes(15);
 
   private final OrderQueryServiceV1 orderQueryService;
+  private final OrderCommandServiceV1 orderCommandService;
   private final OrderOutboxProcessorServiceV1 orderOutboxProcessorService;
   private final RefundOrderOutboxProcessorServiceV1 refundOutboxProcessorService;
   private final InventoryReservationCommandOutboundPortV1 inventoryReservationCommandOutboundPort;
@@ -53,6 +56,11 @@ public class OrderEventApplicationServiceImplV1 implements OrderEventApplication
 
       try {
         if (!TYPE_PREPARE_COMPENSATE.equals(messageResult.getType())) {
+          if (TYPE_STATUS_REQUESTED.equals(messageResult.getType())) {
+            orderCommandService.markPaidIfAwaitingPayment(messageResult.getOrderId());
+            orderOutboxProcessorService.markDone(outboxId);
+            continue;
+          }
           throw new IllegalArgumentException(
               "Unsupported order outbox type: " + messageResult.getType());
         }

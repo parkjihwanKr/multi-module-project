@@ -1,5 +1,6 @@
 package com.memecommerce.order.port.usecase.txn.command;
 
+import com.memecommerce.order.port.usecase.outbox.command.PutPaymentConfirmedOrderOutboxCommand;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -18,6 +19,7 @@ public class PatchTxnCommand {
   private final String expectedPrevIdempotencyKey;
 
   private final String paymentKey;
+  private final String paymentId;
   private final String paymentProvider;
   private final String paymentMethod;
   private final Long amount;
@@ -31,7 +33,7 @@ public class PatchTxnCommand {
       String orderId, String idempotencyKey, String productId,
       long quantity, String orderedSub, String prevOrderId,
       long prevQuantity, String expectedPrevIdempotencyKey,
-      String paymentKey, String paymentProvider, String paymentMethod,
+      String paymentKey, String paymentId, String paymentProvider, String paymentMethod,
       Long amount, String currency,
       RefundOutboxCommand refundOutboxCommand) {
     this.orderId = orderId;
@@ -43,6 +45,7 @@ public class PatchTxnCommand {
     this.prevQuantity = prevQuantity;
     this.expectedPrevIdempotencyKey = expectedPrevIdempotencyKey;
     this.paymentKey = paymentKey;
+    this.paymentId = paymentId;
     this.paymentProvider = paymentProvider;
     this.paymentMethod = paymentMethod;
     this.amount = amount;
@@ -91,5 +94,22 @@ public class PatchTxnCommand {
 
   public boolean hasRefund() {
     return refundOutboxCommand != null;
+  }
+
+  public static PatchTxnCommand from(PutPaymentConfirmedOrderOutboxCommand command){
+    return PatchTxnCommand.builder()
+        .orderId(command.getOrderId())
+        .productId(command.getProductId())
+        .quantity(command.getProductQty())
+        .orderedSub(command.getOrderedSub())
+        .idempotencyKey(command.getIdempotencyKey())
+        .paymentId(command.getPaymentId())
+        .paymentKey(command.getPaymentKey())
+        .paymentProvider("TOSS")
+        .paymentMethod(null)
+        .amount(command.getAmount())
+        .currency("KRW")
+        .refundOutboxCommand(null)
+        .build();
   }
 }

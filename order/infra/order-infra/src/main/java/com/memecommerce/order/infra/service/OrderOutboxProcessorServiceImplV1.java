@@ -213,6 +213,8 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
     switch (OrderOutboxType.fromCode(type)) {
       case TYPE_PREPARE_COMPENSATE -> handlePrepareCompensate(payload);
       case TYPE_REFUND_REQUESTED -> handleRefund(payload);
+      case TYPE_STATUS_REQUESTED -> {
+      }
       default -> throw new OrderCustomException(OrderExceptionCode.NOT_EXIST_OUTBOX_ORDER_TYPE);
     }
   }

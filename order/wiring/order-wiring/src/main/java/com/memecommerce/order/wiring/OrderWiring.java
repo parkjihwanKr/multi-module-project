@@ -64,7 +64,6 @@ import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboun
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class OrderWiring {
@@ -86,8 +85,6 @@ public class OrderWiring {
           .orElse("orders.refund.fifo");
 
   private static volatile DynamoDbClient cachedDdb;
-  private static volatile DynamoDbEnhancedClient cachedEnhanced;
-
   private static volatile ObjectMapper cachedObjectMapper;
 
   private static volatile SqsEventPublisher cachedSqsPublisher;
@@ -129,15 +126,6 @@ public class OrderWiring {
     }
   }
 
-  private static DynamoDbEnhancedClient enhanced() {
-    DynamoDbEnhancedClient local = cachedEnhanced;
-    if (local != null) return local;
-    synchronized (OrderWiring.class) {
-      if (cachedEnhanced == null) cachedEnhanced = AwsClients.ENH;
-      return cachedEnhanced;
-    }
-  }
-
   private static Clock clock() {
     return PlatformClocks.utc();
   }
@@ -171,7 +159,7 @@ public class OrderWiring {
     synchronized (OrderWiring.class) {
       if (cachedTxnRepo == null) {
         cachedTxnRepo = new OrderTxnRepositoryImplV2(
-            ddb(), ORDERS_TABLE, OUTBOX_ORDERS_TABLE);
+            ddb(), ORDERS_TABLE, OUTBOX_ORDERS_TABLE, validator());
       }
       return cachedTxnRepo;
     }
@@ -207,7 +195,7 @@ public class OrderWiring {
     synchronized (OrderWiring.class) {
       if (cachedAtomicRepo == null) {
         cachedAtomicRepo
-            = new OrderAtomicRepositoryImplV1(ORDERS_TABLE, ddb(), enhanced(), validator());
+            = new OrderAtomicRepositoryImplV1(ORDERS_TABLE, ddb(), validator());
       }
       return cachedAtomicRepo;
     }
@@ -403,7 +391,7 @@ public class OrderWiring {
         return cachedConfirmPaymentApplicationService;
       cachedConfirmPaymentApplicationService =
           new OrderConfirmPaymentApplicationServiceImplV1(
-              queryService(),
+              queryService(), commandService(),
               productQueryOutboundPort,
               inventoryReservationQueryOutboundPort,
               paymentQueryOutboundPort,
@@ -478,6 +466,7 @@ public class OrderWiring {
 
       cachedEventApplicationService = new OrderEventApplicationServiceImplV1(
           queryService(),
+          commandService(),
           orderOutboxProcessorService(),
           refundOrderOutboxProcessorService(),
           inventoryReservationOutboundPort,

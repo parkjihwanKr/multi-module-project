@@ -65,6 +65,11 @@ public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
   }
 
   @Override
+  public Order markPaidIfAwaitingPayment(String orderId) {
+    return orderAtomicRepository.markPaidIfAwaitingPayment(orderId);
+  }
+
+  @Override
   public void refund(RefundSyncOrderCommand cmd) {
     orderTxnRepository.refundSync(cmd, getNow());
   }
@@ -76,7 +81,7 @@ public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
   
   @Override
   public void putPaymentConfirmedOutbox(PutPaymentConfirmedOrderOutboxCommand command) {
-    // orderAtomicRepository.putOutbox();
+    orderTxnRepository.putOutboxRequested(PatchTxnCommand.from(command), getNow());
   }
   
   private Instant getNow(){

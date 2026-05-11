@@ -15,6 +15,7 @@ public interface OrderCommandServiceV1 {
   Order prepare(DraftPrepareCommand cmd);
   Order cancel(CancelTxnCommand cmd);
   PatchTxnResult patch(PatchTxnCommand cmd);
+  Order markPaidIfAwaitingPayment(String orderId);
   void refund(RefundSyncOrderCommand cmd);
   void softDeleteOrRestore(DeleteRestoreCommand command);
   void putPaymentConfirmedOutbox(PutPaymentConfirmedOrderOutboxCommand command);
