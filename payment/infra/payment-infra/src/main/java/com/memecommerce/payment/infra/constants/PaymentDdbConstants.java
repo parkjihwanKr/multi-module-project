@@ -4,6 +4,8 @@ public final class PaymentDdbConstants {
   private PaymentDdbConstants() {}
 
   public static final String FIELD_ID = "id";
+  public static final String FIELD_TARGET_TYPE = "targetType";
+  public static final String FIELD_TARGET_ID = "targetId";
   public static final String FIELD_STATUS = "status";
   public static final String FIELD_PROVIDER_STATUS = "providerStatus";
   public static final String FIELD_REFUND_STATUS = "refundStatus";

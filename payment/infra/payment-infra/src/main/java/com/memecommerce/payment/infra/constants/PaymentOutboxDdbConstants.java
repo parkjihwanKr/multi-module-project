@@ -6,6 +6,9 @@ public final class PaymentOutboxDdbConstants {
   public static final String FIELD_ID = "id";
   public static final String FIELD_EVENT_TYPE = "eventType";
   public static final String FIELD_STATUS = "status";
+  public static final String FIELD_PAYMENT_ID = "paymentId";
+  public static final String FIELD_TARGET_TYPE = "targetType";
+  public static final String FIELD_TARGET_ID = "targetId";
   public static final String FIELD_ORDER_ID = "orderId";
   public static final String FIELD_CREATED_AT = "createdAt";
   public static final String FIELD_UPDATED_AT = "updatedAt";

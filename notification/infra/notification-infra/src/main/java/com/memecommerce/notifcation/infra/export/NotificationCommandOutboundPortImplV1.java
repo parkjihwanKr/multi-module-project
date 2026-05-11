@@ -5,8 +5,10 @@ import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV
 import com.memecommerce.notifcation.port.repository.NotificationAtomicRepositoryV1;
 import com.memecommerce.notifcation.port.usecase.command.SendBroadcastCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendMemeEmojiCommissionCommand;
+import com.memecommerce.notifcation.port.usecase.command.SendOrderCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendProductDraftCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendProductStatusCommand;
+import com.memecommerce.notifcation.port.usecase.command.SendPromotionCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendPromotionDraftCommand;
 import com.memecommerce.notifcation.port.usecase.snapshot.NotificationSnapshot;
 import java.time.Clock;
@@ -70,6 +72,22 @@ public class NotificationCommandOutboundPortImplV1 implements NotificationComman
   public NotificationSnapshot sendPromotionDraft(SendPromotionDraftCommand command) {
     Instant now = Instant.now(clock);
     Notification notification = SendPromotionDraftCommand.toNotification(now, command);
+    notificationAtomicRepository.create(notification);
+    return NotificationSnapshot.from(notification);
+  }
+
+  @Override
+  public NotificationSnapshot sendPromotionPaymentFailure(SendPromotionCommand command){
+    Instant now = Instant.now(clock);
+    Notification notification = SendPromotionCommand.toNotification(now, command);
+    notificationAtomicRepository.create(notification);
+    return NotificationSnapshot.from(notification);
+  }
+
+  @Override
+  public NotificationSnapshot sendOrderPaymentFailure(SendOrderCommand command) {
+    Instant now = Instant.now(clock);
+    Notification notification = SendOrderCommand.toNotification(now, command);
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }

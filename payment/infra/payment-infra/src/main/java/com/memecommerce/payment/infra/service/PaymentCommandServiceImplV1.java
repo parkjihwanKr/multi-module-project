@@ -1,12 +1,17 @@
 package com.memecommerce.payment.infra.service;
 
 import com.memecommerce.payment.domain.entity.Payment;
+import com.memecommerce.payment.domain.entity.PaymentTargetType;
 import com.memecommerce.payment.domain.factory.PaymentFactory;
 import com.memecommerce.payment.port.repository.PaymentAtomicRepositoryV1;
+import com.memecommerce.payment.port.repository.PaymentQueryRepositoryV1;
 import com.memecommerce.payment.port.repository.PaymentTxnRepositoryV2;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.port.usecase.command.ConfirmPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.CreatePaymentCommand;
+import com.memecommerce.payment.port.usecase.command.CreateTargetPaymentCommand;
+import com.memecommerce.payment.port.usecase.command.MarkRefundPaymentCommand;
+import com.memecommerce.payment.port.usecase.command.RefundTargetPaymentCommand;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +22,7 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
   private final Clock clock;
   private final PaymentFactory paymentFactory;
   private final PaymentAtomicRepositoryV1 paymentAtomicRepository;
+  private final PaymentQueryRepositoryV1 paymentQueryRepository;
   private final PaymentTxnRepositoryV2 paymentTxnRepository;
 
   @Override
@@ -24,7 +30,7 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
     // 1) 현재 시간 조회
     Instant now = Instant.now(clock);
     
-    // 2) Payment 조립
+    // 2) Payment 조립 - Order 전용
     Payment payment = paymentFactory.of(
         command.getProductId(), command.getOrderId(), command.getIdempotencyKey(),
         command.getProductQty(), command.getProvider(), command.getPrice(),
@@ -34,6 +40,31 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
     paymentAtomicRepository.create(payment);
 
     // 4) 반환
+    return payment;
+  }
+
+  @Override
+  public Payment createTarget(CreateTargetPaymentCommand command) {
+    Instant now = Instant.now(clock);
+    PaymentTargetType targetType = PaymentTargetType.from(command.getTargetType());
+    Payment payment =
+        paymentFactory.target(
+            targetType,
+            command.getTargetId(),
+            command.getProductId(),
+            command.getIdempotencyKey(),
+            command.getProductQty(),
+            command.getProvider(),
+            command.getAmount(),
+            command.getCurrency(),
+            command.getProviderPaymentKey(),
+            command.getProviderStatus(),
+            command.getPaymentMethod(),
+            command.getApprovedAt(),
+            command.getRawReceipt(),
+            now);
+
+    paymentAtomicRepository.create(payment);
     return payment;
   }
   
@@ -56,5 +87,20 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
   @Override
   public void confirmAsync(String orderId, String outboxId) {
     paymentTxnRepository.confirmAsync(orderId, outboxId);
+  }
+
+  @Override
+  public Payment refundTarget(RefundTargetPaymentCommand command) {
+    Instant now = Instant.now(clock);
+    PaymentTargetType targetType = PaymentTargetType.from(command.getTargetType());
+    Payment payment = paymentQueryRepository
+        .getPaymentWithVerByTarget(targetType, command.getTargetId())
+        .orElseThrow();
+    return paymentAtomicRepository.markRefunding(
+        MarkRefundPaymentCommand.of(
+            payment.getId(),
+            payment.getVer(),
+            now,
+            command.getIdempotencyKey()));
   }
 }

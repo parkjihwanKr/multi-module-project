@@ -6,9 +6,13 @@ import com.memecommerce.notifcation.domain.entity.NotificationChannel;
 import com.memecommerce.notifcation.domain.entity.NotificationSeverity;
 import com.memecommerce.notifcation.domain.entity.NotificationStatus;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 public class NotificationFactory {
+  private static final Pattern EVENT_TYPE_PATTERN =
+      Pattern.compile("^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$");
 
   public static Notification of(
       Instant now, String sourceDomain, String sourceAggregateType,
@@ -25,13 +29,14 @@ public class NotificationFactory {
         severity == null ? NotificationSeverity.NORMAL : severity;
     NotificationAudienceType effectiveSenderAudienceType =
         senderAudienceType == null ? NotificationAudienceType.USER : senderAudienceType;
+    String normalizedEventType = normalizeEventType(eventType);
 
     return Notification.Builder.builder()
         .id(UUID.randomUUID().toString())
         .sourceDomain(sourceDomain)
         .sourceAggregateType(sourceAggregateType)
         .sourceAggregateId(sourceAggregateId)
-        .eventType(eventType)
+        .eventType(normalizedEventType)
         .category(category)
         .status(NotificationStatus.PENDING)
         .severity(effectiveSeverity)
@@ -53,5 +58,17 @@ public class NotificationFactory {
         .isDeleted(false)
         .ver(1L)
         .build();
+  }
+
+  public static String normalizeEventType(String eventType) {
+    if (eventType == null || eventType.isBlank()) {
+      throw new IllegalArgumentException("eventType must not be blank");
+    }
+    String normalized = eventType.trim().toUpperCase(Locale.ROOT);
+    if (!EVENT_TYPE_PATTERN.matcher(normalized).matches()) {
+      throw new IllegalArgumentException(
+          "eventType must follow DOMAIN_SPECIAL_METHOD format: " + eventType);
+    }
+    return normalized;
   }
 }

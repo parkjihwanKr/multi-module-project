@@ -24,8 +24,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
-// Lambda Func name : create-hot-deal-product-adapters
-// Route Path : POST /v1/products/{id}/hot-deal
+// Lambda Func name : register-promotion-adapters
+// Route Path : POST /v1/promotions
 @Slf4j
 public class RegisterPromotionHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

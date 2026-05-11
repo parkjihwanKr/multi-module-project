@@ -98,4 +98,10 @@ public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
     return orderQueryRepository.findMyOrderPage(
         query.getOrderedSub(), query.getStatus(), normalizedPageRequest);
   }
+
+  @Override
+  public Order getByIdemKey(String idemKey) {
+    return orderQueryRepository.findByIdempotencyKey(idemKey)
+        .orElseThrow(()-> new OrderCustomException(OrderExceptionCode.NOT_FOUND));
+  }
 }

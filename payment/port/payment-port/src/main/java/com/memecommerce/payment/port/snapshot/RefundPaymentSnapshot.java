@@ -26,7 +26,7 @@ public class RefundPaymentSnapshot {
     if (payment == null) return RefundPaymentSnapshot.of();
 
     return RefundPaymentSnapshot.builder()
-        .orderId(payment.getId())
+        .orderId(payment.getTargetId())
         .productId(payment.getProductId())
         // ?대떦 遺遺꾩씠 IdempotencyKey????븷????
         .idempotencyKey(payment.getPaymentIntentId())

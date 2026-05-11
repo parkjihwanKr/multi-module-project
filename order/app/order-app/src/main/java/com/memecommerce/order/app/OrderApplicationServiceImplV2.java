@@ -3,6 +3,7 @@ package com.memecommerce.order.app;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.app.OrderCancelApplicationServiceV1;
+import com.memecommerce.order.port.app.OrderConfirmPaymentApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderDeleteRestoreApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderPrepareApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderQueryApplicationServiceV1;
@@ -20,8 +21,10 @@ import com.memecommerce.order.port.usecase.general.response.RefundOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.PatchOrderResponse;
 import com.memecommerce.order.port.usecase.general.result.GetMyOrderResult;
 import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
+import com.memecommerce.order.port.usecase.request.ConfirmOrderPaymentRequest;
 import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
 import com.memecommerce.order.port.usecase.request.GetOrderRequest;
+import com.memecommerce.order.port.usecase.response.ConfirmOrderPaymentResponse;
 import com.memecommerce.order.port.usecase.response.GetOrderResponse;
 import lombok.RequiredArgsConstructor;
 
@@ -34,6 +37,7 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2 
   private final OrderPatchApplicationServiceV1 patchApplicationService;
   private final OrderRefundApplicationServiceV1 refundApplicationService;
   private final OrderDeleteRestoreApplicationServiceV1 deleteRestoreApplicationService;
+  private final OrderConfirmPaymentApplicationServiceV1 orderConfirmPaymentApplicationService;
 
   @Override
   public PrepareOrderResponse prepare(PrepareOrderRequest request) {
@@ -74,5 +78,11 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2 
   @Override
   public void softDeleteOrRestore(DeleteRestoreOrderRequest request) {
     deleteRestoreApplicationService.softDeleteOrRestore(request);
+  }
+
+  // 구매를 확정
+  @Override
+  public ConfirmOrderPaymentResponse confirmPayment(ConfirmOrderPaymentRequest request) {
+    return orderConfirmPaymentApplicationService.confirmPayment(request);
   }
 }

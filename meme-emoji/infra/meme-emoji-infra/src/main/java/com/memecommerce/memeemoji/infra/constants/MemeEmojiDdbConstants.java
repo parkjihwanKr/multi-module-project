@@ -13,6 +13,9 @@ public final class MemeEmojiDdbConstants {
   public static final String FIELD_NAME = "name";
   public static final String FIELD_DESCRIPTION = "description";
   public static final String FIELD_DETAILS = "details";
+  public static final String FIELD_AMOUNT = "amount";
+  public static final String FIELD_PRICE = "price";
+  public static final String FIELD_FEE = "fee";
   public static final String FIELD_REASON = "reason";
   public static final String FIELD_STATUS = "status";
   public static final String FIELD_IS_DELETED = "isDeleted";
@@ -35,6 +38,7 @@ public final class MemeEmojiDdbConstants {
   public static final String NAME_NAME = "#name";
   public static final String NAME_DESCRIPTION = "#description";
   public static final String NAME_DETAILS = "#details";
+  public static final String NAME_FEE = "#fee";
   public static final String NAME_REASON = "#reason";
   public static final String NAME_STATUS = "#status";
   public static final String NAME_IS_DELETED = "#isDeleted";
@@ -57,6 +61,7 @@ public final class MemeEmojiDdbConstants {
   public static final String VALUE_NAME = ":name";
   public static final String VALUE_DESCRIPTION = ":description";
   public static final String VALUE_DETAILS = ":details";
+  public static final String VALUE_FEE = ":fee";
   public static final String VALUE_UPDATED_AT = ":updatedAt";
   public static final String VALUE_NULL = ":null";
   public static final String VALUE_FALSE = ":false";
@@ -85,6 +90,7 @@ public final class MemeEmojiDdbConstants {
       "SET "
           + NAME_STATUS + " = " + VALUE_FINAL_PENDING + ", "
           + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + NAME_FEE + " = " + VALUE_FEE + ", "
           + NAME_REASON + " = " + VALUE_NULL + ", "
           + NAME_IS_DELETED + " = " + VALUE_FALSE + ", "
           + NAME_DELETED_AT + " = " + VALUE_NULL + ", "
@@ -157,6 +163,7 @@ public final class MemeEmojiDdbConstants {
   public static final Map<String, String> CREATE_EXPRESSION_ATTRIBUTE_NAMES = Map.ofEntries(
       Map.entry(NAME_OWNER_SUB, FIELD_OWNER_SUB),
       Map.entry(NAME_UPDATED_AT, FIELD_UPDATED_AT),
+      Map.entry(NAME_FEE, FIELD_FEE),
       Map.entry(NAME_REASON, FIELD_REASON),
       Map.entry(NAME_IS_DELETED, FIELD_IS_DELETED),
       Map.entry(NAME_DELETED_AT, FIELD_DELETED_AT),

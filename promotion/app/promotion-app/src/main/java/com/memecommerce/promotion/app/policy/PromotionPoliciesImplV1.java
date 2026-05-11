@@ -1,10 +1,16 @@
 package com.memecommerce.promotion.app.policy;
 
-import com.memecommerce.payment.port.snapshot.PaymentSnapshot;
 import com.memecommerce.product.port.snapshot.ProductSalesSnapshot;
+import com.memecommerce.promotion.app.policy.apply.PromotionApplyPolicy;
+import com.memecommerce.promotion.app.policy.confirm.PromotionConfirmPaymentPolicy;
+import com.memecommerce.promotion.app.policy.patch.PromotionPatchPolicy;
+import com.memecommerce.promotion.app.policy.register.PromotionRegistrationPolicy;
+import com.memecommerce.promotion.app.policy.reject.PromotionRejectPolicy;
+import com.memecommerce.promotion.app.policy.softdelete.PromotionSoftDeleteOrRestorePolicy;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
+import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +21,7 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   private final PromotionPatchPolicy patch;
   private final PromotionRejectPolicy reject;
   private final PromotionApplyPolicy apply;
-  private final PromotionPaymentPolicy payment;
+  private final PromotionConfirmPaymentPolicy confirmPayment;
   private final PromotionSoftDeleteOrRestorePolicy softDeleteOrRestore;
 
   @Override
@@ -40,6 +46,12 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   }
 
   @Override
+  public void validateConfirmPayment(
+      Promotion before, ConfirmPromotionPaymentRequest request) {
+    confirmPayment.validate(before, request);
+  }
+
+  @Override
   public void validatePatch(
       Promotion before,
       PatchPromotionRequest request,
@@ -57,12 +69,6 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   public void validateApply(
       PromotionStatus status, PromotionCancelReason reason) {
     apply.validate(status, reason);
-  }
-
-  @Override
-  public void validatePaymentCompleted(
-      Promotion promotion, PaymentSnapshot paymentSnapshot) {
-    payment.validate(promotion, paymentSnapshot);
   }
 
   @Override

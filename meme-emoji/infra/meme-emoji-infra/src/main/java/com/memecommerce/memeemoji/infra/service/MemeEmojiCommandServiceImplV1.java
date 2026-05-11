@@ -36,6 +36,8 @@ public class MemeEmojiCommandServiceImplV1 implements MemeEmojiCommandServiceV1 
         command.getName(),
         command.getDescription(),
         command.getDetails(),
+        command.getAmount(),
+        command.getPrice(),
         now);
 
     // 3) 생성된 초안을 저장

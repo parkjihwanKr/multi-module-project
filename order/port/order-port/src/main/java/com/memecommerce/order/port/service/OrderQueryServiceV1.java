@@ -16,4 +16,5 @@ public interface OrderQueryServiceV1 {
   Order getRefundingOrderById(String id);
   PageResult<Order> getMyProductOrderPage(GetMyProductOrderPageQuery query);
   PageResult<Order> getMyOrderPage(GetMyOrderPageQuery query);
+  Order getByIdemKey(String idemKey);
 }

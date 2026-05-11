@@ -1,4 +1,4 @@
 dependencies {
-    api project(':emoji:domain:emoji-domain')
-    implementation project(":common:contract")
+    api project(":common:contract")
+    implementation project(':emoji:domain:emoji-domain')
 }

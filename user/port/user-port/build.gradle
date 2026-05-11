@@ -1,6 +1,6 @@
 dependencies {
     implementation project(":common:types")
     implementation project(":common:web")
-    implementation project(":common:contract")
+    api project(":common:contract")
     implementation project(":user:domain:user-domain")
 }

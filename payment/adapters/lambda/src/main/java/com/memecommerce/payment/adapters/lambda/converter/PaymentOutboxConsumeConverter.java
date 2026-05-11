@@ -33,6 +33,9 @@ public final class PaymentOutboxConsumeConverter {
       return new ConsumePaymentOutboxEvent(
           message.outboxId(),
           message.eventType(),
+          message.paymentId(),
+          message.targetType(),
+          message.targetId(),
           message.orderId());
     } catch (JsonProcessingException e) {
       throw new IllegalArgumentException(

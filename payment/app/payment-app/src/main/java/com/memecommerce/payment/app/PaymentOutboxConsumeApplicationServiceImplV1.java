@@ -3,7 +3,6 @@ package com.memecommerce.payment.app;
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.usecase.snapshot.InventorySnapshot;
-import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.order.port.snapshot.OrderSnapshot;
@@ -24,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PaymentOutboxConsumeApplicationServiceImplV1
     implements PaymentEventApplicationServiceV1 {
+  private static final String ORDER_STATUS_PAID = "PAID";
 
   private final PaymentCommandServiceV1 paymentCommandService;
   private final PaymentOutboxProcessorServiceV1 paymentOutboxProcessorService;
@@ -51,6 +51,7 @@ public class PaymentOutboxConsumeApplicationServiceImplV1
     if (eventType != EventType.PAYMENT_CONFIRMED) return;
 
     String outboxId = event.getOutboxId();
+    String paymentId = event.getPaymentId();
     String orderId = event.getOrderId();
 
     boolean claimed = paymentOutboxProcessorService.claimForConsume(outboxId);
@@ -63,7 +64,7 @@ public class PaymentOutboxConsumeApplicationServiceImplV1
       Long productQty = currentOrder.getProductQty();
 
 
-      boolean orderAlreadyPaid = OrderStatus.PAID.getCode().equals(currentOrder.getStatus());
+      boolean orderAlreadyPaid = ORDER_STATUS_PAID.equals(currentOrder.getStatus());
       if (!orderAlreadyPaid) {
         inventoryReservationCommandOutboundPort.release(
             // prevOrderId와 orderId는 같음
@@ -85,11 +86,11 @@ public class PaymentOutboxConsumeApplicationServiceImplV1
 
         OrderSnapshot paidOrder = orderCommandOutboundPort.markPaid(orderId);
         ValidationAssert.requireTrue(
-            OrderStatus.PAID.getCode().equals(paidOrder.getStatus()),
+            ORDER_STATUS_PAID.equals(paidOrder.getStatus()),
             "order status must be PAID");
       }
 
-      paymentCommandService.confirmAsync(orderId, outboxId);
+      paymentCommandService.confirmAsync(paymentId, outboxId);
       paymentOutboxProcessorService.markDone(outboxId);
 
     } catch (PaymentCustomException | IllegalArgumentException | IllegalStateException e) {

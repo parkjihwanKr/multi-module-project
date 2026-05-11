@@ -26,6 +26,7 @@ public class PatchPromotionCommand {
   private final Instant startAt;
   private final Instant endAt;
   private final PromotionCancelReason cancelReason;
+  private final String cancelDetailMessage;
 
   @Builder
   private PatchPromotionCommand(
@@ -39,7 +40,8 @@ public class PatchPromotionCommand {
       BigDecimal promotionFee,
       Instant startAt,
       Instant endAt,
-      PromotionCancelReason cancelReason
+      PromotionCancelReason cancelReason,
+      String cancelDetailMessage
   ) {
     this.sub = sub;
     this.id = id;
@@ -52,6 +54,7 @@ public class PatchPromotionCommand {
     this.startAt = startAt;
     this.endAt = endAt;
     this.cancelReason = cancelReason;
+    this.cancelDetailMessage = cancelDetailMessage;
   }
 
   public static PatchPromotionCommand from(PatchPromotionRequest request) {
@@ -110,6 +113,22 @@ public class PatchPromotionCommand {
         .expectedStatus(
             request.isFlags() ? PromotionStatus.ACTIVE: PromotionStatus.DELETED)
         .previousStatus(before.getStatus())
+        .build();
+  }
+
+  public static PatchPromotionCommand paymentFailed(String id){
+    return PatchPromotionCommand.builder()
+        .id(id)
+        .cancelReason(PromotionCancelReason.PAYMENT_FAILED)
+        .build();
+  }
+
+  public static PatchPromotionCommand paymentCompensationRequired(
+      String id, String cancelDetailMessage){
+    return PatchPromotionCommand.builder()
+        .id(id)
+        .cancelReason(PromotionCancelReason.PAYMENT_FAILED_REQUIRED)
+        .cancelDetailMessage(cancelDetailMessage)
         .build();
   }
 }

@@ -10,6 +10,9 @@ public final class PaymentOutboxResult {
   private final String id;
   private final String eventType;
   private final PaymentOutboxStatusPort status;
+  private final String paymentId;
+  private final String targetType;
+  private final String targetId;
   private final String orderId;
   private final Long ver;
   private final Instant createdAt;
@@ -20,6 +23,9 @@ public final class PaymentOutboxResult {
       String id,
       String eventType,
       PaymentOutboxStatusPort status,
+      String paymentId,
+      String targetType,
+      String targetId,
       String orderId,
       Long ver,
       Instant createdAt,
@@ -27,6 +33,9 @@ public final class PaymentOutboxResult {
     this.id = id;
     this.eventType = eventType;
     this.status = status;
+    this.paymentId = paymentId;
+    this.targetType = targetType;
+    this.targetId = targetId;
     this.orderId = orderId;
     this.ver = ver;
     this.createdAt = createdAt;
@@ -37,6 +46,9 @@ public final class PaymentOutboxResult {
       String id,
       String eventType,
       PaymentOutboxStatusPort status,
+      String paymentId,
+      String targetType,
+      String targetId,
       String orderId,
       Long ver,
       Instant createdAt,
@@ -45,6 +57,9 @@ public final class PaymentOutboxResult {
         .id(id)
         .eventType(eventType)
         .status(status)
+        .paymentId(paymentId)
+        .targetType(targetType)
+        .targetId(targetId)
         .orderId(orderId)
         .ver(ver)
         .createdAt(createdAt)

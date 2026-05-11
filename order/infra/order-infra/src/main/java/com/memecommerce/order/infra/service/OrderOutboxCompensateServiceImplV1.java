@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.order.infra.outbox.OrderOutboxType;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderOutboxCompensateServiceV1;
+import com.memecommerce.order.port.usecase.event.OrderOutboxConfirmPaymentFailureRequest;
 import com.memecommerce.order.port.usecase.event.OrderOutboxPrepareCompensateRequest;
 import com.memecommerce.order.port.usecase.txn.command.PrepareOutboxCommand;
 import java.time.Clock;
@@ -55,5 +56,35 @@ public class OrderOutboxCompensateServiceImplV1 implements OrderOutboxCompensate
 
   private String generateId(String orderId){
     return OrderOutboxType.TYPE_PREPARE_COMPENSATE + "#" + orderId;
+  }
+
+  @Override
+  public void requestConfirmPaymentFailure(OrderOutboxConfirmPaymentFailureRequest req) {
+    try {
+      String id = OrderOutboxType.TYPE_CONFIRM_PAYMENT_FAILED + "#" + req.getOrderId();
+
+      Map<String, Object> payload = new LinkedHashMap<>();
+      payload.put("id", id);
+      payload.put("type", OrderOutboxType.TYPE_CONFIRM_PAYMENT_FAILED.getCode());
+      payload.put("status", "PENDING");
+      payload.put("orderId", req.getOrderId());
+      payload.put("idempotencyKey", req.getIdempotencyKey());
+      payload.put("productId", req.getProductId());
+      payload.put("orderedSub", req.getOrderedSub());
+      payload.put("failureReason", req.getFailureReason());
+      payload.put("createdAt", Instant.now().toEpochMilli());
+
+      String payloadJson = om.writeValueAsString(payload);
+
+      orderTxnRepository.putPrepareOutboxRequested(
+          PrepareOutboxCommand.of(
+              id,
+              req.getIdempotencyKey(),
+              OrderOutboxType.TYPE_CONFIRM_PAYMENT_FAILED.getCode(),
+              payloadJson),
+          Instant.now(clock));
+    } catch (Exception ignore) {
+      // Last-resort compensation recording must not hide the original confirm-payment failure.
+    }
   }
 }

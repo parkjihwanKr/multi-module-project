@@ -116,8 +116,19 @@ public class PromotionRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
-  public static class CompletePaymentDto {
-    @Size(max = 128, message = "결제 키는 128자 이하여야 합니다.")
-    private String paymentKeyId;
+  public static class ConfirmPaymentDto {
+    @NotBlank(message = "paymentKey is required")
+    @Size(max = 128, message = "paymentKey must be 128 chars or less")
+    private String paymentKey;
+
+    @NotNull(message = "amount is required")
+    private Long amount;
+
+    @NotBlank(message = "idempotencyKey is required")
+    @Size(min = 8, max = 128, message = "idempotencyKey must be between 8 and 128 chars")
+    private String idempotencyKey;
+
+    @Size(max = 3, message = "currency must be 3 chars or less")
+    private String currency;
   }
 }

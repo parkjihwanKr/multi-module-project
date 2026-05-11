@@ -4,7 +4,8 @@ import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderServiceV1;
 import com.memecommerce.payment.port.usecase.command.provider.ConfirmApplyProviderCommand;
-import com.memecommerce.payment.port.usecase.command.provider.RefundProviderCommand;
+import com.memecommerce.payment.port.usecase.command.provider.RefundOrderProviderCommand;
+import com.memecommerce.payment.port.usecase.command.provider.RefundPromotionProviderCommand;
 import com.memecommerce.payment.port.usecase.command.provider.toss.CancelTossPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.provider.toss.ConfirmTossPaymentCommand;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
@@ -26,7 +27,7 @@ public class PaymentProviderGatewayServiceImplV1 implements PaymentProviderGatew
   }
 
   @Override
-  public RefundProviderResult refund(RefundProviderCommand command) {
+  public RefundProviderResult refund(RefundOrderProviderCommand command) {
     // 1) provider 정규화
     PaymentProvider provider = PaymentProvider.from(command.getProvider());
 
@@ -34,8 +35,33 @@ public class PaymentProviderGatewayServiceImplV1 implements PaymentProviderGatew
     return callPG(provider, command);
   }
 
+  @Override
+  public RefundProviderResult refundPromotion(RefundPromotionProviderCommand command) {
+    PaymentProvider provider = PaymentProvider.from(command.getProvider());
+    return callPG(provider, command);
+  }
+
   private RefundProviderResult callPG(
-      PaymentProvider provider, RefundProviderCommand command) {
+      PaymentProvider provider, RefundPromotionProviderCommand command) {
+    RefundProviderResult refundProviderResult;
+    switch (provider) {
+      case TOSS -> {
+        CancelTossPaymentCommand tossCommand =
+            CancelTossPaymentCommand.from(command);
+        refundProviderResult = paymentProviderService.cancel(tossCommand);
+      }
+      case KAKAO -> throw new UnsupportedOperationException(
+          "Unsupported payment provider. KAKAO provider=" + provider);
+      case NAVER -> throw new UnsupportedOperationException(
+          "Unsupported payment provider. NAVER provider=" + provider);
+      default -> throw new UnsupportedOperationException(
+          "Unsupported payment provider. provider=" + provider);
+    }
+    return refundProviderResult;
+  }
+
+  private RefundProviderResult callPG(
+      PaymentProvider provider, RefundOrderProviderCommand command) {
     RefundProviderResult refundProviderResult;
     switch (provider) {
       case TOSS -> {

@@ -26,6 +26,7 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
     try {
       resp = http.confirm(command.getPaymentKey(), command.getOrderId(), command.getAmount());
     } catch (Exception e) {
+      // PG 결제를 실패하더라도 프로세스는 진행이 되어야함. -> Payment 서버 내부에 기록이 되어야함.
       return new ConfirmProviderResult(
           PaymentProvider.TOSS.getCode(),
           command.getPaymentKey(),

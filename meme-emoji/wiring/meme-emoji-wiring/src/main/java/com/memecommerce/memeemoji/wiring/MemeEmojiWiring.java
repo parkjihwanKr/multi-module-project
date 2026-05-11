@@ -41,6 +41,8 @@ import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
+import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
 import com.memecommerce.platform.adapters.core.time.PlatformClocks;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
@@ -306,6 +308,8 @@ public class MemeEmojiWiring {
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
       UserQueryOutboundPortV1 userQueryOutboundPort,
       FileOutboundPortV1 fileOutboundPort,
+      PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
+      PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
     if (cachedApplicationService != null) return cachedApplicationService;
     synchronized (MemeEmojiWiring.class) {
@@ -318,6 +322,8 @@ public class MemeEmojiWiring {
             emojiQueryOutboundPort,
             userQueryOutboundPort,
             fileOutboundPort,
+            paymentCommandOutboundPort,
+            paymentProviderGatewayService,
             notificationOrchestrator(userQueryOutboundPort, notificationCommandOutboundPort));
       }
       return cachedApplicationService;

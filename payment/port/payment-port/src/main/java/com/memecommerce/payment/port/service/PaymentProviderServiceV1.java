@@ -7,7 +7,7 @@ import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResu
 import com.memecommerce.payment.port.usecase.result.provider.RefundProviderResult;
 
 public interface PaymentProviderServiceV1 {
-  ConfirmProviderResult confirm(ConfirmTossPaymentCommand command);   // Toss??Kakao???숈씪 ?쒕챸
+  ConfirmProviderResult confirm(ConfirmTossPaymentCommand command);
   RefundProviderResult cancel(CancelTossPaymentCommand tossCommand);
 }
 

@@ -6,9 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
-import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
@@ -84,12 +82,6 @@ public class PrepareOrderHandler
       return ApiErrorResponses.badRequest("BAD_REQUEST", "요청 JSON 형식이 올바르지 않습니다.", t0);
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", iae.getMessage(), t0);
-    } catch (DomainException de) {
-      return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
-          de.getErrorCode(),
-          de.getMessage(),
-          t0);
     } catch (Exception e) {
       log.error("prepare order error", e);
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);

@@ -3,9 +3,9 @@ package com.memecommerce.memeemoji.api.converter;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.CreateOneDto;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.CreateOneDto.ImageOneDto;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiFinalRequest;
+import com.memecommerce.memeemoji.usecase.request.ConfirmMemeEmojiPaymentRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.DeleteMemeEmojiRequest;
@@ -21,7 +21,8 @@ public class MemeEmojiApiConverter {
       String sub, MemeEmojiRequestDto.CreateDraftOneDto dto) {
     return CreateMemeEmojiDraftRequest.of(
         sub, dto.getMemeId(), dto.getEmojiId(),
-        dto.getName(), dto.getDescription(), dto.getDetails());
+        dto.getName(), dto.getDescription(), dto.getDetails(),
+        dto.getAmount(), dto.getPrice());
   }
 
   public static ApproveMemeEmojiDraftRequest toApproveDraftRequest(String sub, String id) {
@@ -29,7 +30,7 @@ public class MemeEmojiApiConverter {
   }
 
   public static RejectMemeEmojiDraftRequest toRejectDraftRequest(String sub, String id, String reason) {
-    return RejectMemeEmojiDraftRequest.of(sub, id, MemeEmojiReason.fromCode(reason));
+    return RejectMemeEmojiDraftRequest.of(sub, id, reason);
   }
 
   public static ApproveMemeEmojiFinalRequest toApproveFinalRequest(String sub, String id) {
@@ -37,11 +38,22 @@ public class MemeEmojiApiConverter {
   }
 
   public static RejectMemeEmojiFinalRequest toRejectFinalRequest(String sub, String id, String reason) {
-    return RejectMemeEmojiFinalRequest.of(sub, id, MemeEmojiReason.fromCode(reason));
+    return RejectMemeEmojiFinalRequest.of(sub, id, reason);
   }
 
   public static GetMemeEmojiRequest toGetRequest(String sub, String id) {
     return GetMemeEmojiRequest.of(sub, id);
+  }
+
+  public static ConfirmMemeEmojiPaymentRequest toConfirmPaymentRequest(
+      String sub, String id, MemeEmojiRequestDto.ConfirmPaymentDto dto) {
+    return ConfirmMemeEmojiPaymentRequest.of(
+        sub,
+        id,
+        dto.getPaymentKey(),
+        dto.getAmount(),
+        dto.getIdempotencyKey(),
+        dto.getCurrency());
   }
 
   public static CreateMemeEmojiRequest toCreateRequest(String sub, String id, CreateOneDto dto) {

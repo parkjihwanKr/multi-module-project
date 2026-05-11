@@ -42,6 +42,35 @@ Parameters:
     Default: "memecommerce-orders-outbox"
     Description: "Order outbox DynamoDB table name"
 
+  PaymentTableName:
+    Type: String
+    Default: "memecommerce-payments"
+
+  PaymentOutboxTableName:
+    Type: String
+    Default: "memecommerce-payments-outbox"
+
+  ProductTableName:
+    Type: String
+    Default: "memecommerce-products"
+
+  InventoryTableName:
+    Type: String
+    Default: "memecommerce-inventories"
+
+  ReservationTableName:
+    Type: String
+    Default: "memecommerce-reservations"
+
+  TossBaseUrl:
+    Type: String
+    Default: "https://api.tosspayments.com"
+
+  TossSecretKey:
+    Type: String
+    NoEcho: true
+    Description: "Toss Payments secret key"
+
 Resources:
   OrdersTable:
     Type: AWS::DynamoDB::Table
@@ -209,6 +238,28 @@ Resources:
                   - dynamodb:ListStreams
                 Resource:
                   - !GetAtt OrderOutboxTable.StreamArn
+              - Sid: OrderPaymentConfirmCrossDomain
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:TransactGetItems
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentOutboxTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}/index/*"
         - PolicyName: order-sqs
           PolicyDocument:
             Version: "2012-10-17"
@@ -271,6 +322,30 @@ Resources:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+
+  ConfirmOrderTossPaymentFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "confirm-order-toss-payment-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.order.adapters.lambda.ConfirmOrderTossPaymentHandler::handleRequest"
+      Role: !GetAtt OrderLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          PAYMENT_TABLE_NAME: !Ref PaymentTableName
+          PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentOutboxTableName
+          PRODUCTS_TABLE: !Ref ProductTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          ENV_TABLE: !Ref ReservationTableName
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
 
   GetOrderFn:
     Type: AWS::Lambda::Function
@@ -477,6 +552,21 @@ Resources:
       RouteKey: "POST /v1/orders/prepare"
       Target: !Sub "integrations/${IntegPrepareOrder}"
 
+  IntegConfirmOrderTossPayment:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ConfirmOrderTossPaymentFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteConfirmOrderTossPayment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrderHttpApi
+      RouteKey: "GET /v1/orders/{orderId}/payment/confirm"
+      Target: !Sub "integrations/${IntegConfirmOrderTossPayment}"
+
   IntegGetOrder:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -610,6 +700,14 @@ Resources:
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref PrepareOrderFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
+
+  PermInvokeConfirmOrderTossPayment:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ConfirmOrderTossPaymentFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
 
@@ -749,6 +847,10 @@ Outputs:
   PrepareOrderFunctionName:
     Description: "Prepare order lambda function name"
     Value: !Ref PrepareOrderFn
+
+  ConfirmOrderTossPaymentFunctionName:
+    Description: "Confirm order Toss payment lambda function name"
+    Value: !Ref ConfirmOrderTossPaymentFn
 
   GetOrderFunctionName:
     Description: "Get order lambda function name"

@@ -1,4 +1,4 @@
 dependencies {
-    implementation project(":common:contract")
-    api project(":payment:domain:payment-domain")
+    api project(":common:contract")
+    implementation project(":payment:domain:payment-domain")
 }

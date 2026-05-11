@@ -9,6 +9,7 @@ import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;
 import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
 import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderCommand;
+import com.memecommerce.order.port.usecase.outbox.command.PutPaymentConfirmedOrderOutboxCommand;
 import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PatchTxnCommand;
@@ -26,7 +27,7 @@ public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
 
   @Override
   public Order prepare(DraftPrepareCommand cmd) {
-    Instant now = Instant.now(clock);
+    Instant now = getNow();
     if (cmd.isOverwrite()) {
       orderTxnRepository.prepareOverwrite(cmd, now);
     } else {
@@ -55,21 +56,30 @@ public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
 
   @Override
   public Order cancel(CancelTxnCommand cmd) {
-    return orderTxnRepository.cancel(cmd, Instant.now(clock));
+    return orderTxnRepository.cancel(cmd, getNow());
   }
 
   @Override
   public PatchTxnResult patch(PatchTxnCommand cmd) {
-    return orderTxnRepository.patch(cmd, Instant.now(clock));
+    return orderTxnRepository.patch(cmd, getNow());
   }
 
   @Override
   public void refund(RefundSyncOrderCommand cmd) {
-    orderTxnRepository.refundSync(cmd, Instant.now(clock));
+    orderTxnRepository.refundSync(cmd, getNow());
   }
 
   @Override
   public void softDeleteOrRestore(DeleteRestoreCommand command) {
-    orderAtomicRepository.softDeleteOrRestore(command, Instant.now(clock));
+    orderAtomicRepository.softDeleteOrRestore(command, getNow());
+  }
+  
+  @Override
+  public void putPaymentConfirmedOutbox(PutPaymentConfirmedOrderOutboxCommand command) {
+    // orderAtomicRepository.putOutbox();
+  }
+  
+  private Instant getNow(){
+    return Instant.now(clock);
   }
 }

@@ -13,7 +13,10 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 @DynamoDbImmutable(builder = Payment.Builder.class)
 public final class Payment {
 
-  private final String id;                // = orderId, HASH key
+  // PaymentTargetType.paymentId(targetType, targetId): ORDER#{orderId} | PROMOTION#{promotionId} | MEME_EMOJI#{emojiId}
+  private final String id;
+  private final PaymentTargetType targetType;
+  private final String targetId;
   private final PaymentStatus status;     // 결제 상태
   private final Instant createdAt;
   private final Instant updatedAt;
@@ -36,7 +39,7 @@ public final class Payment {
   private final String receiptUrl;
   // pg사에서 요구하는 paymentKey = paymentKeyId
   private final String paymentKeyId;
-  private final String providerStatus;
+  private final PaymentProviderStatus providerStatus;
   private final Instant approvedAt;
 
   // 환불 상태
@@ -48,7 +51,14 @@ public final class Payment {
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
-  public String getId() { return id; }        // id = orderId
+  public String getId() { return id; }
+
+  @DynamoDbAttribute("targetType")
+  @DynamoDbConvertedBy(PaymentTargetTypeConverter.class)
+  public PaymentTargetType getTargetType() { return targetType; }
+
+  @DynamoDbAttribute("targetId")
+  public String getTargetId() { return targetId; }
 
   @DynamoDbAttribute("status")
   @DynamoDbConvertedBy(PaymentStatusConverter.class)
@@ -96,7 +106,12 @@ public final class Payment {
   public String getPaymentKeyId() { return paymentKeyId; }
 
   @DynamoDbAttribute("providerStatus")
-  public String getProviderStatus() { return providerStatus; }
+  @DynamoDbConvertedBy(PaymentProviderStatusConverter.class)
+  public PaymentProviderStatus getProviderStatus() { return providerStatus; }
+
+  public String getProviderStatusCode() {
+    return providerStatus == null ? null : providerStatus.getCode();
+  }
 
   @DynamoDbAttribute("approvedAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
@@ -122,13 +137,18 @@ public final class Payment {
   public String getRefundReason() { return refundReason; }
 
   public Payment(
-      String id, PaymentStatus status, Instant createdAt, Instant updatedAt, Long ver,
+      String id,
+      PaymentTargetType targetType,
+      String targetId,
+      PaymentStatus status, Instant createdAt, Instant updatedAt, Long ver,
       String productId, Long productQty, BigDecimal amount,
       String currency, PaymentProvider provider, String paymentMethod, String paymentIntentId,
-      String receiptUrl, String paymentKeyId, Instant approvedAt, String providerStatus,
+      String receiptUrl, String paymentKeyId, Instant approvedAt, PaymentProviderStatus providerStatus,
       RefundStatus refundStatus, Instant refundRequestedAt, Instant refundProcessedAt,
       Instant refundCompletedAt, String refundReason) {
     this.id = id;
+    this.targetType = targetType;
+    this.targetId = targetId;
     this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
@@ -157,6 +177,8 @@ public final class Payment {
 
   public static final class Builder {
     private String id;
+    private PaymentTargetType targetType;
+    private String targetId;
     private PaymentStatus status;
     private Instant createdAt;
     private Instant updatedAt;
@@ -173,7 +195,7 @@ public final class Payment {
     private String paymentIntentId;
     private String receiptUrl;
     private String paymentKeyId;
-    private String providerStatus;
+    private PaymentProviderStatus providerStatus;
     private Instant approvedAt;
 
     private RefundStatus refundStatus;
@@ -183,6 +205,8 @@ public final class Payment {
     private String refundReason;
 
     public Builder id(String v) { this.id = v; return this; }
+    public Builder targetType(PaymentTargetType v) { this.targetType = v; return this; }
+    public Builder targetId(String v) { this.targetId = v; return this; }
     public Builder status(PaymentStatus v) { this.status = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
@@ -199,7 +223,11 @@ public final class Payment {
     public Builder paymentMethod(String v) { this.paymentMethod = v; return this; }
     public Builder receiptUrl(String v) { this.receiptUrl = v; return this; }
     public Builder paymentKeyId(String v) { this.paymentKeyId = v; return this; }
-    public Builder providerStatus(String v) { this.providerStatus = v; return this; }
+    public Builder providerStatus(PaymentProviderStatus v) { this.providerStatus = v; return this; }
+    public Builder providerStatus(String v) {
+      this.providerStatus = PaymentProviderStatus.from(v);
+      return this;
+    }
     public Builder approvedAt(Instant v) { this.approvedAt = v; return this; }
 
     public Builder refundStatus(RefundStatus v) { this.refundStatus = v; return this; }
@@ -212,7 +240,7 @@ public final class Payment {
 
     public Payment build() {
       return new Payment(
-          id, status, createdAt, updatedAt, ver,
+          id, targetType, targetId, status, createdAt, updatedAt, ver,
           productId, productQty,
           amount, currency,
           provider, paymentMethod, paymentIntentId, receiptUrl, paymentKeyId,

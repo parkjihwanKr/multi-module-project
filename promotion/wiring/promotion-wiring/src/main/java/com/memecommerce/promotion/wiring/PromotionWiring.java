@@ -2,21 +2,26 @@ package com.memecommerce.promotion.wiring;
 
 import com.memecommerce.common.infra.aws.AwsClients;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
+import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.promotion.app.PromotionApplicationServiceImplV1;
-import com.memecommerce.promotion.app.policy.PromotionPatchPolicy;
-import com.memecommerce.promotion.app.policy.PromotionPatchPolicyImplV1;
-import com.memecommerce.promotion.app.policy.PromotionPaymentPolicy;
-import com.memecommerce.promotion.app.policy.PromotionPaymentPolicyImplV1;
+import com.memecommerce.promotion.app.PromotionCompensateApplicationServiceImplV1;
+import com.memecommerce.promotion.app.policy.patch.PromotionPatchPolicy;
+import com.memecommerce.promotion.app.policy.patch.PromotionPatchPolicyImplV1;
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
 import com.memecommerce.promotion.app.policy.PromotionPoliciesImplV1;
-import com.memecommerce.promotion.app.policy.PromotionApplyPolicy;
-import com.memecommerce.promotion.app.policy.PromotionApplyPolicyImplV1;
-import com.memecommerce.promotion.app.policy.PromotionRejectPolicy;
-import com.memecommerce.promotion.app.policy.PromotionRejectPolicyImplV1;
-import com.memecommerce.promotion.app.policy.PromotionRegistrationPolicy;
-import com.memecommerce.promotion.app.policy.PromotionRegistrationPolicyImplV1;
+import com.memecommerce.promotion.app.policy.apply.PromotionApplyPolicy;
+import com.memecommerce.promotion.app.policy.apply.PromotionApplyPolicyImplV1;
+import com.memecommerce.promotion.app.policy.confirm.PromotionConfirmPaymentPolicy;
+import com.memecommerce.promotion.app.policy.confirm.PromotionConfirmPaymentPolicyImplV1;
+import com.memecommerce.promotion.app.policy.reject.PromotionRejectPolicy;
+import com.memecommerce.promotion.app.policy.reject.PromotionRejectPolicyImplV1;
+import com.memecommerce.promotion.app.policy.register.PromotionRegistrationPolicy;
+import com.memecommerce.promotion.app.policy.register.PromotionRegistrationPolicyImplV1;
+import com.memecommerce.promotion.app.policy.softdelete.PromotionSoftDeleteOrRestorePolicy;
+import com.memecommerce.promotion.app.policy.softdelete.PromotionSoftDeleteOrRestorePolicyImplV1;
 import com.memecommerce.promotion.domain.factory.PromotionFactory;
 import com.memecommerce.promotion.infra.repository.PromotionAtomicRepositoryImplV1;
 import com.memecommerce.promotion.infra.repository.PromotionQueryRepositoryImplV1;
@@ -24,6 +29,7 @@ import com.memecommerce.promotion.infra.service.PromotionCommandServiceImplV1;
 import com.memecommerce.promotion.infra.service.PromotionQueryServiceImplV1;
 import com.memecommerce.promotion.infra.validator.PromotionValidator;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
+import com.memecommerce.promotion.port.app.PromotionCompensateApplicationServiceV1;
 import com.memecommerce.promotion.port.repository.PromotionAtomicRepositoryV1;
 import com.memecommerce.promotion.port.repository.PromotionQueryRepositoryV1;
 import com.memecommerce.promotion.port.service.PromotionCommandServiceV1;
@@ -51,8 +57,10 @@ public final class PromotionWiring {
   private static volatile PromotionPatchPolicy cachedPatchPolicy;
   private static volatile PromotionRejectPolicy cachedRejectPolicy;
   private static volatile PromotionApplyPolicy cachedApplyPolicy;
-  private static volatile PromotionPaymentPolicy cachedPaymentPolicy;
+  private static volatile PromotionConfirmPaymentPolicy cachedConfirmPaymentPolicy;
+  private static volatile PromotionSoftDeleteOrRestorePolicy cachedSoftDeleteOrRestorePolicy;
   private static volatile PromotionPolicies cachedPolicies;
+  private static volatile PromotionCompensateApplicationServiceV1 cachedCompensateApplicationService;
   private static volatile PromotionApplicationServiceV1 cachedApplicationService;
 
   private static DynamoDbClient ddb() { return AwsClients.DDB; }
@@ -170,14 +178,25 @@ public final class PromotionWiring {
     }
   }
 
-  private static PromotionPaymentPolicy paymentPolicy() {
-    PromotionPaymentPolicy local = cachedPaymentPolicy;
+  private static PromotionSoftDeleteOrRestorePolicy softDeleteOrRestorePolicy() {
+    PromotionSoftDeleteOrRestorePolicy local = cachedSoftDeleteOrRestorePolicy;
     if (local != null) return local;
 
     synchronized (PromotionWiring.class) {
-      if (cachedPaymentPolicy != null) return cachedPaymentPolicy;
-      cachedPaymentPolicy = new PromotionPaymentPolicyImplV1();
-      return cachedPaymentPolicy;
+      if (cachedSoftDeleteOrRestorePolicy != null) return cachedSoftDeleteOrRestorePolicy;
+      cachedSoftDeleteOrRestorePolicy = new PromotionSoftDeleteOrRestorePolicyImplV1();
+      return cachedSoftDeleteOrRestorePolicy;
+    }
+  }
+
+  private static PromotionConfirmPaymentPolicy confirmPaymentPolicy() {
+    PromotionConfirmPaymentPolicy local = cachedConfirmPaymentPolicy;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedConfirmPaymentPolicy != null) return cachedConfirmPaymentPolicy;
+      cachedConfirmPaymentPolicy = new PromotionConfirmPaymentPolicyImplV1();
+      return cachedConfirmPaymentPolicy;
     }
   }
 
@@ -193,8 +212,32 @@ public final class PromotionWiring {
               patchPolicy(),
               rejectPolicy(),
               applyPolicy(),
-              paymentPolicy());
+              confirmPaymentPolicy(),
+              softDeleteOrRestorePolicy());
       return cachedPolicies;
+    }
+  }
+
+  public static PromotionCompensateApplicationServiceV1 compensateApplicationService(
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
+      PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort){
+    PromotionCompensateApplicationServiceV1 local = cachedCompensateApplicationService;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedCompensateApplicationService != null)
+        return cachedCompensateApplicationService;
+      cachedCompensateApplicationService =
+          new PromotionCompensateApplicationServiceImplV1(
+              paymentProviderGatewayService,
+              paymentCommandOutboundPort,
+              commandService(),
+              notificationCommandOutboundPort,
+              userQueryOutboundPort
+          );
+      return cachedCompensateApplicationService;
     }
   }
 
@@ -202,6 +245,8 @@ public final class PromotionWiring {
       UserQueryOutboundPortV1 userQueryOutboundPort,
       ProductQueryOutboundPortV1 productQueryOutboundPort,
       PaymentQueryOutboundPortV1 paymentQueryOutboundPort,
+      PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
+      PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
     PromotionApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
@@ -213,9 +258,16 @@ public final class PromotionWiring {
               queryService(),
               commandService(),
               policies(),
+              compensateApplicationService(
+                  userQueryOutboundPort,
+                  paymentCommandOutboundPort,
+                  paymentProviderGatewayService,
+                  notificationCommandOutboundPort),
               userQueryOutboundPort,
               productQueryOutboundPort,
               paymentQueryOutboundPort,
+              paymentCommandOutboundPort,
+              paymentProviderGatewayService,
               notificationCommandOutboundPort);
       return cachedApplicationService;
     }

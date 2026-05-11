@@ -1,6 +1,8 @@
 package com.memecommerce.promotion.infra.repository;
 
 import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.exception.PromotionCustomException;
+import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
 import com.memecommerce.promotion.infra.constants.PromotionDdbConstants;
 import com.memecommerce.promotion.infra.mapper.PromotionItemMapper;
 import com.memecommerce.promotion.infra.validator.PromotionValidator;
@@ -24,12 +26,12 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
   private final PromotionValidator validator;
 
   public PromotionQueryRepositoryImplV1(
-      String table,
-      DynamoDbClient dynamoDbClient,
-      PromotionValidator validator
-  ) {
+      String table, DynamoDbClient dynamoDbClient, PromotionValidator validator) {
     this.validator = Objects.requireNonNull(validator, "validator must not be null");
-    this.validator.validateQueryRepository(table, dynamoDbClient);
+    if (table == null || table.isBlank())
+      throw new PromotionCustomException(PromotionExceptionCode.REQUIRED_TABLE);
+    if (dynamoDbClient == null)
+      throw new PromotionCustomException(PromotionExceptionCode.REQUIRED_DDB_CLIENT);
     this.table = table;
     this.dynamoDbClient = dynamoDbClient;
   }

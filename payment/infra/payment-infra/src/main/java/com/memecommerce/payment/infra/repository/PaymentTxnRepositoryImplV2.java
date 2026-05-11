@@ -3,6 +3,7 @@ package com.memecommerce.payment.infra.repository;
 import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.domain.entity.PaymentStatus;
+import com.memecommerce.payment.domain.entity.PaymentTargetType;
 import com.memecommerce.payment.domain.entity.RefundStatus;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
@@ -89,7 +90,9 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     // 2) Payment outbox
     // - id = PAYMENT_CONFIRMED#orderId#paymentId (PaymentOutbox 내부 규칙)
     // - 여기서는 orderId == payment.getId() (pk 정책)로 간주
-    PaymentOutbox outbox = PaymentOutbox.newPaymentConfirmed(payment.getId());
+    PaymentOutbox outbox =
+        PaymentOutbox.newPaymentConfirmed(
+            payment.getId(), payment.getTargetType().getCode(), payment.getTargetId());
 
     Put putOutbox = Put.builder()
         .tableName(outboxTable)
@@ -111,15 +114,15 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
   }
 
   @Override
-  public void confirmAsync(String orderId, String outboxId) {
-    validator.validConfirmAsync(orderId, outboxId);
+  public void confirmAsync(String paymentId, String outboxId) {
+    validator.validConfirmAsync(paymentId, outboxId);
 
     Instant now = Instant.now();
 
     // 1) Payment: PENDING -> SUCCEEDED (id == orderId 정책)
     Update updatePayment = Update.builder()
         .tableName(paymentTable)
-        .key(pk(orderId))
+        .key(pk(paymentId))
         .updateExpression(PaymentDdbConstants.UPDATE_PAYMENT_SUCCEEDED)
         .conditionExpression(PaymentDdbConstants.CONDITION_PENDING_PAYMENT_EXISTS)
         .expressionAttributeNames(Map.of(
@@ -183,7 +186,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
 
     Update updatePayment = Update.builder()
         .tableName(paymentTable)
-        .key(pk(cmd.getOrderId()))
+        .key(pk(orderPaymentId(cmd.getOrderId())))
         .updateExpression(PaymentDdbConstants.UPDATE_REFUND)
         .conditionExpression(PaymentDdbConstants.CONDITION_REFUND)
         .expressionAttributeNames(keys)
@@ -203,7 +206,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
       // 4) 반환용 최신 Order 조회 (TransactWrite는 ALL_NEW 반환 불가)
       Map<String, AttributeValue> items = dynamoDbClient.getItem(g -> g
               .tableName(paymentTable)
-              .key(Map.of(PaymentDdbConstants.FIELD_ID, s(cmd.getOrderId()))))
+              .key(Map.of(PaymentDdbConstants.FIELD_ID, s(orderPaymentId(cmd.getOrderId())))))
           .item();
       return mapToPayment(items);
     } catch (ConditionalCheckFailedException | TransactionCanceledException ex) {
@@ -219,7 +222,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
   private Payment findRefundedPayment(RefundPaymentTxnCommand cmd) {
     Map<String, AttributeValue> items = dynamoDbClient.getItem(g -> g
             .tableName(paymentTable)
-            .key(Map.of(PaymentDdbConstants.FIELD_ID, s(cmd.getOrderId()))))
+            .key(Map.of(PaymentDdbConstants.FIELD_ID, s(orderPaymentId(cmd.getOrderId())))))
         .item();
     if (items == null || items.isEmpty()) {
       return null;
@@ -239,7 +242,13 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     Map<String, AttributeValue> m = new HashMap<>();
 
     // PK
-    m.put(PaymentDdbConstants.FIELD_ID, s(p.getId())); // policy: id == orderId
+    m.put(PaymentDdbConstants.FIELD_ID, s(p.getId()));
+    if (p.getTargetType() != null) {
+      m.put(PaymentDdbConstants.FIELD_TARGET_TYPE, s(p.getTargetType().getCode()));
+    }
+    if (!isBlank(p.getTargetId())) {
+      m.put(PaymentDdbConstants.FIELD_TARGET_ID, s(p.getTargetId()));
+    }
 
     // status / timestamps / ver (버전은 Enhanced 전용이므로 low-level put에서는 직접 세팅 안 하는 편이 안전)
     if (p.getStatus() != null) m.put(PaymentDdbConstants.FIELD_STATUS, s(p.getStatus().name()));
@@ -270,8 +279,8 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
       m.put(PaymentDdbConstants.FIELD_RECEIPT_URL, s(p.getReceiptUrl()));
     if (!isBlank(p.getPaymentKeyId()))
       m.put(PaymentDdbConstants.FIELD_PAYMENT_KEY_ID, s(p.getPaymentKeyId()));
-    if (!isBlank(p.getProviderStatus()))
-      m.put(PaymentDdbConstants.FIELD_PROVIDER_STATUS, s(p.getProviderStatus()));
+    if (!isBlank(p.getProviderStatusCode()))
+      m.put(PaymentDdbConstants.FIELD_PROVIDER_STATUS, s(p.getProviderStatusCode()));
     putInstantAsEpochMillis(m, PaymentDdbConstants.FIELD_APPROVED_AT, p.getApprovedAt());
 
     // refund fields (있으면 저장)
@@ -301,6 +310,9 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     putInstantAsEpochMillis(m, PaymentOutboxDdbConstants.FIELD_CREATED_AT, o.getCreatedAt());
     putInstantAsEpochMillis(m, PaymentOutboxDdbConstants.FIELD_UPDATED_AT, o.getUpdatedAt());
     m.put(PaymentOutboxDdbConstants.FIELD_VER, n(defaultVer(o.getVer())));
+    m.put(PaymentOutboxDdbConstants.FIELD_PAYMENT_ID, s(o.getPaymentId()));
+    m.put(PaymentOutboxDdbConstants.FIELD_TARGET_TYPE, s(o.getTargetType()));
+    m.put(PaymentOutboxDdbConstants.FIELD_TARGET_ID, s(o.getTargetId()));
     m.put(PaymentOutboxDdbConstants.FIELD_ORDER_ID, s(o.getOrderId()));
     return m;
   }
@@ -339,6 +351,10 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     Map<String, AttributeValue> key = new HashMap<>();
     key.put(PaymentDdbConstants.FIELD_ID, s(paymentId));
     return key;
+  }
+
+  private static String orderPaymentId(String orderId) {
+    return PaymentTargetType.paymentId(PaymentTargetType.ORDER, orderId);
   }
 
   private Map<String, AttributeValue> pkOutbox(String outboxId) {

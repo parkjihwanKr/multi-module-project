@@ -9,7 +9,6 @@ import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromot
 import com.memecommerce.promotion.port.usecase.query.GetPromotionListQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
-import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class PromotionValidator {
 
@@ -75,16 +74,6 @@ public class PromotionValidator {
     requireNonNull(PromotionDdbConstants.FIELD_UPDATED_AT, now);
     if (command.isFlags())
       throw new PromotionCustomException(PromotionExceptionCode.INVALID_ARGUMENT, "flags");
-  }
-
-  public void validateQueryRepository(String table, DynamoDbClient dynamoDbClient) {
-    if (table == null || table.isBlank()) {
-      throw new PromotionCustomException(PromotionExceptionCode.REQUIRED_TABLE);
-    }
-
-    if (dynamoDbClient == null) {
-      throw new PromotionCustomException(PromotionExceptionCode.REQUIRED_DDB_CLIENT);
-    }
   }
 
   public void validateGetById(String id) {

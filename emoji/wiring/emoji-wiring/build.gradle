@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":emoji:domain:emoji-domain")
     implementation project(":emoji:app:emoji-app")
     implementation project(":emoji:port:emoji-port")
     implementation project(":emoji:infra:emoji-infra")

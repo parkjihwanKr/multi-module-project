@@ -1,8 +1,6 @@
 dependencies {
     implementation project(":meme:port:meme-port")
     implementation project(":meme:domain:meme-domain")
-    // api도 추가
-    // implementation project(":meme:api")
 
     implementation project(":user:port:user-port")
     implementation project(":file:port:file-port")

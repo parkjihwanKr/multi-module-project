@@ -3,6 +3,7 @@ package com.memecommerce.memeemoji.app;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiFinalRequest;
+import com.memecommerce.memeemoji.usecase.request.ConfirmMemeEmojiPaymentRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.DeleteMemeEmojiRequest;
@@ -13,6 +14,7 @@ import com.memecommerce.memeemoji.usecase.request.RejectMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.RejectMemeEmojiFinalRequest;
 import com.memecommerce.memeemoji.usecase.response.ApproveMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.usecase.response.ApproveMemeEmojiFinalResponse;
+import com.memecommerce.memeemoji.usecase.response.ConfirmMemeEmojiPaymentResponse;
 import com.memecommerce.memeemoji.usecase.response.CreateMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.usecase.response.CreateMemeEmojiResponse;
 import com.memecommerce.memeemoji.usecase.response.GetMemeEmojiResponse;
@@ -29,6 +31,7 @@ public interface MemeEmojiApplicationServiceV1 {
   RejectMemeEmojiDraftResponse rejectDraft(RejectMemeEmojiDraftRequest request);
   ApproveMemeEmojiFinalResponse approveFinal(ApproveMemeEmojiFinalRequest request);
   RejectMemeEmojiFinalResponse rejectFinal(RejectMemeEmojiFinalRequest request);
+  ConfirmMemeEmojiPaymentResponse confirmPayment(ConfirmMemeEmojiPaymentRequest request);
   GetMemeEmojiResponse get(GetMemeEmojiRequest request);
   PageResult<GetSummarizedMemeEmojiResponse> getSummarized(
       GetSummarizedMemeEmojiPageRequest request);

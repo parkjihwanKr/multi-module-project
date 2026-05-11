@@ -262,7 +262,8 @@ public class PaymentWiring {
     if (local != null) return local;
     synchronized (PaymentWiring.class) {
       if (cachedPaymentQueryRepository == null) {
-        cachedPaymentQueryRepository = new PaymentQueryRepositoryImplV1(enh(), ENV_TABLE);
+        cachedPaymentQueryRepository =
+            new PaymentQueryRepositoryImplV1(ddb(), ENV_TABLE, validator());
       }
       return cachedPaymentQueryRepository;
     }
@@ -325,6 +326,7 @@ public class PaymentWiring {
             new PaymentCommandOutboundPortImplV1(
                 clock(),
                 paymentProviderGatewayService(),
+                paymentCommandService(),
                 paymentQueryRepository(),
                 paymentAtomicRepository(),
                 paymentTxnRepository());
@@ -343,6 +345,7 @@ public class PaymentWiring {
                 clock(),
                 paymentFactory(),
                 paymentAtomicRepository(),
+                paymentQueryRepository(),
                 paymentTxnRepository());
       }
       return cachedPaymentCommandService;
