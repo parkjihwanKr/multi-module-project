@@ -138,7 +138,7 @@ public final class ProductWiring {
     }
   }
 
-  // 1) product ?´ë? repo
+  // 1) product ?ï¿½ï¿½? repo
   private static ProductRepositoryV1 productRepository() {
     ProductRepositoryV1 local = cachedRepository;
     if (local != null) return local;
@@ -344,7 +344,6 @@ public final class ProductWiring {
     }
   }
 
-  // TODO : ?´ë˜?¤ë§Œ ?¨ê²¨???í™©?´ê¸°?? ?¹ì¥???°ê²°???„ìš”ê°€ ?†ìŒ.
   public static ProductCommandOutboundPortV1 useCommandOutboundPort(){
     ProductCommandOutboundPortV1 local = cachedCommandOutboundPort;
     if (local != null) return local;
