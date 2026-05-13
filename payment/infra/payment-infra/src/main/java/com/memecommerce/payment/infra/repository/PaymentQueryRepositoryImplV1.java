@@ -1,47 +1,65 @@
 package com.memecommerce.payment.infra.repository;
 
 import com.memecommerce.payment.domain.entity.Payment;
+import com.memecommerce.payment.domain.entity.PaymentTargetType;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
+import com.memecommerce.payment.infra.mapper.PaymentItemMapper;
+import com.memecommerce.payment.infra.validator.PaymentValidator;
 import com.memecommerce.payment.port.repository.PaymentQueryRepositoryV1;
+import java.util.Map;
 import java.util.Optional;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
-import software.amazon.awssdk.enhanced.dynamodb.Key;
-import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public class PaymentQueryRepositoryImplV1 implements PaymentQueryRepositoryV1 {
-  private final DynamoDbTable<Payment> table;
+  private final DynamoDbClient dynamoDbClient;
+  private final String paymentTable;
+  private final PaymentValidator validator;
 
   public PaymentQueryRepositoryImplV1(
-      DynamoDbEnhancedClient enhanced, String paymentTable) {
-    if (enhanced == null)
+      DynamoDbClient dynamoDbClient, String paymentTable, PaymentValidator validator) {
+    if (dynamoDbClient == null)
       throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_ENH_DDB);
     if (paymentTable == null || paymentTable.isBlank())
       throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_TABLE);
+    if (validator == null)
+      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_OBJECT, "PaymentValidator");
 
-    this.table = enhanced.table(
-        paymentTable, TableSchema.fromImmutableClass(Payment.class));
+    this.dynamoDbClient = dynamoDbClient;
+    this.paymentTable = paymentTable;
+    this.validator = validator;
   }
 
   @Override
   public Optional<Payment> getPaymentWithVerById(String orderId) {
-    if (orderId == null || orderId.isBlank())
-      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "orderId");
-    return Optional.ofNullable(table.getItem(keyOf(orderId)));
+    validator.validGetPaymentWithVerById(orderId);
+    return getByPaymentId(PaymentTargetType.paymentId(PaymentTargetType.ORDER, orderId))
+        .or(() -> getByPaymentId(orderId));
+  }
+
+  @Override
+  public Optional<Payment> getPaymentWithVerByTarget(PaymentTargetType targetType, String targetId) {
+    validator.validGetPaymentWithVerByTarget(targetType, targetId);
+    return getByPaymentId(PaymentTargetType.paymentId(targetType, targetId));
   }
 
   @Override
   public Optional<Payment> getByIdentityId(String orderId, String paymentIntentKey) {
-    if (orderId == null || orderId.isBlank())
-      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "orderId");
-    if (paymentIntentKey == null || paymentIntentKey.isBlank())
-      throw new PaymentCustomException(
-          PaymentExceptionCode.REQUIRED_FIELDS, "paymentIntentKey");
-    return Optional.ofNullable(table.getItem(keyOf(orderId)));
+    validator.validGetByIdentityId(orderId, paymentIntentKey);
+    return getPaymentWithVerById(orderId)
+        .filter(payment -> paymentIntentKey.equals(payment.getPaymentIntentId()));
   }
 
-  private static Key keyOf(String partitionKey) {
-    return Key.builder().partitionValue(partitionKey).build();
+  private Optional<Payment> getByPaymentId(String paymentId) {
+    Map<String, AttributeValue> item = dynamoDbClient.getItem(g -> g
+            .tableName(paymentTable)
+            .key(PaymentDdbSupport.pk(paymentId)))
+        .item();
+
+    if (item == null || item.isEmpty()) {
+      return Optional.empty();
+    }
+    return Optional.of(PaymentItemMapper.toDomain(item));
   }
 }

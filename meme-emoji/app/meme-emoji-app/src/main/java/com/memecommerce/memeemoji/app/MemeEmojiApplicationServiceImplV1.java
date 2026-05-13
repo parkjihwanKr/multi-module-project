@@ -12,12 +12,18 @@ import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.constant.MemeEmojiRoleAuthorities;
 import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
+import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
+import com.memecommerce.payment.port.usecase.command.CreateTargetPaymentCommand;
+import com.memecommerce.payment.port.usecase.command.provider.ConfirmApplyProviderCommand;
+import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
 import com.memecommerce.memeemoji.usecase.command.ApproveMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.usecase.command.ApproveMemeEmojiFinalCommand;
 import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiCommand;
@@ -27,6 +33,7 @@ import com.memecommerce.memeemoji.usecase.command.PatchMemeEmojiCommand;
 import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiFinalCommand;
 import com.memecommerce.memeemoji.usecase.query.GetSummarizedMemeEmojiQuery;
+import com.memecommerce.memeemoji.usecase.request.ConfirmMemeEmojiPaymentRequest;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiFinalRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiDraftRequest;
@@ -39,6 +46,7 @@ import com.memecommerce.memeemoji.usecase.request.RejectMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.RejectMemeEmojiFinalRequest;
 import com.memecommerce.memeemoji.usecase.response.ApproveMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.usecase.response.ApproveMemeEmojiFinalResponse;
+import com.memecommerce.memeemoji.usecase.response.ConfirmMemeEmojiPaymentResponse;
 import com.memecommerce.memeemoji.usecase.response.CreateMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.usecase.response.CreateMemeEmojiResponse;
 import com.memecommerce.memeemoji.usecase.response.GetMemeEmojiResponse;
@@ -49,11 +57,14 @@ import com.memecommerce.memeemoji.usecase.response.RejectMemeEmojiFinalResponse;
 import com.memecommerce.memeemoji.usecase.result.GetSummarizedMemeEmojiResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationServiceV1 {
+  private static final String PAYMENT_TARGET_TYPE_MEME_EMOJI = "MEME_EMOJI";
 
   // 내부 BC
   private final MemeEmojiQueryServiceV1 memeEmojiQueryService;
@@ -65,6 +76,8 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
+  private final PaymentCommandOutboundPortV1 paymentCommandOutboundPort;
+  private final PaymentProviderGatewayServiceV1 paymentProviderGatewayService;
   private final MemeEmojiNotificationOrchestrator memeEmojiNotificationOrchestrator;
 
   @Override
@@ -93,7 +106,9 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
         emojiIllustrator,
         request.getName(),
         request.getDescription(),
-        request.getDetails());
+        request.getDetails(),
+        request.getAmount(),
+        request.getPrice());
     MemeEmoji memeEmoji = memeEmojiCommandService.createDraft(command);
 
     // 6) draft 생성 이후 emoji 담당자와 관리자에게 작업 요청 알림을 전송
@@ -158,7 +173,8 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     // 3) 반려 주체를 계산하고 command 로 상태를 반영
     MemeEmojiApprovalActor actor = resolveDraftApprovalActor(isAdmin, isIllustrator);
     MemeEmoji after = memeEmojiCommandService.rejectDraft(
-        RejectMemeEmojiDraftCommand.of(before.getId(), actor, before.getStatus(), request.getReason()));
+        RejectMemeEmojiDraftCommand.of(
+            before.getId(), actor, before.getStatus(), MemeEmojiReason.fromCode(request.getReason())));
 
     // 4) 초안 심사 결과 알림은 반려/승인이 최종 확정된 경우에만 생성자에게 전송
     //    - reject 는 즉시 최종 상태가 되므로 REJECTED 결과 알림이 발송됨
@@ -207,7 +223,11 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
 
     // 5) draft 승인 완료 상태를 final 대기 상태로 넘기기 위해 create command 를 수행
     MemeEmoji created = memeEmojiCommandService.create(
-        CreateMemeEmojiCommand.of(request.getId(), userIdentitySnapshot.getSub(), before.getStatus()));
+        CreateMemeEmojiCommand.of(
+            request.getId(),
+            userIdentitySnapshot.getSub(),
+            before.getStatus(),
+            calculateDefaultFee(before.getPrice())));
 
     // 6) 최종안 이미지가 등록되었음을 밈모지 생성자에게 알림
     //    - 이 단계는 이모지 담당자가 최종안을 이미지와 함께 올린 시점
@@ -230,6 +250,59 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
                 fileSnapshot.getCreatedAt(),
                 fileSnapshot.getSize()))
             .toList());
+  }
+
+  @Override
+  public ConfirmMemeEmojiPaymentResponse confirmPayment(ConfirmMemeEmojiPaymentRequest request) {
+    userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+
+    MemeEmoji memeEmoji = getValidMemeEmoji(request.getId());
+    if (memeEmoji.getIsDeleted() || !MemeEmojiStatus.ACTIVE.equals(memeEmoji.getStatus())) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS);
+    }
+    if (memeEmoji.getAmount() == null
+        || BigDecimal.valueOf(request.getAmount()).compareTo(memeEmoji.getAmount()) != 0) {
+      throw new MemeEmojiCustomException(
+          MemeEmojiExceptionCode.REQUIRED_FIELDS, "결제 금액이 공란입니다.");
+    }
+
+    ConfirmProviderResult providerResult =
+        paymentProviderGatewayService.confirmAndApply(
+            ConfirmApplyProviderCommand.builder()
+                .orderId(memeEmoji.getId())
+                .productId(memeEmoji.getId())
+                .provider("TOSS")
+                .paymentKey(request.getPaymentKey())
+                .idempotencyKey(request.getIdempotencyKey())
+                .productPrice(memeEmoji.getAmount())
+                .productQty(1L)
+                .totalPrice(memeEmoji.getAmount())
+                .currency(request.getCurrency())
+                .build());
+
+    paymentCommandOutboundPort.createTarget(
+        CreateTargetPaymentCommand.builder()
+            .targetType(PAYMENT_TARGET_TYPE_MEME_EMOJI)
+            .targetId(memeEmoji.getId())
+            .productId(memeEmoji.getId())
+            .idempotencyKey(request.getIdempotencyKey())
+            .productQty(1L)
+            .provider(providerResult.getProvider())
+            .amount(BigDecimal.valueOf(providerResult.getAmount()))
+            .currency(providerResult.getCurrency())
+            .providerPaymentKey(providerResult.getProviderPaymentKey())
+            .providerStatus(providerResult.getProviderStatus())
+            .paymentMethod(providerResult.getMethod())
+            .approvedAt(providerResult.getApprovedAt())
+            .rawReceipt(providerResult.getRawReceipt())
+            .build());
+
+    if (!"DONE".equals(providerResult.getProviderStatus())) {
+      throw new MemeEmojiCustomException(
+          MemeEmojiExceptionCode.REQUIRED_FIELDS, "payment was not completed");
+    }
+
+    return ConfirmMemeEmojiPaymentResponse.from(memeEmoji);
   }
 
   @Override
@@ -282,7 +355,8 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     // 3) 반려 주체를 계산하고 command 로 상태와 반려 사유 enum 을 반영
     MemeEmojiApprovalActor actor = resolveFinalApprovalActor(isAdmin, isOwner);
     MemeEmoji after = memeEmojiCommandService.rejectFinal(
-        RejectMemeEmojiFinalCommand.of(before.getId(), actor, before.getStatus(), request.getReason()));
+        RejectMemeEmojiFinalCommand.of(
+            before.getId(), actor, before.getStatus(), MemeEmojiReason.fromCode(request.getReason())));
 
     // 4) 최종안 반려가 확정되었음을 이모지 담당자에게 알림
     //    - rejectFinal reason 은 enum 으로 저장되며
@@ -473,5 +547,12 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
 
     // 3) 지원하지 않는 주체는 예외 처리
     throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNSUPPORTED_ACTOR);
+  }
+
+  private BigDecimal calculateDefaultFee(BigDecimal price) {
+    if (price == null) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_FIELDS, "price");
+    }
+    return price.multiply(new BigDecimal("0.10")).setScale(0, RoundingMode.HALF_UP);
   }
 }

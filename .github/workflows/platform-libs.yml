@@ -23,20 +23,26 @@ jobs:
       matrix:
         include:
           - id: platform-core
-            gradlePath: ':platform:adapters:core'
-            dir: 'platform/adapters/core'
+            gradlePath: ':platform:core'
+            dir: 'platform/core'
           - id: platform-http-lambda
-            gradlePath: ':platform:adapters:http-lambda'
-            dir: 'platform/adapters/http-lambda'
+            gradlePath: ':platform:lambda:http'
+            dir: 'platform/lambda/http'
           - id: platform-ddb-lambda
-            gradlePath: ':platform:adapters:ddb-lambda'
-            dir: 'platform/adapters/ddb-lambda'
+            gradlePath: ':platform:lambda:ddb'
+            dir: 'platform/lambda/ddb'
           - id: platform-s3
-            gradlePath: ':platform:adapters:s3'
-            dir: 'platform/adapters/s3'
+            gradlePath: ':platform:aws:s3'
+            dir: 'platform/aws/s3'
           - id: platform-sqs
-            gradlePath: ':platform:adapters:sqs'
-            dir: 'platform/adapters/sqs'
+            gradlePath: ':platform:aws:sqs'
+            dir: 'platform/aws/sqs'
+          - id: platform-ddb
+            gradlePath: ':platform:aws:ddb'
+            dir: 'platform/aws/ddb'
+          - id: platform-scheduler
+            gradlePath: ':platform:aws:scheduler'
+            dir: 'platform/aws/scheduler'
           - id: platform-wiring
             gradlePath: ':platform:wiring'
             dir: 'platform/wiring'

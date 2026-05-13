@@ -3,6 +3,7 @@ package com.memecommerce.payment.infra.validator;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import com.memecommerce.payment.domain.entity.Payment;
+import com.memecommerce.payment.domain.entity.PaymentTargetType;
 import com.memecommerce.payment.port.usecase.command.RefundPaymentTxnCommand;
 import java.time.Instant;
 
@@ -30,6 +31,22 @@ public class PaymentValidator {
   public void validConfirmAsync(String orderId, String outboxId) {
     validRequiredField("orderId", orderId);
     validRequiredField("outboxId", outboxId);
+  }
+
+  public void validGetPaymentWithVerById(String orderId) {
+    validRequiredField("orderId", orderId);
+  }
+
+  public void validGetPaymentWithVerByTarget(PaymentTargetType targetType, String targetId) {
+    if (targetType == null) {
+      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "targetType");
+    }
+    validRequiredField("targetId", targetId);
+  }
+
+  public void validGetByIdentityId(String orderId, String paymentIntentKey) {
+    validRequiredField("orderId", orderId);
+    validRequiredField("paymentIntentKey", paymentIntentKey);
   }
 
   public void validRefund(RefundPaymentTxnCommand command) {

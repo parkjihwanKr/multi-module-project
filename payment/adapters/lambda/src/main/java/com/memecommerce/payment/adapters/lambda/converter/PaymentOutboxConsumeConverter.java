@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.payment.port.usecase.outbox.ConsumePaymentOutboxCommand;
 import com.memecommerce.payment.port.usecase.sqs.event.ConsumePaymentOutboxEvent;
 import com.memecommerce.payment.port.usecase.sqs.event.PaymentOutboxQueueMessage;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
 import java.util.List;
 
 public final class PaymentOutboxConsumeConverter {
@@ -33,6 +33,9 @@ public final class PaymentOutboxConsumeConverter {
       return new ConsumePaymentOutboxEvent(
           message.outboxId(),
           message.eventType(),
+          message.paymentId(),
+          message.targetType(),
+          message.targetId(),
           message.orderId());
     } catch (JsonProcessingException e) {
       throw new IllegalArgumentException(

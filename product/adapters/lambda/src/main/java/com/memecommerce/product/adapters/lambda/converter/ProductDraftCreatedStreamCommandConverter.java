@@ -2,7 +2,7 @@ package com.memecommerce.product.adapters.lambda.converter;
 
 import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
 import com.amazonaws.services.lambda.runtime.events.models.dynamodb.AttributeValue;
-import com.memecommerce.platform.adapters.lambda.ddb.DdbStreamInsertMapper;
+import com.memecommerce.platform.lambda.ddb.DdbStreamInsertMapper;
 import com.memecommerce.product.port.usecase.event.PublishProductDraftCreatedToQueueCommand;
 import com.memecommerce.product.port.usecase.sqs.event.ProductDraftCreatedQueueMessage;
 import java.util.ArrayList;

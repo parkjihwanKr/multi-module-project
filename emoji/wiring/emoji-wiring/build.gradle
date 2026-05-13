@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":emoji:domain:emoji-domain")
     implementation project(":emoji:app:emoji-app")
     implementation project(":emoji:port:emoji-port")
     implementation project(":emoji:infra:emoji-infra")
@@ -6,8 +7,8 @@ dependencies {
     implementation project(":user:port:user-port")
     implementation project(":file:port:file-port")
 
-    implementation project(':platform:adapters:core')
-    implementation project(':common:infra')
+    implementation project(':platform:core')
+    implementation project(':platform:aws:ddb')
 
     implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
 }

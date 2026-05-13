@@ -36,7 +36,7 @@ public class MarkRefundPaymentCommand {
     ValidationAssert.ValidationErrors errors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("id", id),
-            () -> ValidationAssert.requirePositive("ver", ver),
+            () -> ValidationAssert.requireNonNegative("ver", ver),
             () -> ValidationAssert.requireNonNull("now", now),
             () -> ValidationAssert.requireNonBlank("paymentKeyId", paymentKeyId));
 

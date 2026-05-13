@@ -7,7 +7,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
@@ -17,11 +17,11 @@ import com.memecommerce.file.api.view.FileView;
 import com.memecommerce.file.port.service.FileApplicationServiceV1;
 import com.memecommerce.file.port.usecase.result.PresignResult;
 import com.memecommerce.file.wiring.FileWiring;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.user.wiring.UserWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -51,12 +51,12 @@ public class UploadsPresignHandler
     GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
     try {
-      // 1) 사용자 인증 정보를 검증
+      // 1) ?占쎌슜???占쎌쬆 ?占쎈낫占?寃占?
       String sub = AuthClaims.extractSub(req);
       if (sub == null || sub.isBlank())
-        return ApiErrorResponses.forbidden("UNAUTHORIZED", "권한이 없습니다.", t0);
+        return ApiErrorResponses.forbidden("UNAUTHORIZED", "沅뚰븳???占쎌뒿?占쎈떎.", t0);
 
-      // 2) Presign 요청 DTO를 파싱하고 검증
+      // 2) Presign ?占쎌껌 DTO占??占쎌떛?占쎄퀬 寃占?
       FileRequestDto.PresignDto dto =
           OM.readValue(req.body(), FileRequestDto.PresignDto.class);
 
@@ -67,16 +67,16 @@ public class UploadsPresignHandler
             ValidationMessages.joinMessages(violations), t0);
       }
 
-      // 3) Presign 요청을 application service로 전달
+      // 3) Presign ?占쎌껌??application service占??占쎈떖
       PresignResult presignResult =
           fileApplicationService.presign(
               FileApiConverter.toPresignUploadsCommand(dto, sub));
 
-      // 4) Presign 응답을 view로 변환 후 반환
+      // 4) Presign ?占쎈떟??view占?蹂????諛섑솚
       FileView view = FileView.toView(presignResult);
       StandardResponse<FileView> payload = StandardResponse.ok(view);
       return ApiSuccessResponses.ok(payload, t0, ctx.getAwsRequestId());
-    } catch (DomainException e) {
+    } catch (BusinessException e) {
       String errorCode = e.getErrorCode();
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(errorCode), errorCode, e.getMessage(), t0);
@@ -86,3 +86,4 @@ public class UploadsPresignHandler
     }
   }
 }
+

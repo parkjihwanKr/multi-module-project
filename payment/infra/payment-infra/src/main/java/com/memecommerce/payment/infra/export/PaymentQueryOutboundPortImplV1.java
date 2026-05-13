@@ -17,18 +17,20 @@ public class PaymentQueryOutboundPortImplV1 implements PaymentQueryOutboundPortV
 
   @Override
   public RefundPaymentSnapshot getRefundSnapshot(GetPaymentQuery query) {
-    Payment payment = getByOrderId(query.getOrderId());
+    Payment payment = paymentQueryRepository.getPaymentWithVerById(query.getOrderId())
+        .orElseThrow(()-> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
     return RefundPaymentSnapshot.from(payment);
   }
 
   @Override
   public PaymentSnapshot get(GetPaymentQuery query) {
-    Payment payment = getByOrderId(query.getOrderId());
-    return PaymentSnapshot.from(payment);
+    return getByOrderId(query.getOrderId());
   }
 
-  private Payment getByOrderId(String orderId) {
-    return paymentQueryRepository.getPaymentWithVerById(orderId)
+  @Override
+  public PaymentSnapshot getByOrderId(String orderId) {
+    Payment payment = paymentQueryRepository.getPaymentWithVerById(orderId)
         .orElseThrow(()-> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
+    return PaymentSnapshot.from(payment);
   }
 }

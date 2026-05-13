@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "MemeCommerce Platform - shared operational lambda"
+Description: "MemeCommerce Platform - shared platform operational resources"
 
 Parameters:
   DeployEnv:

@@ -1,9 +1,9 @@
 package com.memecommerce.payment.domain.exception;
 
 
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 
-public class PaymentCustomException extends DomainException {
+public class PaymentCustomException extends BusinessException {
   private final PaymentExceptionCode code;
   public PaymentExceptionCode getCode(){
     return code;
@@ -18,4 +18,5 @@ public class PaymentCustomException extends DomainException {
     this.code = code;
   }
 }
+
 

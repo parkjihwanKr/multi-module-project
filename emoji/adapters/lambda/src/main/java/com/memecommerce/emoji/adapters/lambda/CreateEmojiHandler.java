@@ -12,11 +12,11 @@ import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.usecase.response.CreateEmojiResponse;
 import com.memecommerce.emotion.api.converter.EmojiApiConverter;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 import jakarta.validation.Validation;
@@ -42,17 +42,17 @@ public class CreateEmojiHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    // 1) 시간 측정
+    // 1) ?占쎄컙 痢≪젙
     var httpRequest = new ApiGwV2RequestAdapter(event);
     long t0 = System.nanoTime();
 
     try {
-      // 2) 사용자 검증
+      // 2) ?占쎌슜??寃占?
       String sub = AuthClaims.extractSub(httpRequest);
       if(sub == null || sub.isBlank())
-        return ApiErrorResponses.forbidden("UNAUTHORIZED", "권한이 없습니다.", t0);
+        return ApiErrorResponses.forbidden("UNAUTHORIZED", "沅뚰븳???占쎌뒿?占쎈떎.", t0);
 
-      // 3) Body 파싱 + DTO 검증
+      // 3) Body ?占쎌떛 + DTO 寃占?
       EmojiRequestDto.CreateOneDto dto =
           OM.readValue(httpRequest.body(), EmojiRequestDto.CreateOneDto.class);
       var violations = VALIDATOR.validate(dto);
@@ -60,15 +60,16 @@ public class CreateEmojiHandler
         return ApiErrorResponses.badRequest(
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
-      // 4) 이모지 생성 요청/응답
+      // 4) ?占쎈え吏 ?占쎌꽦 ?占쎌껌/?占쎈떟
       CreateEmojiResponse createEmojiResponse
           = emojiApplicationService.create(EmojiApiConverter.toCreateRequest(sub, dto));
 
-      // 5) 최종 응답
+      // 5) 理쒖쥌 ?占쎈떟
       StandardResponse<CreateEmojiResponse> payload = StandardResponse.ok(createEmojiResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     }catch (Exception e) {
-      return ApiErrorResponses.badRequest("BAD-REQUEST", "에러", t0);
+      return ApiErrorResponses.badRequest("BAD-REQUEST", "?占쎈윭", t0);
     }
   }
 }
+

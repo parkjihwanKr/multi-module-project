@@ -1,6 +1,6 @@
 package com.memecommerce.session.port.usecase.command;
 
-import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.domain.DomainAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -13,8 +13,11 @@ public class CreateSessionCommand {
   @Builder
   private CreateSessionCommand(
       String sub, String refreshToken, long refreshTtlSec){
-    this.sub = ValidationAssert.requireNonBlank("sub", sub);
-    this.refreshToken = ValidationAssert.requireNonBlank("refreshToken", refreshToken);
+    DomainAssert.requireNonBlank("sub", sub);
+    DomainAssert.requireNonBlank("refreshToken", refreshToken);
+
+    this.sub = sub;
+    this.refreshToken = refreshToken;
     this.refreshTtlSec = refreshTtlSec;
   }
 

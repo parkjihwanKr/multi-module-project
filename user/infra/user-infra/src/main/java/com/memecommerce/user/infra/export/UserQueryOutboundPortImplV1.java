@@ -71,7 +71,7 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
   public UserIdentitySnapshot getIdentitySnapshot(String sub) {
     User user = userQueryRepository.findBySub(sub).orElseThrow(
         ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
-    return UserIdentitySnapshot.of(user.getId(), user.getSub(), user.getRole().getAuthority());
+    return UserIdentitySnapshot.from(user);
   }
 
   @Override
@@ -92,11 +92,20 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
   @Override
   public UserIdentitySnapshot getAdmin(){
     List<User> adminList = userQueryRepository.findAllAdmin(Role.ADMIN.getAuthority());
-    // 2) 랜덤으로 admin 한 명 선택
+    // 2) 랜덤으로 admin 한 명 선택 - 임시
     User admin = adminList.get(getRandomIndex(adminList.size()));
 
     // 3) admin Snapshot
     return UserIdentitySnapshot.from(admin);
+  }
+
+  @Override
+  public UserIdentitySnapshot getSeller(String sub) {
+    User user = userQueryRepository.findBySub(sub).orElseThrow(
+        ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
+    if (!user.getRole().equals(Role.SELLER))
+      throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
+    return UserIdentitySnapshot.from(user);
   }
 
   private int getRandomIndex(int size) {

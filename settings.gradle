@@ -5,6 +5,7 @@ include(
         ":common:api",
         ":common:contract",
         ":common:domain",
+        ":common:error",
         ":common:infra",
         ":common:types",
         ":common:utils",
@@ -72,14 +73,16 @@ include(
         ":payment:wiring:payment-wiring",
 
         ":platform",
-        ":platform:adapters",
-        ":platform:adapters:core",
-        ":platform:adapters:ddb-lambda",
-        ":platform:adapters:http-lambda",
-        ":platform:adapters:s3",
-        ":platform:adapters:sqs",
-        ":platform:ops",
+        ":platform:core",
+        ":platform:lambda",
+        ":platform:lambda:ddb",
+        ":platform:lambda:http",
         ":platform:wiring",
+        ":platform:aws",
+        ":platform:aws:s3",
+        ":platform:aws:sqs",
+        ":platform:aws:ddb",
+        ":platform:aws:scheduler",
 
         ":product",
         ":product:adapters",
@@ -96,6 +99,22 @@ include(
         ":product:port:product-port",
         ":product:wiring",
         ":product:wiring:product-wiring",
+
+        ":promotion",
+        ":promotion:adapters",
+        ":promotion:adapters:lambda",
+        ":promotion:api",
+        ":promotion:api:promotion-api",
+        ":promotion:app",
+        ":promotion:app:promotion-app",
+        ":promotion:domain",
+        ":promotion:domain:promotion-domain",
+        ":promotion:infra",
+        ":promotion:infra:promotion-infra",
+        ":promotion:port",
+        ":promotion:port:promotion-port",
+        ":promotion:wiring",
+        ":promotion:wiring:promotion-wiring",
 
         ":reservation",
         ":reservation:domain",
@@ -204,6 +223,7 @@ include(
 project(":order:adapters:lambda").name = "order-adapters-lambda"
 project(":payment:adapters:lambda").name = "payment-adapters-lambda"
 project(":product:adapters:lambda").name = "product-adapters-lambda"
+project(":promotion:adapters:lambda").name = "promotion-adapters-lambda"
 project(":file:adapters:lambda").name = "file-adapters-lambda"
 project(":user:adapters:lambda").name = "user-adapters-lambda"
 project(":meme:adapters:lambda").name = "meme-adapters-lambda"

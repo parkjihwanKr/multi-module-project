@@ -13,8 +13,10 @@ import com.memecommerce.order.port.usecase.general.response.RefundOrderResponse;
 import com.memecommerce.order.port.usecase.general.response.PatchOrderResponse;
 import com.memecommerce.order.port.usecase.general.result.GetMyOrderResult;
 import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
+import com.memecommerce.order.port.usecase.request.ConfirmOrderPaymentRequest;
 import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
 import com.memecommerce.order.port.usecase.request.GetOrderRequest;
+import com.memecommerce.order.port.usecase.response.ConfirmOrderPaymentResponse;
 import com.memecommerce.order.port.usecase.response.GetOrderResponse;
 
 public interface OrderApplicationServiceV2 {
@@ -27,4 +29,5 @@ public interface OrderApplicationServiceV2 {
   RefundOrderResponse refundSync(RefundOrderRequest request);
   void softDeleteOrRestore(DeleteRestoreOrderRequest request);
   GetOrderResponse get(GetOrderRequest request);
+  ConfirmOrderPaymentResponse confirmPayment(ConfirmOrderPaymentRequest request);
 }

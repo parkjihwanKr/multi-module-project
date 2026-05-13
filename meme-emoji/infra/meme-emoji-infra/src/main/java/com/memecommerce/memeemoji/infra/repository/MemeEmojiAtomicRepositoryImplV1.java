@@ -19,6 +19,7 @@ import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.S
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_DESCRIPTION;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_DETAILS;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_FALSE;
+import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_FEE;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_FINAL_PENDING;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_FROM_STATUS;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_NAME;
@@ -171,6 +172,7 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
     values.put(VALUE_FROM_STATUS, MemeEmojiItemMapper.stringAttr(command.getFromStatus().getCode()));
     values.put(VALUE_FINAL_PENDING, MemeEmojiItemMapper.stringAttr(STATUS_FINAL_PENDING));
     values.put(VALUE_UPDATED_AT, MemeEmojiItemMapper.instantAttr(now));
+    values.put(VALUE_FEE, MemeEmojiItemMapper.decimalAttr(command.getFee()));
     values.put(VALUE_NULL, MemeEmojiItemMapper.nullAttr());
     values.put(VALUE_FALSE, MemeEmojiItemMapper.boolAttr(false));
     values.put(VALUE_VER_INC, MemeEmojiItemMapper.numberAttr(1));

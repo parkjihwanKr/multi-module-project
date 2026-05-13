@@ -7,11 +7,11 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.usecase.response.GetEmojiResponse;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -34,22 +34,23 @@ public class GetEmojiHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    // 1) 시간 측정
+    // 1) ?쒓컙 痢≪젙
     long t0 = System.nanoTime();
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
     try {
-      // 2) QueryStringParam 안의 id 추출
+      // 2) QueryStringParam route path id 異붿텧
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
-      // 3) Emoji 조회 요청
+      // 3) Emoji 議고쉶 ?붿껌
       GetEmojiResponse emojiResponse = emojiApplicationService.get(id);
 
-      // 4) 최종 Emoji 조회 응답
+      // 4) 理쒖쥌 Emoji 議고쉶 ?묐떟
       StandardResponse<GetEmojiResponse> payload = StandardResponse.ok(emojiResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     }catch (Exception e) {
-      return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), "에러", t0);
+      return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), "?占쎈윭", t0);
     }
   }
 }
+

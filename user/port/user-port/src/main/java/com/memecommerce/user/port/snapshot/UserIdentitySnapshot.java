@@ -9,19 +9,14 @@ public class UserIdentitySnapshot {
   private final String id;
   private final String sub;
   private final String role;
+  private final String nickname;
+
   @Builder
-  private UserIdentitySnapshot(String id, String sub, String role){
+  private UserIdentitySnapshot(String id, String sub, String role, String nickname){
     this.id = id;
     this.sub = sub;
     this.role = role;
-  }
-
-  public static UserIdentitySnapshot of(String id, String sub, String role){
-    return UserIdentitySnapshot.builder()
-        .id(id)
-        .sub(sub)
-        .role(role)
-        .build();
+    this.nickname = nickname;
   }
 
   public static UserIdentitySnapshot from(User user){
@@ -29,6 +24,7 @@ public class UserIdentitySnapshot {
         .id(user.getId())
         .sub(user.getId())
         .role(user.getRole().getAuthority())
+        .nickname(user.getNickname())
         .build();
   }
 }

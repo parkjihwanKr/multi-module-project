@@ -1,0 +1,64 @@
+package com.memecommerce.order.app.policy.create;
+
+import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.order.app.plan.CreateOrderPlan;
+import com.memecommerce.order.domain.OrderAssert;
+import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.exception.OrderCustomException;
+import com.memecommerce.order.domain.exception.OrderExceptionCode;
+import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
+import com.memecommerce.order.port.usecase.txn.command.CreateTxnCommand;
+import com.memecommerce.product.port.snapshot.ProductSnapshot;
+import java.time.Duration;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+/** 생성 요청을 검증하고 생성 트랜잭션 명세를 만든다. */
+public class CreateOrderPolicyImplV1 implements CreateOrderPolicyV1 {
+
+  private static final Duration REUSE_MIN_REMAINING = Duration.ofSeconds(30);
+
+  // private final InventoryReservationOutboundPortV1 inventoryReservationOutboundPort;
+
+  @Override
+  public CreateOrderPlan plan(
+      CreateOrderCommand cmd, ProductSnapshot snapshot, Optional<Order> existingOrderOpt) {
+
+    DomainAssert.requireNonNull("cmd", cmd);
+    DomainAssert.requireNonNull("snapshot", snapshot);
+
+    // 0) 기본 파라미터 검증(정책 관점)
+    DomainAssert.requireNonBlank("orderedSub", cmd.getOrderedSub());
+    DomainAssert.requireNonBlank("productId", cmd.getProductId());
+    DomainAssert.requireNonBlank("orderId", cmd.getId());
+    DomainAssert.requireNonBlank("idempotencyKey", cmd.getIdempotencyKey());
+    DomainAssert.requireNonBlank("paymentKey", cmd.getPaymentKey());
+    DomainAssert.requireNonNull("quantity", cmd.getQuantity());
+    OrderAssert.assertPositiveQuantity(cmd.getQuantity());
+
+    // 1) "현재 사용자/상품" 관점 PREPARE가 있다면, 반드시 그 orderId로만 create 가능
+    //    (overwrite로 새 PREPARE를 만들었는데 옛 orderId로 create 들어오는 케이스 방지)
+    if (existingOrderOpt.isPresent()) {
+      Order existing = existingOrderOpt.get();
+      if (!existing.getId().equals(cmd.getId())) {
+        throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+      }
+    }
+
+    // 2) Hold TTL 여유 검증(최소 30초 남아있어야 create 진행)
+    //    - consume/txn 사이 TTL 경계 실패 UX를 줄임
+    // inventoryReservationOutboundPort.assertReusableTtl(
+    //     cmd.getId(), cmd.getProductId());
+
+    // 3) 최종 트랜잭션 명세(포트 커맨드) 조립
+    CreateTxnCommand txn = CreateTxnCommand.of(
+        cmd.getId(), cmd.getProductId(), cmd.getQuantity(),
+        cmd.getOrderedSub(), cmd.getIdempotencyKey(),
+        cmd.getPaymentKey(), cmd.getPaymentProvider(),
+        cmd.getPaymentMethod(), cmd.getAmount(), cmd.getCurrency());
+
+    return CreateOrderPlan.from(txn, false);
+  }
+}
+

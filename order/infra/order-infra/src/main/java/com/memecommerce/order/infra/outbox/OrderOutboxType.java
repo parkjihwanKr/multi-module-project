@@ -10,8 +10,10 @@ import lombok.Getter;
 public enum OrderOutboxType {
   TYPE_DEFAULT("TYPE_DEFAULT"),
   TYPE_PREPARE_COMPENSATE("TYPE_PREPARE_COMPENSATE"),
+  TYPE_CONFIRM_PAYMENT_FAILED("TYPE_CONFIRM_PAYMENT_FAILED"),
   TYPE_REFUND_REQUESTED("TYPE_REFUND_REQUESTED"),
-  TYPE_STATUS_REQUESTED("TYPE_STATUS_REQUESTED"),;
+  TYPE_STATUS_REQUESTED("TYPE_STATUS_REQUESTED"),
+  ;
 
   @Getter
   private final String code;
@@ -31,6 +33,7 @@ public enum OrderOutboxType {
 
     if ("TYPE_DEFAULT".equals(s)) return TYPE_DEFAULT;
     if ("TYPE_PREPARE_COMPENSATE".equals(s)) return TYPE_PREPARE_COMPENSATE;
+    if ("TYPE_CONFIRM_PAYMENT_FAILED".equals(s)) return TYPE_CONFIRM_PAYMENT_FAILED;
     if ("TYPE_REFUND_REQUESTED".equals(s)) return TYPE_REFUND_REQUESTED;
     if ("TYPE_STATUS_REQUESTED".equals(s)) return TYPE_STATUS_REQUESTED;
 
@@ -39,7 +42,10 @@ public enum OrderOutboxType {
   
   public static OrderOutboxType fromCode(String code){
     Set<OrderOutboxType> typeSet = Set.of(
-        TYPE_PREPARE_COMPENSATE, TYPE_STATUS_REQUESTED, TYPE_REFUND_REQUESTED);
+        TYPE_PREPARE_COMPENSATE,
+        TYPE_CONFIRM_PAYMENT_FAILED,
+        TYPE_STATUS_REQUESTED,
+        TYPE_REFUND_REQUESTED);
     for (OrderOutboxType type : typeSet)
       if (type.getCode().equals(code))
         return type;

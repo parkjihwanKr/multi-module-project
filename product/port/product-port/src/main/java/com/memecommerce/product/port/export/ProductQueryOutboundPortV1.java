@@ -1,7 +1,9 @@
 package com.memecommerce.product.port.export;
 
+import com.memecommerce.product.port.snapshot.ProductSalesSnapshot;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 
 public interface ProductQueryOutboundPortV1 {
-  ProductSnapshot findOnSaleSnapshotById(String productId);
+  ProductSnapshot findOnSaleSnapshotById(String id);
+  ProductSalesSnapshot getOnSalesSnapshot(String id);
 }

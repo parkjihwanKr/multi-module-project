@@ -1,7 +1,7 @@
 package com.memecommerce.order.app;
 
 import com.memecommerce.order.app.plan.DeleteRestoreOrderPlan;
-import com.memecommerce.order.app.policy.DeleteRestoreOrderPolicyV1;
+import com.memecommerce.order.app.policy.softdelete.DeleteRestoreOrderPolicyV1;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.app.OrderDeleteRestoreApplicationServiceV1;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;

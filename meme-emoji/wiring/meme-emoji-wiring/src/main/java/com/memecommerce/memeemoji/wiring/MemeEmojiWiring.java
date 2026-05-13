@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
@@ -41,7 +41,10 @@ import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
+import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -56,7 +59,6 @@ public class MemeEmojiWiring {
 
   private static volatile DynamoDbClient cachedDdb;
   private static volatile String cachedMemeEmojisTableName;
-  private static volatile Clock cachedClock;
   private static volatile ObjectMapper cachedObjectMapper;
   private static volatile MemeEmojiFactory cachedMemeFactory;
   private static volatile MemeEmojiApplicationServiceV1 cachedApplicationService;
@@ -109,12 +111,7 @@ public class MemeEmojiWiring {
   }
 
   private static Clock clock() {
-    Clock local = cachedClock;
-    if (local != null) return local;
-    synchronized (MemeEmojiWiring.class) {
-      if (cachedClock == null) cachedClock = Clock.systemUTC();
-      return cachedClock;
-    }
+    return PlatformClocks.utc();
   }
 
   private static ObjectMapper objectMapper() {
@@ -311,6 +308,8 @@ public class MemeEmojiWiring {
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
       UserQueryOutboundPortV1 userQueryOutboundPort,
       FileOutboundPortV1 fileOutboundPort,
+      PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
+      PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
     if (cachedApplicationService != null) return cachedApplicationService;
     synchronized (MemeEmojiWiring.class) {
@@ -323,6 +322,8 @@ public class MemeEmojiWiring {
             emojiQueryOutboundPort,
             userQueryOutboundPort,
             fileOutboundPort,
+            paymentCommandOutboundPort,
+            paymentProviderGatewayService,
             notificationOrchestrator(userQueryOutboundPort, notificationCommandOutboundPort));
       }
       return cachedApplicationService;

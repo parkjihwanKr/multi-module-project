@@ -2,5 +2,5 @@ dependencies {
     implementation project(':inventory:domain:inventory-domain')
     implementation project(':inventory:port:inventory-port')
 
-    implementation project(":common:infra")
+    implementation project(":platform:aws:ddb")
 }

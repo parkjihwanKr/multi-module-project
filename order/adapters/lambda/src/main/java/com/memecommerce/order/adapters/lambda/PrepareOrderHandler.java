@@ -8,20 +8,20 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.usecase.general.response.PrepareOrderResponse;
-import com.memecommerce.platform.adapters.core.http.HttpHeaders;
-import com.memecommerce.platform.adapters.core.idempotency.IdempotencyKeyValidator;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.core.http.HttpHeaders;
+import com.memecommerce.platform.core.idempotency.IdempotencyKeyValidator;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -57,7 +57,7 @@ public class PrepareOrderHandler
 
     String sub = AuthClaims.extractSub(request);
     if (sub == null || sub.isBlank()) {
-      return ApiErrorResponses.forbidden("UNAUTHORIZED", "유효한 사용자 정보가 없습니다.", t0);
+      return ApiErrorResponses.forbidden("UNAUTHORIZED", "?占쏀슚???占쎌슜???占쎈낫媛 ?占쎌뒿?占쎈떎.", t0);
     }
 
     try {
@@ -81,10 +81,10 @@ public class PrepareOrderHandler
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
 
     } catch (JsonProcessingException jpe) {
-      return ApiErrorResponses.badRequest("BAD_REQUEST", "요청 JSON 형식이 올바르지 않습니다.", t0);
+      return ApiErrorResponses.badRequest("BAD_REQUEST", "?占쎌껌 JSON ?占쎌떇???占쎈컮瑜댐옙? ?占쎌뒿?占쎈떎.", t0);
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", iae.getMessage(), t0);
-    } catch (DomainException de) {
+    } catch (BusinessException de) {
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
           de.getErrorCode(),
@@ -96,3 +96,4 @@ public class PrepareOrderHandler
     }
   }
 }
+

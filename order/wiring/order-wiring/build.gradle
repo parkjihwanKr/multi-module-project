@@ -2,18 +2,20 @@ dependencies {
     implementation project(":order:port:order-port")
     implementation project(":order:app:order-app")
     implementation project(":order:infra:order-infra")
+    implementation project(":order:domain:order-domain")
 
-    // ì™¸ë¶€ BC port
+    // ?¸ë? BC port
     implementation project(":user:port:user-port")
     implementation project(":product:port:product-port")
     implementation project(":inventory:port:inventory-port")
     implementation project(":reservation:port:reservation-port")
     implementation project(":payment:port:payment-port")
+    implementation project(":notification:port:notification-port")
 
-    implementation project(':platform:adapters:core')
-    implementation project(':common:infra')
+    implementation project(':platform:core')
+    implementation project(':platform:aws:ddb')
 
-    api project(':platform:adapters:sqs')
+    api project(':platform:aws:sqs')
 
     implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
 }

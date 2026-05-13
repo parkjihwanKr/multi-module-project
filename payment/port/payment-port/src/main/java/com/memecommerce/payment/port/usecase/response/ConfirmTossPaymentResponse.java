@@ -21,7 +21,7 @@ public class ConfirmTossPaymentResponse {
   public static ConfirmTossPaymentResponse of(
       Payment payment, String orderStatus, String reservationStatus) {
     return ConfirmTossPaymentResponse.builder()
-        .orderId(payment.getId())
+        .orderId(payment.getTargetId())
         .paymentId(payment.getPaymentKeyId())
         .idempotencyKey(payment.getPaymentIntentId())
         .orderStatus(orderStatus)
@@ -34,7 +34,7 @@ public class ConfirmTossPaymentResponse {
 
   public static ConfirmTossPaymentResponse failedFrom(Payment payment) {
     return ConfirmTossPaymentResponse.builder()
-        .orderId(payment.getId())
+        .orderId(payment.getTargetId())
         .paymentId(payment.getPaymentKeyId())
         .idempotencyKey(payment.getPaymentIntentId())
         .paymentMethod(payment.getPaymentMethod())

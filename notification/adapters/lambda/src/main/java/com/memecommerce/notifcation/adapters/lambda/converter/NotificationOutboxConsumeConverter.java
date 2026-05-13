@@ -2,7 +2,7 @@ package com.memecommerce.notifcation.adapters.lambda.converter;
 
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.memecommerce.notifcation.port.usecase.sqs.event.NotificationOutboxQueueMessage;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
 
 public final class NotificationOutboxConsumeConverter {
 

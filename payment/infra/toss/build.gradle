@@ -7,9 +7,9 @@ dependencies {
     api project(':payment:infra:payment-infra')
     implementation project(':payment:port:payment-port')
 
-    implementation project(':platform:adapters:core')
+    implementation project(':platform:core')
     implementation project(':common:warmup')
-    api project(':common:infra')
+    api project(':platform:aws:ddb')
     api project(':common:api')
 
     implementation 'org.slf4j:slf4j-api:2.0.13'

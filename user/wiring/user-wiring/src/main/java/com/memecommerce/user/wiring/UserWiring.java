@@ -1,14 +1,16 @@
 package com.memecommerce.user.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.infra.aws.AwsClients;
-import com.memecommerce.common.wiring.CommonWiring;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.user.app.AuthApplicationServiceImplV1;
 import com.memecommerce.user.app.UserApplicationServiceImplV1;
 import com.memecommerce.user.app.policy.PatchUserPolicyImplV1;
+import com.memecommerce.user.app.policy.PatchUserPolicyV1;
 import com.memecommerce.user.infra.cognito.CognitoTokenClient;
 import com.memecommerce.user.infra.env.EnvProvider;
 import com.memecommerce.user.infra.env.EnvVars;
@@ -37,7 +39,6 @@ import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public final class UserWiring {
@@ -49,9 +50,11 @@ public final class UserWiring {
   private static volatile AuthServiceV1 cachedAuthService;
   private static volatile UserQueryRepositoryV1 cachedCrudRepo;
   private static volatile UserAtomicRepositoryV1 cachedAtomicRepo;
+  private static volatile PatchUserPolicyV1 cachedPatchUserPolicy;
   private static volatile UserApplicationServiceV1 cachedApplicationService;
   private static volatile AuthApplicationServiceV1 cachedAuthApplicationService;
   private static volatile UserQueryOutboundPortV1 cachedPort;
+  private static volatile ObjectMapper om;
   private static volatile HttpClient httpClient;
   private static final String ENV_TABLE
       = Optional.ofNullable(System.getenv("USERS_TABLE"))
@@ -60,12 +63,14 @@ public final class UserWiring {
   private static DynamoDbClient ddbClient() {
     return AwsClients.DDB;
   }
-  private static DynamoDbEnhancedClient enhancedClient() {
-    return AwsClients.ENH;
-  }
 
   private static ObjectMapper objectMapper() {
-    return CommonWiring.objectMapper();
+    ObjectMapper local = om;
+    if (local != null) return local;
+    synchronized (UserWiring.class) {
+      if (om == null) om = JsonMapperFactory.defaultMapper();
+      return om;
+    }
   }
 
   private static HttpClient httpClient(){
@@ -83,7 +88,7 @@ public final class UserWiring {
   }
 
   private static Clock clock() {
-    return CommonWiring.clock();
+    return PlatformClocks.utc();
   }
 
   public static PubIdGenerator pubIdGenerator(){
@@ -135,6 +140,18 @@ public final class UserWiring {
     }
   }
 
+  public static PatchUserPolicyV1 patchUserPolicy() {
+    PatchUserPolicyV1 local = cachedPatchUserPolicy;
+    if (local != null) return local;
+
+    synchronized (UserWiring.class) {
+      if (cachedPatchUserPolicy == null) {
+        cachedPatchUserPolicy = new PatchUserPolicyImplV1();
+      }
+      return cachedPatchUserPolicy;
+    }
+  }
+
   public static AuthServiceV1 authService() {
     AuthServiceV1 local = cachedAuthService;
     if (local != null) return local;
@@ -183,15 +200,14 @@ public final class UserWiring {
     synchronized (UserWiring.class) {
       if (cachedApplicationService == null) {
         cachedApplicationService
-            = new UserApplicationServiceImplV1(
-                userService(), fileOutboundPort, new PatchUserPolicyImplV1());
+            = new UserApplicationServiceImplV1(userService(), fileOutboundPort, patchUserPolicy());
       }
       return cachedApplicationService;
     }
   }
 
   public static AuthApplicationServiceV1 authApplicationService(
-      SessionQueryOutboundPortV1 sessionQueryOutboundPort,
+      SessionQueryOutboundPortV1 sessionOutboundPort,
       SessionCommandOutboundPortV1 sessionCommandOutboundPort) {
 
     AuthApplicationServiceV1 local = cachedAuthApplicationService;
@@ -199,11 +215,10 @@ public final class UserWiring {
 
     synchronized (UserWiring.class) {
       if (cachedAuthApplicationService == null) {
-        IdentityParser parser = new IdentityParserImpl(); // Jsons 주입 제거
+        IdentityParser parser = new IdentityParserImpl(); // Jsons 주입 ?�거
         cachedAuthApplicationService =
             new AuthApplicationServiceImplV1(
-                authService(), userService(), parser,
-                sessionQueryOutboundPort, sessionCommandOutboundPort);
+                authService(), userService(), parser, sessionOutboundPort, sessionCommandOutboundPort);
       }
       return cachedAuthApplicationService;
     }

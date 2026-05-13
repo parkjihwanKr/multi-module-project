@@ -4,12 +4,13 @@ plugins {
 }
 
 dependencies {
+    implementation project(':common:error')
     implementation project(":user:api:user-api")
     implementation project(":user:port:user-port")
 
-    implementation project(":platform:adapters:core")
-    implementation project(":platform:adapters:http-lambda")
-    implementation project(":platform:adapters:ddb-lambda")
+    implementation project(":platform:core")
+    implementation project(":platform:lambda:http")
+    implementation project(":platform:lambda:ddb")
     implementation project(':platform:wiring')
 
     implementation project(':common:web')

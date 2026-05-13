@@ -19,6 +19,9 @@ public class CreateMemeEmojiItemMapper extends MemeEmojiItemMapper {
     item.put(MemeEmojiDdbConstants.FIELD_NAME, stringAttr(memeEmoji.getName()));
     item.put(MemeEmojiDdbConstants.FIELD_DESCRIPTION, stringAttr(memeEmoji.getDescription()));
     item.put(MemeEmojiDdbConstants.FIELD_DETAILS, stringAttr(memeEmoji.getDetails()));
+    item.put(MemeEmojiDdbConstants.FIELD_AMOUNT, decimalAttr(memeEmoji.getAmount()));
+    item.put(MemeEmojiDdbConstants.FIELD_PRICE, decimalAttr(memeEmoji.getPrice()));
+    item.put(MemeEmojiDdbConstants.FIELD_FEE, decimalAttr(memeEmoji.getFee()));
     item.put(MemeEmojiDdbConstants.FIELD_STATUS, stringAttr(memeEmoji.getStatus().getCode()));
     item.put(MemeEmojiDdbConstants.FIELD_IS_DELETED, boolAttr(memeEmoji.getIsDeleted()));
     item.put(MemeEmojiDdbConstants.FIELD_CREATED_AT, instantAttr(memeEmoji.getCreatedAt()));

@@ -22,6 +22,7 @@ public class ProductValidator {
     requireNonNull(ProductDdbConstants.FIELD_STATUS, product.getStatus());
     requireNonBlank(ProductDdbConstants.FIELD_STATUS_CREATED_AT, product.getStatusCreatedAt());
     requirePositive(ProductDdbConstants.FIELD_VER, product.getVer());
+    requireValidSalePeriod(product.getSaleStartAt(), product.getSaleEndAt());
   }
 
   public void validateUpdate(UpdateProductCommand command, Instant now) {
@@ -55,6 +56,18 @@ public class ProductValidator {
   public void requirePositive(String fieldName, Long value) {
     if (value == null || value <= 0L) {
       throw new ProductCustomException(ProductExceptionCode.INVALID_ARGUMENT, fieldName);
+    }
+  }
+
+  public void requireValidSalePeriod(Instant saleStartAt, Instant saleEndAt) {
+    if (saleStartAt == null || saleEndAt == null) {
+      return;
+    }
+    if (!saleStartAt.isBefore(saleEndAt)) {
+      throw new ProductCustomException(
+          ProductExceptionCode.INVALID_ARGUMENT,
+          ProductDdbConstants.FIELD_SALE_START_AT + "은 "
+              + ProductDdbConstants.FIELD_SALE_END_AT + "보다 이전이어야 합니다.");
     }
   }
 }

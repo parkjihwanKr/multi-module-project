@@ -5,8 +5,8 @@ import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
-import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.repository.ProductQueryRepositoryV1;
+import com.memecommerce.product.port.snapshot.ProductSalesSnapshot;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +21,14 @@ public class ProductQueryOutboundPortImplV1 implements ProductQueryOutboundPortV
     if (!product.getStatus().equals(ProductStatus.ON_SALE))
       throw new ProductCustomException(ProductExceptionCode.NOT_MATCH_ON_SALE_STATUS);
     return ProductSnapshot.from(product);
+  }
+
+  @Override
+  public ProductSalesSnapshot getOnSalesSnapshot(String id) {
+    Product product = findById(id);
+    if (!product.getStatus().equals(ProductStatus.ON_SALE))
+      throw new ProductCustomException(ProductExceptionCode.NOT_MATCH_ON_SALE_STATUS);
+    return ProductSalesSnapshot.from(product);
   }
 
   private Product findById(String productId){

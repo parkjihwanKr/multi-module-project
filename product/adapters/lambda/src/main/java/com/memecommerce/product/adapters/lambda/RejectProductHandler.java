@@ -4,13 +4,15 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.port.app.ProductApplicationServiceV1;
@@ -31,21 +33,21 @@ public class RejectProductHandler implements RequestHandler<APIGatewayV2HTTPEven
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    // 1) 시간 측정
+    // 1) ?占쎄컙 痢≪젙
     long t0 = System.nanoTime();
 
     // 2) sub 추출
     var httpRequest = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(httpRequest);
     try {
-      // 3) 상품 승인 id 추출
+      // 3) ?占쏀뭹 ?占쎌씤 id 異붿텧
       String id = GatewayRequestParams.requireQueryParam(httpRequest, "id");
 
-      // 4) 상품 승인 요청
+      // 4) ?占쏀뭹 ?占쎌씤 ?占쎌껌
       ApproveRejectProductResponse response = productApplicationService.approveOrReject(
           ProductApiConverter.toApproveRejectRequest(sub, id, false));
 
-      // 5) 최종 응답
+      // 5) 理쒖쥌 ?占쎈떟
       StandardResponse<ApproveRejectProductResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {
@@ -54,6 +56,12 @@ public class RejectProductHandler implements RequestHandler<APIGatewayV2HTTPEven
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
+    } catch (BusinessException de) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
+          de.getErrorCode(),
+          de.getMessage(),
+          t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError(
           ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);
@@ -61,3 +69,4 @@ public class RejectProductHandler implements RequestHandler<APIGatewayV2HTTPEven
     
   }
 }
+

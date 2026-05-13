@@ -15,8 +15,8 @@ public class ConfirmApplyProviderCommand {
   private final String provider;
   private final String paymentKey;
   private final String idempotencyKey;
-  private final BigDecimal productPrice;   // ?④?
-  private final Long productQty;// ?섎웾
+  private final BigDecimal productPrice;
+  private final Long productQty;
   private final BigDecimal totalPrice;     // = price * qty
   private final String currency;           // ISO-4217 ("KRW")
 
@@ -61,6 +61,23 @@ public class ConfirmApplyProviderCommand {
         .productQty(productQty)
         .totalPrice(productPrice.multiply(BigDecimal.valueOf(productQty)))
         .currency(command.getCurrency())
+        .build();
+  }
+
+  // ConfirmOrderPaymentRequest command,
+  public static ConfirmApplyProviderCommand of(
+      String orderId, String productId, String provider, String paymentKey,
+      String idempotencyKey, BigDecimal productPrice, Long productQty, String currency){
+    return ConfirmApplyProviderCommand.builder()
+        .orderId(orderId)
+        .productId(productId)
+        .provider(provider)
+        .paymentKey(paymentKey)
+        .idempotencyKey(idempotencyKey)
+        .productPrice(productPrice)
+        .productQty(productQty)
+        .totalPrice(productPrice.multiply(BigDecimal.valueOf(productQty)))
+        .currency(currency)
         .build();
   }
 }

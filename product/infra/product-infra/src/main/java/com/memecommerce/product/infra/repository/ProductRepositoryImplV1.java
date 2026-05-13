@@ -1,6 +1,6 @@
 package com.memecommerce.product.infra.repository;
 
-import com.memecommerce.common.infra.CursorCodec;
+import com.memecommerce.platform.aws.ddb.codec.CursorCodec;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.query.ProductPageQuery;

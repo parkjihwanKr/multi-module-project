@@ -1,11 +1,12 @@
 package com.memecommerce.order.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.order.app.OrderApplicationServiceImplV2;
 import com.memecommerce.order.app.OrderCancelApplicationServiceImplV1;
+import com.memecommerce.order.app.OrderConfirmPaymentApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderPrepareApplicationServiceImplV1;
 import com.memecommerce.order.app.compensate.OrderCompensateApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderDeleteRestoreApplicationServiceImplV1;
@@ -13,11 +14,13 @@ import com.memecommerce.order.app.OrderEventApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderQueryApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderRefundApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderPatchApplicationServiceImplV1;
-import com.memecommerce.order.app.policy.CancelOrderPolicyImplV1;
-import com.memecommerce.order.app.policy.PrepareOrderPolicyImplV1;
-import com.memecommerce.order.app.policy.DeleteRestoreOrderPolicyImplV1;
-import com.memecommerce.order.app.policy.GetOrderPolicyImplV1;
-import com.memecommerce.order.app.policy.PatchOrderPolicyImplV1;
+import com.memecommerce.order.app.policy.cancel.CancelOrderPolicyImplV1;
+import com.memecommerce.order.app.policy.confirm.ConfirmOrderPaymentPolicyImplV1;
+import com.memecommerce.order.app.policy.prepare.PrepareOrderPolicyImplV1;
+import com.memecommerce.order.app.policy.softdelete.DeleteRestoreOrderPolicyImplV1;
+import com.memecommerce.order.app.policy.get.GetOrderPolicyImplV1;
+import com.memecommerce.order.app.policy.patch.PatchOrderPolicyImplV1;
+import com.memecommerce.order.app.support.OrderConfirmedPaymentCompletionService;
 import com.memecommerce.order.domain.factory.OrderFactory;
 import com.memecommerce.order.infra.export.OrderCommandOutboundPortImplV1;
 import com.memecommerce.order.infra.export.OrderQueryOutboundPortImplV1;
@@ -32,6 +35,7 @@ import com.memecommerce.order.infra.service.RefundOrderOutboxProcessorServiceImp
 import com.memecommerce.order.infra.validator.OrderValidator;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.app.OrderCancelApplicationServiceV1;
+import com.memecommerce.order.port.app.OrderConfirmPaymentApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderPrepareApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderDeleteRestoreApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
@@ -48,16 +52,20 @@ import com.memecommerce.order.port.service.OrderOutboxCompensateServiceV1;
 import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
 import com.memecommerce.order.port.service.OrderQueryServiceV1;
 import com.memecommerce.order.port.service.RefundOrderOutboxProcessorServiceV1;
+import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
+import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
+import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
+import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class OrderWiring {
@@ -79,9 +87,6 @@ public class OrderWiring {
           .orElse("orders.refund.fifo");
 
   private static volatile DynamoDbClient cachedDdb;
-  private static volatile DynamoDbEnhancedClient cachedEnhanced;
-
-  private static volatile Clock cachedClock;
   private static volatile ObjectMapper cachedObjectMapper;
 
   private static volatile SqsEventPublisher cachedSqsPublisher;
@@ -102,6 +107,7 @@ public class OrderWiring {
   private static volatile OrderQueryApplicationServiceV1 cachedQueryApplicationService;
   private static volatile OrderCancelApplicationServiceV1 cachedCancelApplicationService;
   private static volatile OrderPatchApplicationServiceV1 cachedPatchApplicationService;
+  private static volatile OrderConfirmPaymentApplicationServiceV1 cachedConfirmPaymentApplicationService;
   private static volatile OrderApplicationServiceV2 cachedApplicationService;
   private static volatile OrderEventApplicationServiceV1 cachedEventApplicationService;
   private static volatile OrderQueryOutboundPortV1 cachedQueryOutboundPort;
@@ -122,22 +128,8 @@ public class OrderWiring {
     }
   }
 
-  private static DynamoDbEnhancedClient enhanced() {
-    DynamoDbEnhancedClient local = cachedEnhanced;
-    if (local != null) return local;
-    synchronized (OrderWiring.class) {
-      if (cachedEnhanced == null) cachedEnhanced = AwsClients.ENH;
-      return cachedEnhanced;
-    }
-  }
-
   private static Clock clock() {
-    Clock local = cachedClock;
-    if (local != null) return local;
-    synchronized (OrderWiring.class) {
-      if (cachedClock == null) cachedClock = Clock.systemUTC();
-      return cachedClock;
-    }
+    return PlatformClocks.utc();
   }
 
   private static ObjectMapper objectMapper() {
@@ -169,7 +161,7 @@ public class OrderWiring {
     synchronized (OrderWiring.class) {
       if (cachedTxnRepo == null) {
         cachedTxnRepo = new OrderTxnRepositoryImplV2(
-            ddb(), ORDERS_TABLE, OUTBOX_ORDERS_TABLE);
+            ddb(), ORDERS_TABLE, OUTBOX_ORDERS_TABLE, validator());
       }
       return cachedTxnRepo;
     }
@@ -205,7 +197,7 @@ public class OrderWiring {
     synchronized (OrderWiring.class) {
       if (cachedAtomicRepo == null) {
         cachedAtomicRepo
-            = new OrderAtomicRepositoryImplV1(ORDERS_TABLE, ddb(), enhanced(), validator());
+            = new OrderAtomicRepositoryImplV1(ORDERS_TABLE, ddb(), validator());
       }
       return cachedAtomicRepo;
     }
@@ -218,7 +210,7 @@ public class OrderWiring {
     synchronized (OrderWiring.class) {
       if (cachedCommandService != null) return cachedCommandService;
 
-      OrderFactory orderFactory = new OrderFactory(clock());
+      OrderFactory orderFactory = new OrderFactory();
       cachedCommandService = new OrderCommandServiceImplV1(
           clock(), orderFactory, orderAtomicRepository(), orderTxnRepository());
       return cachedCommandService;
@@ -383,14 +375,59 @@ public class OrderWiring {
     }
   }
 
-  public static OrderApplicationServiceV2 applicationService(
-      UserQueryOutboundPortV1 userOutboundPort,
+  public static OrderConfirmPaymentApplicationServiceV1 confirmPaymentApplicationService(
       ProductQueryOutboundPortV1 productQueryOutboundPort,
-      InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
+      ProductCommandOutboundPortV1 productCommandOutboundPort,
+      InventoryReservationQueryOutboundPortV1 inventoryReservationQueryOutboundPort,
+      InventoryReservationCommandOutboundPortV1 inventoryReservationCommandOutboundPort,
       InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
       InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
       PaymentQueryOutboundPortV1 paymentQueryOutboundPort,
-      PaymentCommandOutboundPortV1 paymentCommandOutboundPort) {
+      PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
+      PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort
+  ) {
+    OrderConfirmPaymentApplicationServiceV1 local = cachedConfirmPaymentApplicationService;
+    if (local != null) return local;
+
+    synchronized (OrderWiring.class) {
+      if (cachedConfirmPaymentApplicationService != null)
+        return cachedConfirmPaymentApplicationService;
+      cachedConfirmPaymentApplicationService =
+          new OrderConfirmPaymentApplicationServiceImplV1(
+              queryService(), commandService(),
+              productQueryOutboundPort,
+              inventoryReservationQueryOutboundPort,
+              paymentQueryOutboundPort,
+              paymentProviderGatewayService,
+              prepareCompensateApplicationService(
+                  inventoryReservationCommandOutboundPort,
+                  inventoryCommandOutboundPort),
+              new ConfirmOrderPaymentPolicyImplV1(),
+              paymentCommandOutboundPort,
+              notificationCommandOutboundPort,
+              confirmedPaymentCompletionService(
+                  inventoryReservationQueryOutboundPort,
+                  inventoryReservationCommandOutboundPort,
+                  inventoryQueryOutboundPort,
+                  inventoryCommandOutboundPort,
+                  productCommandOutboundPort));
+      return cachedConfirmPaymentApplicationService;
+    }
+  }
+
+  public static OrderApplicationServiceV2 applicationService(
+      UserQueryOutboundPortV1 userOutboundPort,
+      ProductQueryOutboundPortV1 productQueryOutboundPort,
+      ProductCommandOutboundPortV1 productCommandOutboundPort,
+      InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
+      InventoryReservationQueryOutboundPortV1 inventoryReservationQueryOutboundPort,
+      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
+      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
+      PaymentQueryOutboundPortV1 paymentQueryOutboundPort,
+      PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
+      PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
     OrderApplicationServiceV2 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -411,7 +448,18 @@ public class OrderWiring {
           queryApplicationService(userOutboundPort),
           patchApplicationService(userOutboundPort, productQueryOutboundPort),
           refundApplicationService(userOutboundPort, paymentQueryOutboundPort, paymentCommandOutboundPort),
-          deleteRestoreApplicationService(userOutboundPort));
+          deleteRestoreApplicationService(userOutboundPort),
+          confirmPaymentApplicationService(
+              productQueryOutboundPort,
+              productCommandOutboundPort,
+              inventoryReservationQueryOutboundPort,
+              inventoryReservationOutboundPort,
+              inventoryCommandOutboundPort,
+              inventoryQueryOutboundPort,
+              paymentQueryOutboundPort,
+              paymentProviderGatewayService,
+              paymentCommandOutboundPort,
+              notificationCommandOutboundPort));
       return cachedApplicationService;
     }
   }
@@ -419,7 +467,10 @@ public class OrderWiring {
   public static OrderEventApplicationServiceV1 orderEventApplicationService(
       UserQueryOutboundPortV1 userOutboundPort,
       ProductQueryOutboundPortV1 productQueryOutboundPort,
+      ProductCommandOutboundPortV1 productCommandOutboundPort,
+      InventoryReservationQueryOutboundPortV1 inventoryReservationQueryOutboundPort,
       InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
+      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
       InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
       PaymentQueryOutboundPortV1 paymentQueryOutboundPort,
       PaymentCommandOutboundPortV1 paymentCommandOutboundPort) {
@@ -431,14 +482,37 @@ public class OrderWiring {
 
       cachedEventApplicationService = new OrderEventApplicationServiceImplV1(
           queryService(),
+          commandService(),
           orderOutboxProcessorService(),
           refundOrderOutboxProcessorService(),
           inventoryReservationOutboundPort,
           inventoryCommandOutboundPort,
+          confirmedPaymentCompletionService(
+              inventoryReservationQueryOutboundPort,
+              inventoryReservationOutboundPort,
+              inventoryQueryOutboundPort,
+              inventoryCommandOutboundPort,
+              productCommandOutboundPort),
           paymentQueryOutboundPort,
           paymentCommandOutboundPort);
       return cachedEventApplicationService;
     }
+  }
+
+  private static OrderConfirmedPaymentCompletionService confirmedPaymentCompletionService(
+      InventoryReservationQueryOutboundPortV1 inventoryReservationQueryOutboundPort,
+      InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
+      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
+      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
+      ProductCommandOutboundPortV1 productCommandOutboundPort) {
+    return new OrderConfirmedPaymentCompletionService(
+        queryService(),
+        commandService(),
+        inventoryReservationQueryOutboundPort,
+        inventoryReservationOutboundPort,
+        inventoryQueryOutboundPort,
+        inventoryCommandOutboundPort,
+        productCommandOutboundPort);
   }
 
   public static OrderQueryOutboundPortV1 outboundPort() {

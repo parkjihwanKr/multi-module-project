@@ -5,7 +5,7 @@ import com.memecommerce.inventory.port.usecase.command.ReserveInventoryCommand;
 import com.memecommerce.order.app.compensate.OrderCompensateApplicationServiceImplV1;
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan.InventoryAction;
-import com.memecommerce.order.app.policy.PrepareOrderPolicyV1;
+import com.memecommerce.order.app.policy.prepare.PrepareOrderPolicyV1;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.app.OrderPrepareApplicationServiceV1;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;

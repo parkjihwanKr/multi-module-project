@@ -1,0 +1,16 @@
+dependencies {
+    implementation project(":promotion:app:promotion-app")
+    implementation project(":promotion:infra:promotion-infra")
+    implementation project(":promotion:port:promotion-port")
+    implementation project(":promotion:domain:promotion-domain")
+
+    implementation project(":product:port:product-port")
+    implementation project(":payment:port:payment-port")
+    implementation project(":user:port:user-port")
+    implementation project(":notification:port:notification-port")
+
+    implementation project(":platform:aws:ddb")
+    implementation project(":common:utils")
+    implementation project(":platform:core")
+    implementation project(":platform:aws:sqs")
+}

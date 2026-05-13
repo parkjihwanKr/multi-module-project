@@ -1,6 +1,6 @@
 package com.memecommerce.session.port.usecase.command;
 
-import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.domain.DomainAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -11,8 +11,11 @@ public class DeleteSessionCommand {
 
   @Builder
   private DeleteSessionCommand(String sub, String sessionType){
-    this.sub = ValidationAssert.requireNonBlank("sub", sub);
-    this.sessionType = ValidationAssert.requireNonBlank("sessionType", sessionType);
+    DomainAssert.requireNonBlank("sub", sub);
+    DomainAssert.requireNonBlank("sessionType", sessionType);
+
+    this.sub = sub;
+    this.sessionType = sessionType;
   }
 
   public static DeleteSessionCommand of(String sub, String sessionType){

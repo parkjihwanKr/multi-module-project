@@ -1,10 +1,10 @@
 package com.memecommerce.notifcation.domain.exception;
 
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 import lombok.Getter;
 
 @Getter
-public class NotificationCustomException extends DomainException {
+public class NotificationCustomException extends BusinessException {
 
   public NotificationCustomException(NotificationExceptionCode ex){
     super(ex.getCode(), ex.getMessage(), ex.getStatus());
@@ -14,3 +14,4 @@ public class NotificationCustomException extends DomainException {
     super(ex.getCode(), customMessage, ex.getStatus());
   }
 }
+

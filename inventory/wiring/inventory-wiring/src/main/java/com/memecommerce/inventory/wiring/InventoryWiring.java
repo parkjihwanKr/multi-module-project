@@ -1,6 +1,6 @@
 package com.memecommerce.inventory.wiring;
 
-import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.inventory.domain.factory.InventoryFactory;
 import com.memecommerce.inventory.infra.export.InventoryCommandOutboundPortImplV1;
 import com.memecommerce.inventory.infra.export.InventoryQueryOutboundPortImplV1;
@@ -11,6 +11,7 @@ import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.inventory.port.repository.InventoryAtomicRepositoryV1;
 import com.memecommerce.inventory.port.repository.InventoryQueryRepositoryV1;
+import com.memecommerce.platform.core.time.PlatformClocks;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -22,7 +23,6 @@ public final class InventoryWiring {
       Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
           .orElse("memecommerce-inventories");
 
-  private static volatile Clock cachedClock;
   private static volatile InventoryFactory cachedInventoryFactory;
 
   private static volatile InventoryQueryOutboundPortV1 cachedInventoryQueryOutboundPort;
@@ -36,13 +36,7 @@ public final class InventoryWiring {
   }
 
   public static Clock clock() {
-    Clock local = cachedClock;
-    if (local != null) return local;
-
-    synchronized (InventoryWiring.class) {
-      if (cachedClock == null) cachedClock = Clock.systemUTC();
-      return cachedClock;
-    }
+    return PlatformClocks.utc();
   }
 
   public static InventoryFactory inventoryFactory() {

@@ -17,6 +17,11 @@ public final class PaymentRecordMapper {
     putString(item, PaymentDdbConstants.FIELD_ID, payment.getId());
     putString(
         item,
+        PaymentDdbConstants.FIELD_TARGET_TYPE,
+        payment.getTargetType() == null ? null : payment.getTargetType().getCode());
+    putString(item, PaymentDdbConstants.FIELD_TARGET_ID, payment.getTargetId());
+    putString(
+        item,
         PaymentDdbConstants.FIELD_STATUS,
         payment.getStatus() == null ? null : payment.getStatus().getCode());
     putInstantEpochMillis(item, PaymentDdbConstants.FIELD_CREATED_AT, payment.getCreatedAt());
@@ -37,7 +42,7 @@ public final class PaymentRecordMapper {
     putString(item, PaymentDdbConstants.FIELD_PAYMENT_INTENT_ID, payment.getPaymentIntentId());
     putString(item, PaymentDdbConstants.FIELD_RECEIPT_URL, payment.getReceiptUrl());
     putString(item, PaymentDdbConstants.FIELD_PAYMENT_KEY_ID, payment.getPaymentKeyId());
-    putString(item, PaymentDdbConstants.FIELD_PROVIDER_STATUS, payment.getProviderStatus());
+    putString(item, PaymentDdbConstants.FIELD_PROVIDER_STATUS, payment.getProviderStatusCode());
     putInstantEpochMillis(item, PaymentDdbConstants.FIELD_APPROVED_AT, payment.getApprovedAt());
 
     putString(

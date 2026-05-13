@@ -73,6 +73,8 @@ public abstract class ProductItemMapper {
         .status(statusValue(attrs, ProductDdbConstants.FIELD_STATUS))
         .createdAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_CREATED_AT))
         .updatedAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_UPDATED_AT))
+        .saleStartAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_SALE_START_AT))
+        .saleEndAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_SALE_END_AT))
         .certVisibility(boolValue(attrs, ProductDdbConstants.FIELD_CERT_VISIBILITY, false))
         .coverImageKey(stringValue(attrs, ProductDdbConstants.FIELD_COVER_IMAGE_KEY))
         .imageKeyList(stringListValue(attrs, ProductDdbConstants.FIELD_IMAGE_KEY_LIST))

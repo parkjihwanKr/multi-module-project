@@ -1,7 +1,7 @@
 package com.memecommerce.meme.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.meme.app.MemeApplicationServiceImplV1;
 import com.memecommerce.meme.domain.entity.MemeFactoryV2;
 import com.memecommerce.meme.infra.export.MemeQueryOutboundPortImplV1;
@@ -16,7 +16,8 @@ import com.memecommerce.meme.port.repository.MemeAtomicRepositoryV1;
 import com.memecommerce.meme.port.repository.MemeQueryRepositoryV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.port.service.MemeQueryServiceV1;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -32,7 +33,6 @@ public class MemeWiring {
   private static volatile DynamoDbClient cachedDdb;
   private static volatile String cachedMemesTableName;
 
-  private static volatile Clock cachedClock;
   private static volatile ObjectMapper cachedObjectMapper;
 
   private static volatile MemeFactoryV2 cachedMemeFactory;
@@ -80,15 +80,7 @@ public class MemeWiring {
   }
 
   private static Clock clock() {
-    Clock local = cachedClock;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedClock == null) {
-        cachedClock = Clock.systemUTC();
-      }
-      return cachedClock;
-    }
+    return PlatformClocks.utc();
   }
 
   private static ObjectMapper objectMapper() {

@@ -2,6 +2,7 @@ package com.memecommerce.memeemoji.domain.factory;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -14,6 +15,8 @@ public class MemeEmojiFactory {
       String name,
       String description,
       String details,
+      BigDecimal amount,
+      BigDecimal price,
       Instant now) {
     return MemeEmoji.Builder.builder()
         .id(UUID.randomUUID().toString())
@@ -24,6 +27,9 @@ public class MemeEmojiFactory {
         .name(name)
         .description(description)
         .details(details)
+        .amount(amount)
+        .price(price)
+        .fee(null)
         .createdAt(now)
         .updatedAt(now)
         .isDeleted(false)

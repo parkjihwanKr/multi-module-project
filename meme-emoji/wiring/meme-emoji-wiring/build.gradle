@@ -1,16 +1,18 @@
 dependencies {
+    implementation project(":meme-emoji:domain:meme-emoji-domain")
     implementation project(":meme-emoji:port:meme-emoji-port")
     implementation project(":meme-emoji:app:meme-emoji-app")
     implementation project(":meme-emoji:infra:meme-emoji-infra")
-    implementation project(":notification:port:notification-port")
-    implementation project(":notification:infra:notification-infra")
+    // implementation project(":notification:infra:notification-infra")
 
+    implementation project(":notification:port:notification-port")
     implementation project(":user:port:user-port")
     implementation project(":meme:port:meme-port")
     implementation project(":emoji:port:emoji-port")
     implementation project(":file:port:file-port")
-    implementation project(':platform:adapters:core')
-    implementation project(':common:infra')
+    implementation project(":payment:port:payment-port")
+    implementation project(':platform:core')
+    implementation project(':platform:aws:ddb')
 
     implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
 }

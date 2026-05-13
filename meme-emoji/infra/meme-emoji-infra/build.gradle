@@ -2,9 +2,9 @@ dependencies {
     implementation project(':meme-emoji:domain:meme-emoji-domain')
     implementation project(':meme-emoji:port:meme-emoji-port')
 
-    implementation project(':platform:adapters:core')
-    // implementation project(':platform:adapters:sqs')
-    implementation project(':common:infra')
+    implementation project(':platform:core')
+    // implementation project(':platform:aws:sqs')
+    implementation project(':platform:aws:ddb')
     implementation project(':common:utils')
 
     // AWS SQS

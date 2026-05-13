@@ -5,6 +5,7 @@ import com.memecommerce.notifcation.domain.entity.NotificationAudienceType;
 import com.memecommerce.notifcation.domain.entity.NotificationChannel;
 import com.memecommerce.notifcation.domain.entity.NotificationSeverity;
 import com.memecommerce.notifcation.domain.entity.NotificationStatus;
+import com.memecommerce.notifcation.domain.factory.NotificationFactory;
 import com.memecommerce.notifcation.port.usecase.constants.NotificationConstants;
 import com.memecommerce.notifcation.port.usecase.request.SendBroadcastRequest;
 import java.time.Instant;
@@ -90,7 +91,8 @@ public class SendBroadcastCommand {
         .sourceDomain(NotificationConstants.SOURCE_DOMAIN_NOTIFICATION)
         .sourceAggregateType(NotificationConstants.SOURCE_AGGREGATE_TYPE_BROADCAST)
         .sourceAggregateId(command.getBroadcastId())
-        .eventType(NotificationConstants.EVENT_TYPE_NOTIFICATION_BROADCAST_REQUESTED)
+        .eventType(NotificationFactory.normalizeEventType(
+            NotificationConstants.EVENT_TYPE_NOTIFICATION_BROADCAST_REQUESTED))
         .category(NotificationConstants.CATEGORY_NOTIFICATION_BROADCAST)
         .status(NotificationStatus.PENDING)
         .severity(command.getSeverity())

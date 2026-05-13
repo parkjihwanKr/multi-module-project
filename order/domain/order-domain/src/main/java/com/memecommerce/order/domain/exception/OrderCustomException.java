@@ -1,8 +1,8 @@
 package com.memecommerce.order.domain.exception;
 
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 
-public class OrderCustomException extends DomainException {
+public class OrderCustomException extends BusinessException {
   private final OrderExceptionCode code;
   public OrderCustomException(OrderExceptionCode code) {
     super(code.getErrorCode(), code.getMessage(), code.getHttpStatus());
@@ -18,3 +18,4 @@ public class OrderCustomException extends DomainException {
     return code;
   }
 }
+

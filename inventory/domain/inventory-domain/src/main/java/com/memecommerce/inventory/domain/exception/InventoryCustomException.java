@@ -1,8 +1,8 @@
 package com.memecommerce.inventory.domain.exception;
 
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 
-public class InventoryCustomException extends DomainException {
+public class InventoryCustomException extends BusinessException {
 
   private final InventoryExceptionCode code;
   public InventoryCustomException(InventoryExceptionCode code){
@@ -15,3 +15,4 @@ public class InventoryCustomException extends DomainException {
     this.code = code;
   }
 }
+

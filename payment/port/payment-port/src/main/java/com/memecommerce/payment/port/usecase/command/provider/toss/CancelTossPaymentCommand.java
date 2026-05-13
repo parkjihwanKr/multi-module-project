@@ -2,8 +2,8 @@ package com.memecommerce.payment.port.usecase.command.provider.toss;
 
 import com.memecommerce.common.contract.ValidationAssert;
 
-import com.memecommerce.payment.domain.support.PaymentAssert;
-import com.memecommerce.payment.port.usecase.command.provider.RefundProviderCommand;
+import com.memecommerce.payment.port.usecase.command.provider.RefundOrderProviderCommand;
+import com.memecommerce.payment.port.usecase.command.provider.RefundPromotionProviderCommand;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
@@ -28,9 +28,19 @@ public class CancelTossPaymentCommand {
     this.cancelReason = ValidationAssert.requireNonBlank("cancelReason", cancelReason);
   }
 
-  public static CancelTossPaymentCommand from(RefundProviderCommand command){
+  public static CancelTossPaymentCommand from(RefundOrderProviderCommand command){
     return CancelTossPaymentCommand.builder()
         .orderId(command.getOrderId())
+        .paymentKey(command.getPaymentKey())
+        .idempotencyKey(command.getIdempotencyKey())
+        .cancelReason(command.getCancelReason())
+        .cancelAmount(command.getCancelAmount())
+        .build();
+  }
+
+  public static CancelTossPaymentCommand from(RefundPromotionProviderCommand command){
+    return CancelTossPaymentCommand.builder()
+        .orderId(command.getPromotionId())
         .paymentKey(command.getPaymentKey())
         .idempotencyKey(command.getIdempotencyKey())
         .cancelReason(command.getCancelReason())

@@ -1,8 +1,8 @@
 package com.memecommerce.reservation.domain.exception;
 
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 
-public class InventoryReservationCustomException extends DomainException {
+public class InventoryReservationCustomException extends BusinessException {
   private final InventoryReservationExceptionCode code;
   public InventoryReservationExceptionCode getCode() {
     return code;
@@ -18,3 +18,4 @@ public class InventoryReservationCustomException extends DomainException {
     this.code = code;
   }
 }
+

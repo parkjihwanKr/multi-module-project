@@ -283,26 +283,6 @@ Resources:
       StageName: !Ref DeployEnv
       AutoDeploy: true
 
-  # Lambda for payment confirmation
-  ConfirmTossPaymentAdaptersFn:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub "confirm-toss-payment-handler-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.payment.adapters.lambda.ConfirmTossPaymentHandler::handleRequest"
-      Role: !GetAtt PaymentLambdaRole.Arn
-      Code:
-        S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
-      MemorySize: !Ref MemorySize
-      Timeout: !Ref Timeout
-      Environment:
-        Variables:
-          PAYMENT_TABLE_NAME: !Ref PaymentsTable
-          PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
-          TOSS_BASE_URL: !Ref TossBaseUrl
-          TOSS_SECRET_KEY: !Ref TossSecretKey
-
   # Stream handler for payment outbox
   # Reads DynamoDB Stream and publishes to SQS
   PaymentOutboxStreamFn:
@@ -368,32 +348,6 @@ Resources:
       FunctionResponseTypes:
         - ReportBatchItemFailures
 
-  # API Gateway integration
-  IntegConfirm:
-    Type: AWS::ApiGatewayV2::Integration
-    Properties:
-      ApiId: !Ref PaymentHttpApi
-      IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ConfirmTossPaymentAdaptersFn.Arn}/invocations"
-      PayloadFormatVersion: "2.0"
-
-  # API route
-  RouteConfirm:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref PaymentHttpApi
-      RouteKey: "GET /v1/payments/{orderId}/confirm"
-      Target: !Sub "integrations/${IntegConfirm}"
-
-  # API Gateway permission to invoke Lambda
-  PermApiInvokeConfirm:
-    Type: AWS::Lambda::Permission
-    Properties:
-      Action: lambda:InvokeFunction
-      FunctionName: !Ref ConfirmTossPaymentAdaptersFn
-      Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentHttpApi}/*/*/*"
-
 Outputs:
 
   PaymentTableName:
@@ -444,6 +398,3 @@ Outputs:
     Description: "HTTP API stage name"
     Value: !Ref DeployEnv
 
-  ConfirmTossPaymentFunctionName:
-    Description: "Lambda function name"
-    Value: !Ref ConfirmTossPaymentAdaptersFn

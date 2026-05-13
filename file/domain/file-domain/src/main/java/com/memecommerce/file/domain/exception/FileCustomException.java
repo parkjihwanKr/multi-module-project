@@ -1,10 +1,10 @@
 package com.memecommerce.file.domain.exception;
 
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 import lombok.Getter;
 
 @Getter
-public class FileCustomException extends DomainException {
+public class FileCustomException extends BusinessException {
   private final FileExceptionCode code;
 
   public FileCustomException(FileExceptionCode code){
@@ -17,3 +17,4 @@ public class FileCustomException extends DomainException {
     this.code = code;
   }
 }
+

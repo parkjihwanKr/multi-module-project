@@ -18,11 +18,11 @@ public final class GetSummarizedMemeEmojiPageRequest {
   @Builder
   private GetSummarizedMemeEmojiPageRequest(
       PageRequest pageRequest, MemeEmojiSortType sort,
-      String ownerSub, MemeEmojiStatus status, Boolean mine) {
+      String ownerSub, String status, Boolean mine) {
     this.pageRequest = ValidationAssert.requireNonNull("pageRequest", pageRequest);
     this.sort = sort == null ? MemeEmojiSortType.LATEST : sort;
     this.ownerSub = ValidationAssert.trimToNull(ownerSub);
-    this.status = status;
+    this.status = MemeEmojiStatus.fromCode(status);
     this.mine = mine != null && mine;
     if (this.mine)
       ValidationAssert.requireNonBlank("ownerSub", this.ownerSub);
@@ -30,7 +30,7 @@ public final class GetSummarizedMemeEmojiPageRequest {
 
   public static GetSummarizedMemeEmojiPageRequest of(
       PageRequest pageRequest, MemeEmojiSortType sort,
-      String ownerSub, MemeEmojiStatus status, Boolean mine) {
+      String ownerSub, String status, Boolean mine) {
     return GetSummarizedMemeEmojiPageRequest.builder()
         .pageRequest(pageRequest)
         .sort(sort)

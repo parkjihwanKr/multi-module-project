@@ -27,6 +27,8 @@ import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
 import com.memecommerce.payment.port.app.PaymentApplicationServiceV1;
 import com.memecommerce.payment.port.app.PaymentEventApplicationServiceV1;
 import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
+import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
+import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.wiring.PaymentWiring;
 import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
@@ -34,6 +36,9 @@ import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.wiring.ProductWiring;
+import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
+import com.memecommerce.promotion.port.app.PromotionRetentionApplicationServiceV1;
+import com.memecommerce.promotion.wiring.PromotionWiring;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import com.memecommerce.reservation.wiring.InventoryReservationWiring;
@@ -60,7 +65,6 @@ public final class PlatformWiring {
   private static volatile InventoryReservationCommandOutboundPortV1 cachedInventoryReservationOutboundPort;
   private static volatile InventoryReservationQueryOutboundPortV1
       cachedInventoryReservationQueryOutboundPort;
-
   private static volatile InventoryReservationCommandOutboundPortV1
       cachedInventoryReservationCommandOutboundPort;
 
@@ -186,8 +190,8 @@ public final class PlatformWiring {
   private static volatile AuthApplicationServiceV1 cachedAuthApp;
 
   // Session BC
-  private static volatile SessionQueryOutboundPortV1 cachedSessionQueryOutboundPort;
-  private static volatile SessionCommandOutboundPortV1 cachedSessionCommandOutboundPort;
+  private static volatile SessionQueryOutboundPortV1 cachedSessionOutboundPort;
+  private static volatile SessionCommandOutboundPortV1 cachedCommandOutboundPort;
 
 
   // Payment BC
@@ -196,6 +200,8 @@ public final class PlatformWiring {
   private static volatile PaymentQueryOutboundPortV1 cachedPaymentQueryOutboundPort;
   private static volatile PaymentCommandOutboundPortV1 cachedPaymentCommandOutboundPort;
   private static volatile PaymentOutboxProcessorServiceV1 cachedPaymentOutboxProcessorService;
+  private static volatile PaymentCommandServiceV1 cachedPaymentCommandService;
+  private static volatile PaymentProviderGatewayServiceV1 cachedPaymentProviderGatewayService;
 
   // Meme BC
   private static volatile MemeCommandServiceV1 cachedMemeCommandService;
@@ -209,6 +215,10 @@ public final class PlatformWiring {
 
   // Notification BC
   private static volatile NotificationCommandOutboundPortV1 cachedNotificationCommandOutboundPort;
+
+  // Promotion BC
+  private static volatile PromotionApplicationServiceV1 cachedPromotionApplicationService;
+  private static volatile PromotionRetentionApplicationServiceV1 cachedPromotionRetentionApplicationService;
 
   public static ProductApplicationServiceV1 productApplicationService() {
     if (cachedProductApp != null) return cachedProductApp;
@@ -248,9 +258,15 @@ public final class PlatformWiring {
         cachedOrderApp =
             OrderWiring.applicationService(
                 userQueryOutboundPort(), productQueryOutboundPort(),
-                inventoryReservationOutboundPort(), inventoryCommandOutboundPort(),
+                productCommandOutboundPort(),
+                inventoryReservationOutboundPort(),
+                inventoryReservationQueryOutboundPort(),
+                inventoryCommandOutboundPort(),
                 inventoryQueryOutboundPort(),
-                paymentQueryOutboundPort(), paymentCommandOutboundPort());
+                paymentQueryOutboundPort(),
+                paymentProviderGatewayService(),
+                paymentCommandOutboundPort(),
+                notificationCommandOutboundPort());
       }
       return cachedOrderApp;
     }
@@ -264,7 +280,11 @@ public final class PlatformWiring {
         cachedOrderEventApp =
             OrderWiring.orderEventApplicationService(
                 userQueryOutboundPort(), productQueryOutboundPort(),
-                inventoryReservationOutboundPort(), inventoryCommandOutboundPort(),
+                productCommandOutboundPort(),
+                inventoryReservationQueryOutboundPort(),
+                inventoryReservationOutboundPort(),
+                inventoryQueryOutboundPort(),
+                inventoryCommandOutboundPort(),
                 paymentQueryOutboundPort(), paymentCommandOutboundPort());
       }
       return cachedOrderEventApp;
@@ -289,44 +309,44 @@ public final class PlatformWiring {
     synchronized (PlatformWiring.class) {
       if (cachedAuthApp == null) {
         cachedAuthApp
-            = UserWiring.authApplicationService(
-                sessionQueryOutboundPort(), sessionCommandOutboundPort());
+            = UserWiring.authApplicationService(sessionOutboundPort(), sessionCommandOutboundPort());
       }
       return cachedAuthApp;
     }
   }
 
-  public static SessionQueryOutboundPortV1 sessionQueryOutboundPort() {
-    if (cachedSessionQueryOutboundPort != null) return cachedSessionQueryOutboundPort;
+  public static SessionQueryOutboundPortV1 sessionOutboundPort() {
+    if (cachedSessionOutboundPort != null) return cachedSessionOutboundPort;
 
     synchronized (PlatformWiring.class) {
-      if (cachedSessionQueryOutboundPort == null)
-        cachedSessionQueryOutboundPort = SessionWiring.sessionQueryOutboundPort();
-      return cachedSessionQueryOutboundPort;
+      if (cachedSessionOutboundPort == null)
+        cachedSessionOutboundPort = SessionWiring.sessionQueryOutboundPort();
+      return cachedSessionOutboundPort;
     }
   }
 
   public static SessionCommandOutboundPortV1 sessionCommandOutboundPort() {
-    if (cachedSessionCommandOutboundPort != null) return cachedSessionCommandOutboundPort;
+    if (cachedCommandOutboundPort != null) return cachedCommandOutboundPort;
 
     synchronized (PlatformWiring.class) {
-      if (cachedSessionCommandOutboundPort == null)
-        cachedSessionCommandOutboundPort = SessionWiring.sessionCommandOutboundPort();
-      return cachedSessionCommandOutboundPort;
+      if (cachedCommandOutboundPort == null)
+        cachedCommandOutboundPort = SessionWiring.sessionCommandOutboundPort();
+      return cachedCommandOutboundPort;
     }
   }
+
 
   public static PaymentApplicationServiceV1 paymentApplicationService() {
     if (cachedPaymentApp != null) return cachedPaymentApp;
 
     synchronized (PlatformWiring.class) {
-        if (cachedPaymentApp == null) {
-          cachedPaymentApp =
+      if (cachedPaymentApp == null) {
+        cachedPaymentApp =
             PaymentWiring.paymentApplicationService(
                 orderQueryOutboundPort(),
                 productQueryOutboundPort(),
                 inventoryReservationQueryOutboundPort());
-        }
+      }
       return cachedPaymentApp;
     }
   }
@@ -337,12 +357,7 @@ public final class PlatformWiring {
     synchronized (PlatformWiring.class) {
       if (cachedPaymentEventApp == null) {
         cachedPaymentEventApp =
-            PaymentWiring.paymentEventApplicationService(
-                productCommandOutboundPort(),
-                orderCommandOutboundPort(),
-                orderQueryOutboundPort(),
-                inventoryCommandOutboundPort(),
-                inventoryReservationCommandOutboundPort());
+            PaymentWiring.paymentEventApplicationService();
       }
       return cachedPaymentEventApp;
     }
@@ -427,6 +442,28 @@ public final class PlatformWiring {
     }
   }
 
+  public static PaymentCommandServiceV1 paymentCommandService() {
+    if (cachedPaymentCommandService != null) return cachedPaymentCommandService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedPaymentCommandService == null) {
+        cachedPaymentCommandService = PaymentWiring.paymentCommandService();
+      }
+      return cachedPaymentCommandService;
+    }
+  }
+
+  public static PaymentProviderGatewayServiceV1 paymentProviderGatewayService() {
+    if (cachedPaymentProviderGatewayService != null) return cachedPaymentProviderGatewayService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedPaymentProviderGatewayService == null) {
+        cachedPaymentProviderGatewayService = PaymentWiring.paymentProviderGatewayService();
+      }
+      return cachedPaymentProviderGatewayService;
+    }
+  }
+
   public static MemeCommandServiceV1 memeCommandService(){
     if (cachedMemeCommandService != null)
       return cachedMemeCommandService;
@@ -462,6 +499,8 @@ public final class PlatformWiring {
             EmojiWiring.queryOutboundPort(),
             userQueryOutboundPort(),
             fileOutboundPort(),
+            paymentCommandOutboundPort(),
+            paymentProviderGatewayService(),
             notificationCommandOutboundPort());
       }
       return cachedMemeEmojiApplicationService;
@@ -502,6 +541,38 @@ public final class PlatformWiring {
         cachedNotificationCommandOutboundPort = NotificationWiring.commandOutboundPort();
       }
       return cachedNotificationCommandOutboundPort;
+    }
+  }
+
+  public static PromotionApplicationServiceV1 promotionApplicationService() {
+    if (cachedPromotionApplicationService != null)
+      return cachedPromotionApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedPromotionApplicationService == null) {
+        cachedPromotionApplicationService =
+            PromotionWiring.applicationService(
+                userQueryOutboundPort(),
+                productQueryOutboundPort(),
+                paymentQueryOutboundPort(),
+                paymentCommandOutboundPort(),
+                paymentProviderGatewayService(),
+                notificationCommandOutboundPort());
+      }
+      return cachedPromotionApplicationService;
+    }
+  }
+
+  public static PromotionRetentionApplicationServiceV1 promotionRetentionApplicationService() {
+    if (cachedPromotionRetentionApplicationService != null)
+      return cachedPromotionRetentionApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedPromotionRetentionApplicationService == null) {
+        cachedPromotionRetentionApplicationService =
+            PromotionWiring.applicationRetentionService();
+      }
+      return cachedPromotionRetentionApplicationService;
     }
   }
 }

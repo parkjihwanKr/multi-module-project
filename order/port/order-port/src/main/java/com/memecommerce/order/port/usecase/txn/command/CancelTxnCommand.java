@@ -14,6 +14,7 @@ public class CancelTxnCommand {
 
   private final String id;
   private final String idempotencyKey;
+  private final Long expectedVer;
   private final String productId;
   private final Long quantity;
   private final String orderedSub;
@@ -22,7 +23,7 @@ public class CancelTxnCommand {
 
   @Builder
   private CancelTxnCommand(
-      String id, String idempotencyKey, String productId,
+      String id, String idempotencyKey, Long expectedVer, String productId,
       Long quantity, String orderedSub, String reason, String reasonCode){
     // 1) 검증
     DomainAssert.requireNonBlank("id", id);
@@ -41,6 +42,7 @@ public class CancelTxnCommand {
 
     this.id = id;
     this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
+    this.expectedVer = expectedVer;
     this.productId = productId;
     this.quantity = OrderAssert.requirePositiveQuantity("quantity", quantity);
     this.orderedSub = orderedSub;
@@ -51,9 +53,16 @@ public class CancelTxnCommand {
   public static CancelTxnCommand of(
       String id, String idempotencyKey, String productId,
       Long quantity, String orderedSub, String reason, String reasonCode){
+    return of(id, idempotencyKey, null, productId, quantity, orderedSub, reason, reasonCode);
+  }
+
+  public static CancelTxnCommand of(
+      String id, String idempotencyKey, Long expectedVer, String productId,
+      Long quantity, String orderedSub, String reason, String reasonCode){
     return CancelTxnCommand.builder()
         .id(id)
         .idempotencyKey(idempotencyKey)
+        .expectedVer(expectedVer)
         .productId(productId)
         .quantity(quantity)
         .orderedSub(orderedSub)

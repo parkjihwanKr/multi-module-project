@@ -1,4 +1,5 @@
 dependencies {
+    api project(':common:error')
     api project(':common:domain')
     api project(':common:utils')
     api project(':common:types')

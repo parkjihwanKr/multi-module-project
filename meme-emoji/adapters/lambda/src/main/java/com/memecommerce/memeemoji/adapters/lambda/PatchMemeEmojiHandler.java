@@ -7,19 +7,19 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.usecase.response.PatchMemeEmojiResponse;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 import jakarta.validation.Validation;
@@ -44,15 +44,15 @@ public class PatchMemeEmojiHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    // 1) 응답 시간 측정
+    // 1) ?占쎈떟 ?占쎄컙 痢≪젙
     long t0 = System.nanoTime();
 
-    // 2) 인증 주체(sub)와 공통 HTTP 어댑터 준비
+    // 2) ?占쎌쬆 二쇱껜(sub)?占?怨듯넻 HTTP ?占쎈뙌??以占?
     var httpRequest = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(httpRequest);
 
     try {
-      // 3) PATCH body 파싱 및 DTO 유효성 검증
+      // 3) PATCH body ?占쎌떛 占?DTO ?占쏀슚??寃占?
       MemeEmojiRequestDto.PatchOneDto dto =
           OM.readValue(httpRequest.body(), MemeEmojiRequestDto.PatchOneDto.class);
       var violations = VALIDATOR.validate(dto);
@@ -61,14 +61,14 @@ public class PatchMemeEmojiHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
       }
 
-      // 4) 수정 대상 meme-emoji id 추출
+      // 4) ?占쎌젙 ?占??meme-emoji id 異붿텧
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
-      // 5) API DTO -> usecase request 변환 후 patch 처리
+      // 5) API DTO -> usecase request 蹂????patch 泥섎━
       PatchMemeEmojiResponse response =
           memeEmojiApplicationService.patch(MemeEmojiApiConverter.toPatchRequest(sub, id, dto));
 
-      // 6) 표준 성공 응답 반환
+      // 6) ?占쏙옙? ?占쎄났 ?占쎈떟 諛섑솚
       StandardResponse<PatchMemeEmojiResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {
@@ -77,7 +77,7 @@ public class PatchMemeEmojiHandler
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
-    } catch (DomainException de) {
+    } catch (BusinessException de) {
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
           de.getErrorCode(), de.getMessage(), t0);
@@ -87,3 +87,4 @@ public class PatchMemeEmojiHandler
     }
   }
 }
+

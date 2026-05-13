@@ -1,6 +1,5 @@
 package com.memecommerce.user.app;
 
-import com.memecommerce.common.domain.exception.DomainException;
 import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.port.usecase.command.CreateSessionCommand;
@@ -33,9 +32,7 @@ import com.memecommerce.user.port.usecase.general.result.AuthCallbackExchangeRes
 import com.memecommerce.user.port.usecase.general.result.LogoutResult;
 import com.memecommerce.user.port.usecase.general.result.RefreshTokenResult;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @RequiredArgsConstructor
 public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
@@ -47,120 +44,66 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
   @Override
   public void postConfirm(PostConfirmRequest request) {
-    // 1) 사용자 존재하는지
-    try {
-      userService.findBySub(request.getSub());
-      return;
-    } catch (UserCustomException e) {
-      if (!isUserException(e, UserExceptionCode.NOT_FOUND)) {
-        throw e;
-      }
-    }
-
-    // 2) identity payload에서 provider 추출
     String providerName = identityParser.extractProviderNameOrNull(request.getIdentitiesJson());
-    if (!PostConfirmUserCommand.supports(providerName)) return;
-
-    PostConfirmUserCommand command = PostConfirmUserCommand.from(request, providerName);
-
-    // 3) 최초 사용자 생성
-    try {
-      userService.postConfirm(command);
-    } catch (UserCustomException e) {
-      if (isUserException(e, UserExceptionCode.CONFLICT)) return;
-      throw e;
-    }
+    userService.postConfirm(PostConfirmUserCommand.from(request, providerName));
   }
 
   @Override
   public AuthCallbackResponse callbackHostUi(AuthCallbackRequest request) {
-    // 1) Cognito 콜백 교환 요청
-    AuthCallbackExchangeResult ex = authService.callbackHostedUi(request);
+    AuthCallbackExchangeResult result = authService.callbackHostedUi(request);
+    validateCallbackResult(result);
 
-    // 2) 애플리케이션 오류 처리
-    if (AuthProcessStatus.INVALID_REQUEST.equals(ex.getStatus())) {
-      throw new IllegalArgumentException(ex.getMessage());
-    }
-    if (AuthProcessStatus.REJECTED.equals(ex.getStatus())) {
-      throw new AuthCallbackForbiddenException(ex.getMessage());
-    }
-    if (AuthProcessStatus.FAILED.equals(ex.getStatus())) {
-      throw new IllegalStateException(ex.getMessage());
-    }
+    SessionSnapshot sessionSnapshot =
+        sessionCommandOutboundPort.save(
+            CreateSessionCommand.of(
+                result.getSub(),
+                result.getRefreshToken(),
+                result.getRefreshTtlSec()));
 
-    // 3) 콜백으로 받은 sub가 우리 서비스의 활성 사용자와 연결되는지 확인
-    User user = findActiveUserOrThrow(ex.getSub());
-
-    // 4) 세션 생성
-    CreateSessionCommand command =
-        CreateSessionCommand.of(user.getSub(), ex.getRefreshToken(), ex.getRefreshTtlSec());
-    SessionSnapshot sessionSnapshot = sessionCommandOutboundPort.save(command);
-
-    // 5) 콜백 성공 데이터 반환
     return AuthCallbackResponse.of(
         sessionSnapshot.getSessionId(),
-        ex.getRedirectUrl(),
-        ex.getRefreshTtlSec(),
-        ex.getCookieDomain());
+        result.getRedirectUrl(),
+        result.getRefreshTtlSec(),
+        result.getCookieDomain());
   }
 
   @Override
   public LogoutResponse logout(String sessionId) {
-    // 1) 세션 조회
     final String sessionType = AuthConstants.WEB_PREFIX;
-    SessionSnapshot sessionSnapshot = findLogoutSessionOrThrow(sessionId, sessionType);
+    SessionSnapshot sessionSnapshot =
+        sessionQueryOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
 
-    // 2) 로컬 세션 삭제
+    LogoutResult result =
+        authService.logout(LogoutRequest.of(sessionId, sessionSnapshot.getRefreshToken()));
+    validateLogoutResult(result);
+
     sessionCommandOutboundPort.delete(
         DeleteSessionCommand.of(sessionSnapshot.getUserSub(), sessionType));
 
-    // 3) Cognito revoke는 외부 인증 서버 정리이므로 로컬 로그아웃을 막지 않음
-    LogoutResult result =
-        authService.logout(LogoutRequest.of(sessionId, sessionSnapshot.getRefreshToken()));
-    if (!AuthProcessStatus.SUCCESS.equals(result.getStatus())) {
-      log.warn("Cognito logout skipped. status={}, message={}",
-          result.getStatus(), result.getMessage());
-    }
-
-    // 4) 쿠키 생성을 위한 로그아웃 결과 반환
     return LogoutResponse.of(result.getCookieDomain());
   }
 
   @Override
   public RefreshResponse refresh(RefreshRequest request) {
-    // 1) 세션 조회
     final String sessionId = request.getSessionId();
     final String sessionType = AuthConstants.WEB_PREFIX;
-    SessionSnapshot sessionSnapshot = findRefreshSessionOrThrow(sessionId, sessionType);
+    SessionSnapshot sessionSnapshot =
+        sessionQueryOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
 
-    // 2) Cognito 갱신 요청
     RefreshTokenResult result =
         authService.refresh(
             RefreshTokenRequest.of(
-                sessionId, sessionType, sessionSnapshot.getRefreshToken()));
+                sessionId,
+                sessionType,
+                sessionSnapshot.getRefreshToken()));
+    validateRefreshResult(result);
 
-    // 3) id token에서 sub 추출
-    if (AuthProcessStatus.INVALID_REQUEST.equals(result.getStatus())) {
-      throw new IllegalArgumentException(result.getMessage());
-    }
-    if (AuthProcessStatus.REJECTED.equals(result.getStatus())) {
-      throw new RefreshForbiddenException(result.getMessage());
-    }
-    if (AuthProcessStatus.FAILED.equals(result.getStatus())) {
-      throw new IllegalStateException(result.getMessage());
-    }
-
-    String newTokenOfSub = identityParser.extractSub(result.getIdToken());
-
-    // 4) 세션 소유자 검증
-    if (!sessionSnapshot.getUserSub().equals(newTokenOfSub)) {
+    String newTokenSub = identityParser.extractSub(result.getIdToken());
+    if (!sessionSnapshot.getUserSub().equals(newTokenSub)) {
       throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
     }
 
-    // 5) 사용자 조회
-    User user = findRefreshUserOrThrow(newTokenOfSub);
-
-    // 6) 세션 갱신
+    User user = userService.findBySub(newTokenSub);
     SessionSnapshot newSessionSnapshot =
         sessionCommandOutboundPort.upsert(
             UpsertSessionCommand.of(
@@ -170,69 +113,46 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
                 result.getRefreshToken(),
                 result.getRefreshTtl()));
 
-    // 7) 쿠키 생성을 위한 세션 결과 반환
-    int refreshTtlSec = Math.toIntExact(result.getRefreshTtl());
-    // 8) 응답 반환
     return RefreshResponse.of(
         "session refreshed",
         newSessionSnapshot.getSessionId(),
-        refreshTtlSec,
+        (int) newSessionSnapshot.getRefreshTtl(),
         result.getCookieDomain());
   }
 
-  private SessionSnapshot findLogoutSessionOrThrow(String sessionId, String sessionType) {
-    try {
-      return sessionQueryOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
-    } catch (DomainException e) {
-      if (e.getStatus() == 400 || e.getStatus() == 404) {
-        throw new LogoutForbiddenException("session is not valid");
-      }
-      throw e;
+  private static void validateCallbackResult(AuthCallbackExchangeResult result) {
+    if (result.getStatus() == AuthProcessStatus.INVALID_REQUEST) {
+      throw new IllegalArgumentException(result.getMessage());
+    }
+    if (result.getStatus() == AuthProcessStatus.REJECTED) {
+      throw new AuthCallbackForbiddenException(result.getMessage());
+    }
+    if (result.getStatus() == AuthProcessStatus.FAILED) {
+      throw new IllegalStateException(result.getMessage());
     }
   }
 
-  private SessionSnapshot findRefreshSessionOrThrow(String sessionId, String sessionType) {
-    try {
-      return sessionQueryOutboundPort.findById(GetSessionQuery.of(sessionId, sessionType));
-    } catch (DomainException e) {
-      if (e.getStatus() == 400 || e.getStatus() == 404) {
-        throw new RefreshForbiddenException("session is not valid");
-      }
-      throw e;
+  private static void validateLogoutResult(LogoutResult result) {
+    if (result.getStatus() == AuthProcessStatus.INVALID_REQUEST) {
+      throw new IllegalArgumentException(result.getMessage());
+    }
+    if (result.getStatus() == AuthProcessStatus.REJECTED) {
+      throw new LogoutForbiddenException(result.getMessage());
+    }
+    if (result.getStatus() == AuthProcessStatus.FAILED) {
+      throw new IllegalStateException(result.getMessage());
     }
   }
 
-  private User findActiveUserOrThrow(String sub) {
-    try {
-      User user = userService.findBySub(sub);
-      if (user.isDeleted()) {
-        throw new AuthCallbackForbiddenException("user is deleted");
-      }
-      return user;
-    } catch (UserCustomException e) {
-      if (isUserException(e, UserExceptionCode.NOT_FOUND)) {
-        throw new AuthCallbackForbiddenException("user is not registered");
-      }
-      throw e;
+  private static void validateRefreshResult(RefreshTokenResult result) {
+    if (result.getStatus() == AuthProcessStatus.INVALID_REQUEST) {
+      throw new IllegalArgumentException(result.getMessage());
     }
-  }
-
-  private User findRefreshUserOrThrow(String sub) {
-    try {
-      User user = userService.findBySub(sub);
-      if (user.isDeleted()) {
-        throw new RefreshForbiddenException("user is deleted");
-      }
-      return user;
-    } catch (UserCustomException e) {
-      if (isUserException(e, UserExceptionCode.NOT_FOUND)) {
-        throw new RefreshForbiddenException("user is not registered");
-      }
-      throw e;
+    if (result.getStatus() == AuthProcessStatus.REJECTED) {
+      throw new RefreshForbiddenException(result.getMessage());
     }
-  }
-
-  private boolean isUserException(UserCustomException e, UserExceptionCode code) {
-    return e != null && e.getCode() == code;
+    if (result.getStatus() == AuthProcessStatus.FAILED) {
+      throw new IllegalStateException(result.getMessage());
+    }
   }
 }

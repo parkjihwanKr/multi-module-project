@@ -1,6 +1,7 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -14,6 +15,10 @@ public abstract class MemeEmojiItemMapper {
 
   public static AttributeValue numberAttr(Number value){
     return AttributeValue.builder().n(String.valueOf(value)).build();
+  }
+
+  public static AttributeValue decimalAttr(BigDecimal value){
+    return value == null ? nullAttr() : AttributeValue.builder().n(value.toPlainString()).build();
   }
 
   public static AttributeValue boolAttr(Boolean value){
@@ -50,6 +55,14 @@ public abstract class MemeEmojiItemMapper {
       return null;
     }
     return Long.parseLong(attributeValue.n());
+  }
+
+  protected static BigDecimal decimalValue(Map<String, AttributeValue> item, String fieldName){
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || attributeValue.n() == null) {
+      return null;
+    }
+    return new BigDecimal(attributeValue.n());
   }
 
   protected static Instant instantValue(Map<String, AttributeValue> item, String fieldName){

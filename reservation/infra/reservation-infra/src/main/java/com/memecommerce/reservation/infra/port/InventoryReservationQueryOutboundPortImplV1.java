@@ -3,37 +3,24 @@ package com.memecommerce.reservation.infra.port;
 import com.memecommerce.reservation.domain.entity.InventoryReservation;
 import com.memecommerce.reservation.domain.exception.InventoryReservationCustomException;
 import com.memecommerce.reservation.domain.exception.InventoryReservationExceptionCode;
-import com.memecommerce.reservation.domain.factory.InventoryReservationFactory;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
-import com.memecommerce.reservation.port.repository.InventoryReservationAtomicRepositoryV1;
 import com.memecommerce.reservation.port.repository.InventoryReservationQueryRepositoryV1;
 import com.memecommerce.reservation.port.usecase.query.GetInventoryReservationQuery;
 import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSnapshot;
-import java.time.Clock;
 import java.time.Duration;
-import java.util.OptionalLong;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class InventoryReservationQueryOutboundPortImplV1 implements
     InventoryReservationQueryOutboundPortV1 {
-
-  private final Clock clock;
-  private final InventoryReservationFactory inventoryReservationFactory;
   private static final Duration REUSE_MIN_REMAINING = Duration.ofSeconds(30);
   private final InventoryReservationQueryRepositoryV1 inventoryReservationCrudRepository;
-  private final InventoryReservationAtomicRepositoryV1 inventoryReservationAtomicRepository;
 
   @Override
-  public OptionalLong findHeldQty(String orderId) {
-    return null;
-  }
-
-  @Override
-  public InventoryReservationSnapshot find(GetInventoryReservationQuery query) {
-    // 1) 재고 예약 조회
+  public InventoryReservationSnapshot get(GetInventoryReservationQuery query) {
+    // 1) 재고 예약 조회 - orderId
     InventoryReservation inventoryReservation
-        = inventoryReservationCrudRepository.find(query.getId()).orElseThrow(
+        = inventoryReservationCrudRepository.find(query.getOrderId()).orElseThrow(
         ()-> new InventoryReservationCustomException(InventoryReservationExceptionCode.NOT_FOUND));
 
     // 2) 재고 예약이 남은 시간이 30초 미만인지?

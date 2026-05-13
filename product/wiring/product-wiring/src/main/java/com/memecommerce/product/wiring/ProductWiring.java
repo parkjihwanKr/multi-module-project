@@ -1,12 +1,15 @@
 package com.memecommerce.product.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.product.app.ProductApplicationServiceImplV1;
 import com.memecommerce.product.app.ProductEventApplicationServiceImplV1;
 import com.memecommerce.product.app.policy.ApproveRejectProductPolicy;
@@ -36,15 +39,14 @@ import com.memecommerce.product.infra.service.ProductDraftEventProcessorServiceI
 import com.memecommerce.product.infra.service.ProductQueryServiceImplV1;
 import com.memecommerce.product.infra.service.ProductServiceImplV1;
 import com.memecommerce.product.infra.validator.ProductValidator;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
+import com.memecommerce.product.port.app.ProductApplicationServiceV1;
+import com.memecommerce.product.port.app.ProductHotDealApplicationServiceV1;
 import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.repository.ProductQueryRepositoryV1;
 import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
-import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductDraftEventProcessorServiceV1;
 import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
@@ -73,7 +75,7 @@ public final class ProductWiring {
   private static DynamoDbEnhancedClient enhancedDdb(){
     return AwsClients.ENH;
   }
-  private static Clock clock() { return Clock.systemUTC(); }
+  private static Clock clock() { return PlatformClocks.utc(); }
 
   private static volatile ProductRepositoryV1 cachedRepository;
   private static volatile ProductTxnRepositoryV1 cachedTxnRepository;
@@ -94,6 +96,7 @@ public final class ProductWiring {
   private static volatile ProductQueryServiceV1 cachedQueryService;
   private static volatile ProductCommandServiceV1 cachedCommandService;
   private static volatile ProductApplicationServiceV1 cachedApplicationService;
+  private static volatile ProductHotDealApplicationServiceV1 cachedHotDealApplicationService;
   private static volatile ProductDraftEventProcessorServiceV1 cachedDraftEventProcessorService;
   private static volatile ProductEventApplicationServiceV1 cachedEventApplicationService;
   private static volatile ProductQueryOutboundPortV1 cachedQueryOutboundPort;
@@ -135,7 +138,7 @@ public final class ProductWiring {
     }
   }
 
-  // 1) product 내부 repo
+  // 1) product ?��? repo
   private static ProductRepositoryV1 productRepository() {
     ProductRepositoryV1 local = cachedRepository;
     if (local != null) return local;
@@ -341,7 +344,6 @@ public final class ProductWiring {
     }
   }
 
-  // TODO : 클래스만 남겨둔 상황이기에, 당장에 연결할 필요가 없음.
   public static ProductCommandOutboundPortV1 useCommandOutboundPort(){
     ProductCommandOutboundPortV1 local = cachedCommandOutboundPort;
     if (local != null) return local;

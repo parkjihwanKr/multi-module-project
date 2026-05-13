@@ -57,6 +57,7 @@ public class OrderRefundApplicationServiceImplV1 implements OrderRefundApplicati
             order.getId(),
             order.getProductId(),
             request.getIdempotencyKey(),
+            order.getVer(),
             request.getReasonCode()));
 
     // 6) 주문 조회 및 OUTBOX 후속 처리

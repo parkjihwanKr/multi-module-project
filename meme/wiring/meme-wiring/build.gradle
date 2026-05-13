@@ -1,11 +1,12 @@
 dependencies {
+    implementation project(":meme:domain:meme-domain")
     implementation project(":meme:port:meme-port")
     implementation project(":meme:app:meme-app")
     implementation project(":meme:infra:meme-infra")
 
     implementation project(":user:port:user-port")
-    implementation project(':platform:adapters:core')
-    implementation project(':common:infra')
+    implementation project(':platform:core')
+    implementation project(':platform:aws:ddb')
 
     implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
 }

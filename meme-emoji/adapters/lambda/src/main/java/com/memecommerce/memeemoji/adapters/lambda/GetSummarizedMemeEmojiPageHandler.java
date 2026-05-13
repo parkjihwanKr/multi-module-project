@@ -5,7 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
@@ -13,14 +13,13 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import com.memecommerce.memeemoji.usecase.request.GetSummarizedMemeEmojiPageRequest;
 import com.memecommerce.memeemoji.usecase.response.GetSummarizedMemeEmojiResponse;
 import com.memecommerce.memeemoji.usecase.sort.MemeEmojiSortType;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -45,10 +44,10 @@ public class GetSummarizedMemeEmojiPageHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    // 1) 시간 측정
+    // 1) ?占쎄컙 痢≪젙
     long t0 = System.nanoTime();
 
-    // 2) 사용자 식별값 추출
+    // 2) ?占쎌슜???占쎈퀎占?異붿텧
     var httpRequest = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(httpRequest);
 
@@ -60,27 +59,27 @@ public class GetSummarizedMemeEmojiPageHandler
       String statusRaw = httpRequest.queryParam(PageQueryParamNames.STATUS);
       String mineRaw = httpRequest.queryParam(PageQueryParamNames.MINE);
 
-      // 4) page request 생성
+      // 4) page request ?占쎌꽦
       int size = PageRequestDefaults.DEFAULT_SIZE;
       if (sizeRaw != null && !sizeRaw.isBlank()) {
         size = Integer.parseInt(sizeRaw.trim());
       }
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
-      // 5) app request 생성
+      // 5) app request ?占쎌꽦
       GetSummarizedMemeEmojiPageRequest request = GetSummarizedMemeEmojiPageRequest.of(
           pageRequest,
           MemeEmojiSortType.from(sortRaw),
           sub,
-          statusRaw == null || statusRaw.isBlank() ? null : MemeEmojiStatus.fromCode(statusRaw),
+          statusRaw,
           Boolean.parseBoolean(mineRaw)
       );
 
-      // 6) 요약 목록 조회
+      // 6) ?占쎌빟 紐⑸줉 議고쉶
       PageResult<GetSummarizedMemeEmojiResponse> response =
           memeEmojiApplicationService.getSummarized(request);
 
-      // 7) 응답 반환
+      // 7) ?占쎈떟 諛섑솚
       StandardResponse<PageResult<GetSummarizedMemeEmojiResponse>> payload =
           StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
@@ -90,7 +89,7 @@ public class GetSummarizedMemeEmojiPageHandler
           iae.getMessage(),
           t0
       );
-    } catch (DomainException de) {
+    } catch (BusinessException de) {
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
           de.getErrorCode(),
@@ -106,3 +105,4 @@ public class GetSummarizedMemeEmojiPageHandler
     }
   }
 }
+

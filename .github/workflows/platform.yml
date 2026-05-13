@@ -8,7 +8,6 @@ on:
       - 'infra/cfn/platform.yml'
       - '.github/workflows/platform.yml'
       - '.github/workflows/platform-libs.yml'
-      - '.github/workflows/platform-ops.yml'
       - '.github/workflows/platform-setup.yml'
 
 permissions:
@@ -20,14 +19,3 @@ jobs:
     uses: ./.github/workflows/platform-libs.yml
     secrets: inherit
 
-  platform-ops:
-    uses: ./.github/workflows/platform-ops.yml
-    secrets: inherit
-
-  cfn-setup-platform:
-    if: github.event_name == 'push'
-    needs: platform-ops
-    uses: ./.github/workflows/platform-setup.yml
-    secrets: inherit
-    with:
-      artifact_key: ${{ needs.platform-ops.outputs.artifact_key }}

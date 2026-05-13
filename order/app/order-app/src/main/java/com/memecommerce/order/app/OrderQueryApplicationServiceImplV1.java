@@ -1,7 +1,7 @@
 package com.memecommerce.order.app;
 
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.order.app.policy.GetOrderPolicyV1;
+import com.memecommerce.order.app.policy.get.GetOrderPolicyV1;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.app.OrderQueryApplicationServiceV1;
 import com.memecommerce.order.port.service.OrderQueryServiceV1;

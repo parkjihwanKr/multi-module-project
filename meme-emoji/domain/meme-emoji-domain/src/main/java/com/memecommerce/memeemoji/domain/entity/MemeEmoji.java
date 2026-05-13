@@ -1,6 +1,7 @@
 package com.memecommerce.memeemoji.domain.entity;
 
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
+import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.AllArgsConstructor;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
@@ -23,6 +24,9 @@ public final class MemeEmoji {
   private final String name;
   private final String description;
   private final String details;
+  private final BigDecimal amount;
+  private final BigDecimal price;
+  private final BigDecimal fee;
   private final MemeEmojiStatus status;
   private final Instant createdAt;
   private final Instant updatedAt;
@@ -57,6 +61,15 @@ public final class MemeEmoji {
 
   @DynamoDbAttribute("details")
   public String getDetails() { return details; }
+
+  @DynamoDbAttribute("amount")
+  public BigDecimal getAmount() { return amount; }
+
+  @DynamoDbAttribute("price")
+  public BigDecimal getPrice() { return price; }
+
+  @DynamoDbAttribute("fee")
+  public BigDecimal getFee() { return fee; }
 
   @DynamoDbSecondaryPartitionKey(indexNames = STATUS_CREATED_AT_INDEX)
   @DynamoDbAttribute("status")
@@ -118,6 +131,9 @@ public final class MemeEmoji {
     private String name;
     private String description;
     private String details;
+    private BigDecimal amount;
+    private BigDecimal price;
+    private BigDecimal fee;
     private MemeEmojiStatus status;
     private Instant createdAt;
     private Instant updatedAt;
@@ -142,6 +158,9 @@ public final class MemeEmoji {
     public Builder name(String v) { this.name = v; return this; }
     public Builder description(String v) { this.description = v; return this; }
     public Builder details(String v) { this.details = v; return this; }
+    public Builder amount(BigDecimal v) { this.amount = v; return this; }
+    public Builder price(BigDecimal v) { this.price = v; return this; }
+    public Builder fee(BigDecimal v) { this.fee = v; return this; }
     public Builder status(MemeEmojiStatus v) { this.status = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
@@ -160,7 +179,8 @@ public final class MemeEmoji {
 
     public MemeEmoji build() {
       return new MemeEmoji(
-          id, memeId, emojiId, name, description, details, status, createdAt, updatedAt,
+          id, memeId, emojiId, name, description, details, amount, price, fee,
+          status, createdAt, updatedAt,
           isDeleted, deletedAt, ver, ownerSub, emojiIllustrator,
           draftApprovedByAdmin, draftApprovedByIllustrator, draftRejected,
           finalApprovedByAdmin, finalApprovedByOwner, finalRejected, reason);
@@ -175,6 +195,9 @@ public final class MemeEmoji {
         .name(name)
         .description(description)
         .details(details)
+        .amount(amount)
+        .price(price)
+        .fee(fee)
         .status(status)
         .createdAt(createdAt)
         .updatedAt(updatedAt)

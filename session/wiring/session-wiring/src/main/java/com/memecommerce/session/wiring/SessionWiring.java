@@ -3,40 +3,31 @@ package com.memecommerce.session.wiring;
 import com.memecomerce.session.infra.export.SessionCommandOutboundPortImplV1;
 import com.memecomerce.session.infra.export.SessionQueryOutboundPortImplV1;
 import com.memecomerce.session.infra.repository.SessionRepositoryImplV1;
-import com.memecommerce.common.infra.aws.AwsClients;
-import com.memecommerce.common.wiring.CommonWiring;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.session.domain.factory.SessionFactory;
 import com.memecommerce.session.domain.validator.SessionValidator;
 import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.port.repository.SessionRepositoryV1;
+import com.memecommerce.platform.core.time.PlatformClocks;
 import java.time.Clock;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
-public class SessionWiring {
+public final class SessionWiring {
   private SessionWiring(){}
   private static volatile SessionFactory cachedFactory;
-  private static volatile SessionValidator cachedValidator;
   private static volatile SessionQueryOutboundPortV1 cachedQueryOutboundPort;
   private static volatile SessionCommandOutboundPortV1 cachedCommandOutboundPort;
   private static volatile SessionRepositoryV1 cachedRepo;
+  private static volatile SessionValidator cachedValidator;
   private static final String ENV_TABLE = System.getenv()
       .getOrDefault("ENV_TABLE", "memecommerce-session");
-  private static DynamoDbClient dynamoDbClient() {
+  private static DynamoDbClient ddbClient() {
     return AwsClients.DDB;
   }
 
   private static Clock clock() {
-    return CommonWiring.clock();
-  }
-
-  private static SessionValidator validator(){
-    SessionValidator local = cachedValidator;
-    if (local != null) return local;
-    synchronized (SessionWiring.class) {
-      if (cachedValidator == null) cachedValidator = new SessionValidator();
-      return cachedValidator;
-    }
+    return PlatformClocks.utc();
   }
 
   private static SessionFactory sessionFactory(){
@@ -45,6 +36,15 @@ public class SessionWiring {
     synchronized (SessionWiring.class) {
       if (cachedFactory == null) cachedFactory = new SessionFactory();
       return cachedFactory;
+    }
+  }
+
+  private static SessionValidator sessionValidator(){
+    SessionValidator local = cachedValidator;
+    if (local != null) return local;
+    synchronized (SessionWiring.class) {
+      if (cachedValidator == null) cachedValidator = new SessionValidator();
+      return cachedValidator;
     }
   }
 
@@ -63,8 +63,8 @@ public class SessionWiring {
     if (local != null) return local;
     synchronized (SessionWiring.class) {
       if (cachedCommandOutboundPort == null)
-        cachedCommandOutboundPort = new SessionCommandOutboundPortImplV1(
-            clock(), sessionFactory(), sessionRepository());
+        cachedCommandOutboundPort
+            = new SessionCommandOutboundPortImplV1(clock(), sessionFactory(), sessionRepository());
       return cachedCommandOutboundPort;
     }
   }
@@ -73,8 +73,8 @@ public class SessionWiring {
     SessionRepositoryV1 local = cachedRepo;
     if (local != null) return local;
     synchronized (SessionWiring.class) {
-      if (cachedRepo == null) cachedRepo
-          = new SessionRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
+      if (cachedRepo == null)
+        cachedRepo = new SessionRepositoryImplV1(ddbClient(), ENV_TABLE, sessionValidator());
       return cachedRepo;
     }
   }

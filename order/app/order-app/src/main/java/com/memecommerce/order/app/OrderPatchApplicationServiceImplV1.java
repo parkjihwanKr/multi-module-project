@@ -1,7 +1,7 @@
 package com.memecommerce.order.app;
 
 import com.memecommerce.order.app.plan.PatchOrderPlan;
-import com.memecommerce.order.app.policy.PatchOrderPolicyV1;
+import com.memecommerce.order.app.policy.patch.PatchOrderPolicyV1;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.app.OrderPatchApplicationServiceV1;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;

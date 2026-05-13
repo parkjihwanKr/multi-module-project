@@ -46,7 +46,7 @@ public class PaymentConfirmApplicationServiceImplV1 implements PaymentApplicatio
 
     // 3) 재고 예약 확인
     InventoryReservationSnapshot inventoryReservationSnapshot =
-        inventoryReservationQueryOutboundPort.find(
+        inventoryReservationQueryOutboundPort.get(
             GetInventoryReservationQuery.of(
                 orderSnapshot.getId(), orderSnapshot.getProductQty()));
 

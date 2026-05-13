@@ -16,4 +16,5 @@ public interface UserQueryOutboundPortV1 {
   void validAdminRole(String sub);
   String getNickname(String sub);
   UserIdentitySnapshot getAdmin();
+  UserIdentitySnapshot getSeller(String sub);
 }

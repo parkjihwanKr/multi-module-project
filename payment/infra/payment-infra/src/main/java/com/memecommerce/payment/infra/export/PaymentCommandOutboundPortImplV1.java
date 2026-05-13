@@ -9,12 +9,17 @@ import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.repository.PaymentAtomicRepositoryV1;
 import com.memecommerce.payment.port.repository.PaymentQueryRepositoryV1;
 import com.memecommerce.payment.port.repository.PaymentTxnRepositoryV2;
+import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.port.snapshot.PaymentSnapshot;
+import com.memecommerce.payment.port.usecase.command.ConfirmPaymentCommand;
+import com.memecommerce.payment.port.usecase.command.CreatePaymentCommand;
+import com.memecommerce.payment.port.usecase.command.CreateTargetPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.MarkRefundPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.RefundPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.RefundPaymentTxnCommand;
-import com.memecommerce.payment.port.usecase.command.provider.RefundProviderCommand;
+import com.memecommerce.payment.port.usecase.command.RefundTargetPaymentCommand;
+import com.memecommerce.payment.port.usecase.command.provider.RefundOrderProviderCommand;
 import com.memecommerce.payment.port.usecase.command.UpdateRefundPaymentCommand;
 import com.memecommerce.payment.port.usecase.result.provider.RefundProviderResult;
 import java.time.Clock;
@@ -26,6 +31,7 @@ public class PaymentCommandOutboundPortImplV1 implements PaymentCommandOutboundP
 
   private final Clock clock;
   private final PaymentProviderGatewayServiceV1 paymentProviderGatewayService;
+  private final PaymentCommandServiceV1 paymentCommandService;
   private final PaymentQueryRepositoryV1 paymentQueryRepository;
   private final PaymentAtomicRepositoryV1 paymentAtomicRepository;
   private final PaymentTxnRepositoryV2 paymentTxnRepository;
@@ -34,7 +40,7 @@ public class PaymentCommandOutboundPortImplV1 implements PaymentCommandOutboundP
   public PaymentSnapshot refund(RefundPaymentCommand command) {
     // 1) PG 사의 환불
     RefundProviderResult refundProviderResult
-        = paymentProviderGatewayService.refund(RefundProviderCommand.from(command));
+        = paymentProviderGatewayService.refund(RefundOrderProviderCommand.from(command));
 
     // 2) PG 사의 환불 토대로 Ddb도 환불 기록
     Payment payment = paymentTxnRepository.refund(
@@ -58,6 +64,26 @@ public class PaymentCommandOutboundPortImplV1 implements PaymentCommandOutboundP
       }
       return handleRefundingConflict(command);
     }
+  }
+
+  @Override
+  public PaymentSnapshot create(CreatePaymentCommand command) {
+    return PaymentSnapshot.from(paymentCommandService.create(command));
+  }
+
+  @Override
+  public PaymentSnapshot createTarget(CreateTargetPaymentCommand command) {
+    return PaymentSnapshot.from(paymentCommandService.createTarget(command));
+  }
+
+  @Override
+  public PaymentSnapshot confirmSync(ConfirmPaymentCommand command) {
+    return PaymentSnapshot.from(paymentCommandService.confirmSync(command));
+  }
+
+  @Override
+  public PaymentSnapshot refundTarget(RefundTargetPaymentCommand command) {
+    return PaymentSnapshot.from(paymentCommandService.refundTarget(command));
   }
 
   private PaymentSnapshot handleRefundingConflict(UpdateRefundPaymentCommand command) {

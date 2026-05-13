@@ -3,17 +3,17 @@ package com.memecommerce.order.adapters.lambda.converter;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.memecommerce.order.port.usecase.outbox.reqeust.ConsumeOrderOutboxRequest;
 import com.memecommerce.order.port.usecase.outbox.command.OrderOutboxConsumeMessage;
-import com.memecommerce.platform.adapters.core.json.Jsons;
+import com.memecommerce.platform.core.json.Jsons;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * SQSEvent(런타임 타입) -> 순수 Consume Command로 변환하는 Converter.
+ * SQSEvent(?��????�?? -> ?�수 Consume Command�?변?�하??Converter.
  *
- * - service/port는 SQSEvent를 모르도록 하기 위해 adapters에서만 사용
- * - body는 JSON(Map)으로 파싱 시도, 실패하면 rawBody를 보존
+ * - service/port??SQSEvent�?모르?�록 ?�기 ?�해 adapters?�서�??�용
+ * - body??JSON(Map)?�로 ?�싱 ?�도, ?�패?�면 rawBody�?보존
  */
 public final class OrderOutboxConsumeConverter {
   private OrderOutboxConsumeConverter() {}
@@ -32,7 +32,7 @@ public final class OrderOutboxConsumeConverter {
 
       Map<String, Object> envelope = Jsons.parseObjectOrNull(body);
       if (envelope == null) {
-        // 파싱 실패해도 재시도 폭탄/원인 추적 위해 raw를 담아 내려보냄
+        // ?�싱 ?�패?�도 ?�시????��/?�인 추적 ?�해 raw�??�아 ?�려보냄
         envelope = new LinkedHashMap<>();
         envelope.put("rawBody", body);
       }

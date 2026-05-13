@@ -27,6 +27,10 @@ public abstract class PaymentItemMapper {
 
     return Payment.Builder.builder()
         .id(id)
+        .targetType(
+            com.memecommerce.payment.domain.entity.PaymentTargetType.from(
+                stringValue(attrs, PaymentDdbConstants.FIELD_TARGET_TYPE)))
+        .targetId(resolveTargetId(attrs, id))
         .status(statusValue(attrs, PaymentDdbConstants.FIELD_STATUS))
         .createdAt(instantEpochMillisValue(attrs, PaymentDdbConstants.FIELD_CREATED_AT))
         .updatedAt(instantEpochMillisValue(attrs, PaymentDdbConstants.FIELD_UPDATED_AT))
@@ -60,6 +64,13 @@ public abstract class PaymentItemMapper {
     }
     String value = attributeValue.s();
     return (value == null || value.isBlank()) ? null : value;
+  }
+
+  private static String resolveTargetId(Map<String, AttributeValue> attrs, String id) {
+    String targetId = stringValue(attrs, PaymentDdbConstants.FIELD_TARGET_ID);
+    if (targetId != null) return targetId;
+    int separator = id == null ? -1 : id.indexOf('#');
+    return separator < 0 || separator == id.length() - 1 ? id : id.substring(separator + 1);
   }
 
   protected static Long longValue(Map<String, AttributeValue> item, String fieldName) {

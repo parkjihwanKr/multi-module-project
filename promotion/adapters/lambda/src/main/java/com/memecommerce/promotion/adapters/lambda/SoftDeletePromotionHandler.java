@@ -1,0 +1,55 @@
+package com.memecommerce.promotion.adapters.lambda;
+
+import com.amazonaws.services.lambda.runtime.Context;
+import com.amazonaws.services.lambda.runtime.RequestHandler;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.error.exception.BusinessException;
+import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
+import com.memecommerce.platform.wiring.PlatformWiring;
+import com.memecommerce.promotion.api.converter.PromotionApiConverter;
+import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
+import lombok.extern.slf4j.Slf4j;
+
+// Lambda Func name : soft-delete-promotion-adapters
+// Route Path : PATCH /v1/promotions/{id}/restore
+@Slf4j
+public class SoftDeletePromotionHandler
+    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+  private final PromotionApplicationServiceV1 promotionApplicationService;
+  public SoftDeletePromotionHandler(
+      PromotionApplicationServiceV1 promotionApplicationService){
+    this.promotionApplicationService = promotionApplicationService;
+  }
+  public SoftDeletePromotionHandler(){
+    this(PlatformWiring.promotionApplicationService());
+  }
+
+  @Override
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
+
+    long t0 = System.nanoTime();
+    try {
+      var httpRequest = new ApiGwV2RequestAdapter(event);
+      String sub = AuthClaims.extractSub(httpRequest);
+
+      String id = GatewayRequestParams.requireQueryParam(httpRequest,"id");
+      promotionApplicationService.softDeleteOrRestore(
+          PromotionApiConverter.toSoftDeleteOrRestoreRequest(sub, id, false));
+      return ApiSuccessResponses.ok(null, t0, context.getAwsRequestId());
+    } catch (BusinessException de) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
+          de.getErrorCode(),
+          de.getMessage(),
+          t0);
+    } catch (Exception e) {
+      return ApiErrorResponses.serverError("SERVER-ERROR", "?�러", t0);
+    }
+  }
+}
