@@ -1,0 +1,33 @@
+name: Promotions
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'promotion/**'
+      - 'infra/cfn/promotion/promotion.yml'
+      - '.github/workflows/promotions.yml'
+      - '.github/workflows/promotion-adapters.yml'
+      - '.github/workflows/promotion-libs.yml'
+      - '.github/workflows/cfn-setup-promotion.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  promotion-libs:
+    uses: ./.github/workflows/promotion-libs.yml
+    secrets: inherit
+
+  promotion-adapters:
+    needs: promotion-libs
+    uses: ./.github/workflows/promotion-adapters.yml
+    secrets: inherit
+
+  cfn-setup-promotion:
+    needs: promotion-adapters
+    uses: ./.github/workflows/cfn-setup-promotion.yml
+    secrets: inherit
+    with:
+      artifact_key: ${{ needs.promotion-adapters.outputs.artifact_key }}

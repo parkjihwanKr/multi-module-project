@@ -1,0 +1,126 @@
+name: cfn - Deploy Promotion infra
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_key:
+        description: "S3 key containing promotion adapters jar"
+        required: true
+      deploy_env:
+        description: "Environment"
+        required: false
+        default: "dev"
+      stack_name:
+        description: "CloudFormation stack name"
+        required: false
+        default: "memecommerce-promotion-dev"
+  workflow_call:
+    inputs:
+      artifact_key:
+        required: true
+        type: string
+      deploy_env:
+        required: false
+        type: string
+        default: "dev"
+      stack_name:
+        required: false
+        type: string
+        default: "memecommerce-promotion-dev"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cfn-promotion-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      TEMPLATE_FILE: infra/cfn/promotion/promotion.yml
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Init submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupPromotionValidate
+      - name: Validate CloudFormation template
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      TEMPLATE_FILE: infra/cfn/promotion/promotion.yml
+      DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-promotion-dev' }}
+      ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      RUNTIME: java17
+      CLEANUP_MEMORY_SIZE: "512"
+      CLEANUP_TIMEOUT: "60"
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Init submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+      - name: Validate deploy parameters
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DEPLOY_ENV}"
+          test -n "${STACK_NAME}"
+          test -n "${ARTIFACT_KEY}"
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupPromotionDeploy
+      - name: Deploy CloudFormation stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation deploy \
+            --stack-name "${STACK_NAME}" \
+            --template-file "${TEMPLATE_FILE}" \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              DeployEnv="${DEPLOY_ENV}" \
+              ArtifactBucket="${ARTIFACT_BUCKET}" \
+              ArtifactKey="${ARTIFACT_KEY}" \
+              Runtime="${RUNTIME}" \
+              CleanupMemorySize="${CLEANUP_MEMORY_SIZE}" \
+              CleanupTimeout="${CLEANUP_TIMEOUT}"

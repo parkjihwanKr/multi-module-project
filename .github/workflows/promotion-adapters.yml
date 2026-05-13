@@ -1,4 +1,4 @@
-name: Platform - Build platform-ops
+name: Promotion - Build promotion-adapters-lambda
 
 on:
   workflow_dispatch:
@@ -18,20 +18,17 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     outputs:
       artifact_bucket: ${{ steps.s3.outputs.bucket }}
       artifact_key: ${{ steps.s3.outputs.key }}
-
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ARTIFACT_ROLE_ARN }}
       BUCKET_BASE: s3://maven-meme-commerce-apne2
-      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-      MODULE_DIR: platform/ops
-      GRADLE_PROJECT: :platform:ops
-      ARTIFACT_NAME: ops
+      MODULE_DIR: promotion/adapters/lambda
+      GRADLE_PROJECT: :promotion:adapters:promotion-adapters-lambda
+      ARTIFACT_NAME: promotion-adapters-lambda
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -39,7 +36,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Init submodules
         shell: bash
         run: |
@@ -47,71 +43,43 @@ jobs:
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
-
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
-          role-session-name: buildPlatformOps
-
-      - name: Validate build inputs
+          role-session-name: buildPromotionAdapters
+      - name: Grant gradlew executable
         shell: bash
-        run: |
-          set -euo pipefail
-
-          if [[ -z "${MODULE_DIR}" ]]; then
-            echo "MODULE_DIR is empty"
-            exit 1
-          fi
-
-          if [[ -z "${GRADLE_PROJECT}" ]]; then
-            echo "GRADLE_PROJECT is empty"
-            exit 1
-          fi
-
-          if [[ -z "${ARTIFACT_NAME}" ]]; then
-            echo "ARTIFACT_NAME is empty"
-            exit 1
-          fi
-
+        run: chmod +x ./gradlew
+      - name: Check adapters Gradle project
+        shell: bash
+        run: ./gradlew ${GRADLE_PROJECT}:help
       - name: Select artifact location
         id: repo
         shell: bash
         run: |
           set -euo pipefail
-
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF_NAME#v}"
-            echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/platform/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "lambda_base=${BUCKET_BASE}/releases" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
             BRANCH="${GITHUB_REF_NAME//\//-}"
-            echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/platform/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "lambda_base=${BUCKET_BASE}/snapshots" >> "$GITHUB_OUTPUT"
+            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Grant gradlew executable
-        shell: bash
-        run: chmod +x ./gradlew
-
-      - name: Check ops Gradle project
-        shell: bash
-        run: ./gradlew ${GRADLE_PROJECT}:help
-
-      - name: Build platform ops fat jar
+      - name: Build promotion adapters fat jar
         shell: bash
         run: |
           ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
-
       - name: Derive S3 bucket and key
         id: s3
         shell: bash
@@ -122,20 +90,15 @@ jobs:
           BUCKET="${LAMBDA_BASE#s3://}"
           BUCKET="${BUCKET%%/*}"
           PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
-
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
-
-      - name: Upload platform ops jar
+      - name: Upload promotion adapters jar
         shell: bash
         run: |
           set -euo pipefail
-          JAR_PATH="${MODULE_DIR}/build/libs/ops.jar"
+          JAR_PATH=$(find "${MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
+          if [[ -z "${JAR_PATH}" ]]; then
+            echo "shadowJar output (*-all.jar) not found in ${MODULE_DIR}/build/libs"
+            exit 1
+          fi
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
-
-      - name: Print artifact output
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "artifact_bucket=${{ steps.s3.outputs.bucket }}"
-          echo "artifact_key=${{ steps.s3.outputs.key }}"
