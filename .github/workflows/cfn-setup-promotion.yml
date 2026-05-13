@@ -79,6 +79,7 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-promotion-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      PROMOTION_TABLE_NAME: memecommerce-promotions
       RUNTIME: java17
       CLEANUP_MEMORY_SIZE: "512"
       CLEANUP_TIMEOUT: "60"
@@ -95,19 +96,21 @@ jobs:
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
-      - name: Validate deploy parameters
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "${DEPLOY_ENV}"
-          test -n "${STACK_NAME}"
-          test -n "${ARTIFACT_KEY}"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupPromotionDeploy
+      - name: Validate deploy parameters
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_ENV:?DEPLOY_ENV is required}"
+          : "${STACK_NAME:?STACK_NAME is required}"
+          : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
+          : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
+          : "${PROMOTION_TABLE_NAME:?PROMOTION_TABLE_NAME is required}"
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -119,8 +122,37 @@ jobs:
             --no-fail-on-empty-changeset \
             --parameter-overrides \
               DeployEnv="${DEPLOY_ENV}" \
+              PromotionTableName="${PROMOTION_TABLE_NAME}" \
               ArtifactBucket="${ARTIFACT_BUCKET}" \
               ArtifactKey="${ARTIFACT_KEY}" \
               Runtime="${RUNTIME}" \
               CleanupMemorySize="${CLEANUP_MEMORY_SIZE}" \
               CleanupTimeout="${CLEANUP_TIMEOUT}"
+      - name: Print stack status on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
+            --output table || true
+      - name: Print stack events on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stack-events \
+            --stack-name "${STACK_NAME}" \
+            --max-items 50 \
+            --query 'StackEvents[].{Time:Timestamp,LogicalId:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}' \
+            --output table || true
+      - name: Print stack outputs
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query "Stacks[0].Outputs" \
+            --output table

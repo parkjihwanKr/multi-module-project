@@ -2,8 +2,8 @@ package com.memecommerce.file.api.converter;
 
 import com.memecommerce.file.api.dto.FileRequestDto.PresignDto;
 import com.memecommerce.file.api.dto.FileRequestDto.PresignFileDto;
-import com.memecommerce.file.domain.entity.FileType;
 import com.memecommerce.file.port.usecase.command.PresignUploadsCommand;
+import com.memecommerce.file.port.usecase.command.PresignUploadsCommand.FileItem;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -29,13 +29,7 @@ public class FileApiConverter {
     String type = normalizeBlankToNull(f.getType());
     String productName = normalizeBlankToNull(f.getProductName());
 
-    return PresignUploadsCommand.FileItem.builder()
-        .filename(f.getFilename())
-        .mimeType(mimeType)                 // null이면 app에서 기본값 처리
-        .size(f.getSize() == null ? 0L : f.getSize())
-        .type(FileType.from(type))          // null이면 app에서 기본값/검증 처리
-        .productName(productName)
-        .build();
+    return FileItem.of(f.getFilename(), mimeType, f.getSize(), type, productName);
   }
 
   private static String normalizeBlankToNull(String s) {

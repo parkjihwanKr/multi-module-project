@@ -65,5 +65,16 @@ public class PresignUploadsCommand {
     private final Long size;
     private final FileType type;
     private final String productName;
+
+    public static FileItem of(
+        String fileName, String mimeType, Long size, String type, String productName){
+      return PresignUploadsCommand.FileItem.builder()
+          .filename(fileName)
+          .mimeType(mimeType)                 // null이면 app에서 기본값 처리
+          .size(size)
+          .type(FileType.from(type))          // null이면 app에서 기본값/검증 처리
+          .productName(productName)
+          .build();
+    }
   }
 }

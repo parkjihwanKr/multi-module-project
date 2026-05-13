@@ -311,6 +311,20 @@ Resources:
               - sqs:UntagQueue
             Resource: !Sub "arn:${AWS::Partition}:sqs:*:*:memecommerce-*"
 
+          - Sid: ManageApplicationEventRules
+            Effect: Allow
+            Action:
+              - events:PutRule
+              - events:DeleteRule
+              - events:DescribeRule
+              - events:PutTargets
+              - events:RemoveTargets
+              - events:ListTargetsByRule
+              - events:ListTagsForResource
+              - events:TagResource
+              - events:UntagResource
+            Resource: !Sub "arn:${AWS::Partition}:events:*:*:rule/promotion-*"
+
           # 5) Optional explicit log groups are common in Lambda stacks.
           - Sid: ManageApplicationLogGroups
             Effect: Allow

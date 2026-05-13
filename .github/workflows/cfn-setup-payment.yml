@@ -106,20 +106,21 @@ jobs:
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
-      - name: Validate deploy parameters
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "${DEPLOY_ENV}"
-          test -n "${STACK_NAME}"
-          test -n "${ARTIFACT_KEY}"
-          test -n "${TOSS_SECRET_KEY}"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupPaymentDeploy
+      - name: Validate deploy parameters
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_ENV:?DEPLOY_ENV is required}"
+          : "${STACK_NAME:?STACK_NAME is required}"
+          : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
+          : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
+          : "${TOSS_SECRET_KEY:?TOSS_SECRET_KEY secret is required}"
       - name: Deploy CloudFormation stack
         shell: bash
         run: |

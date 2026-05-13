@@ -104,6 +104,13 @@ jobs:
       ORDER_OUTBOX_TABLE_NAME: ${{ inputs.order_outbox_table_name || github.event.inputs.order_outbox_table_name || 'memecommerce-orders-outbox' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
+      TOSS_BASE_URL: https://api.tosspayments.com
+      PAYMENT_TABLE_NAME: memecommerce-payments
+      PAYMENT_OUTBOX_TABLE_NAME: memecommerce-payments-outbox
+      PRODUCT_TABLE_NAME: memecommerce-products
+      INVENTORY_TABLE_NAME: memecommerce-inventories
+      RESERVATION_TABLE_NAME: memecommerce-reservations
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
@@ -124,22 +131,29 @@ jobs:
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
-      - name: Validate deploy parameters
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "${DEPLOY_ENV}"
-          test -n "${STACK_NAME}"
-          test -n "${ORDERS_TABLE_NAME}"
-          test -n "${ORDER_OUTBOX_TABLE_NAME}"
-          test -n "${ARTIFACT_KEY}"
-
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupOrderDeploy
+
+      - name: Validate deploy parameters
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_ENV:?DEPLOY_ENV is required}"
+          : "${STACK_NAME:?STACK_NAME is required}"
+          : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
+          : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
+          : "${ORDERS_TABLE_NAME:?ORDERS_TABLE_NAME is required}"
+          : "${ORDER_OUTBOX_TABLE_NAME:?ORDER_OUTBOX_TABLE_NAME is required}"
+          : "${PAYMENT_TABLE_NAME:?PAYMENT_TABLE_NAME is required}"
+          : "${PAYMENT_OUTBOX_TABLE_NAME:?PAYMENT_OUTBOX_TABLE_NAME is required}"
+          : "${PRODUCT_TABLE_NAME:?PRODUCT_TABLE_NAME is required}"
+          : "${INVENTORY_TABLE_NAME:?INVENTORY_TABLE_NAME is required}"
+          : "${RESERVATION_TABLE_NAME:?RESERVATION_TABLE_NAME is required}"
+          : "${TOSS_SECRET_KEY:?TOSS_SECRET_KEY secret is required}"
 
       - name: Deploy CloudFormation stack
         shell: bash
@@ -159,7 +173,14 @@ jobs:
               Timeout="${TIMEOUT}" \
               ApiName="${API_NAME}" \
               OrdersTableName="${ORDERS_TABLE_NAME}" \
-              OrderOutboxTableName="${ORDER_OUTBOX_TABLE_NAME}"
+              OrderOutboxTableName="${ORDER_OUTBOX_TABLE_NAME}" \
+              PaymentTableName="${PAYMENT_TABLE_NAME}" \
+              PaymentOutboxTableName="${PAYMENT_OUTBOX_TABLE_NAME}" \
+              ProductTableName="${PRODUCT_TABLE_NAME}" \
+              InventoryTableName="${INVENTORY_TABLE_NAME}" \
+              ReservationTableName="${RESERVATION_TABLE_NAME}" \
+              TossBaseUrl="${TOSS_BASE_URL}" \
+              TossSecretKey="${TOSS_SECRET_KEY}"
 
       - name: Print stack status on failure
         if: failure()

@@ -92,7 +92,7 @@ Resources:
   PromotionCleanupLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-promotion-cleanup-role-${DeployEnv}"
+      RoleName: !Sub "memecommerce-promotion-cleanup-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
