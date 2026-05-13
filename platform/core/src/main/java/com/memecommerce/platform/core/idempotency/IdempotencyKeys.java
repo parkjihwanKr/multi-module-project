@@ -6,19 +6,19 @@ public class IdempotencyKeys {
 
   public static String addPrefix(String idemKey, String prefix) {
     if (prefix == null || prefix.isBlank()) {
-      throw new IllegalArgumentException("prefix???„ìˆ˜?…ë‹ˆ??");
+      throw new IllegalArgumentException("prefix is required");
     }
     String p = prefix.trim();
 
-    // prefix??ê°„ë‹¨???ë¬¸/?«ì/_ ë§??ˆìš©(?•ì±…?€ ?ˆê? ì¡°ì ˆ)
+    // Keep the prefix simple and predictable.
     if (!p.matches("^[A-Z0-9_]+$")) {
-      throw new IllegalArgumentException("prefix ?•ì‹???¬ë°”ë¥´ì? ?ŠìŠµ?ˆë‹¤.(A-Z0-9_)");
+      throw new IllegalArgumentException("prefix must match A-Z, 0-9, or _");
     }
 
-    // ?´ë¼ê°€ ?´ë? prefixë¥?ë³´ëƒˆ?¤ë©´ ê·œì¹™ ?„ë°˜?¼ë¡œ ì²˜ë¦¬(?¨ì¼ ê·œì¹™ ? ì?)
-    // - ?´ë? '#' ?ëŠ” ':' êµ¬ë¶„?ê? ?ˆëŠ”ì§€ ê²€??
+    // Reject keys that already include a prefix delimiter.
     if (IdempotencyKeyValidator.parsePrefixOrNull(idemKey) != null) {
-      throw new IllegalArgumentException(IdempotencyKeyValidator.HEADER + "??prefix ?†ì´ UUIDë§?ë³´ë‚´???©ë‹ˆ??");
+      throw new IllegalArgumentException(
+          IdempotencyKeyValidator.HEADER + " must be sent without an existing prefix");
     }
 
     return getIdemKey(p, idemKey);

@@ -18,7 +18,7 @@ import java.util.Objects;
 
 public final class TossPaymentsClient {
 
-  // ê³µí†µ ?©í† ë¦?ê¸°ë°˜ ObjectMapper ?¬ì‚¬??(thread-safe)
+  // 
   private static final ObjectMapper OM = JsonMapperFactory.defaultAddUnknownProperties();
 
   private final HttpClient http;
@@ -53,12 +53,12 @@ public final class TossPaymentsClient {
     return sendAndParse(httpReq);
   }
 
-  /** ê¸°ì¡´ ?œê·¸?ˆì²˜ ? ì? */
+  /** Keeps the existing cancel signature. */
   public ObjectNode cancel(String paymentKey, long cancelAmount, String cancelReason) throws Exception {
     return cancel(paymentKey, cancelAmount, cancelReason, null);
   }
 
-  /** ê°œì„ : Idempotency-Key ì§€??*/
+  /** Cancels a Toss payment with an optional Idempotency-Key. */
   public ObjectNode cancel(
       String paymentKey, long cancelAmount, String cancelReason, String idempotencyKey
   ) throws Exception {
@@ -118,7 +118,7 @@ public final class TossPaymentsClient {
   }
 
   private static String urlEncodePath(String raw) {
-    // paymentKey??ë³´í†µ ?ˆì „?˜ì?ë§? path ?¸ê·¸ë¨¼íŠ¸ë¡??¤ì–´ê°€ë¯€ë¡?ìµœì†Œ?œì˜ ?¸ì½”??ì²˜ë¦¬
+    // 
     return URLEncoder.encode(raw, StandardCharsets.UTF_8);
   }
 }

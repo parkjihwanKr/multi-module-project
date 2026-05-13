@@ -22,7 +22,7 @@ import java.util.HashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
-// ?¸ë? ?¸í”„?¼ì˜ ì¡°í•©???´ë£¨?´ì ¸?ˆëŠ” ?í™©?´ê¸°?? Transactional ?„ì¹˜??Repositoryë¡??œì •
+// 
 @RequiredArgsConstructor
 public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorServiceV1 {
 
@@ -30,10 +30,10 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
   private final String queueUrl;
   private final SqsEventPublisher publisher;
   private final ObjectMapper om;
-  // outbox ?íƒœ ë§ˆí‚¹??
+  // 
   private final OrderTxnRepositoryV2 orderTxnRepository;
 
-  // ?€?…ì´ String, Object?¼ëŠ” ê²ƒì„ ëª…ì‹œ
+  // 
   private static final TypeReference<Map<String, Object>> MAP_REF2 = new TypeReference<>() {};
 
   @Override
@@ -54,14 +54,14 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
           || ObjMapAttr.isBlank(type) || ObjMapAttr.isBlank(status))
         continue;
 
-      // type ê²€ì¦?ëª¨ë¥´???€?…ì´ë©?skip)
+      // 
       try {
         OrderOutboxType.fromCode(type);
       } catch (Exception ignore) {
         continue;
       }
 
-      // PENDING ?„ë‹ˆë©??ˆì™¸ ?˜ì?ì§€ ë§ê³  skip (Streams ?¬ì‹œ????ƒ„ ë°©ì?)
+      // 
       OrderOutboxStatus st;
       try {
         st = OrderOutboxStatus.from(status);
@@ -71,21 +71,21 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
       if (st != OrderOutboxStatus.PENDING)
         continue;
 
-      // payload: ë³€???¨ê³„?ì„œ ?´ë? êµ¬ì„±?´ì˜¨ ê²ƒì„ ê·¸ë?ë¡??¬ìš©
+      // 
       Map<String, Object> payload = r.payload();
       if (payload == null)
         payload = Map.of(
             "id", id, "orderId", orderId,
             "type", type, "status", status);
 
-      // FIFO: type+orderIdë¡?ê·¸ë£¹ ë¶„ë¦¬
+      // 
       String groupId = SqsPublishTargets.group(type, orderId);
       String dedupId = SqsPublishTargets.dedup(id);
 
       // 1) SQS publish
       publisher.publish(queueUrl, payload, groupId, dedupId);
 
-      // 2) publish ?±ê³µ ??outbox ?íƒœ ë³€ê²?
+      // 
       orderTxnRepository.markOutboxPublished(id, Instant.now(clock));
     }
   }
@@ -121,17 +121,17 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
           payload = new HashMap<>(envelope);
           if (inner != null) payload.putAll(inner);
         } else if (rawPayload instanceof Map<?, ?> payloadMap) {
-          // payloadê°€ Map?¼ë¡œ ??ê²½ìš° merge(?„ìš” ?•ì±…???°ë¼ ?œê±° ê°€??
+          // 
           payload = new HashMap<>(envelope);
           for (Map.Entry<?, ?> e : payloadMap.entrySet()) {
             if (e.getKey() != null) payload.put(String.valueOf(e.getKey()), e.getValue());
           }
         }
 
-        // ?€?…ë³„ ì²˜ë¦¬ (ëª¨ë¥´???€?…ì´ë©??ˆì™¸)
+        // 
         checkTypeAndProcessing(type, payload);
 
-        // ?¬ê¸° ??????
+        // 
         // orderTxnRepository.markOutboxDone(id);
 
       } catch (Exception ex) {
@@ -162,7 +162,7 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
       OrderOutboxConsumeMessage message) {
     Map<String, Object> payload = normalizePayload(message.envelope());
 
-    // ?„ìˆ˜ ?„ë“œ
+    // 
     String outboxId = ObjMapAttr.s(payload, "id");
     String orderId = ObjMapAttr.s(payload, "orderId");
     String productId = ObjMapAttr.s(payload, "productId");
@@ -207,8 +207,8 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
     return payload;
   }
 
-  // ?¬ê¸°???¸ë? ?¬íŠ¸?€???°ê²° ?¨ê³„ë¥?infra?ì„œ ?Šê³  app ?¨ê³„(orchestration layer ?´ì „)
-  // app???Œì•„ë³????ˆëŠ” Map ?•íƒœ ?ëŠ”, port ëª¨ë“ˆ??ê°ì²´ë¡??˜ì •?´ì„œ ë³´ì—¬ì£¼ê¸°
+  // 
+  // 
   private void checkTypeAndProcessing(String type, Map<String, Object> payload) {
     switch (OrderOutboxType.fromCode(type)) {
       case TYPE_PREPARE_COMPENSATE -> handlePrepareCompensate(payload);
@@ -220,20 +220,20 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
   }
 
   private void handlePrepareCompensate(Map<String, Object> payload) {
-    // ?„ìˆ˜ ?„ë“œ
+    // 
     String outboxId = ObjMapAttr.s(payload, "id");
     String orderId = ObjMapAttr.s(payload, "orderId");
     String orderedSub = ObjMapAttr.s(payload, "orderedSub");
     String idempotencyKey = ObjMapAttr.s(payload, "idempotencyKey");
     String productId = ObjMapAttr.s(payload, "productId");
 
-    // ?ë˜ ?™ê¸° ë¡¤ë°±?ì„œ ?¤íŒ¨?ˆë˜ ??ª©(= ?¬ì‹œ???€??
+    // 
     boolean invRollbackFailed = ObjMapAttr.bool(payload, "invRollbackFailed");
     boolean holdRollbackFailed = ObjMapAttr.bool(payload, "holdRollbackFailed");
 
-    // ?¬ê³  ë³´ìƒ???„ìš”??ê°?
+    // 
     long appliedDelta = ObjMapAttr.lng(payload, "appliedDelta");
-    // ?ˆì•½ ë³´ìƒ???„ìš”??ê°?
+    // 
     long reservedQty = ObjMapAttr.lng(payload, "reservedQty");
 
     if (ObjMapAttr.isBlank(orderId) || ObjMapAttr.isBlank(productId)) {
@@ -241,7 +241,7 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
           "prepare-compensate payload missing fields. id=" + outboxId);
     }
 
-    // 1) Reservation ë³´ìƒ(Release) ?¬ì‹œ??
+    // 
     if (holdRollbackFailed) {
       if (reservedQty <= 0) {
         throw new IllegalArgumentException("reservedQty missing for hold rollback. id=" + outboxId);
@@ -253,7 +253,7 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
 //              Duration.ofMinutes(15L), orderedSub, idempotencyKey));
     }
 
-    // 2) Inventory ë³´ìƒ(Delta ?˜ëŒë¦¬ê¸°) ?¬ì‹œ??
+    // 
     if (invRollbackFailed) {
       if (appliedDelta == 0L) {
         throw new IllegalArgumentException("appliedDelta missing for inventory rollback. id=" + outboxId);
@@ -261,12 +261,12 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
 
       long compensateDelta = -appliedDelta;
 
-      // TODO(ì¶”ì²œ): applyReservedDelta??outboxIdë¥??˜ê²¨ ë©±ë“± ì²˜ë¦¬?˜ëŠ”ê²??ˆì „
+      // 
       // inventoryOutboundPort.(productId, compensateDelta);
     }
   }
 
   private void handleRefund(Map<String, Object> payload) {
-    // TODO: ?˜ë¶ˆ ì²˜ë¦¬
+    // 
   }
 }

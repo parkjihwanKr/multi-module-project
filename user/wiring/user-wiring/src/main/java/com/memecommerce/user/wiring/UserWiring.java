@@ -215,7 +215,7 @@ public final class UserWiring {
 
     synchronized (UserWiring.class) {
       if (cachedAuthApplicationService == null) {
-        IdentityParser parser = new IdentityParserImpl(); // Jsons 주입 ?�거
+        IdentityParser parser = new IdentityParserImpl();
         cachedAuthApplicationService =
             new AuthApplicationServiceImplV1(
                 authService(), userService(), parser, sessionOutboundPort, sessionCommandOutboundPort);

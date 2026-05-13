@@ -10,10 +10,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * SQSEvent(?°í????€?? -> ?œìˆ˜ Consume Commandë¡?ë³€?˜í•˜??Converter.
+ * 
  *
- * - service/port??SQSEventë¥?ëª¨ë¥´?„ë¡ ?˜ê¸° ?„í•´ adapters?ì„œë§??¬ìš©
- * - body??JSON(Map)?¼ë¡œ ?Œì‹± ?œë„, ?¤íŒ¨?˜ë©´ rawBodyë¥?ë³´ì¡´
+ * 
+ * 
  */
 public final class OrderOutboxConsumeConverter {
   private OrderOutboxConsumeConverter() {}
@@ -32,7 +32,7 @@ public final class OrderOutboxConsumeConverter {
 
       Map<String, Object> envelope = Jsons.parseObjectOrNull(body);
       if (envelope == null) {
-        // ?Œì‹± ?¤íŒ¨?´ë„ ?¬ì‹œ????ƒ„/?ì¸ ì¶”ì  ?„í•´ rawë¥??´ì•„ ?´ë ¤ë³´ëƒ„
+        // 
         envelope = new LinkedHashMap<>();
         envelope.put("rawBody", body);
       }

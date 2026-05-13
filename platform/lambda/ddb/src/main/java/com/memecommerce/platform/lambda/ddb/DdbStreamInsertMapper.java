@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * DynamoDB Streams ?´ë²¤?¸ì—??INSERT NewImageë§?ì¶”ì¶œ?˜ëŠ” ê³µí†µ ë§¤í¼.
- * - port/usecase??AWS ?€?…ì„ ëª°ë¼???˜ë?ë¡?adapters ?ˆì´?´ì—?œë§Œ ?¬ìš© ê¶Œì¥
+ * 
+ * 
  */
 public final class DdbStreamInsertMapper {
   private DdbStreamInsertMapper() {}

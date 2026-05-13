@@ -6,21 +6,21 @@ public final class HttpHeaders {
   private HttpHeaders() {}
 
   /**
-   * API Gateway???¤ë” ?¤ê? ?Œë¬¸???ë³¸ ?¼ì¬?????ˆì–´ ë°©ì–´?ìœ¼ë¡??½ëŠ”??
+   * Reads a header value without depending on the original header key casing.
    * ex) "Idempotency-Key" / "idempotency-key"
    */
   public static String readIgnoreCase(Map<String, String> headers, String key) {
     if (headers == null || headers.isEmpty()) return null;
 
-    // 1) ê·¸ë?ë¡?
+    // 1) Exact key.
     String v = headers.get(key);
     if (v != null) return v;
 
-    // 2) ?Œë¬¸??
+    // 2) Lower-case key.
     v = headers.get(key.toLowerCase());
     if (v != null) return v;
 
-    // 3) ?„ì²´ ?¤ìº”(?„ì „ ë°©ì–´)
+    // 3) Full scan as a fallback.
     for (Map.Entry<String, String> e : headers.entrySet()) {
       if (e.getKey() != null && e.getKey().equalsIgnoreCase(key)) {
         return e.getValue();

@@ -41,40 +41,53 @@ public class GetSummarizedEmojiListHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+    // 1) API Gateway 요청을 공통 요청 어댑터로 변환한다.
     var httpRequest = new ApiGwV2RequestAdapter(event);
+
+    // 2) 응답 처리 시간을 측정하기 위한 시작 시간을 기록한다.
     long t0 = System.nanoTime();
+
+    // 3) 인증 토큰이 있으면 사용자 식별자 sub를 추출한다.
     String sub = AuthClaims.extractSub(httpRequest);
+
     try {
-      // 1) PageRequest, Emoji ?占쎌슜 QueryStringParam 異붿텧
+      // 4) Emoji 요약 목록 조회에 필요한 QueryString 파라미터를 추출한다.
       String cursor = httpRequest.queryParam(PageQueryParamNames.CURSOR);
       String sizeRaw = httpRequest.queryParam(PageQueryParamNames.SIZE);
       String sortRaw = httpRequest.queryParam(PageQueryParamNames.SORT);
       String statusRaw = httpRequest.queryParam(PageQueryParamNames.STATUS);
       String mineRaw = httpRequest.queryParam(PageQueryParamNames.MINE);
 
-      // 2) 占??占쎌씠吏 ?占쎌슜 : size媛 ?占쎌쑝占?湲곕낯 ?占쎌씠吏 ?占쎄린 ?占쎌슜
+      // 5) 요청 size가 없으면 기본 페이지 크기를 사용한다.
       int size = PageRequestDefaults.DEFAULT_SIZE;
-      if (sizeRaw != null && !sizeRaw.isBlank()) size = Integer.parseInt(sizeRaw.trim());
+      if (sizeRaw != null && !sizeRaw.isBlank()) {
+        size = Integer.parseInt(sizeRaw.trim());
+      }
 
-      // 3) DDB 泥섎━ 湲곕컲??而ㅼ꽌 湲곕컲 怨듯넻 ?占쎌씠吏 ?占쎌껌 泥섎━
+      // 6) DynamoDB 커서 기반 페이지 요청 객체를 생성한다.
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
-      // 4) GetSummarizedEmojiPageRequest 조립
-      GetSummarizedEmojiPageRequest request = GetSummarizedEmojiPageRequest.of(
-          pageRequest, EmojiSortType.from(sortRaw), sub,
-          statusRaw,
-          Boolean.parseBoolean(mineRaw)
-      );
+      // 7) Emoji 요약 목록 조회 요청 객체를 조립한다.
+      GetSummarizedEmojiPageRequest request =
+          GetSummarizedEmojiPageRequest.of(
+              pageRequest,
+              EmojiSortType.from(sortRaw),
+              sub,
+              statusRaw,
+              Boolean.parseBoolean(mineRaw));
 
-      // 5) ?占???占쏙옙?吏占?泥섎━???占쎈え?占쎌퐯 ?占쎌씠吏 泥섎━
-      PageResult<GetSummarizedEmojiResponse> response = emojiApplicationService.summarized(request);
+      // 8) Emoji 요약 목록 페이지 조회를 ApplicationService에 위임한다.
+      PageResult<GetSummarizedEmojiResponse> response =
+          emojiApplicationService.summarized(request);
 
-      // 6) 반환
-      StandardResponse<PageResult<GetSummarizedEmojiResponse>> payload = StandardResponse.ok(response);
+      // 9) Emoji 요약 목록 조회 결과를 표준 응답으로 감싸 반환한다.
+      StandardResponse<PageResult<GetSummarizedEmojiResponse>> payload =
+          StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (Exception e) {
-      return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), "?占쎈윭", t0);
+      // 10) Emoji 요약 목록 조회 처리 중 발생한 예외를 BadRequest 응답으로 변환한다.
+      return ApiErrorResponses.badRequest(
+          ErrorCode.BAD_REQUEST.getCode(), "Emoji 요약 목록 조회 중 오류가 발생했습니다.", t0);
     }
   }
 }
-
