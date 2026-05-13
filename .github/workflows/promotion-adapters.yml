@@ -55,6 +55,13 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: buildPromotionAdapters
+      - name: Validate build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${MODULE_DIR}"
+          test -n "${GRADLE_PROJECT}"
+          test -n "${ARTIFACT_NAME}"
       - name: Grant gradlew executable
         shell: bash
         run: chmod +x ./gradlew
