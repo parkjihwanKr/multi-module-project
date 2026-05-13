@@ -62,6 +62,7 @@ public class PatchOrderPolicyImplV1 implements PatchOrderPolicyV1 {
             command.getQuantity(),
             command.getOrderedSub(),
             command.getIdempotencyKey(),
+            order.getVer(),
             // PREPARE에서 결제 필드는 null일 수 있음(허용)
             command.getPaymentKey(),
             command.getPaymentProvider(),

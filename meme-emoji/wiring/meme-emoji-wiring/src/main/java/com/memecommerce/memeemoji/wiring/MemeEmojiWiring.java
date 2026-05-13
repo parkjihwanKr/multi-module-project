@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
@@ -43,8 +43,8 @@ import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.time.PlatformClocks;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;

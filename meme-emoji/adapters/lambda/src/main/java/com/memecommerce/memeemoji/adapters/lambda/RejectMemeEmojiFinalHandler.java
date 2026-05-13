@@ -7,19 +7,19 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.usecase.response.RejectMemeEmojiFinalResponse;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 import jakarta.validation.Validation;
@@ -67,7 +67,7 @@ public class RejectMemeEmojiFinalHandler
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
-    } catch (DomainException de) {
+    } catch (BusinessException de) {
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
           de.getErrorCode(), de.getMessage(), t0);
@@ -77,3 +77,4 @@ public class RejectMemeEmojiFinalHandler
     }
   }
 }
+

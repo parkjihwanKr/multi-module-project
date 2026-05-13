@@ -6,9 +6,9 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.jwt.CookieUtils;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.GatewayResponsesV2;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.user.adapters.lambda.bootstrap.AuthWarmupBootstrap;
 import com.memecommerce.user.api.converter.UserApiConverter;
@@ -47,7 +47,7 @@ public class AuthCallbackHandlerV2
       String functionVersion = context == null ? null : context.getFunctionVersion();
       log.info("lambda qualifier version={}", functionVersion);
 
-      // 1) 콜백 쿼리 파라미터 파싱
+      // 1) 肄쒕갚 荑쇰━ ?占쎈씪誘명꽣 ?占쎌떛
       if (event == null) {
         throw new IllegalArgumentException("event is required");
       }
@@ -60,7 +60,7 @@ public class AuthCallbackHandlerV2
       // 2) Hosted UI 콜백 처리
       AuthCallbackResponse response = authApplicationService.callbackHostUi(request);
 
-      // 3) 콜백 성공 결과를 리다이렉트 응답으로 변환
+      // 3) 肄쒕갚 ?占쎄났 寃곌낵占?由щ떎?占쎈젆???占쎈떟?占쎈줈 蹂??
       return redirect(response);
 
     } catch (AuthCallbackForbiddenException e) {
@@ -106,3 +106,4 @@ public class AuthCallbackHandlerV2
     return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
   }
 }
+

@@ -42,6 +42,7 @@ public final class OrderTxnItemMapper {
         s(command.getShippingMemo() == null ? OrderDdbConstants.EMPTY : command.getShippingMemo()));
     item.put(OrderDdbConstants.FIELD_CREATED_AT, n(now.toEpochMilli()));
     item.put(OrderDdbConstants.FIELD_UPDATED_AT, n(now.toEpochMilli()));
+    item.put(OrderDdbConstants.FIELD_VER, n(0L));
     item.put(OrderDdbConstants.FIELD_IS_DELETED, AttributeValue.builder().bool(false).build());
     return item;
   }

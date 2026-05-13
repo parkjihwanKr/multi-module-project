@@ -13,16 +13,16 @@ import com.memecommerce.order.port.usecase.outbox.command.OrderOutboxConsumeMess
 import com.memecommerce.order.port.usecase.outbox.command.OrderOutboxStreamRecord;
 import com.memecommerce.order.port.usecase.outbox.command.PublishOrderOutboxToQueueCommand;
 import com.memecommerce.order.port.usecase.outbox.result.ConsumeOrderOutboxMessageResult;
-import com.memecommerce.platform.adapters.core.map.ObjMapAttr;
-import com.memecommerce.platform.adapters.core.sqs.SqsPublishTargets;
-import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
+import com.memecommerce.platform.core.map.ObjMapAttr;
+import com.memecommerce.platform.core.sqs.SqsPublishTargets;
+import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
-// 외부 인프라의 조합이 이루어져있는 상황이기에, Transactional 위치는 Repository로 한정
+// ?��? ?�프?�의 조합???�루?�져?�는 ?�황?�기?? Transactional ?�치??Repository�??�정
 @RequiredArgsConstructor
 public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorServiceV1 {
 
@@ -30,10 +30,10 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
   private final String queueUrl;
   private final SqsEventPublisher publisher;
   private final ObjectMapper om;
-  // outbox 상태 마킹용
+  // outbox ?�태 마킹??
   private final OrderTxnRepositoryV2 orderTxnRepository;
 
-  // 타입이 String, Object라는 것을 명시
+  // ?�?�이 String, Object?�는 것을 명시
   private static final TypeReference<Map<String, Object>> MAP_REF2 = new TypeReference<>() {};
 
   @Override
@@ -54,14 +54,14 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
           || ObjMapAttr.isBlank(type) || ObjMapAttr.isBlank(status))
         continue;
 
-      // type 검증(모르는 타입이면 skip)
+      // type 검�?모르???�?�이�?skip)
       try {
         OrderOutboxType.fromCode(type);
       } catch (Exception ignore) {
         continue;
       }
 
-      // PENDING 아니면 예외 던지지 말고 skip (Streams 재시도 폭탄 방지)
+      // PENDING ?�니�??�외 ?��?지 말고 skip (Streams ?�시????�� 방�?)
       OrderOutboxStatus st;
       try {
         st = OrderOutboxStatus.from(status);
@@ -71,21 +71,21 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
       if (st != OrderOutboxStatus.PENDING)
         continue;
 
-      // payload: 변환 단계에서 이미 구성해온 것을 그대로 사용
+      // payload: 변???�계?�서 ?��? 구성?�온 것을 그�?�??�용
       Map<String, Object> payload = r.payload();
       if (payload == null)
         payload = Map.of(
             "id", id, "orderId", orderId,
             "type", type, "status", status);
 
-      // FIFO: type+orderId로 그룹 분리
+      // FIFO: type+orderId�?그룹 분리
       String groupId = SqsPublishTargets.group(type, orderId);
       String dedupId = SqsPublishTargets.dedup(id);
 
       // 1) SQS publish
       publisher.publish(queueUrl, payload, groupId, dedupId);
 
-      // 2) publish 성공 후 outbox 상태 변경
+      // 2) publish ?�공 ??outbox ?�태 변�?
       orderTxnRepository.markOutboxPublished(id, Instant.now(clock));
     }
   }
@@ -121,17 +121,17 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
           payload = new HashMap<>(envelope);
           if (inner != null) payload.putAll(inner);
         } else if (rawPayload instanceof Map<?, ?> payloadMap) {
-          // payload가 Map으로 온 경우 merge(필요 정책에 따라 제거 가능)
+          // payload가 Map?�로 ??경우 merge(?�요 ?�책???�라 ?�거 가??
           payload = new HashMap<>(envelope);
           for (Map.Entry<?, ?> e : payloadMap.entrySet()) {
             if (e.getKey() != null) payload.put(String.valueOf(e.getKey()), e.getValue());
           }
         }
 
-        // 타입별 처리 (모르는 타입이면 예외)
+        // ?�?�별 처리 (모르???�?�이�??�외)
         checkTypeAndProcessing(type, payload);
 
-        // 여기 안 쓸 듯?
+        // ?�기 ??????
         // orderTxnRepository.markOutboxDone(id);
 
       } catch (Exception ex) {
@@ -162,7 +162,7 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
       OrderOutboxConsumeMessage message) {
     Map<String, Object> payload = normalizePayload(message.envelope());
 
-    // 필수 필드
+    // ?�수 ?�드
     String outboxId = ObjMapAttr.s(payload, "id");
     String orderId = ObjMapAttr.s(payload, "orderId");
     String productId = ObjMapAttr.s(payload, "productId");
@@ -207,8 +207,8 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
     return payload;
   }
 
-  // 여기도 외부 포트와의 연결 단계를 infra에서 끊고 app 단계(orchestration layer 이전)
-  // app이 알아볼 수 있는 Map 형태 또는, port 모듈의 객체로 수정해서 보여주기
+  // ?�기???��? ?�트?�???�결 ?�계�?infra?�서 ?�고 app ?�계(orchestration layer ?�전)
+  // app???�아�????�는 Map ?�태 ?�는, port 모듈??객체�??�정?�서 보여주기
   private void checkTypeAndProcessing(String type, Map<String, Object> payload) {
     switch (OrderOutboxType.fromCode(type)) {
       case TYPE_PREPARE_COMPENSATE -> handlePrepareCompensate(payload);
@@ -220,20 +220,20 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
   }
 
   private void handlePrepareCompensate(Map<String, Object> payload) {
-    // 필수 필드
+    // ?�수 ?�드
     String outboxId = ObjMapAttr.s(payload, "id");
     String orderId = ObjMapAttr.s(payload, "orderId");
     String orderedSub = ObjMapAttr.s(payload, "orderedSub");
     String idempotencyKey = ObjMapAttr.s(payload, "idempotencyKey");
     String productId = ObjMapAttr.s(payload, "productId");
 
-    // 원래 동기 롤백에서 실패했던 항목(= 재시도 대상)
+    // ?�래 ?�기 롤백?�서 ?�패?�던 ??��(= ?�시???�??
     boolean invRollbackFailed = ObjMapAttr.bool(payload, "invRollbackFailed");
     boolean holdRollbackFailed = ObjMapAttr.bool(payload, "holdRollbackFailed");
 
-    // 재고 보상에 필요한 값
+    // ?�고 보상???�요??�?
     long appliedDelta = ObjMapAttr.lng(payload, "appliedDelta");
-    // 예약 보상에 필요한 값
+    // ?�약 보상???�요??�?
     long reservedQty = ObjMapAttr.lng(payload, "reservedQty");
 
     if (ObjMapAttr.isBlank(orderId) || ObjMapAttr.isBlank(productId)) {
@@ -241,7 +241,7 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
           "prepare-compensate payload missing fields. id=" + outboxId);
     }
 
-    // 1) Reservation 보상(Release) 재시도
+    // 1) Reservation 보상(Release) ?�시??
     if (holdRollbackFailed) {
       if (reservedQty <= 0) {
         throw new IllegalArgumentException("reservedQty missing for hold rollback. id=" + outboxId);
@@ -253,7 +253,7 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
 //              Duration.ofMinutes(15L), orderedSub, idempotencyKey));
     }
 
-    // 2) Inventory 보상(Delta 되돌리기) 재시도
+    // 2) Inventory 보상(Delta ?�돌리기) ?�시??
     if (invRollbackFailed) {
       if (appliedDelta == 0L) {
         throw new IllegalArgumentException("appliedDelta missing for inventory rollback. id=" + outboxId);
@@ -261,12 +261,12 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
 
       long compensateDelta = -appliedDelta;
 
-      // TODO(추천): applyReservedDelta에 outboxId를 넘겨 멱등 처리하는게 안전
+      // TODO(추천): applyReservedDelta??outboxId�??�겨 멱등 처리?�는�??�전
       // inventoryOutboundPort.(productId, compensateDelta);
     }
   }
 
   private void handleRefund(Map<String, Object> payload) {
-    // TODO: 환불 처리
+    // TODO: ?�불 처리
   }
 }

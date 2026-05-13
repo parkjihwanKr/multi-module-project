@@ -1,28 +1,31 @@
 package com.memecommerce.promotion.app.policy;
 
 import com.memecommerce.product.port.snapshot.ProductSalesSnapshot;
-import com.memecommerce.promotion.app.policy.apply.PromotionApplyPolicy;
-import com.memecommerce.promotion.app.policy.confirm.PromotionConfirmPaymentPolicy;
-import com.memecommerce.promotion.app.policy.patch.PromotionPatchPolicy;
-import com.memecommerce.promotion.app.policy.register.PromotionRegistrationPolicy;
-import com.memecommerce.promotion.app.policy.reject.PromotionRejectPolicy;
-import com.memecommerce.promotion.app.policy.softdelete.PromotionSoftDeleteOrRestorePolicy;
+import com.memecommerce.promotion.app.policy.apply.ApplyPromotionPolicy;
+import com.memecommerce.promotion.app.policy.confirm.ConfirmPromotionPaymentPolicy;
+import com.memecommerce.promotion.app.policy.harddelete.HardDeletePromotionPolicy;
+import com.memecommerce.promotion.app.policy.patch.PatchPromotionPolicy;
+import com.memecommerce.promotion.app.policy.register.RegisterPromotionPolicy;
+import com.memecommerce.promotion.app.policy.reject.RejectPromotionPolicy;
+import com.memecommerce.promotion.app.policy.softdelete.SoftDeleteOrRestorePromotionPolicy;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
 import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class PromotionPoliciesImplV1 implements PromotionPolicies {
-  private final PromotionRegistrationPolicy registration;
-  private final PromotionPatchPolicy patch;
-  private final PromotionRejectPolicy reject;
-  private final PromotionApplyPolicy apply;
-  private final PromotionConfirmPaymentPolicy confirmPayment;
-  private final PromotionSoftDeleteOrRestorePolicy softDeleteOrRestore;
+  private final RegisterPromotionPolicy registration;
+  private final PatchPromotionPolicy patch;
+  private final RejectPromotionPolicy reject;
+  private final ApplyPromotionPolicy apply;
+  private final ConfirmPromotionPaymentPolicy confirmPayment;
+  private final SoftDeleteOrRestorePromotionPolicy softDeleteOrRestore;
+  private final HardDeletePromotionPolicy hardDelete;
 
   @Override
   public void validateRegister(
@@ -74,5 +77,21 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   @Override
   public void validateSoftDeleteOrRestore(Instant deletedAt, boolean isFlags) {
     softDeleteOrRestore.validate(deletedAt, isFlags);
+  }
+
+  @Override
+  public List<Promotion> filterSoftDeleteTargets(List<Promotion> promotions, Instant now) {
+    return promotions.stream()
+        .filter(promotion -> promotion.getDeletedAt() == null)
+        .toList();
+  }
+
+  @Override
+  public List<Promotion> filterHardDeleteTargets(List<Promotion> promotions, Instant now) {
+    return hardDelete.filterTargets(promotions, now);
+  }
+
+  @Override
+  public void validateGet(Promotion promotion) {
   }
 }

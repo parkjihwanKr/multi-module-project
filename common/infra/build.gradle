@@ -1,16 +1,5 @@
 dependencies {
-    // 전파해야할 dynamoDB
-    // api "software.amazon.awssdk:dynamodb"
-    // 나의 모듈만 알아야할 의존성
     implementation project(":common:contract")
-    api "software.amazon.awssdk:regions"
-    api "software.amazon.awssdk:s3"
-
-    api (platform("software.amazon.awssdk:bom:2.35.0"))
-    api 'software.amazon.awssdk:dynamodb'
-    api 'software.amazon.awssdk:dynamodb-enhanced'
-
-    implementation "software.amazon.awssdk:apache-client"
 
     // jackson
     api "com.fasterxml.jackson.core:jackson-databind:2.17.2"

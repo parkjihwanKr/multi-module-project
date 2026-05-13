@@ -1,9 +1,6 @@
 package com.memecommerce.promotion.port.usecase.response;
 
 import com.memecommerce.promotion.domain.entity.Promotion;
-import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
-import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,12 +12,13 @@ public class GetPromotionListResponse {
   private final List<Item> promotions;
 
   public static GetPromotionListResponse from(List<Promotion> promotions) {
-    List<Item> items = promotions == null
-        ? List.of()
-        : promotions.stream()
-            .limit(10)
-            .map(Item::from)
-            .toList();
+    List<Item> items =
+        promotions == null
+            ? List.of()
+            : promotions.stream()
+                .limit(10)
+                .map(Item::from)
+                .toList();
 
     return GetPromotionListResponse.builder()
         .size(items.size())
@@ -37,14 +35,14 @@ public class GetPromotionListResponse {
     private final String type;
     private final String status;
     private final String previousStatus;
-    private final PromotionCancelReason cancelReason;
+    private final String cancelReason;
     private final String title;
     private final String description;
-    private final BigDecimal promotionFee;
-    private final Instant startAt;
-    private final Instant endAt;
-    private final Instant createdAt;
-    private final Instant updatedAt;
+    private final String promotionFee;
+    private final String startAt;
+    private final String endAt;
+    private final String createdAt;
+    private final String updatedAt;
 
     public static Item from(Promotion promotion) {
       return Item.builder()
@@ -52,17 +50,16 @@ public class GetPromotionListResponse {
           .productId(promotion.getProductId())
           .userSub(promotion.getUserSub())
           .type(promotion.getType())
-          .status(promotion.getStatus() == null ? null : promotion.getStatus().getCode())
-          .previousStatus(
-              promotion.getPreviousStatus() == null ? null : promotion.getPreviousStatus().getCode())
-          .cancelReason(promotion.getCancelReason())
+          .status(PromotionResponseSupport.statusCode(promotion.getStatus()))
+          .previousStatus(PromotionResponseSupport.statusCode(promotion.getPreviousStatus()))
+          .cancelReason(PromotionResponseSupport.cancelReasonCode(promotion.getCancelReason()))
           .title(promotion.getTitle())
           .description(promotion.getDescription())
-          .promotionFee(promotion.getPromotionFee())
-          .startAt(promotion.getStartAt())
-          .endAt(promotion.getEndAt())
-          .createdAt(promotion.getCreatedAt())
-          .updatedAt(promotion.getUpdatedAt())
+          .promotionFee(PromotionResponseSupport.decimal(promotion.getPromotionFee()))
+          .startAt(PromotionResponseSupport.isoInstant(promotion.getStartAt()))
+          .endAt(PromotionResponseSupport.isoInstant(promotion.getEndAt()))
+          .createdAt(PromotionResponseSupport.isoInstant(promotion.getCreatedAt()))
+          .updatedAt(PromotionResponseSupport.isoInstant(promotion.getUpdatedAt()))
           .build();
     }
   }

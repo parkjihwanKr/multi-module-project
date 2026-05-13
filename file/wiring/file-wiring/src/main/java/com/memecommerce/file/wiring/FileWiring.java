@@ -1,6 +1,6 @@
 package com.memecommerce.file.wiring;
 
-import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.file.app.service.FileApplicationServiceImplV1;
 import com.memecommerce.file.app.service.FileEventApplicationServiceImplV1;
@@ -24,10 +24,11 @@ import com.memecommerce.file.port.service.FileEventApplicationServiceV1;
 import com.memecommerce.file.port.service.FileOutboxProcessorServiceV1;
 import com.memecommerce.file.port.service.FileServiceV1;
 import com.memecommerce.file.port.service.PresignServiceV1;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.time.PlatformClocks;
-import com.memecommerce.platform.adapters.s3.S3ObjectStorage;
-import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.platform.aws.s3.S3Clients;
+import com.memecommerce.platform.aws.s3.S3ObjectStorage;
+import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -64,7 +65,7 @@ public final class FileWiring {
   private static Clock clock() { return PlatformClocks.utc(); }
   private static DynamoDbEnhancedClient enh() { return AwsClients.ENH; }
   private static DynamoDbClient ddb() { return AwsClients.DDB; }
-  private static S3Presigner presigner() { return S3Presigner.create(); }
+  private static S3Presigner presigner() { return S3Clients.presigner(); }
 
   private static volatile FileFactory cachedFactory;
   private static volatile FileRepositoryV1 cachedRepo;
@@ -126,7 +127,7 @@ public final class FileWiring {
 
     synchronized (FileWiring.class) {
       if (cachedObjectStorage != null) return cachedObjectStorage;
-      cachedObjectStorage = new S3ObjectStorage(AwsClients.s3());
+      cachedObjectStorage = new S3ObjectStorage(S3Clients.s3());
       return cachedObjectStorage;
     }
   }

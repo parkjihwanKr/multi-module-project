@@ -31,12 +31,13 @@ public enum NotificationExceptionCode {
       "Notification DDB Table 명과 일치하지 않습니다."),
   REQUIRED_FIELDS(
       HttpStatusCode.BAD_REQUEST, "NOTIFICATION-008",
-      "해당 필드가 필수적으로 필요합니다. : "
-  ),
+      "해당 필드가 필수적으로 필요합니다. : "),
   MUST_BE_POSITIVE(
       HttpStatusCode.BAD_REQUEST, "NOTIFICATION-009",
-      "Value must be positive."
-  );
+      "부적절한 알림 상태입니다."),
+  CONFLICT(
+      409, "NOTIFICATION-010",
+      "ver 변경 중, DDB의 충돌 이슈가 발생하였습니다."),;
 
   private final int status;
   private final String code;

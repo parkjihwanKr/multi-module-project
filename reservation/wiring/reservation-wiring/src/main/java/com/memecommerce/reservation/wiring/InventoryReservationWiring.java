@@ -1,6 +1,6 @@
 package com.memecommerce.reservation.wiring;
 
-import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.reservation.domain.factory.InventoryReservationFactory;
 import com.memecommerce.reservation.infra.port.InventoryReservationCommandOutboundPortImplV1;
 import com.memecommerce.reservation.infra.port.InventoryReservationQueryOutboundPortImplV1;
@@ -12,7 +12,7 @@ import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboun
 import com.memecommerce.reservation.port.repository.InventoryReservationAtomicRepositoryV1;
 import com.memecommerce.reservation.port.repository.InventoryReservationQueryRepositoryV1;
 import com.memecommerce.reservation.port.repository.InventoryReservationTxnRepositoryV1;
-import com.memecommerce.platform.adapters.core.time.PlatformClocks;
+import com.memecommerce.platform.core.time.PlatformClocks;
 import java.time.Clock;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -86,10 +86,7 @@ public final class InventoryReservationWiring {
       if (cachedQueryOutboundPort == null) {
         cachedQueryOutboundPort =
             new InventoryReservationQueryOutboundPortImplV1(
-                clock(),
-                inventoryReservationFactory(),
-                inventoryReservationQueryRepository(),
-                inventoryReservationAtomicRepository());
+                inventoryReservationQueryRepository());
       }
       return cachedQueryOutboundPort;
     }

@@ -1,6 +1,6 @@
 package com.memecommerce.product.infra.service;
 
-import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
+import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.product.port.service.ProductDraftEventProcessorServiceV1;
 import com.memecommerce.product.port.usecase.event.PublishProductDraftCreatedToQueueCommand;
 import com.memecommerce.product.port.usecase.sqs.event.ProductDraftCreatedQueueMessage;

@@ -17,17 +17,17 @@ public final class GetSummarizedEmojiPageRequest {
   @Builder
   private GetSummarizedEmojiPageRequest(
       PageRequest pageRequest, EmojiSortType sort,
-      String ownerSub, EmojiStatus status, Boolean mine) {
+      String ownerSub, String status, Boolean mine) {
     this.pageRequest = pageRequest;
     this.sort = sort == null ? EmojiSortType.LATEST : sort;
     this.ownerSub = ownerSub;
-    this.status = status;
+    this.status = EmojiStatus.from(status);
     this.mine = mine != null && mine;
   }
 
   public static GetSummarizedEmojiPageRequest of(
       PageRequest pageRequest, EmojiSortType sort,
-      String ownerSub, EmojiStatus status, Boolean mine) {
+      String ownerSub, String status, Boolean mine) {
     return GetSummarizedEmojiPageRequest.builder()
         .pageRequest(pageRequest)
         .sort(sort)

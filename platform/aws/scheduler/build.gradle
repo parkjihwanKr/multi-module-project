@@ -1,0 +1,5 @@
+dependencies {
+    api platform("software.amazon.awssdk:bom:2.35.0")
+    api "software.amazon.awssdk:scheduler"
+    implementation "software.amazon.awssdk:apache-client"
+}

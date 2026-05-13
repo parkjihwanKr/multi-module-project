@@ -9,10 +9,10 @@ import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
-import com.memecommerce.platform.adapters.lambda.response.GatewayResponsesV2;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
+import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.user.port.app.UserApplicationServiceV1;
 import com.memecommerce.user.port.usecase.general.response.GetUserResponse;
@@ -45,13 +45,13 @@ public class GetMyInfoHandler
             GatewayHttpResponse.noContentWithCreds());
       }
 
-      // 2) 사용자 식별자 추출 (JWT authorizer claims)
+      // 2) ?�용???�별??추출 (JWT authorizer claims)
       String sub = AuthClaims.extractSub(req);
 
-      // 3) 유저 조회
+      // 3) ?��? 조회
       GetUserResponse userResponse = userApplicationService.get(sub);
 
-      // 4) 응답 구성
+      // 4) ?�답 구성
       StandardResponse<GetUserResponse> payload = StandardResponse.ok(userResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (Exception e) {

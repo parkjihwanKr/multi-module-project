@@ -2,9 +2,10 @@ dependencies {
     implementation project(':notification:domain:notification-domain')
     implementation project(':notification:port:notification-port')
 
-    implementation project(':platform:adapters:core')
-    implementation project(':platform:adapters:sqs')
-    implementation project(':common:infra')
+    implementation project(':platform:core')
+    implementation project(':platform:aws:sqs')
+    implementation project(':platform:aws:ddb')
+    implementation project(':platform:aws:ddb')
     implementation project(':common:utils')
 
     // AWS SQS

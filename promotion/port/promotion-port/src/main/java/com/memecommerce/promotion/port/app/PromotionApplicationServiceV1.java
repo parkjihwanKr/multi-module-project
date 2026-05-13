@@ -8,6 +8,7 @@ import com.memecommerce.promotion.port.usecase.request.RegisterPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RejectPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.SoftDeleteOrRestorePromotionRequest;
 import com.memecommerce.promotion.port.usecase.response.GetPromotionListResponse;
+import com.memecommerce.promotion.port.usecase.response.GetPromotionResponse;
 import com.memecommerce.promotion.port.usecase.response.PatchPromotionResponse;
 import com.memecommerce.promotion.port.usecase.response.RegisterPromotionResponse;
 
@@ -19,4 +20,5 @@ public interface PromotionApplicationServiceV1 {
   PatchPromotionResponse apply(ApplyPromotionRequest request);
   GetPromotionListResponse getPromotionList(GetPromotionListRequest request);
   void softDeleteOrRestore(SoftDeleteOrRestorePromotionRequest request);
+  GetPromotionResponse get(String id);
 }

@@ -1,8 +1,8 @@
 package com.memecommerce.promotion.domain.exception;
 
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 
-public class PromotionCustomException extends DomainException {
+public class PromotionCustomException extends BusinessException {
 
   private final PromotionExceptionCode code;
   public PromotionCustomException(PromotionExceptionCode code) {
@@ -19,3 +19,4 @@ public class PromotionCustomException extends DomainException {
     return code;
   }
 }
+

@@ -29,6 +29,9 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
  * 3) StatusStartAtIndex
  *    - PK: status
  *    - SK: startAt
+ * 4) UpdatedAtIndex
+ *    - PK: status
+ *    - SK: updatedAt
  */
 @DynamoDbImmutable(builder = Promotion.Builder.class)
 public final class Promotion {
@@ -102,7 +105,7 @@ public final class Promotion {
   public String getType() { return type; }
 
   @DynamoDbAttribute("status")
-  @DynamoDbSecondaryPartitionKey(indexNames = { "StatusStartAtIndex" })
+  @DynamoDbSecondaryPartitionKey(indexNames = { "StatusStartAtIndex", "UpdatedAtIndex" })
   @DynamoDbConvertedBy(PromotionStatusConverter.class)
   public PromotionStatus getStatus() { return status; }
 
@@ -138,6 +141,7 @@ public final class Promotion {
   public Instant getCreatedAt() { return createdAt; }
 
   @DynamoDbAttribute("updatedAt")
+  @DynamoDbSecondarySortKey(indexNames = { "UpdatedAtIndex" })
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() { return updatedAt; }
 

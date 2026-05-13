@@ -10,7 +10,7 @@ import com.memecommerce.payment.port.usecase.command.provider.toss.CancelTossPay
 import com.memecommerce.payment.port.usecase.command.provider.toss.ConfirmTossPaymentCommand;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
 import com.memecommerce.payment.port.usecase.result.provider.RefundProviderResult;
-import com.memecommerce.platform.adapters.core.json.JsonNodes;
+import com.memecommerce.platform.core.json.JsonNodes;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -26,7 +26,7 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
     try {
       resp = http.confirm(command.getPaymentKey(), command.getOrderId(), command.getAmount());
     } catch (Exception e) {
-      // PG 결제를 실패하더라도 프로세스는 진행이 되어야함. -> Payment 서버 내부에 기록이 되어야함.
+      // PG 결제�??�패?�더?�도 ?�로?�스??진행???�어?�함. -> Payment ?�버 ?��???기록???�어?�함.
       return new ConfirmProviderResult(
           PaymentProvider.TOSS.getCode(),
           command.getPaymentKey(),
@@ -53,10 +53,10 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
 
   @Override
   public RefundProviderResult cancel(CancelTossPaymentCommand cmd) {
-    // 1) 응답 구조 선언
+    // 1) ?�답 구조 ?�언
     final ObjectNode resp;
 
-    // 2) PG사에 cancel 요청
+    // 2) PG?�에 cancel ?�청
     try {
       resp = http.cancel(
           cmd.getPaymentKey(),
@@ -68,7 +68,7 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
       throw new RuntimeException("TOSS cancel call failed: " + e.getMessage(), e);
     }
 
-    // 3) 응답 구조에 httpStatus 따른 분기
+    // 3) ?�답 구조??httpStatus ?�른 분기
     int httpStatus = JsonNodes.intOrDefault(resp, META_HTTP_STATUS, 0);
     if (httpStatus / 100 != 2) {
       String code = resp.path(FIELD_CODE).asText("");
@@ -85,8 +85,8 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
       );
     }
 
-    // 4) (정상 2xx) cancels[]에서 "이번 취소건" 추출, 여러 건일 때, 의미가 있음.
-    //   가장 마지막 원소를 이번 요청의 결과로 간주(운영에서 가장 흔한 안전한 기본값)
+    // 4) (?�상 2xx) cancels[]?�서 "?�번 취소�? 추출, ?�러 건일 ?? ?��?가 ?�음.
+    //   가??마�?�??�소�??�번 ?�청??결과�?간주(?�영?�서 가???�한 ?�전??기본�?
     JsonNode cancels = resp.path(FIELD_CANCELS);
     JsonNode lastCancel = JsonNodes.lastArrayElement(cancels);
     if (lastCancel == null || lastCancel.isMissingNode() || lastCancel.isNull()) {
@@ -94,7 +94,7 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
           "TOSS cancel succeeded (2xx) but cancels[] is missing. resp=" + resp);
     }
 
-    // 5) 응답 반환
+    // 5) ?�답 반환
     return RefundProviderResult.of(
         PaymentProvider.TOSS.getCode(),
         JsonNodes.text(resp, FIELD_PAYMENT_KEY),

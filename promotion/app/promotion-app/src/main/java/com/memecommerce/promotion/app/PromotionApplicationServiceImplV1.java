@@ -31,6 +31,7 @@ import com.memecommerce.promotion.port.usecase.request.RegisterPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RejectPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.SoftDeleteOrRestorePromotionRequest;
 import com.memecommerce.promotion.port.usecase.response.GetPromotionListResponse;
+import com.memecommerce.promotion.port.usecase.response.GetPromotionResponse;
 import com.memecommerce.promotion.port.usecase.response.PatchPromotionResponse;
 import com.memecommerce.promotion.port.usecase.response.RegisterPromotionResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
@@ -58,9 +59,11 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
 
   @Override
   public RegisterPromotionResponse register(RegisterPromotionRequest request) {
+    // 1) 프로모션 대상 상품 스냅샷 조회
     ProductSalesSnapshot productSalesSnapshot =
         productQueryOutboundPort.getOnSalesSnapshot(request.getProductId());
 
+    // 2) 프로모션 등록 정책 검증
     policies.validateRegister(
         request.getSub(),
         request.getProductId(),
@@ -71,37 +74,52 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
         request.getStartAt(),
         request.getEndAt());
 
+    // 3) Promotion 등록 처리
     Promotion promotion = commandService.register(RegisterPromotionCommand.from(request));
+
+    // 4) 등록 결과 응답 변환
     return RegisterPromotionResponse.from(promotion);
   }
 
   @Override
   public PatchPromotionResponse confirmPayment(ConfirmPromotionPaymentRequest request) {
+    // 1) 결제 확정 대상 Promotion 조회
     Promotion before = queryService.getById(request.getId());
+
+    // 2) Promotion 결제 확정 정책 검증
     policies.validateConfirmPayment(before, request);
 
-    // Provider confirm uses promotionId as the provider orderId. Payment stores the local
-    // record as PROMOTION#{promotionId}, so it stays separate from ORDER#{orderId}.
+    // 3) 외부 결제 Provider 승인 요청
     ConfirmProviderResult providerResult =
         paymentProviderGatewayService.confirmAndApply(
             confirmApplyProviderCommand(before, request));
 
     try {
+      // 4) Provider 결제 완료 상태 검증
       if (!PROVIDER_STATUS_DONE.equalsIgnoreCase(providerResult.getProviderStatus())) {
         throw new PromotionCustomException(
             PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
             "Promotion payment is not completed by provider.");
       }
 
+      // 5) Promotion 대상 결제 내역 저장
       paymentCommandOutboundPort.createTarget(
           createTargetPaymentCommand(before, request, providerResult));
 
+      // 6) Promotion 결제 완료 상태로 변경
       Promotion after = commandService.patch(PatchPromotionCommand.paymentCompleted(before));
 
+      // 7) 관리자 식별 정보 조회
       UserIdentitySnapshot adminIdentitySnapshot = userQueryOutboundPort.getAdmin();
+
+      // 8) 판매자 식별 정보 조회
       UserIdentitySnapshot seller = userQueryOutboundPort.getSeller(before.getUserSub());
+
+      // 9) 알림에 사용할 상품 스냅샷 조회
       ProductSalesSnapshot productSalesSnapshot =
           productQueryOutboundPort.getOnSalesSnapshot(before.getProductId());
+
+      // 10) 관리자에게 프로모션 심사 요청 알림 발송
       notificationCommandOutboundPort.sendPromotionDraft(
           SendPromotionDraftCommand.of(
               adminIdentitySnapshot.getSub(),
@@ -110,8 +128,10 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
               productSalesSnapshot.getName(),
               seller.getNickname()));
 
+      // 11) 결제 확정 결과 응답 변환
       return PatchPromotionResponse.from(after);
     } catch (Exception failure) {
+      // 12) 결제 승인 이후 내부 후속 처리 실패 보상 요청
       compensateApplicationService.confirmPaymentFailure(
           CompensatePromotionPaymentCommand.from(
               before,
@@ -121,57 +141,107 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
               providerResult.getProviderStatus(),
               providerResult.getAmount(),
               failure));
+
+      // 13) 원본 실패 예외 전파
       throw failure;
     }
   }
 
   @Override
   public PatchPromotionResponse patch(PatchPromotionRequest request) {
+    // 1) 수정 대상 Promotion 조회
     Promotion before = queryService.getById(request.getId());
+
+    // 2) 수정 검증에 필요한 상품 스냅샷 조회
     ProductSalesSnapshot productSalesSnapshot =
         productQueryOutboundPort.getOnSalesSnapshot(before.getProductId());
+
+    // 3) Promotion 수정 정책 검증
     policies.validatePatch(before, request, productSalesSnapshot);
+
+    // 4) Promotion 수정 처리
     Promotion after = commandService.patch(PatchPromotionCommand.from(request));
+
+    // 5) 수정 결과 응답 변환
     return PatchPromotionResponse.from(after);
   }
 
   @Override
   public PatchPromotionResponse reject(RejectPromotionRequest request) {
+    // 1) 관리자 권한 검증
     userQueryOutboundPort.validAdminRole(request.getSub());
+
+    // 2) 거절 대상 Promotion 조회
     Promotion before = queryService.getById(request.getId());
+
+    // 3) Promotion 거절 정책 검증
     policies.validateReject(before.getStatus(), request.getCancelReason());
+
+    // 4) Promotion 거절 상태 변경
     Promotion after = commandService.patch(PatchPromotionCommand.reject(request, before));
+
+    // 5) 거절 결과 응답 변환
     return PatchPromotionResponse.from(after);
   }
 
   @Override
   public PatchPromotionResponse apply(ApplyPromotionRequest request) {
+    // 1) 관리자 권한 검증
     userQueryOutboundPort.validAdminRole(request.getSub());
+
+    // 2) 승인 대상 Promotion 조회
     Promotion before = queryService.getById(request.getId());
+
+    // 3) Promotion 승인 정책 검증
     policies.validateApply(before.getStatus(), null);
+
+    // 4) Promotion 승인 상태 변경
     Promotion after = commandService.patch(PatchPromotionCommand.apply(request, before));
+
+    // 5) 승인 결과 응답 변환
     return PatchPromotionResponse.from(after);
   }
 
   @Override
   public GetPromotionListResponse getPromotionList(GetPromotionListRequest request) {
+    // 1) 프로모션 목록 조회 대상 상품 검증
     productQueryOutboundPort.getOnSalesSnapshot(request.getProductId());
+
+    // 2) 상품 기준 Promotion 목록 조회
     List<Promotion> promotionList =
         queryService.getList(GetPromotionListQuery.from(request));
+
+    // 3) Promotion 목록 응답 변환
     return GetPromotionListResponse.from(promotionList);
   }
 
   @Override
   public void softDeleteOrRestore(SoftDeleteOrRestorePromotionRequest request) {
+    // 1) 판매자 권한 검증
     userQueryOutboundPort.validateSellerOrThrow(request.getSub());
+
+    // 2) 삭제/복원 대상 Promotion 조회
     Promotion before = queryService.getById(request.getId());
+
+    // 3) Promotion 삭제/복원 정책 검증
     policies.validateSoftDeleteOrRestore(before.getDeletedAt(), request.isFlags());
 
+    // 4) 삭제/복원 Command 생성
     SoftDeleteOrRestorePromotionCommand command =
         SoftDeleteOrRestorePromotionCommand.from(request);
 
+    // 5) 요청 플래그에 따라 복원 또는 소프트 삭제 처리
     if (request.isFlags()) commandService.restore(command);
     else commandService.softDelete(command);
+  }
+
+  @Override
+  public GetPromotionResponse get(String id) {
+    Promotion promotion = queryService.getById(id);
+
+    policies.validateGet(promotion);
+
+    return GetPromotionResponse.from(promotion);
   }
 
   private ConfirmApplyProviderCommand confirmApplyProviderCommand(

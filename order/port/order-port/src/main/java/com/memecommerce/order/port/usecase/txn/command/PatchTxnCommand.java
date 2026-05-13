@@ -8,6 +8,7 @@ import lombok.Getter;
 public class PatchTxnCommand {
   private final String orderId;
   private final String idempotencyKey;
+  private final Long expectedVer;
 
   private final String productId;
   private final long quantity;
@@ -30,7 +31,7 @@ public class PatchTxnCommand {
 
   @Builder
   private PatchTxnCommand(
-      String orderId, String idempotencyKey, String productId,
+      String orderId, String idempotencyKey, Long expectedVer, String productId,
       long quantity, String orderedSub, String prevOrderId,
       long prevQuantity, String expectedPrevIdempotencyKey,
       String paymentKey, String paymentId, String paymentProvider, String paymentMethod,
@@ -38,6 +39,7 @@ public class PatchTxnCommand {
       RefundOutboxCommand refundOutboxCommand) {
     this.orderId = orderId;
     this.idempotencyKey = idempotencyKey;
+    this.expectedVer = expectedVer;
     this.productId = productId;
     this.quantity = quantity;
     this.orderedSub = orderedSub;
@@ -57,12 +59,22 @@ public class PatchTxnCommand {
       String orderId, String productId, long quantity, String orderedSub,
       String idempotencyKey, String paymentKey, String paymentProvider, String paymentMethod,
       Long amount, String currency) {
+    return of(
+        orderId, productId, quantity, orderedSub, idempotencyKey, null,
+        paymentKey, paymentProvider, paymentMethod, amount, currency);
+  }
+
+  public static PatchTxnCommand of(
+      String orderId, String productId, long quantity, String orderedSub,
+      String idempotencyKey, Long expectedVer, String paymentKey, String paymentProvider,
+      String paymentMethod, Long amount, String currency) {
     return PatchTxnCommand.builder()
         .orderId(orderId)
         .productId(productId)
         .quantity(quantity)
         .orderedSub(orderedSub)
         .idempotencyKey(idempotencyKey)
+        .expectedVer(expectedVer)
         .paymentKey(paymentKey)
         .paymentProvider(paymentProvider)
         .paymentMethod(paymentMethod)
@@ -103,6 +115,7 @@ public class PatchTxnCommand {
         .quantity(command.getProductQty())
         .orderedSub(command.getOrderedSub())
         .idempotencyKey(command.getIdempotencyKey())
+        .expectedVer(null)
         .paymentId(command.getPaymentId())
         .paymentKey(command.getPaymentKey())
         .paymentProvider("TOSS")

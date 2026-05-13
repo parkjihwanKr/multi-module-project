@@ -1,8 +1,8 @@
 package com.memecommerce.user.domain.exception;
 
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 
-public class UserCustomException extends DomainException {
+public class UserCustomException extends BusinessException {
   private final UserExceptionCode code;
 
   public UserCustomException(UserExceptionCode code) {

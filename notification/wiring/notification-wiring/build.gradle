@@ -4,8 +4,8 @@ dependencies {
     implementation project(':notification:infra:notification-infra')
     implementation project(':user:port:user-port')
     implementation project(':user:wiring:user-wiring')
-    implementation project(':common:infra')
+    implementation project(':platform:aws:ddb')
 
-    implementation project(':platform:adapters:core')
-    implementation project(':platform:adapters:sqs')
+    implementation project(':platform:core')
+    implementation project(':platform:aws:sqs')
 }

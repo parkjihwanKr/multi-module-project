@@ -145,6 +145,7 @@ public final class OrderDdbConstants {
   public static final String VALUE_UPDATED_AT = ":updatedAt";
   public static final String VALUE_EXPECTED_FLAG = ":expectedFlag";
   public static final String VALUE_EXPECTED_VER = ":expectedVer";
+  public static final String VALUE_INITIAL_VER = ":initialVer";
   public static final String VALUE_VER_INCREMENT = ":verIncrement";
 
   public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_PK =
@@ -232,20 +233,27 @@ public final class OrderDdbConstants {
       "attribute_exists(" + FIELD_ID + ") AND " + NAME_IS_DELETED + " = " + VALUE_EXPECTED_FLAG;
   public static final String CONDITION_VERSION_MATCH =
       NAME_VER + " = " + VALUE_EXPECTED_VER;
+  public static final String CONDITION_VERSION_MATCH_IF_PRESENT =
+      "(attribute_not_exists(" + NAME_VER + ") OR " + NAME_VER + " = " + VALUE_EXPECTED_VER + ")";
 
   public static final String UPDATE_SET_STATUS =
       "SET " + NAME_STATUS + " = " + VALUE_STATUS;
   public static final String UPDATE_SET_PREFIX = "SET ";
+  public static final String UPDATE_VER_INCREMENT =
+      NAME_VER + " = if_not_exists(" + NAME_VER + ", " + VALUE_INITIAL_VER + ") + "
+          + VALUE_VER_INCREMENT;
   public static final String UPDATE_SET_MARK_PAID_IF_AWAITING_PAYMENT =
       "SET " + NAME_STATUS + " = " + VALUE_PAID
           + ", " + NAME_PAID_AT + " = " + VALUE_PAID_AT
-          + ", " + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT;
+          + ", " + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT
+          + ", " + UPDATE_VER_INCREMENT;
   public static final String UPDATE_SET_PREPARE_REUSE =
       "SET " + NAME_RECIPIENT_NAME + "=" + VALUE_RECIPIENT_NAME
           + ", " + NAME_RECIPIENT_PHONE + "=" + VALUE_RECIPIENT_PHONE
           + ", " + NAME_RECIPIENT_ADDRESS + "=" + VALUE_RECIPIENT_ADDRESS
           + ", " + NAME_SHIPPING_MEMO + "=" + VALUE_SHIPPING_MEMO
-          + ", " + NAME_UPDATED_AT + "=" + VALUE_NOW;
+          + ", " + NAME_UPDATED_AT + "=" + VALUE_NOW
+          + ", " + UPDATE_VER_INCREMENT;
   public static final String UPDATE_SET_PATCH_PAYMENT =
       "SET " + NAME_QUANTITY + "=" + VALUE_QUANTITY
           + ", " + NAME_PAYMENT_KEY + "=" + VALUE_PAYMENT_KEY
@@ -253,15 +261,18 @@ public final class OrderDdbConstants {
           + ", " + NAME_PAYMENT_METHOD + "=" + VALUE_PAYMENT_METHOD
           + ", " + NAME_AMOUNT + "=" + VALUE_AMOUNT
           + ", " + NAME_CURRENCY + "=" + VALUE_CURRENCY
-          + ", " + NAME_UPDATED_AT + "=" + VALUE_NOW;
+          + ", " + NAME_UPDATED_AT + "=" + VALUE_NOW
+          + ", " + UPDATE_VER_INCREMENT;
   public static final String UPDATE_SET_PREPARE_OVERWRITE_CANCEL =
-      "SET " + NAME_ST + " = " + VALUE_CANCEL + ", " + NAME_UPDATED_AT + " = " + VALUE_NOW;
+      "SET " + NAME_ST + " = " + VALUE_CANCEL + ", " + NAME_UPDATED_AT + " = " + VALUE_NOW
+          + ", " + UPDATE_VER_INCREMENT;
   public static final String UPDATE_SET_CANCEL =
       "SET " + NAME_ST + " = " + VALUE_CANCELLED
           + ", " + NAME_CANCEL_REASON + " = " + VALUE_REASON
           + ", " + NAME_CANCEL_REASON_CODE + " = " + VALUE_REASON_CODE
           + ", " + NAME_CANCELLED_AT + " = " + VALUE_NOW
-          + ", " + NAME_UPDATED_AT + " = " + VALUE_NOW;
+          + ", " + NAME_UPDATED_AT + " = " + VALUE_NOW
+          + ", " + UPDATE_VER_INCREMENT;
   public static final String UPDATE_SET_OUTBOX_PUBLISHED =
       "SET " + NAME_ST + "=" + VALUE_PUBLISHED + ", " + NAME_UPDATED_AT + "=" + VALUE_NOW;
   public static final String UPDATE_SET_OUTBOX_PROCESSING =
@@ -273,13 +284,15 @@ public final class OrderDdbConstants {
           + ", " + NAME_LAST_ERROR + "=" + VALUE_ERROR
           + ", " + NAME_UPDATED_AT + "=" + VALUE_NOW;
   public static final String UPDATE_SET_REFUND_DONE =
-      "SET " + NAME_ST + "=" + VALUE_REFUNDED + ", " + NAME_UPDATED_AT + "=" + VALUE_NOW;
+      "SET " + NAME_ST + "=" + VALUE_REFUNDED + ", " + NAME_UPDATED_AT + "=" + VALUE_NOW
+          + ", " + UPDATE_VER_INCREMENT;
   public static final String UPDATE_SET_REFUND_SYNC =
       "SET " + NAME_STATUS + " = " + VALUE_REFUNDING
           + ", " + NAME_CANCEL_CODE + " = " + VALUE_CANCEL_CODE
           + ", " + NAME_CANCELLED_AT + " = " + VALUE_NOW
           + ", " + NAME_UPDATED_AT + " = " + VALUE_NOW
-          + ", " + NAME_IDEMPOTENCY_KEY + " = " + VALUE_IDEMPOTENCY_KEY;
+          + ", " + NAME_IDEMPOTENCY_KEY + " = " + VALUE_IDEMPOTENCY_KEY
+          + ", " + UPDATE_VER_INCREMENT;
   public static final String UPDATE_SET_SOFT_DELETE_FIELDS =
       "SET "
           + NAME_DELETED_AT + " = " + VALUE_DELETED_AT

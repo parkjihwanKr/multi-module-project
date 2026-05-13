@@ -4,12 +4,14 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.response.StandardResponse;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.usecase.request.GetPromotionListRequest;
@@ -42,10 +44,16 @@ public class GetPromotionListHandler
           toGetPromotionListRequest(httpRequest));
       StandardResponse<GetPromotionListResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+    } catch (BusinessException de) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
+          de.getErrorCode(),
+          de.getMessage(),
+          t0);
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), e.getMessage(), t0);
     }catch (Exception e) {
-      return ApiErrorResponses.serverError("SERVER-ERROR", "에러", t0);
+      return ApiErrorResponses.serverError("SERVER-ERROR", "?占쎈윭", t0);
     }
   }
 
@@ -72,3 +80,4 @@ public class GetPromotionListHandler
     return Instant.parse(value);
   }
 }
+

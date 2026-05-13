@@ -35,8 +35,16 @@ public enum PromotionExceptionCode {
       "프로모션 입력값이 올바르지 않습니다."),
   NOT_EXIST_STATUS(
       HttpStatusCode.BAD_REQUEST, "PROMOTION-009",
-      "프로모션 상태가 존재하지 않습니다."
-  ),
+      "프로모션 상태가 존재하지 않습니다."),
+  IS_NOT_COMPLETED_STATUS(
+      HttpStatusCode.BAD_REQUEST, "PROMOTION-010",
+      "아직 완료되지 않은 프로모션 상태입니다."),
+  CAN_NOT_HARD_DELETE_DATE(
+      HttpStatusCode.BAD_REQUEST, "PROMOTION-011",
+      "아직 1년이 지나지 않은 프로모션 기간이기에 삭제할 수 없습니다."),
+  IS_NOT_DISPLAY_STATUS(
+      HttpStatusCode.BAD_REQUEST, "PROMOTION-012",
+      "전시 될 수 있는 프로모션 상태가 아닙니다."),
   ;
 
   private final int httpStatus;

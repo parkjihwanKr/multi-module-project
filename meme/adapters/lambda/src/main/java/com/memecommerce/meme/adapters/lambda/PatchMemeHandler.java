@@ -5,7 +5,9 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.meme.api.converter.MemeApiConverter;
@@ -13,12 +15,12 @@ import com.memecommerce.meme.api.dto.MemeRequestDto;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.usecase.request.PatchMemeRequest;
 import com.memecommerce.meme.port.usecase.response.PatchMemeResponse;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 import jakarta.validation.Validation;
@@ -50,12 +52,12 @@ public class PatchMemeHandler implements RequestHandler<APIGatewayV2HTTPEvent, A
       String sub = AuthClaims.extractSub(httpRequest);
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
-            ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
+            ErrorCode.FORBIDDEN.getCode(), "?占쎌쬆 ?占쎈낫媛 ?占쎌뒿?占쎈떎.", t0);
       
-      // 2) QueryStringParam 안의 id 추출
+      // 2) QueryStringParam ?占쎌쓽 id 異붿텧
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
       
-      // 3) Body 파싱 + DTO 검증
+      // 3) Body ?占쎌떛 + DTO 寃占?
       MemeRequestDto.PatchDto dto =
           OM.readValue(httpRequest.body(), MemeRequestDto.PatchDto.class);
       var violations = VALIDATOR.validate(dto);
@@ -63,15 +65,20 @@ public class PatchMemeHandler implements RequestHandler<APIGatewayV2HTTPEvent, A
         return ApiErrorResponses.badRequest(
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
-      // 4) Service 요청/응답
+      // 4) Service ?占쎌껌/?占쎈떟
       PatchMemeRequest patchMemeRequest = MemeApiConverter.toPatchRequest(id, sub, dto);
       PatchMemeResponse patchMemeResponse = memeApplicationService.patch(patchMemeRequest);
 
-      // 5) Adapters 응답 반환
+      // 5) Adapters ?占쎈떟 諛섑솚
       StandardResponse<PatchMemeResponse> payload = StandardResponse.ok(patchMemeResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    }catch (Exception e) {
-      throw new RuntimeException("에러 : "+ e.getMessage());
+    } catch (BusinessException de) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
+          de.getErrorCode(), de.getMessage(), t0);
+    } catch (Exception e) {
+      throw new RuntimeException("?占쎈윭 : "+ e.getMessage());
     }
   }
 }
+

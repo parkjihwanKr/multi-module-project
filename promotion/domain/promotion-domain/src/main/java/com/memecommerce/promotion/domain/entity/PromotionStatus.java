@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
 import java.util.Locale;
+import java.util.Set;
 
 public enum PromotionStatus {
   PAYMENT_PENDING("PAYMENT_PENDING"),
@@ -57,5 +58,24 @@ public enum PromotionStatus {
     }
 
     return false;
+  }
+
+  public static void isCompleted(PromotionStatus status){
+    Set<PromotionStatus> completedSet = Set.of(DELETED, REJECTED, ENDED);
+    for (PromotionStatus promotionStatus : completedSet) {
+      if (status.equals(promotionStatus))
+        return;
+    }
+    // throw로 처리가 되버리면, 에러
+    // throw new PromotionCustomException(PromotionExceptionCode.IS_NOT_COMPLETED_STATUS);
+  }
+
+  public static void isDisplayStatus(PromotionStatus status){
+    Set<PromotionStatus> completedSet = Set.of(ENDED, ACTIVE);
+    for (PromotionStatus promotionStatus : completedSet) {
+      if (status.equals(promotionStatus))
+        return;
+    }
+    throw new PromotionCustomException(PromotionExceptionCode.IS_NOT_DISPLAY_STATUS);
   }
 }

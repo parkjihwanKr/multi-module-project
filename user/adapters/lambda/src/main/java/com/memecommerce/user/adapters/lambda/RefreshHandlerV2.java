@@ -8,10 +8,10 @@ import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.jwt.CookieUtils;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.response.WebResponses;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.GatewayResponsesV2;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.user.adapters.lambda.bootstrap.AuthWarmupBootstrap;
 import com.memecommerce.user.api.converter.UserApiConverter;
@@ -44,7 +44,7 @@ public class RefreshHandlerV2
     long t0 = System.nanoTime();
 
     try {
-      // 1) 세션 쿠키 추출 및 요청 구성
+      // 1) ?占쎌뀡 荑좏궎 異붿텧 占??占쎌껌 援ъ꽦
       if (event == null) {
         throw new IllegalArgumentException("event is required");
       }
@@ -59,10 +59,10 @@ public class RefreshHandlerV2
       }
       RefreshRequest refreshRequest = UserApiConverter.toRefreshRequest(sessionId);
 
-      // 2) Refresh 애플리케이션 처리
+      // 2) Refresh ?占쏀뵆由э옙??占쎌뀡 泥섎━
       RefreshResponse refreshResponse = authApplicationService.refresh(refreshRequest);
 
-      // 3) 응답 payload, headers, cookies 구성
+      // 3) ?占쎈떟 payload, headers, cookies 援ъ꽦
       StandardResponse<RefreshResponse> payload = StandardResponse.ok(refreshResponse);
       GatewayHttpResponse response =
           WebResponses.ok(payload, t0, requestId(context))
@@ -111,3 +111,4 @@ public class RefreshHandlerV2
         true);
   }
 }
+

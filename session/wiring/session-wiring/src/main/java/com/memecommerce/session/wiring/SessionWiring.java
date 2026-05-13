@@ -3,13 +3,13 @@ package com.memecommerce.session.wiring;
 import com.memecomerce.session.infra.export.SessionCommandOutboundPortImplV1;
 import com.memecomerce.session.infra.export.SessionQueryOutboundPortImplV1;
 import com.memecomerce.session.infra.repository.SessionRepositoryImplV1;
-import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.session.domain.factory.SessionFactory;
 import com.memecommerce.session.domain.validator.SessionValidator;
 import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.port.repository.SessionRepositoryV1;
-import com.memecommerce.platform.adapters.core.time.PlatformClocks;
+import com.memecommerce.platform.core.time.PlatformClocks;
 import java.time.Clock;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 

@@ -4,11 +4,13 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.api.converter.PromotionApiConverter;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
@@ -40,8 +42,14 @@ public class SoftDeletePromotionHandler
       promotionApplicationService.softDeleteOrRestore(
           PromotionApiConverter.toSoftDeleteOrRestoreRequest(sub, id, false));
       return ApiSuccessResponses.ok(null, t0, context.getAwsRequestId());
-    }catch (Exception e) {
-      return ApiErrorResponses.serverError("SERVER-ERROR", "에러", t0);
+    } catch (BusinessException de) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
+          de.getErrorCode(),
+          de.getMessage(),
+          t0);
+    } catch (Exception e) {
+      return ApiErrorResponses.serverError("SERVER-ERROR", "?�러", t0);
     }
   }
 }

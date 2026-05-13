@@ -10,9 +10,9 @@ import com.memecommerce.order.port.usecase.outbox.command.OrderOutboxConsumeMess
 import com.memecommerce.order.port.usecase.outbox.command.OrderOutboxStreamRecord;
 import com.memecommerce.order.port.usecase.outbox.command.PublishOrderOutboxToQueueCommand;
 import com.memecommerce.order.port.usecase.outbox.result.ConsumeOrderOutboxMessageResult;
-import com.memecommerce.platform.adapters.core.map.ObjMapAttr;
-import com.memecommerce.platform.adapters.core.sqs.SqsPublishTargets;
-import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
+import com.memecommerce.platform.core.map.ObjMapAttr;
+import com.memecommerce.platform.core.sqs.SqsPublishTargets;
+import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
@@ -73,15 +73,15 @@ public class RefundOrderOutboxProcessorServiceImplV1 implements RefundOrderOutbo
 
       publisher.publish(refundQueueUrl, payload, groupId, dedupId);
 
-      // publish 성공 후 PROCESSING (stream 재처리 방지)
+      // publish ?�공 ??PROCESSING (stream ?�처�?방�?)
       orderTxnRepository.markOutboxPublished(id, Instant.now(clock));
     }
   }
 
   /**
-   * infra에서만 할 일:
-   * - envelope/payload 정규화
-   * - app 계층이 사용 가능한 result로 변환
+   * infra?�서�?????
+   * - envelope/payload ?�규??
+   * - app 계층???�용 가?�한 result�?변??
    */
   @Override
   public ConsumeOrderOutboxMessageResult convertToMessageResult(OrderOutboxConsumeMessage msg) {
@@ -94,19 +94,19 @@ public class RefundOrderOutboxProcessorServiceImplV1 implements RefundOrderOutbo
     String type = ObjMapAttr.asString(envelope.get("type"));
     String outboxId = ObjMapAttr.asString(envelope.get("id"));
     String orderId = ObjMapAttr.asString(envelope.get("orderId"));
-    String productId = ObjMapAttr.asString(envelope.get("productId")); // 없으면 payload에서 보완하도록
+    String productId = ObjMapAttr.asString(envelope.get("productId")); // ?�으�?payload?�서 보완?�도�?
 
     if (ObjMapAttr.isBlank(type) || ObjMapAttr.isBlank(outboxId) || ObjMapAttr.isBlank(orderId)) {
       throw new IllegalArgumentException("Invalid envelope fields");
     }
 
-    // refund 타입만 허용
+    // refund ?�?�만 ?�용
     OrderOutboxType ot = OrderOutboxType.fromCode(type);
     if (ot != OrderOutboxType.TYPE_REFUND_REQUESTED) {
       throw new IllegalArgumentException("Not a refund outbox message: " + type);
     }
 
-    // payload merge (String(JSON) / Map 둘 다 지원)
+    // payload merge (String(JSON) / Map ????지??
     Map<String, Object> merged = envelope;
 
     Object rawPayload = envelope.get("payload");
@@ -125,12 +125,12 @@ public class RefundOrderOutboxProcessorServiceImplV1 implements RefundOrderOutbo
       throw new RuntimeException("Failed to parse payload JSON", e);
     }
 
-    // productId가 envelope에 없으면 payload에서 끌어오기
+    // productId가 envelope???�으�?payload?�서 ?�어?�기
     if (ObjMapAttr.isBlank(productId)) {
       productId = ObjMapAttr.asString(merged.get("productId"));
     }
 
-    // 여기서 result 객체로 변환 (너희 result 타입에 맞춰 채움)
+    // ?�기??result 객체�?변??(?�희 result ?�?�에 맞춰 채�?)
     ConsumeOrderOutboxMessageResult result =
         ConsumeOrderOutboxMessageResult.of(outboxId, orderId, productId, type);
     return result;

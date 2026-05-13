@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    implementation project(':common:error')
     implementation project(':common:api')
     implementation project(':common:domain')
     implementation project(':common:web')
@@ -12,10 +13,10 @@ dependencies {
     implementation project(":promotion:api:promotion-api")
     implementation project(":promotion:port:promotion-port")
     implementation project(":promotion:wiring:promotion-wiring")
-    implementation project(":platform:adapters:core")
-    implementation project(":platform:adapters:ddb-lambda")
+    implementation project(":platform:core")
+    implementation project(":platform:lambda:ddb")
     implementation project(":platform:wiring")
-    implementation project(":platform:adapters:http-lambda")
+    implementation project(":platform:lambda:http")
 
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
     implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'

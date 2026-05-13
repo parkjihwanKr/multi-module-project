@@ -7,7 +7,7 @@ import com.memecommerce.file.port.usecase.command.FileOutboxStreamRecord;
 import com.memecommerce.file.port.usecase.command.PublishFileOutboxToQueueCommand;
 import com.memecommerce.file.port.usecase.result.GetFileOutboxResult;
 import com.memecommerce.file.port.usecase.sqs.event.FileOutboxQueueMessage;
-import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
+import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;

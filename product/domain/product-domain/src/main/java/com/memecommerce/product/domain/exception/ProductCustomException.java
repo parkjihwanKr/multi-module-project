@@ -1,8 +1,8 @@
 package com.memecommerce.product.domain.exception;
 
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 
-public class ProductCustomException extends DomainException {
+public class ProductCustomException extends BusinessException {
   private final ProductExceptionCode code;
   public ProductExceptionCode getCode() {
     return code;
@@ -18,3 +18,4 @@ public class ProductCustomException extends DomainException {
     this.code = code;
   }
 }
+

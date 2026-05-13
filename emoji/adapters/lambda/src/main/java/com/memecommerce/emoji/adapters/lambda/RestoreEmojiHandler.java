@@ -7,11 +7,11 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emotion.api.converter.EmojiApiConverter;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 
@@ -32,7 +32,7 @@ public class RestoreEmojiHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    // 1) 시간 측정
+    // 1) ?占쎄컙 痢≪젙
     long t0 = System.nanoTime();
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
@@ -42,14 +42,15 @@ public class RestoreEmojiHandler
       // 3) Route Path emojiId 추출
       String emojiId = GatewayRequestParams.queryParamOrEmpty(httpRequest, "id");
 
-      // 4) softDelete 요청 - noContent
+      // 4) softDelete ?占쎌껌 - noContent
       emojiApplicationService.softDelete(
           EmojiApiConverter.toSoftDeleteRequest(emojiId, sub, false));
 
-      // 5) 응답
+      // 5) ?占쎈떟
       return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
     }catch (Exception e) {
-      return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), "공통 에러", t0);
+      return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), "怨듯넻 ?占쎈윭", t0);
     }
   }
 }
+

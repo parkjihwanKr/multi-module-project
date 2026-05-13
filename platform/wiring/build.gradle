@@ -32,7 +32,7 @@ dependencies {
     implementation project(":promotion:port:promotion-port")
 
     implementation project(":common:domain")
-    implementation project(":common:infra")
+    implementation project(":platform:aws:ddb")
 
     implementation platform("software.amazon.awssdk:bom:2.25.0")
     implementation "software.amazon.awssdk:dynamodb"

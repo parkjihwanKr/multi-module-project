@@ -1,9 +1,7 @@
 package com.memecommerce.payment.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.infra.aws.AwsClients;
-import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
-import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.payment.app.PaymentConfirmApplicationServiceImplV1;
 import com.memecommerce.payment.app.PaymentOutboxConsumeApplicationServiceImplV1;
@@ -37,12 +35,10 @@ import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderServiceV1;
 import com.memecommerce.payment.port.service.PaymentQueryServiceV1;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.time.PlatformClocks;
-import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
-import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
-import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import java.time.Clock;
 import java.time.Duration;
@@ -427,12 +423,7 @@ public class PaymentWiring {
     }
   }
 
-  public static PaymentEventApplicationServiceV1 paymentEventApplicationService(
-      ProductCommandOutboundPortV1 productCommandOutboundPort,
-      OrderCommandOutboundPortV1 orderCommandOutboundPort,
-      OrderQueryOutboundPortV1 orderQueryOutboundPort,
-      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
-      InventoryReservationCommandOutboundPortV1 inventoryReservationCommandOutboundPort) {
+  public static PaymentEventApplicationServiceV1 paymentEventApplicationService() {
 
     PaymentEventApplicationServiceV1 local = cachedPaymentEventApplicationService;
     if (local != null) return local;
@@ -442,12 +433,7 @@ public class PaymentWiring {
         cachedPaymentEventApplicationService =
             new PaymentOutboxConsumeApplicationServiceImplV1(
                 paymentCommandService(),
-                paymentOutboxProcessorService(),
-                productCommandOutboundPort,
-                orderCommandOutboundPort,
-                orderQueryOutboundPort,
-                inventoryCommandOutboundPort,
-                inventoryReservationCommandOutboundPort);
+                paymentOutboxProcessorService());
       }
       return cachedPaymentEventApplicationService;
     }

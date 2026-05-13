@@ -5,12 +5,14 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.api.converter.PromotionApiConverter;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto;
@@ -47,11 +49,11 @@ public class RegisterPromotionHandler
     long t0 = System.nanoTime();
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
-    // 2) 사용자 정보 추출
+    // 2) SUB ����
     String sub = AuthClaims.extractSub(httpRequest);
     try {
 
-      // 3) 파싱 + Bean Validation (형식/범위)
+      // 3) DTO Validation ����
       PromotionRequestDto.RegisterDto dto
           = OM.readValue(httpRequest.body(), PromotionRequestDto.RegisterDto.class);
       var violations = VALIDATOR.validate(dto);
@@ -60,7 +62,7 @@ public class RegisterPromotionHandler
             "VALIDATION_ERROR", joinMessages(violations), t0);
       }
 
-      // 4) 상품 핫딜 등록 설정
+      // 4) ���θ�� ��û
       RegisterPromotionResponse response
         = promotionApplicationService.register(
             PromotionApiConverter.toRegisterRequest(sub, dto));
@@ -68,8 +70,14 @@ public class RegisterPromotionHandler
       // 5) 최종 응답
       StandardResponse<RegisterPromotionResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    }catch (Exception e) {
-      return ApiErrorResponses.serverError("SERVER-ERROR", "에러", t0);
+    } catch (BusinessException de) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
+          de.getErrorCode(),
+          de.getMessage(),
+          t0);
+    } catch (Exception e) {
+      return ApiErrorResponses.serverError("SERVER-ERROR", "?�러", t0);
     }
   }
 

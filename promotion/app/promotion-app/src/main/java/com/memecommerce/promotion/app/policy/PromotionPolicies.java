@@ -7,6 +7,7 @@ import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
 import java.time.Instant;
+import java.util.List;
 
 public interface PromotionPolicies {
   void validateRegister(
@@ -29,4 +30,7 @@ public interface PromotionPolicies {
   void validateApply(
       PromotionStatus status, PromotionCancelReason reason);
   void validateSoftDeleteOrRestore(Instant deletedAt, boolean isFlags);
+  List<Promotion> filterSoftDeleteTargets(List<Promotion> promotions, Instant now);
+  List<Promotion> filterHardDeleteTargets(List<Promotion> promotions, Instant now);
+  void validateGet(Promotion promotion);
 }

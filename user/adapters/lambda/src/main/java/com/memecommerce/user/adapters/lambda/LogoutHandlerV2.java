@@ -6,10 +6,10 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.jwt.CookieUtils;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.GatewayResponsesV2;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.user.port.app.AuthApplicationServiceV1;
 import com.memecommerce.user.port.usecase.general.exception.LogoutForbiddenException;
@@ -36,7 +36,7 @@ public final class LogoutHandlerV2
     log.info("lambda qualifier version={}", context == null ? null : context.getFunctionVersion());
 
     try {
-      // 1) 세션 쿠키 추출
+      // 1) ?占쎌뀡 荑좏궎 異붿텧
       if (event == null) {
         throw new IllegalArgumentException("event is required");
       }
@@ -50,10 +50,10 @@ public final class LogoutHandlerV2
         throw new IllegalArgumentException("missing sessionId");
       }
 
-      // 2) Logout 애플리케이션 처리
+      // 2) Logout ?占쏀뵆由э옙??占쎌뀡 泥섎━
       LogoutResponse logoutResponse = authApplicationService.logout(sessionId);
 
-      // 3) 응답 payload, headers, cookies 구성
+      // 3) ?占쎈떟 payload, headers, cookies 援ъ꽦
       GatewayHttpResponse response =
           GatewayHttpResponse.noContentWithCreds()
               .withHeader(noStoreHeaders())
@@ -94,3 +94,4 @@ public final class LogoutHandlerV2
         true);
   }
 }
+

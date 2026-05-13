@@ -89,7 +89,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
           .transactItems(TransactWriteItem.builder().put(put).build())
           .build());
 
-    } catch (TransactionCanceledException tce) {
+    } catch (ConditionalCheckFailedException | TransactionCanceledException tce) {
       // 4) 동일 주문이 이미 존재하거나 조건이 맞지 않으면 충돌로 처리한다.
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
     }
@@ -106,7 +106,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
         .key(Map.of(OrderDdbConstants.FIELD_ID, s(cmd.getCurrentOrderId())))
         .updateExpression(OrderDdbConstants.UPDATE_SET_PREPARE_REUSE)
         .conditionExpression(OrderDdbConstants.CONDITION_PREPARE_REUSE_ALLOWED)
-        .expressionAttributeNames(Map.of(
+        .expressionAttributeNames(withVersionName(Map.of(
             OrderDdbConstants.NAME_ID, OrderDdbConstants.FIELD_ID,
             OrderDdbConstants.NAME_ST, OrderDdbConstants.FIELD_STATUS,
             OrderDdbConstants.NAME_IDEMPOTENCY_KEY, OrderDdbConstants.FIELD_IDEMPOTENCY_KEY,
@@ -114,8 +114,8 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
             OrderDdbConstants.NAME_RECIPIENT_PHONE, OrderDdbConstants.FIELD_RECIPIENT_PHONE_NUMBER,
             OrderDdbConstants.NAME_RECIPIENT_ADDRESS, OrderDdbConstants.FIELD_RECIPIENT_ADDRESS,
             OrderDdbConstants.NAME_SHIPPING_MEMO, OrderDdbConstants.FIELD_SHIPPING_MEMO,
-            OrderDdbConstants.NAME_UPDATED_AT, OrderDdbConstants.FIELD_UPDATED_AT))
-        .expressionAttributeValues(Map.of(
+            OrderDdbConstants.NAME_UPDATED_AT, OrderDdbConstants.FIELD_UPDATED_AT)))
+        .expressionAttributeValues(withVersionValues(Map.of(
             OrderDdbConstants.VALUE_PAYMENT_PENDING, s(OrderStatus.PAYMENT_PENDING.getCode()),
             OrderDdbConstants.VALUE_IDEMPOTENCY_KEY, s(cmd.getIdempotencyKey()),
             OrderDdbConstants.VALUE_RECIPIENT_NAME, s(cmd.getRecipientName()),
@@ -123,7 +123,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
             OrderDdbConstants.VALUE_RECIPIENT_ADDRESS, s(cmd.getRecipientAddress()),
             OrderDdbConstants.VALUE_SHIPPING_MEMO,
             s(cmd.getShippingMemo() == null ? OrderDdbConstants.EMPTY : cmd.getShippingMemo()),
-            OrderDdbConstants.VALUE_NOW, n(now.toEpochMilli())))
+            OrderDdbConstants.VALUE_NOW, n(now.toEpochMilli()))))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
@@ -136,7 +136,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
           .expressionAttributeNames(reuseUpdate.expressionAttributeNames())
           .expressionAttributeValues(reuseUpdate.expressionAttributeValues()));
 
-    } catch (TransactionCanceledException tce) {
+    } catch (ConditionalCheckFailedException | TransactionCanceledException tce) {
       // 4) 주문 상태 또는 멱등 조건이 맞지 않으면 충돌로 처리한다.
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
     }
@@ -161,6 +161,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
     names.put(OrderDdbConstants.NAME_AMOUNT, OrderDdbConstants.FIELD_AMOUNT);
     names.put(OrderDdbConstants.NAME_CURRENCY, OrderDdbConstants.FIELD_CURRENCY);
     names.put(OrderDdbConstants.NAME_UPDATED_AT, OrderDdbConstants.FIELD_UPDATED_AT);
+    names.put(OrderDdbConstants.NAME_VER, OrderDdbConstants.FIELD_VER);
 
     // 3) Patch 조건식과 갱신식에서 사용할 값을 구성한다.
     Map<String, AttributeValue> values = new HashMap<>();
@@ -182,6 +183,18 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
         OrderDdbConstants.VALUE_CURRENCY,
         s(cmd.getCurrency() == null ? OrderDdbConstants.EMPTY : cmd.getCurrency()));
     values.put(OrderDdbConstants.VALUE_NOW, n(now.toEpochMilli()));
+    values.put(OrderDdbConstants.VALUE_INITIAL_VER, n(0L));
+    values.put(OrderDdbConstants.VALUE_VER_INCREMENT, n(1L));
+    if (cmd.getExpectedVer() != null) {
+      values.put(OrderDdbConstants.VALUE_EXPECTED_VER, n(cmd.getExpectedVer()));
+    }
+
+    String patchCondition =
+        cmd.getExpectedVer() == null
+            ? OrderDdbConstants.CONDITION_PATCH_ALLOWED
+            : OrderDdbConstants.CONDITION_PATCH_ALLOWED
+                + " AND "
+                + OrderDdbConstants.CONDITION_VERSION_MATCH;
 
     try {
       // 4) 주문자, 상품, 멱등키, 상태 조건이 맞을 때만 결제 정보를 Patch 한다.
@@ -189,7 +202,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
               .tableName(orderTable)
               .key(Map.of(OrderDdbConstants.FIELD_ID, s(cmd.getOrderId())))
               .updateExpression(OrderDdbConstants.UPDATE_SET_PATCH_PAYMENT)
-              .conditionExpression(OrderDdbConstants.CONDITION_PATCH_ALLOWED)
+              .conditionExpression(patchCondition)
               .expressionAttributeNames(names)
               .expressionAttributeValues(values)
               .returnValues(ReturnValue.ALL_NEW))
@@ -215,14 +228,14 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
         .key(Map.of(OrderDdbConstants.FIELD_ID, s(cmd.getPrevOrderId())))
         .updateExpression(OrderDdbConstants.UPDATE_SET_PREPARE_OVERWRITE_CANCEL)
         .conditionExpression(OrderDdbConstants.CONDITION_PREPARE_OVERWRITE_ALLOWED)
-        .expressionAttributeNames(Map.of(
+        .expressionAttributeNames(withVersionName(Map.of(
             OrderDdbConstants.NAME_ID, OrderDdbConstants.FIELD_ID,
             OrderDdbConstants.NAME_ST, OrderDdbConstants.FIELD_STATUS,
-            OrderDdbConstants.NAME_UPDATED_AT, OrderDdbConstants.FIELD_UPDATED_AT))
-        .expressionAttributeValues(Map.of(
+            OrderDdbConstants.NAME_UPDATED_AT, OrderDdbConstants.FIELD_UPDATED_AT)))
+        .expressionAttributeValues(withVersionValues(Map.of(
             OrderDdbConstants.VALUE_PAYMENT_PENDING, s(OrderStatus.PAYMENT_PENDING.getCode()),
             OrderDdbConstants.VALUE_CANCEL, s(OrderStatus.CANCELLED.getCode()),
-            OrderDdbConstants.VALUE_NOW, n(now.toEpochMilli())))
+            OrderDdbConstants.VALUE_NOW, n(now.toEpochMilli()))))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
@@ -258,12 +271,27 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
     String outboxId = OrderOutbox.cancelOutboxId(cmd.getId());
 
     // 3) 주문을 CANCELLED 상태로 변경하는 Update 요청을 구성한다.
+    Map<String, AttributeValue> cancelValues = withVersionValues(Map.of(
+        OrderDdbConstants.VALUE_SUB, s(cmd.getOrderedSub()),
+        OrderDdbConstants.VALUE_PAYMENT_PENDING, s(OrderStatus.PAYMENT_PENDING.getCode()),
+        OrderDdbConstants.VALUE_CANCELLED, s(OrderStatus.CANCELLED.getCode()),
+        OrderDdbConstants.VALUE_IDEMPOTENCY_KEY, s(cmd.getIdempotencyKey()),
+        OrderDdbConstants.VALUE_REASON, s(cmd.getReason()),
+        OrderDdbConstants.VALUE_REASON_CODE,
+        s(cmd.getReasonCode() == null ? OrderDdbConstants.EMPTY : cmd.getReasonCode()),
+        OrderDdbConstants.VALUE_NOW, n(now.toEpochMilli())));
+    String cancelCondition = OrderDdbConstants.CONDITION_CANCEL_ALLOWED;
+    if (cmd.getExpectedVer() != null) {
+      cancelValues.put(OrderDdbConstants.VALUE_EXPECTED_VER, n(cmd.getExpectedVer()));
+      cancelCondition += " AND " + OrderDdbConstants.CONDITION_VERSION_MATCH;
+    }
+
     Update updateOrder = Update.builder()
         .tableName(orderTable)
         .key(Map.of(OrderDdbConstants.FIELD_ID, s(cmd.getId())))
         .updateExpression(OrderDdbConstants.UPDATE_SET_CANCEL)
-        .conditionExpression(OrderDdbConstants.CONDITION_CANCEL_ALLOWED)
-        .expressionAttributeNames(Map.of(
+        .conditionExpression(cancelCondition)
+        .expressionAttributeNames(withVersionName(Map.of(
             OrderDdbConstants.NAME_ID, OrderDdbConstants.FIELD_ID,
             OrderDdbConstants.NAME_ORDERED_SUB, OrderDdbConstants.FIELD_ORDERED_SUB,
             OrderDdbConstants.NAME_ST, OrderDdbConstants.FIELD_STATUS,
@@ -271,16 +299,8 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
             OrderDdbConstants.NAME_UPDATED_AT, OrderDdbConstants.FIELD_UPDATED_AT,
             OrderDdbConstants.NAME_CANCELLED_AT, OrderDdbConstants.FIELD_CANCELLED_AT,
             OrderDdbConstants.NAME_CANCEL_REASON, OrderDdbConstants.FIELD_CANCEL_REASON,
-            OrderDdbConstants.NAME_CANCEL_REASON_CODE, OrderDdbConstants.FIELD_CANCEL_REASON_CODE))
-        .expressionAttributeValues(Map.of(
-            OrderDdbConstants.VALUE_SUB, s(cmd.getOrderedSub()),
-            OrderDdbConstants.VALUE_PAYMENT_PENDING, s(OrderStatus.PAYMENT_PENDING.getCode()),
-            OrderDdbConstants.VALUE_CANCELLED, s(OrderStatus.CANCELLED.getCode()),
-            OrderDdbConstants.VALUE_IDEMPOTENCY_KEY, s(cmd.getIdempotencyKey()),
-            OrderDdbConstants.VALUE_REASON, s(cmd.getReason()),
-            OrderDdbConstants.VALUE_REASON_CODE,
-            s(cmd.getReasonCode() == null ? OrderDdbConstants.EMPTY : cmd.getReasonCode()),
-            OrderDdbConstants.VALUE_NOW, n(now.toEpochMilli())))
+            OrderDdbConstants.NAME_CANCEL_REASON_CODE, OrderDdbConstants.FIELD_CANCEL_REASON_CODE)))
+        .expressionAttributeValues(cancelValues)
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
@@ -500,16 +520,16 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
         .updateExpression(OrderDdbConstants.UPDATE_SET_REFUND_DONE)
         .conditionExpression(OrderDdbConstants.CONDITION_REFUND_MARK_DONE_ORDER_ALLOWED)
         .expressionAttributeNames(
-            Map.of(
+            withVersionName(Map.of(
                 OrderDdbConstants.NAME_ID, OrderDdbConstants.FIELD_ID,
                 OrderDdbConstants.NAME_ST, OrderDdbConstants.FIELD_STATUS,
                 OrderDdbConstants.NAME_UPDATED_AT, OrderDdbConstants.FIELD_UPDATED_AT,
-                OrderDdbConstants.NAME_IDEMPOTENCY_KEY, OrderDdbConstants.FIELD_IDEMPOTENCY_KEY))
-        .expressionAttributeValues(Map.of(
+                OrderDdbConstants.NAME_IDEMPOTENCY_KEY, OrderDdbConstants.FIELD_IDEMPOTENCY_KEY)))
+        .expressionAttributeValues(withVersionValues(Map.of(
             OrderDdbConstants.VALUE_REFUNDING, s(OrderStatus.REFUNDING.getCode()),
             OrderDdbConstants.VALUE_REFUNDED, s(OrderStatus.REFUNDED.getCode()),
             OrderDdbConstants.VALUE_IDEMPOTENCY_KEY, s(refundIdemKey),
-            OrderDdbConstants.VALUE_NOW, n(now.toEpochMilli())))
+            OrderDdbConstants.VALUE_NOW, n(now.toEpochMilli()))))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
@@ -723,25 +743,32 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
     final String outboxPending = OrderOutboxStatus.PENDING.getCode();
 
     // 4) 주문을 REFUNDING 상태로 변경하는 Update 요청을 구성한다.
+    Map<String, AttributeValue> refundValues = withVersionValues(Map.of(
+        OrderDdbConstants.VALUE_REFUNDING, s(OrderStatus.REFUNDING.getCode()),
+        OrderDdbConstants.VALUE_SHIPPING, s(OrderStatus.SHIPPING.getCode()),
+        OrderDdbConstants.VALUE_PAID, s(OrderStatus.PAID.getCode()),
+        OrderDdbConstants.VALUE_CANCEL_CODE, s(cmd.getReasonCode()),
+        OrderDdbConstants.VALUE_NOW, n(now.toEpochMilli()),
+        OrderDdbConstants.VALUE_IDEMPOTENCY_KEY, s(cmd.getIdempotencyKey())));
+    String refundCondition = OrderDdbConstants.CONDITION_REFUND_SYNC_ORDER_ALLOWED;
+    if (cmd.getExpectedVer() != null) {
+      refundValues.put(OrderDdbConstants.VALUE_EXPECTED_VER, n(cmd.getExpectedVer()));
+      refundCondition += " AND " + OrderDdbConstants.CONDITION_VERSION_MATCH;
+    }
+
     Update updateOrder = Update.builder()
         .tableName(orderTable)
         .key(Map.of(OrderDdbConstants.FIELD_ID, s(cmd.getOrderId())))
         .updateExpression(OrderDdbConstants.UPDATE_SET_REFUND_SYNC)
-        .conditionExpression(OrderDdbConstants.CONDITION_REFUND_SYNC_ORDER_ALLOWED)
-        .expressionAttributeNames(Map.of(
+        .conditionExpression(refundCondition)
+        .expressionAttributeNames(withVersionName(Map.of(
             OrderDdbConstants.NAME_ID, OrderDdbConstants.FIELD_ID,
             OrderDdbConstants.NAME_STATUS, OrderDdbConstants.FIELD_STATUS,
             OrderDdbConstants.NAME_CANCELLED_AT, OrderDdbConstants.FIELD_CANCELLED_AT,
             OrderDdbConstants.NAME_CANCEL_CODE, OrderDdbConstants.FIELD_CANCEL_CODE,
             OrderDdbConstants.NAME_UPDATED_AT, OrderDdbConstants.FIELD_UPDATED_AT,
-            OrderDdbConstants.NAME_IDEMPOTENCY_KEY, OrderDdbConstants.FIELD_IDEMPOTENCY_KEY))
-        .expressionAttributeValues(Map.of(
-            OrderDdbConstants.VALUE_REFUNDING, s(OrderStatus.REFUNDING.getCode()),
-            OrderDdbConstants.VALUE_SHIPPING, s(OrderStatus.SHIPPING.getCode()),
-            OrderDdbConstants.VALUE_PAID, s(OrderStatus.PAID.getCode()),
-            OrderDdbConstants.VALUE_CANCEL_CODE, s(cmd.getReasonCode()),
-            OrderDdbConstants.VALUE_NOW, n(now.toEpochMilli()),
-            OrderDdbConstants.VALUE_IDEMPOTENCY_KEY, s(cmd.getIdempotencyKey())))
+            OrderDdbConstants.NAME_IDEMPOTENCY_KEY, OrderDdbConstants.FIELD_IDEMPOTENCY_KEY)))
+        .expressionAttributeValues(refundValues)
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
 
@@ -904,5 +931,19 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
     if (!cmd.getIdempotencyKey().equals(idempotencyKey)) {
       throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_IDEMPOTENCY_KEY);
     }
+  }
+
+  private static Map<String, String> withVersionName(Map<String, String> names) {
+    Map<String, String> copy = new HashMap<>(names);
+    copy.put(OrderDdbConstants.NAME_VER, OrderDdbConstants.FIELD_VER);
+    return copy;
+  }
+
+  private static Map<String, AttributeValue> withVersionValues(
+      Map<String, AttributeValue> values) {
+    Map<String, AttributeValue> copy = new HashMap<>(values);
+    copy.put(OrderDdbConstants.VALUE_INITIAL_VER, n(0L));
+    copy.put(OrderDdbConstants.VALUE_VER_INCREMENT, n(1L));
+    return copy;
   }
 }

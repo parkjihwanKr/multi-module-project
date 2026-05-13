@@ -15,20 +15,20 @@ public class ApplyPromotionResponse {
   private final String endAt;
 
   @Builder
-  private ApplyPromotionResponse(String id, PromotionStatus status, String startAt, String endAt){
+  private ApplyPromotionResponse(String id, String status, String startAt, String endAt) {
     this.id = ValidationAssert.requireNonBlank("id", id);
-    this.status = ValidationAssert.requireNonBlank("status", status.getCode());
+    this.status = ValidationAssert.requireNonBlank("status", status);
     this.startAt = ValidationAssert.requireNonBlank("startAt", startAt);
     this.endAt = ValidationAssert.requireNonBlank("endAt", endAt);
   }
 
   public static ApplyPromotionResponse of(
-      String id, PromotionStatus status, Instant startAt, Instant endAt){
+      String id, PromotionStatus status, Instant startAt, Instant endAt) {
     return ApplyPromotionResponse.builder()
         .id(id)
-        .status(status)
-        .startAt(startAt == null ? null : startAt.toString())
-        .endAt(endAt == null ? null : endAt.toString())
+        .status(PromotionResponseSupport.statusCode(status))
+        .startAt(PromotionResponseSupport.isoInstant(startAt))
+        .endAt(PromotionResponseSupport.isoInstant(endAt))
         .build();
   }
 }

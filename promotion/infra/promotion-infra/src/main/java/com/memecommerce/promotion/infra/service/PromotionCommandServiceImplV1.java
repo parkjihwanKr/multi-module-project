@@ -9,6 +9,7 @@ import com.memecommerce.promotion.port.usecase.command.RegisterPromotionCommand;
 import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromotionCommand;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -68,5 +69,16 @@ public class PromotionCommandServiceImplV1 implements PromotionCommandServiceV1 
 
     // 2) 복원 Command를 기반으로 프로모션 restore 처리
     atomicRepository.restore(command, now);
+  }
+
+  @Override
+  public int softDelete(List<Promotion> softDeleteTargets) {
+    Instant now = Instant.now(clock);
+    return atomicRepository.softDelete(softDeleteTargets, now);
+  }
+
+  @Override
+  public int hardDelete(List<Promotion> hardDeleteTargets) {
+    return atomicRepository.hardDelete(hardDeleteTargets);
   }
 }

@@ -1,8 +1,6 @@
 package com.memecommerce.promotion.port.usecase.response;
 
 import com.memecommerce.promotion.domain.entity.Promotion;
-import java.math.BigDecimal;
-import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -16,11 +14,11 @@ public class RegisterPromotionResponse {
   private final String status;
   private final String title;
   private final String description;
-  private final BigDecimal promotionFee;
-  private final Instant startAt;
-  private final Instant endAt;
-  private final Instant createdAt;
-  private final Instant updatedAt;
+  private final String promotionFee;
+  private final String startAt;
+  private final String endAt;
+  private final String createdAt;
+  private final String updatedAt;
 
   public static RegisterPromotionResponse from(Promotion promotion) {
     return RegisterPromotionResponse.builder()
@@ -28,14 +26,14 @@ public class RegisterPromotionResponse {
         .productId(promotion.getProductId())
         .userSub(promotion.getUserSub())
         .type(promotion.getType())
-        .status(promotion.getStatus() == null ? null : promotion.getStatus().getCode())
+        .status(PromotionResponseSupport.statusCode(promotion.getStatus()))
         .title(promotion.getTitle())
         .description(promotion.getDescription())
-        .promotionFee(promotion.getPromotionFee())
-        .startAt(promotion.getStartAt())
-        .endAt(promotion.getEndAt())
-        .createdAt(promotion.getCreatedAt())
-        .updatedAt(promotion.getUpdatedAt())
+        .promotionFee(PromotionResponseSupport.decimal(promotion.getPromotionFee()))
+        .startAt(PromotionResponseSupport.isoInstant(promotion.getStartAt()))
+        .endAt(PromotionResponseSupport.isoInstant(promotion.getEndAt()))
+        .createdAt(PromotionResponseSupport.isoInstant(promotion.getCreatedAt()))
+        .updatedAt(PromotionResponseSupport.isoInstant(promotion.getUpdatedAt()))
         .build();
   }
 }

@@ -1,15 +1,15 @@
 package com.memecommerce.product.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.infra.aws.AwsClients;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.time.PlatformClocks;
-import com.memecommerce.platform.adapters.sqs.SqsEventPublisher;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.product.app.ProductApplicationServiceImplV1;
 import com.memecommerce.product.app.ProductEventApplicationServiceImplV1;
 import com.memecommerce.product.app.policy.ApproveRejectProductPolicy;
@@ -138,7 +138,7 @@ public final class ProductWiring {
     }
   }
 
-  // 1) product 내부 repo
+  // 1) product ?��? repo
   private static ProductRepositoryV1 productRepository() {
     ProductRepositoryV1 local = cachedRepository;
     if (local != null) return local;
@@ -344,7 +344,7 @@ public final class ProductWiring {
     }
   }
 
-  // TODO : 클래스만 남겨둔 상황이기에, 당장에 연결할 필요가 없음.
+  // TODO : ?�래?�만 ?�겨???�황?�기?? ?�장???�결???�요가 ?�음.
   public static ProductCommandOutboundPortV1 useCommandOutboundPort(){
     ProductCommandOutboundPortV1 local = cachedCommandOutboundPort;
     if (local != null) return local;

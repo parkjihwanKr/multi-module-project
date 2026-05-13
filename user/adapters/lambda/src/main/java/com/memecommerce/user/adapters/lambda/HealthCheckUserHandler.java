@@ -5,9 +5,9 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.web.response.StandardResponse;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -16,12 +16,12 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * HealthCheckUserHandler
  *
- * - 라우트 경로: GET /health
- * - 목적: 사용자 도메인 "헬스 체크(부트스트랩)" 전용 핸들러
- * - 원칙:
- *   1) 외부 의존성 호출 금지(DB/Redis/타 서비스/SSM 등)
- *   2) 의존성 주입/무거운 초기화 금지 (콜드 스타트 비용 최소화)
- *   3) 빠르게 200 성공 응답과 표준 응답 포맷 유지
+ * - ?�우??경로: GET /health
+ * - 목적: ?�용???�메??"?�스 체크(부?�스?�랩)" ?�용 ?�들??
+ * - ?�칙:
+ *   1) ?��? ?�존???�출 금�?(DB/Redis/?� ?�비??SSM ??
+ *   2) ?�존??주입/무거??초기??금�? (콜드 ?��???비용 최소??
+ *   3) 빠르�?200 ?�공 ?�답�??��? ?�답 ?�맷 ?��?
  */
 /*
  * Lambda name : health-check-user-adapters-${DeployEnv}
@@ -39,7 +39,7 @@ public class HealthCheckUserHandler
     ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
 
     try {
-      // (선택) 라우팅/호출 확인용 최소 로그
+      // (?�택) ?�우???�출 ?�인??최소 로그
       String rawPath = safe(event == null ? null : event.getRawPath());
       String method = safe(req.method());
       log.debug("[UserHealth] {} {}", method, rawPath);

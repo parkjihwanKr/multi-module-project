@@ -4,6 +4,7 @@ dependencies {
 
     implementation project(":user:port:user-port")
     implementation project(":common:infra")
+    implementation project(":platform:aws:ddb")
 
     // AWS SDK v2 (DynamoDB)
     implementation(platform("software.amazon.awssdk:bom:2.35.0"))

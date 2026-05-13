@@ -3,7 +3,7 @@ package com.memecommerce.file.adapters.lambda.converter;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.file.port.usecase.sqs.event.FileOutboxQueueMessage;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
 
 public final class FileOutboxConsumeConverter {
 

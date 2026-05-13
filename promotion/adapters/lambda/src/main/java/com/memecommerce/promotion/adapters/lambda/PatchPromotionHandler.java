@@ -7,14 +7,15 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.api.converter.PromotionApiConverter;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto;
@@ -47,28 +48,28 @@ public class PatchPromotionHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    // 1) 시간 조회
+    // 1) ?占쎄컙 議고쉶
     long t0 = System.nanoTime();
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
     try {
-      // 2) 사용자 정보 추출
+      // 2) ?占쎌슜???占쎈낫 異붿텧
       String sub = AuthClaims.extractSub(httpRequest);
 
-      // 3) id 확인
+      // 3) id ?占쎌씤
       String id = GatewayRequestParams.requirePathParam(httpRequest,"id");
 
-      // 3) 파싱 + Bean Validation (형식/범위)
+      // 3) ?占쎌떛 + Bean Validation (?占쎌떇/踰붿쐞)
       if (httpRequest.body() == null || httpRequest.body().isBlank()) {
         return ApiErrorResponses.badRequest(
-            "VALIDATION_ERROR", "수정할 프로모션 요청 본문이 필요합니다.", t0);
+            "VALIDATION_ERROR", "?占쎌젙???占쎈줈紐⑥뀡 ?占쎌껌 蹂몃Ц???占쎌슂?占쎈땲??", t0);
       }
 
       PromotionRequestDto.PatchDto dto
           = OM.readValue(httpRequest.body(), PromotionRequestDto.PatchDto.class);
       if (dto == null) {
         return ApiErrorResponses.badRequest(
-            "VALIDATION_ERROR", "수정할 프로모션 요청 본문이 필요합니다.", t0);
+            "VALIDATION_ERROR", "?占쎌젙???占쎈줈紐⑥뀡 ?占쎌껌 蹂몃Ц???占쎌슂?占쎈땲??", t0);
       }
 
       var violations = VALIDATOR.validate(dto);
@@ -77,23 +78,29 @@ public class PatchPromotionHandler
             "VALIDATION_ERROR", joinMessages(violations), t0);
       }
 
-      // 4) 상품 핫딜 등록 설정
+      // 4) ?占쏀뭹 ?占쎈뵜 ?占쎈줉 ?占쎌젙
       PatchPromotionResponse response
           = promotionApplicationService.patch(
           PromotionApiConverter.toPatchRequest(sub, id, dto));
 
-      // 5) 최종 응답
+      // 5) 理쒖쥌 ?占쎈떟
       StandardResponse<PatchPromotionResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (JsonProcessingException e) {
       return ApiErrorResponses.badRequest(
-          ErrorCode.INVALID_JSON.getCode(), "요청 본문의 JSON 형식이 올바르지 않습니다.", t0);
+          ErrorCode.INVALID_JSON.getCode(), "?占쎌껌 蹂몃Ц??JSON ?占쎌떇???占쎈컮瑜댐옙? ?占쎌뒿?占쎈떎.", t0);
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), e.getMessage(), t0);
+    } catch (BusinessException de) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
+          de.getErrorCode(),
+          de.getMessage(),
+          t0);
     } catch (Exception e) {
       log.error("Patch promotion handler failed", e);
-      return ApiErrorResponses.serverError("SERVER-ERROR", "에러", t0);
+      return ApiErrorResponses.serverError("SERVER-ERROR", "?占쎈윭", t0);
     }
   }
 
@@ -120,7 +127,8 @@ public class PatchPromotionHandler
 
   private static String normalizeMessage(String message) {
     return message == null || message.isBlank()
-        ? "프로모션 요청을 처리할 수 없습니다."
+        ? "?占쎈줈紐⑥뀡 ?占쎌껌??泥섎━?????占쎌뒿?占쎈떎."
         : message;
   }
 }
+

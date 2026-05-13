@@ -5,9 +5,9 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.web.response.StandardResponse;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -17,11 +17,11 @@ import lombok.extern.slf4j.Slf4j;
  * memeHealthCheckHandler
  *
  * - Route Path : GET v1/memes/health
- * - 목적: meme 도메인 "헬스 체크(bootstrap)" 전용 핸들러
- * - 원칙:
- *   1) 외부 의존성 호출 금지(DB/Redis/타 서비스/SSM 등)
- *   2) DI/무거운 초기화 금지 (cold start 비용 최소화)
- *   3) 빠르게 200 OK + 표준 응답 포맷 유지
+ * - 목적: meme ?�메??"?�스 체크(bootstrap)" ?�용 ?�들??
+ * - ?�칙:
+ *   1) ?��? ?�존???�출 금�?(DB/Redis/?� ?�비??SSM ??
+ *   2) DI/무거??초기??금�? (cold start 비용 최소??
+ *   3) 빠르�?200 OK + ?��? ?�답 ?�맷 ?��?
  */
 @Slf4j
 public class HealthCheckMemeHandler
@@ -35,12 +35,12 @@ public class HealthCheckMemeHandler
     ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
 
     try {
-      // (선택) 라우팅/호출 확인을 위한 최소 로그
+      // (?�택) ?�우???�출 ?�인???�한 최소 로그
       String path = safe(req.pathParam("health"));
       String method = safe(req.method());
       log.debug("[MemeHealth] {} {}", method, path);
 
-      // payload는 운영/모니터링이 읽기 쉽게 key 정렬(LinkedHashMap)
+      // payload???�영/모니?�링???�기 ?�게 key ?�렬(LinkedHashMap)
       Map<String, Object> body = new LinkedHashMap<>();
       body.put("status", "ok");
       body.put("service", SERVICE);
@@ -48,7 +48,7 @@ public class HealthCheckMemeHandler
       body.put("ts", Instant.now().toString());
 
       StandardResponse<Map<String, Object>> payload = StandardResponse.ok(body);
-      // CheckoutMemeHandler와 동일하게 표준 Success Response 사용
+      // CheckoutMemeHandler?� ?�일?�게 ?��? Success Response ?�용
       return ApiSuccessResponses.ok(payload, t0, context == null ? null : context.getAwsRequestId());
 
     } catch (Exception e) {

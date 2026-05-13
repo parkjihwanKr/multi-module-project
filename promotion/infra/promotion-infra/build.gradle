@@ -2,9 +2,10 @@ dependencies {
     api project(':promotion:domain:promotion-domain')
     api project(':promotion:port:promotion-port')
 
-    implementation project(':platform:adapters:core')
-    implementation project(':platform:adapters:sqs')
-    implementation project(':common:infra')
+    implementation project(':platform:core')
+    implementation project(':platform:aws:sqs')
+    implementation project(':platform:aws:ddb')
+    implementation project(':platform:aws:scheduler')
     implementation project(':common:utils')
 
     implementation "com.fasterxml.jackson.core:jackson-databind:2.17.+"

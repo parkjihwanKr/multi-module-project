@@ -45,6 +45,7 @@ public class CancelOrderPolicyImplV1 implements CancelOrderPolicyV1 {
     CancelTxnCommand txn = CancelTxnCommand.of(
         cmd.getId(),
         cmd.getIdempotencyKey(),
+        order.getVer(),
         order.getProductId(),
         order.getQuantity(),
         cmd.getOrderedSub(),

@@ -9,6 +9,7 @@ import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromot
 import com.memecommerce.promotion.port.usecase.query.GetPromotionListQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 public class PromotionValidator {
 
@@ -89,6 +90,22 @@ public class PromotionValidator {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_ARGUMENT,
           "size는 1 이상이어야 합니다.");
+    }
+  }
+
+  public void validateHardDeleteTargets(List<Promotion> promotions) {
+    requireNonNull("promotions", promotions);
+    for (Promotion promotion : promotions) {
+      requireNonNull("promotion", promotion);
+      requireNonBlank(PromotionDdbConstants.FIELD_ID, promotion.getId());
+    }
+  }
+
+  public void validateSoftDeleteTargets(List<Promotion> promotions) {
+    requireNonNull("promotions", promotions);
+    for (Promotion promotion : promotions) {
+      requireNonNull("promotion", promotion);
+      requireNonBlank(PromotionDdbConstants.FIELD_ID, promotion.getId());
     }
   }
 

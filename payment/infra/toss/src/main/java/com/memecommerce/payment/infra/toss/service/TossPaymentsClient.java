@@ -4,8 +4,8 @@ package com.memecommerce.payment.infra.toss.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.payment.infra.constants.TossPaymentsConstants;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.text.Texts;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.core.text.Texts;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -18,7 +18,7 @@ import java.util.Objects;
 
 public final class TossPaymentsClient {
 
-  // 공통 팩토리 기반 ObjectMapper 재사용 (thread-safe)
+  // 공통 ?�토�?기반 ObjectMapper ?�사??(thread-safe)
   private static final ObjectMapper OM = JsonMapperFactory.defaultAddUnknownProperties();
 
   private final HttpClient http;
@@ -53,12 +53,12 @@ public final class TossPaymentsClient {
     return sendAndParse(httpReq);
   }
 
-  /** 기존 시그니처 유지 */
+  /** 기존 ?�그?�처 ?��? */
   public ObjectNode cancel(String paymentKey, long cancelAmount, String cancelReason) throws Exception {
     return cancel(paymentKey, cancelAmount, cancelReason, null);
   }
 
-  /** 개선: Idempotency-Key 지원 */
+  /** 개선: Idempotency-Key 지??*/
   public ObjectNode cancel(
       String paymentKey, long cancelAmount, String cancelReason, String idempotencyKey
   ) throws Exception {
@@ -118,7 +118,7 @@ public final class TossPaymentsClient {
   }
 
   private static String urlEncodePath(String raw) {
-    // paymentKey는 보통 안전하지만, path 세그먼트로 들어가므로 최소한의 인코딩 처리
+    // paymentKey??보통 ?�전?��?�? path ?�그먼트�??�어가므�?최소?�의 ?�코??처리
     return URLEncoder.encode(raw, StandardCharsets.UTF_8);
   }
 }

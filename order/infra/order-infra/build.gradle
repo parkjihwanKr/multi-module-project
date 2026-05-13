@@ -1,10 +1,11 @@
 dependencies {
+    implementation project(':common:error')
     implementation project(':order:domain:order-domain')
     implementation project(':order:port:order-port')
 
-    implementation project(':platform:adapters:core')
-    implementation project(':platform:adapters:sqs')
-    implementation project(':common:infra')
+    implementation project(':platform:core')
+    implementation project(':platform:aws:sqs')
+    implementation project(':platform:aws:ddb')
     implementation project(':common:utils')
 
     // AWS SQS

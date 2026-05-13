@@ -1,8 +1,8 @@
 package com.memecommerce.memeemoji.domain.exception;
 
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 
-public class MemeEmojiCustomException extends DomainException {
+public class MemeEmojiCustomException extends BusinessException {
 
   public MemeEmojiCustomException(MemeEmojiExceptionCode ex){
     super(ex.getCode(), ex.getMessage(), ex.getStatus());
@@ -12,3 +12,4 @@ public class MemeEmojiCustomException extends DomainException {
     super(ex.getCode(), customMessage, ex.getStatus());
   }
 }
+

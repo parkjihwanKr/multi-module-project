@@ -12,6 +12,7 @@ public class RefundSyncOrderCommand {
   private final String orderId;
   private final String productId;
   private final String idempotencyKey;
+  private final Long expectedVer;
   private final String reasonCode;
 
   public RefundSyncOrderCommand(
@@ -19,6 +20,7 @@ public class RefundSyncOrderCommand {
       String orderId,
       String productId,
       String idempotencyKey,
+      Long expectedVer,
       String reasonCode) {
     DomainAssert.requireNonBlank("sub", sub);
     DomainAssert.requireNonBlank("orderId", orderId);
@@ -30,6 +32,7 @@ public class RefundSyncOrderCommand {
     this.orderId = orderId;
     this.productId = productId;
     this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
+    this.expectedVer = expectedVer;
     this.reasonCode = reasonCode;
   }
 
@@ -39,11 +42,22 @@ public class RefundSyncOrderCommand {
       String productId,
       String idempotencyKey,
       String reasonCode) {
+    return of(sub, orderId, productId, idempotencyKey, null, reasonCode);
+  }
+
+  public static RefundSyncOrderCommand of(
+      String sub,
+      String orderId,
+      String productId,
+      String idempotencyKey,
+      Long expectedVer,
+      String reasonCode) {
     return RefundSyncOrderCommand.builder()
         .sub(sub)
         .orderId(orderId)
         .productId(productId)
         .idempotencyKey(idempotencyKey)
+        .expectedVer(expectedVer)
         .reasonCode(reasonCode)
         .build();
   }

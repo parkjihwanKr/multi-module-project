@@ -22,6 +22,7 @@ public final class PromotionDdbConstants {
   public static final String INDEX_PRODUCT_ID = "ProductIdIndex";
   public static final String INDEX_USER_SUB_CREATED_AT = "UserSubCreatedAtIndex";
   public static final String INDEX_STATUS_START_AT = "StatusStartAtIndex";
+  public static final String INDEX_UPDATED_AT = "UpdatedAtIndex";
 
   public static final String NAME_ID = "#id";
   public static final String NAME_PRODUCT_ID = "#productId";
@@ -53,6 +54,9 @@ public final class PromotionDdbConstants {
   public static final String VALUE_UPDATED_AT = ":updatedAt";
   public static final String VALUE_DELETED_AT = ":deletedAt";
   public static final String VALUE_DISPLAY_AT = ":displayAt";
+  public static final String VALUE_UPDATED_AT_THRESHOLD = ":updatedAtThreshold";
+  public static final String VALUE_DELETED_AT_THRESHOLD = ":deletedAtThreshold";
+  public static final String VALUE_UPDATED_AT_CANDIDATE_THRESHOLD = ":updatedAtCandidateThreshold";
 
   public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_ID = "attribute_not_exists(#id)";
 
@@ -75,6 +79,20 @@ public final class PromotionDdbConstants {
       NAME_STATUS + " = " + VALUE_STATUS
           + " AND " + NAME_START_AT + " <= " + VALUE_DISPLAY_AT;
 
+  public static final String KEY_CONDITION_STATUS_AND_UPDATED_AT_LTE =
+      NAME_STATUS + " = " + VALUE_STATUS
+          + " AND " + NAME_UPDATED_AT + " <= " + VALUE_UPDATED_AT_CANDIDATE_THRESHOLD;
+
+  public static final String HARD_DELETED_FILTER_EXPRESSION =
+      "("
+          + PromotionDdbConstants.NAME_UPDATED_AT
+          + " <= "
+          + PromotionDdbConstants.VALUE_UPDATED_AT_THRESHOLD
+          + ") OR ("
+          + PromotionDdbConstants.NAME_DELETED_AT
+          + " <= "
+          + PromotionDdbConstants.VALUE_DELETED_AT_THRESHOLD
+          + ")";
   public static final String UPDATE_SET_PREFIX = "SET ";
   public static final String UPDATE_ASSIGN = " = ";
 }

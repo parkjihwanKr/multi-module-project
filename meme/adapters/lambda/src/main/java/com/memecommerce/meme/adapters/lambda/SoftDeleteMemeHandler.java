@@ -5,15 +5,15 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.usecase.request.DeleteMemeRequest;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.request.GatewayRequestParams;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 
@@ -21,7 +21,7 @@ import java.util.Objects;
 // Route Path : PATCH /v1/memes/{memeId}
 
 /**
- * 주문이 완료된 상태의 주문을 '삭제'하는 메서드
+ * 二쇰Ц???占쎈즺???占쏀깭??二쇰Ц??'??占쏙옙'?占쎈뒗 硫붿꽌??
  * */
 public class SoftDeleteMemeHandler 
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -39,7 +39,7 @@ public class SoftDeleteMemeHandler
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
       APIGatewayV2HTTPEvent event, Context context) {
-    // 1) 시간 측정
+    // 1) ?占쎄컙 痢≪젙
     long t0 = System.nanoTime();
     var request = new ApiGwV2RequestAdapter(event);
 
@@ -47,7 +47,7 @@ public class SoftDeleteMemeHandler
     String sub = AuthClaims.extractSub(request);
     if (sub == null || sub.isBlank())
       return ApiErrorResponses.forbidden(
-          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
+          ErrorCode.FORBIDDEN.getCode(), "?占쎌쬆 ?占쎈낫媛 ?占쎌뒿?占쎈떎.", t0);
 
     try {
       String memeId = GatewayRequestParams.requirePathParam(request, "memeId");
@@ -61,7 +61,7 @@ public class SoftDeleteMemeHandler
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
-    } catch (DomainException de) {
+    } catch (BusinessException de) {
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
           de.getErrorCode(), de.getMessage(), t0);
@@ -71,3 +71,4 @@ public class SoftDeleteMemeHandler
     }
   }
 }
+

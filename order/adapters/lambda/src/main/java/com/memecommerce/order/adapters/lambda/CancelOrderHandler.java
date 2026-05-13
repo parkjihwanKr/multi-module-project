@@ -8,7 +8,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
-import com.memecommerce.common.domain.exception.DomainException;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
@@ -16,11 +16,11 @@ import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.usecase.general.response.CancelOrderResponse;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.core.response.ErrorCode;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -50,25 +50,25 @@ public class CancelOrderHandler
     String sub = AuthClaims.extractSub(request);
     if (sub == null || sub.isBlank()) {
       return ApiErrorResponses.forbidden(
-          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 없습니다.", t0);
+          ErrorCode.FORBIDDEN.getCode(), "?占쎌쬆 ?占쎈낫媛 ?占쎌뒿?占쎈떎.", t0);
     }
 
-    // 로그 컨텍스트: 어떤 예외가 나도 orderId/productId가 남도록
+    // 濡쒓렇 而⑦뀓?占쏀듃: ?占쎈뼡 ?占쎌쇅媛 ?占쎈룄 orderId/productId媛 ?占쎈룄占?
     String orderId = null;
     String productId = null;
     String idempotencyKey = null;
 
     try {
-      // 2) PathParam에서 orderId 추출 (PATCH /v1/orders/{orderId}/cancel)
+      // 2) PathParam?占쎌꽌 orderId 異붿텧 (PATCH /v1/orders/{orderId}/cancel)
       String pathOrderId = null;
       if (event.getPathParameters() != null)
         pathOrderId = event.getPathParameters().get("orderId");
       if (pathOrderId == null || pathOrderId.isBlank())
         return ApiErrorResponses.badRequest(
-            ErrorCode.BAD_REQUEST.getCode(), "orderId(path parameter)가 누락되었습니다.", t0);
+            ErrorCode.BAD_REQUEST.getCode(), "orderId(path parameter)媛 ?占쎈씫?占쎌뿀?占쎈땲??", t0);
       orderId = pathOrderId;
 
-      // 3) Body 파싱 + DTO 검증
+      // 3) Body ?占쎌떛 + DTO 寃占?
       OrderRequestDto.CancelOneDto dto =
           OM.readValue(request.body(), OrderRequestDto.CancelOneDto.class);
       var violations = VALIDATOR.validate(dto);
@@ -76,19 +76,19 @@ public class CancelOrderHandler
         return ApiErrorResponses.badRequest(
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
-      // 4) cancel 실행
+      // 4) cancel ?占쏀뻾
       CancelOrderResponse response
           = orderApplicationService.cancel(
               OrderApiConverter.toCancelRequest(dto, orderId, sub));
 
-      // 5) 응답 뷰 반환
+      // 5) ?占쎈떟 占?諛섑솚
       StandardResponse<CancelOrderResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (JsonProcessingException jpe) {
       log.warn("CancelOrderHandler JSON parse error reqId={} sub={} orderId={} productId={}",
           context.getAwsRequestId(), sub, safe(orderId), safe(productId), jpe);
       return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), "요청 본문 JSON 파싱 오류", t0);
+          ErrorCode.BAD_REQUEST.getCode(), "?占쎌껌 蹂몃Ц JSON ?占쎌떛 ?占쎈쪟", t0);
     } catch (IllegalArgumentException iae) {
       log.warn("CancelOrderHandler bad request reqId={} sub={} orderId={} productId={} idemKey={}: {}",
           context.getAwsRequestId(), sub, safe(orderId), safe(productId), safe(idempotencyKey),
@@ -101,13 +101,12 @@ public class CancelOrderHandler
           ise.getMessage());
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), ise.getMessage(), t0);
-    } catch (DomainException de) {
-      log.warn("CancelOrderHandler domain error reqId={} sub={} orderId={} productId={} idemKey={} code={} msg={}",
-          context.getAwsRequestId(), sub, safe(orderId), safe(productId), safe(idempotencyKey),
-          de.getErrorCode(), de.getMessage());
+    } catch (BusinessException de) {
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
-          de.getErrorCode(), de.getMessage(), t0);
+          de.getErrorCode(),
+          de.getMessage(),
+          t0);
     } catch (Exception e) {
       log.error("CancelOrderHandler server error reqId={} sub={} orderId={} productId={} idemKey={}",
           context.getAwsRequestId(), sub, safe(orderId), safe(productId), safe(idempotencyKey), e);
@@ -120,3 +119,4 @@ public class CancelOrderHandler
     return (v == null || v.isBlank()) ? "-" : v;
   }
 }
+

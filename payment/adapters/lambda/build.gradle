@@ -7,13 +7,10 @@ dependencies {
 
     implementation project(":payment:api:payment-api")
     implementation project(":payment:port:payment-port")
-    implementation project(":platform:adapters:core")
+    implementation project(":platform:core")
     implementation project(":platform:wiring")
 
-    // #fix 의존성 충돌 이슈 :
-    // "payment:apdaters:lambda <-> platform:adapters:lambda로 인한 패키지 명명 수정
-    /* @link{ settings.gradle} */
-    implementation project(":platform:adapters:http-lambda")
+    implementation project(":platform:lambda:http")
 
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
     implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'

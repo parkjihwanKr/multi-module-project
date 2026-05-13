@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     implementation project(':order:port:order-port')
+    implementation project(':common:types')
     api project(':common:api')
 
     api "com.fasterxml.jackson.core:jackson-databind:2.17.2"

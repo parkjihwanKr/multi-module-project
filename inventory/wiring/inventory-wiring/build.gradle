@@ -3,6 +3,6 @@ dependencies {
     implementation project(":inventory:infra:inventory-infra")
     implementation project(":inventory:domain:inventory-domain")
 
-    implementation project(":common:infra")
-    implementation project(":platform:adapters:core")
+    implementation project(":platform:aws:ddb")
+    implementation project(":platform:core")
 }

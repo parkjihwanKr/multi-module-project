@@ -5,12 +5,14 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.platform.adapters.core.json.JsonMapperFactory;
-import com.memecommerce.platform.adapters.lambda.gateway.ApiGwV2RequestAdapter;
-import com.memecommerce.platform.adapters.lambda.response.ApiErrorResponses;
-import com.memecommerce.platform.adapters.lambda.response.ApiSuccessResponses;
+import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
+import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
 import com.memecommerce.product.api.dto.ProductRequestDto.UpdateOneDto;
@@ -49,21 +51,21 @@ public class PatchProductHandler
     String requestId = context.getAwsRequestId();
 
     try {
-      // 1) 인증
+      // 1) ?�증
       ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
       String userSub = AuthClaims.extractSub(req);
       if (userSub == null || userSub.isBlank()) {
-        return ApiErrorResponses.forbidden("UNAUTHORIZED", "로그인이 필요합니다.", t0);
+        return ApiErrorResponses.forbidden("UNAUTHORIZED", "로그?�이 ?�요?�니??", t0);
       }
 
-      // 2) path에서 productId 추출
+      // 2) path?�서 productId 추출
       String productId = Optional.ofNullable(event.getPathParameters())
           .map(m -> m.get("id")).map(String::trim).orElse("");
       if (productId.isBlank()) {
-        return ApiErrorResponses.badRequest("INVALID_PATH", "상품 ID가 없습니다.", t0);
+        return ApiErrorResponses.badRequest("INVALID_PATH", "?�품 ID가 ?�습?�다.", t0);
       }
 
-      // 3) Body 파싱
+      // 3) Body ?�싱
       UpdateOneDto dto
           = OM.readValue(req.body(), UpdateOneDto.class);
       var violations = VALIDATOR.validate(dto);
@@ -81,6 +83,12 @@ public class PatchProductHandler
       return ApiSuccessResponses.ok(payload, t0, requestId);
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
+    } catch (BusinessException de) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
+          de.getErrorCode(),
+          de.getMessage(),
+          t0);
     } catch (NoSuchElementException e) {
       return ApiErrorResponses.notFound("NOT_FOUND", e.getMessage(), t0);
     } catch (Exception e) {
