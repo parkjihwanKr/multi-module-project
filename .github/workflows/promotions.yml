@@ -26,6 +26,7 @@ jobs:
     secrets: inherit
 
   cfn-setup-promotion:
+    if: github.event_name == 'push'
     needs: promotion-adapters
     uses: ./.github/workflows/cfn-setup-promotion.yml
     secrets: inherit

@@ -1,13 +1,34 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "MemeCommerce Promotion - DynamoDB + cleanup Lambda"
+Description: "MemeCommerce Promotion - HTTP API + Lambda + DynamoDB + cleanup schedule"
 
 Parameters:
+  ApiName:
+    Type: String
+    Default: "api-promotion"
   DeployEnv:
     Type: String
     Default: "dev"
   PromotionTableName:
     Type: String
     Default: "memecommerce-promotions"
+  UsersTableName:
+    Type: String
+    Default: "memecommerce-users"
+  ProductsTableName:
+    Type: String
+    Default: "memecommerce-products"
+  PaymentTableName:
+    Type: String
+    Default: "memecommerce-payments"
+  PaymentOutboxTableName:
+    Type: String
+    Default: "memecommerce-payments-outbox"
+  NotificationTableName:
+    Type: String
+    Default: "memecommerce-notifications"
+  NotificationOutboxQueueUrl:
+    Type: String
+    Description: "Notification outbox queue url required by promotion lambdas"
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing promotion adapters jar"
@@ -17,12 +38,25 @@ Parameters:
   Runtime:
     Type: String
     Default: "java17"
+  MemorySize:
+    Type: Number
+    Default: 1024
+  Timeout:
+    Type: Number
+    Default: 30
   CleanupMemorySize:
     Type: Number
     Default: 512
   CleanupTimeout:
     Type: Number
     Default: 60
+  TossBaseUrl:
+    Type: String
+    Default: "https://api.tosspayments.com"
+  TossSecretKey:
+    Type: String
+    NoEcho: true
+    Description: "Toss Payments secret key"
 
 Resources:
   PromotionsTable:
@@ -89,10 +123,10 @@ Resources:
         - Key: Domain
           Value: promotion
 
-  PromotionCleanupLambdaRole:
+  PromotionLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-promotion-cleanup-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memecommerce-promotion-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -105,29 +139,294 @@ Resources:
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
       Policies:
-        - PolicyName: promotion-cleanup-dynamodb
+        - PolicyName: promotion-lambda-dynamodb
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: PromotionCleanupTableAccess
+              - Sid: PromotionTableCrud
                 Effect: Allow
                 Action:
                   - dynamodb:GetItem
-                  - dynamodb:Query
+                  - dynamodb:PutItem
                   - dynamodb:UpdateItem
                   - dynamodb:DeleteItem
+                  - dynamodb:Query
                   - dynamodb:DescribeTable
+                  - dynamodb:Scan
                 Resource:
                   - !GetAtt PromotionsTable.Arn
                   - !Sub "${PromotionsTable.Arn}/index/*"
+              - Sid: PromotionCrossDomainTables
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:TransactGetItems
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentOutboxTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentOutboxTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationTableName}/index/*"
+        - PolicyName: promotion-lambda-sqs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: NotificationOutboxQueuePublish
+                Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:memecommerce-notification-*"
+
+  PromotionHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+
+  PromotionHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  RegisterPromotionFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "register-promotion-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.RegisterPromotionHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  GetPromotionListFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-promotion-list-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.GetPromotionListHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  GetPromotionFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-promotion-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.GetPromotionHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  PatchPromotionFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "patch-promotion-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.PatchPromotionHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  ApplyPromotionFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "apply-promotion-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.ApplyPromotionHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  RejectPromotionFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "reject-promotion-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.RejectPromotionHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  ConfirmPromotionTossPaymentFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "confirm-promotion-toss-payment-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.ConfirmPromotionTossPaymentHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  RestorePromotionFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "restore-promotion-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.RestorePromotionHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  SoftDeletePromotionFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "soft-delete-promotion-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.SoftDeletePromotionHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
 
   CleanupPromotionFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "cleanup-promotion-adapters-${DeployEnv}"
+      FunctionName: !Sub "cleanup-promotion-handler-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.promotion.adapters.lambda.CleanupPromotionHandler::handleRequest"
-      Role: !GetAtt PromotionCleanupLambdaRole.Arn
+      Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -136,6 +435,221 @@ Resources:
       Environment:
         Variables:
           PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  IntegRegisterPromotion:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RegisterPromotionFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteRegisterPromotion:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "POST /v1/promotions"
+      Target: !Sub "integrations/${IntegRegisterPromotion}"
+
+  IntegGetPromotionList:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetPromotionListFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetPromotionList:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "GET /v1/promotions"
+      Target: !Sub "integrations/${IntegGetPromotionList}"
+
+  IntegGetPromotion:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetPromotionFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetPromotion:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "GET /v1/promotions/{id}"
+      Target: !Sub "integrations/${IntegGetPromotion}"
+
+  IntegPatchPromotion:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchPromotionFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RoutePatchPromotion:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "PATCH /v1/promotions/{id}"
+      Target: !Sub "integrations/${IntegPatchPromotion}"
+
+  IntegApplyPromotion:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApplyPromotionFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteApplyPromotion:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "PATCH /v1/promotions/{id}/apply"
+      Target: !Sub "integrations/${IntegApplyPromotion}"
+
+  IntegRejectPromotion:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RejectPromotionFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteRejectPromotion:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "PATCH /v1/promotions/{id}/reject"
+      Target: !Sub "integrations/${IntegRejectPromotion}"
+
+  IntegConfirmPromotionTossPayment:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ConfirmPromotionTossPaymentFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteConfirmPromotionTossPayment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "PATCH /v1/promotions/{id}/payment/confirm"
+      Target: !Sub "integrations/${IntegConfirmPromotionTossPayment}"
+
+  IntegRestorePromotion:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestorePromotionFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteRestorePromotion:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "PATCH /v1/promotions/{id}/restore"
+      Target: !Sub "integrations/${IntegRestorePromotion}"
+
+  IntegSoftDeletePromotion:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeletePromotionFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteSoftDeletePromotion:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "PATCH /v1/promotions/{id}/soft-delete"
+      Target: !Sub "integrations/${IntegSoftDeletePromotion}"
+
+  PermInvokeRegisterPromotion:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RegisterPromotionFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
+
+  PermInvokeGetPromotionList:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetPromotionListFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
+
+  PermInvokeGetPromotion:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetPromotionFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
+
+  PermInvokePatchPromotion:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PatchPromotionFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
+
+  PermInvokeApplyPromotion:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ApplyPromotionFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
+
+  PermInvokeRejectPromotion:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RejectPromotionFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
+
+  PermInvokeConfirmPromotionTossPayment:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ConfirmPromotionTossPaymentFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
+
+  PermInvokeRestorePromotion:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RestorePromotionFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
+
+  PermInvokeSoftDeletePromotion:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SoftDeletePromotionFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
   PromotionCleanupSchedule:
     Type: AWS::Events::Rule
@@ -157,18 +671,21 @@ Resources:
       SourceArn: !GetAtt PromotionCleanupSchedule.Arn
 
 Outputs:
+  PromotionApiId:
+    Description: "HTTP API id for promotion"
+    Value: !Ref PromotionHttpApi
+  PromotionApiStage:
+    Description: "HTTP API stage name"
+    Value: !Ref DeployEnv
   PromotionTableName:
     Description: "Promotion DynamoDB table name"
     Value: !Ref PromotionsTable
-
   PromotionTableArn:
     Description: "Promotion DynamoDB table ARN"
     Value: !GetAtt PromotionsTable.Arn
-
   CleanupPromotionFunctionName:
     Description: "Promotion cleanup Lambda function name"
     Value: !Ref CleanupPromotionFn
-
   CleanupPromotionScheduleArn:
     Description: "Promotion cleanup schedule rule ARN"
     Value: !GetAtt PromotionCleanupSchedule.Arn
