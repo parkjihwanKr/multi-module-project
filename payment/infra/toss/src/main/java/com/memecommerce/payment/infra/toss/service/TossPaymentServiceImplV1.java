@@ -26,7 +26,7 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
     try {
       resp = http.confirm(command.getPaymentKey(), command.getOrderId(), command.getAmount());
     } catch (Exception e) {
-      // PG ê²°ì œë¥??¤íŒ¨?˜ë”?¼ë„ ?„ë¡œ?¸ìŠ¤??ì§„í–‰???˜ì–´?¼í•¨. -> Payment ?œë²„ ?´ë???ê¸°ë¡???˜ì–´?¼í•¨.
+      // 
       return new ConfirmProviderResult(
           PaymentProvider.TOSS.getCode(),
           command.getPaymentKey(),
@@ -53,10 +53,10 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
 
   @Override
   public RefundProviderResult cancel(CancelTossPaymentCommand cmd) {
-    // 1) ?‘ë‹µ êµ¬ì¡° ? ì–¸
+    // 
     final ObjectNode resp;
 
-    // 2) PG?¬ì— cancel ?”ì²­
+    // 
     try {
       resp = http.cancel(
           cmd.getPaymentKey(),
@@ -68,7 +68,7 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
       throw new RuntimeException("TOSS cancel call failed: " + e.getMessage(), e);
     }
 
-    // 3) ?‘ë‹µ êµ¬ì¡°??httpStatus ?°ë¥¸ ë¶„ê¸°
+    // 
     int httpStatus = JsonNodes.intOrDefault(resp, META_HTTP_STATUS, 0);
     if (httpStatus / 100 != 2) {
       String code = resp.path(FIELD_CODE).asText("");
@@ -85,8 +85,8 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
       );
     }
 
-    // 4) (?•ìƒ 2xx) cancels[]?ì„œ "?´ë²ˆ ì·¨ì†Œê±? ì¶”ì¶œ, ?¬ëŸ¬ ê±´ì¼ ?? ?˜ë?ê°€ ?ˆìŒ.
-    //   ê°€??ë§ˆì?ë§??ì†Œë¥??´ë²ˆ ?”ì²­??ê²°ê³¼ë¡?ê°„ì£¼(?´ì˜?ì„œ ê°€???”í•œ ?ˆì „??ê¸°ë³¸ê°?
+    // 
+    // 
     JsonNode cancels = resp.path(FIELD_CANCELS);
     JsonNode lastCancel = JsonNodes.lastArrayElement(cancels);
     if (lastCancel == null || lastCancel.isMissingNode() || lastCancel.isNull()) {
@@ -94,7 +94,7 @@ public class TossPaymentServiceImplV1 implements PaymentProviderServiceV1 {
           "TOSS cancel succeeded (2xx) but cancels[] is missing. resp=" + resp);
     }
 
-    // 5) ?‘ë‹µ ë°˜í™˜
+    // 
     return RefundProviderResult.of(
         PaymentProvider.TOSS.getCode(),
         JsonNodes.text(resp, FIELD_PAYMENT_KEY),

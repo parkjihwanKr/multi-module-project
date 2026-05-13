@@ -13,33 +13,33 @@ public final class IdempotencyKeyValidator {
   private static final Pattern PATTERN = Pattern.compile("^[A-Za-z0-9._:-]+$");
 
   /**
-   * idemKey ?•ì±…:
-   * - ?„ìˆ˜
-   * - ê¸¸ì´: 8~128
-   * - ?ˆìš© ë¬¸ì: A-Za-z0-9 . _ : - #
+   * Idempotency-Key policy:
+   * - required
+   * - length: 8-128
+   * - allowed characters: A-Za-z0-9 . _ : - #
    *
-   * @return trim??? íš¨ idemKey
-   * @throws IllegalArgumentException ? íš¨?˜ì? ?Šìœ¼ë©??ˆì™¸(?¸ë“¤?¬ì—??400?¼ë¡œ ë§¤í•‘)
+   * @return trimmed valid idempotency key
+   * @throws IllegalArgumentException when the key is invalid
    */
   public static String requireValid(String raw) {
     if (raw == null || raw.isBlank()) {
-      throw new IllegalArgumentException(HEADER + " ?¤ë”???„ìˆ˜?…ë‹ˆ??");
+      throw new IllegalArgumentException(HEADER + " header is required");
     }
     String v = raw.trim();
     if (v.length() < MIN || v.length() > MAX) {
-      throw new IllegalArgumentException(HEADER + "??ìµœì†Œ 8, ìµœë? 128?ê¹Œì§€ ê°€?¥í•©?ˆë‹¤.");
+      throw new IllegalArgumentException(HEADER + " length must be between 8 and 128");
     }
     if (!PATTERN.matcher(v).matches()) {
       throw new IllegalArgumentException(
-          HEADER + "???„ë˜??ë¬¸ìë§?ê°€?¥í•©?ˆë‹¤.(A-Za-z0-9 . _ : - #)");
+          HEADER + " only allows A-Za-z0-9 . _ : - #");
     }
     return v;
   }
 
   /**
-   * prefix ?Œì‹±: "REFUND#xxx", "CHECK_OUT:xxx" ?±ì„ ì§€??
-   * - '#' ?ëŠ” ':' ì¤?ë¨¼ì? ?˜ì˜¤??êµ¬ë¶„?ë? ?¬ìš©
-   * - prefixê°€ ?†ìœ¼ë©?null
+   * Parses a prefix such as "REFUND#xxx" or "CHECK_OUT:xxx".
+   * Uses the first delimiter among '#' and ':'.
+   * Returns null when no prefix exists.
    */
   public static String parsePrefixOrNull(String idemKey) {
     if (idemKey == null) return null;
@@ -57,8 +57,7 @@ public final class IdempotencyKeyValidator {
   }
 
   /**
-   * ?ˆìš© prefix ê°•ì œ (ex: Refund ?¸ë“¤?¬ëŠ” REFUNDë§??ˆìš©)
-   * allowedPrefixesê°€ ë¹„ì–´?ˆìœ¼ë©?ê²€ì¦??ëµ.
+   * Enforces allowed prefixes when the caller provides a non-empty allow-list.
    */
   public static void requireAllowedPrefix(String idemKey, Set<String> allowedPrefixes) {
     if (allowedPrefixes == null || allowedPrefixes.isEmpty()) return;
@@ -66,7 +65,7 @@ public final class IdempotencyKeyValidator {
     String prefix = parsePrefixOrNull(idemKey);
     if (prefix == null || !allowedPrefixes.contains(prefix)) {
       throw new IllegalArgumentException(
-          HEADER + " prefixê°€ ?¬ë°”ë¥´ì? ?ŠìŠµ?ˆë‹¤. allowed=" + allowedPrefixes);
+          HEADER + " prefix is not allowed. allowed=" + allowedPrefixes);
     }
   }
 }

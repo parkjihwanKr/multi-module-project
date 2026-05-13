@@ -23,40 +23,40 @@ public class PaymentOutboxProcessorServiceImplV1 implements PaymentOutboxProcess
 
   @Override
   public void publishOneToQueue(String outboxId) {
-    // 1) Outbox ID ê²€ì¦?
+    // 
     if (Texts.isBlank(outboxId)) return;
 
-    // 2) ?„ì¬ Outbox ì¡°íšŒ
+    // 
     PaymentOutboxResult currentResult = outboxRepository.getOrEmpty(outboxId).orElse(null);
     if (currentResult == null) return;
 
-    // 3) PENDING ?íƒœ?¸ì? ?•ì¸
+    // 
     PaymentOutboxQuery current = PaymentOutboxQuery.from(currentResult);
     if (current.getStatus() != PaymentOutboxStatusPort.PENDING) return;
 
-    // 4) PENDING ?íƒœ??ê²½ìš° PROCESSING?¼ë¡œ ? ì 
+    // 
     boolean claimed = outboxRepository.markProcessingIfPending(current, now());
     if (!claimed) return;
 
-    // 5) ? ì  ?´í›„ ìµœì‹  Outbox ?¬ì¡°??
+    // 
     PaymentOutboxResult processingResult =
         outboxRepository.getOrEmpty(outboxId).orElse(null);
     if (processingResult == null) return;
 
-    // 6) PROCESSING ?íƒœ?¸ì? ?¬í™•??
+    // 
     PaymentOutboxQuery processing = PaymentOutboxQuery.from(processingResult);
     if (processing.getStatus() != PaymentOutboxStatusPort.PROCESSING) return;
 
-    // 7) PROCESSING Outboxë¥?Queueë¡?ë°œí–‰
+    // 
     publishProcessingOutbox(processing);
   }
 
   private void publishProcessingOutbox(PaymentOutboxQuery processing) {
     try {
-      // 1) Outbox ?•ë³´ë¥?SQS ë©”ì‹œì§€ payloadë¡?ë³€??
+      // 
       PaymentOutboxQueueMessage payload = PaymentOutboxQueueMessage.from(processing);
 
-      // 2) Queue ?€?…ì— ?°ë¼ ?¼ë°˜ Queue ?ëŠ” FIFO Queueë¡?ë°œí–‰
+      // 
       final boolean fifo = SqsPublishTargets.isFifoQueueUrl(queueUrl);
       if (fifo) {
         String groupId = SqsPublishTargets.group(payload.eventType(), payload.orderId());
@@ -66,11 +66,11 @@ public class PaymentOutboxProcessorServiceImplV1 implements PaymentOutboxProcess
         sqsPublisher.publish(queueUrl, payload);
       }
 
-      // 3) Queue ë°œí–‰ ?±ê³µ ??PROCESSED ?íƒœë¡?ë³€ê²?
+      // 
       outboxRepository.markProcessedIfProcessing(processing, now());
 
     } catch (RuntimeException e) {
-      // 4) Queue ë°œí–‰ ?¤íŒ¨ ??FAILED ?íƒœë¡?ë³€ê²?
+      // 
       outboxRepository.markFailedIfProcessing(processing, now());
       throw e;
     }
@@ -78,71 +78,71 @@ public class PaymentOutboxProcessorServiceImplV1 implements PaymentOutboxProcess
 
   @Override
   public boolean claimForConsume(String outboxId) {
-    // 1) Outbox ID ê²€ì¦?
+    // 
     if (Texts.isBlank(outboxId)) return false;
 
-    // 2) ?„ì¬ Outbox ì¡°íšŒ
+    // 
     PaymentOutboxResult currentResult = outboxRepository.getOrEmpty(outboxId).orElse(null);
     if (currentResult == null) return false;
 
-    // 3) Consume ê°€?¥í•œ PROCESSED ?íƒœ?¸ì? ?•ì¸
+    // 
     PaymentOutboxQuery current = PaymentOutboxQuery.from(currentResult);
     if (current.getStatus() == PaymentOutboxStatusPort.DONE) return false;
     if (current.getStatus() == PaymentOutboxStatusPort.FAILED) return false;
     if (current.getStatus() != PaymentOutboxStatusPort.PROCESSED) return false;
 
-    // 4) PROCESSED ?íƒœ??ê²½ìš° PROCESSING?¼ë¡œ ? ì 
+    // 
     return outboxRepository.markProcessingIfProcessed(current, now());
   }
 
   @Override
   public void markDone(String outboxId) {
-    // 1) Outbox ID ê²€ì¦?
+    // 
     if (Texts.isBlank(outboxId)) return;
 
-    // 2) ?„ì¬ Outbox ì¡°íšŒ
+    // 
     PaymentOutboxResult processingResult = outboxRepository.getOrEmpty(outboxId).orElse(null);
     if (processingResult == null) return;
 
-    // 3) PROCESSING ?íƒœ?¸ì? ?•ì¸
+    // 
     PaymentOutboxQuery processing = PaymentOutboxQuery.from(processingResult);
     if (processing.getStatus() != PaymentOutboxStatusPort.PROCESSING) return;
 
-    // 4) ?„ì† ì²˜ë¦¬ ?±ê³µ ??DONE ?íƒœë¡?ë³€ê²?
+    // 
     outboxRepository.markDoneIfProcessing(processing, now());
   }
 
   @Override
   public void markFailed(String outboxId) {
-    // 1) Outbox ID ê²€ì¦?
+    // 
     if (Texts.isBlank(outboxId)) return;
 
-    // 2) ?„ì¬ Outbox ì¡°íšŒ
+    // 
     PaymentOutboxResult processingResult = outboxRepository.getOrEmpty(outboxId).orElse(null);
     if (processingResult == null) return;
 
-    // 3) PROCESSING ?íƒœ?¸ì? ?•ì¸
+    // 
     PaymentOutboxQuery processing = PaymentOutboxQuery.from(processingResult);
     if (processing.getStatus() != PaymentOutboxStatusPort.PROCESSING) return;
 
-    // 4) ?„ì† ì²˜ë¦¬ ?¤íŒ¨ ??FAILED ?íƒœë¡?ë³€ê²?
+    // 
     outboxRepository.markFailedIfProcessing(processing, now());
   }
 
   @Override
   public void requeue(String outboxId) {
-    // 1) Outbox ID ê²€ì¦?
+    // 
     if (Texts.isBlank(outboxId)) return;
 
-    // 2) ?„ì¬ Outbox ì¡°íšŒ
+    // 
     PaymentOutboxResult processingResult = outboxRepository.getOrEmpty(outboxId).orElse(null);
     if (processingResult == null) return;
 
-    // 3) PROCESSING ?íƒœ?¸ì? ?•ì¸
+    // 
     PaymentOutboxQuery processing = PaymentOutboxQuery.from(processingResult);
     if (processing.getStatus() != PaymentOutboxStatusPort.PROCESSING) return;
 
-    // 4) ?¬ì²˜ë¦¬ë? ?„í•´ PROCESSED ?íƒœë¡??˜ëŒë¦?
+    // 
     outboxRepository.markProcessedIfProcessing(processing, now());
   }
 

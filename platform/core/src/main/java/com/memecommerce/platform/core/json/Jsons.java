@@ -10,7 +10,7 @@ public final class Jsons {
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
   private static final TypeReference<Map<String, Object>> MAP_REF = new TypeReference<>() {};
 
-  /** JSON ë¬¸ì?´ì´ object(map) ?•íƒœ???Œë§Œ Map?¼ë¡œ ?Œì‹±. ?¤íŒ¨?˜ë©´ null */
+  /** Parses a JSON object string into a map. Returns null on failure. */
   public static Map<String, Object> parseObjectOrNull(String json) {
     if (json == null || json.isBlank()) return null;
     try {
@@ -20,7 +20,7 @@ public final class Jsons {
     }
   }
 
-  /** ?´ë–¤ ê°ì²´??JSON?¼ë¡œ. ?¤íŒ¨?˜ë©´ null */
+  /** Serializes a value to JSON. Returns null on failure. */
   public static String stringifyOrNull(Object v) {
     if (v == null) return null;
     try {

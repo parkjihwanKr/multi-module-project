@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * AWS Lambda events??AttributeValue -> Object ë³€??? í‹¸.
- * - JSON ? í‹¸ë¡??ì? ë§ê³  ddb ?¨í‚¤ì§€???¬ì•¼ ê´€?¬ì‚¬ê°€ ë§ìŒ.
+ * 
+ * 
  */
 public final class DdbAvConverter {
   private DdbAvConverter() {}
@@ -27,7 +27,7 @@ public final class DdbAvConverter {
   public static Object avToObject(AttributeValue v) {
     if (v == null) return null;
 
-    // DynamoDB Streams AttributeValue???¬ëŸ¬ ?„ë“œ ì¤?1ê°œë§Œ ì±„ì›Œì§€???¨í„´
+    // 
     if (v.getS() != null) return v.getS();
     if (v.getN() != null) return parseNumberBestEffort(v.getN());
     if (v.getBOOL() != null) return v.getBOOL();
@@ -42,7 +42,7 @@ public final class DdbAvConverter {
       return list;
     }
 
-    // ?„ìš” ??SS/NS/BS ì²˜ë¦¬ ?•ì¥ ê°€??
+    // 
     return null;
   }
 
@@ -52,7 +52,7 @@ public final class DdbAvConverter {
       if (n.contains(".") || n.contains("e") || n.contains("E")) return Double.parseDouble(n);
       return Long.parseLong(n);
     } catch (Exception e) {
-      // ?«ìê°€ ?ˆë¬´ ?¬ê±°???¬ë§·??? ë§¤?˜ë©´ ë¬¸ì?´ë¡œ ë³´ì¡´
+      // 
       return n;
     }
   }

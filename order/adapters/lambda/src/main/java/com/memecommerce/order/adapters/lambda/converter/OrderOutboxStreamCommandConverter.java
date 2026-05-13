@@ -41,27 +41,27 @@ public final class OrderOutboxStreamCommandConverter {
   ) {
     AttributeValue p = img.get("payload");
 
-    // 1) payload가 DynamoDB Map??경우
+    // 
     if (p != null && p.getM() != null && !p.getM().isEmpty()) {
       return mergeTopLevelFields(
           DdbAvConverter.avMapToObjectMap(p.getM()), id, orderId, productId, type, status);
     }
 
-    // 2) payload가 JSON string??경우
+    // 
     if (p != null && p.getS() != null && !p.getS().isBlank()) {
       Map<String, Object> parsed = Jsons.parseObjectOrNull(p.getS());
       if (parsed != null) {
         return mergeTopLevelFields(parsed, id, orderId, productId, type, status);
       }
 
-      // ?�싱 ?�패 fallback
+      // 
       Map<String, Object> fallback =
           new LinkedHashMap<>(basePayload(id, orderId, productId, type, status));
       fallback.put("rawPayload", p.getS());
       return fallback;
     }
 
-    // 3) payload가 ?�을 ??fallback (최소 ?�이로드)
+    // 
     return basePayload(id, orderId, productId, type, status);
   }
 
