@@ -5,18 +5,24 @@ import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.post.app.PostApplicationServiceImplV1;
-import com.memecommerce.post.app.PostCreateApplicationServiceImplV1;
+import com.memecommerce.post.app.create.CreatePostApplicationServiceImplV1;
+import com.memecommerce.post.app.get.GetPostApplicationServiceImplV1;
 import com.memecommerce.post.app.policy.PostPolicies;
 import com.memecommerce.post.app.policy.create.CreatePostPolicy;
 import com.memecommerce.post.app.policy.create.CreatePostPolicyImplV1;
+import com.memecommerce.post.app.policy.get.GetPostPolicy;
+import com.memecommerce.post.app.policy.get.GetPostPolicyImplV1;
 import com.memecommerce.post.app.policy.profanity.PostContentPolicy;
 import com.memecommerce.post.app.policy.profanity.PostContentPolicyImplV1;
 import com.memecommerce.post.domain.factory.PostFactory;
 import com.memecommerce.post.infra.repository.PostAtomicRepositoryImplV1;
+import com.memecommerce.post.infra.repository.PostQueryRepositoryImplV1;
 import com.memecommerce.post.infra.service.PostCommandServiceImplV1;
+import com.memecommerce.post.infra.service.PostQueryServiceImplV1;
 import com.memecommerce.post.infra.validator.PostValidator;
 import com.memecommerce.post.port.app.PostApplicationServiceV1;
 import com.memecommerce.post.port.app.PostCreateApplicationServiceV1;
+import com.memecommerce.post.port.app.PostGetApplicationServiceV1;
 import com.memecommerce.post.port.repository.PostAtomicRepositoryV1;
 import com.memecommerce.post.port.repository.PostQueryRepositoryV1;
 import com.memecommerce.post.port.service.PostCommandServiceV1;
@@ -40,8 +46,10 @@ public final class PostWiring {
   private static volatile ProfanityFilter cachedProfanityFilter;
   private static volatile PostContentPolicy cachedPostContentPolicy;
   private static volatile CreatePostPolicy cachedCreatePostPolicy;
+  private static volatile GetPostPolicy cachedGetPostPolicy;
   private static volatile PostPolicies cachedPolicies;
   private static volatile PostCreateApplicationServiceV1 cachedCreateApplicationService;
+  private static volatile PostGetApplicationServiceV1 cachedGetApplicationService;
   private static volatile PostApplicationServiceV1 cachedApplicationService;
   private static volatile PostValidator cachedValidator;
   public static DynamoDbClient dynamoDbClient() {
@@ -94,7 +102,8 @@ public final class PostWiring {
 
     synchronized (PostWiring.class) {
       if (cachedQueryRepository == null) {
-        cachedQueryRepository = new PostQueryRepositoryV1() {};
+        cachedQueryRepository
+            = new PostQueryRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
       }
       return cachedQueryRepository;
     }
@@ -119,7 +128,7 @@ public final class PostWiring {
 
     synchronized (PostWiring.class) {
       if (cachedQueryService == null) {
-        cachedQueryService = new PostQueryServiceV1() {};
+        cachedQueryService = new PostQueryServiceImplV1(queryRepository());
       }
       return cachedQueryService;
     }
@@ -131,7 +140,7 @@ public final class PostWiring {
 
     synchronized (PostWiring.class) {
       if (cachedPolicies == null) {
-        cachedPolicies = new PostPolicies(createPostPolicy());
+        cachedPolicies = new PostPolicies(createPostPolicy(), getPostPolicy());
       }
       return cachedPolicies;
     }
@@ -146,6 +155,18 @@ public final class PostWiring {
         cachedCreatePostPolicy = new CreatePostPolicyImplV1(postContentPolicy());
       }
       return cachedCreatePostPolicy;
+    }
+  }
+
+  public static GetPostPolicy getPostPolicy() {
+    GetPostPolicy local = cachedGetPostPolicy;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedGetPostPolicy == null) {
+        cachedGetPostPolicy = new GetPostPolicyImplV1();
+      }
+      return cachedGetPostPolicy;
     }
   }
 
@@ -183,7 +204,8 @@ public final class PostWiring {
       if (cachedApplicationService == null) {
         cachedApplicationService =
             new PostApplicationServiceImplV1(
-                createApplicationService(userQueryOutboundPort, fileOutboundPort));
+                createApplicationService(userQueryOutboundPort, fileOutboundPort),
+                getApplicationService());
       }
       return cachedApplicationService;
     }
@@ -198,13 +220,26 @@ public final class PostWiring {
     synchronized (PostWiring.class) {
       if (cachedCreateApplicationService == null) {
         cachedCreateApplicationService =
-            new PostCreateApplicationServiceImplV1(
+            new CreatePostApplicationServiceImplV1(
                 commandService(),
                 policies(),
                 userQueryOutboundPort,
                 fileOutboundPort);
       }
       return cachedCreateApplicationService;
+    }
+  }
+
+  public static PostGetApplicationServiceV1 getApplicationService() {
+    PostGetApplicationServiceV1 local = cachedGetApplicationService;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedGetApplicationService == null) {
+        cachedGetApplicationService
+            = new GetPostApplicationServiceImplV1(queryService());
+      }
+      return cachedGetApplicationService;
     }
   }
 }

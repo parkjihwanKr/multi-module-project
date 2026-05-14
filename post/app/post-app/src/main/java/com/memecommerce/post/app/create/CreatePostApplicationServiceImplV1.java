@@ -1,4 +1,4 @@
-package com.memecommerce.post.app;
+package com.memecommerce.post.app.create;
 
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
@@ -18,7 +18,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class PostCreateApplicationServiceImplV1 implements PostCreateApplicationServiceV1 {
+public class CreatePostApplicationServiceImplV1 implements PostCreateApplicationServiceV1 {
 
   private final PostCommandServiceV1 commandService;
   private final PostPolicies policies;

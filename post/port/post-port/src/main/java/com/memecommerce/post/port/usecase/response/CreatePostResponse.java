@@ -2,7 +2,6 @@ package com.memecommerce.post.port.usecase.response;
 
 import com.memecommerce.post.domain.entity.Post;
 import java.time.Instant;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -24,18 +23,9 @@ public final class CreatePostResponse {
 
   @Builder
   private CreatePostResponse(
-      String id,
-      String userSub,
-      String title,
-      String content,
-      String type,
-      String status,
-      List<String> imageKeyList,
-      int commentCount,
-      int reactionCount,
-      boolean pinned,
-      Instant createdAt,
-      Instant updatedAt){
+      String id, String userSub, String title, String content, String type,
+      String status, List<String> imageKeyList, int commentCount, int reactionCount,
+      boolean pinned, Instant createdAt, Instant updatedAt){
     this.id = id;
     this.userSub = userSub;
     this.title = title;
@@ -46,8 +36,8 @@ public final class CreatePostResponse {
     this.commentCount = commentCount;
     this.reactionCount = reactionCount;
     this.pinned = pinned;
-    this.createdAt = toIsoInstantString(createdAt);
-    this.updatedAt = toIsoInstantString(updatedAt);
+    this.createdAt = PostResponseSupport.isoInstant(createdAt);
+    this.updatedAt = PostResponseSupport.isoInstant(updatedAt);
   }
 
   public static CreatePostResponse from(Post post){
@@ -68,7 +58,4 @@ public final class CreatePostResponse {
         .build();
   }
 
-  private static String toIsoInstantString(Instant instant) {
-    return instant == null ? null : DateTimeFormatter.ISO_INSTANT.format(instant);
-  }
 }
