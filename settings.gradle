@@ -217,6 +217,54 @@ include(
         ":notification:port:notification-port",
         ":notification:wiring",
         ":notification:wiring:notification-wiring",
+
+        ":post",
+        ":post:adapters",
+        ":post:adapters:lambda",
+        ":post:api",
+        ":post:api:post-api",
+        ":post:app",
+        ":post:app:post-app",
+        ":post:domain",
+        ":post:domain:post-domain",
+        ":post:infra",
+        ":post:infra:post-infra",
+        ":post:port",
+        ":post:port:post-port",
+        ":post:wiring",
+        ":post:wiring:post-wiring",
+
+        ":comment",
+        ":comment:adapters",
+        ":comment:adapters:lambda",
+        ":comment:api",
+        ":comment:api:comment-api",
+        ":comment:app",
+        ":comment:app:comment-app",
+        ":comment:domain",
+        ":comment:domain:comment-domain",
+        ":comment:infra",
+        ":comment:infra:comment-infra",
+        ":comment:port",
+        ":comment:port:comment-port",
+        ":comment:wiring",
+        ":comment:wiring:comment-wiring",
+
+        ":reaction",
+        ":reaction:adapters",
+        ":reaction:adapters:lambda",
+        ":reaction:api",
+        ":reaction:api:reaction-api",
+        ":reaction:app",
+        ":reaction:app:reaction-app",
+        ":reaction:domain",
+        ":reaction:domain:reaction-domain",
+        ":reaction:infra",
+        ":reaction:infra:reaction-infra",
+        ":reaction:port",
+        ":reaction:port:reaction-port",
+        ":reaction:wiring",
+        ":reaction:wiring:reaction-wiring",
 )
 
 // adapters:lambda leaf name 충돌 방지
@@ -230,3 +278,6 @@ project(":meme:adapters:lambda").name = "meme-adapters-lambda"
 project(":emoji:adapters:lambda").name = "emoji-adapters-lambda"
 project(":meme-emoji:adapters:lambda").name = "meme-emoji-adapters-lambda"
 project(":notification:adapters:lambda").name = "notification-adapters-lambda"
+project(":post:adapters:lambda").name = "post-adapters-lambda"
+project(":comment:adapters:lambda").name = "comment-adapters-lambda"
+project(":reaction:adapters:lambda").name = "reaction-adapters-lambda"
