@@ -3,14 +3,17 @@ package com.memecommerce.file.infra.export;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.infra.service.EmojiFileService;
 import com.memecommerce.file.infra.service.MemeEmojiFileService;
+import com.memecommerce.file.infra.service.PostFileService;
 import com.memecommerce.file.infra.service.ProductFileService;
 import com.memecommerce.file.infra.service.RoleProofFileService;
 import com.memecommerce.file.infra.service.UserProfileFileService;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
+import com.memecommerce.file.port.usecase.command.EnqueueFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.PatchMemeEmojiImageCommand;
+import com.memecommerce.file.port.usecase.command.post.CreatePostImageFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductCertificateFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductImageFilesCommand;
@@ -32,6 +35,7 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   private final MemeEmojiFileService memeEmojiFileService;
   private final RoleProofFileService roleProofFileService;
   private final UserProfileFileService userProfileFileService;
+  private final PostFileService postFileService;
 
   @Override
   public List<FileSnapshot> replaceRoleProofFiles(ReplaceRoleProofFilesCommand command) {
@@ -112,5 +116,15 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   public List<FileSnapshot> replaceUserFile(ReplaceUserFileCommand command) {
     // 1) user profile 파일 메타 동기화를 전용 서비스에 위임
     return userProfileFileService.replaceUserFile(command);
+  }
+
+  @Override
+  public List<StoredFileRef> createPostImageFiles(CreatePostImageFilesCommand command) {
+    return postFileService.createPostImageFiles(command);
+  }
+
+  @Override
+  public void enqueuePostFileCleanupOutbox(EnqueueFileCleanupCommand command) {
+    postFileService.enqueuePostFileCleanupOutbox(command);
   }
 }

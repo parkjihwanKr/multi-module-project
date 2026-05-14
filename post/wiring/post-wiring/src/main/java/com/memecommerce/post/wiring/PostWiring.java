@@ -1,0 +1,210 @@
+package com.memecommerce.post.wiring;
+
+import com.memecommerce.common.utils.ProfanityFilter;
+import com.memecommerce.file.port.export.FileOutboundPortV1;
+import com.memecommerce.platform.aws.ddb.AwsClients;
+import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.post.app.PostApplicationServiceImplV1;
+import com.memecommerce.post.app.PostCreateApplicationServiceImplV1;
+import com.memecommerce.post.app.policy.PostPolicies;
+import com.memecommerce.post.app.policy.create.CreatePostPolicy;
+import com.memecommerce.post.app.policy.create.CreatePostPolicyImplV1;
+import com.memecommerce.post.app.policy.profanity.PostContentPolicy;
+import com.memecommerce.post.app.policy.profanity.PostContentPolicyImplV1;
+import com.memecommerce.post.domain.factory.PostFactory;
+import com.memecommerce.post.infra.repository.PostAtomicRepositoryImplV1;
+import com.memecommerce.post.infra.service.PostCommandServiceImplV1;
+import com.memecommerce.post.infra.validator.PostValidator;
+import com.memecommerce.post.port.app.PostApplicationServiceV1;
+import com.memecommerce.post.port.app.PostCreateApplicationServiceV1;
+import com.memecommerce.post.port.repository.PostAtomicRepositoryV1;
+import com.memecommerce.post.port.repository.PostQueryRepositoryV1;
+import com.memecommerce.post.port.service.PostCommandServiceV1;
+import com.memecommerce.post.port.service.PostQueryServiceV1;
+import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import java.time.Clock;
+import java.util.Optional;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+
+public final class PostWiring {
+  private PostWiring(){}
+
+  private static final String ENV_TABLE
+      = Optional.ofNullable(System.getenv("ENV_TABLE"))
+      .orElse("memecommerce-posts");
+  private static volatile PostFactory cachedFactory;
+  private static volatile PostAtomicRepositoryV1 cachedAtomicRepository;
+  private static volatile PostQueryRepositoryV1 cachedQueryRepository;
+  private static volatile PostCommandServiceV1 cachedCommandService;
+  private static volatile PostQueryServiceV1 cachedQueryService;
+  private static volatile ProfanityFilter cachedProfanityFilter;
+  private static volatile PostContentPolicy cachedPostContentPolicy;
+  private static volatile CreatePostPolicy cachedCreatePostPolicy;
+  private static volatile PostPolicies cachedPolicies;
+  private static volatile PostCreateApplicationServiceV1 cachedCreateApplicationService;
+  private static volatile PostApplicationServiceV1 cachedApplicationService;
+  private static volatile PostValidator cachedValidator;
+  public static DynamoDbClient dynamoDbClient() {
+    return AwsClients.DDB;
+  }
+
+  public static Clock clock() {
+    return PlatformClocks.utc();
+  }
+
+  public static PostFactory factory(){
+    PostFactory local = cachedFactory;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedFactory == null) {
+        cachedFactory = new PostFactory();
+      }
+      return cachedFactory;
+    }
+  }
+
+  public static PostValidator validator(){
+    PostValidator local = cachedValidator;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedValidator == null) {
+        cachedValidator = new PostValidator();
+      }
+      return cachedValidator;
+    }
+  }
+
+  public static PostAtomicRepositoryV1 atomicRepository() {
+    PostAtomicRepositoryV1 local = cachedAtomicRepository;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedAtomicRepository == null) {
+        cachedAtomicRepository = new PostAtomicRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
+      }
+      return cachedAtomicRepository;
+    }
+  }
+
+  public static PostQueryRepositoryV1 queryRepository() {
+    PostQueryRepositoryV1 local = cachedQueryRepository;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedQueryRepository == null) {
+        cachedQueryRepository = new PostQueryRepositoryV1() {};
+      }
+      return cachedQueryRepository;
+    }
+  }
+
+  public static PostCommandServiceV1 commandService() {
+    PostCommandServiceV1 local = cachedCommandService;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedCommandService == null) {
+        cachedCommandService
+            = new PostCommandServiceImplV1(clock(), factory(), atomicRepository());
+      }
+      return cachedCommandService;
+    }
+  }
+
+  public static PostQueryServiceV1 queryService() {
+    PostQueryServiceV1 local = cachedQueryService;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedQueryService == null) {
+        cachedQueryService = new PostQueryServiceV1() {};
+      }
+      return cachedQueryService;
+    }
+  }
+
+  public static PostPolicies policies() {
+    PostPolicies local = cachedPolicies;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedPolicies == null) {
+        cachedPolicies = new PostPolicies(createPostPolicy());
+      }
+      return cachedPolicies;
+    }
+  }
+
+  public static CreatePostPolicy createPostPolicy() {
+    CreatePostPolicy local = cachedCreatePostPolicy;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedCreatePostPolicy == null) {
+        cachedCreatePostPolicy = new CreatePostPolicyImplV1(postContentPolicy());
+      }
+      return cachedCreatePostPolicy;
+    }
+  }
+
+  public static PostContentPolicy postContentPolicy() {
+    PostContentPolicy local = cachedPostContentPolicy;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedPostContentPolicy == null) {
+        cachedPostContentPolicy = new PostContentPolicyImplV1(profanityFilter());
+      }
+      return cachedPostContentPolicy;
+    }
+  }
+
+  private static ProfanityFilter profanityFilter() {
+    ProfanityFilter local = cachedProfanityFilter;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedProfanityFilter == null) {
+        cachedProfanityFilter = ProfanityFilter.defaultFilter();
+      }
+      return cachedProfanityFilter;
+    }
+  }
+
+  public static PostApplicationServiceV1 applicationService(
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      FileOutboundPortV1 fileOutboundPort) {
+    PostApplicationServiceV1 local = cachedApplicationService;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedApplicationService == null) {
+        cachedApplicationService =
+            new PostApplicationServiceImplV1(
+                createApplicationService(userQueryOutboundPort, fileOutboundPort));
+      }
+      return cachedApplicationService;
+    }
+  }
+
+  public static PostCreateApplicationServiceV1 createApplicationService(
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      FileOutboundPortV1 fileOutboundPort) {
+    PostCreateApplicationServiceV1 local = cachedCreateApplicationService;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedCreateApplicationService == null) {
+        cachedCreateApplicationService =
+            new PostCreateApplicationServiceImplV1(
+                commandService(),
+                policies(),
+                userQueryOutboundPort,
+                fileOutboundPort);
+      }
+      return cachedCreateApplicationService;
+    }
+  }
+}

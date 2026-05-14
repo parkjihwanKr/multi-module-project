@@ -54,7 +54,7 @@ public class ApplyPromotionHandler
           de.getMessage(),
           t0);
     } catch (Exception e) {
-      return ApiErrorResponses.serverError("SERVER-ERROR", "?�러", t0);
+      return ApiErrorResponses.serverError("SERVER-ERROR", "서버 에러", t0);
     }
   }
 }

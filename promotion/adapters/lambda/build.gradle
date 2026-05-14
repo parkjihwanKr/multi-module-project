@@ -6,7 +6,6 @@ plugins {
 dependencies {
     implementation project(':common:error')
     implementation project(':common:api')
-    implementation project(':common:domain')
     implementation project(':common:web')
     implementation project(':common:types')
 

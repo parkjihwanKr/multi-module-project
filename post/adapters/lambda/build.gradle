@@ -1,0 +1,24 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    implementation project(':common:error')
+    implementation project(':common:api')
+    implementation project(':common:web')
+    implementation project(':common:types')
+
+    implementation project(":post:api:post-api")
+    implementation project(":post:port:post-port")
+    implementation project(":post:wiring:post-wiring")
+    implementation project(":platform:core")
+    implementation project(":platform:lambda:ddb")
+    implementation project(":platform:wiring")
+    implementation project(":platform:lambda:http")
+
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+}

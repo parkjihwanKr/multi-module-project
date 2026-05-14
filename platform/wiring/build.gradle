@@ -16,6 +16,7 @@ dependencies {
     implementation project(":meme-emoji:wiring:meme-emoji-wiring")
     implementation project(":notification:wiring:notification-wiring")
     implementation project(":promotion:wiring:promotion-wiring")
+    implementation project(":post:wiring:post-wiring")
 
     implementation project(":user:port:user-port")
     implementation project(":product:port:product-port")
@@ -30,6 +31,7 @@ dependencies {
     implementation project(":meme-emoji:port:meme-emoji-port")
     implementation project(":notification:port:notification-port")
     implementation project(":promotion:port:promotion-port")
+    implementation project(":post:port:post-port")
 
     implementation project(":common:domain")
     implementation project(":platform:aws:ddb")
