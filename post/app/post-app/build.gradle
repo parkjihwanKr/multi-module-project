@@ -1,0 +1,9 @@
+dependencies {
+    implementation project(":post:port:post-port")
+    implementation project(":post:domain:post-domain")
+
+    implementation project(":user:port:user-port")
+    implementation project(":file:port:file-port")
+
+    implementation project(":common:utils")
+}

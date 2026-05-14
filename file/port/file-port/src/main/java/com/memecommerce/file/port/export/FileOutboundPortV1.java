@@ -3,8 +3,10 @@ package com.memecommerce.file.port.export;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
+import com.memecommerce.file.port.usecase.command.EnqueueFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.PatchMemeEmojiImageCommand;
+import com.memecommerce.file.port.usecase.command.post.CreatePostImageFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductCertificateFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductImageFilesCommand;
@@ -36,4 +38,6 @@ public interface FileOutboundPortV1 {
   List<FileSnapshot> createMemeEmojiFile(CreateMemeEmojiImageCommand command);
   List<FileSnapshot> replaceMemeEmojiFile(PatchMemeEmojiImageCommand command);
   List<FileSnapshot> replaceUserFile(ReplaceUserFileCommand command);
+  List<StoredFileRef> createPostImageFiles(CreatePostImageFilesCommand command);
+  void enqueuePostFileCleanupOutbox(EnqueueFileCleanupCommand command);
 }

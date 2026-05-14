@@ -30,6 +30,8 @@ import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.wiring.PaymentWiring;
+import com.memecommerce.post.port.app.PostApplicationServiceV1;
+import com.memecommerce.post.wiring.PostWiring;
 import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.app.ProductApplicationServiceV1;
@@ -219,6 +221,9 @@ public final class PlatformWiring {
   // Promotion BC
   private static volatile PromotionApplicationServiceV1 cachedPromotionApplicationService;
   private static volatile PromotionRetentionApplicationServiceV1 cachedPromotionRetentionApplicationService;
+
+  // Post BC
+  private static volatile PostApplicationServiceV1 cachedPostApplicationService;
 
   public static ProductApplicationServiceV1 productApplicationService() {
     if (cachedProductApp != null) return cachedProductApp;
@@ -573,6 +578,19 @@ public final class PlatformWiring {
             PromotionWiring.applicationRetentionService();
       }
       return cachedPromotionRetentionApplicationService;
+    }
+  }
+
+  public static PostApplicationServiceV1 postApplicationService() {
+    if (cachedPostApplicationService != null)
+      return cachedPostApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedPostApplicationService == null) {
+        cachedPostApplicationService =
+            PostWiring.applicationService(userQueryOutboundPort(), fileOutboundPort());
+      }
+      return cachedPostApplicationService;
     }
   }
 }
