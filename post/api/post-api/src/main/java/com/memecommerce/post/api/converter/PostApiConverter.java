@@ -1,9 +1,11 @@
 package com.memecommerce.post.api.converter;
 
 import com.memecommerce.post.api.dto.PostRequestDto.CreateOneDto;
+import com.memecommerce.post.api.dto.PostRequestDto.PatchImageDto;
 import com.memecommerce.post.api.dto.PostRequestDto.PatchOneDto;
 import com.memecommerce.post.port.usecase.request.CreatePostRequest;
 import com.memecommerce.post.port.usecase.request.GetPostRequest;
+import com.memecommerce.post.port.usecase.request.PatchPostImageRequest;
 import com.memecommerce.post.port.usecase.request.PatchPostRequest;
 import com.memecommerce.post.port.usecase.request.SoftDeleteOrRestorePostRequest;
 
@@ -49,5 +51,15 @@ public final class PostApiConverter {
         dto.getRepresentativeImageKey(),
         dto.getAccessLevel(),
         dto.getPinned());
+  }
+  public static PatchPostImageRequest toPatchImageRequest(
+      String sub, String role, String id, PatchImageDto dto) {
+    return PatchPostImageRequest.of(
+        sub,
+        role,
+        id,
+        dto.getImageKeyList(),
+        dto.getImages(),
+        dto.getRepresentativeImageKey());
   }
 }

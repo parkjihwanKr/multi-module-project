@@ -1,6 +1,7 @@
 package com.memecommerce.post.port.usecase.command;
 
 import com.memecommerce.post.domain.entity.PostAccessLevel;
+import com.memecommerce.post.port.usecase.request.PatchPostImageRequest;
 import com.memecommerce.post.port.usecase.request.PatchPostRequest;
 import java.util.List;
 import lombok.Builder;
@@ -49,6 +50,18 @@ public final class PatchPostCommand {
         .imageKeyList(imageKeyList)
         .representativeImageKey(representativeImageKey)
         .pinned(request.getPinned())
+        .build();
+  }
+
+  public static PatchPostCommand from(
+      PatchPostImageRequest request,
+      List<String> imageKeyList,
+      String representativeImageKey) {
+    return PatchPostCommand.builder()
+        .id(request.getId())
+        .userSub(request.getSub())
+        .imageKeyList(imageKeyList)
+        .representativeImageKey(representativeImageKey)
         .build();
   }
 }

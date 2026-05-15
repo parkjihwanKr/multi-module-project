@@ -9,12 +9,14 @@ import com.memecommerce.post.port.app.SoftDeleteOrRestorePostApplicationServiceV
 import com.memecommerce.post.port.usecase.request.CreatePostRequest;
 import com.memecommerce.post.port.usecase.request.GetPostRequest;
 import com.memecommerce.post.port.usecase.request.GetPostSummaryPageRequest;
+import com.memecommerce.post.port.usecase.request.PatchPostImageRequest;
 import com.memecommerce.post.port.usecase.request.PatchPostRequest;
 import com.memecommerce.post.port.usecase.request.SoftDeleteOrRestorePostRequest;
 import com.memecommerce.post.port.usecase.response.CreatePostResponse;
 import com.memecommerce.post.port.usecase.response.GetPostResponse;
 import com.memecommerce.post.port.usecase.response.GetPostSummaryPageResponse;
 import com.memecommerce.post.port.usecase.response.GetPublicPostSummaryResponse;
+import com.memecommerce.post.port.usecase.response.PatchPostImageResponse;
 import com.memecommerce.post.port.usecase.response.PatchPostResponse;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -55,5 +57,10 @@ public class PostApplicationServiceImplV1 implements PostApplicationServiceV1 {
   @Override
   public PatchPostResponse patch(PatchPostRequest request){
     return patchPostApplicationService.patch(request);
+  }
+
+  @Override
+  public PatchPostImageResponse patchImage(PatchPostImageRequest request) {
+    return patchPostApplicationService.patchImage(request);
   }
 }

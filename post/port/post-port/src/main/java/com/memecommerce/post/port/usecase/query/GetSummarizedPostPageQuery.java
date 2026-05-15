@@ -5,7 +5,6 @@ import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.post.domain.entity.PostAccessLevel;
 import com.memecommerce.post.port.usecase.request.GetPostSummaryPageRequest;
 import java.util.List;
-import java.util.Locale;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -69,14 +68,6 @@ public final class GetSummarizedPostPageQuery {
   }
 
   public boolean canShowFixedPosts() {
-    return !isMine() && "ADMIN".equals(normalizeRole(viewerRole));
-  }
-
-  private static String normalizeRole(String role) {
-    if (role == null || role.isBlank()) return null;
-    String normalized = role.trim().toUpperCase(Locale.ROOT);
-    return normalized.startsWith("ROLE_")
-        ? normalized.substring("ROLE_".length())
-        : normalized;
+    return !isMine();
   }
 }

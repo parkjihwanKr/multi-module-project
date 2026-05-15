@@ -64,6 +64,17 @@ public final class PostImageFileSupport {
     }
   }
 
+  public static void validateRetainedKeys(
+      List<String> requestedImageKeys, List<String> existingImageKeys) {
+    List<String> existing = normalizeKeys(existingImageKeys);
+    boolean hasUnknownKey = normalizeKeys(requestedImageKeys).stream()
+        .anyMatch(key -> !existing.contains(key));
+
+    if (hasUnknownKey) {
+      throw new PostCustomException(PostExceptionCode.INVALID_ARGUMENT);
+    }
+  }
+
   public static String resolveRepresentativeImageKey(
       String requestedRepresentativeImageKey, List<String> imageKeyList) {
     String representativeImageKey = trimToNull(requestedRepresentativeImageKey);

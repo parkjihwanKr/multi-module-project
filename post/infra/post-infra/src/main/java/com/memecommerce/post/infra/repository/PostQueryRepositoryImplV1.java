@@ -96,35 +96,45 @@ public class PostQueryRepositoryImplV1 implements PostQueryRepositoryV1{
     PageRequest pageRequest = query.getPageRequest();
     int size = pageRequest.clampSize(MIN_PAGE_SIZE, MAX_PAGE_SIZE);
     Map<String, AttributeValue> lastEvaluatedKey = CursorCodec.decode(pageRequest.getCursor());
-
-    List<Post> posts = new ArrayList<>(size);
-    do {
-      int remainingSize = size - posts.size();
-      QueryRequest request =
-          query.isMine()
-              ? buildMinePageRequest(query, remainingSize, lastEvaluatedKey)
-              : buildPublishedPageRequest(query, remainingSize, lastEvaluatedKey);
-
-      QueryResponse response = dynamoDbClient.query(request);
-      response.items().stream()
-          .map(PostItemMapper::toDomain)
-          .forEach(posts::add);
-
-      lastEvaluatedKey = response.lastEvaluatedKey();
-    } while (posts.size() < size
-        && lastEvaluatedKey != null
-        && !lastEvaluatedKey.isEmpty());
-
-    String nextCursor = CursorCodec.encode(lastEvaluatedKey);
-
-    List<Post> fixedPosts = query.canShowFixedPosts()
+    List<Post> fixedPosts = shouldShowFixedPosts(query, pageRequest)
         ? findFixedPosts(query)
         : List.of();
+    Set<String> fixedIds = postIds(fixedPosts);
+    int regularSize = Math.max(size - fixedPosts.size(), 0);
+
+    List<Post> posts = new ArrayList<>(regularSize);
+    if (regularSize > 0) {
+      do {
+        int remainingSize = regularSize - posts.size();
+        QueryRequest request =
+            query.isMine()
+                ? buildMinePageRequest(query, remainingSize, lastEvaluatedKey)
+                : buildPublishedPageRequest(query, remainingSize, lastEvaluatedKey);
+
+        QueryResponse response = dynamoDbClient.query(request);
+        response.items().stream()
+            .map(PostItemMapper::toDomain)
+            .filter(post -> post != null && !fixedIds.contains(post.getId()))
+            .forEach(posts::add);
+
+        lastEvaluatedKey = response.lastEvaluatedKey();
+      } while (posts.size() < regularSize
+          && lastEvaluatedKey != null
+          && !lastEvaluatedKey.isEmpty());
+    }
+
+    String nextCursor = CursorCodec.encode(lastEvaluatedKey);
 
     return PageResult.of(
         mergeFixedPosts(fixedPosts, posts),
         nextCursor,
         nextCursor != null);
+  }
+
+  private static boolean shouldShowFixedPosts(
+      GetSummarizedPostPageQuery query, PageRequest pageRequest) {
+    return query.canShowFixedPosts()
+        && (pageRequest.getCursor() == null || pageRequest.getCursor().isBlank());
   }
 
   private List<Post> findFixedPosts(GetSummarizedPostPageQuery query) {
@@ -196,6 +206,19 @@ public class PostQueryRepositoryImplV1 implements PostQueryRepositoryV1{
           .forEach(merged::add);
     }
     return merged;
+  }
+
+  private static Set<String> postIds(List<Post> posts) {
+    Set<String> ids = new HashSet<>();
+    if (posts == null) {
+      return ids;
+    }
+
+    posts.stream()
+        .map(Post::getId)
+        .filter(id -> id != null && !id.isBlank())
+        .forEach(ids::add);
+    return ids;
   }
 
   private QueryRequest buildMinePageRequest(
