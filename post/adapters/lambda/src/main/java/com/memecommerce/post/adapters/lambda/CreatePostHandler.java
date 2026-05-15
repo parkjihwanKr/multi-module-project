@@ -56,6 +56,7 @@ public class CreatePostHandler
         return ApiErrorResponses.forbidden(
             "UNAUTHORIZED", "게시글 생성 권한이 없습니다.", t0);
       }
+      String role = AuthClaims.extractRole(httpRequest);
 
       // 4) 요청 Body를 게시글 생성 DTO로 역직렬화
       PostRequestDto.CreateOneDto dto =
@@ -72,7 +73,7 @@ public class CreatePostHandler
 
       // 6) 인증 사용자 정보와 DTO를 app 계층 요청 객체로 변환 후 게시글 생성
       CreatePostResponse response = postApplicationService.create(
-          PostApiConverter.toCreateRequest(sub, dto));
+          PostApiConverter.toCreateRequest(sub, role, dto));
 
       // 7) 생성 결과를 표준 응답으로 감싸서 성공 응답 반환
       StandardResponse<CreatePostResponse> payload = StandardResponse.ok(response);

@@ -6,23 +6,26 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public final class GetSummarizedPostPageRequest {
+public final class GetPostSummaryPageRequest {
   private final PageRequest pageRequest;
   private final String sort;
   private final String ownerSub;
+  private final String viewerRole;
   private final String status;
   private final Boolean mine;
 
   @Builder
-  private GetSummarizedPostPageRequest(
+  private GetPostSummaryPageRequest(
       PageRequest pageRequest,
       String sort,
       String ownerSub,
+      String viewerRole,
       String status,
       Boolean mine) {
     this.pageRequest = ValidationAssert.requireNonNull("pageRequest", pageRequest);
     this.sort = ValidationAssert.trimToNull(sort);
     this.ownerSub = ValidationAssert.trimToNull(ownerSub);
+    this.viewerRole = ValidationAssert.trimToNull(viewerRole);
     this.status = ValidationAssert.trimToNull(status);
     this.mine = mine == null ? Boolean.FALSE : mine;
 
@@ -31,16 +34,18 @@ public final class GetSummarizedPostPageRequest {
         "mine 조회는 ownerSub가 필요합니다.");
   }
 
-  public static GetSummarizedPostPageRequest of(
+  public static GetPostSummaryPageRequest of(
       PageRequest pageRequest,
       String sort,
       String ownerSub,
+      String viewerRole,
       String status,
       Boolean mine) {
-    return GetSummarizedPostPageRequest.builder()
+    return GetPostSummaryPageRequest.builder()
         .pageRequest(pageRequest)
         .sort(sort)
         .ownerSub(ownerSub)
+        .viewerRole(viewerRole)
         .status(status)
         .mine(mine)
         .build();

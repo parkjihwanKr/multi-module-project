@@ -14,6 +14,7 @@ import com.memecommerce.file.port.usecase.command.EnqueueFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.PatchMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.command.post.CreatePostImageFilesCommand;
+import com.memecommerce.file.port.usecase.command.post.ReplacePostImageFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductCertificateFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductImageFilesCommand;
@@ -121,6 +122,11 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   @Override
   public List<StoredFileRef> createPostImageFiles(CreatePostImageFilesCommand command) {
     return postFileService.createPostImageFiles(command);
+  }
+
+  @Override
+  public List<StoredFileRef> replacePostImageFiles(ReplacePostImageFilesCommand command) {
+    return postFileService.replacePostImageFiles(command);
   }
 
   @Override

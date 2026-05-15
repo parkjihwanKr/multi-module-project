@@ -18,24 +18,24 @@ import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.post.port.app.PostApplicationServiceV1;
-import com.memecommerce.post.port.usecase.request.GetSummarizedPostPageRequest;
-import com.memecommerce.post.port.usecase.response.GetSummarizedPostResponse;
+import com.memecommerce.post.port.usecase.request.GetPostSummaryPageRequest;
+import com.memecommerce.post.port.usecase.response.GetPostSummaryPageResponse;
 
 /*
- * Lambda Func name : get-summarized-posts-adapters
+ * Lambda Func name : get-post-summary-page-adapters
  * Route Path :
- *   GET /v1/posts/summarized?cursor=xxx&size=20&sort=LATEST&status=ACTIVE&mine=true
+ *   GET /v1/posts/summarized?cursor=xxx&size=15&sort=LATEST&status=ACTIVE&mine=true
  */
-public class GetSummarizedPostPageHandler
+public class GetPostSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final PostApplicationServiceV1 postApplicationService;
 
-  public GetSummarizedPostPageHandler() {
+  public GetPostSummaryPageHandler() {
     this(PlatformWiring.postApplicationService());
   }
 
-  public GetSummarizedPostPageHandler(PostApplicationServiceV1 postApplicationService) {
+  public GetPostSummaryPageHandler(PostApplicationServiceV1 postApplicationService) {
     this.postApplicationService = postApplicationService;
   }
 
@@ -50,6 +50,7 @@ public class GetSummarizedPostPageHandler
     try {
       // 3) 로그인 사용자가 있으면 mine 필터 처리를 위해 sub 추출
       String sub = AuthClaims.extractSub(httpRequest);
+      String role = AuthClaims.extractRole(httpRequest);
 
       // 4) 커서 기반 페이지 조회 QueryStringParam 추출
       String cursor = PageRequest.trimToNull(
@@ -76,19 +77,20 @@ public class GetSummarizedPostPageHandler
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
       // 8) 게시글 요약 페이지 조회 요청 객체 구성
-      GetSummarizedPostPageRequest request = GetSummarizedPostPageRequest.of(
+      GetPostSummaryPageRequest request = GetPostSummaryPageRequest.of(
           pageRequest,
           sortRaw, // PostSortType.from(sortRaw),
           sub,
+          role,
           statusRaw, // == null ? null : PostStatus.from(statusRaw),
           Boolean.parseBoolean(mineRaw));
 
       // 9) app 계층으로 게시글 요약 페이지 조회 요청
-      PageResult<GetSummarizedPostResponse> response =
-          postApplicationService.getSummarized(request);
+      PageResult<GetPostSummaryPageResponse> response =
+          postApplicationService.getSummaryPage(request);
 
       // 10) 조회 결과를 표준 응답으로 감싸서 성공 응답 반환
-      StandardResponse<PageResult<GetSummarizedPostResponse>> payload =
+      StandardResponse<PageResult<GetPostSummaryPageResponse>> payload =
           StandardResponse.ok(response);
       return ApiSuccessResponses.ok(
           payload, t0, event.getRequestContext().getRequestId());

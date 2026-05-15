@@ -16,17 +16,22 @@ public final class Post {
   public static final String USER_SUB_CREATED_AT_INDEX = "UserSubCreatedAtIndex";
   public static final String STATUS_CREATED_AT_INDEX = "StatusCreatedAtIndex";
   public static final String TYPE_CREATED_AT_INDEX = "TypeCreatedAtIndex";
+  public static final String FIXED_UNTIL_INDEX = "FixedUntilIndex";
 
   private final String id;
   private final String userSub;
   private final String title;
   private final String content;
   private final String type;
-  private final String status;
+  private final PostStatus status;
+  private final PostAccessLevel accessLevel;
   private final List<String> imageKeyList;
+  private final String representativeImageKey;
   private final int commentCount;
   private final int reactionCount;
   private final boolean pinned;
+  private final String fixedIndexKey;
+  private final Instant fixedUntil;
   private final boolean deleted;
   private final Instant createdAt;
   private final Instant updatedAt;
@@ -39,11 +44,15 @@ public final class Post {
       String title,
       String content,
       String type,
-      String status,
+      PostStatus status,
+      PostAccessLevel accessLevel,
       List<String> imageKeyList,
+      String representativeImageKey,
       int commentCount,
       int reactionCount,
       boolean pinned,
+      String fixedIndexKey,
+      Instant fixedUntil,
       boolean deleted,
       Instant createdAt,
       Instant updatedAt,
@@ -55,10 +64,14 @@ public final class Post {
     this.content = content;
     this.type = type;
     this.status = status;
+    this.accessLevel = accessLevel == null ? PostAccessLevel.PUBLIC : accessLevel;
     this.imageKeyList = imageKeyList;
+    this.representativeImageKey = representativeImageKey;
     this.commentCount = commentCount;
     this.reactionCount = reactionCount;
     this.pinned = pinned;
+    this.fixedIndexKey = fixedIndexKey;
+    this.fixedUntil = fixedUntil;
     this.deleted = deleted;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
@@ -95,14 +108,26 @@ public final class Post {
   }
 
   @DynamoDbAttribute("status")
+  @DynamoDbConvertedBy(PostStatusConverter.class)
   @DynamoDbSecondaryPartitionKey(indexNames = STATUS_CREATED_AT_INDEX)
-  public String getStatus() {
+  public PostStatus getStatus() {
     return status;
+  }
+
+  @DynamoDbAttribute("accessLevel")
+  @DynamoDbConvertedBy(PostAccessLevelConverter.class)
+  public PostAccessLevel getAccessLevel() {
+    return accessLevel;
   }
 
   @DynamoDbAttribute("imageKeyList")
   public List<String> getImageKeyList() {
     return imageKeyList;
+  }
+
+  @DynamoDbAttribute("representativeImageKey")
+  public String getRepresentativeImageKey() {
+    return representativeImageKey;
   }
 
   @DynamoDbAttribute("commentCount")
@@ -118,6 +143,19 @@ public final class Post {
   @DynamoDbAttribute("pinned")
   public boolean isPinned() {
     return pinned;
+  }
+
+  @DynamoDbAttribute("fixedIndexKey")
+  @DynamoDbSecondaryPartitionKey(indexNames = FIXED_UNTIL_INDEX)
+  public String getFixedIndexKey() {
+    return fixedIndexKey;
+  }
+
+  @DynamoDbAttribute("fixedUntil")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  @DynamoDbSecondarySortKey(indexNames = FIXED_UNTIL_INDEX)
+  public Instant getFixedUntil() {
+    return fixedUntil;
   }
 
   @DynamoDbAttribute("deleted")
@@ -161,10 +199,14 @@ public final class Post {
         .content(content)
         .type(type)
         .status(status)
+        .accessLevel(accessLevel)
         .imageKeyList(imageKeyList)
+        .representativeImageKey(representativeImageKey)
         .commentCount(commentCount)
         .reactionCount(reactionCount)
         .pinned(pinned)
+        .fixedIndexKey(fixedIndexKey)
+        .fixedUntil(fixedUntil)
         .deleted(deleted)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
@@ -178,11 +220,15 @@ public final class Post {
     private String title;
     private String content;
     private String type;
-    private String status;
+    private PostStatus status;
+    private PostAccessLevel accessLevel;
     private List<String> imageKeyList;
+    private String representativeImageKey;
     private int commentCount;
     private int reactionCount;
     private boolean pinned;
+    private String fixedIndexKey;
+    private Instant fixedUntil;
     private boolean deleted;
     private Instant createdAt;
     private Instant updatedAt;
@@ -200,11 +246,15 @@ public final class Post {
     public Builder title(String v) { this.title = v; return this; }
     public Builder content(String v) { this.content = v; return this; }
     public Builder type(String v) { this.type = v; return this; }
-    public Builder status(String v) { this.status = v; return this; }
+    public Builder status(PostStatus v) { this.status = v; return this; }
+    public Builder accessLevel(PostAccessLevel v) { this.accessLevel = v; return this; }
     public Builder imageKeyList(List<String> v) { this.imageKeyList = v; return this; }
+    public Builder representativeImageKey(String v) { this.representativeImageKey = v; return this; }
     public Builder commentCount(int v) { this.commentCount = v; return this; }
     public Builder reactionCount(int v) { this.reactionCount = v; return this; }
     public Builder pinned(boolean v) { this.pinned = v; return this; }
+    public Builder fixedIndexKey(String v) { this.fixedIndexKey = v; return this; }
+    public Builder fixedUntil(Instant v) { this.fixedUntil = v; return this; }
     public Builder deleted(boolean v) { this.deleted = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
@@ -219,10 +269,14 @@ public final class Post {
           content,
           type,
           status,
+          accessLevel,
           imageKeyList,
+          representativeImageKey,
           commentCount,
           reactionCount,
           pinned,
+          fixedIndexKey,
+          fixedUntil,
           deleted,
           createdAt,
           updatedAt,

@@ -1,5 +1,9 @@
 package com.memecommerce.post.app.policy.create;
 
+import com.memecommerce.post.domain.entity.PostAccessLevel;
+
 public interface CreatePostPolicy {
-  void validate(String title, String content);
+  PostAccessLevel validateAndReturnAccessLevel(
+      String title, String content,
+      String requestAccessLevel, String userAccessLevel);
 }

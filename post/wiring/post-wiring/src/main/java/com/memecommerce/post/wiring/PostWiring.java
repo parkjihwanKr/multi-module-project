@@ -7,22 +7,30 @@ import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.post.app.PostApplicationServiceImplV1;
 import com.memecommerce.post.app.create.CreatePostApplicationServiceImplV1;
 import com.memecommerce.post.app.get.GetPostApplicationServiceImplV1;
+import com.memecommerce.post.app.patch.PatchPostApplicationServiceImplV1;
 import com.memecommerce.post.app.policy.PostPolicies;
 import com.memecommerce.post.app.policy.create.CreatePostPolicy;
 import com.memecommerce.post.app.policy.create.CreatePostPolicyImplV1;
 import com.memecommerce.post.app.policy.get.GetPostPolicy;
 import com.memecommerce.post.app.policy.get.GetPostPolicyImplV1;
+import com.memecommerce.post.app.policy.patch.PatchPostPolicy;
+import com.memecommerce.post.app.policy.patch.PatchPostPolicyImplV1;
 import com.memecommerce.post.app.policy.profanity.PostContentPolicy;
 import com.memecommerce.post.app.policy.profanity.PostContentPolicyImplV1;
+import com.memecommerce.post.app.policy.softdelete.SoftDeleteOrRestorePostPolicy;
+import com.memecommerce.post.app.policy.softdelete.SoftDeleteOrRestorePostPolicyImplV1;
+import com.memecommerce.post.app.softdelete.SoftDeleteOrRestorePostApplicationServiceImplV1;
 import com.memecommerce.post.domain.factory.PostFactory;
 import com.memecommerce.post.infra.repository.PostAtomicRepositoryImplV1;
 import com.memecommerce.post.infra.repository.PostQueryRepositoryImplV1;
 import com.memecommerce.post.infra.service.PostCommandServiceImplV1;
 import com.memecommerce.post.infra.service.PostQueryServiceImplV1;
 import com.memecommerce.post.infra.validator.PostValidator;
+import com.memecommerce.post.port.app.PatchPostApplicationServiceV1;
 import com.memecommerce.post.port.app.PostApplicationServiceV1;
-import com.memecommerce.post.port.app.PostCreateApplicationServiceV1;
-import com.memecommerce.post.port.app.PostGetApplicationServiceV1;
+import com.memecommerce.post.port.app.CreatePostApplicationServiceV1;
+import com.memecommerce.post.port.app.GetPostApplicationServiceV1;
+import com.memecommerce.post.port.app.SoftDeleteOrRestorePostApplicationServiceV1;
 import com.memecommerce.post.port.repository.PostAtomicRepositoryV1;
 import com.memecommerce.post.port.repository.PostQueryRepositoryV1;
 import com.memecommerce.post.port.service.PostCommandServiceV1;
@@ -47,9 +55,13 @@ public final class PostWiring {
   private static volatile PostContentPolicy cachedPostContentPolicy;
   private static volatile CreatePostPolicy cachedCreatePostPolicy;
   private static volatile GetPostPolicy cachedGetPostPolicy;
+  private static volatile SoftDeleteOrRestorePostPolicy cachedSoftDeleteOrRestorePostPolicy;
+  private static volatile PatchPostPolicy patchPostPolicy;
   private static volatile PostPolicies cachedPolicies;
-  private static volatile PostCreateApplicationServiceV1 cachedCreateApplicationService;
-  private static volatile PostGetApplicationServiceV1 cachedGetApplicationService;
+  private static volatile CreatePostApplicationServiceV1 cachedCreateApplicationService;
+  private static volatile GetPostApplicationServiceV1 cachedGetApplicationService;
+  private static volatile SoftDeleteOrRestorePostApplicationServiceV1 cachedSoftDeleteOrRestoreApplicationService;
+  private static volatile PatchPostApplicationServiceV1 cachedPatchApplicationService;
   private static volatile PostApplicationServiceV1 cachedApplicationService;
   private static volatile PostValidator cachedValidator;
   public static DynamoDbClient dynamoDbClient() {
@@ -140,7 +152,9 @@ public final class PostWiring {
 
     synchronized (PostWiring.class) {
       if (cachedPolicies == null) {
-        cachedPolicies = new PostPolicies(createPostPolicy(), getPostPolicy());
+        cachedPolicies = new PostPolicies(
+            createPostPolicy(), getPostPolicy(),
+            softDeleteOrRestorePostPolicy(), patchPostPolicy());
       }
       return cachedPolicies;
     }
@@ -167,6 +181,30 @@ public final class PostWiring {
         cachedGetPostPolicy = new GetPostPolicyImplV1();
       }
       return cachedGetPostPolicy;
+    }
+  }
+
+  public static SoftDeleteOrRestorePostPolicy softDeleteOrRestorePostPolicy() {
+    SoftDeleteOrRestorePostPolicy local = cachedSoftDeleteOrRestorePostPolicy;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedSoftDeleteOrRestorePostPolicy == null) {
+        cachedSoftDeleteOrRestorePostPolicy = new SoftDeleteOrRestorePostPolicyImplV1();
+      }
+      return cachedSoftDeleteOrRestorePostPolicy;
+    }
+  }
+
+  public static PatchPostPolicy patchPostPolicy() {
+    PatchPostPolicy local = patchPostPolicy;
+    if (local != null) return local;
+
+    synchronized (PostWiring.class) {
+      if (patchPostPolicy == null) {
+        patchPostPolicy = new PatchPostPolicyImplV1();
+      }
+      return patchPostPolicy;
     }
   }
 
@@ -205,16 +243,18 @@ public final class PostWiring {
         cachedApplicationService =
             new PostApplicationServiceImplV1(
                 createApplicationService(userQueryOutboundPort, fileOutboundPort),
-                getApplicationService());
+                getApplicationService(userQueryOutboundPort),
+                softDeleteOrRestoreApplicationService(userQueryOutboundPort),
+                patchApplicationService(userQueryOutboundPort, fileOutboundPort));
       }
       return cachedApplicationService;
     }
   }
 
-  public static PostCreateApplicationServiceV1 createApplicationService(
+  public static CreatePostApplicationServiceV1 createApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
       FileOutboundPortV1 fileOutboundPort) {
-    PostCreateApplicationServiceV1 local = cachedCreateApplicationService;
+    CreatePostApplicationServiceV1 local = cachedCreateApplicationService;
     if (local != null) return local;
 
     synchronized (PostWiring.class) {
@@ -230,16 +270,53 @@ public final class PostWiring {
     }
   }
 
-  public static PostGetApplicationServiceV1 getApplicationService() {
-    PostGetApplicationServiceV1 local = cachedGetApplicationService;
+  public static GetPostApplicationServiceV1 getApplicationService(
+      UserQueryOutboundPortV1 userQueryOutboundPort
+  ) {
+    GetPostApplicationServiceV1 local = cachedGetApplicationService;
     if (local != null) return local;
 
     synchronized (PostWiring.class) {
       if (cachedGetApplicationService == null) {
         cachedGetApplicationService
-            = new GetPostApplicationServiceImplV1(queryService());
+            = new GetPostApplicationServiceImplV1(
+                queryService(), policies(), userQueryOutboundPort);
       }
       return cachedGetApplicationService;
+    }
+  }
+
+  public static SoftDeleteOrRestorePostApplicationServiceV1 softDeleteOrRestoreApplicationService(
+      UserQueryOutboundPortV1 userQueryOutboundPort) {
+    SoftDeleteOrRestorePostApplicationServiceV1 local = cachedSoftDeleteOrRestoreApplicationService;
+    if (local != null)
+      return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedSoftDeleteOrRestoreApplicationService == null) {
+        cachedSoftDeleteOrRestoreApplicationService
+            = new SoftDeleteOrRestorePostApplicationServiceImplV1(
+            queryService(), commandService(), policies(), userQueryOutboundPort);
+      }
+      return cachedSoftDeleteOrRestoreApplicationService;
+    }
+  }
+
+  public static PatchPostApplicationServiceV1 patchApplicationService(
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      FileOutboundPortV1 fileOutboundPort) {
+    PatchPostApplicationServiceV1 local = cachedPatchApplicationService;
+    if (local != null)
+      return local;
+
+    synchronized (PostWiring.class) {
+      if (cachedPatchApplicationService == null) {
+        cachedPatchApplicationService
+            = new PatchPostApplicationServiceImplV1(
+            queryService(), commandService(), policies(),
+            userQueryOutboundPort, fileOutboundPort);
+      }
+      return cachedPatchApplicationService;
     }
   }
 }

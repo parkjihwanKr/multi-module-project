@@ -18,6 +18,9 @@ public final class CreatePostRequest {
   private final String type;
   private final List<String> imageKeyList;
   private final List<S3ObjectMeta> images;
+  private final String representativeImageKey;
+  private final String role;
+  private final String accessLevel;
   private final boolean pinned;
 
   @Builder
@@ -28,6 +31,9 @@ public final class CreatePostRequest {
       String type,
       List<String> imageKeyList,
       List<S3ObjectMeta> images,
+      String representativeImageKey,
+      String role,
+      String accessLevel,
       boolean pinned){
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.title = ValidationAssert.requireNonBlank("title", title);
@@ -35,6 +41,9 @@ public final class CreatePostRequest {
     this.type = normalizeType(type);
     this.imageKeyList = validateImageKeyList(imageKeyList);
     this.images = validateImages(images);
+    this.representativeImageKey = ValidationAssert.trimToNull(representativeImageKey);
+    this.role = role;
+    this.accessLevel = accessLevel == null ? "PUBLIC" : accessLevel;
     this.pinned = pinned;
   }
 
@@ -45,6 +54,9 @@ public final class CreatePostRequest {
       String type,
       List<String> imageKeyList,
       List<S3ObjectMeta> images,
+      String representativeImageKey,
+      String role,
+      String accessLevel,
       boolean pinned){
     return CreatePostRequest.builder()
         .sub(sub)
@@ -53,6 +65,9 @@ public final class CreatePostRequest {
         .type(type)
         .imageKeyList(imageKeyList)
         .images(images)
+        .representativeImageKey(representativeImageKey)
+        .role(role)
+        .accessLevel(accessLevel)
         .pinned(pinned)
         .build();
   }
