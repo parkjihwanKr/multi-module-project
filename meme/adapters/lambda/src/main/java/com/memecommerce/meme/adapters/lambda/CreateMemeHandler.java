@@ -50,7 +50,7 @@ public class CreateMemeHandler implements RequestHandler<APIGatewayV2HTTPEvent, 
     var request = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(request);
 
-    // 2) Body ?占쎌떛 + DTO 寃占?
+    // 2) Body DTO Validation 검증
     // - Meme ?占쎌쨷 ?占쎈줈??理쒙옙? ??占??占쎌슜
     try {
       MemeRequestDto.CreateDto dto = null;

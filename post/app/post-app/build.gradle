@@ -1,6 +1,8 @@
 dependencies {
     implementation project(":post:port:post-port")
     implementation project(":post:domain:post-domain")
+    implementation project(":comment:port:comment-port")
+    implementation project(":comment:domain:comment-domain")
 
     implementation project(":user:port:user-port")
     implementation project(":file:port:file-port")

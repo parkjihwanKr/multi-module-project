@@ -1,5 +1,8 @@
 package com.memecommerce.post.port.usecase.response;
 
+import com.memecommerce.comment.domain.entity.Comment;
+import com.memecommerce.comment.port.usecase.response.GetCommentResponse;
+import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.post.domain.entity.Post;
 import java.time.Instant;
 import java.util.List;
@@ -23,13 +26,26 @@ public final class GetPostResponse {
   private final String fixedUntil;
   private final String createdAt;
   private final String updatedAt;
+  private final PageResult<GetCommentResponse> comments;
 
   @Builder
   private GetPostResponse(
-      String id, String userSub, String title, String content, String type,
-      String status, String accessLevel, List<String> imageKeyList, String representativeImageKey,
-      int commentCount, int reactionCount, boolean pinned, Instant fixedUntil, Instant createdAt,
-      Instant updatedAt){
+      String id,
+      String userSub,
+      String title,
+      String content,
+      String type,
+      String status,
+      String accessLevel,
+      List<String> imageKeyList,
+      String representativeImageKey,
+      int commentCount,
+      int reactionCount,
+      boolean pinned,
+      Instant fixedUntil,
+      Instant createdAt,
+      Instant updatedAt,
+      PageResult<GetCommentResponse> comments) {
     this.id = id;
     this.userSub = userSub;
     this.title = title;
@@ -45,9 +61,14 @@ public final class GetPostResponse {
     this.fixedUntil = PostResponseSupport.isoInstant(fixedUntil);
     this.createdAt = PostResponseSupport.isoInstant(createdAt);
     this.updatedAt = PostResponseSupport.isoInstant(updatedAt);
+    this.comments = comments == null ? PageResult.empty() : comments;
   }
 
-  public static GetPostResponse from(Post post){
+  public static GetPostResponse from(Post post) {
+    return from(post, PageResult.empty());
+  }
+
+  public static GetPostResponse from(Post post, PageResult<Comment> comments) {
     if (post == null) return null;
     return GetPostResponse.builder()
         .id(post.getId())
@@ -65,6 +86,15 @@ public final class GetPostResponse {
         .fixedUntil(post.getFixedUntil())
         .createdAt(post.getCreatedAt())
         .updatedAt(post.getUpdatedAt())
+        .comments(toCommentResponsePage(comments))
         .build();
+  }
+
+  private static PageResult<GetCommentResponse> toCommentResponsePage(
+      PageResult<Comment> comments) {
+    if (comments == null) {
+      return PageResult.empty();
+    }
+    return comments.mapItems(GetCommentResponse::from);
   }
 }

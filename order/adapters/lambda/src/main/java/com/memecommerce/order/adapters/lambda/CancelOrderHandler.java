@@ -50,7 +50,7 @@ public class CancelOrderHandler
     String sub = AuthClaims.extractSub(request);
     if (sub == null || sub.isBlank()) {
       return ApiErrorResponses.forbidden(
-          ErrorCode.FORBIDDEN.getCode(), "?占쎌쬆 ?占쎈낫媛 ?占쎌뒿?占쎈떎.", t0);
+          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 jwt token 안에 존재하지 않습니다.", t0);
     }
 
     // 濡쒓렇 而⑦뀓?占쏀듃: ?占쎈뼡 ?占쎌쇅媛 ?占쎈룄 orderId/productId媛 ?占쎈룄占?
@@ -68,7 +68,7 @@ public class CancelOrderHandler
             ErrorCode.BAD_REQUEST.getCode(), "orderId(path parameter)媛 ?占쎈씫?占쎌뿀?占쎈땲??", t0);
       orderId = pathOrderId;
 
-      // 3) Body ?占쎌떛 + DTO 寃占?
+      // 3) Body DTO Validation 검증
       OrderRequestDto.CancelOneDto dto =
           OM.readValue(request.body(), OrderRequestDto.CancelOneDto.class);
       var violations = VALIDATOR.validate(dto);

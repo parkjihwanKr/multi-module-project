@@ -72,24 +72,21 @@ public enum PostAccessLevel {
   public static PostAccessLevel canCrud(
       PostAccessLevel accessLevel, String role){
     String normalized = normalizeRole(role);
-    switch (accessLevel) {
-      case PUBLIC, USER -> {
-        break;
-      }
-      case SELLER -> {
-        if (!"SELLER".equals(normalized)
-            && !"ILLUSTRATOR".equals(normalized)
-            && !"ADMIN".equals(normalized))
-          throw new PostCustomException(PostExceptionCode.UNAUTHORIZED_CREATE_OR_UPDATE);
-        break;
-      }
-      case ADMIN -> {
-        if (!"ADMIN".equals(normalized))
-          throw new PostCustomException(PostExceptionCode.UNAUTHORIZED_CREATE_OR_UPDATE);
-        break;
-      }
-      default -> throw new PostCustomException(PostExceptionCode.NOT_EXIST_ACCESS_LEVEL);
+    if (normalized == null) {
+      throw new PostCustomException(PostExceptionCode.UNAUTHORIZED_CREATE_OR_UPDATE);
     }
+
+    List<PostAccessLevel> allowedAccessLevels = switch (normalized) {
+      case "USER" -> List.of(PUBLIC, USER);
+      case "SELLER", "ILLUSTRATOR" -> List.of(PUBLIC, USER, SELLER);
+      case "ADMIN" -> List.of(PUBLIC, USER, SELLER, ADMIN);
+      default -> throw new PostCustomException(PostExceptionCode.UNAUTHORIZED_CREATE_OR_UPDATE);
+    };
+
+    if (!allowedAccessLevels.contains(accessLevel)) {
+      throw new PostCustomException(PostExceptionCode.UNAUTHORIZED_CREATE_OR_UPDATE);
+    }
+
     return accessLevel;
   }
 }

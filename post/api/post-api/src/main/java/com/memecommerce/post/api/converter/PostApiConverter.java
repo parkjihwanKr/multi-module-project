@@ -1,5 +1,6 @@
 package com.memecommerce.post.api.converter;
 
+import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.post.api.dto.PostRequestDto.CreateOneDto;
 import com.memecommerce.post.api.dto.PostRequestDto.PatchImageDto;
 import com.memecommerce.post.api.dto.PostRequestDto.PatchOneDto;
@@ -28,8 +29,8 @@ public final class PostApiConverter {
   }
 
   public static GetPostRequest toGetPostRequest(
-      String id, String sub, String role){
-    return GetPostRequest.of(id, sub, role);
+      String id, String sub, String role, PageRequest commentPageRequest){
+    return GetPostRequest.of(id, sub, role, commentPageRequest);
   }
 
   public static SoftDeleteOrRestorePostRequest toSoftDeleteOrRestorePostRequest(

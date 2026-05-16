@@ -49,7 +49,7 @@ public class ConfirmOrderTossPaymentHandler
     String sub = AuthClaims.extractSub(request);
     if (sub == null || sub.isBlank()) {
       return ApiErrorResponses.forbidden(
-          ErrorCode.FORBIDDEN.getCode(), "Authentication information is missing.", t0);
+          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 jwt token 안에 존재하지 않습니다.", t0);
     }
 
     try {

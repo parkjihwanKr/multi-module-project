@@ -27,9 +27,9 @@ public final class CreatePostResponse {
   @Builder
   private CreatePostResponse(
       String id, String userSub, String title, String content, String type,
-      String status, String accessLevel, List<String> imageKeyList, String representativeImageKey,
-      int commentCount, int reactionCount, boolean pinned, Instant fixedUntil, Instant createdAt,
-      Instant updatedAt){
+      String status, String accessLevel, List<String> imageKeyList,
+      String representativeImageKey, int commentCount, int reactionCount, boolean pinned,
+      Instant fixedUntil, Instant createdAt, Instant updatedAt){
     this.id = id;
     this.userSub = userSub;
     this.title = title;

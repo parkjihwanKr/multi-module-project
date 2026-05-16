@@ -1,5 +1,7 @@
 package com.memecommerce.post.port.usecase.request;
 
+import com.memecommerce.common.pagination.PageRequest;
+import com.memecommerce.common.pagination.PageRequestDefaults;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -9,19 +11,26 @@ public class GetPostRequest {
   private final String id;
   private final String sub;
   private final String role;
+  private final PageRequest commentPageRequest;
 
   @Builder
-  private GetPostRequest(String id, String sub, String role) {
+  private GetPostRequest(String id, String sub, String role, PageRequest commentPageRequest) {
     this.id = id;
     this.sub = sub;
     this.role = role;
+    this.commentPageRequest =
+        commentPageRequest == null
+            ? PageRequest.of(PageRequestDefaults.DEFAULT_SIZE, null)
+            : commentPageRequest;
   }
 
-  public static GetPostRequest of(String id, String sub, String role) {
+  public static GetPostRequest of(
+      String id, String sub, String role, PageRequest commentPageRequest) {
     return GetPostRequest.builder()
         .id(id)
         .sub(sub)
         .role(role)
+        .commentPageRequest(commentPageRequest)
         .build();
   }
 }

@@ -50,7 +50,7 @@ public class DeleteNotificationHandler
     var httpRequest = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(httpRequest);
     try {
-      // 3) Body ?占쎌떛 + DTO 寃占?
+      // 3) Body DTO Validation 검증
       NotificationRequestDto.DeleteDto dto =
           OM.readValue(httpRequest.body(), NotificationRequestDto.DeleteDto.class);
       var violations = VALIDATOR.validate(dto);

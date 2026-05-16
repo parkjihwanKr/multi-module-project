@@ -46,7 +46,7 @@ public class RestoreOrderHandler
     String sub = AuthClaims.extractSub(httpRequest);
     if (sub == null || sub.isBlank())
       return ApiErrorResponses.forbidden(
-          ErrorCode.FORBIDDEN.getCode(), "?占쎌쬆 ?占쎈낫媛 ?占쎌뒿?占쎈떎.", t0);
+          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 jwt token 안에 존재하지 않습니다.", t0);
 
     try {
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");

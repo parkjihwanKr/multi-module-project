@@ -52,7 +52,7 @@ public class SendBroadcastNotificationHandler
     var httpRequest = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(httpRequest);
     try {
-      // 3) Body ?占쎌떛 + DTO 寃占?
+      // 3) Body DTO Validation 검증
       NotificationRequestDto.SendBroadcastDto dto =
           OM.readValue(httpRequest.body(), NotificationRequestDto.SendBroadcastDto.class);
       var violations = VALIDATOR.validate(dto);
