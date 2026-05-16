@@ -1,0 +1,525 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Post - HTTP API + Lambda + DynamoDB"
+
+Parameters:
+  ApiName:
+    Type: String
+    Default: "api-post"
+  DeployEnv:
+    Type: String
+    Default: "dev"
+  PostTableName:
+    Type: String
+    Default: "memecommerce-posts"
+  UsersTableName:
+    Type: String
+    Default: "memecommerce-users"
+  FileTableName:
+    Type: String
+    Default: "memecommerce-files"
+  FileOutboxTableName:
+    Type: String
+    Default: "memecommerce-file-outbox"
+  FileOutboxQueueUrl:
+    Type: String
+    Default: ""
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing post adapters jar"
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing post adapters jar"
+  Runtime:
+    Type: String
+    Default: "java17"
+  MemorySize:
+    Type: Number
+    Default: 1024
+  Timeout:
+    Type: Number
+    Default: 30
+
+Resources:
+  PostsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref PostTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: userSub
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: type
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
+        - AttributeName: fixedIndexKey
+          AttributeType: S
+        - AttributeName: fixedUntil
+          AttributeType: N
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: UserSubCreatedAtIndex
+          KeySchema:
+            - AttributeName: userSub
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: StatusCreatedAtIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: TypeCreatedAtIndex
+          KeySchema:
+            - AttributeName: type
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: FixedUntilIndex
+          KeySchema:
+            - AttributeName: fixedIndexKey
+              KeyType: HASH
+            - AttributeName: fixedUntil
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: post
+
+  PostLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-post-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: post-lambda-dynamodb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: PostTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt PostsTable.Arn
+                  - !Sub "${PostsTable.Arn}/index/*"
+              - Sid: PostCrossDomainTables
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:Scan
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileOutboxTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${FileOutboxTableName}/index/*"
+        - PolicyName: post-lambda-sqs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: FileOutboxQueuePublish
+                Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:memecommerce-file-*"
+
+  PostHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+
+  PostHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref PostHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  CreatePostFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "create-post-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.post.adapters.lambda.CreatePostHandler::handleRequest"
+      Role: !GetAtt PostLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ENV_TABLE: !Ref PostsTable
+          USERS_TABLE: !Ref UsersTableName
+          FILE_TABLE_NAME: !Ref FileTableName
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTableName
+          FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueueUrl
+
+  GetPostFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-post-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.post.adapters.lambda.GetPostHandler::handleRequest"
+      Role: !GetAtt PostLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ENV_TABLE: !Ref PostsTable
+          USERS_TABLE: !Ref UsersTableName
+          FILE_TABLE_NAME: !Ref FileTableName
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTableName
+          FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueueUrl
+
+  GetPostSummaryPageFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-post-summary-page-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.post.adapters.lambda.GetPostSummaryPageHandler::handleRequest"
+      Role: !GetAtt PostLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ENV_TABLE: !Ref PostsTable
+          USERS_TABLE: !Ref UsersTableName
+          FILE_TABLE_NAME: !Ref FileTableName
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTableName
+          FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueueUrl
+
+  GetPublicPostSummaryListFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-public-post-summary-list-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.post.adapters.lambda.GetPublicPostSummaryListHandler::handleRequest"
+      Role: !GetAtt PostLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ENV_TABLE: !Ref PostsTable
+          USERS_TABLE: !Ref UsersTableName
+          FILE_TABLE_NAME: !Ref FileTableName
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTableName
+          FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueueUrl
+
+  PatchPostFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "patch-post-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.post.adapters.lambda.PatchPostHandler::handleRequest"
+      Role: !GetAtt PostLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ENV_TABLE: !Ref PostsTable
+          USERS_TABLE: !Ref UsersTableName
+          FILE_TABLE_NAME: !Ref FileTableName
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTableName
+          FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueueUrl
+
+  PatchPostImageFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "patch-post-image-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.post.adapters.lambda.PatchPostImageHandler::handleRequest"
+      Role: !GetAtt PostLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ENV_TABLE: !Ref PostsTable
+          USERS_TABLE: !Ref UsersTableName
+          FILE_TABLE_NAME: !Ref FileTableName
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTableName
+          FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueueUrl
+
+  RestorePostFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "restore-post-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.post.adapters.lambda.RestorePostHandler::handleRequest"
+      Role: !GetAtt PostLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ENV_TABLE: !Ref PostsTable
+          USERS_TABLE: !Ref UsersTableName
+          FILE_TABLE_NAME: !Ref FileTableName
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTableName
+          FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueueUrl
+
+  SoftDeletePostFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "soft-delete-post-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.post.adapters.lambda.SoftDeletePostHandler::handleRequest"
+      Role: !GetAtt PostLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ENV_TABLE: !Ref PostsTable
+          USERS_TABLE: !Ref UsersTableName
+          FILE_TABLE_NAME: !Ref FileTableName
+          FILE_OUTBOX_TABLE_NAME: !Ref FileOutboxTableName
+          FILE_OUTBOX_QUEUE_URL: !Ref FileOutboxQueueUrl
+
+  IntegCreatePost:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PostHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreatePostFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteCreatePost:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PostHttpApi
+      RouteKey: "POST /v1/posts"
+      Target: !Sub "integrations/${IntegCreatePost}"
+
+  IntegGetPost:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PostHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetPostFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetPost:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PostHttpApi
+      RouteKey: "GET /v1/posts/{id}"
+      Target: !Sub "integrations/${IntegGetPost}"
+
+  IntegGetPostSummaryPage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PostHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetPostSummaryPageFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetPostSummaryPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PostHttpApi
+      RouteKey: "GET /v1/posts/summarized"
+      Target: !Sub "integrations/${IntegGetPostSummaryPage}"
+
+  IntegGetPublicPostSummaryList:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PostHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetPublicPostSummaryListFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetPublicPostSummaryList:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PostHttpApi
+      RouteKey: "GET /v1/posts/public"
+      Target: !Sub "integrations/${IntegGetPublicPostSummaryList}"
+
+  IntegPatchPost:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PostHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchPostFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RoutePatchPost:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PostHttpApi
+      RouteKey: "PATCH /v1/posts/{id}"
+      Target: !Sub "integrations/${IntegPatchPost}"
+
+  IntegPatchPostImage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PostHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchPostImageFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RoutePatchPostImage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PostHttpApi
+      RouteKey: "PATCH /v1/posts/{id}/images"
+      Target: !Sub "integrations/${IntegPatchPostImage}"
+
+  IntegRestorePost:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PostHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestorePostFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteRestorePost:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PostHttpApi
+      RouteKey: "PATCH /v1/posts/{id}/restore"
+      Target: !Sub "integrations/${IntegRestorePost}"
+
+  IntegSoftDeletePost:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PostHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeletePostFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteSoftDeletePost:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PostHttpApi
+      RouteKey: "PATCH /v1/posts/{id}/soft-delete"
+      Target: !Sub "integrations/${IntegSoftDeletePost}"
+
+  PermInvokeCreatePost:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CreatePostFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PostHttpApi}/*/*/*"
+
+  PermInvokeGetPost:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetPostFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PostHttpApi}/*/*/*"
+
+  PermInvokeGetPostSummaryPage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetPostSummaryPageFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PostHttpApi}/*/*/*"
+
+  PermInvokeGetPublicPostSummaryList:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetPublicPostSummaryListFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PostHttpApi}/*/*/*"
+
+  PermInvokePatchPost:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PatchPostFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PostHttpApi}/*/*/*"
+
+  PermInvokePatchPostImage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PatchPostImageFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PostHttpApi}/*/*/*"
+
+  PermInvokeRestorePost:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RestorePostFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PostHttpApi}/*/*/*"
+
+  PermInvokeSoftDeletePost:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SoftDeletePostFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PostHttpApi}/*/*/*"
+
+Outputs:
+  PostApiId:
+    Description: "HTTP API id for post"
+    Value: !Ref PostHttpApi
+  PostApiStage:
+    Description: "HTTP API stage name"
+    Value: !Ref DeployEnv
+  PostTableName:
+    Description: "Post DynamoDB table name"
+    Value: !Ref PostsTable
+  PostTableArn:
+    Description: "Post DynamoDB table ARN"
+    Value: !GetAtt PostsTable.Arn

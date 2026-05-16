@@ -1,0 +1,162 @@
+name: cfn - Deploy Post infra
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_key:
+        description: "S3 key containing post adapters jar"
+        required: true
+      deploy_env:
+        description: "Environment"
+        required: false
+        default: "dev"
+      stack_name:
+        description: "CloudFormation stack name"
+        required: false
+        default: "memecommerce-post-dev"
+  workflow_call:
+    inputs:
+      artifact_key:
+        required: true
+        type: string
+      deploy_env:
+        required: false
+        type: string
+        default: "dev"
+      stack_name:
+        required: false
+        type: string
+        default: "memecommerce-post-dev"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cfn-post-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      TEMPLATE_FILE: infra/cfn/post/post.yml
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Init submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupPostValidate
+      - name: Validate CloudFormation template
+        shell: bash
+        run: aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+
+  deploy:
+    needs: validate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      TEMPLATE_FILE: infra/cfn/post/post.yml
+      DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-post-dev' }}
+      ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      API_NAME: api-post
+      POST_TABLE_NAME: memecommerce-posts
+      USERS_TABLE_NAME: memecommerce-users
+      FILE_TABLE_NAME: memecommerce-files
+      FILE_OUTBOX_TABLE_NAME: memecommerce-file-outbox
+      FILE_OUTBOX_QUEUE_URL: ${{ secrets.FILE_OUTBOX_QUEUE_URL_DEV }}
+      RUNTIME: java17
+      MEMORY_SIZE: "1024"
+      TIMEOUT: "30"
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Init submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupPostDeploy
+      - name: Validate deploy parameters
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_ENV:?DEPLOY_ENV is required}"
+          : "${STACK_NAME:?STACK_NAME is required}"
+          : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
+          : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
+          : "${POST_TABLE_NAME:?POST_TABLE_NAME is required}"
+          : "${USERS_TABLE_NAME:?USERS_TABLE_NAME is required}"
+          : "${FILE_TABLE_NAME:?FILE_TABLE_NAME is required}"
+          : "${FILE_OUTBOX_TABLE_NAME:?FILE_OUTBOX_TABLE_NAME is required}"
+      - name: Deploy CloudFormation stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          PARAMETER_OVERRIDES=(
+            "ApiName=${API_NAME}"
+            "DeployEnv=${DEPLOY_ENV}"
+            "PostTableName=${POST_TABLE_NAME}"
+            "UsersTableName=${USERS_TABLE_NAME}"
+            "FileTableName=${FILE_TABLE_NAME}"
+            "FileOutboxTableName=${FILE_OUTBOX_TABLE_NAME}"
+            "ArtifactBucket=${ARTIFACT_BUCKET}"
+            "ArtifactKey=${ARTIFACT_KEY}"
+            "Runtime=${RUNTIME}"
+            "MemorySize=${MEMORY_SIZE}"
+            "Timeout=${TIMEOUT}"
+          )
+          if [[ -n "${FILE_OUTBOX_QUEUE_URL}" ]]; then
+            PARAMETER_OVERRIDES+=("FileOutboxQueueUrl=${FILE_OUTBOX_QUEUE_URL}")
+          fi
+          aws cloudformation deploy \
+            --stack-name "${STACK_NAME}" \
+            --template-file "${TEMPLATE_FILE}" \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides "${PARAMETER_OVERRIDES[@]}"
+      - name: Print stack status on failure
+        if: failure()
+        shell: bash
+        run: |
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
+            --output table || true
+      - name: Print stack outputs
+        if: success()
+        shell: bash
+        run: |
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query "Stacks[0].Outputs" \
+            --output table

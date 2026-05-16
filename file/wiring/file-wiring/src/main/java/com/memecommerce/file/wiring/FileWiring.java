@@ -180,6 +180,7 @@ public final class FileWiring {
           clock(),
           fileFactory(),
           fileRepository(),
+          objectStorage(),
           PUBLIC_BUCKET_NAME,
           cleanupOutboxRepository()
       );

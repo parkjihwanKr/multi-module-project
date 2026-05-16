@@ -3,6 +3,7 @@ package com.memecommerce.file.infra.service;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.common.types.StoredFileRef;
 import com.memecommerce.common.utils.FileExts;
+import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.factory.FileFactory;
@@ -13,6 +14,7 @@ import com.memecommerce.file.port.repository.FileRepositoryV1;
 import com.memecommerce.file.port.usecase.command.CreateFileCleanupOutboxCommand;
 import com.memecommerce.file.port.usecase.command.EnqueueFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.post.CreatePostImageFilesCommand;
+import com.memecommerce.file.port.usecase.command.post.ReplacePostImageFilesCommand;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -27,6 +29,7 @@ public class PostFileService {
   private final Clock clock;
   private final FileFactory fileFactory;
   private final FileRepositoryV1 fileRepository;
+  private final ObjectStoragePort objectStorage;
   private final String publicBucket;
   private final FileCleanupOutboxRepositoryV1 fileCleanupOutboxRepository;
 
@@ -61,6 +64,42 @@ public class PostFileService {
     return fileFactory.fromStoredFileRefList(uploadFiles);
   }
 
+  public List<StoredFileRef> replacePostImageFiles(ReplacePostImageFilesCommand command) {
+    FileAssert.requireNonNull("command", command);
+    String userSub = command.getUserSub();
+    List<String> deleteFileKeys = normalizeKeyList(command.getDeleteFileKeys());
+
+    if (!deleteFileKeys.isEmpty()) {
+      List<UploadFile> oldFiles = fileRepository.findAllByUserAndKeys(userSub, deleteFileKeys);
+      List<String> oldKeys = oldFiles == null
+          ? List.of()
+          : oldFiles.stream()
+              .map(UploadFile::getKey)
+              .filter(key -> key != null && !key.isBlank())
+              .distinct()
+              .toList();
+      if (!oldKeys.isEmpty()) objectStorage.deleteAllBatch(publicBucket, oldKeys);
+
+      List<String> oldFileIds = oldFiles == null
+          ? List.of()
+          : oldFiles.stream()
+              .map(UploadFile::getFileId)
+              .filter(fileId -> fileId != null && !fileId.isBlank())
+              .distinct()
+              .toList();
+      if (!oldFileIds.isEmpty()) fileRepository.deleteAll(userSub, oldFileIds);
+    }
+
+    if (command.getFileMetaList() == null || command.getFileMetaList().isEmpty()) {
+      return List.of();
+    }
+    return createPostImageFiles(
+        CreatePostImageFilesCommand.of(
+            command.getFileMetaList(),
+            userSub,
+            command.getNickname()));
+  }
+
   public void enqueuePostFileCleanupOutbox(EnqueueFileCleanupCommand command) {
     fileCleanupOutboxRepository.put(
         CreateFileCleanupOutboxCommand.of(
@@ -78,6 +117,15 @@ public class PostFileService {
             trimToNull(meta.getContentType()),
             meta.getSize()))
         .filter(meta -> meta.getKey() != null && !meta.getKey().isBlank())
+        .distinct()
+        .toList();
+  }
+
+  private static List<String> normalizeKeyList(List<String> keys) {
+    if (keys == null) return List.of();
+    return keys.stream()
+        .filter(key -> key != null && !key.isBlank())
+        .map(String::trim)
         .distinct()
         .toList();
   }

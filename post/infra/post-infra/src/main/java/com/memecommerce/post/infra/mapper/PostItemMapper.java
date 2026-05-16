@@ -1,6 +1,8 @@
 package com.memecommerce.post.infra.mapper;
 
 import com.memecommerce.post.domain.entity.Post;
+import com.memecommerce.post.domain.entity.PostAccessLevel;
+import com.memecommerce.post.domain.entity.PostStatus;
 import com.memecommerce.post.domain.exception.PostCustomException;
 import com.memecommerce.post.domain.exception.PostExceptionCode;
 import com.memecommerce.post.infra.constant.PostDdbConstants;
@@ -21,11 +23,24 @@ public final class PostItemMapper {
     putString(item, PostDdbConstants.FIELD_TITLE, post.getTitle());
     putString(item, PostDdbConstants.FIELD_CONTENT, post.getContent());
     putString(item, PostDdbConstants.FIELD_TYPE, post.getType());
-    putString(item, PostDdbConstants.FIELD_STATUS, post.getStatus());
+    putString(
+        item,
+        PostDdbConstants.FIELD_STATUS,
+        (post.getStatus() == null ? PostStatus.PUBLISHED : post.getStatus()).getCode());
+    putString(
+        item,
+        PostDdbConstants.FIELD_ACCESS_LEVEL,
+        (post.getAccessLevel() == null ? PostAccessLevel.PUBLIC : post.getAccessLevel()).getCode());
     putStringList(item, PostDdbConstants.FIELD_IMAGE_KEY_LIST, post.getImageKeyList());
+    putString(
+        item,
+        PostDdbConstants.FIELD_REPRESENTATIVE_IMAGE_KEY,
+        post.getRepresentativeImageKey());
     putLong(item, PostDdbConstants.FIELD_COMMENT_COUNT, (long) post.getCommentCount());
     putLong(item, PostDdbConstants.FIELD_REACTION_COUNT, (long) post.getReactionCount());
     putBoolean(item, PostDdbConstants.FIELD_PINNED, post.isPinned());
+    putString(item, PostDdbConstants.FIELD_FIXED_INDEX_KEY, post.getFixedIndexKey());
+    putInstant(item, PostDdbConstants.FIELD_FIXED_UNTIL, post.getFixedUntil());
     putBoolean(item, PostDdbConstants.FIELD_DELETED, post.isDeleted());
     putInstant(item, PostDdbConstants.FIELD_CREATED_AT, post.getCreatedAt());
     putInstant(item, PostDdbConstants.FIELD_UPDATED_AT, post.getUpdatedAt());
@@ -50,11 +65,16 @@ public final class PostItemMapper {
         .title(stringValue(attrs, PostDdbConstants.FIELD_TITLE))
         .content(stringValue(attrs, PostDdbConstants.FIELD_CONTENT))
         .type(stringValue(attrs, PostDdbConstants.FIELD_TYPE))
-        .status(stringValue(attrs, PostDdbConstants.FIELD_STATUS))
+        .status(PostStatus.from(stringValue(attrs, PostDdbConstants.FIELD_STATUS)))
+        .accessLevel(PostAccessLevel.from(stringValue(attrs, PostDdbConstants.FIELD_ACCESS_LEVEL)))
         .imageKeyList(stringListValue(attrs, PostDdbConstants.FIELD_IMAGE_KEY_LIST))
+        .representativeImageKey(
+            stringValue(attrs, PostDdbConstants.FIELD_REPRESENTATIVE_IMAGE_KEY))
         .commentCount(intValue(attrs, PostDdbConstants.FIELD_COMMENT_COUNT, 0))
         .reactionCount(intValue(attrs, PostDdbConstants.FIELD_REACTION_COUNT, 0))
         .pinned(boolValue(attrs, PostDdbConstants.FIELD_PINNED, false))
+        .fixedIndexKey(stringValue(attrs, PostDdbConstants.FIELD_FIXED_INDEX_KEY))
+        .fixedUntil(instantEpochMillisValue(attrs, PostDdbConstants.FIELD_FIXED_UNTIL))
         .deleted(boolValue(attrs, PostDdbConstants.FIELD_DELETED, false))
         .createdAt(instantEpochMillisValue(attrs, PostDdbConstants.FIELD_CREATED_AT))
         .updatedAt(instantEpochMillisValue(attrs, PostDdbConstants.FIELD_UPDATED_AT))
