@@ -48,7 +48,12 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
             request.getContent()));
 
     // 5) 댓글 생성 후, count 추가
-    postCommandOutboundPort.increaseCommentCount(comment.getPostId());
+    try {
+      postCommandOutboundPort.increaseCommentCount(comment.getPostId());
+    } catch (RuntimeException e) {
+      commandService.deleteById(comment.getId());
+      throw e;
+    }
 
     // 6) 최종 응답
     return CreateCommentResponse.from(comment);

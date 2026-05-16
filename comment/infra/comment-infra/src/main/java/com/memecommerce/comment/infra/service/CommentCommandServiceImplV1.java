@@ -22,6 +22,12 @@ public class CommentCommandServiceImplV1 implements CommentCommandServiceV1 {
     commentAtomicRepository.create(comment);
     return comment;
   }
+
+  @Override
+  public void deleteById(String id) {
+    commentAtomicRepository.deleteById(id);
+  }
+
   private Instant getNow(){
     return Instant.now(clock);
   }

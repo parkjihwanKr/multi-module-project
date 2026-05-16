@@ -10,6 +10,7 @@ import com.memecommerce.comment.port.repository.CommentAtomicRepositoryV1;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 
 public class CommentAtomicRepositoryImplV1 implements CommentAtomicRepositoryV1 {
@@ -42,5 +43,15 @@ public class CommentAtomicRepositoryImplV1 implements CommentAtomicRepositoryV1 
     } catch (ConditionalCheckFailedException e) {
       throw new CommentCustomException(CommentExceptionCode.CONFLICT);
     }
+  }
+
+  @Override
+  public void deleteById(String id) {
+    DeleteItemRequest request = DeleteItemRequest.builder()
+        .tableName(table)
+        .key(CommentRepositorySupport.pk(id))
+        .build();
+
+    dynamoDbClient.deleteItem(request);
   }
 }

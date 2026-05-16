@@ -14,7 +14,7 @@ public class CreateCommentRequest {
   private CreateCommentRequest(
       String sub, String role, String postId, String content){
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
-    this.role = role.isBlank() ? "USER" : role;
+    this.role = role == null || role.isBlank() ? "USER" : role;
     this.postId = ValidationAssert.requireNonBlank("postId", postId);
     this.content = ValidationAssert.requireNonBlank("content", content);
   }
