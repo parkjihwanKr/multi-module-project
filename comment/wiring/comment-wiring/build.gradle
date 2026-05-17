@@ -1,0 +1,19 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    implementation project(":comment:app:comment-app")
+    implementation project(":comment:domain:comment-domain")
+    implementation project(":comment:infra:comment-infra")
+    implementation project(":comment:port:comment-port")
+    implementation project(":post:port:post-port")
+    implementation project(":user:port:user-port")
+    implementation project(":file:port:file-port")
+    implementation project(":emoji:port:emoji-port")
+    implementation project(":meme-emoji:port:meme-emoji-port")
+    implementation project(":common:utils")
+
+    implementation project(":platform:aws:ddb")
+    implementation project(":platform:core")
+}

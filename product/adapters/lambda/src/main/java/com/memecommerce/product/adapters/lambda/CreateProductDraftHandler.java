@@ -48,11 +48,11 @@ public class CreateProductDraftHandler
     GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
     try {
-      // 1) sub 寃占?
+      // 1) jwt token 안에서 sub 추출
       String sub = AuthClaims.extractSub(req);
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
-            ErrorCode.FORBIDDEN.getCode(), "?占쎌쬆 ?占쎈낫媛 ?占쎌뒿?占쎈떎.", t0);
+            ErrorCode.FORBIDDEN.getCode(), "인증 정보가 jwt token 안에 존재하지 않습니다.", t0);
 
       // 2) ?占쎌떛 + Bean Validation (?占쎌떇/踰붿쐞)
       ProductRequestDto.CreateDraftDto dto

@@ -45,7 +45,7 @@ public class GetNotificationHandler
     String sub = AuthClaims.extractSub(httpRequest);
 
     try {
-      // 3) QueryStringParam ?占쎌쓽 id 異붿텧
+      // 3) QueryStringParam id 추출
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
       // 4) Notification ?占쎄굔 議고쉶 ?占쎌껌

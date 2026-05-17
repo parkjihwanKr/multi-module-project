@@ -1,5 +1,8 @@
 package com.memecommerce.platform.wiring;
 
+import com.memecommerce.comment.port.app.CommentApplicationServiceV1;
+import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
+import com.memecommerce.comment.wiring.CommentWiring;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
@@ -225,6 +228,9 @@ public final class PlatformWiring {
   // Post BC
   private static volatile PostApplicationServiceV1 cachedPostApplicationService;
 
+  // Comment BC
+  private static volatile CommentApplicationServiceV1 cachedCommentApplicationService;
+  private static volatile ReplyApplicationServiceV1 cachedReplyApplicationService;
   public static ProductApplicationServiceV1 productApplicationService() {
     if (cachedProductApp != null) return cachedProductApp;
 
@@ -588,9 +594,41 @@ public final class PlatformWiring {
     synchronized (PlatformWiring.class) {
       if (cachedPostApplicationService == null) {
         cachedPostApplicationService =
-            PostWiring.applicationService(userQueryOutboundPort(), fileOutboundPort());
+            PostWiring.applicationService(
+                userQueryOutboundPort(),
+                fileOutboundPort(),
+                CommentWiring.queryService());
       }
       return cachedPostApplicationService;
+    }
+  }
+
+  public static CommentApplicationServiceV1 commentApplicationService() {
+    if (cachedCommentApplicationService != null)
+      return cachedCommentApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedCommentApplicationService == null) {
+        cachedCommentApplicationService =
+            CommentWiring.applicationService(
+                PostWiring.queryOutboundPort(),
+                PostWiring.commandOutboundPort(),
+                userQueryOutboundPort());
+      }
+      return cachedCommentApplicationService;
+    }
+  }
+
+  public static ReplyApplicationServiceV1 replyApplicationService() {
+    if (cachedReplyApplicationService != null)
+      return cachedReplyApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedReplyApplicationService == null) {
+        cachedReplyApplicationService =
+            CommentWiring.replyApplicationService(userQueryOutboundPort());
+      }
+      return cachedReplyApplicationService;
     }
   }
 }

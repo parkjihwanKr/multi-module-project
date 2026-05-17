@@ -10,4 +10,5 @@ public interface PostQueryRepositoryV1 {
   Optional<Post> findById(String id);
   List<Post> findPublicList();
   PageResult<Post> findSummarizedPage(GetSummarizedPostPageQuery query);
+  boolean existById(String id);
 }

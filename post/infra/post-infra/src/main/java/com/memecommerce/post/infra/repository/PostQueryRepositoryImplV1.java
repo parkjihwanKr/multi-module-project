@@ -131,6 +131,24 @@ public class PostQueryRepositoryImplV1 implements PostQueryRepositoryV1{
         nextCursor != null);
   }
 
+  @Override
+  public boolean existById(String id) {
+    // 1) 아이디 조회 검증
+    validator.validateGetById(id);
+
+    // 2) 존재하는지 확인
+    Map<String, AttributeValue> item =
+        dynamoDbClient.getItem(
+                GetItemRequest.builder()
+                    .tableName(table)
+                    .key(PostRepositorySupport.pk(id))
+                    .build())
+            .item();
+
+    // 3) boolean 타입 반환
+    return item != null && !item.isEmpty();
+  }
+
   private static boolean shouldShowFixedPosts(
       GetSummarizedPostPageQuery query, PageRequest pageRequest) {
     return query.canShowFixedPosts()

@@ -1,0 +1,30 @@
+package com.memecommerce.comment.port.usecase.query;
+
+import com.memecommerce.comment.domain.exception.CommentCustomException;
+import com.memecommerce.comment.domain.exception.CommentExceptionCode;
+import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.pagination.PageRequest;
+import lombok.Builder;
+import lombok.Getter;
+
+@Getter
+public final class GetCommentPageQuery {
+  private final String postId;
+  private final PageRequest pageRequest;
+
+  @Builder
+  private GetCommentPageQuery(String postId, PageRequest pageRequest) {
+    this.postId = ValidationAssert.requireNonBlank("postId", postId);
+    if (pageRequest == null)
+      throw new CommentCustomException(
+          CommentExceptionCode.VALIDATION_GET_COMMENT_PAGE_CONTEXT_REQUIRED);
+    this.pageRequest = pageRequest;
+  }
+
+  public static GetCommentPageQuery of(String postId, PageRequest pageRequest) {
+    return GetCommentPageQuery.builder()
+        .postId(postId)
+        .pageRequest(pageRequest)
+        .build();
+  }
+}
