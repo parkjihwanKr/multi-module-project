@@ -8,6 +8,7 @@ import com.memecommerce.comment.port.usecase.command.PatchCommentCommand;
 import com.memecommerce.comment.port.usecase.command.PatchReplyCommand;
 import com.memecommerce.comment.port.usecase.command.SoftDeleteCommentCommand;
 import com.memecommerce.comment.port.usecase.query.GetCommentPageQuery;
+import com.memecommerce.comment.port.usecase.query.GetReplyPageQuery;
 import java.time.Instant;
 
 public class CommentValidator {
@@ -19,6 +20,14 @@ public class CommentValidator {
           CommentExceptionCode.VALIDATION_GET_COMMENT_PAGE_CONTEXT_REQUIRED);
 
     requireNonBlank(query.getPostId(), CommentExceptionCode.VALIDATION_POST_ID_REQUIRED);
+  }
+
+  public void validateGetReplyPage(GetReplyPageQuery query) {
+    if (query == null || query.getPageRequest() == null)
+      throw new CommentCustomException(
+          CommentExceptionCode.VALIDATION_GET_COMMENT_PAGE_CONTEXT_REQUIRED);
+
+    requireNonBlank(query.getCommentId(), CommentExceptionCode.VALIDATION_COMMENT_ID_REQUIRED);
   }
 
   public void validateCreate(Comment comment) {

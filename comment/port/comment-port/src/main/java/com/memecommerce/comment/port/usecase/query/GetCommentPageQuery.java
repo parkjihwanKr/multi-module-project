@@ -1,5 +1,8 @@
 package com.memecommerce.comment.port.usecase.query;
 
+import com.memecommerce.comment.domain.exception.CommentCustomException;
+import com.memecommerce.comment.domain.exception.CommentExceptionCode;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.pagination.PageRequest;
 import lombok.Builder;
 import lombok.Getter;
@@ -11,7 +14,10 @@ public final class GetCommentPageQuery {
 
   @Builder
   private GetCommentPageQuery(String postId, PageRequest pageRequest) {
-    this.postId = postId;
+    this.postId = ValidationAssert.requireNonBlank("postId", postId);
+    if (pageRequest == null)
+      throw new CommentCustomException(
+          CommentExceptionCode.VALIDATION_GET_COMMENT_PAGE_CONTEXT_REQUIRED);
     this.pageRequest = pageRequest;
   }
 

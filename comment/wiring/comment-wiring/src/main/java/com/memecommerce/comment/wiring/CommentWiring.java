@@ -8,6 +8,10 @@ import com.memecommerce.comment.app.policy.create.CreateCommentPolicy;
 import com.memecommerce.comment.app.policy.create.CreateCommentPolicyImplV1;
 import com.memecommerce.comment.app.policy.create.CreateReplyPolicy;
 import com.memecommerce.comment.app.policy.create.CreateReplyPolicyImplV1;
+import com.memecommerce.comment.app.policy.get.GetCommentPagePolicy;
+import com.memecommerce.comment.app.policy.get.GetCommentPagePolicyImplV1;
+import com.memecommerce.comment.app.policy.get.GetReplyPagePolicy;
+import com.memecommerce.comment.app.policy.get.GetReplyPagePolicyImplV1;
 import com.memecommerce.comment.app.policy.patch.PatchCommentPolicy;
 import com.memecommerce.comment.app.policy.patch.PatchCommentPolicyImplV1;
 import com.memecommerce.comment.app.policy.patch.PatchReplyPolicy;
@@ -60,6 +64,8 @@ public final class CommentWiring {
   private static volatile SoftDeleteReplyPolicy cachedSoftDeleteReplyPolicy;
   private static volatile PatchCommentPolicy cachedPatchCommentPolicy;
   private static volatile PatchReplyPolicy cachedPatchReplyPolicy;
+  private static volatile GetCommentPagePolicy cachedGetCommentPagePolicy;
+  private static volatile GetReplyPagePolicy cachedGetReplyPagePolicy;
   private static volatile CommentPolicies cachedPolicies;
   private static volatile CommentApplicationServiceV1 cachedApplicationService;
   private static volatile ReplyApplicationServiceV1 cachedReplyApplicationService;
@@ -231,6 +237,30 @@ public final class CommentWiring {
     }
   }
 
+  public static GetCommentPagePolicy getCommentPagePolicy() {
+    GetCommentPagePolicy local = cachedGetCommentPagePolicy;
+    if (local != null) return local;
+
+    synchronized (CommentWiring.class) {
+      if (cachedGetCommentPagePolicy == null) {
+        cachedGetCommentPagePolicy = new GetCommentPagePolicyImplV1();
+      }
+      return cachedGetCommentPagePolicy;
+    }
+  }
+
+  public static GetReplyPagePolicy getReplyPagePolicy() {
+    GetReplyPagePolicy local = cachedGetReplyPagePolicy;
+    if (local != null) return local;
+
+    synchronized (CommentWiring.class) {
+      if (cachedGetReplyPagePolicy == null) {
+        cachedGetReplyPagePolicy = new GetReplyPagePolicyImplV1();
+      }
+      return cachedGetReplyPagePolicy;
+    }
+  }
+
   public static CommentPolicies policies() {
     CommentPolicies local = cachedPolicies;
     if (local != null) return local;
@@ -244,7 +274,9 @@ public final class CommentWiring {
                 patchCommentPolicy(),
                 createReplyPolicy(),
                 patchReplyPolicy(),
-                softDeleteReplyPolicy());
+                softDeleteReplyPolicy(),
+                getCommentPagePolicy(),
+                getReplyPagePolicy());
       }
       return cachedPolicies;
     }

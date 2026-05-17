@@ -6,6 +6,7 @@ import com.memecommerce.comment.domain.exception.CommentExceptionCode;
 import com.memecommerce.comment.port.repository.CommentQueryRepositoryV1;
 import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.comment.port.usecase.query.GetCommentPageQuery;
+import com.memecommerce.comment.port.usecase.query.GetReplyPageQuery;
 import com.memecommerce.common.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
 
@@ -23,5 +24,10 @@ public class CommentQueryServiceImplV1 implements CommentQueryServiceV1 {
   public Comment getById(String id) {
     return commentQueryRepository.findById(id).orElseThrow(
         ()-> new CommentCustomException(CommentExceptionCode.NOT_FOUND));
+  }
+
+  @Override
+  public PageResult<Comment> getReplyPageByCommentId(GetReplyPageQuery query) {
+    return commentQueryRepository.findReplyPageByCommentId(query);
   }
 }

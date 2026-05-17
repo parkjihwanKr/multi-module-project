@@ -11,11 +11,15 @@ import com.memecommerce.comment.port.usecase.command.CreateReplyCommand;
 import com.memecommerce.comment.port.usecase.command.IncreaseReplyCountCommand;
 import com.memecommerce.comment.port.usecase.command.PatchReplyCommand;
 import com.memecommerce.comment.port.usecase.command.SoftDeleteCommentCommand;
+import com.memecommerce.comment.port.usecase.query.GetReplyPageQuery;
 import com.memecommerce.comment.port.usecase.request.CreateReplyRequest;
+import com.memecommerce.comment.port.usecase.request.GetReplyPageRequest;
 import com.memecommerce.comment.port.usecase.request.PatchReplyRequest;
 import com.memecommerce.comment.port.usecase.request.SoftDeleteReplyRequest;
 import com.memecommerce.comment.port.usecase.response.CreateReplyResponse;
+import com.memecommerce.comment.port.usecase.response.GetReplyPageResponse;
 import com.memecommerce.comment.port.usecase.response.PatchReplyResponse;
+import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
@@ -32,61 +36,111 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
 
   @Override
   public CreateReplyResponse create(CreateReplyRequest request) {
+    // 1) 사용자 신원 조회
     UserIdentitySnapshot userIdentitySnapshot =
         userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+
+    // 2) 부모 댓글 조회
     Comment parentComment = queryService.getById(request.getCommentId());
 
+    // 3) 답글 생성 가능 여부 검증
     policies.validateCreateReply(userIdentitySnapshot, parentComment, request);
 
+    // 4) 답글 생성
     Comment reply = commandService.createReply(
         CreateReplyCommand.from(request, parentComment));
 
+    // 5) 답글 생성 후 부모 댓글의 답글 수 증가
     try {
       commandService.increaseReplyCount(
           IncreaseReplyCountCommand.of(parentComment.getId()));
     } catch (RuntimeException e) {
+      // 6) 답글 수 증가 실패 시 생성된 답글 롤백
       commandService.deleteById(reply.getId());
       throw e;
     }
 
+    // 7) 최종 응답 반환
     return CreateReplyResponse.from(reply);
   }
 
   @Override
   public PatchReplyResponse patch(PatchReplyRequest request) {
+    // 1) 사용자 신원 조회
     UserIdentitySnapshot userIdentitySnapshot =
         userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+
+    // 2) 수정 대상 답글 조회
     Comment before = queryService.getById(request.getId());
+
+    // 3) 답글 수정 가능 여부 검증
     policies.validatePatchReply(userIdentitySnapshot, before, request);
+
+    // 4) 답글 수정
     Comment after = commandService.patchReply(PatchReplyCommand.from(request));
+
+    // 5) 최종 응답 반환
     return PatchReplyResponse.from(after);
   }
 
   @Override
   public void softDelete(SoftDeleteReplyRequest request) {
+    // 1) 사용자 신원 조회
     UserIdentitySnapshot userIdentitySnapshot =
         userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+
+    // 2) 삭제 대상 답글 조회
     Comment reply = queryService.getById(request.getId());
 
+    // 3) 답글 삭제 가능 여부 검증
     policies.validateSoftDeleteReply(
         reply, request, userIdentitySnapshot, request.getRole());
 
+    // 4) 삭제 주체에 맞는 기본 삭제 메시지 생성 후 softDelete 처리
     commandService.softDelete(
         SoftDeleteCommentCommand.of(
             reply.getId(),
             getDefaultMessage(reply, userIdentitySnapshot, request.getRole())));
   }
 
+  @Override
+  public PageResult<GetReplyPageResponse> getPage(GetReplyPageRequest request) {
+    // 1) 사용자 신원 조회
+    UserIdentitySnapshot userIdentitySnapshot =
+        userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+
+    // 2) 부모 댓글 조회
+    Comment comment = queryService.getById(request.getCommentId());
+
+    // 3) 답글 페이지 조회 가능 여부 검증
+    policies.validateGetReplyPage(
+        userIdentitySnapshot, comment, request);
+
+    // 4) 부모 댓글 기준 답글 페이지 조회
+    PageResult<Comment> commentPage =
+        queryService.getReplyPageByCommentId(
+            GetReplyPageQuery.of(request.getCommentId(), request.getPageRequest()));
+
+    // 5) 도메인 결과를 응답 객체로 변환
+    return commentPage.mapItems(GetReplyPageResponse::from);
+  }
+
   private String getDefaultMessage(
       Comment comment, UserIdentitySnapshot userIdentitySnapshot, String requestRole) {
+    // 1) 작성자 본인 삭제 메시지 반환
     if (comment.getUserSub().equals(userIdentitySnapshot.getSub()))
       return "사용자에 의해 삭제된 댓글입니다.";
+
+    // 2) 관리자 삭제 메시지 반환
     if (isAdmin(userIdentitySnapshot.getRole()) && isAdmin(requestRole))
       return "관리자에 의해 삭제된 댓글입니다.";
+
+    // 3) 작성자도 관리자도 아닌 경우 삭제 거부
     throw new CommentCustomException(CommentExceptionCode.DELETE_NOT_AUTHOR_OR_ADMIN);
   }
 
   private boolean isAdmin(String role) {
+    // 1) 관리자 권한 여부 확인
     return ADMIN.equals(role) || ROLE_ADMIN.equals(role);
   }
 }

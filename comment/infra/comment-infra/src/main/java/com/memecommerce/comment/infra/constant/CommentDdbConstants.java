@@ -30,6 +30,7 @@ public final class CommentDdbConstants {
   public static final String NAME_VER = "#ver";
 
   public static final String VALUE_POST_ID = ":postId";
+  public static final String VALUE_PARENT_COMMENT_ID = ":parentCommentId";
   public static final String VALUE_CONTENT = ":content";
   public static final String VALUE_REPLY_COUNT_ZERO = ":replyCountZero";
   public static final String VALUE_REPLY_COUNT_INCREMENT = ":replyCountIncrement";
@@ -39,6 +40,9 @@ public final class CommentDdbConstants {
 
   public static final String KEY_CONDITION_POST_ID =
       NAME_POST_ID + " = " + VALUE_POST_ID;
+
+  public static final String KEY_CONDITION_PARENT_COMMENT_ID =
+      NAME_PARENT_COMMENT_ID + " = " + VALUE_PARENT_COMMENT_ID;
 
   public static final String FILTER_TOP_LEVEL_COMMENT =
       "attribute_not_exists(" + NAME_PARENT_COMMENT_ID + ")";

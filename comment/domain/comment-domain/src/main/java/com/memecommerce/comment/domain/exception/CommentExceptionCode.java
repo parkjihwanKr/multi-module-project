@@ -94,6 +94,15 @@ public enum CommentExceptionCode {
   PATCH_REPLY_PARENT_MISMATCH(
       HttpStatusCode.FORBIDDEN, "COMMENT-029",
       "Reply parent comment id does not match request."),
+  GET_REPLY_PAGE_CONTEXT_REQUIRED(
+      HttpStatusCode.FORBIDDEN, "COMMENT-030",
+      "Reply page context is required."),
+  GET_REPLY_PAGE_PARENT_MISMATCH(
+      HttpStatusCode.FORBIDDEN, "COMMENT-031",
+      "Reply page parent comment id does not match request."),
+  GET_REPLY_PAGE_REQUESTER_MISMATCH(
+      HttpStatusCode.FORBIDDEN, "COMMENT-032",
+      "Reply page requester does not match authenticated user."),
   ;
   private final int httpStatus;
   private final String errorCode;
