@@ -18,4 +18,14 @@ public class CommentRequestDto {
     @Size(max = 200, message = "댓글 내용은 200자까지 가능합니다.")
     private String content;
   }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class PatchOneDto {
+    @NotBlank
+    @Size(max = 200, message = "댓글 내용은 200자까지 가능합니다.")
+    private String content;
+  }
 }

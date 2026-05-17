@@ -6,4 +6,5 @@ import com.memecommerce.common.pagination.PageResult;
 
 public interface CommentQueryServiceV1 {
   PageResult<Comment> getPageByPostId(GetCommentPageQuery query);
+  Comment getById(String id);
 }

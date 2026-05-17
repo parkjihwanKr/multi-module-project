@@ -1,6 +1,11 @@
 package com.memecommerce.comment.api.converter;
 
 import com.memecommerce.comment.port.usecase.request.CreateCommentRequest;
+import com.memecommerce.comment.port.usecase.request.CreateReplyRequest;
+import com.memecommerce.comment.port.usecase.request.PatchCommentRequest;
+import com.memecommerce.comment.port.usecase.request.PatchReplyRequest;
+import com.memecommerce.comment.port.usecase.request.SoftDeleteCommentRequest;
+import com.memecommerce.comment.port.usecase.request.SoftDeleteReplyRequest;
 
 public class CommentApiConverter {
   private CommentApiConverter(){}
@@ -8,5 +13,31 @@ public class CommentApiConverter {
   public static CreateCommentRequest toCreateRequest(
       String sub, String role, String postId, String content){
     return CreateCommentRequest.of(sub, role, postId, content);
+  }
+
+  public static SoftDeleteCommentRequest toSoftDeleteRequest(
+      String id, String sub, String role){
+    return SoftDeleteCommentRequest.of(id, sub, role);
+  }
+
+  public static PatchCommentRequest toPatchRequest(
+      String id, String sub, String role, String content){
+    return PatchCommentRequest.of(id, sub, role, content);
+  }
+
+  public static CreateReplyRequest toCreateReplyRequest(
+      String sub, String role, String postId, String content){
+    return CreateReplyRequest.of(sub, role, postId, content);
+  }
+
+  public static SoftDeleteReplyRequest toSoftDeleteReplyRequest(
+      String id, String commentId, String sub, String role){
+    return SoftDeleteReplyRequest.of(id, commentId, sub, role);
+  }
+
+  public static PatchReplyRequest toPatchReplyRequest(
+      String id, String commentId, String sub, String role, String content){
+    // String sub, String commentId, String role, String id, String content
+    return PatchReplyRequest.of(sub, commentId, role, id, content);
   }
 }

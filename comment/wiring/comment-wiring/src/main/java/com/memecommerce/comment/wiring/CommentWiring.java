@@ -1,11 +1,22 @@
 package com.memecommerce.comment.wiring;
 
 import com.memecommerce.comment.app.CommentApplicationServiceImplV1;
+import com.memecommerce.comment.app.ReplyApplicationServiceImplV1;
 import com.memecommerce.comment.app.policy.CommentContentPolicy;
 import com.memecommerce.comment.app.policy.CommentPolicies;
 import com.memecommerce.comment.app.policy.create.CreateCommentPolicy;
 import com.memecommerce.comment.app.policy.create.CreateCommentPolicyImplV1;
+import com.memecommerce.comment.app.policy.create.CreateReplyPolicy;
+import com.memecommerce.comment.app.policy.create.CreateReplyPolicyImplV1;
+import com.memecommerce.comment.app.policy.patch.PatchCommentPolicy;
+import com.memecommerce.comment.app.policy.patch.PatchCommentPolicyImplV1;
+import com.memecommerce.comment.app.policy.patch.PatchReplyPolicy;
+import com.memecommerce.comment.app.policy.patch.PatchReplyPolicyImplV1;
 import com.memecommerce.comment.app.policy.profanity.CommentContentPolicyImplV1;
+import com.memecommerce.comment.app.policy.softdelete.SoftDeleteCommentPolicy;
+import com.memecommerce.comment.app.policy.softdelete.SoftDeleteCommentPolicyImplV1;
+import com.memecommerce.comment.app.policy.softdelete.SoftDeleteReplyPolicy;
+import com.memecommerce.comment.app.policy.softdelete.SoftDeleteReplyPolicyImplV1;
 import com.memecommerce.comment.domain.factory.CommentFactory;
 import com.memecommerce.comment.infra.repository.CommentAtomicRepositoryImplV1;
 import com.memecommerce.comment.infra.repository.CommentQueryRepositoryImplV1;
@@ -13,6 +24,7 @@ import com.memecommerce.comment.infra.service.CommentCommandServiceImplV1;
 import com.memecommerce.comment.infra.service.CommentQueryServiceImplV1;
 import com.memecommerce.comment.infra.validator.CommentValidator;
 import com.memecommerce.comment.port.app.CommentApplicationServiceV1;
+import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
 import com.memecommerce.comment.port.repository.CommentAtomicRepositoryV1;
 import com.memecommerce.comment.port.repository.CommentQueryRepositoryV1;
 import com.memecommerce.comment.port.service.CommentCommandServiceV1;
@@ -43,8 +55,14 @@ public final class CommentWiring {
   private static volatile ProfanityFilter cachedProfanityFilter;
   private static volatile CommentContentPolicy cachedCommentContentPolicy;
   private static volatile CreateCommentPolicy cachedCreateCommentPolicy;
+  private static volatile CreateReplyPolicy cachedCreateReplyPolicy;
+  private static volatile SoftDeleteCommentPolicy cachedSoftDeleteCommentPolicy;
+  private static volatile SoftDeleteReplyPolicy cachedSoftDeleteReplyPolicy;
+  private static volatile PatchCommentPolicy cachedPatchCommentPolicy;
+  private static volatile PatchReplyPolicy cachedPatchReplyPolicy;
   private static volatile CommentPolicies cachedPolicies;
   private static volatile CommentApplicationServiceV1 cachedApplicationService;
+  private static volatile ReplyApplicationServiceV1 cachedReplyApplicationService;
 
   public static DynamoDbClient dynamoDbClient() {
     return AwsClients.DDB;
@@ -153,13 +171,80 @@ public final class CommentWiring {
     }
   }
 
+  public static CreateReplyPolicy createReplyPolicy() {
+    CreateReplyPolicy local = cachedCreateReplyPolicy;
+    if (local != null) return local;
+
+    synchronized (CommentWiring.class) {
+      if (cachedCreateReplyPolicy == null) {
+        cachedCreateReplyPolicy = new CreateReplyPolicyImplV1(commentContentPolicy());
+      }
+      return cachedCreateReplyPolicy;
+    }
+  }
+
+  public static SoftDeleteCommentPolicy softDeleteCommentPolicy() {
+    SoftDeleteCommentPolicy local = cachedSoftDeleteCommentPolicy;
+    if (local != null) return local;
+
+    synchronized (CommentWiring.class) {
+      if (cachedSoftDeleteCommentPolicy == null) {
+        cachedSoftDeleteCommentPolicy = new SoftDeleteCommentPolicyImplV1();
+      }
+      return cachedSoftDeleteCommentPolicy;
+    }
+  }
+
+  public static SoftDeleteReplyPolicy softDeleteReplyPolicy() {
+    SoftDeleteReplyPolicy local = cachedSoftDeleteReplyPolicy;
+    if (local != null) return local;
+
+    synchronized (CommentWiring.class) {
+      if (cachedSoftDeleteReplyPolicy == null) {
+        cachedSoftDeleteReplyPolicy = new SoftDeleteReplyPolicyImplV1();
+      }
+      return cachedSoftDeleteReplyPolicy;
+    }
+  }
+
+  public static PatchCommentPolicy patchCommentPolicy() {
+    PatchCommentPolicy local = cachedPatchCommentPolicy;
+    if (local != null) return local;
+
+    synchronized (CommentWiring.class) {
+      if (cachedPatchCommentPolicy == null) {
+        cachedPatchCommentPolicy = new PatchCommentPolicyImplV1(commentContentPolicy());
+      }
+      return cachedPatchCommentPolicy;
+    }
+  }
+
+  public static PatchReplyPolicy patchReplyPolicy() {
+    PatchReplyPolicy local = cachedPatchReplyPolicy;
+    if (local != null) return local;
+
+    synchronized (CommentWiring.class) {
+      if (cachedPatchReplyPolicy == null) {
+        cachedPatchReplyPolicy = new PatchReplyPolicyImplV1(commentContentPolicy());
+      }
+      return cachedPatchReplyPolicy;
+    }
+  }
+
   public static CommentPolicies policies() {
     CommentPolicies local = cachedPolicies;
     if (local != null) return local;
 
     synchronized (CommentWiring.class) {
       if (cachedPolicies == null) {
-        cachedPolicies = new CommentPolicies(createCommentPolicy());
+        cachedPolicies =
+            new CommentPolicies(
+                createCommentPolicy(),
+                softDeleteCommentPolicy(),
+                patchCommentPolicy(),
+                createReplyPolicy(),
+                patchReplyPolicy(),
+                softDeleteReplyPolicy());
       }
       return cachedPolicies;
     }
@@ -196,6 +281,23 @@ public final class CommentWiring {
                 userQueryOutboundPort);
       }
       return cachedApplicationService;
+    }
+  }
+
+  public static ReplyApplicationServiceV1 replyApplicationService(
+      UserQueryOutboundPortV1 userQueryOutboundPort){
+    ReplyApplicationServiceV1 local = cachedReplyApplicationService;
+    if (local != null) return local;
+
+    synchronized (CommentWiring.class) {
+      if (cachedReplyApplicationService == null) {
+        cachedReplyApplicationService = new ReplyApplicationServiceImplV1(
+            commandService(),
+            queryService(),
+            policies(),
+            userQueryOutboundPort);
+      }
+      return cachedReplyApplicationService;
     }
   }
 }

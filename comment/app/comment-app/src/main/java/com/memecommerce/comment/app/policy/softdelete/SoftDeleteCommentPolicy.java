@@ -1,0 +1,11 @@
+package com.memecommerce.comment.app.policy.softdelete;
+
+import com.memecommerce.comment.domain.entity.Comment;
+import com.memecommerce.comment.port.usecase.request.SoftDeleteCommentRequest;
+import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+
+public interface SoftDeleteCommentPolicy {
+  void validate(
+      Comment comment, SoftDeleteCommentRequest request,
+      UserIdentitySnapshot userIdentitySnapshot, String role);
+}

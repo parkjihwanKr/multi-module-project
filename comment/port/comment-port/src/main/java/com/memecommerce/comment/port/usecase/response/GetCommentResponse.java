@@ -1,6 +1,7 @@
 package com.memecommerce.comment.port.usecase.response;
 
 import com.memecommerce.comment.domain.entity.Comment;
+import com.memecommerce.common.utils.ResponseSupport;
 import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
@@ -35,8 +36,8 @@ public final class GetCommentResponse {
     this.userSub = userSub;
     this.content = content;
     this.replyCount = replyCount;
-    this.createdAt = isoInstant(createdAt);
-    this.updatedAt = isoInstant(updatedAt);
+    this.createdAt = ResponseSupport.isoInstant(createdAt);
+    this.updatedAt = ResponseSupport.isoInstant(updatedAt);
   }
 
   public static GetCommentResponse from(Comment comment) {
@@ -54,7 +55,4 @@ public final class GetCommentResponse {
         .build();
   }
 
-  private static String isoInstant(Instant value) {
-    return value == null ? null : value.toString();
-  }
 }

@@ -28,6 +28,72 @@ public enum CommentExceptionCode {
   NOT_EXIST_ACCESS_LEVEL(
       HttpStatusCode.BAD_REQUEST, "COMMENT-007",
       "존재하지 않는 댓글 권한으로 요청하였습니다."),
+  CREATE_SELLER_POST_USER_FORBIDDEN(
+      HttpStatusCode.FORBIDDEN, "COMMENT-008",
+      "USER 권한 사용자는 SELLER 대상 게시글에 댓글을 생성할 수 없습니다."),
+  CREATE_ADMIN_POST_NON_ADMIN_FORBIDDEN(
+      HttpStatusCode.FORBIDDEN, "COMMENT-009",
+      "ADMIN 권한 사용자만 ADMIN 대상 게시글에 댓글을 생성할 수 있습니다."),
+  PATCH_CONTEXT_REQUIRED(
+      HttpStatusCode.FORBIDDEN, "COMMENT-010",
+      "댓글 수정 검증에 필요한 요청자 또는 댓글 정보가 없습니다."),
+  PATCH_COMMENT_ID_MISMATCH(
+      HttpStatusCode.FORBIDDEN, "COMMENT-011",
+      "수정 요청 댓글 id와 조회된 댓글 id가 일치하지 않습니다."),
+  PATCH_REQUESTER_MISMATCH(
+      HttpStatusCode.FORBIDDEN, "COMMENT-012",
+      "수정 요청자와 인증된 사용자가 일치하지 않습니다."),
+  PATCH_NOT_AUTHOR(
+      HttpStatusCode.FORBIDDEN, "COMMENT-013",
+      "댓글 작성자만 댓글을 수정할 수 있습니다."),
+  DELETE_CONTEXT_REQUIRED(
+      HttpStatusCode.FORBIDDEN, "COMMENT-014",
+      "댓글 삭제 검증에 필요한 요청자 또는 댓글 정보가 없습니다."),
+  DELETE_NOT_AUTHOR_OR_ADMIN(
+      HttpStatusCode.FORBIDDEN, "COMMENT-015",
+      "댓글 작성자 또는 관리자만 댓글을 삭제할 수 있습니다."),
+  CREATE_REPLY_CONTEXT_REQUIRED(
+      HttpStatusCode.FORBIDDEN, "COMMENT-016",
+      "Reply creation context is required."),
+  CREATE_REPLY_REQUESTER_MISMATCH(
+      HttpStatusCode.FORBIDDEN, "COMMENT-017",
+      "Reply requester does not match authenticated user."),
+  VALIDATION_GET_COMMENT_PAGE_CONTEXT_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "COMMENT-018",
+      "Comment page query context is required."),
+  VALIDATION_COMMENT_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "COMMENT-019",
+      "Comment is required."),
+  VALIDATION_COMMENT_ID_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "COMMENT-020",
+      "Comment id is required."),
+  VALIDATION_POST_ID_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "COMMENT-021",
+      "Post id is required."),
+  VALIDATION_USER_SUB_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "COMMENT-022",
+      "User sub is required."),
+  VALIDATION_CONTENT_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "COMMENT-023",
+      "Comment content is required."),
+  VALIDATION_TIMESTAMP_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "COMMENT-024",
+      "Comment timestamp is required."),
+  VALIDATION_SOFT_DELETE_COMMAND_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "COMMENT-025",
+      "Soft delete command is required."),
+  VALIDATION_PATCH_COMMAND_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "COMMENT-026",
+      "Patch command is required."),
+  VALIDATION_INCREASE_REPLY_COUNT_COMMAND_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "COMMENT-027",
+      "Increase reply count command is required."),
+  VALIDATION_REPLY_COUNT_INCREMENT_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "COMMENT-028",
+      "Reply count increment must be positive."),
+  PATCH_REPLY_PARENT_MISMATCH(
+      HttpStatusCode.FORBIDDEN, "COMMENT-029",
+      "Reply parent comment id does not match request."),
   ;
   private final int httpStatus;
   private final String errorCode;

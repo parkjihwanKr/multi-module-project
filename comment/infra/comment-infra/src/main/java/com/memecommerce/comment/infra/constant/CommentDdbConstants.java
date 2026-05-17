@@ -30,6 +30,12 @@ public final class CommentDdbConstants {
   public static final String NAME_VER = "#ver";
 
   public static final String VALUE_POST_ID = ":postId";
+  public static final String VALUE_CONTENT = ":content";
+  public static final String VALUE_REPLY_COUNT_ZERO = ":replyCountZero";
+  public static final String VALUE_REPLY_COUNT_INCREMENT = ":replyCountIncrement";
+  public static final String VALUE_UPDATED_AT = ":updatedAt";
+  public static final String VALUE_VER_ZERO = ":verZero";
+  public static final String VALUE_VER_INCREMENT = ":verIncrement";
 
   public static final String KEY_CONDITION_POST_ID =
       NAME_POST_ID + " = " + VALUE_POST_ID;
@@ -39,4 +45,30 @@ public final class CommentDdbConstants {
 
   public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_ID =
       "attribute_not_exists(" + NAME_ID + ")";
+
+  public static final String CONDITION_ATTRIBUTE_EXISTS_ID =
+      "attribute_exists(" + NAME_ID + ")";
+
+  public static final String SOFT_DELETE =
+      "SET "
+          + NAME_CONTENT + " = " + VALUE_CONTENT + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + NAME_VER + " = if_not_exists("
+          + NAME_VER + ", " + VALUE_VER_ZERO + ") + " + VALUE_VER_INCREMENT;
+
+  public static final String PATCH =
+      "SET "
+          + NAME_CONTENT + " = " + VALUE_CONTENT + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + NAME_VER + " = if_not_exists("
+          + NAME_VER + ", " + VALUE_VER_ZERO + ") + " + VALUE_VER_INCREMENT;
+
+  public static final String INCREASE_REPLY_COUNT =
+      "SET "
+          + NAME_REPLY_COUNT + " = if_not_exists("
+          + NAME_REPLY_COUNT + ", " + VALUE_REPLY_COUNT_ZERO + ") + "
+          + VALUE_REPLY_COUNT_INCREMENT + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + NAME_VER + " = if_not_exists("
+          + NAME_VER + ", " + VALUE_VER_ZERO + ") + " + VALUE_VER_INCREMENT;
 }

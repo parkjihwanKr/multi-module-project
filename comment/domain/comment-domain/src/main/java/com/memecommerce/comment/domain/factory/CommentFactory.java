@@ -22,6 +22,28 @@ public class CommentFactory {
         .build();
   }
 
+  public Comment replyOf(
+      String sub,
+      String postId,
+      String parentCommentId,
+      String rootCommentId,
+      String content,
+      Instant now) {
+    final String commentId = generateId();
+    return Comment.Builder.builder()
+        .userSub(sub)
+        .postId(postId)
+        .parentCommentId(parentCommentId)
+        .rootCommentId(rootCommentId)
+        .content(content)
+        .replyCount(0)
+        .id(commentId)
+        .ver(1L)
+        .createdAt(now)
+        .updatedAt(now)
+        .build();
+  }
+
   private String generateId(){
     return UUID.randomUUID().toString();
   }

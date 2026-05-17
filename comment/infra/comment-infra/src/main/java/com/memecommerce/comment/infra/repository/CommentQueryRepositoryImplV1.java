@@ -14,8 +14,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
@@ -58,6 +60,27 @@ public class CommentQueryRepositoryImplV1 implements CommentQueryRepositoryV1 {
 
     String nextCursor = CursorCodec.encode(lastEvaluatedKey);
     return PageResult.of(comments, nextCursor, nextCursor != null);
+  }
+
+  @Override
+  public Optional<Comment> findById(String id) {
+    // 1) 아이디 검증
+    validator.validateId(id);
+
+    // 2) 댓글 조회 요청
+    Map<String, AttributeValue> item =
+        dynamoDbClient.getItem(
+                GetItemRequest.builder()
+                    .tableName(table)
+                    .key(CommentRepositorySupport.pk(id))
+                    .build())
+            .item();
+
+    // 3) item 확인
+    if (item == null || item.isEmpty()) return Optional.empty();
+
+    // 4) 최종 응답
+    return Optional.of(CommentItemMapper.toDomain(item));
   }
 
   private QueryRequest buildPostCommentPageRequest(
