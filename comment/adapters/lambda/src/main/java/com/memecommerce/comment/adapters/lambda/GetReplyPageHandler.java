@@ -22,6 +22,10 @@ import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 
+/*
+ * 라우트 경로 : GET /v1/comments/{commentId}/replies
+ * 람다 함수명 : get-reply-page-handler
+ */
 public class GetReplyPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -37,45 +41,68 @@ public class GetReplyPageHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+    // 1) 요청 처리 시간 측정 시작
     long t0 = System.nanoTime();
+
+    // 2) API Gateway 요청 어댑터 생성
     var httpRequest = new ApiGwV2RequestAdapter(event);
+
     try {
+      // 3) 인증 사용자 sub 추출
       String sub = AuthClaims.extractSub(httpRequest);
+
+      // 4) 인증 정보가 없으면 접근 거부 응답 반환
       if (sub == null || sub.isBlank()) {
         return ApiErrorResponses.forbidden(
             ErrorCode.FORBIDDEN.getCode(), "인증 정보가 필요합니다.", t0);
       }
+
+      // 5) 인증 사용자 role 추출
       String role = AuthClaims.extractRole(httpRequest);
 
+      // 6) 답글 페이지 조회 대상 부모 댓글 아이디 추출
       String commentId = GatewayRequestParams.requirePathParam(httpRequest, "commentId");
+
+      // 7) 페이지 요청값 생성
       PageRequest pageRequest = pageRequest(httpRequest);
 
+      // 8) 답글 페이지 조회 요청 변환 후 ApplicationService 호출
       PageResult<GetReplyPageResponse> responsePage =
           replyApplicationService.getPage(
               CommentApiConverter.toGetReplyPageRequest(commentId, sub, role, pageRequest));
 
+      // 9) 표준 응답 객체 생성
       StandardResponse<PageResult<GetReplyPageResponse>> payload =
           StandardResponse.ok(responsePage);
+
+      // 10) 답글 페이지 조회 성공 응답 반환
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (BusinessException be) {
+      // 11) 도메인/비즈니스 예외를 HTTP 응답으로 변환
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
           be.getErrorCode(),
           be.getMessage(),
           t0);
     } catch (Exception e) {
+      // 12) 예상하지 못한 서버 예외 응답 반환
       return ApiErrorResponses.serverError(
-          ErrorCode.SERVER_ERROR.getCode(), "SERVER-ERROR", t0);
+          ErrorCode.SERVER_ERROR.getCode(), "서버 오류가 발생했습니다.", t0);
     }
   }
 
   private static PageRequest pageRequest(ApiGwV2RequestAdapter request) {
+    // 1) 커서 값 추출
     String cursor = request.queryParam(PageQueryParamNames.CURSOR);
+
+    // 2) size 값을 기본값/최소값/최대값 기준으로 보정
     int size = PageRequest.parseIntOrClamp(
         request.queryParam(PageQueryParamNames.SIZE),
         PageRequestDefaults.DEFAULT_SIZE,
         PageRequestDefaults.MIN_SIZE,
         PageRequestDefaults.MAX_SIZE);
+
+    // 3) 페이지 요청 객체 생성
     return PageRequest.of(size, cursor);
   }
 }

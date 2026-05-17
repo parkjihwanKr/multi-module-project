@@ -1,0 +1,467 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Comment - HTTP API + Lambda + DynamoDB"
+
+Parameters:
+  ApiName:
+    Type: String
+    Default: "api-comment"
+  DeployEnv:
+    Type: String
+    Default: "dev"
+  CommentTableName:
+    Type: String
+    Default: "memecommerce-comments"
+  PostTableName:
+    Type: String
+    Default: "memecommerce-posts"
+  UsersTableName:
+    Type: String
+    Default: "memecommerce-users"
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing comment adapters jar"
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing comment adapters jar"
+  Runtime:
+    Type: String
+    Default: "java17"
+  MemorySize:
+    Type: Number
+    Default: 1024
+  Timeout:
+    Type: Number
+    Default: 30
+
+Resources:
+  CommentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref CommentTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: postId
+          AttributeType: S
+        - AttributeName: parentCommentId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: PostIdCreatedAtIndex
+          KeySchema:
+            - AttributeName: postId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: ParentCommentIdCreatedAtIndex
+          KeySchema:
+            - AttributeName: parentCommentId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: comment
+
+  CommentLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-comment-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: comment-lambda-dynamodb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: CommentTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt CommentsTable.Arn
+                  - !Sub "${CommentsTable.Arn}/index/*"
+              - Sid: CommentCrossDomainTables
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:Scan
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PostTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PostTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+
+  CommentHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+
+  CommentHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  CreateCommentFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "create-comment-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.comment.adapters.lambda.CreateCommentHandler::handleRequest"
+      Role: !GetAtt CommentLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COMMENT_TABLE: !Ref CommentsTable
+          POST_TABLE: !Ref PostTableName
+          USERS_TABLE: !Ref UsersTableName
+
+  CreateReplyFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "create-reply-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.comment.adapters.lambda.CreateReplyHandler::handleRequest"
+      Role: !GetAtt CommentLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COMMENT_TABLE: !Ref CommentsTable
+          POST_TABLE: !Ref PostTableName
+          USERS_TABLE: !Ref UsersTableName
+
+  GetCommentPageFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-comment-page-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.comment.adapters.lambda.GetCommentPageHandler::handleRequest"
+      Role: !GetAtt CommentLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COMMENT_TABLE: !Ref CommentsTable
+          POST_TABLE: !Ref PostTableName
+          USERS_TABLE: !Ref UsersTableName
+
+  GetReplyPageFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-reply-page-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.comment.adapters.lambda.GetReplyPageHandler::handleRequest"
+      Role: !GetAtt CommentLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COMMENT_TABLE: !Ref CommentsTable
+          POST_TABLE: !Ref PostTableName
+          USERS_TABLE: !Ref UsersTableName
+
+  PatchCommentFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "patch-comment-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.comment.adapters.lambda.PatchCommentHandler::handleRequest"
+      Role: !GetAtt CommentLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COMMENT_TABLE: !Ref CommentsTable
+          POST_TABLE: !Ref PostTableName
+          USERS_TABLE: !Ref UsersTableName
+
+  PatchReplyFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "patch-reply-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.comment.adapters.lambda.PatchReplyHandler::handleRequest"
+      Role: !GetAtt CommentLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COMMENT_TABLE: !Ref CommentsTable
+          POST_TABLE: !Ref PostTableName
+          USERS_TABLE: !Ref UsersTableName
+
+  SoftDeleteCommentFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "soft-delete-comment-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.comment.adapters.lambda.SoftDeleteCommentHandler::handleRequest"
+      Role: !GetAtt CommentLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COMMENT_TABLE: !Ref CommentsTable
+          POST_TABLE: !Ref PostTableName
+          USERS_TABLE: !Ref UsersTableName
+
+  SoftDeleteReplyFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "soft-delete-reply-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.comment.adapters.lambda.SoftDeleteReplyHandler::handleRequest"
+      Role: !GetAtt CommentLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COMMENT_TABLE: !Ref CommentsTable
+          POST_TABLE: !Ref PostTableName
+          USERS_TABLE: !Ref UsersTableName
+
+  IntegCreateComment:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreateCommentFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteCreateComment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "POST /v1/posts/{postId}/comments"
+      Target: !Sub "integrations/${IntegCreateComment}"
+
+  IntegCreateReply:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreateReplyFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteCreateReply:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "POST /v1/comments/{commentId}/replies"
+      Target: !Sub "integrations/${IntegCreateReply}"
+
+  IntegGetCommentPage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetCommentPageFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetCommentPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "GET /v1/comments"
+      Target: !Sub "integrations/${IntegGetCommentPage}"
+
+  IntegGetReplyPage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetReplyPageFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetReplyPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "GET /v1/comments/{commentId}/replies"
+      Target: !Sub "integrations/${IntegGetReplyPage}"
+
+  IntegPatchComment:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchCommentFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RoutePatchComment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "PATCH /v1/comments/{id}"
+      Target: !Sub "integrations/${IntegPatchComment}"
+
+  IntegPatchReply:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchReplyFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RoutePatchReply:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "PATCH /v1/comments/{commentId}/replies/{id}"
+      Target: !Sub "integrations/${IntegPatchReply}"
+
+  IntegSoftDeleteComment:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteCommentFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteSoftDeleteComment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "PATCH /v1/comments/{id}/soft-delete"
+      Target: !Sub "integrations/${IntegSoftDeleteComment}"
+
+  IntegSoftDeleteReply:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteReplyFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteSoftDeleteReply:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "PATCH /v1/comments/{commentId}/replies/{id}/soft-delete"
+      Target: !Sub "integrations/${IntegSoftDeleteReply}"
+
+  PermInvokeCreateComment:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CreateCommentFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/*/*/*"
+
+  PermInvokeCreateReply:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CreateReplyFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/*/*/*"
+
+  PermInvokeGetCommentPage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetCommentPageFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/*/*/*"
+
+  PermInvokeGetReplyPage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetReplyPageFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/*/*/*"
+
+  PermInvokePatchComment:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PatchCommentFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/*/*/*"
+
+  PermInvokePatchReply:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PatchReplyFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/*/*/*"
+
+  PermInvokeSoftDeleteComment:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SoftDeleteCommentFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/*/*/*"
+
+  PermInvokeSoftDeleteReply:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SoftDeleteReplyFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/*/*/*"
+
+Outputs:
+  CommentApiId:
+    Description: "HTTP API id for comment"
+    Value: !Ref CommentHttpApi
+  CommentApiStage:
+    Description: "HTTP API stage name"
+    Value: !Ref DeployEnv
+  CommentTableName:
+    Description: "Comment DynamoDB table name"
+    Value: !Ref CommentsTable
+  CommentTableArn:
+    Description: "Comment DynamoDB table ARN"
+    Value: !GetAtt CommentsTable.Arn

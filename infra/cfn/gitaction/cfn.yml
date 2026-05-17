@@ -237,6 +237,8 @@ Resources:
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:api-*"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-handler"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-handler-*"
+              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-comment-*"
+              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-reply-*"
 
           - Sid: ManageLambdaEventSourceMappings
             Effect: Allow
@@ -340,6 +342,8 @@ Resources:
             Resource:
               - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/memecommerce-*"
               - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/*-handler-*"
+              - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/*-comment-*"
+              - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/*-reply-*"
 
           - Sid: ManageCloudFrontForFileAssets
             Effect: Allow
