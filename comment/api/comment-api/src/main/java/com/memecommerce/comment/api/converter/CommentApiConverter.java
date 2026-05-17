@@ -4,6 +4,8 @@ import com.memecommerce.comment.port.usecase.request.CreateCommentRequest;
 import com.memecommerce.comment.port.usecase.request.CreateReplyRequest;
 import com.memecommerce.comment.port.usecase.request.GetCommentPageRequest;
 import com.memecommerce.comment.port.usecase.request.GetReplyPageRequest;
+import com.memecommerce.comment.port.usecase.request.HardDeleteCommentRequest;
+import com.memecommerce.comment.port.usecase.request.HardDeleteReplyRequest;
 import com.memecommerce.comment.port.usecase.request.PatchCommentRequest;
 import com.memecommerce.comment.port.usecase.request.PatchReplyRequest;
 import com.memecommerce.comment.port.usecase.request.SoftDeleteCommentRequest;
@@ -33,6 +35,11 @@ public class CommentApiConverter {
     return GetCommentPageRequest.of(postId, sub, role, pageRequest);
   }
 
+  public static HardDeleteCommentRequest toHardDeleteRequest(
+      String id, String sub, String role){
+    return HardDeleteCommentRequest.of(id, sub, role);
+  }
+
   public static CreateReplyRequest toCreateReplyRequest(
       String sub, String role, String postId, String content){
     return CreateReplyRequest.of(sub, role, postId, content);
@@ -52,5 +59,10 @@ public class CommentApiConverter {
   public static GetReplyPageRequest toGetReplyPageRequest(
       String commentId, String sub, String role, PageRequest pageRequest) {
     return GetReplyPageRequest.of(commentId, sub, role, pageRequest);
+  }
+
+  public static HardDeleteReplyRequest toHardDeleteReplyRequest(
+      String commentId, String replyId, String sub, String role){
+    return HardDeleteReplyRequest.of(commentId, replyId, sub, role);
   }
 }

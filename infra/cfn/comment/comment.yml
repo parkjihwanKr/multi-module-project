@@ -268,6 +268,38 @@ Resources:
           POST_TABLE: !Ref PostTableName
           USERS_TABLE: !Ref UsersTableName
 
+  HardDeleteCommentFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "hard-delete-comment-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.comment.adapters.lambda.HardDeleteCommentHandler::handleRequest"
+      Role: !GetAtt CommentLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COMMENT_TABLE: !Ref CommentsTable
+          POST_TABLE: !Ref PostTableName
+          USERS_TABLE: !Ref UsersTableName
+
+  HardDeleteReplyFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "hard-delete-reply-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.comment.adapters.lambda.HardDeleteReplyHandler::handleRequest"
+      Role: !GetAtt CommentLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COMMENT_TABLE: !Ref CommentsTable
+          POST_TABLE: !Ref PostTableName
+          USERS_TABLE: !Ref UsersTableName
+
   IntegCreateComment:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -388,6 +420,36 @@ Resources:
       RouteKey: "PATCH /v1/comments/{commentId}/replies/{id}/soft-delete"
       Target: !Sub "integrations/${IntegSoftDeleteReply}"
 
+  IntegHardDeleteComment:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${HardDeleteCommentFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteHardDeleteComment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "DELETE /v1/comments/{id}"
+      Target: !Sub "integrations/${IntegHardDeleteComment}"
+
+  IntegHardDeleteReply:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${HardDeleteReplyFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteHardDeleteReply:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommentHttpApi
+      RouteKey: "DELETE /v1/comments/{commentId}/replies/{id}"
+      Target: !Sub "integrations/${IntegHardDeleteReply}"
+
   PermInvokeCreateComment:
     Type: AWS::Lambda::Permission
     Properties:
@@ -449,6 +511,22 @@ Resources:
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref SoftDeleteReplyFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/*/*/*"
+
+  PermInvokeHardDeleteComment:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref HardDeleteCommentFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/*/*/*"
+
+  PermInvokeHardDeleteReply:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref HardDeleteReplyFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommentHttpApi}/*/*/*"
 

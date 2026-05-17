@@ -1,0 +1,11 @@
+package com.memecommerce.comment.app.policy.harddelete;
+
+import com.memecommerce.comment.domain.entity.Comment;
+import com.memecommerce.comment.port.usecase.request.HardDeleteReplyRequest;
+import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+
+public interface HardDeleteReplyPolicy {
+  void validate(
+      UserIdentitySnapshot userIdentitySnapshot,
+      Comment comment, HardDeleteReplyRequest request);
+}

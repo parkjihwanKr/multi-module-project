@@ -626,7 +626,9 @@ public final class PlatformWiring {
     synchronized (PlatformWiring.class) {
       if (cachedReplyApplicationService == null) {
         cachedReplyApplicationService =
-            CommentWiring.replyApplicationService(userQueryOutboundPort());
+            CommentWiring.replyApplicationService(
+                PostWiring.commandOutboundPort(),
+                userQueryOutboundPort());
       }
       return cachedReplyApplicationService;
     }

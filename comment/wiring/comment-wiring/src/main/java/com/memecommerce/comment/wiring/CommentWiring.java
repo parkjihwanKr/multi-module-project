@@ -12,6 +12,10 @@ import com.memecommerce.comment.app.policy.get.GetCommentPagePolicy;
 import com.memecommerce.comment.app.policy.get.GetCommentPagePolicyImplV1;
 import com.memecommerce.comment.app.policy.get.GetReplyPagePolicy;
 import com.memecommerce.comment.app.policy.get.GetReplyPagePolicyImplV1;
+import com.memecommerce.comment.app.policy.harddelete.HardDeletePolicy;
+import com.memecommerce.comment.app.policy.harddelete.HardDeletePolicyImplV1;
+import com.memecommerce.comment.app.policy.harddelete.HardDeleteReplyPolicy;
+import com.memecommerce.comment.app.policy.harddelete.HardDeleteReplyPolicyImplV1;
 import com.memecommerce.comment.app.policy.patch.PatchCommentPolicy;
 import com.memecommerce.comment.app.policy.patch.PatchCommentPolicyImplV1;
 import com.memecommerce.comment.app.policy.patch.PatchReplyPolicy;
@@ -67,6 +71,8 @@ public final class CommentWiring {
   private static volatile PatchReplyPolicy cachedPatchReplyPolicy;
   private static volatile GetCommentPagePolicy cachedGetCommentPagePolicy;
   private static volatile GetReplyPagePolicy cachedGetReplyPagePolicy;
+  private static volatile HardDeletePolicy cachedHardDeletePolicy;
+  private static volatile HardDeleteReplyPolicy cachedHardDeleteReplyPolicy;
   private static volatile CommentPolicies cachedPolicies;
   private static volatile CommentApplicationServiceV1 cachedApplicationService;
   private static volatile ReplyApplicationServiceV1 cachedReplyApplicationService;
@@ -262,6 +268,30 @@ public final class CommentWiring {
     }
   }
 
+  public static HardDeletePolicy hardDeletePolicy() {
+    HardDeletePolicy local = cachedHardDeletePolicy;
+    if (local != null) return local;
+
+    synchronized (CommentWiring.class) {
+      if (cachedHardDeletePolicy == null) {
+        cachedHardDeletePolicy = new HardDeletePolicyImplV1();
+      }
+      return cachedHardDeletePolicy;
+    }
+  }
+
+  public static HardDeleteReplyPolicy hardDeleteReplyPolicy() {
+    HardDeleteReplyPolicy local = cachedHardDeleteReplyPolicy;
+    if (local != null) return local;
+
+    synchronized (CommentWiring.class) {
+      if (cachedHardDeleteReplyPolicy == null) {
+        cachedHardDeleteReplyPolicy = new HardDeleteReplyPolicyImplV1();
+      }
+      return cachedHardDeleteReplyPolicy;
+    }
+  }
+
   public static CommentPolicies policies() {
     CommentPolicies local = cachedPolicies;
     if (local != null) return local;
@@ -277,7 +307,9 @@ public final class CommentWiring {
                 patchReplyPolicy(),
                 softDeleteReplyPolicy(),
                 getCommentPagePolicy(),
-                getReplyPagePolicy());
+                getReplyPagePolicy(),
+                hardDeletePolicy(),
+                hardDeleteReplyPolicy());
       }
       return cachedPolicies;
     }
@@ -318,6 +350,7 @@ public final class CommentWiring {
   }
 
   public static ReplyApplicationServiceV1 replyApplicationService(
+      PostCommandOutboundPortV1 postCommandOutboundPort,
       UserQueryOutboundPortV1 userQueryOutboundPort){
     ReplyApplicationServiceV1 local = cachedReplyApplicationService;
     if (local != null) return local;
@@ -328,6 +361,7 @@ public final class CommentWiring {
             commandService(),
             queryService(),
             policies(),
+            postCommandOutboundPort,
             userQueryOutboundPort);
       }
       return cachedReplyApplicationService;

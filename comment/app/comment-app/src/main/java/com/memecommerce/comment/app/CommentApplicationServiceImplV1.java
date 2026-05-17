@@ -13,6 +13,7 @@ import com.memecommerce.comment.port.usecase.command.SoftDeleteCommentCommand;
 import com.memecommerce.comment.port.usecase.query.GetCommentPageQuery;
 import com.memecommerce.comment.port.usecase.request.CreateCommentRequest;
 import com.memecommerce.comment.port.usecase.request.GetCommentPageRequest;
+import com.memecommerce.comment.port.usecase.request.HardDeleteCommentRequest;
 import com.memecommerce.comment.port.usecase.request.PatchCommentRequest;
 import com.memecommerce.comment.port.usecase.request.SoftDeleteCommentRequest;
 import com.memecommerce.comment.port.usecase.response.CreateCommentResponse;
@@ -137,15 +138,34 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
     return commentPage.mapItems(GetCommentPageResponse::from);
   }
 
+  @Override
+  public void hardDelete(HardDeleteCommentRequest request) {
+    // 1) 사용자 신원 조회
+    UserIdentitySnapshot userIdentitySnapshot =
+        userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+
+    // 2) 댓글 조회
+    Comment comment = queryService.getById(request.getId());
+
+    // 3) 댓글 완전 삭제 검증
+    policies.validateHardDelete(userIdentitySnapshot, comment, request);
+
+    // 4) 댓글 완전 삭제 요청 및 게시물 댓글 수 감소
+    commandService.deleteById(request.getId());
+    postCommandOutboundPort.decreaseCommentCount(comment.getPostId());
+  }
+
   private String getDefaultMessage(
       Comment comment, UserIdentitySnapshot userIdentitySnapshot, String requestRole) {
     // 1) 작성자 본인 삭제 메시지 반환
-    if (comment.getUserSub().equals(userIdentitySnapshot.getSub()))
+    if (comment.getUserSub().equals(userIdentitySnapshot.getSub())) {
       return "사용자에 의해 삭제된 댓글입니다.";
+    }
 
     // 2) 관리자 삭제 메시지 반환
-    if (isAdmin(userIdentitySnapshot.getRole()) && isAdmin(requestRole))
+    if (isAdmin(userIdentitySnapshot.getRole()) && isAdmin(requestRole)) {
       return "관리자에 의해 삭제된 댓글입니다.";
+    }
 
     // 3) 작성자도 관리자도 아닌 경우 삭제 거부
     throw new CommentCustomException(CommentExceptionCode.UNAUTHORIZED_DELETE);
