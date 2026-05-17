@@ -1,0 +1,11 @@
+dependencies {
+    implementation project(":reaction:port:reaction-port")
+    implementation project(":reaction:domain:reaction-domain")
+    implementation project(":comment:port:comment-port")
+    implementation project(":comment:domain:comment-domain")
+
+    implementation project(":user:port:user-port")
+    implementation project(":file:port:file-port")
+
+    implementation project(":common:utils")
+}

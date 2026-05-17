@@ -1,0 +1,8 @@
+dependencies {
+    api project(":common:contract")
+    api project(":common:types")
+    api project(":common:utils")
+    api project(":comment:port:comment-port")
+    implementation project(':post:domain:post-domain')
+    implementation project(':comment:domain:comment-domain')
+}
