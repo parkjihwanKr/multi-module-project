@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Objects;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 
 public class ReactionAtomicRepositoryImplV1 implements ReactionAtomicRepositoryV1 {
@@ -28,7 +30,7 @@ public class ReactionAtomicRepositoryImplV1 implements ReactionAtomicRepositoryV
   @Override
   public void save(Reaction reaction) {
     // 1) 저장 로직 검증
-    validator.save(reaction);
+    validator.validateSave(reaction);
 
     // 2) PutItemRequest 조립
     PutItemRequest request = PutItemRequest.builder()
@@ -44,6 +46,25 @@ public class ReactionAtomicRepositoryImplV1 implements ReactionAtomicRepositoryV
       dynamoDbClient.putItem(request);
     } catch (ConditionalCheckFailedException e) {
       throw new ReactionCustomException(ReactionExceptionCode.CONFLICT);
+    }
+  }
+
+  @Override
+  public void deleteById(String id) {
+    validator.validateId(id);
+
+    DeleteItemRequest request = DeleteItemRequest.builder()
+        .tableName(table)
+        .key(Map.of(ReactionDdbConstants.FIELD_ID, AttributeValue.fromS(id)))
+        .conditionExpression(ReactionDdbConstants.CONDITION_ID_EXISTS)
+        .expressionAttributeNames(
+            Map.of(ReactionDdbConstants.NAME_ID, ReactionDdbConstants.FIELD_ID))
+        .build();
+
+    try {
+      dynamoDbClient.deleteItem(request);
+    } catch (ConditionalCheckFailedException e) {
+      throw new ReactionCustomException(ReactionExceptionCode.NOT_FOUND);
     }
   }
 }

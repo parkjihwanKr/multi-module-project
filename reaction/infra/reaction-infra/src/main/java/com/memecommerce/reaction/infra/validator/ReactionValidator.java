@@ -8,7 +8,7 @@ import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 
 public class ReactionValidator {
 
-  public void save(Reaction reaction){
+  public void validateSave(Reaction reaction){
     if (reaction == null
         || isBlank(reaction.getId())
         || isBlank(reaction.getTargetId())
@@ -35,6 +35,12 @@ public class ReactionValidator {
         || isBlank(userSub)
         || emojiType == null
         || isBlank(reactionEmojiId)) {
+      throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
+    }
+  }
+
+  public void validateId(String id) {
+    if (isBlank(id)) {
       throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
     }
   }

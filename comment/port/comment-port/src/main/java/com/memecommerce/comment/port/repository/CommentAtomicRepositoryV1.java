@@ -16,4 +16,6 @@ public interface CommentAtomicRepositoryV1 {
   void increaseReplyCount(
       IncreaseReplyCountCommand command, Instant now);
   Comment patchReply(PatchReplyCommand command, Instant now);
+  void increaseReactionCount(String id, Instant now);
+  void decreaseReactionCount(String id, Instant now);
 }

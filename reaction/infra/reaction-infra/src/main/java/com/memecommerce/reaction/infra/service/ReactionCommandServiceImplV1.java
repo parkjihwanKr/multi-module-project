@@ -1,12 +1,10 @@
 package com.memecommerce.reaction.infra.service;
 
 import com.memecommerce.reaction.domain.entity.Reaction;
-import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.domain.factory.ReactionFactory;
 import com.memecommerce.reaction.port.respository.ReactionAtomicRepositoryV1;
 import com.memecommerce.reaction.port.service.ReactionCommandServiceV1;
 import com.memecommerce.reaction.port.usecase.command.CreateReactionCommand;
-import com.memecommerce.reaction.port.usecase.command.CreatePostReactionCommand;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -27,12 +25,8 @@ public class ReactionCommandServiceImplV1 implements ReactionCommandServiceV1 {
   }
 
   @Override
-  public Reaction create(CreatePostReactionCommand command) {
-    Reaction reaction = factory.of(
-        command.getPostId(), ReactionTargetType.POST, command.getType(),
-        command.getReactionEmojiId(), command.getSub(), getNow());
-    reactionAtomicRepository.save(reaction);
-    return reaction;
+  public void deleteById(String id) {
+    reactionAtomicRepository.deleteById(id);
   }
 
   private Instant getNow(){

@@ -41,11 +41,23 @@ public enum ReactionExceptionCode {
       HttpStatusCode.BAD_REQUEST, "REACTION-011",
       "Reaction request is invalid."),
   ALREADY_EXISTS(
-      409, "REACTION-012",
+      HttpStatusCode.BAD_REQUEST, "REACTION-012",
       "Reaction already exists."),
   CREATE_COMMENT_MISMATCH(
-      HttpStatusCode.FORBIDDEN, "REACTION-004",
-      "Reaction target comment does not match the requested post."),
+      HttpStatusCode.FORBIDDEN, "REACTION-013",
+      "Reaction target comment does not match the requested comment."),
+  NOT_MATCH_SUB(
+      HttpStatusCode.UNAUTHORIZED, "REACTION-014",
+      "Reaction owner does not match authenticated user."),
+  CANCEL_CONTEXT_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "REACTION-015",
+      "Reaction cancellation context is required."),
+  CANCEL_REACTION_MISMATCH(
+      HttpStatusCode.FORBIDDEN, "REACTION-016",
+      "Reaction cancellation target does not match the requested reaction."),
+  CANCEL_REQUESTER_MISMATCH(
+      HttpStatusCode.FORBIDDEN, "REACTION-017",
+      "Reaction cancellation requester does not match reaction owner."),
   ;
 
   private final int httpStatus;

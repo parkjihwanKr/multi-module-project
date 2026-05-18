@@ -1,15 +1,16 @@
 package com.memecommerce.reaction.wiring;
 
+import com.memecommerce.comment.port.export.CommentCommandOutboundPortV1;
 import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
 import com.memecommerce.reaction.app.ReactionApplicationServiceImplV1;
 import com.memecommerce.reaction.app.policy.ReactionPolicies;
-import com.memecommerce.reaction.app.policy.create.CreateCommentReactionPolicyImplV1;
-import com.memecommerce.reaction.app.policy.create.CreatePostReactionPolicyImplV1;
+import com.memecommerce.reaction.app.policy.cancel.CancelReactionPolicyImplV1;
 import com.memecommerce.reaction.app.policy.create.CreateReactionPolicyImplV1;
 import com.memecommerce.reaction.app.policy.delete.DeleteCommentReactionPolicyImplV1;
 import com.memecommerce.reaction.app.policy.delete.DeletePostReactionPolicyImplV1;
@@ -142,8 +143,7 @@ public class ReactionWiring {
         cachedPolicies =
             new ReactionPolicies(
                 new CreateReactionPolicyImplV1(),
-                new CreatePostReactionPolicyImplV1(),
-                new CreateCommentReactionPolicyImplV1(),
+                new CancelReactionPolicyImplV1(),
                 new PatchPostReactionPolicyImplV1(),
                 new PatchCommentReactionPolicyImplV1(),
                 new DeletePostReactionPolicyImplV1(),
@@ -158,7 +158,9 @@ public class ReactionWiring {
   public static ReactionApplicationServiceV1 applicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
       PostQueryOutboundPortV1 postQueryOutboundPort,
+      PostCommandOutboundPortV1 postCommandOutboundPort,
       CommentQueryOutboundPortV1 commentQueryOutboundPort,
+      CommentCommandOutboundPortV1 commentCommandOutboundPort,
       MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort) {
     ReactionApplicationServiceV1 local = cachedApplicationService;
@@ -171,7 +173,9 @@ public class ReactionWiring {
                 policies(),
                 userQueryOutboundPort,
                 postQueryOutboundPort,
+                postCommandOutboundPort,
                 commentQueryOutboundPort,
+                commentCommandOutboundPort,
                 memeEmojiQueryOutboundPort,
                 emojiQueryOutboundPort,
                 queryService(),

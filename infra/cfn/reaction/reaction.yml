@@ -187,6 +187,25 @@ Resources:
           MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
           EMOJIS_TABLE: !Ref EmojisTableName
 
+  CancelReactionFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "cancel-reaction-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.reaction.adapters.lambda.CancelReactionHandler::handleRequest"
+      Role: !GetAtt ReactionLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          REACTION_TABLE: !Ref ReactionsTable
+          POST_TABLE: !Ref PostTableName
+          COMMENT_TABLE: !Ref CommentTableName
+          USERS_TABLE: !Ref UsersTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+
   IntegCreateReaction:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -202,11 +221,34 @@ Resources:
       RouteKey: "POST /v1/reactions"
       Target: !Sub "integrations/${IntegCreateReaction}"
 
+  IntegCancelReaction:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CancelReactionFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteCancelReaction:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      RouteKey: "DELETE /v1/reactions"
+      Target: !Sub "integrations/${IntegCancelReaction}"
+
   PermInvokeCreateReaction:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref CreateReactionFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ReactionHttpApi}/*/*/*"
+
+  PermInvokeCancelReaction:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CancelReactionFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ReactionHttpApi}/*/*/*"
 

@@ -39,6 +39,16 @@ public class PostCommandOutboundPortImplV1 implements PostCommandOutboundPortV1 
     updateCommentCount(postId, -1L);
   }
 
+  @Override
+  public void increaseReactionCount(String postId) {
+    updateReactionCount(postId, 1L);
+  }
+
+  @Override
+  public void decreaseReactionCount(String postId) {
+    updateReactionCount(postId, -1L);
+  }
+
   private void updateCommentCount(String postId, long delta) {
     Map<String, String> names = new HashMap<>();
     names.put(PostDdbConstants.NAME_ID, PostDdbConstants.FIELD_ID);
@@ -61,6 +71,45 @@ public class PostCommandOutboundPortImplV1 implements PostCommandOutboundPortV1 
     } catch (ConditionalCheckFailedException ccfe) {
       throw new PostCustomException(PostExceptionCode.NOT_FOUND);
     }
+  }
+
+  private void updateReactionCount(String postId, long delta) {
+    Map<String, String> names = new HashMap<>();
+    names.put(PostDdbConstants.NAME_ID, PostDdbConstants.FIELD_ID);
+    names.put(PostDdbConstants.NAME_REACTION_COUNT, PostDdbConstants.FIELD_REACTION_COUNT);
+
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(VALUE_DELTA, PostItemMapper.longAttr(delta));
+    if (delta < 0) {
+      values.put(PostDdbConstants.VALUE_ONE, PostItemMapper.longAttr(1L));
+    }
+
+    UpdateItemRequest request = UpdateItemRequest.builder()
+        .tableName(table)
+        .key(pk(postId))
+        .updateExpression("ADD " + PostDdbConstants.NAME_REACTION_COUNT + " " + VALUE_DELTA)
+        .conditionExpression(reactionCountCondition(delta))
+        .expressionAttributeNames(names)
+        .expressionAttributeValues(values)
+        .build();
+
+    try {
+      dynamoDbClient.updateItem(request);
+    } catch (ConditionalCheckFailedException ccfe) {
+      throw new PostCustomException(PostExceptionCode.NOT_FOUND);
+    }
+  }
+
+  private static String reactionCountCondition(long delta) {
+    String exists = "attribute_exists(" + PostDdbConstants.NAME_ID + ")";
+    if (delta >= 0) {
+      return exists;
+    }
+    return exists
+        + " AND "
+        + PostDdbConstants.NAME_REACTION_COUNT
+        + " >= "
+        + PostDdbConstants.VALUE_ONE;
   }
 
   private static Map<String, AttributeValue> pk(String postId) {

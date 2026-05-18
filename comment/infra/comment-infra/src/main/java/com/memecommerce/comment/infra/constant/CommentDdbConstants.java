@@ -10,6 +10,7 @@ public final class CommentDdbConstants {
   public static final String FIELD_USER_SUB = "userSub";
   public static final String FIELD_CONTENT = "content";
   public static final String FIELD_REPLY_COUNT = "replyCount";
+  public static final String FIELD_REACTION_COUNT = "reactionCount";
   public static final String FIELD_CREATED_AT = "createdAt";
   public static final String FIELD_UPDATED_AT = "updatedAt";
   public static final String FIELD_VER = "ver";
@@ -25,6 +26,7 @@ public final class CommentDdbConstants {
   public static final String NAME_USER_SUB = "#userSub";
   public static final String NAME_CONTENT = "#content";
   public static final String NAME_REPLY_COUNT = "#replyCount";
+  public static final String NAME_REACTION_COUNT = "#reactionCount";
   public static final String NAME_CREATED_AT = "#createdAt";
   public static final String NAME_UPDATED_AT = "#updatedAt";
   public static final String NAME_VER = "#ver";
@@ -34,6 +36,9 @@ public final class CommentDdbConstants {
   public static final String VALUE_CONTENT = ":content";
   public static final String VALUE_REPLY_COUNT_ZERO = ":replyCountZero";
   public static final String VALUE_REPLY_COUNT_INCREMENT = ":replyCountIncrement";
+  public static final String VALUE_REACTION_COUNT_ZERO = ":reactionCountZero";
+  public static final String VALUE_REACTION_COUNT_INCREMENT = ":reactionCountIncrement";
+  public static final String VALUE_REACTION_COUNT_DECREMENT = ":reactionCountDecrement";
   public static final String VALUE_UPDATED_AT = ":updatedAt";
   public static final String VALUE_VER_ZERO = ":verZero";
   public static final String VALUE_VER_INCREMENT = ":verIncrement";
@@ -75,4 +80,28 @@ public final class CommentDdbConstants {
           + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
           + NAME_VER + " = if_not_exists("
           + NAME_VER + ", " + VALUE_VER_ZERO + ") + " + VALUE_VER_INCREMENT;
+
+  public static final String INCREASE_REACTION_COUNT =
+      "SET "
+          + NAME_REACTION_COUNT + " = if_not_exists("
+          + NAME_REACTION_COUNT + ", " + VALUE_REACTION_COUNT_ZERO + ") + "
+          + VALUE_REACTION_COUNT_INCREMENT + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + NAME_VER + " = if_not_exists("
+          + NAME_VER + ", " + VALUE_VER_ZERO + ") + " + VALUE_VER_INCREMENT;
+
+  public static final String DECREASE_REACTION_COUNT =
+      "SET "
+          + NAME_REACTION_COUNT + " = "
+          + NAME_REACTION_COUNT + " - " + VALUE_REACTION_COUNT_DECREMENT + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + NAME_VER + " = if_not_exists("
+          + NAME_VER + ", " + VALUE_VER_ZERO + ") + " + VALUE_VER_INCREMENT;
+
+  public static final String CONDITION_CAN_DECREASE_REACTION_COUNT =
+      CONDITION_ATTRIBUTE_EXISTS_ID
+          + " AND "
+          + NAME_REACTION_COUNT
+          + " >= "
+          + VALUE_REACTION_COUNT_DECREMENT;
 }

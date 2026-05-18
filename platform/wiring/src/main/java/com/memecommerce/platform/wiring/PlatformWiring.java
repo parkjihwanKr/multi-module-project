@@ -705,7 +705,9 @@ public final class PlatformWiring {
             ReactionWiring.applicationService(
                 userQueryOutboundPort(),
                 postQueryOutboundPort(),
+                PostWiring.commandOutboundPort(),
                 commentQueryOutboundPort(),
+                CommentWiring.commandOutboundPort(),
                 memeEmojiQueryOutboundPort(),
                 emojiQueryOutboundPort());
       }
