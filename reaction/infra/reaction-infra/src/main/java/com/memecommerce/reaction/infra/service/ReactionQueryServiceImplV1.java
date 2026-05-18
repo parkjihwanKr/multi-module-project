@@ -1,5 +1,6 @@
 package com.memecommerce.reaction.infra.service;
 
+import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.reaction.domain.entity.Reaction;
 import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
 import com.memecommerce.reaction.domain.entity.ReactionTargetType;
@@ -7,6 +8,8 @@ import com.memecommerce.reaction.domain.exception.ReactionCustomException;
 import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
 import com.memecommerce.reaction.port.respository.ReactionQueryRepositoryV1;
 import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
+import com.memecommerce.reaction.port.result.ReactionSummaryResult;
+import com.memecommerce.reaction.port.usecase.query.GetReactionSummaryPageQuery;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
@@ -41,5 +44,11 @@ public class ReactionQueryServiceImplV1 implements ReactionQueryServiceV1 {
   public Reaction getById(String id) {
     return queryRepository.findById(id).orElseThrow(
         ()-> new ReactionCustomException(ReactionExceptionCode.NOT_FOUND));
+  }
+
+  @Override
+  public PageResult<ReactionSummaryResult.EmojiCount> getSummaryPage(
+      GetReactionSummaryPageQuery query) {
+    return queryRepository.getSummaryPage(query);
   }
 }

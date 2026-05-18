@@ -9,6 +9,7 @@ import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
 import com.memecommerce.reaction.app.ReactionApplicationServiceImplV1;
+import com.memecommerce.reaction.app.ReactionCompensateApplicationServiceImplV1;
 import com.memecommerce.reaction.app.policy.ReactionPolicies;
 import com.memecommerce.reaction.app.policy.cancel.CancelReactionPolicyImplV1;
 import com.memecommerce.reaction.app.policy.create.CreateReactionPolicyImplV1;
@@ -16,6 +17,7 @@ import com.memecommerce.reaction.app.policy.delete.DeleteCommentReactionPolicyIm
 import com.memecommerce.reaction.app.policy.delete.DeletePostReactionPolicyImplV1;
 import com.memecommerce.reaction.app.policy.get.GetCommentReactionPagePolicyImplV1;
 import com.memecommerce.reaction.app.policy.get.GetPostReactionPagePolicyImplV1;
+import com.memecommerce.reaction.app.policy.get.GetReactionSummaryPagePolicyImplV1;
 import com.memecommerce.reaction.app.policy.patch.PatchCommentReactionPolicyImplV1;
 import com.memecommerce.reaction.app.policy.patch.PatchPostReactionPolicyImplV1;
 import com.memecommerce.reaction.domain.factory.ReactionFactory;
@@ -25,6 +27,7 @@ import com.memecommerce.reaction.infra.service.ReactionCommandServiceImplV1;
 import com.memecommerce.reaction.infra.service.ReactionQueryServiceImplV1;
 import com.memecommerce.reaction.infra.validator.ReactionValidator;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
+import com.memecommerce.reaction.port.app.ReactionCompensateApplicationServiceV1;
 import com.memecommerce.reaction.port.respository.ReactionAtomicRepositoryV1;
 import com.memecommerce.reaction.port.respository.ReactionQueryRepositoryV1;
 import com.memecommerce.reaction.port.service.ReactionCommandServiceV1;
@@ -48,6 +51,7 @@ public class ReactionWiring {
   private static volatile ReactionQueryRepositoryV1 cachedQueryRepository;
   private static volatile ReactionCommandServiceV1 cachedCommandService;
   private static volatile ReactionQueryServiceV1 cachedQueryService;
+  private static volatile ReactionCompensateApplicationServiceV1 cachedCompensateApplicationService;
   private static volatile ReactionPolicies cachedPolicies;
   private static volatile ReactionApplicationServiceV1 cachedApplicationService;
   
@@ -144,6 +148,7 @@ public class ReactionWiring {
             new ReactionPolicies(
                 new CreateReactionPolicyImplV1(),
                 new CancelReactionPolicyImplV1(),
+                new GetReactionSummaryPagePolicyImplV1(),
                 new PatchPostReactionPolicyImplV1(),
                 new PatchCommentReactionPolicyImplV1(),
                 new DeletePostReactionPolicyImplV1(),
@@ -152,6 +157,24 @@ public class ReactionWiring {
                 new GetPostReactionPagePolicyImplV1());
       }
       return cachedPolicies;
+    }
+  }
+
+  public static ReactionCompensateApplicationServiceV1 compensateApplicationService(
+      PostCommandOutboundPortV1 postCommandOutboundPort,
+      CommentCommandOutboundPortV1 commentCommandOutboundPort) {
+    ReactionCompensateApplicationServiceV1 local = cachedCompensateApplicationService;
+    if (local != null) return local;
+
+    synchronized (ReactionWiring.class) {
+      if (cachedCompensateApplicationService == null) {
+        cachedCompensateApplicationService =
+            new ReactionCompensateApplicationServiceImplV1(
+                commandService(),
+                postCommandOutboundPort,
+                commentCommandOutboundPort);
+      }
+      return cachedCompensateApplicationService;
     }
   }
 
@@ -179,7 +202,10 @@ public class ReactionWiring {
                 memeEmojiQueryOutboundPort,
                 emojiQueryOutboundPort,
                 queryService(),
-                commandService());
+                commandService(),
+                compensateApplicationService(
+                    postCommandOutboundPort,
+                    commentCommandOutboundPort));
       }
       return cachedApplicationService;
     }

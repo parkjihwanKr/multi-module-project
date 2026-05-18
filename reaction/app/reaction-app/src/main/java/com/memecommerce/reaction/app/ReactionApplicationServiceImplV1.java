@@ -3,6 +3,7 @@ package com.memecommerce.reaction.app;
 import com.memecommerce.comment.port.export.CommentCommandOutboundPortV1;
 import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
 import com.memecommerce.comment.port.snapshot.CommentSnapshot;
+import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiSnapshot;
 import com.memecommerce.memeemoji.export.MemeEmojiQueryOutboundPortV1;
@@ -17,12 +18,16 @@ import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.domain.exception.ReactionCustomException;
 import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
+import com.memecommerce.reaction.port.app.ReactionCompensateApplicationServiceV1;
 import com.memecommerce.reaction.port.service.ReactionCommandServiceV1;
 import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
 import com.memecommerce.reaction.port.usecase.command.CreateReactionCommand;
+import com.memecommerce.reaction.port.usecase.query.GetReactionSummaryPageQuery;
 import com.memecommerce.reaction.port.usecase.request.CancelReactionRequest;
 import com.memecommerce.reaction.port.usecase.request.CreateReactionRequest;
+import com.memecommerce.reaction.port.usecase.request.GetReactionSummaryPageRequest;
 import com.memecommerce.reaction.port.usecase.response.CreateReactionResponse;
+import com.memecommerce.reaction.port.usecase.response.GetReactionSummaryPageResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +45,7 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
   private final ReactionQueryServiceV1 queryService;
   private final ReactionCommandServiceV1 commandService;
+  private final ReactionCompensateApplicationServiceV1 compensateApplicationService;
 
   @Override
   public CreateReactionResponse create(CreateReactionRequest request) {
@@ -71,12 +77,8 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
     }
 
     policies.validateCreate(
-        userIdentitySnapshot,
-        postSnapshot,
-        commentSnapshot,
-        memeEmojiSnapshot,
-        emojiSnapshot,
-        request);
+        userIdentitySnapshot, postSnapshot, commentSnapshot,
+        memeEmojiSnapshot, emojiSnapshot, request);
 
     if (queryService.existsByTargetUserEmoji(
         request.getTargetType(),
@@ -95,7 +97,12 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
             reactionEmojiId,
             userIdentitySnapshot.getSub()));
 
-    increaseTargetReactionCount(reaction.getTargetTypeValue(), reaction.getTargetId());
+    try {
+      increaseTargetReactionCount(reaction.getTargetType(), reaction.getTargetId());
+    } catch (RuntimeException e) {
+      compensateApplicationService.compensateCreate(reaction, e);
+      throw e;
+    }
     return CreateReactionResponse.from(reaction);
   }
 
@@ -107,8 +114,32 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
 
     policies.validateCancel(userIdentitySnapshot, reaction, request);
 
-    commandService.deleteById(reaction.getId());
-    decreaseTargetReactionCount(reaction.getTargetTypeValue(), reaction.getTargetId());
+    boolean reactionCountDecreased = false;
+    try {
+      decreaseTargetReactionCount(reaction.getTargetType(), reaction.getTargetId());
+      reactionCountDecreased = true;
+      commandService.deleteById(reaction.getId());
+    } catch (RuntimeException e) {
+      if (reactionCountDecreased) {
+        compensateApplicationService.compensateCancel(reaction, e);
+      }
+      throw e;
+    }
+  }
+
+  @Override
+  public PageResult<GetReactionSummaryPageResponse> getSummaryPage(
+      GetReactionSummaryPageRequest request) {
+    // 1) target 존재 여부 검증
+    policies.validateGetSummaryPage(request);
+
+    var reactionPageResult
+        = queryService.getSummaryPage(GetReactionSummaryPageQuery.from(request));
+    
+    return GetReactionSummaryPageResponse.listOf(
+        reactionPageResult.getItems(),
+        reactionPageResult.getNextCursor(),
+        reactionPageResult.isHasMore());
   }
 
   private void increaseTargetReactionCount(ReactionTargetType targetType, String targetId) {
@@ -138,4 +169,5 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
 
     throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
   }
+
 }

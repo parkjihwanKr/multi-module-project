@@ -1,10 +1,11 @@
 package com.memecommerce.reaction.infra.validator;
 
 import com.memecommerce.reaction.domain.entity.Reaction;
-import com.memecommerce.reaction.domain.exception.ReactionCustomException;
-import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
 import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
 import com.memecommerce.reaction.domain.entity.ReactionTargetType;
+import com.memecommerce.reaction.domain.exception.ReactionCustomException;
+import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
+import com.memecommerce.reaction.port.usecase.query.GetReactionSummaryPageQuery;
 
 public class ReactionValidator {
 
@@ -12,11 +13,11 @@ public class ReactionValidator {
     if (reaction == null
         || isBlank(reaction.getId())
         || isBlank(reaction.getTargetId())
-        || isBlank(reaction.getTargetType())
+        || reaction.getTargetType() == null
         || isBlank(reaction.getTargetKey())
         || isBlank(reaction.getReactionKey())
         || isBlank(reaction.getUserSub())
-        || isBlank(reaction.getEmojiType())
+        || reaction.getEmojiType() == null
         || isBlank(reaction.getReactionEmojiId())
         || reaction.getCreatedAt() == null
         || reaction.getUpdatedAt() == null) {
@@ -41,6 +42,17 @@ public class ReactionValidator {
 
   public void validateId(String id) {
     if (isBlank(id)) {
+      throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
+    }
+  }
+
+  public void validateGetSummaryPage(GetReactionSummaryPageQuery query) {
+    if (query == null
+        || query.getTargetType() == null
+        || isBlank(query.getTargetId())
+        || query.getEmojiType() == null
+        || query.getSort() == null
+        || query.getPageRequest() == null) {
       throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
     }
   }

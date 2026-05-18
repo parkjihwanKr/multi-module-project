@@ -14,11 +14,17 @@ public final class ReactionItemMapper {
     Map<String, AttributeValue> item = new HashMap<>();
     putString(item, ReactionDdbConstants.FIELD_ID, reaction.getId());
     putString(item, ReactionDdbConstants.FIELD_TARGET_ID, reaction.getTargetId());
-    putString(item, ReactionDdbConstants.FIELD_TARGET_TYPE, reaction.getTargetType());
+    putString(
+        item,
+        ReactionDdbConstants.FIELD_TARGET_TYPE,
+        reaction.getTargetType() == null ? null : reaction.getTargetType().getCode());
     putString(item, ReactionDdbConstants.FIELD_TARGET_KEY, reaction.getTargetKey());
     putString(item, ReactionDdbConstants.FIELD_REACTION_KEY, reaction.getReactionKey());
     putString(item, ReactionDdbConstants.FIELD_USER_SUB, reaction.getUserSub());
-    putString(item, ReactionDdbConstants.FIELD_EMOJI_TYPE, reaction.getEmojiType());
+    putString(
+        item,
+        ReactionDdbConstants.FIELD_EMOJI_TYPE,
+        reaction.getEmojiType() == null ? null : reaction.getEmojiType().getCode());
     putString(item, ReactionDdbConstants.FIELD_REACTION_EMOJI_ID, reaction.getReactionEmojiId());
     putInstant(item, ReactionDdbConstants.FIELD_CREATED_AT, reaction.getCreatedAt());
     putInstant(item, ReactionDdbConstants.FIELD_UPDATED_AT, reaction.getUpdatedAt());

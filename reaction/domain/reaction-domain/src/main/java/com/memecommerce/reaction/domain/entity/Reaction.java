@@ -68,11 +68,8 @@ public final class Reaction {
   }
 
   @DynamoDbAttribute("targetType")
-  public String getTargetType() {
-    return targetType == null ? null : targetType.getCode();
-  }
-
-  public ReactionTargetType getTargetTypeValue() {
+  @DynamoDbConvertedBy(ReactionTargetTypeConverter.class)
+  public ReactionTargetType getTargetType() {
     return targetType;
   }
 
@@ -99,11 +96,8 @@ public final class Reaction {
   }
 
   @DynamoDbAttribute("emojiType")
-  public String getEmojiType() {
-    return emojiType == null ? null : emojiType.getCode();
-  }
-
-  public ReactionEmojiType getEmojiTypeValue() {
+  @DynamoDbConvertedBy(ReactionEmojiTypeConverter.class)
+  public ReactionEmojiType getEmojiType() {
     return emojiType;
   }
 
@@ -149,9 +143,12 @@ public final class Reaction {
   }
 
   public static String buildTargetKey(ReactionTargetType targetType, String targetId) {
+    // 1) targetKey 생성에 필요한 값 검증
     if (targetType == null || targetId == null || targetId.isBlank()) {
       return null;
     }
+
+    // 2) targetType#targetId 형태의 조회 키 생성
     return targetType.getCode() + "#" + targetId;
   }
 
@@ -161,6 +158,7 @@ public final class Reaction {
       String userSub,
       ReactionEmojiType emojiType,
       String reactionEmojiId) {
+    // 1) reactionKey 생성에 필요한 값 검증
     if (targetType == null
         || targetId == null
         || targetId.isBlank()
@@ -171,6 +169,8 @@ public final class Reaction {
         || reactionEmojiId.isBlank()) {
       return null;
     }
+
+    // 2) target/user/emoji 기준 중복 리액션 방지 키 생성
     return targetType.getCode()
         + "#"
         + targetId
@@ -201,19 +201,70 @@ public final class Reaction {
       return new Builder();
     }
 
-    public Builder id(String v) { this.id = v; return this; }
-    public Builder targetId(String v) { this.targetId = v; return this; }
-    public Builder targetType(String v) { this.targetType = ReactionTargetType.from(v); return this; }
-    public Builder targetType(ReactionTargetType v) { this.targetType = v; return this; }
-    public Builder targetKey(String v) { this.targetKey = v; return this; }
-    public Builder reactionKey(String v) { this.reactionKey = v; return this; }
-    public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder emojiType(String v) { this.emojiType = ReactionEmojiType.from(v); return this; }
-    public Builder emojiType(ReactionEmojiType v) { this.emojiType = v; return this; }
-    public Builder reactionEmojiId(String v) { this.reactionEmojiId = v; return this; }
-    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
-    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
-    public Builder ver(Long v) { this.ver = v; return this; }
+    public Builder id(String v) {
+      this.id = v;
+      return this;
+    }
+
+    public Builder targetId(String v) {
+      this.targetId = v;
+      return this;
+    }
+
+    public Builder targetType(String v) {
+      this.targetType = ReactionTargetType.from(v);
+      return this;
+    }
+
+    public Builder targetType(ReactionTargetType v) {
+      this.targetType = v;
+      return this;
+    }
+
+    public Builder targetKey(String v) {
+      this.targetKey = v;
+      return this;
+    }
+
+    public Builder reactionKey(String v) {
+      this.reactionKey = v;
+      return this;
+    }
+
+    public Builder userSub(String v) {
+      this.userSub = v;
+      return this;
+    }
+
+    public Builder emojiType(String v) {
+      this.emojiType = ReactionEmojiType.from(v);
+      return this;
+    }
+
+    public Builder emojiType(ReactionEmojiType v) {
+      this.emojiType = v;
+      return this;
+    }
+
+    public Builder reactionEmojiId(String v) {
+      this.reactionEmojiId = v;
+      return this;
+    }
+
+    public Builder createdAt(Instant v) {
+      this.createdAt = v;
+      return this;
+    }
+
+    public Builder updatedAt(Instant v) {
+      this.updatedAt = v;
+      return this;
+    }
+
+    public Builder ver(Long v) {
+      this.ver = v;
+      return this;
+    }
 
     public Reaction build() {
       return new Reaction(

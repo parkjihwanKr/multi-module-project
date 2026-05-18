@@ -206,6 +206,25 @@ Resources:
           MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
           EMOJIS_TABLE: !Ref EmojisTableName
 
+  GetReactionSummaryPageFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-reaction-summary-page-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.reaction.adapters.lambda.GetReactionSummaryPageHandler::handleRequest"
+      Role: !GetAtt ReactionLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          REACTION_TABLE: !Ref ReactionsTable
+          POST_TABLE: !Ref PostTableName
+          COMMENT_TABLE: !Ref CommentTableName
+          USERS_TABLE: !Ref UsersTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+
   IntegCreateReaction:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -236,6 +255,21 @@ Resources:
       RouteKey: "DELETE /v1/reactions"
       Target: !Sub "integrations/${IntegCancelReaction}"
 
+  IntegGetReactionSummaryPage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetReactionSummaryPageFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetReactionSummaryPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      RouteKey: "GET /v1/reactions/summary"
+      Target: !Sub "integrations/${IntegGetReactionSummaryPage}"
+
   PermInvokeCreateReaction:
     Type: AWS::Lambda::Permission
     Properties:
@@ -249,6 +283,14 @@ Resources:
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref CancelReactionFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ReactionHttpApi}/*/*/*"
+
+  PermInvokeGetReactionSummaryPage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetReactionSummaryPageFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ReactionHttpApi}/*/*/*"
 

@@ -1,12 +1,20 @@
 package com.memecommerce.reaction.infra.repository;
 
+import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.reaction.domain.entity.Reaction;
 import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
 import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.infra.constants.ReactionDdbConstants;
 import com.memecommerce.reaction.infra.mapper.ReactionItemMapper;
 import com.memecommerce.reaction.infra.validator.ReactionValidator;
+import com.memecommerce.reaction.port.result.ReactionSummaryResult;
 import com.memecommerce.reaction.port.respository.ReactionQueryRepositoryV1;
+import com.memecommerce.reaction.port.usecase.query.GetReactionSummaryPageQuery;
+import com.memecommerce.reaction.port.usecase.sort.ReactionPageSort;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -84,5 +92,106 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
     if (item == null || item.isEmpty()) return Optional.empty();
 
     return Optional.of(ReactionItemMapper.toDomain(item));
+  }
+
+  @Override
+  public PageResult<ReactionSummaryResult.EmojiCount> getSummaryPage(
+      GetReactionSummaryPageQuery query) {
+    validator.validateGetSummaryPage(query);
+
+    Map<String, EmojiAggregate> aggregates = new HashMap<>();
+    Map<String, AttributeValue> lastEvaluatedKey = Map.of();
+
+    do {
+      QueryResponse response = dynamoDbClient.query(summaryQueryRequest(query, lastEvaluatedKey));
+      response.items().stream()
+          .map(ReactionItemMapper::toDomain)
+          .filter(Objects::nonNull)
+          .filter(reaction -> query.getEmojiType().equals(reaction.getEmojiType()))
+          .forEach(reaction -> addReaction(aggregates, reaction));
+
+      lastEvaluatedKey = response.lastEvaluatedKey();
+    } while (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty());
+
+    List<ReactionSummaryResult.EmojiCount> sorted =
+        aggregates.values().stream()
+            .sorted(comparator(query.getSort()))
+            .map(EmojiAggregate::toEmojiCount)
+            .toList();
+
+    int size = query.getPageRequest().clampSize(1, 100);
+    int offset = parseOffset(query.getPageRequest().getCursor());
+    int from = Math.min(offset, sorted.size());
+    int to = Math.min(from + size, sorted.size());
+    String nextCursor = to < sorted.size() ? Integer.toString(to) : null;
+
+    return PageResult.of(new ArrayList<>(sorted.subList(from, to)), nextCursor, nextCursor != null);
+  }
+
+  private QueryRequest summaryQueryRequest(
+      GetReactionSummaryPageQuery query, Map<String, AttributeValue> lastEvaluatedKey) {
+    QueryRequest.Builder builder = QueryRequest.builder()
+        .tableName(table)
+        .indexName(Reaction.TARGET_CREATED_AT_INDEX)
+        .keyConditionExpression(ReactionDdbConstants.NAME_TARGET_KEY
+            + " = " + ReactionDdbConstants.VALUE_TARGET_KEY)
+        .filterExpression(ReactionDdbConstants.NAME_EMOJI_TYPE
+            + " = " + ReactionDdbConstants.VALUE_EMOJI_TYPE)
+        .expressionAttributeNames(
+            Map.of(
+                ReactionDdbConstants.NAME_TARGET_KEY, ReactionDdbConstants.FIELD_TARGET_KEY,
+                ReactionDdbConstants.NAME_EMOJI_TYPE, ReactionDdbConstants.FIELD_EMOJI_TYPE))
+        .expressionAttributeValues(
+            Map.of(
+                ReactionDdbConstants.VALUE_TARGET_KEY,
+                AttributeValue.fromS(
+                    Reaction.buildTargetKey(query.getTargetType(), query.getTargetId())),
+                ReactionDdbConstants.VALUE_EMOJI_TYPE,
+                AttributeValue.fromS(query.getEmojiType().getCode())));
+
+    if (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty()) {
+      builder.exclusiveStartKey(lastEvaluatedKey);
+    }
+
+    return builder.build();
+  }
+
+  private void addReaction(Map<String, EmojiAggregate> aggregates, Reaction reaction) {
+    aggregates
+        .computeIfAbsent(
+            reaction.getReactionEmojiId(),
+            reactionEmojiId -> new EmojiAggregate(
+                reaction.getEmojiType().getCode(),
+                reactionEmojiId))
+        .add(reaction.getCreatedAt());
+  }
+
+  private Comparator<EmojiAggregate> comparator(ReactionPageSort sort) {
+    return switch (sort) {
+      case LATEST -> Comparator
+          .comparing(EmojiAggregate::latestAt, Comparator.nullsLast(Comparator.naturalOrder()))
+          .reversed();
+      case OLDEST -> Comparator
+          .comparing(EmojiAggregate::oldestAt, Comparator.nullsLast(Comparator.naturalOrder()));
+      case LEAST_USED -> Comparator
+          .comparingLong(EmojiAggregate::count)
+          .thenComparing(EmojiAggregate::reactionEmojiId);
+      case MOST_USED -> Comparator
+          .comparingLong(EmojiAggregate::count)
+          .reversed()
+          .thenComparing(EmojiAggregate::reactionEmojiId);
+    };
+  }
+
+  private int parseOffset(String cursor) {
+    if (cursor == null || cursor.isBlank()) {
+      return 0;
+    }
+
+    try {
+      return Math.max(0, Integer.parseInt(cursor));
+    } catch (NumberFormatException ignored) {
+      return 0;
+    }
   }
 }
