@@ -88,6 +88,14 @@ subprojects {
         testAnnotationProcessor 'org.projectlombok:lombok:1.18.32'
     }
 
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+
+    tasks.withType(Test).configureEach {
+        systemProperty 'file.encoding', 'UTF-8'
+    }
+
     tasks.withType(Javadoc).configureEach {
         options.encoding = 'UTF-8'
         options.docEncoding = 'UTF-8'

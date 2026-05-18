@@ -1,0 +1,225 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Reaction - HTTP API + Lambda + DynamoDB"
+
+Parameters:
+  ApiName:
+    Type: String
+    Default: "api-reaction"
+  DeployEnv:
+    Type: String
+    Default: "dev"
+  ReactionTableName:
+    Type: String
+    Default: "memecommerce-reactions"
+  PostTableName:
+    Type: String
+    Default: "memecommerce-posts"
+  CommentTableName:
+    Type: String
+    Default: "memecommerce-comments"
+  UsersTableName:
+    Type: String
+    Default: "memecommerce-users"
+  MemeEmojisTableName:
+    Type: String
+    Default: "memecommerce-meme-emojis"
+  EmojisTableName:
+    Type: String
+    Default: "memecommerce-emojis"
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing reaction adapters jar"
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing reaction adapters jar"
+  Runtime:
+    Type: String
+    Default: "java17"
+  MemorySize:
+    Type: Number
+    Default: 1024
+  Timeout:
+    Type: Number
+    Default: 30
+
+Resources:
+  ReactionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref ReactionTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: targetKey
+          AttributeType: S
+        - AttributeName: reactionKey
+          AttributeType: S
+        - AttributeName: userSub
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: TargetCreatedAtIndex
+          KeySchema:
+            - AttributeName: targetKey
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: UserSubCreatedAtIndex
+          KeySchema:
+            - AttributeName: userSub
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: TargetUserSubIndex
+          KeySchema:
+            - AttributeName: targetKey
+              KeyType: HASH
+            - AttributeName: userSub
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: ReactionKeyIndex
+          KeySchema:
+            - AttributeName: reactionKey
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: reaction
+
+  ReactionLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-reaction-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: reaction-lambda-dynamodb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReactionTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt ReactionsTable.Arn
+                  - !Sub "${ReactionsTable.Arn}/index/*"
+              - Sid: ReactionCrossDomainTables
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                  - dynamodb:Scan
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PostTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PostTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommentTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommentTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}/index/*"
+
+  ReactionHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+
+  ReactionHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  CreateReactionFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "create-reaction-handler-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.reaction.adapters.lambda.CreateReactionHandler::handleRequest"
+      Role: !GetAtt ReactionLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          REACTION_TABLE: !Ref ReactionsTable
+          POST_TABLE: !Ref PostTableName
+          COMMENT_TABLE: !Ref CommentTableName
+          USERS_TABLE: !Ref UsersTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+
+  IntegCreateReaction:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreateReactionFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteCreateReaction:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ReactionHttpApi
+      RouteKey: "POST /v1/reactions"
+      Target: !Sub "integrations/${IntegCreateReaction}"
+
+  PermInvokeCreateReaction:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CreateReactionFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ReactionHttpApi}/*/*/*"
+
+Outputs:
+  ReactionApiId:
+    Description: "HTTP API id for reaction"
+    Value: !Ref ReactionHttpApi
+  ReactionApiStage:
+    Description: "HTTP API stage name"
+    Value: !Ref DeployEnv
+  ReactionTableName:
+    Description: "Reaction DynamoDB table name"
+    Value: !Ref ReactionsTable
+  ReactionTableArn:
+    Description: "Reaction DynamoDB table ARN"
+    Value: !GetAtt ReactionsTable.Arn

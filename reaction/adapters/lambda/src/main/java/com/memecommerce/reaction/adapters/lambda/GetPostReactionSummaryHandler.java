@@ -1,5 +1,5 @@
 package com.memecommerce.reaction.adapters.lambda;
 
-public class CreateCommentReactionHandler {
+public class GetPostReactionSummaryHandler {
 
 }

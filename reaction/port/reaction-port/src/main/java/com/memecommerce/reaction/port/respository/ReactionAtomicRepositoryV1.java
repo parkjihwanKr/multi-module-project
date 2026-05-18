@@ -1,5 +1,7 @@
 package com.memecommerce.reaction.port.respository;
 
-public interface ReactionAtomicRepositoryV1 {
+import com.memecommerce.reaction.domain.entity.Reaction;
 
+public interface ReactionAtomicRepositoryV1 {
+  void save(Reaction reaction);
 }

@@ -9,7 +9,44 @@ import software.amazon.awssdk.http.HttpStatusCode;
 public enum ReactionExceptionCode {
   NOT_FOUND(
       HttpStatusCode.NOT_FOUND, "REACTION-001",
-      "해당 리액션을 찾을 수 없습니다."),;
+      "Reaction was not found."),
+  CREATE_CONTEXT_REQUIRED(
+      HttpStatusCode.BAD_REQUEST, "REACTION-002",
+      "Reaction creation context is required."),
+  CREATE_REQUESTER_MISMATCH(
+      HttpStatusCode.FORBIDDEN, "REACTION-003",
+      "Reaction requester does not match authenticated user."),
+  CREATE_POST_MISMATCH(
+      HttpStatusCode.FORBIDDEN, "REACTION-004",
+      "Reaction target post does not match the requested post."),
+  CREATE_EMOJI_CONTEXT_MISMATCH(
+      HttpStatusCode.BAD_REQUEST, "REACTION-005",
+      "Reaction emoji context does not match the request."),
+  CREATE_POST_ACCESS_FORBIDDEN(
+      HttpStatusCode.FORBIDDEN, "REACTION-006",
+      "User cannot react to this post."),
+  NOT_EXIST_ACCESS_LEVEL(
+      HttpStatusCode.BAD_REQUEST, "REACTION-007",
+      "Post access level is not supported."),
+  REQUIRED_DYNAMO_CLIENT(
+      HttpStatusCode.BAD_REQUEST, "REACTION-008",
+      "DynamoDB client is required."),
+  REQUIRED_TABLE(
+      HttpStatusCode.BAD_REQUEST, "REACTION-009",
+      "DynamoDB table name is required."),
+  CONFLICT(
+      409, "REACTION-010",
+      "Reaction write conflict occurred."),
+  INVALID_ARGUMENT(
+      HttpStatusCode.BAD_REQUEST, "REACTION-011",
+      "Reaction request is invalid."),
+  ALREADY_EXISTS(
+      409, "REACTION-012",
+      "Reaction already exists."),
+  CREATE_COMMENT_MISMATCH(
+      HttpStatusCode.FORBIDDEN, "REACTION-004",
+      "Reaction target comment does not match the requested post."),
+  ;
 
   private final int httpStatus;
   private final String errorCode;

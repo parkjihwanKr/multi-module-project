@@ -10,7 +10,7 @@ dependencies {
     implementation project(":post:port:post-port")
     implementation project(":comment:port:comment-port")
     implementation project(":meme-emoji:port:meme-emoji-port")
-    implementation project(":meme:port:meme-port")
+    implementation project(":emoji:port:emoji-port")
     implementation project(":user:port:user-port")
     implementation project(":file:port:file-port")
     implementation project(":common:utils")

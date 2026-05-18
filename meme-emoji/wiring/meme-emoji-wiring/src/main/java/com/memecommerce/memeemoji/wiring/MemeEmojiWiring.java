@@ -1,6 +1,8 @@
 package com.memecommerce.memeemoji.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.memeemoji.export.MemeEmojiQueryOutboundPortV1;
+import com.memecommerce.memeemoji.infra.export.MemeEmojiQueryOutboundPortImplV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
@@ -75,6 +77,7 @@ public class MemeEmojiWiring {
   private static volatile SoftDeleteMemeEmojiPolicy cachedSoftDeleteMemeEmojiPolicy;
   private static volatile MemeEmojiQueryServiceV1 cachedQueryService;
   private static volatile MemeEmojiCommandServiceV1 cachedCommandService;
+  private static volatile MemeEmojiQueryOutboundPortV1 cachedQueryOutboundPort;
   private static volatile MemeEmojiValidator cachedValidator;
   private static volatile MemeEmojiQueryRepositoryV1 cachedQueryRepository;
   private static volatile MemeEmojiAtomicRepositoryV1 cachedAtomicRepository;
@@ -285,6 +288,17 @@ public class MemeEmojiWiring {
         cachedCommandService = new MemeEmojiCommandServiceImplV1(clock(), factory(), atomicRepository());
       }
       return cachedCommandService;
+    }
+  }
+
+  public static MemeEmojiQueryOutboundPortV1 queryOutboundPort() {
+    if (cachedQueryOutboundPort != null) return cachedQueryOutboundPort;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedQueryOutboundPort == null) {
+        cachedQueryOutboundPort
+            = new MemeEmojiQueryOutboundPortImplV1(queryRepository());
+      }
+      return cachedQueryOutboundPort;
     }
   }
 

@@ -1,0 +1,63 @@
+package com.memecommerce.reaction.app.policy.create;
+
+import com.memecommerce.emoji.port.usecase.snapshot.EmojiSnapshot;
+import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
+import com.memecommerce.post.port.policy.PostAccessPolicy;
+import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
+import com.memecommerce.reaction.domain.exception.ReactionCustomException;
+import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
+import com.memecommerce.reaction.port.usecase.request.CreatePostReactionRequest;
+import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+
+public class CreatePostReactionPolicyImplV1 implements CreatePostReactionPolicy{
+
+  @Override
+  public void validate(
+      UserIdentitySnapshot userIdentitySnapshot, PostSnapshot postSnapshot,
+      MemeEmojiSnapshot memeEmojiSnapshot, EmojiSnapshot emojiSnapshot,
+      CreatePostReactionRequest request) {
+    if (userIdentitySnapshot == null || postSnapshot == null || request == null)
+      throw new ReactionCustomException(ReactionExceptionCode.CREATE_CONTEXT_REQUIRED);
+
+    if (!request.getSub().equals(userIdentitySnapshot.getSub()))
+      throw new ReactionCustomException(ReactionExceptionCode.CREATE_REQUESTER_MISMATCH);
+
+    if (!request.getPostId().equals(postSnapshot.getId()))
+      throw new ReactionCustomException(ReactionExceptionCode.CREATE_POST_MISMATCH);
+
+    validateEmojiContext(memeEmojiSnapshot, emojiSnapshot, request);
+    validatePostAccess(postSnapshot.getAccessLevel(), userIdentitySnapshot.getRole());
+  }
+
+  private void validateEmojiContext(
+      MemeEmojiSnapshot memeEmojiSnapshot, EmojiSnapshot emojiSnapshot,
+      CreatePostReactionRequest request) {
+    if (request.getMemeEmojiId() != null) {
+      if (memeEmojiSnapshot == null
+          || !request.getMemeEmojiId().equals(memeEmojiSnapshot.getId())
+          || emojiSnapshot != null) {
+        throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
+      }
+      return;
+    }
+
+    if (emojiSnapshot == null
+        || !request.getEmojiId().equals(emojiSnapshot.getId())
+        || memeEmojiSnapshot != null) {
+      throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
+    }
+  }
+
+  private void validatePostAccess(String accessLevel, String role) {
+    PostAccessPolicy.validateAccess(accessLevel, role, this::toReactionException);
+  }
+
+  private ReactionCustomException toReactionException(PostAccessPolicy.Failure failure) {
+    return switch (failure) {
+      case NOT_EXIST_ACCESS_LEVEL ->
+          new ReactionCustomException(ReactionExceptionCode.NOT_EXIST_ACCESS_LEVEL);
+      case SELLER_POST_USER_FORBIDDEN, ADMIN_POST_NON_ADMIN_FORBIDDEN ->
+          new ReactionCustomException(ReactionExceptionCode.CREATE_POST_ACCESS_FORBIDDEN);
+    };
+  }
+}

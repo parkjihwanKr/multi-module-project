@@ -1,5 +1,45 @@
 package com.memecommerce.reaction.infra.validator;
 
+import com.memecommerce.reaction.domain.entity.Reaction;
+import com.memecommerce.reaction.domain.exception.ReactionCustomException;
+import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
+import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
+import com.memecommerce.reaction.domain.entity.ReactionTargetType;
+
 public class ReactionValidator {
 
+  public void save(Reaction reaction){
+    if (reaction == null
+        || isBlank(reaction.getId())
+        || isBlank(reaction.getTargetId())
+        || isBlank(reaction.getTargetType())
+        || isBlank(reaction.getTargetKey())
+        || isBlank(reaction.getReactionKey())
+        || isBlank(reaction.getUserSub())
+        || isBlank(reaction.getEmojiType())
+        || isBlank(reaction.getReactionEmojiId())
+        || reaction.getCreatedAt() == null
+        || reaction.getUpdatedAt() == null) {
+      throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
+    }
+  }
+
+  public void existsByTargetUserEmoji(
+      ReactionTargetType targetType,
+      String targetId,
+      String userSub,
+      ReactionEmojiType emojiType,
+      String reactionEmojiId) {
+    if (targetType == null
+        || isBlank(targetId)
+        || isBlank(userSub)
+        || emojiType == null
+        || isBlank(reactionEmojiId)) {
+      throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
+    }
+  }
+
+  private boolean isBlank(String value) {
+    return value == null || value.isBlank();
+  }
 }

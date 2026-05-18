@@ -26,6 +26,7 @@ import com.memecommerce.comment.app.policy.softdelete.SoftDeleteCommentPolicyImp
 import com.memecommerce.comment.app.policy.softdelete.SoftDeleteReplyPolicy;
 import com.memecommerce.comment.app.policy.softdelete.SoftDeleteReplyPolicyImplV1;
 import com.memecommerce.comment.domain.factory.CommentFactory;
+import com.memecommerce.comment.infra.export.CommentQueryOutboundPortImplV1;
 import com.memecommerce.comment.infra.repository.CommentAtomicRepositoryImplV1;
 import com.memecommerce.comment.infra.repository.CommentQueryRepositoryImplV1;
 import com.memecommerce.comment.infra.service.CommentCommandServiceImplV1;
@@ -33,6 +34,7 @@ import com.memecommerce.comment.infra.service.CommentQueryServiceImplV1;
 import com.memecommerce.comment.infra.validator.CommentValidator;
 import com.memecommerce.comment.port.app.CommentApplicationServiceV1;
 import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
+import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
 import com.memecommerce.comment.port.repository.CommentAtomicRepositoryV1;
 import com.memecommerce.comment.port.repository.CommentQueryRepositoryV1;
 import com.memecommerce.comment.port.service.CommentCommandServiceV1;
@@ -61,6 +63,7 @@ public final class CommentWiring {
   private static volatile CommentQueryRepositoryV1 cachedQueryRepository;
   private static volatile CommentCommandServiceV1 cachedCommandService;
   private static volatile CommentQueryServiceV1 cachedQueryService;
+  private static volatile CommentQueryOutboundPortV1 cachedQueryOutboundPort;
   private static volatile ProfanityFilter cachedProfanityFilter;
   private static volatile CommentContentPolicy cachedCommentContentPolicy;
   private static volatile CreateCommentPolicy cachedCreateCommentPolicy;
@@ -157,6 +160,18 @@ public final class CommentWiring {
         cachedQueryService = new CommentQueryServiceImplV1(queryRepository());
       }
       return cachedQueryService;
+    }
+  }
+
+  public static CommentQueryOutboundPortV1 queryOutboundPort(){
+    CommentQueryOutboundPortV1 local = cachedQueryOutboundPort;
+    if (local != null) return local;
+
+    synchronized (CommentWiring.class) {
+      if (cachedQueryOutboundPort == null) {
+        cachedQueryOutboundPort = new CommentQueryOutboundPortImplV1(queryRepository());
+      }
+      return cachedQueryOutboundPort;
     }
   }
 

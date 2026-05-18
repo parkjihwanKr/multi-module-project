@@ -15,13 +15,16 @@ public final class Reaction {
   public static final String TARGET_CREATED_AT_INDEX = "TargetCreatedAtIndex";
   public static final String USER_SUB_CREATED_AT_INDEX = "UserSubCreatedAtIndex";
   public static final String TARGET_USER_SUB_INDEX = "TargetUserSubIndex";
+  public static final String REACTION_KEY_INDEX = "ReactionKeyIndex";
 
   private final String id;
   private final String targetId;
-  private final String targetType;
+  private final ReactionTargetType targetType;
   private final String targetKey;
+  private final String reactionKey;
   private final String userSub;
-  private final String memeEmojiId;
+  private final ReactionEmojiType emojiType;
+  private final String reactionEmojiId;
   private final Instant createdAt;
   private final Instant updatedAt;
   private final Long ver;
@@ -29,10 +32,12 @@ public final class Reaction {
   public Reaction(
       String id,
       String targetId,
-      String targetType,
+      ReactionTargetType targetType,
       String targetKey,
+      String reactionKey,
       String userSub,
-      String memeEmojiId,
+      ReactionEmojiType emojiType,
+      String reactionEmojiId,
       Instant createdAt,
       Instant updatedAt,
       Long ver) {
@@ -40,8 +45,12 @@ public final class Reaction {
     this.targetId = targetId;
     this.targetType = targetType;
     this.targetKey = targetKey == null ? buildTargetKey(targetType, targetId) : targetKey;
+    this.reactionKey = reactionKey == null
+        ? buildReactionKey(targetType, targetId, userSub, emojiType, reactionEmojiId)
+        : reactionKey;
     this.userSub = userSub;
-    this.memeEmojiId = memeEmojiId;
+    this.emojiType = emojiType;
+    this.reactionEmojiId = reactionEmojiId;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
     this.ver = ver;
@@ -60,6 +69,10 @@ public final class Reaction {
 
   @DynamoDbAttribute("targetType")
   public String getTargetType() {
+    return targetType == null ? null : targetType.getCode();
+  }
+
+  public ReactionTargetType getTargetTypeValue() {
     return targetType;
   }
 
@@ -72,6 +85,12 @@ public final class Reaction {
     return targetKey;
   }
 
+  @DynamoDbAttribute("reactionKey")
+  @DynamoDbSecondaryPartitionKey(indexNames = REACTION_KEY_INDEX)
+  public String getReactionKey() {
+    return reactionKey;
+  }
+
   @DynamoDbAttribute("userSub")
   @DynamoDbSecondaryPartitionKey(indexNames = USER_SUB_CREATED_AT_INDEX)
   @DynamoDbSecondarySortKey(indexNames = TARGET_USER_SUB_INDEX)
@@ -79,9 +98,18 @@ public final class Reaction {
     return userSub;
   }
 
-  @DynamoDbAttribute("memeEmojiId")
-  public String getMemeEmojiId() {
-    return memeEmojiId;
+  @DynamoDbAttribute("emojiType")
+  public String getEmojiType() {
+    return emojiType == null ? null : emojiType.getCode();
+  }
+
+  public ReactionEmojiType getEmojiTypeValue() {
+    return emojiType;
+  }
+
+  @DynamoDbAttribute("reactionEmojiId")
+  public String getReactionEmojiId() {
+    return reactionEmojiId;
   }
 
   @DynamoDbAttribute("createdAt")
@@ -111,27 +139,58 @@ public final class Reaction {
         .targetId(targetId)
         .targetType(targetType)
         .targetKey(targetKey)
+        .reactionKey(reactionKey)
         .userSub(userSub)
-        .memeEmojiId(memeEmojiId)
+        .emojiType(emojiType)
+        .reactionEmojiId(reactionEmojiId)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
         .ver(ver);
   }
 
-  public static String buildTargetKey(String targetType, String targetId) {
-    if (targetType == null || targetType.isBlank() || targetId == null || targetId.isBlank()) {
+  public static String buildTargetKey(ReactionTargetType targetType, String targetId) {
+    if (targetType == null || targetId == null || targetId.isBlank()) {
       return null;
     }
-    return targetType + "#" + targetId;
+    return targetType.getCode() + "#" + targetId;
+  }
+
+  public static String buildReactionKey(
+      ReactionTargetType targetType,
+      String targetId,
+      String userSub,
+      ReactionEmojiType emojiType,
+      String reactionEmojiId) {
+    if (targetType == null
+        || targetId == null
+        || targetId.isBlank()
+        || userSub == null
+        || userSub.isBlank()
+        || emojiType == null
+        || reactionEmojiId == null
+        || reactionEmojiId.isBlank()) {
+      return null;
+    }
+    return targetType.getCode()
+        + "#"
+        + targetId
+        + "#"
+        + userSub
+        + "#"
+        + emojiType.getCode()
+        + "#"
+        + reactionEmojiId;
   }
 
   public static final class Builder {
     private String id;
     private String targetId;
-    private String targetType;
+    private ReactionTargetType targetType;
     private String targetKey;
+    private String reactionKey;
     private String userSub;
-    private String memeEmojiId;
+    private ReactionEmojiType emojiType;
+    private String reactionEmojiId;
     private Instant createdAt;
     private Instant updatedAt;
     private Long ver;
@@ -144,10 +203,14 @@ public final class Reaction {
 
     public Builder id(String v) { this.id = v; return this; }
     public Builder targetId(String v) { this.targetId = v; return this; }
-    public Builder targetType(String v) { this.targetType = v; return this; }
+    public Builder targetType(String v) { this.targetType = ReactionTargetType.from(v); return this; }
+    public Builder targetType(ReactionTargetType v) { this.targetType = v; return this; }
     public Builder targetKey(String v) { this.targetKey = v; return this; }
+    public Builder reactionKey(String v) { this.reactionKey = v; return this; }
     public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder memeEmojiId(String v) { this.memeEmojiId = v; return this; }
+    public Builder emojiType(String v) { this.emojiType = ReactionEmojiType.from(v); return this; }
+    public Builder emojiType(ReactionEmojiType v) { this.emojiType = v; return this; }
+    public Builder reactionEmojiId(String v) { this.reactionEmojiId = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
@@ -158,8 +221,10 @@ public final class Reaction {
           targetId,
           targetType,
           targetKey,
+          reactionKey,
           userSub,
-          memeEmojiId,
+          emojiType,
+          reactionEmojiId,
           createdAt,
           updatedAt,
           ver);
