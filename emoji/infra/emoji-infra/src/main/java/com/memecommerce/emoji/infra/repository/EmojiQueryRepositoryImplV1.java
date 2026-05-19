@@ -1,6 +1,6 @@
 package com.memecommerce.emoji.infra.repository;
 
-import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiStatus;
 import com.memecommerce.emoji.port.repository.EmojiQueryRepositoryV1;
 import com.memecommerce.emoji.port.usecase.query.GetSummarizedEmojiQuery;
@@ -21,20 +21,20 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 @Deprecated
 public class EmojiQueryRepositoryImplV1 implements EmojiQueryRepositoryV1 {
 
-  private final DynamoDbTable<Emoji> emojiTable;
-  private final DynamoDbIndex<Emoji> statusCreatedAtIndex;
-  private final DynamoDbIndex<Emoji> ownerSubCreatedAtIndex;
+  private final DynamoDbTable<EmojiPack> emojiTable;
+  private final DynamoDbIndex<EmojiPack> statusCreatedAtIndex;
+  private final DynamoDbIndex<EmojiPack> ownerSubCreatedAtIndex;
 
   public EmojiQueryRepositoryImplV1(
       String emojiTableName, DynamoDbEnhancedClient enhancedClient) {
     this.emojiTable = enhancedClient.table(
-        emojiTableName, TableSchema.fromImmutableClass(Emoji.class));
-    this.statusCreatedAtIndex = emojiTable.index(Emoji.STATUS_CREATED_AT_INDEX);
-    this.ownerSubCreatedAtIndex = emojiTable.index(Emoji.OWNER_SUB_CREATED_AT_INDEX);
+        emojiTableName, TableSchema.fromImmutableClass(EmojiPack.class));
+    this.statusCreatedAtIndex = emojiTable.index(EmojiPack.STATUS_CREATED_AT_INDEX);
+    this.ownerSubCreatedAtIndex = emojiTable.index(EmojiPack.OWNER_SUB_CREATED_AT_INDEX);
   }
 
   @Override
-  public Optional<Emoji> findById(String id) {
+  public Optional<EmojiPack> findById(String id) {
     // 1) PK 단건 조회
     return Optional.ofNullable(
         emojiTable.getItem(Key.builder().partitionValue(id).build())
@@ -42,7 +42,7 @@ public class EmojiQueryRepositoryImplV1 implements EmojiQueryRepositoryV1 {
   }
 
   @Override
-  public List<Emoji> findV1(GetSummarizedEmojiQuery query) {
+  public List<EmojiPack> findV1(GetSummarizedEmojiQuery query) {
     // 1) 인덱스 힌트에 따라 조회
     return switch (query.getIndex()) {
       case STATUS_CREATED_AT -> findByStatusCreatedAt(query);
@@ -50,7 +50,7 @@ public class EmojiQueryRepositoryImplV1 implements EmojiQueryRepositoryV1 {
     };
   }
 
-  private List<Emoji> findByStatusCreatedAt(GetSummarizedEmojiQuery query) {
+  private List<EmojiPack> findByStatusCreatedAt(GetSummarizedEmojiQuery query) {
     // 1) status 기준 GSI 조회
     QueryEnhancedRequest.Builder builder = QueryEnhancedRequest.builder()
         .queryConditional(
@@ -74,7 +74,7 @@ public class EmojiQueryRepositoryImplV1 implements EmojiQueryRepositoryV1 {
     return readItems(statusCreatedAtIndex, request, null);
   }
 
-  private List<Emoji> findByOwnerSubCreatedAt(GetSummarizedEmojiQuery query) {
+  private List<EmojiPack> findByOwnerSubCreatedAt(GetSummarizedEmojiQuery query) {
     // 1) ownerSub 기준 GSI 조회
     QueryEnhancedRequest.Builder builder = QueryEnhancedRequest.builder()
         .queryConditional(
@@ -98,21 +98,21 @@ public class EmojiQueryRepositoryImplV1 implements EmojiQueryRepositoryV1 {
     return readItems(ownerSubCreatedAtIndex, request, query.getStatus());
   }
 
-  private List<Emoji> readItems(
-      DynamoDbIndex<Emoji> index, QueryEnhancedRequest request, EmojiStatus statusFilter) {
-    List<Emoji> result = new ArrayList<>();
+  private List<EmojiPack> readItems(
+      DynamoDbIndex<EmojiPack> index, QueryEnhancedRequest request, EmojiStatus statusFilter) {
+    List<EmojiPack> result = new ArrayList<>();
 
-    for (Page<Emoji> page : index.query(request)) {
-      for (Emoji emoji : page.items()) {
+    for (Page<EmojiPack> page : index.query(request)) {
+      for (EmojiPack emojiPack : page.items()) {
         // 1) null 제외
-        if (emoji == null) continue;
+        if (emojiPack == null) continue;
 
         // 2) 소프트 딜리트 제외
-        if (emoji.getIsDeleted()) continue;
+        if (emojiPack.getIsDeleted()) continue;
 
         // 3) 상태 후필터 적용
-        if (statusFilter != null && emoji.getStatus() != statusFilter) continue;
-        result.add(emoji);
+        if (statusFilter != null && emojiPack.getStatus() != statusFilter) continue;
+        result.add(emojiPack);
 
         // 4) 요청 size 만큼 채우면 즉시 종료
         if (result.size() >= request.limit()) return result;

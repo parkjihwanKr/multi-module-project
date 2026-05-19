@@ -1,23 +1,23 @@
 package com.memecommerce.emoji.port.app;
 
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.emoji.port.usecase.request.CreateEmojiRequest;
-import com.memecommerce.emoji.port.usecase.request.GetSummarizedEmojiPageRequest;
+import com.memecommerce.emoji.port.usecase.request.CreateEmojiPackRequest;
+import com.memecommerce.emoji.port.usecase.request.GetSummarizedEmojiPackPageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
-import com.memecommerce.emoji.port.usecase.request.ApproveEmojiRequest;
-import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiRequest;
-import com.memecommerce.emoji.port.usecase.response.CreateEmojiResponse;
-import com.memecommerce.emoji.port.usecase.response.GetEmojiResponse;
-import com.memecommerce.emoji.port.usecase.response.GetSummarizedEmojiResponse;
+import com.memecommerce.emoji.port.usecase.request.ApproveEmojiPackRequest;
+import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
+import com.memecommerce.emoji.port.usecase.response.CreateEmojiPackResponse;
+import com.memecommerce.emoji.port.usecase.response.GetEmojiPackResponse;
+import com.memecommerce.emoji.port.usecase.response.GetSummarizedEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.response.PatchEmojiResponse;
-import com.memecommerce.emoji.port.usecase.response.ApproveEmojiResponse;
-import com.memecommerce.emoji.port.usecase.response.SoftDeleteEmojiResponse;
+import com.memecommerce.emoji.port.usecase.response.ApproveEmojiPackResponse;
+import com.memecommerce.emoji.port.usecase.response.SoftDeleteEmojiPackResponse;
 
 public interface EmojiApplicationServiceV1 {
-  CreateEmojiResponse create(CreateEmojiRequest request);
-  GetEmojiResponse get(String id);
-  PageResult<GetSummarizedEmojiResponse> summarized(GetSummarizedEmojiPageRequest request);
+  CreateEmojiPackResponse create(CreateEmojiPackRequest request);
+  GetEmojiPackResponse get(String id);
+  PageResult<GetSummarizedEmojiPackResponse> summarized(GetSummarizedEmojiPackPageRequest request);
   PatchEmojiResponse patch(PatchEmojiRequest request);
-  ApproveEmojiResponse approve(ApproveEmojiRequest request);
-  SoftDeleteEmojiResponse softDelete(SoftDeleteEmojiRequest request);
+  ApproveEmojiPackResponse approve(ApproveEmojiPackRequest request);
+  SoftDeleteEmojiPackResponse softDelete(SoftDeleteEmojiPackRequest request);
 }

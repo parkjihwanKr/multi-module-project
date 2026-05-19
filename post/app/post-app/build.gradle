@@ -3,9 +3,12 @@ dependencies {
     implementation project(":post:domain:post-domain")
     implementation project(":comment:port:comment-port")
     implementation project(":comment:domain:comment-domain")
+    implementation project(":reaction:port:reaction-port")
 
     implementation project(":user:port:user-port")
     implementation project(":file:port:file-port")
+    implementation project(":emoji:port:emoji-port")
+    implementation project(":meme-emoji:port:meme-emoji-port")
 
     implementation project(":common:utils")
 }

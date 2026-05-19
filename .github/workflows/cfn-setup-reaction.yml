@@ -1,0 +1,114 @@
+name: cfn - Deploy Reaction infra
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_key:
+        description: "S3 key containing reaction adapters jar"
+        required: true
+      deploy_env:
+        description: "Environment"
+        required: false
+        default: "dev"
+      stack_name:
+        description: "CloudFormation stack name"
+        required: false
+        default: "memecommerce-reaction-dev"
+  workflow_call:
+    inputs:
+      artifact_key:
+        required: true
+        type: string
+      deploy_env:
+        required: false
+        type: string
+        default: "dev"
+      stack_name:
+        required: false
+        type: string
+        default: "memecommerce-reaction-dev"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cfn-reaction-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      TEMPLATE_FILE: infra/cfn/reaction/reaction.yml
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupReactionValidate
+      - name: Validate CloudFormation template
+        shell: bash
+        run: aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+
+  deploy:
+    needs: validate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      TEMPLATE_FILE: infra/cfn/reaction/reaction.yml
+      DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-reaction-dev' }}
+      ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      API_NAME: api-reaction
+      REACTION_TABLE_NAME: memecommerce-reactions
+      POST_TABLE_NAME: memecommerce-posts
+      COMMENT_TABLE_NAME: memecommerce-comments
+      USERS_TABLE_NAME: memecommerce-users
+      MEME_EMOJIS_TABLE_NAME: memecommerce-meme-emojis
+      EMOJIS_TABLE_NAME: memecommerce-emojis
+      RUNTIME: java17
+      MEMORY_SIZE: "1024"
+      TIMEOUT: "30"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupReactionDeploy
+      - name: Deploy CloudFormation stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          PARAMETER_OVERRIDES=(
+            "ApiName=${API_NAME}"
+            "DeployEnv=${DEPLOY_ENV}"
+            "ReactionTableName=${REACTION_TABLE_NAME}"
+            "PostTableName=${POST_TABLE_NAME}"
+            "CommentTableName=${COMMENT_TABLE_NAME}"
+            "UsersTableName=${USERS_TABLE_NAME}"
+            "MemeEmojisTableName=${MEME_EMOJIS_TABLE_NAME}"
+            "EmojisTableName=${EMOJIS_TABLE_NAME}"
+            "ArtifactBucket=${ARTIFACT_BUCKET}"
+            "ArtifactKey=${ARTIFACT_KEY}"
+            "Runtime=${RUNTIME}"
+            "MemorySize=${MEMORY_SIZE}"
+            "Timeout=${TIMEOUT}"
+          )
+          aws cloudformation deploy \
+            --stack-name "${STACK_NAME}" \
+            --template-file "${TEMPLATE_FILE}" \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides "${PARAMETER_OVERRIDES[@]}"

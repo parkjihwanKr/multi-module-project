@@ -15,6 +15,7 @@ public class PatchReplyResponse {
   private final String userSub;
   private final String content;
   private final int replyCount;
+  private final int reactionCount;
   private final String createdAt;
   private final String updatedAt;
 
@@ -27,6 +28,7 @@ public class PatchReplyResponse {
       String userSub,
       String content,
       int replyCount,
+      int reactionCount,
       Instant createdAt,
       Instant updatedAt) {
     this.id = id;
@@ -36,6 +38,7 @@ public class PatchReplyResponse {
     this.userSub = userSub;
     this.content = content;
     this.replyCount = replyCount;
+    this.reactionCount = reactionCount;
     this.createdAt = ResponseSupport.isoInstant(createdAt);
     this.updatedAt = ResponseSupport.isoInstant(updatedAt);
   }
@@ -50,6 +53,7 @@ public class PatchReplyResponse {
         .userSub(reply.getUserSub())
         .content(reply.getContent())
         .replyCount(reply.getReplyCount())
+        .reactionCount(reply.getReactionCount())
         .createdAt(reply.getCreatedAt())
         .updatedAt(reply.getUpdatedAt())
         .build();

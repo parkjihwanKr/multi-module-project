@@ -3,7 +3,7 @@ package com.memecommerce.emoji.port.usecase.query;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.emoji.domain.entity.EmojiIndexHint;
 import com.memecommerce.emoji.domain.entity.EmojiStatus;
-import com.memecommerce.emoji.port.usecase.request.GetSummarizedEmojiPageRequest;
+import com.memecommerce.emoji.port.usecase.request.GetSummarizedEmojiPackPageRequest;
 import com.memecommerce.emoji.port.usecase.sort.EmojiSortType;
 import java.util.Objects;
 import lombok.Getter;
@@ -28,7 +28,7 @@ public final class GetSummarizedEmojiQuery {
     this.status = b.status;
   }
 
-  public static GetSummarizedEmojiQuery from(GetSummarizedEmojiPageRequest request) {
+  public static GetSummarizedEmojiQuery from(GetSummarizedEmojiPackPageRequest request) {
     Builder b = new Builder();
 
     boolean mine = Boolean.TRUE.equals(request.getMine());

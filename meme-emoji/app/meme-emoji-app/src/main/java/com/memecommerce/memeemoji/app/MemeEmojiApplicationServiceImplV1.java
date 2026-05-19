@@ -2,7 +2,7 @@ package com.memecommerce.memeemoji.app;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.emoji.port.usecase.snapshot.EmojiSnapshot;
+import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.PatchMemeEmojiImageCommand;
@@ -88,21 +88,21 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
 
     // 2) 연결된 meme/emoji 가 실제로 존재하는지 확인
     MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(request.getMemeId());
-    EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(request.getEmojiId());
-    boolean isDerivative = emojiSnapshot.isDerivative();
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(request.getEmojiId());
+    boolean isDerivative = emojiPackSnapshot.isDerivative();
 
     // 3) draft 생성 정책 기준으로 권한과 파생 여부를 검증
     boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(userIdentitySnapshot.getRole());
     policies.createDraft().validateCanCreateDraft(isAdmin, isDerivative);
 
     // 4) emoji 소유자의 닉네임을 illustrator 정보로 사용
-    String emojiIllustrator = userQueryOutboundPort.getNickname(emojiSnapshot.getOwnerSub());
+    String emojiIllustrator = userQueryOutboundPort.getNickname(emojiPackSnapshot.getOwnerSub());
 
     // 5) draft 생성 command 를 만들고 실제 draft 를 생성
     CreateMemeEmojiDraftCommand command = CreateMemeEmojiDraftCommand.of(
         userIdentitySnapshot.getSub(),
         memeSnapshot.getId(),
-        emojiSnapshot.getId(),
+        emojiPackSnapshot.getId(),
         emojiIllustrator,
         request.getName(),
         request.getDescription(),
@@ -115,7 +115,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     memeEmojiNotificationOrchestrator.sendCreateDraftNotifications(
         userIdentitySnapshot,
         memeSnapshot,
-        emojiSnapshot,
+        emojiPackSnapshot,
         memeEmoji);
 
     // 7) 생성 결과를 응답 모델로 변환해 반환
@@ -128,7 +128,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     MemeEmoji before = getValidMemeEmoji(request.getId());
     MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(before.getMemeId());
-    EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
 
     // 2) draft 승인 정책 기준으로 역할과 상태를 검증
     boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
@@ -150,7 +150,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     memeEmojiNotificationOrchestrator.sendDraftDecisionNotification(
         identity,
         memeSnapshot,
-        emojiSnapshot,
+        emojiPackSnapshot,
         after);
 
     // 6) 승인 결과를 응답 모델로 변환해 반환
@@ -163,7 +163,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     MemeEmoji before = getValidMemeEmoji(request.getId());
     MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(before.getMemeId());
-    EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
 
     // 2) draft 반려 정책 기준으로 역할과 상태를 검증
     boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
@@ -182,7 +182,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     memeEmojiNotificationOrchestrator.sendDraftDecisionNotification(
         identity,
         memeSnapshot,
-        emojiSnapshot,
+        emojiPackSnapshot,
         after);
 
     // 5) 반려 결과를 응답 모델로 변환해 반환
@@ -205,7 +205,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
 
     // 3) 연결된 meme/emoji 가 사전에 존재하는지 다시 확인
     MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(before.getMemeId());
-    EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
 
     // 4) 업로드한 이미지 메타를 file BC 에 전달해 실제 파일을 생성
     List<FileSnapshot> fileSnapshots = fileOutboundPort.createMemeEmojiFile(
@@ -235,7 +235,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     memeEmojiNotificationOrchestrator.sendFinalProposalCreatedNotification(
         userIdentitySnapshot,
         memeSnapshot,
-        emojiSnapshot,
+        emojiPackSnapshot,
         created);
 
     // 7) 파일 응답까지 포함한 최종 응답을 반환
@@ -311,7 +311,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     MemeEmoji before = getValidMemeEmoji(request.getId());
     MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(before.getMemeId());
-    EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
 
     // 2) final 승인 정책 기준으로 역할과 상태를 검증
     boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
@@ -332,7 +332,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     memeEmojiNotificationOrchestrator.sendFinalDecisionNotification(
         identity,
         memeSnapshot,
-        emojiSnapshot,
+        emojiPackSnapshot,
         after);
 
     // 6) 승인 결과를 응답 모델로 변환해 반환
@@ -345,7 +345,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     MemeEmoji before = getValidMemeEmoji(request.getId());
     MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(before.getMemeId());
-    EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(before.getEmojiId());
 
     // 2) final 반려 정책 기준으로 역할과 상태를 검증
     boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
@@ -364,7 +364,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     memeEmojiNotificationOrchestrator.sendFinalDecisionNotification(
         identity,
         memeSnapshot,
-        emojiSnapshot,
+        emojiPackSnapshot,
         after);
 
     // 5) 반려 결과를 응답 모델로 변환해 반환
@@ -433,10 +433,10 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
 
     // 4) 연결된 meme/emoji 이름 정보를 추가 조회
     MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(memeEmoji.getMemeId());
-    EmojiSnapshot emojiSnapshot = emojiQueryOutboundPort.getById(memeEmoji.getEmojiId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(memeEmoji.getEmojiId());
 
     // 5) 최종 상세 응답을 반환
-    return GetMemeEmojiResponse.from(memeEmoji, memeSnapshot.getName(), emojiSnapshot.getName());
+    return GetMemeEmojiResponse.from(memeEmoji, memeSnapshot.getName(), emojiPackSnapshot.getName());
   }
 
   @Override

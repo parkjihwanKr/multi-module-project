@@ -18,6 +18,7 @@ public final class GetPostSummaryPageResponse {
   private final String representativeImageKey;
   private final int commentCount;
   private final int reactionCount;
+  private final List<PostReactionSummaryResponse> reactionSummaries;
   private final boolean pinned;
   private final String fixedUntil;
   private final String createdAt;
@@ -34,6 +35,7 @@ public final class GetPostSummaryPageResponse {
       String representativeImageKey,
       int commentCount,
       int reactionCount,
+      List<PostReactionSummaryResponse> reactionSummaries,
       boolean pinned,
       Instant fixedUntil,
       Instant createdAt,
@@ -47,6 +49,8 @@ public final class GetPostSummaryPageResponse {
     this.representativeImageKey = representativeImageKey;
     this.commentCount = commentCount;
     this.reactionCount = reactionCount;
+    this.reactionSummaries =
+        reactionSummaries == null ? List.of() : List.copyOf(reactionSummaries);
     this.pinned = pinned;
     this.fixedUntil = PostResponseSupport.isoInstant(fixedUntil);
     this.createdAt = PostResponseSupport.isoInstant(createdAt);
@@ -63,6 +67,11 @@ public final class GetPostSummaryPageResponse {
   }
 
   public static GetPostSummaryPageResponse from(Post post) {
+    return from(post, List.of());
+  }
+
+  public static GetPostSummaryPageResponse from(
+      Post post, List<PostReactionSummaryResponse> reactionSummaries) {
     if (post == null) return null;
     return GetPostSummaryPageResponse.builder()
         .id(post.getId())
@@ -74,6 +83,7 @@ public final class GetPostSummaryPageResponse {
         .representativeImageKey(resolveRepresentativeImageKey(post))
         .commentCount(post.getCommentCount())
         .reactionCount(post.getReactionCount())
+        .reactionSummaries(reactionSummaries)
         .pinned(post.isPinned())
         .fixedUntil(post.getFixedUntil())
         .createdAt(post.getCreatedAt())

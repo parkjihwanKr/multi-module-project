@@ -46,6 +46,16 @@ public class CommentValidator {
     requireNonBlank(id, CommentExceptionCode.VALIDATION_COMMENT_ID_REQUIRED);
   }
 
+  public void validateIdAndNow(String id, Instant now){
+    requireNonBlank(id, CommentExceptionCode.VALIDATION_COMMENT_ID_REQUIRED);
+    validateNow(now);
+  }
+
+  public void validateNow(Instant now) {
+    if (now == null)
+      throw new CommentCustomException(CommentExceptionCode.VALIDATION_TIMESTAMP_REQUIRED);
+  }
+
   public void validateSoftDelete(SoftDeleteCommentCommand command, Instant now){
     if (command == null)
       throw new CommentCustomException(

@@ -54,56 +54,57 @@ public enum CommentExceptionCode {
       "댓글 작성자 또는 관리자만 댓글을 삭제할 수 있습니다."),
   CREATE_REPLY_CONTEXT_REQUIRED(
       HttpStatusCode.FORBIDDEN, "COMMENT-016",
-      "Reply creation context is required."),
+      "답글 생성 검증에 필요한 정보가 없습니다."),
   CREATE_REPLY_REQUESTER_MISMATCH(
       HttpStatusCode.FORBIDDEN, "COMMENT-017",
-      "Reply requester does not match authenticated user."),
+      "답글 생성 요청자와 인증된 사용자가 일치하지 않습니다."),
   VALIDATION_GET_COMMENT_PAGE_CONTEXT_REQUIRED(
       HttpStatusCode.BAD_REQUEST, "COMMENT-018",
-      "Comment page query context is required."),
+      "댓글 페이지 조회 검증에 필요한 정보가 없습니다."),
   VALIDATION_COMMENT_REQUIRED(
       HttpStatusCode.BAD_REQUEST, "COMMENT-019",
-      "Comment is required."),
+      "댓글 정보가 필요합니다."),
   VALIDATION_COMMENT_ID_REQUIRED(
       HttpStatusCode.BAD_REQUEST, "COMMENT-020",
-      "Comment id is required."),
+      "댓글 id가 필요합니다."),
   VALIDATION_POST_ID_REQUIRED(
       HttpStatusCode.BAD_REQUEST, "COMMENT-021",
-      "Post id is required."),
+      "게시글 id가 필요합니다."),
   VALIDATION_USER_SUB_REQUIRED(
       HttpStatusCode.BAD_REQUEST, "COMMENT-022",
-      "User sub is required."),
+      "사용자 sub가 필요합니다."),
   VALIDATION_CONTENT_REQUIRED(
       HttpStatusCode.BAD_REQUEST, "COMMENT-023",
-      "Comment content is required."),
+      "댓글 내용이 필요합니다."),
   VALIDATION_TIMESTAMP_REQUIRED(
       HttpStatusCode.BAD_REQUEST, "COMMENT-024",
-      "Comment timestamp is required."),
+      "댓글 시간이 필요합니다."),
   VALIDATION_SOFT_DELETE_COMMAND_REQUIRED(
       HttpStatusCode.BAD_REQUEST, "COMMENT-025",
-      "Soft delete command is required."),
+      "댓글 삭제 명령 정보가 필요합니다."),
   VALIDATION_PATCH_COMMAND_REQUIRED(
       HttpStatusCode.BAD_REQUEST, "COMMENT-026",
-      "Patch command is required."),
+      "댓글 수정 명령 정보가 필요합니다."),
   VALIDATION_INCREASE_REPLY_COUNT_COMMAND_REQUIRED(
       HttpStatusCode.BAD_REQUEST, "COMMENT-027",
-      "Increase reply count command is required."),
+      "답글 수 증가 명령 정보가 필요합니다."),
   VALIDATION_REPLY_COUNT_INCREMENT_REQUIRED(
       HttpStatusCode.BAD_REQUEST, "COMMENT-028",
-      "Reply count increment must be positive."),
+      "답글 수 증가 값은 양수여야 합니다."),
   PATCH_REPLY_PARENT_MISMATCH(
       HttpStatusCode.FORBIDDEN, "COMMENT-029",
-      "Reply parent comment id does not match request."),
+      "답글의 부모 댓글 id와 요청의 부모 댓글 id가 일치하지 않습니다."),
   GET_REPLY_PAGE_CONTEXT_REQUIRED(
       HttpStatusCode.FORBIDDEN, "COMMENT-030",
-      "Reply page context is required."),
+      "답글 페이지 조회 검증에 필요한 정보가 없습니다."),
   GET_REPLY_PAGE_PARENT_MISMATCH(
       HttpStatusCode.FORBIDDEN, "COMMENT-031",
-      "Reply page parent comment id does not match request."),
+      "답글 페이지 조회 대상 부모 댓글 id가 요청과 일치하지 않습니다."),
   GET_REPLY_PAGE_REQUESTER_MISMATCH(
       HttpStatusCode.FORBIDDEN, "COMMENT-032",
-      "Reply page requester does not match authenticated user."),
+      "답글 페이지 조회 요청자와 인증된 사용자가 일치하지 않습니다."),
   ;
+
   private final int httpStatus;
   private final String errorCode;
   private final String message;

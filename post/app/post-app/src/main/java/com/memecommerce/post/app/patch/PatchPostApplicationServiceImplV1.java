@@ -11,7 +11,7 @@ import com.memecommerce.post.app.support.PostImageFileSupport;
 import com.memecommerce.post.domain.entity.Post;
 import com.memecommerce.post.domain.entity.PostAccessLevel;
 import com.memecommerce.post.port.app.PatchPostApplicationServiceV1;
-import com.memecommerce.post.port.service.PostCommandServiceV1;
+import com.memecommerce.post.port.service.PostTxnServiceV1;
 import com.memecommerce.post.port.service.PostQueryServiceV1;
 import com.memecommerce.post.port.usecase.command.PatchPostCommand;
 import com.memecommerce.post.port.usecase.request.PatchPostImageRequest;
@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PatchPostApplicationServiceImplV1 implements PatchPostApplicationServiceV1 {
   private final PostQueryServiceV1 queryService;
-  private final PostCommandServiceV1 commandService;
+  private final PostTxnServiceV1 txnService;
   private final PostPolicies policies;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
@@ -67,7 +67,7 @@ public class PatchPostApplicationServiceImplV1 implements PatchPostApplicationSe
 
     try {
       // 9) 게시글 Patch Command 생성 후 수정 처리
-      Post patched = commandService.patch(
+      Post patched = txnService.patch(
           PatchPostCommand.from(
               request,
               nextAccessLevel,
@@ -112,7 +112,7 @@ public class PatchPostApplicationServiceImplV1 implements PatchPostApplicationSe
 
     try {
       // 8) 이미지 Patch Command 생성 후 수정 처리
-      Post patched = commandService.patch(
+      Post patched = txnService.patch(
           PatchPostCommand.from(
               request,
               imagePatch.imageKeyList,

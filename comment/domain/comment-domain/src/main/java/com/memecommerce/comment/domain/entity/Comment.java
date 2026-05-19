@@ -22,6 +22,7 @@ public final class Comment {
   private final String userSub;
   private final String content;
   private final int replyCount;
+  private final int reactionCount;
   private final Instant createdAt;
   private final Instant updatedAt;
   private final Long ver;
@@ -34,6 +35,7 @@ public final class Comment {
       String userSub,
       String content,
       int replyCount,
+      int reactionCount,
       Instant createdAt,
       Instant updatedAt,
       Long ver) {
@@ -44,6 +46,7 @@ public final class Comment {
     this.userSub = userSub;
     this.content = content;
     this.replyCount = replyCount;
+    this.reactionCount = reactionCount;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
     this.ver = ver;
@@ -87,6 +90,11 @@ public final class Comment {
     return replyCount;
   }
 
+  @DynamoDbAttribute("reactionCount")
+  public int getReactionCount() {
+    return reactionCount;
+  }
+
   @DynamoDbAttribute("createdAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   @DynamoDbSecondarySortKey(indexNames = {
@@ -117,6 +125,7 @@ public final class Comment {
         .userSub(userSub)
         .content(content)
         .replyCount(replyCount)
+        .reactionCount(reactionCount)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
         .ver(ver);
@@ -130,6 +139,7 @@ public final class Comment {
     private String userSub;
     private String content;
     private int replyCount;
+    private int reactionCount;
     private Instant createdAt;
     private Instant updatedAt;
     private Long ver;
@@ -147,6 +157,7 @@ public final class Comment {
     public Builder userSub(String v) { this.userSub = v; return this; }
     public Builder content(String v) { this.content = v; return this; }
     public Builder replyCount(int v) { this.replyCount = v; return this; }
+    public Builder reactionCount(int v) { this.reactionCount = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
@@ -160,6 +171,7 @@ public final class Comment {
           userSub,
           content,
           replyCount,
+          reactionCount,
           createdAt,
           updatedAt,
           ver);

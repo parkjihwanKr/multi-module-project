@@ -1,0 +1,71 @@
+package com.memecommerce.reaction.app.policy;
+
+import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
+import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
+import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
+import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
+import com.memecommerce.reaction.app.policy.cancel.CancelReactionPolicy;
+import com.memecommerce.reaction.app.policy.create.CreateReactionPolicy;
+import com.memecommerce.reaction.app.policy.get.GetReactionSummaryPagePolicy;
+import com.memecommerce.reaction.app.policy.patch.PatchReactionPolicy;
+import com.memecommerce.reaction.domain.entity.Reaction;
+import com.memecommerce.reaction.port.usecase.request.CancelReactionRequest;
+import com.memecommerce.reaction.port.usecase.request.CreateReactionRequest;
+import com.memecommerce.reaction.port.usecase.request.GetReactionSummaryPageRequest;
+import com.memecommerce.reaction.port.usecase.request.PatchReactionRequest;
+import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public class ReactionPolicies {
+  private final CreateReactionPolicy create;
+  private final CancelReactionPolicy cancel;
+  private final GetReactionSummaryPagePolicy getSummaryPage;
+  private final PatchReactionPolicy patch;
+
+  public void validateCreate(
+      UserIdentitySnapshot userIdentitySnapshot,
+      PostSnapshot postSnapshot,
+      CommentSnapshot commentSnapshot,
+      MemeEmojiSnapshot memeEmojiSnapshot,
+      EmojiPackSnapshot emojiPackSnapshot,
+      CreateReactionRequest request) {
+    create.validate(
+        userIdentitySnapshot,
+        postSnapshot,
+        commentSnapshot,
+        memeEmojiSnapshot,
+        emojiPackSnapshot,
+        request);
+  }
+
+  public void validateCancel(
+      UserIdentitySnapshot userIdentitySnapshot, Reaction reaction,
+      CancelReactionRequest request) {
+    cancel.validate(userIdentitySnapshot, reaction, request);
+  }
+
+  public void validateGetSummaryPage(
+      PostSnapshot postSnapshot,
+      CommentSnapshot commentSnapshot,
+      GetReactionSummaryPageRequest request) {
+    getSummaryPage.validate(postSnapshot, commentSnapshot, request);
+  }
+
+  public void validatePatch(
+      UserIdentitySnapshot userIdentitySnapshot,
+      Reaction reaction,
+      PatchReactionRequest request,
+      PostSnapshot postSnapshot,
+      CommentSnapshot commentSnapshot, MemeEmojiSnapshot memeEmojiSnapshot,
+      EmojiPackSnapshot emojiPackSnapshot){
+    patch.validate(
+        userIdentitySnapshot,
+        reaction,
+        request,
+        postSnapshot,
+        commentSnapshot,
+        memeEmojiSnapshot,
+        emojiPackSnapshot);
+  }
+}

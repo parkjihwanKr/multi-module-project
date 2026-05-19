@@ -1,15 +1,15 @@
 package com.memecommerce.emoji.infra.service;
 
-import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.domain.factory.EmojiFactory;
 import com.memecommerce.emoji.port.repository.EmojiAtomicRepositoryV1;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
-import com.memecommerce.emoji.port.usecase.command.CreateEmojiCommand;
+import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
-import com.memecommerce.emoji.port.usecase.command.PatchEmojiCommand;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -24,7 +24,7 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
   private final EmojiAtomicRepositoryV1 emojiAtomicRepository;
 
   @Override
-  public Emoji create(CreateEmojiCommand command) {
+  public EmojiPack create(CreateEmojiPackCommand command) {
     // 1) 현재 시간 기록
     Instant now = Instant.now(clock);
 
@@ -38,17 +38,17 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
     String primaryImageKey = getPrimaryImageKey(normalizedImageRefs);
 
     // 5) Emoji 생성
-    Emoji emoji = emojiFactory.of(
+    EmojiPack emojiPack = emojiFactory.of(
         command.getName(), command.getDescription(),
         command.getOwnerSub(), primaryImageKey, normalizedImageRefs, command.isDerivative(), now);
 
     // 6) 저장 및 반환
-    emojiAtomicRepository.create(emoji);
-    return emoji;
+    emojiAtomicRepository.create(emojiPack);
+    return emojiPack;
   }
 
   @Override
-  public Emoji patch(PatchEmojiCommand command) {
+  public EmojiPack patch(PatchEmojiPackCommand command) {
     // 1) 현재 시간 기록
     Instant now = Instant.now(clock);
 
@@ -57,7 +57,7 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
   }
 
   @Override
-  public Emoji approve(String id) {
+  public EmojiPack approve(String id) {
     // 1) 현재 시간 기록
     Instant now = Instant.now(clock);
 
@@ -90,7 +90,8 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
             emojiImage.getIsPrimary(),
             emojiImage.getSize(),
             emojiImage.getOriginalFilename(),
-            null
+            null,
+            emojiImage.getFileId()
         ))
         .toList();
   }

@@ -3,6 +3,7 @@ package com.memecommerce.comment.port.usecase.response;
 import com.memecommerce.comment.domain.entity.Comment;
 import com.memecommerce.common.utils.ResponseSupport;
 import java.time.Instant;
+import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -15,6 +16,8 @@ public final class GetCommentResponse {
   private final String userSub;
   private final String content;
   private final int replyCount;
+  private final int reactionCount;
+  private final List<CommentReactionSummaryResponse> reactionSummaries;
   private final String createdAt;
   private final String updatedAt;
 
@@ -27,6 +30,8 @@ public final class GetCommentResponse {
       String userSub,
       String content,
       int replyCount,
+      int reactionCount,
+      List<CommentReactionSummaryResponse> reactionSummaries,
       Instant createdAt,
       Instant updatedAt) {
     this.id = id;
@@ -36,11 +41,19 @@ public final class GetCommentResponse {
     this.userSub = userSub;
     this.content = content;
     this.replyCount = replyCount;
+    this.reactionCount = reactionCount;
+    this.reactionSummaries =
+        reactionSummaries == null ? List.of() : List.copyOf(reactionSummaries);
     this.createdAt = ResponseSupport.isoInstant(createdAt);
     this.updatedAt = ResponseSupport.isoInstant(updatedAt);
   }
 
   public static GetCommentResponse from(Comment comment) {
+    return from(comment, List.of());
+  }
+
+  public static GetCommentResponse from(
+      Comment comment, List<CommentReactionSummaryResponse> reactionSummaries) {
     if (comment == null) return null;
     return GetCommentResponse.builder()
         .id(comment.getId())
@@ -50,6 +63,8 @@ public final class GetCommentResponse {
         .userSub(comment.getUserSub())
         .content(comment.getContent())
         .replyCount(comment.getReplyCount())
+        .reactionCount(comment.getReactionCount())
+        .reactionSummaries(reactionSummaries)
         .createdAt(comment.getCreatedAt())
         .updatedAt(comment.getUpdatedAt())
         .build();

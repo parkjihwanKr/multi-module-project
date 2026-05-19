@@ -1,0 +1,28 @@
+name: Reactions
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'reaction/**'
+      - 'infra/cfn/reaction/reaction.yml'
+      - '.github/workflows/reactions.yml'
+      - '.github/workflows/reaction-adapters.yml'
+      - '.github/workflows/cfn-setup-reaction.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  reaction-adapters:
+    uses: ./.github/workflows/reaction-adapters.yml
+    secrets: inherit
+
+  cfn-setup-reaction:
+    if: github.event_name != 'pull_request'
+    needs: reaction-adapters
+    uses: ./.github/workflows/cfn-setup-reaction.yml
+    with:
+      artifact_key: ${{ needs.reaction-adapters.outputs.artifact_key }}
+    secrets: inherit

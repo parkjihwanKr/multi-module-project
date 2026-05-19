@@ -2,8 +2,10 @@ package com.memecommerce.platform.wiring;
 
 import com.memecommerce.comment.port.app.CommentApplicationServiceV1;
 import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
+import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
 import com.memecommerce.comment.wiring.CommentWiring;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
+import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
 import com.memecommerce.emoji.wiring.EmojiWiring;
@@ -16,6 +18,7 @@ import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.wiring.MemeWiring;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
 import com.memecommerce.notifcation.adapters.lambda.wiring.NotificationWiring;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
@@ -25,25 +28,28 @@ import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
 import com.memecommerce.order.wiring.OrderWiring;
-import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
-import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
 import com.memecommerce.payment.port.app.PaymentApplicationServiceV1;
 import com.memecommerce.payment.port.app.PaymentEventApplicationServiceV1;
-import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
+import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
+import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
+import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.wiring.PaymentWiring;
 import com.memecommerce.post.port.app.PostApplicationServiceV1;
+import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
 import com.memecommerce.post.wiring.PostWiring;
+import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
-import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.wiring.ProductWiring;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PromotionRetentionApplicationServiceV1;
 import com.memecommerce.promotion.wiring.PromotionWiring;
+import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
+import com.memecommerce.reaction.wiring.ReactionWiring;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import com.memecommerce.reservation.wiring.InventoryReservationWiring;
@@ -212,11 +218,13 @@ public final class PlatformWiring {
   private static volatile MemeCommandServiceV1 cachedMemeCommandService;
   private static volatile MemeApplicationServiceV1 cachedMemeApplicationService;
   private static volatile MemeEmojiApplicationServiceV1 cachedMemeEmojiApplicationService;
+  private static volatile MemeEmojiQueryOutboundPortV1 cachedMemeEmojiQueryOutboundPort;
 
   // Emoji BC
   private static volatile EmojiApplicationServiceV1 cachedEmojiApplicationService;
   private static volatile EmojiCommandServiceV1 cachedEmojiCommandService;
   private static volatile EmojiQueryServiceV1 cachedEmojiQueryService;
+  private static volatile EmojiQueryOutboundPortV1 cachedEmojiQueryOutboundPort;
 
   // Notification BC
   private static volatile NotificationCommandOutboundPortV1 cachedNotificationCommandOutboundPort;
@@ -227,10 +235,16 @@ public final class PlatformWiring {
 
   // Post BC
   private static volatile PostApplicationServiceV1 cachedPostApplicationService;
+  private static volatile PostQueryOutboundPortV1 cachedPostQueryOutboundPort;
 
   // Comment BC
   private static volatile CommentApplicationServiceV1 cachedCommentApplicationService;
   private static volatile ReplyApplicationServiceV1 cachedReplyApplicationService;
+  private static volatile CommentQueryOutboundPortV1 cachedCommentQueryOutboundPort;
+
+  // Reaction BC
+  private static volatile ReactionApplicationServiceV1 cachedReactionApplicationService;
+
   public static ProductApplicationServiceV1 productApplicationService() {
     if (cachedProductApp != null) return cachedProductApp;
 
@@ -499,6 +513,18 @@ public final class PlatformWiring {
     }
   }
 
+  public static MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort() {
+    if (cachedMemeEmojiQueryOutboundPort != null)
+      return cachedMemeEmojiQueryOutboundPort;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedMemeEmojiQueryOutboundPort == null) {
+        cachedMemeEmojiQueryOutboundPort = MemeEmojiWiring.queryOutboundPort();
+      }
+      return cachedMemeEmojiQueryOutboundPort;
+    }
+  }
+
   public static MemeEmojiApplicationServiceV1 memeEmojiApplicationService() {
     if (cachedMemeEmojiApplicationService != null)
       return cachedMemeEmojiApplicationService;
@@ -528,6 +554,18 @@ public final class PlatformWiring {
             userQueryOutboundPort(), fileOutboundPort());
       }
       return cachedEmojiApplicationService;
+    }
+  }
+
+  public static EmojiQueryOutboundPortV1 emojiQueryOutboundPort(){
+    if (cachedEmojiQueryOutboundPort != null)
+      return cachedEmojiQueryOutboundPort;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedEmojiQueryOutboundPort == null) {
+        cachedEmojiQueryOutboundPort = EmojiWiring.queryOutboundPort();
+      }
+      return cachedEmojiQueryOutboundPort;
     }
   }
 
@@ -597,9 +635,22 @@ public final class PlatformWiring {
             PostWiring.applicationService(
                 userQueryOutboundPort(),
                 fileOutboundPort(),
-                CommentWiring.queryService());
+                CommentWiring.queryService(),
+                reactionApplicationService());
       }
       return cachedPostApplicationService;
+    }
+  }
+
+  public static PostQueryOutboundPortV1 postQueryOutboundPort() {
+    if (cachedPostQueryOutboundPort != null)
+      return cachedPostQueryOutboundPort;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedPostQueryOutboundPort == null) {
+        cachedPostQueryOutboundPort = PostWiring.queryOutboundPort();
+      }
+      return cachedPostQueryOutboundPort;
     }
   }
 
@@ -626,9 +677,42 @@ public final class PlatformWiring {
     synchronized (PlatformWiring.class) {
       if (cachedReplyApplicationService == null) {
         cachedReplyApplicationService =
-            CommentWiring.replyApplicationService(userQueryOutboundPort());
+            CommentWiring.replyApplicationService(
+                PostWiring.commandOutboundPort(),
+                userQueryOutboundPort());
       }
       return cachedReplyApplicationService;
+    }
+  }
+
+  public static CommentQueryOutboundPortV1 commentQueryOutboundPort() {
+    if (cachedCommentQueryOutboundPort != null)
+      return cachedCommentQueryOutboundPort;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedCommentQueryOutboundPort == null) {
+        cachedCommentQueryOutboundPort = CommentWiring.queryOutboundPort();
+      }
+      return cachedCommentQueryOutboundPort;
+    }
+  }
+  public static ReactionApplicationServiceV1 reactionApplicationService() {
+    if (cachedReactionApplicationService != null)
+      return cachedReactionApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedReactionApplicationService == null) {
+        cachedReactionApplicationService =
+            ReactionWiring.applicationService(
+                userQueryOutboundPort(),
+                postQueryOutboundPort(),
+                PostWiring.commandOutboundPort(),
+                commentQueryOutboundPort(),
+                CommentWiring.commandOutboundPort(),
+                memeEmojiQueryOutboundPort(),
+                emojiQueryOutboundPort());
+      }
+      return cachedReactionApplicationService;
     }
   }
 }

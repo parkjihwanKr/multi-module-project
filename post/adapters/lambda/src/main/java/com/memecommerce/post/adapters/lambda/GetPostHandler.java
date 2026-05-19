@@ -71,7 +71,7 @@ public class GetPostHandler
     String cursor = request.queryParam(PageQueryParamNames.CURSOR);
     int size = PageRequest.parseIntOrClamp(
         request.queryParam(PageQueryParamNames.SIZE),
-        PageRequestDefaults.DEFAULT_SIZE,
+        100,
         PageRequestDefaults.MIN_SIZE,
         PageRequestDefaults.MAX_SIZE);
     return PageRequest.of(size, cursor);

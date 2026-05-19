@@ -11,7 +11,7 @@ import com.memecommerce.post.domain.entity.PostAccessLevel;
 import com.memecommerce.post.domain.exception.PostCustomException;
 import com.memecommerce.post.domain.exception.PostExceptionCode;
 import com.memecommerce.post.port.app.CreatePostApplicationServiceV1;
-import com.memecommerce.post.port.service.PostCommandServiceV1;
+import com.memecommerce.post.port.service.PostTxnServiceV1;
 import com.memecommerce.post.port.usecase.command.CreatePostCommand;
 import com.memecommerce.post.port.usecase.request.CreatePostRequest;
 import com.memecommerce.post.port.usecase.response.CreatePostResponse;
@@ -22,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class CreatePostApplicationServiceImplV1 implements CreatePostApplicationServiceV1 {
-  private final PostCommandServiceV1 commandService;
+  private final PostTxnServiceV1 txnService;
   private final PostPolicies policies;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
@@ -78,7 +78,7 @@ public class CreatePostApplicationServiceImplV1 implements CreatePostApplication
               request.getRepresentativeImageKey(), imageKeyList);
 
       // 13) 게시글 생성 Command 생성 후 저장 처리
-      Post post = commandService.create(
+      Post post = txnService.create(
           CreatePostCommand.from(request, accessLevel).withImages(imageKeyList, representativeImageKey));
 
       // 14) 생성된 게시글을 응답 객체로 변환

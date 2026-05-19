@@ -183,7 +183,7 @@ Resources:
     Properties:
       FunctionName: !Sub "memecommerce-create-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.emoji.adapters.lambda.CreateEmojiHandler::handleRequest"
+      Handler: "com.memecommerce.emoji.adapters.lambda.CreateEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -199,7 +199,7 @@ Resources:
     Properties:
       FunctionName: !Sub "memecommerce-get-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.emoji.adapters.lambda.GetEmojiHandler::handleRequest"
+      Handler: "com.memecommerce.emoji.adapters.lambda.GetEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -215,7 +215,7 @@ Resources:
     Properties:
       FunctionName: !Sub "memecommerce-get-summarized-emojis-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.emoji.adapters.lambda.GetSummarizedEmojiListHandler::handleRequest"
+      Handler: "com.memecommerce.emoji.adapters.lambda.GetSummarizedEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -231,7 +231,7 @@ Resources:
     Properties:
       FunctionName: !Sub "memecommerce-patch-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.emoji.adapters.lambda.PatchEmojiHandler::handleRequest"
+      Handler: "com.memecommerce.emoji.adapters.lambda.PatchEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -247,7 +247,7 @@ Resources:
     Properties:
       FunctionName: !Sub "memecommerce-approve-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.emoji.adapters.lambda.ApproveEmojiHandler::handleRequest"
+      Handler: "com.memecommerce.emoji.adapters.lambda.ApproveEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -263,7 +263,7 @@ Resources:
     Properties:
       FunctionName: !Sub "memecommerce-restore-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.emoji.adapters.lambda.RestoreEmojiHandler::handleRequest"
+      Handler: "com.memecommerce.emoji.adapters.lambda.RestoreEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -279,7 +279,7 @@ Resources:
     Properties:
       FunctionName: !Sub "memecommerce-soft-delete-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.emoji.adapters.lambda.SoftDeleteEmojiHandler::handleRequest"
+      Handler: "com.memecommerce.emoji.adapters.lambda.SoftDeleteEmojiPackHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket

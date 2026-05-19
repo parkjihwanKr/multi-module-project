@@ -5,21 +5,22 @@ import com.memecommerce.comment.domain.entity.Comment;
 import com.memecommerce.comment.domain.exception.CommentCustomException;
 import com.memecommerce.comment.domain.exception.CommentExceptionCode;
 import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
-import com.memecommerce.comment.port.service.CommentCommandServiceV1;
+import com.memecommerce.comment.port.service.CommentTxnServiceV1;
 import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.comment.port.usecase.command.CreateReplyCommand;
-import com.memecommerce.comment.port.usecase.command.IncreaseReplyCountCommand;
 import com.memecommerce.comment.port.usecase.command.PatchReplyCommand;
 import com.memecommerce.comment.port.usecase.command.SoftDeleteCommentCommand;
 import com.memecommerce.comment.port.usecase.query.GetReplyPageQuery;
 import com.memecommerce.comment.port.usecase.request.CreateReplyRequest;
 import com.memecommerce.comment.port.usecase.request.GetReplyPageRequest;
+import com.memecommerce.comment.port.usecase.request.HardDeleteReplyRequest;
 import com.memecommerce.comment.port.usecase.request.PatchReplyRequest;
 import com.memecommerce.comment.port.usecase.request.SoftDeleteReplyRequest;
 import com.memecommerce.comment.port.usecase.response.CreateReplyResponse;
 import com.memecommerce.comment.port.usecase.response.GetReplyPageResponse;
 import com.memecommerce.comment.port.usecase.response.PatchReplyResponse;
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
@@ -29,9 +30,10 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
   private static final String ADMIN = "ADMIN";
   private static final String ROLE_ADMIN = "ROLE_ADMIN";
 
-  private final CommentCommandServiceV1 commandService;
+  private final CommentTxnServiceV1 txnService;
   private final CommentQueryServiceV1 queryService;
   private final CommentPolicies policies;
+  private final PostCommandOutboundPortV1 postCommandOutboundPort;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
 
   @Override
@@ -47,16 +49,15 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
     policies.validateCreateReply(userIdentitySnapshot, parentComment, request);
 
     // 4) 답글 생성
-    Comment reply = commandService.createReply(
+    Comment reply = txnService.createReply(
         CreateReplyCommand.from(request, parentComment));
 
-    // 5) 답글 생성 후 부모 댓글의 답글 수 증가
+    // 5) 답글 생성 후 부모 댓글의 답글 수 증가 / 게시물 댓글 수 증가
     try {
-      commandService.increaseReplyCount(
-          IncreaseReplyCountCommand.of(parentComment.getId()));
+      postCommandOutboundPort.increaseCommentCount(reply.getPostId());
     } catch (RuntimeException e) {
       // 6) 답글 수 증가 실패 시 생성된 답글 롤백
-      commandService.deleteById(reply.getId());
+      txnService.deleteReply(reply);
       throw e;
     }
 
@@ -77,7 +78,7 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
     policies.validatePatchReply(userIdentitySnapshot, before, request);
 
     // 4) 답글 수정
-    Comment after = commandService.patchReply(PatchReplyCommand.from(request));
+    Comment after = txnService.patchReply(PatchReplyCommand.from(request));
 
     // 5) 최종 응답 반환
     return PatchReplyResponse.from(after);
@@ -97,7 +98,7 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
         reply, request, userIdentitySnapshot, request.getRole());
 
     // 4) 삭제 주체에 맞는 기본 삭제 메시지 생성 후 softDelete 처리
-    commandService.softDelete(
+    txnService.softDelete(
         SoftDeleteCommentCommand.of(
             reply.getId(),
             getDefaultMessage(reply, userIdentitySnapshot, request.getRole())));
@@ -125,15 +126,34 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
     return commentPage.mapItems(GetReplyPageResponse::from);
   }
 
+  @Override
+  public void hardDelete(HardDeleteReplyRequest request) {
+    // 1) 사용자 신원 조회
+    UserIdentitySnapshot userIdentitySnapshot =
+        userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+
+    // 2) 답글 조회
+    Comment reply = queryService.getById(request.getReplyId());
+
+    // 3) 답글 완전 삭제 정책 검증
+    policies.validateHardDeleteReply(userIdentitySnapshot, reply, request);
+
+    // 4) 대댓글 삭제 및 게시물 댓글 수 감소
+    txnService.deleteReply(reply);
+    postCommandOutboundPort.decreaseCommentCount(reply.getPostId());
+  }
+
   private String getDefaultMessage(
       Comment comment, UserIdentitySnapshot userIdentitySnapshot, String requestRole) {
     // 1) 작성자 본인 삭제 메시지 반환
-    if (comment.getUserSub().equals(userIdentitySnapshot.getSub()))
+    if (comment.getUserSub().equals(userIdentitySnapshot.getSub())) {
       return "사용자에 의해 삭제된 댓글입니다.";
+    }
 
     // 2) 관리자 삭제 메시지 반환
-    if (isAdmin(userIdentitySnapshot.getRole()) && isAdmin(requestRole))
+    if (isAdmin(userIdentitySnapshot.getRole()) && isAdmin(requestRole)) {
       return "관리자에 의해 삭제된 댓글입니다.";
+    }
 
     // 3) 작성자도 관리자도 아닌 경우 삭제 거부
     throw new CommentCustomException(CommentExceptionCode.DELETE_NOT_AUTHOR_OR_ADMIN);

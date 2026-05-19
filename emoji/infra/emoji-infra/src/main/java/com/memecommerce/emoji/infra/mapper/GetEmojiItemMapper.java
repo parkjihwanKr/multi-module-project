@@ -4,6 +4,7 @@ import static com.memecommerce.emoji.infra.constants.EmojiConstants.CREATED_AT;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.DELETED_AT;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.DESCRIPTION;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.EMOJI_IMAGE_REFS;
+import static com.memecommerce.emoji.infra.constants.EmojiConstants.FILE_ID;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.FILE_KEY;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.ID;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.IS_DELETED;
@@ -18,7 +19,7 @@ import static com.memecommerce.emoji.infra.constants.EmojiConstants.STATUS;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.UPDATED_AT;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.VER;
 
-import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiStatus;
 import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
@@ -27,8 +28,8 @@ import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public final class GetEmojiItemMapper extends EmojiItemMapper {
-  public static Emoji toEmoji(Map<String, AttributeValue> item) {
-    return Emoji.Builder.builder()
+  public static EmojiPack toEmoji(Map<String, AttributeValue> item) {
+    return EmojiPack.Builder.builder()
         .id(getString(item, ID))
         .name(getString(item, NAME))
         .description(emptyToNull(getString(item, DESCRIPTION)))
@@ -73,6 +74,8 @@ public final class GetEmojiItemMapper extends EmojiItemMapper {
     }
 
     return EmojiImageRef.Builder.builder()
+        .id(getString(map, ID))
+        .fileId(getString(map, FILE_ID))
         .fileKey(getString(map, FILE_KEY))
         .originalFilename(emptyToNull(getString(map, ORIGINAL_FILENAME)))
         .mimeType(emptyToNull(getString(map, MIME_TYPE)))
