@@ -5,6 +5,7 @@ import com.memecommerce.emoji.port.usecase.snapshot.EmojiSnapshot;
 import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
 import com.memecommerce.post.port.policy.PostAccessPolicy;
 import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
+import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
 import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.domain.exception.ReactionCustomException;
 import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
@@ -60,20 +61,25 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
       MemeEmojiSnapshot memeEmojiSnapshot,
       EmojiSnapshot emojiSnapshot,
       CreateReactionRequest request) {
-    if (request.getMemeEmojiId() != null) {
+    if (request.getEmojiType() == ReactionEmojiType.MEME_EMOJI) {
       if (memeEmojiSnapshot == null
-          || !request.getMemeEmojiId().equals(memeEmojiSnapshot.getId())
+          || !request.getReactionEmojiId().equals(memeEmojiSnapshot.getId())
           || emojiSnapshot != null) {
         throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
       }
       return;
     }
 
-    if (emojiSnapshot == null
-        || !request.getEmojiId().equals(emojiSnapshot.getId())
-        || memeEmojiSnapshot != null) {
-      throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
+    if (request.getEmojiType() == ReactionEmojiType.DEFAULT) {
+      if (emojiSnapshot == null
+          || !request.getReactionEmojiId().equals(emojiSnapshot.getId())
+          || memeEmojiSnapshot != null) {
+        throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
+      }
+      return;
     }
+
+    throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
   }
 
   private void validatePostAccess(String accessLevel, String role) {

@@ -19,6 +19,8 @@ public class ReactionDdbConstants {
 
   public static final String ITEM_TYPE_TARGET_SUMMARY = "TARGET_SUMMARY";
   public static final String ITEM_TYPE_EMOJI_SUMMARY = "EMOJI_SUMMARY";
+  public static final String ITEM_TYPE_UNIQUE_REACTION = "UNIQUE_REACTION";
+  public static final String UNIQUE_REACTION_ID_PREFIX = "UNIQUE#";
 
   public static final String NAME_ID = "#id";
   public static final String NAME_TARGET_KEY = "#targetKey";

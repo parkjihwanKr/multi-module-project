@@ -3,7 +3,7 @@ package com.memecommerce.post.app.softdelete;
 import com.memecommerce.post.app.policy.PostPolicies;
 import com.memecommerce.post.domain.entity.Post;
 import com.memecommerce.post.port.app.SoftDeleteOrRestorePostApplicationServiceV1;
-import com.memecommerce.post.port.service.PostCommandServiceV1;
+import com.memecommerce.post.port.service.PostTxnServiceV1;
 import com.memecommerce.post.port.service.PostQueryServiceV1;
 import com.memecommerce.post.port.usecase.command.SoftDeleteOrRestoreCommand;
 import com.memecommerce.post.port.usecase.request.SoftDeleteOrRestorePostRequest;
@@ -16,7 +16,7 @@ public class SoftDeleteOrRestorePostApplicationServiceImplV1
     implements SoftDeleteOrRestorePostApplicationServiceV1 {
 
   private final PostQueryServiceV1 queryService;
-  private final PostCommandServiceV1 commandService;
+  private final PostTxnServiceV1 txnService;
   private final PostPolicies policies;
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
@@ -36,7 +36,7 @@ public class SoftDeleteOrRestorePostApplicationServiceImplV1
 
     // 4) 게시글 소프트 딜리트/복구 요청
     SoftDeleteOrRestoreCommand command = SoftDeleteOrRestoreCommand.from(request);
-    if(request.isFlags()) commandService.softDelete(command);
-    else commandService.restore(command);
+    if(request.isFlags()) txnService.softDelete(command);
+    else txnService.restore(command);
   }
 }

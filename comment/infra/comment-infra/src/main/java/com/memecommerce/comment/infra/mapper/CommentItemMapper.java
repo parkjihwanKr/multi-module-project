@@ -21,6 +21,7 @@ public final class CommentItemMapper {
     putString(item, CommentDdbConstants.FIELD_USER_SUB, comment.getUserSub());
     putString(item, CommentDdbConstants.FIELD_CONTENT, comment.getContent());
     putLong(item, CommentDdbConstants.FIELD_REPLY_COUNT, (long) comment.getReplyCount());
+    putLong(item, CommentDdbConstants.FIELD_REACTION_COUNT, (long) comment.getReactionCount());
     putInstant(item, CommentDdbConstants.FIELD_CREATED_AT, comment.getCreatedAt());
     putInstant(item, CommentDdbConstants.FIELD_UPDATED_AT, comment.getUpdatedAt());
     putLong(item, CommentDdbConstants.FIELD_VER, comment.getVer());
@@ -45,6 +46,7 @@ public final class CommentItemMapper {
         .userSub(stringValue(attrs, CommentDdbConstants.FIELD_USER_SUB))
         .content(stringValue(attrs, CommentDdbConstants.FIELD_CONTENT))
         .replyCount(intValue(attrs, CommentDdbConstants.FIELD_REPLY_COUNT, 0))
+        .reactionCount(intValue(attrs, CommentDdbConstants.FIELD_REACTION_COUNT, 0))
         .createdAt(instantEpochMillisValue(attrs, CommentDdbConstants.FIELD_CREATED_AT))
         .updatedAt(instantEpochMillisValue(attrs, CommentDdbConstants.FIELD_UPDATED_AT))
         .ver(longValue(attrs, CommentDdbConstants.FIELD_VER))

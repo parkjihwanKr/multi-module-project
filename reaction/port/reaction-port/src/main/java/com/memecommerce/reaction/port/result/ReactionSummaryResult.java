@@ -30,12 +30,17 @@ public class ReactionSummaryResult {
   public static class EmojiCount {
     private final String emojiType;
     private final String reactionEmojiId;
+    private final String name;
+    private final String imageKey;
     private final long count;
 
     @Builder
-    private EmojiCount(String emojiType, String reactionEmojiId, long count) {
+    private EmojiCount(
+        String emojiType, String reactionEmojiId, String name, String imageKey, long count) {
       this.emojiType = emojiType;
       this.reactionEmojiId = reactionEmojiId;
+      this.name = name;
+      this.imageKey = imageKey;
       this.count = count;
     }
   }

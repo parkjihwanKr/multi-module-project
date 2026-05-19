@@ -36,6 +36,7 @@ public final class CommentDdbConstants {
   public static final String VALUE_CONTENT = ":content";
   public static final String VALUE_REPLY_COUNT_ZERO = ":replyCountZero";
   public static final String VALUE_REPLY_COUNT_INCREMENT = ":replyCountIncrement";
+  public static final String VALUE_REPLY_COUNT_DECREMENT = ":replyCountDecrement";
   public static final String VALUE_REACTION_COUNT_ZERO = ":reactionCountZero";
   public static final String VALUE_REACTION_COUNT_INCREMENT = ":reactionCountIncrement";
   public static final String VALUE_REACTION_COUNT_DECREMENT = ":reactionCountDecrement";
@@ -81,6 +82,14 @@ public final class CommentDdbConstants {
           + NAME_VER + " = if_not_exists("
           + NAME_VER + ", " + VALUE_VER_ZERO + ") + " + VALUE_VER_INCREMENT;
 
+  public static final String DECREASE_REPLY_COUNT =
+      "SET "
+          + NAME_REPLY_COUNT + " = "
+          + NAME_REPLY_COUNT + " - " + VALUE_REPLY_COUNT_DECREMENT + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + NAME_VER + " = if_not_exists("
+          + NAME_VER + ", " + VALUE_VER_ZERO + ") + " + VALUE_VER_INCREMENT;
+
   public static final String INCREASE_REACTION_COUNT =
       "SET "
           + NAME_REACTION_COUNT + " = if_not_exists("
@@ -104,4 +113,11 @@ public final class CommentDdbConstants {
           + NAME_REACTION_COUNT
           + " >= "
           + VALUE_REACTION_COUNT_DECREMENT;
+
+  public static final String CONDITION_CAN_DECREASE_REPLY_COUNT =
+      CONDITION_ATTRIBUTE_EXISTS_ID
+          + " AND "
+          + NAME_REPLY_COUNT
+          + " >= "
+          + VALUE_REPLY_COUNT_DECREMENT;
 }

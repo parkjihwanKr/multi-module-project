@@ -2,11 +2,13 @@ package com.memecommerce.reaction.api.converter;
 
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.reaction.api.dto.ReactionRequestDto.CreateOneDto;
+import com.memecommerce.reaction.api.dto.ReactionRequestDto.PatchOneDto;
 import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
 import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.port.usecase.request.CancelReactionRequest;
 import com.memecommerce.reaction.port.usecase.request.CreateReactionRequest;
 import com.memecommerce.reaction.port.usecase.request.GetReactionSummaryPageRequest;
+import com.memecommerce.reaction.port.usecase.request.PatchReactionRequest;
 import com.memecommerce.reaction.port.usecase.sort.ReactionPageSort;
 
 public class ReactionApiConverter {
@@ -16,12 +18,17 @@ public class ReactionApiConverter {
   }
 
   public static CreateReactionRequest toCreateRequest(String sub, CreateOneDto dto) {
-    return CreateReactionRequest.of(
-        sub,
-        dto.getTargetType(),
-        dto.getTargetId(),
-        dto.getEmojiId(),
-        dto.getMemeEmojiId());
+    ReactionTargetType parsedTargetType = ReactionTargetType.from(dto.getTargetType());
+    ReactionEmojiType parsedEmojiType;
+    if (dto.getEmojiId() == null) {
+      parsedEmojiType = ReactionEmojiType.MEME_EMOJI;
+      return CreateReactionRequest.of(
+          sub, dto.getTargetId(), parsedTargetType, parsedEmojiType, dto.getMemeEmojiId());
+    } else {
+      parsedEmojiType = ReactionEmojiType.DEFAULT;
+      return CreateReactionRequest.of(
+          sub, dto.getTargetId(), parsedTargetType, parsedEmojiType, dto.getEmojiId());
+    }
   }
 
   public static GetReactionSummaryPageRequest toGetSummaryPageRequest(
@@ -39,12 +46,18 @@ public class ReactionApiConverter {
         pageRequest);
   }
 
-  private static String normalizeEnumValue(String value) {
-    if (value == null) return null;
-
-    return value
-        .trim()
-        .replace("-", "_")
-        .toUpperCase();
+  public static PatchReactionRequest toPatchRequest(
+      String id, String sub, PatchOneDto dto){
+    ReactionTargetType parsedTargetType = ReactionTargetType.from(dto.getTargetType());
+    ReactionEmojiType parsedEmojiType;
+    if (dto.getEmojiId() == null) {
+      parsedEmojiType = ReactionEmojiType.MEME_EMOJI;
+      return PatchReactionRequest.of(
+          id, sub, dto.getTargetId(), parsedTargetType, parsedEmojiType, dto.getMemeEmojiId());
+    } else {
+      parsedEmojiType = ReactionEmojiType.DEFAULT;
+      return PatchReactionRequest.of(
+          id, sub, dto.getTargetId(), parsedTargetType, parsedEmojiType, dto.getEmojiId());
+    }
   }
 }

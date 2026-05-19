@@ -635,7 +635,8 @@ public final class PlatformWiring {
             PostWiring.applicationService(
                 userQueryOutboundPort(),
                 fileOutboundPort(),
-                CommentWiring.queryService());
+                CommentWiring.queryService(),
+                reactionApplicationService());
       }
       return cachedPostApplicationService;
     }

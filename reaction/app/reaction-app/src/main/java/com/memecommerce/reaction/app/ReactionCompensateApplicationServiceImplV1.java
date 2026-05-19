@@ -7,21 +7,21 @@ import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.domain.exception.ReactionCustomException;
 import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
 import com.memecommerce.reaction.port.app.ReactionCompensateApplicationServiceV1;
-import com.memecommerce.reaction.port.service.ReactionCommandServiceV1;
+import com.memecommerce.reaction.port.service.ReactionTxnServiceV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class ReactionCompensateApplicationServiceImplV1
     implements ReactionCompensateApplicationServiceV1 {
 
-  private final ReactionCommandServiceV1 commandService;
+  private final ReactionTxnServiceV1 txnService;
   private final PostCommandOutboundPortV1 postCommandOutboundPort;
   private final CommentCommandOutboundPortV1 commentCommandOutboundPort;
 
   @Override
   public void compensateCreate(Reaction reaction, RuntimeException originalException) {
     try {
-      commandService.deleteById(reaction.getId());
+      txnService.deleteUnique(reaction);
     } catch (RuntimeException compensationException) {
       originalException.addSuppressed(compensationException);
     }

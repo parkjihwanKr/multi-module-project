@@ -13,25 +13,20 @@ import com.memecommerce.reaction.app.ReactionCompensateApplicationServiceImplV1;
 import com.memecommerce.reaction.app.policy.ReactionPolicies;
 import com.memecommerce.reaction.app.policy.cancel.CancelReactionPolicyImplV1;
 import com.memecommerce.reaction.app.policy.create.CreateReactionPolicyImplV1;
-import com.memecommerce.reaction.app.policy.delete.DeleteCommentReactionPolicyImplV1;
-import com.memecommerce.reaction.app.policy.delete.DeletePostReactionPolicyImplV1;
-import com.memecommerce.reaction.app.policy.get.GetCommentReactionPagePolicyImplV1;
-import com.memecommerce.reaction.app.policy.get.GetPostReactionPagePolicyImplV1;
 import com.memecommerce.reaction.app.policy.get.GetReactionSummaryPagePolicyImplV1;
-import com.memecommerce.reaction.app.policy.patch.PatchCommentReactionPolicyImplV1;
-import com.memecommerce.reaction.app.policy.patch.PatchPostReactionPolicyImplV1;
+import com.memecommerce.reaction.app.policy.patch.PatchReactionPolicyImplV1;
 import com.memecommerce.reaction.domain.factory.ReactionFactory;
-import com.memecommerce.reaction.infra.repository.ReactionAtomicRepositoryImplV1;
 import com.memecommerce.reaction.infra.repository.ReactionQueryRepositoryImplV1;
-import com.memecommerce.reaction.infra.service.ReactionCommandServiceImplV1;
+import com.memecommerce.reaction.infra.repository.ReactionTxnRepositoryImplV1;
 import com.memecommerce.reaction.infra.service.ReactionQueryServiceImplV1;
+import com.memecommerce.reaction.infra.service.ReactionTxnServiceImplV1;
 import com.memecommerce.reaction.infra.validator.ReactionValidator;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
 import com.memecommerce.reaction.port.app.ReactionCompensateApplicationServiceV1;
-import com.memecommerce.reaction.port.respository.ReactionAtomicRepositoryV1;
 import com.memecommerce.reaction.port.respository.ReactionQueryRepositoryV1;
-import com.memecommerce.reaction.port.service.ReactionCommandServiceV1;
+import com.memecommerce.reaction.port.respository.ReactionTxnRepositoryV1;
 import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
+import com.memecommerce.reaction.port.service.ReactionTxnServiceV1;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -47,9 +42,9 @@ public class ReactionWiring {
 
   private static volatile ReactionFactory cachedFactory;
   private static volatile ReactionValidator cachedValidator;
-  private static volatile ReactionAtomicRepositoryV1 cachedAtomicRepository;
+  private static volatile ReactionTxnRepositoryV1 cachedTxnRepository;
   private static volatile ReactionQueryRepositoryV1 cachedQueryRepository;
-  private static volatile ReactionCommandServiceV1 cachedCommandService;
+  private static volatile ReactionTxnServiceV1 cachedTxnService;
   private static volatile ReactionQueryServiceV1 cachedQueryService;
   private static volatile ReactionCompensateApplicationServiceV1 cachedCompensateApplicationService;
   private static volatile ReactionPolicies cachedPolicies;
@@ -87,19 +82,6 @@ public class ReactionWiring {
     }
   }
 
-  public static ReactionAtomicRepositoryV1 atomicRepository() {
-    ReactionAtomicRepositoryV1 local = cachedAtomicRepository;
-    if (local != null) return local;
-
-    synchronized (ReactionWiring.class) {
-      if (cachedAtomicRepository == null) {
-        cachedAtomicRepository =
-            new ReactionAtomicRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
-      }
-      return cachedAtomicRepository;
-    }
-  }
-
   public static ReactionQueryRepositoryV1 queryRepository() {
     ReactionQueryRepositoryV1 local = cachedQueryRepository;
     if (local != null) return local;
@@ -113,16 +95,28 @@ public class ReactionWiring {
     }
   }
 
-  public static ReactionCommandServiceV1 commandService() {
-    ReactionCommandServiceV1 local = cachedCommandService;
+  public static ReactionTxnRepositoryV1 txnRepository() {
+    ReactionTxnRepositoryV1 local = cachedTxnRepository;
     if (local != null) return local;
 
     synchronized (ReactionWiring.class) {
-      if (cachedCommandService == null) {
-        cachedCommandService =
-            new ReactionCommandServiceImplV1(clock(), factory(), atomicRepository());
+      if (cachedTxnRepository == null) {
+        cachedTxnRepository =
+            new ReactionTxnRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
       }
-      return cachedCommandService;
+      return cachedTxnRepository;
+    }
+  }
+
+  public static ReactionTxnServiceV1 txnService() {
+    ReactionTxnServiceV1 local = cachedTxnService;
+    if (local != null) return local;
+
+    synchronized (ReactionWiring.class) {
+      if (cachedTxnService == null) {
+        cachedTxnService = new ReactionTxnServiceImplV1(clock(), factory(), txnRepository());
+      }
+      return cachedTxnService;
     }
   }
 
@@ -149,12 +143,7 @@ public class ReactionWiring {
                 new CreateReactionPolicyImplV1(),
                 new CancelReactionPolicyImplV1(),
                 new GetReactionSummaryPagePolicyImplV1(),
-                new PatchPostReactionPolicyImplV1(),
-                new PatchCommentReactionPolicyImplV1(),
-                new DeletePostReactionPolicyImplV1(),
-                new DeleteCommentReactionPolicyImplV1(),
-                new GetCommentReactionPagePolicyImplV1(),
-                new GetPostReactionPagePolicyImplV1());
+                new PatchReactionPolicyImplV1());
       }
       return cachedPolicies;
     }
@@ -170,7 +159,7 @@ public class ReactionWiring {
       if (cachedCompensateApplicationService == null) {
         cachedCompensateApplicationService =
             new ReactionCompensateApplicationServiceImplV1(
-                commandService(),
+                txnService(),
                 postCommandOutboundPort,
                 commentCommandOutboundPort);
       }
@@ -202,7 +191,7 @@ public class ReactionWiring {
                 memeEmojiQueryOutboundPort,
                 emojiQueryOutboundPort,
                 queryService(),
-                commandService(),
+                txnService(),
                 compensateApplicationService(
                     postCommandOutboundPort,
                     commentCommandOutboundPort));

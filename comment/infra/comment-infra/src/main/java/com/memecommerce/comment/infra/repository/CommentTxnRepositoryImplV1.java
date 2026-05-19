@@ -6,8 +6,7 @@ import com.memecommerce.comment.domain.exception.CommentExceptionCode;
 import com.memecommerce.comment.infra.constant.CommentDdbConstants;
 import com.memecommerce.comment.infra.mapper.CommentItemMapper;
 import com.memecommerce.comment.infra.validator.CommentValidator;
-import com.memecommerce.comment.port.repository.CommentAtomicRepositoryV1;
-import com.memecommerce.comment.port.usecase.command.IncreaseReplyCountCommand;
+import com.memecommerce.comment.port.repository.CommentTxnRepositoryV1;
 import com.memecommerce.comment.port.usecase.command.PatchCommentCommand;
 import com.memecommerce.comment.port.usecase.command.PatchReplyCommand;
 import com.memecommerce.comment.port.usecase.command.SoftDeleteCommentCommand;
@@ -16,18 +15,24 @@ import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.Delete;
 import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.Put;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
+import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
+import software.amazon.awssdk.services.dynamodb.model.Update;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
-public class CommentAtomicRepositoryImplV1 implements CommentAtomicRepositoryV1 {
+public class CommentTxnRepositoryImplV1 implements CommentTxnRepositoryV1 {
   private final DynamoDbClient dynamoDbClient;
   private final String table;
   private final CommentValidator validator;
 
-  public CommentAtomicRepositoryImplV1(
+  public CommentTxnRepositoryImplV1(
       DynamoDbClient dynamoDbClient, String table, CommentValidator validator) {
     this.dynamoDbClient = CommentRepositorySupport.requireDynamoDbClient(dynamoDbClient);
     this.table = CommentRepositorySupport.requireTable(table);
@@ -130,53 +135,51 @@ public class CommentAtomicRepositoryImplV1 implements CommentAtomicRepositoryV1 
   }
 
   @Override
-  public void createReply(Comment reply) {
+  public void createReplyAndIncreaseReplyCount(Comment reply, Instant now) {
     validator.validateCreate(reply);
+    validator.validateIdAndNow(reply.getParentCommentId(), now);
 
-    PutItemRequest request = PutItemRequest.builder()
-        .tableName(table)
-        .item(CommentItemMapper.toItem(reply))
-        .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID)
-        .expressionAttributeNames(
-            Map.of(CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID))
+    TransactWriteItemsRequest request = TransactWriteItemsRequest.builder()
+        .transactItems(
+            TransactWriteItem.builder()
+                .put(replyPut(reply))
+                .build(),
+            TransactWriteItem.builder()
+                .update(increaseReplyCountUpdate(reply.getParentCommentId(), 1, now))
+                .build())
         .build();
 
     try {
-      dynamoDbClient.putItem(request);
-    } catch (ConditionalCheckFailedException e) {
+      dynamoDbClient.transactWriteItems(request);
+    } catch (TransactionCanceledException e) {
       throw new CommentCustomException(CommentExceptionCode.CONFLICT);
     }
   }
 
   @Override
-  public void increaseReplyCount(IncreaseReplyCountCommand command, Instant now) {
-    validator.validateIncreaseReplyCount(command, now);
+  public void deleteReplyAndDecreaseReplyCount(Comment reply, Instant now) {
+    validator.validateCreate(reply);
+    validator.validateIdAndNow(reply.getParentCommentId(), now);
 
-    UpdateItemRequest request = UpdateItemRequest.builder()
-        .tableName(table)
-        .key(CommentRepositorySupport.pk(command.getCommentId()))
-        .updateExpression(CommentDdbConstants.INCREASE_REPLY_COUNT)
-        .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_EXISTS_ID)
-        .expressionAttributeNames(
-            Map.of(
-                CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID,
-                CommentDdbConstants.NAME_REPLY_COUNT, CommentDdbConstants.FIELD_REPLY_COUNT,
-                CommentDdbConstants.NAME_UPDATED_AT, CommentDdbConstants.FIELD_UPDATED_AT,
-                CommentDdbConstants.NAME_VER, CommentDdbConstants.FIELD_VER))
-        .expressionAttributeValues(
-            Map.of(
-                CommentDdbConstants.VALUE_REPLY_COUNT_ZERO, CommentItemMapper.longAttr(0L),
-                CommentDdbConstants.VALUE_REPLY_COUNT_INCREMENT,
-                CommentItemMapper.longAttr((long) command.getIncrement()),
-                CommentDdbConstants.VALUE_UPDATED_AT,
-                CommentItemMapper.instantEpochMillisAttr(now),
-                CommentDdbConstants.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
-                CommentDdbConstants.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
+    TransactWriteItemsRequest request = TransactWriteItemsRequest.builder()
+        .transactItems(
+            TransactWriteItem.builder()
+                .delete(Delete.builder()
+                    .tableName(table)
+                    .key(CommentRepositorySupport.pk(reply.getId()))
+                    .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_EXISTS_ID)
+                    .expressionAttributeNames(
+                        Map.of(CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID))
+                    .build())
+                .build(),
+            TransactWriteItem.builder()
+                .update(decreaseReplyCountUpdate(reply.getParentCommentId(), now))
+                .build())
         .build();
 
     try {
-      dynamoDbClient.updateItem(request);
-    } catch (ConditionalCheckFailedException e) {
+      dynamoDbClient.transactWriteItems(request);
+    } catch (TransactionCanceledException e) {
       throw new CommentCustomException(CommentExceptionCode.CONFLICT);
     }
   }
@@ -280,5 +283,60 @@ public class CommentAtomicRepositoryImplV1 implements CommentAtomicRepositoryV1 
     } catch (ConditionalCheckFailedException e) {
       throw new CommentCustomException(CommentExceptionCode.CONFLICT);
     }
+  }
+
+  private Put replyPut(Comment reply) {
+    return Put.builder()
+        .tableName(table)
+        .item(CommentItemMapper.toItem(reply))
+        .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID)
+        .expressionAttributeNames(
+            Map.of(CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID))
+        .build();
+  }
+
+  private Update increaseReplyCountUpdate(String commentId, int increment, Instant now) {
+    return Update.builder()
+        .tableName(table)
+        .key(CommentRepositorySupport.pk(commentId))
+        .updateExpression(CommentDdbConstants.INCREASE_REPLY_COUNT)
+        .conditionExpression(CommentDdbConstants.CONDITION_ATTRIBUTE_EXISTS_ID)
+        .expressionAttributeNames(replyCountNames())
+        .expressionAttributeValues(
+            Map.of(
+                CommentDdbConstants.VALUE_REPLY_COUNT_ZERO, CommentItemMapper.longAttr(0L),
+                CommentDdbConstants.VALUE_REPLY_COUNT_INCREMENT,
+                CommentItemMapper.longAttr((long) increment),
+                CommentDdbConstants.VALUE_UPDATED_AT,
+                CommentItemMapper.instantEpochMillisAttr(now),
+                CommentDdbConstants.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
+                CommentDdbConstants.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
+        .build();
+  }
+
+  private Update decreaseReplyCountUpdate(String commentId, Instant now) {
+    return Update.builder()
+        .tableName(table)
+        .key(CommentRepositorySupport.pk(commentId))
+        .updateExpression(CommentDdbConstants.DECREASE_REPLY_COUNT)
+        .conditionExpression(CommentDdbConstants.CONDITION_CAN_DECREASE_REPLY_COUNT)
+        .expressionAttributeNames(replyCountNames())
+        .expressionAttributeValues(
+            Map.of(
+                CommentDdbConstants.VALUE_REPLY_COUNT_DECREMENT,
+                CommentItemMapper.longAttr(1L),
+                CommentDdbConstants.VALUE_UPDATED_AT,
+                CommentItemMapper.instantEpochMillisAttr(now),
+                CommentDdbConstants.VALUE_VER_ZERO, CommentItemMapper.longAttr(0L),
+                CommentDdbConstants.VALUE_VER_INCREMENT, CommentItemMapper.longAttr(1L)))
+        .build();
+  }
+
+  private Map<String, String> replyCountNames() {
+    return Map.of(
+        CommentDdbConstants.NAME_ID, CommentDdbConstants.FIELD_ID,
+        CommentDdbConstants.NAME_REPLY_COUNT, CommentDdbConstants.FIELD_REPLY_COUNT,
+        CommentDdbConstants.NAME_UPDATED_AT, CommentDdbConstants.FIELD_UPDATED_AT,
+        CommentDdbConstants.NAME_VER, CommentDdbConstants.FIELD_VER);
   }
 }

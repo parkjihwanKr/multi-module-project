@@ -24,6 +24,24 @@ public class ReactionFactory {
         .build();
   }
 
+  public Reaction patchEmoji(
+      Reaction before,
+      ReactionEmojiType emojiType,
+      String reactionEmojiId,
+      Instant now) {
+    return before.toBuilder()
+        .emojiType(emojiType)
+        .reactionEmojiId(reactionEmojiId)
+        .reactionKey(generateReactionKey(
+            before.getTargetType(),
+            before.getTargetId(),
+            before.getUserSub(),
+            emojiType,
+            reactionEmojiId))
+        .updatedAt(now)
+        .build();
+  }
+
   private static String generateId(){
     return UUID.randomUUID().toString();
   }

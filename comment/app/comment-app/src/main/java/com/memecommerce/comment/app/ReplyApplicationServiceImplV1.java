@@ -5,10 +5,9 @@ import com.memecommerce.comment.domain.entity.Comment;
 import com.memecommerce.comment.domain.exception.CommentCustomException;
 import com.memecommerce.comment.domain.exception.CommentExceptionCode;
 import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
-import com.memecommerce.comment.port.service.CommentCommandServiceV1;
+import com.memecommerce.comment.port.service.CommentTxnServiceV1;
 import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.comment.port.usecase.command.CreateReplyCommand;
-import com.memecommerce.comment.port.usecase.command.IncreaseReplyCountCommand;
 import com.memecommerce.comment.port.usecase.command.PatchReplyCommand;
 import com.memecommerce.comment.port.usecase.command.SoftDeleteCommentCommand;
 import com.memecommerce.comment.port.usecase.query.GetReplyPageQuery;
@@ -31,7 +30,7 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
   private static final String ADMIN = "ADMIN";
   private static final String ROLE_ADMIN = "ROLE_ADMIN";
 
-  private final CommentCommandServiceV1 commandService;
+  private final CommentTxnServiceV1 txnService;
   private final CommentQueryServiceV1 queryService;
   private final CommentPolicies policies;
   private final PostCommandOutboundPortV1 postCommandOutboundPort;
@@ -50,17 +49,15 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
     policies.validateCreateReply(userIdentitySnapshot, parentComment, request);
 
     // 4) 답글 생성
-    Comment reply = commandService.createReply(
+    Comment reply = txnService.createReply(
         CreateReplyCommand.from(request, parentComment));
 
     // 5) 답글 생성 후 부모 댓글의 답글 수 증가 / 게시물 댓글 수 증가
     try {
-      commandService.increaseReplyCount(
-          IncreaseReplyCountCommand.of(parentComment.getId()));
       postCommandOutboundPort.increaseCommentCount(reply.getPostId());
     } catch (RuntimeException e) {
       // 6) 답글 수 증가 실패 시 생성된 답글 롤백
-      commandService.deleteById(reply.getId());
+      txnService.deleteReply(reply);
       throw e;
     }
 
@@ -81,7 +78,7 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
     policies.validatePatchReply(userIdentitySnapshot, before, request);
 
     // 4) 답글 수정
-    Comment after = commandService.patchReply(PatchReplyCommand.from(request));
+    Comment after = txnService.patchReply(PatchReplyCommand.from(request));
 
     // 5) 최종 응답 반환
     return PatchReplyResponse.from(after);
@@ -101,7 +98,7 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
         reply, request, userIdentitySnapshot, request.getRole());
 
     // 4) 삭제 주체에 맞는 기본 삭제 메시지 생성 후 softDelete 처리
-    commandService.softDelete(
+    txnService.softDelete(
         SoftDeleteCommentCommand.of(
             reply.getId(),
             getDefaultMessage(reply, userIdentitySnapshot, request.getRole())));
@@ -142,7 +139,7 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
     policies.validateHardDeleteReply(userIdentitySnapshot, reply, request);
 
     // 4) 대댓글 삭제 및 게시물 댓글 수 감소
-    commandService.deleteById(request.getReplyId());
+    txnService.deleteReply(reply);
     postCommandOutboundPort.decreaseCommentCount(reply.getPostId());
   }
 

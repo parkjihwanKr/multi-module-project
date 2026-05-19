@@ -9,7 +9,7 @@ import com.memecommerce.reaction.port.usecase.query.GetReactionSummaryPageQuery;
 
 public class ReactionValidator {
 
-  public void validateSave(Reaction reaction){
+  public void validate(Reaction reaction){
     if (reaction == null
         || isBlank(reaction.getId())
         || isBlank(reaction.getTargetId())

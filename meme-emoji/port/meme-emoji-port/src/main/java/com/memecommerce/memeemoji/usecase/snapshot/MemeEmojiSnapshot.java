@@ -8,12 +8,14 @@ import lombok.Getter;
 public class MemeEmojiSnapshot {
 
   private final String id;
+  private final String emojiId;
   private final String name;
   private final String description;
 
   @Builder
-  private MemeEmojiSnapshot(String id, String name, String description) {
+  private MemeEmojiSnapshot(String id, String emojiId, String name, String description) {
     this.id = id;
+    this.emojiId = emojiId;
     this.name = name;
     this.description = description;
   }
@@ -21,6 +23,7 @@ public class MemeEmojiSnapshot {
   public static MemeEmojiSnapshot from(MemeEmoji memeEmoji){
     return MemeEmojiSnapshot.builder()
         .id(memeEmoji.getId())
+        .emojiId(memeEmoji.getEmojiId())
         .name(memeEmoji.getName())
         .description(memeEmoji.getDescription())
         .build();

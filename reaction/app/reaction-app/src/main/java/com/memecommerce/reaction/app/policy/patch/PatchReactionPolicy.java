@@ -1,0 +1,19 @@
+package com.memecommerce.reaction.app.policy.patch;
+
+import com.memecommerce.comment.port.snapshot.CommentSnapshot;
+import com.memecommerce.emoji.port.usecase.snapshot.EmojiSnapshot;
+import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
+import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
+import com.memecommerce.reaction.domain.entity.Reaction;
+import com.memecommerce.reaction.port.usecase.request.PatchReactionRequest;
+import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+
+public interface PatchReactionPolicy {
+  void validate(
+      UserIdentitySnapshot userIdentitySnapshot,
+      Reaction reaction,
+      PatchReactionRequest request,
+      PostSnapshot postSnapshot,
+      CommentSnapshot commentSnapshot, MemeEmojiSnapshot memeEmojiSnapshot,
+      EmojiSnapshot emojiSnapshot);
+}

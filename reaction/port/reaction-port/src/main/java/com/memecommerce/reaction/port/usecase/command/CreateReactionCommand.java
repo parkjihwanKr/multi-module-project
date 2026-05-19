@@ -16,11 +16,8 @@ public class CreateReactionCommand {
 
   @Builder
   private CreateReactionCommand(
-      ReactionTargetType targetType,
-      String targetId,
-      ReactionEmojiType type,
-      String reactionEmojiId,
-      String sub) {
+      ReactionTargetType targetType, String targetId,
+      ReactionEmojiType type, String reactionEmojiId, String sub) {
     this.targetType = ValidationAssert.requireNonNull("targetType", targetType);
     this.targetId = ValidationAssert.requireNonBlank("targetId", targetId);
     this.type = ValidationAssert.requireNonNull("type", type);
@@ -30,11 +27,8 @@ public class CreateReactionCommand {
   }
 
   public static CreateReactionCommand of(
-      ReactionTargetType targetType,
-      String targetId,
-      ReactionEmojiType type,
-      String reactionEmojiId,
-      String sub) {
+      ReactionTargetType targetType, String targetId,
+      ReactionEmojiType type, String reactionEmojiId, String sub) {
     return CreateReactionCommand.builder()
         .targetType(targetType)
         .targetId(targetId)

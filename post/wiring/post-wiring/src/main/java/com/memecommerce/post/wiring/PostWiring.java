@@ -24,9 +24,9 @@ import com.memecommerce.post.app.softdelete.SoftDeleteOrRestorePostApplicationSe
 import com.memecommerce.post.domain.factory.PostFactory;
 import com.memecommerce.post.infra.export.PostCommandOutboundPortImplV1;
 import com.memecommerce.post.infra.export.PostQueryOutboundPortImplV1;
-import com.memecommerce.post.infra.repository.PostAtomicRepositoryImplV1;
+import com.memecommerce.post.infra.repository.PostTxnRepositoryImplV1;
 import com.memecommerce.post.infra.repository.PostQueryRepositoryImplV1;
-import com.memecommerce.post.infra.service.PostCommandServiceImplV1;
+import com.memecommerce.post.infra.service.PostTxnServiceImplV1;
 import com.memecommerce.post.infra.service.PostQueryServiceImplV1;
 import com.memecommerce.post.infra.validator.PostValidator;
 import com.memecommerce.post.port.app.PatchPostApplicationServiceV1;
@@ -36,10 +36,11 @@ import com.memecommerce.post.port.app.GetPostApplicationServiceV1;
 import com.memecommerce.post.port.app.SoftDeleteOrRestorePostApplicationServiceV1;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
-import com.memecommerce.post.port.repository.PostAtomicRepositoryV1;
+import com.memecommerce.post.port.repository.PostTxnRepositoryV1;
 import com.memecommerce.post.port.repository.PostQueryRepositoryV1;
-import com.memecommerce.post.port.service.PostCommandServiceV1;
+import com.memecommerce.post.port.service.PostTxnServiceV1;
 import com.memecommerce.post.port.service.PostQueryServiceV1;
+import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -53,9 +54,9 @@ public final class PostWiring {
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
           .orElse("memecommerce-posts");
   private static volatile PostFactory cachedFactory;
-  private static volatile PostAtomicRepositoryV1 cachedAtomicRepository;
+  private static volatile PostTxnRepositoryV1 cachedTxnRepository;
   private static volatile PostQueryRepositoryV1 cachedQueryRepository;
-  private static volatile PostCommandServiceV1 cachedCommandService;
+  private static volatile PostTxnServiceV1 cachedTxnService;
   private static volatile PostQueryServiceV1 cachedQueryService;
   private static volatile ProfanityFilter cachedProfanityFilter;
   private static volatile PostContentPolicy cachedPostContentPolicy;
@@ -104,15 +105,15 @@ public final class PostWiring {
     }
   }
 
-  public static PostAtomicRepositoryV1 atomicRepository() {
-    PostAtomicRepositoryV1 local = cachedAtomicRepository;
+  public static PostTxnRepositoryV1 txnRepository() {
+    PostTxnRepositoryV1 local = cachedTxnRepository;
     if (local != null) return local;
 
     synchronized (PostWiring.class) {
-      if (cachedAtomicRepository == null) {
-        cachedAtomicRepository = new PostAtomicRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
+      if (cachedTxnRepository == null) {
+        cachedTxnRepository = new PostTxnRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
       }
-      return cachedAtomicRepository;
+      return cachedTxnRepository;
     }
   }
 
@@ -129,16 +130,16 @@ public final class PostWiring {
     }
   }
 
-  public static PostCommandServiceV1 commandService() {
-    PostCommandServiceV1 local = cachedCommandService;
+  public static PostTxnServiceV1 txnService() {
+    PostTxnServiceV1 local = cachedTxnService;
     if (local != null) return local;
 
     synchronized (PostWiring.class) {
-      if (cachedCommandService == null) {
-        cachedCommandService
-            = new PostCommandServiceImplV1(clock(), factory(), atomicRepository());
+      if (cachedTxnService == null) {
+        cachedTxnService
+            = new PostTxnServiceImplV1(clock(), factory(), txnRepository());
       }
-      return cachedCommandService;
+      return cachedTxnService;
     }
   }
 
@@ -172,7 +173,7 @@ public final class PostWiring {
 
     synchronized (PostWiring.class) {
       if (cachedCommandOutboundPort == null) {
-        cachedCommandOutboundPort = new PostCommandOutboundPortImplV1(dynamoDbClient(), ENV_TABLE);
+        cachedCommandOutboundPort = new PostCommandOutboundPortImplV1(txnRepository());
       }
       return cachedCommandOutboundPort;
     }
@@ -267,7 +268,8 @@ public final class PostWiring {
   public static PostApplicationServiceV1 applicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
       FileOutboundPortV1 fileOutboundPort,
-      CommentQueryServiceV1 commentQueryService) {
+      CommentQueryServiceV1 commentQueryService,
+      ReactionApplicationServiceV1 reactionApplicationService) {
     PostApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -276,7 +278,10 @@ public final class PostWiring {
         cachedApplicationService =
             new PostApplicationServiceImplV1(
                 createApplicationService(userQueryOutboundPort, fileOutboundPort),
-                getApplicationService(userQueryOutboundPort, commentQueryService),
+                getApplicationService(
+                    userQueryOutboundPort,
+                    commentQueryService,
+                    reactionApplicationService),
                 softDeleteOrRestoreApplicationService(userQueryOutboundPort),
                 patchApplicationService(userQueryOutboundPort, fileOutboundPort));
       }
@@ -294,7 +299,7 @@ public final class PostWiring {
       if (cachedCreateApplicationService == null) {
         cachedCreateApplicationService =
             new CreatePostApplicationServiceImplV1(
-                commandService(),
+                txnService(),
                 policies(),
                 userQueryOutboundPort,
                 fileOutboundPort);
@@ -305,7 +310,8 @@ public final class PostWiring {
 
   public static GetPostApplicationServiceV1 getApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      CommentQueryServiceV1 commentQueryService
+      CommentQueryServiceV1 commentQueryService,
+      ReactionApplicationServiceV1 reactionApplicationService
   ) {
     GetPostApplicationServiceV1 local = cachedGetApplicationService;
     if (local != null) return local;
@@ -314,7 +320,11 @@ public final class PostWiring {
       if (cachedGetApplicationService == null) {
         cachedGetApplicationService
             = new GetPostApplicationServiceImplV1(
-                queryService(), commentQueryService, policies(), userQueryOutboundPort);
+                queryService(),
+                commentQueryService,
+                policies(),
+                userQueryOutboundPort,
+                reactionApplicationService);
       }
       return cachedGetApplicationService;
     }
@@ -330,7 +340,7 @@ public final class PostWiring {
       if (cachedSoftDeleteOrRestoreApplicationService == null) {
         cachedSoftDeleteOrRestoreApplicationService
             = new SoftDeleteOrRestorePostApplicationServiceImplV1(
-            queryService(), commandService(), policies(), userQueryOutboundPort);
+            queryService(), txnService(), policies(), userQueryOutboundPort);
       }
       return cachedSoftDeleteOrRestoreApplicationService;
     }
@@ -347,7 +357,7 @@ public final class PostWiring {
       if (cachedPatchApplicationService == null) {
         cachedPatchApplicationService
             = new PatchPostApplicationServiceImplV1(
-            queryService(), commandService(), policies(),
+            queryService(), txnService(), policies(),
             userQueryOutboundPort, fileOutboundPort);
       }
       return cachedPatchApplicationService;

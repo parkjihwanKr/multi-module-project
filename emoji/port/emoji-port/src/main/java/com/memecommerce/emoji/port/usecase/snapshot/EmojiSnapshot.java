@@ -11,6 +11,7 @@ public class EmojiSnapshot {
   private final String name;
   private final String description;
   private final String ownerSub;
+  private final String primaryImageKey;
   private final boolean isDerivative;
 
   public static EmojiSnapshot from(Emoji emoji) {
@@ -19,6 +20,7 @@ public class EmojiSnapshot {
         .name(emoji.getName())
         .description(emoji.getDescription())
         .ownerSub(emoji.getOwnerSub())
+        .primaryImageKey(emoji.getPrimaryImageKey())
         .isDerivative(emoji.isDerivative())
         .build();
   }

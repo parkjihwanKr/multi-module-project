@@ -10,16 +10,21 @@ import lombok.Getter;
 public class GetReactionSummaryPageResponse {
   private final String emojiType;
   private final String reactionEmojiId;
+  private final String name;
+  private final String imageKey;
   private final long count;
 
   @Builder
-  private GetReactionSummaryPageResponse(String emojiType, String reactionEmojiId, long count) {
+  private GetReactionSummaryPageResponse(
+      String emojiType, String reactionEmojiId, String name, String imageKey, long count) {
     this.emojiType = emojiType;
     this.reactionEmojiId = reactionEmojiId;
+    this.name = name;
+    this.imageKey = imageKey;
     this.count = count;
   }
 
-  public static PageResult<GetReactionSummaryPageResponse> listOf(
+  public static PageResult<GetReactionSummaryPageResponse> pageOf(
       List<ReactionSummaryResult.EmojiCount> emojiCounts,
       String nextCursor,
       boolean hasMore) {
@@ -36,6 +41,8 @@ public class GetReactionSummaryPageResponse {
     return GetReactionSummaryPageResponse.builder()
         .emojiType(emojiCount.getEmojiType())
         .reactionEmojiId(emojiCount.getReactionEmojiId())
+        .name(emojiCount.getName())
+        .imageKey(emojiCount.getImageKey())
         .count(emojiCount.getCount())
         .build();
   }

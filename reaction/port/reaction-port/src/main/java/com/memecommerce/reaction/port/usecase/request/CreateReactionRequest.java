@@ -1,6 +1,6 @@
 package com.memecommerce.reaction.port.usecase.request;
 
-import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
 import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import lombok.Builder;
 import lombok.Getter;
@@ -9,47 +9,31 @@ import lombok.Getter;
 public class CreateReactionRequest {
 
   private final String sub;
-  private final ReactionTargetType targetType;
   private final String targetId;
-  private final String emojiId;
-  private final String memeEmojiId;
+  private final ReactionTargetType targetType;
+  private final ReactionEmojiType emojiType;
+  private final String reactionEmojiId;
 
   @Builder
   private CreateReactionRequest(
-      String sub, ReactionTargetType targetType, String targetId, String emojiId,
-      String memeEmojiId) {
-    this.sub = ValidationAssert.requireNonBlank("sub", sub);
-    this.targetType = ValidationAssert.requireNonNull("targetType", targetType);
-    this.targetId = ValidationAssert.requireNonBlank("targetId", targetId);
-    String trimmedEmojiId = ValidationAssert.trimToNull(emojiId);
-    String trimmedMemeEmojiId = ValidationAssert.trimToNull(memeEmojiId);
-    ValidationAssert.requireTrue(
-        isOnlyOneEmojiSelected(trimmedEmojiId, trimmedMemeEmojiId),
-        "memeEmojiId or emojiId must be selected exclusively.");
-    this.emojiId = trimmedEmojiId;
-    this.memeEmojiId = trimmedMemeEmojiId;
+      String sub, String targetId, ReactionTargetType targetType,
+      ReactionEmojiType emojiType, String reactionEmojiId) {
+    this.sub = sub;
+    this.targetId = targetId;
+    this.targetType = targetType;
+    this.emojiType = emojiType;
+    this.reactionEmojiId = reactionEmojiId;
   }
 
   public static CreateReactionRequest of(
-      String sub, ReactionTargetType targetType, String targetId, String emojiId,
-      String memeEmojiId) {
+      String sub, String targetId, ReactionTargetType targetType,
+      ReactionEmojiType emojiType, String reactionEmojiId) {
     return CreateReactionRequest.builder()
         .sub(sub)
-        .targetType(targetType)
         .targetId(targetId)
-        .emojiId(emojiId)
-        .memeEmojiId(memeEmojiId)
+        .targetType(targetType)
+        .emojiType(emojiType)
+        .reactionEmojiId(reactionEmojiId)
         .build();
-  }
-
-  public static CreateReactionRequest of(
-      String sub, String targetType, String targetId, String emojiId, String memeEmojiId) {
-    return of(sub, ReactionTargetType.from(targetType), targetId, emojiId, memeEmojiId);
-  }
-
-  private static boolean isOnlyOneEmojiSelected(String emojiId, String memeEmojiId) {
-    boolean hasMemeEmojiId = memeEmojiId != null && !memeEmojiId.isBlank();
-    boolean hasEmojiId = emojiId != null && !emojiId.isBlank();
-    return hasMemeEmojiId ^ hasEmojiId;
   }
 }

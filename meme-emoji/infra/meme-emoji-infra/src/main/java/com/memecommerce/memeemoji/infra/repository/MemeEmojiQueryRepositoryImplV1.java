@@ -17,14 +17,20 @@ import com.memecommerce.memeemoji.usecase.result.GetSummarizedMemeEmojiResult;
 import com.memecommerce.memeemoji.usecase.sort.MemeEmojiSortType;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.BatchGetItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.BatchGetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
+import software.amazon.awssdk.services.dynamodb.model.KeysAndAttributes;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
@@ -58,6 +64,47 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
 
     // 4) Domain 변환
     return Optional.of(MemeEmojiRecordMapper.toDomain(response.item()));
+  }
+
+  @Override
+  public Map<String, MemeEmoji> findByIds(Set<String> ids) {
+    if (ids == null || ids.isEmpty()) return Map.of();
+
+    Map<String, MemeEmoji> result = new HashMap<>();
+    List<Map<String, AttributeValue>> keys = ids.stream()
+        .filter(id -> id != null && !id.isBlank())
+        .map(id -> Map.of(
+            MemeEmojiDdbConstants.FIELD_ID,
+            AttributeValue.builder().s(id).build()))
+        .toList();
+
+    for (int offset = 0; offset < keys.size(); offset += 100) {
+      List<Map<String, AttributeValue>> chunk =
+          keys.subList(offset, Math.min(offset + 100, keys.size()));
+      batchGet(chunk).forEach(memeEmoji -> result.put(memeEmoji.getId(), memeEmoji));
+    }
+
+    return result;
+  }
+
+  private List<MemeEmoji> batchGet(List<Map<String, AttributeValue>> keys) {
+    if (keys == null || keys.isEmpty()) return List.of();
+
+    Map<String, KeysAndAttributes> requestItems =
+        Map.of(table, KeysAndAttributes.builder().keys(keys).build());
+    BatchGetItemResponse response;
+    List<MemeEmoji> result = new ArrayList<>();
+
+    do {
+      response = dynamoDbClient.batchGetItem(
+          BatchGetItemRequest.builder().requestItems(requestItems).build());
+      response.responses().getOrDefault(table, List.of()).stream()
+          .map(MemeEmojiRecordMapper::toDomain)
+          .forEach(result::add);
+      requestItems = response.unprocessedKeys();
+    } while (requestItems != null && !requestItems.isEmpty());
+
+    return result;
   }
 
   @Override

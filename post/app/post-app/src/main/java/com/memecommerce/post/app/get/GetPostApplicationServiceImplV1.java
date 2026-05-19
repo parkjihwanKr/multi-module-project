@@ -15,8 +15,16 @@ import com.memecommerce.post.port.usecase.request.GetPostSummaryPageRequest;
 import com.memecommerce.post.port.usecase.response.GetPostResponse;
 import com.memecommerce.post.port.usecase.response.GetPostSummaryPageResponse;
 import com.memecommerce.post.port.usecase.response.GetPublicPostSummaryResponse;
+import com.memecommerce.post.port.usecase.response.PostReactionSummaryResponse;
+import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
+import com.memecommerce.reaction.domain.entity.ReactionTargetType;
+import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
+import com.memecommerce.reaction.port.usecase.request.GetReactionSummaryPageRequest;
+import com.memecommerce.reaction.port.usecase.response.GetReactionSummaryPageResponse;
+import com.memecommerce.reaction.port.usecase.sort.ReactionPageSort;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.common.pagination.PageRequest;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
@@ -27,6 +35,7 @@ public class GetPostApplicationServiceImplV1 implements GetPostApplicationServic
   private final CommentQueryServiceV1 commentQueryService;
   private final PostPolicies policies;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
+  private final ReactionApplicationServiceV1 reactionApplicationService;
 
   @Override
   public GetPostResponse get(GetPostRequest request) {
@@ -42,7 +51,7 @@ public class GetPostApplicationServiceImplV1 implements GetPostApplicationServic
         commentQueryService.getPageByPostId(
             GetCommentPageQuery.of(post.getId(), request.getCommentPageRequest()));
 
-    return GetPostResponse.from(post, comments);
+    return GetPostResponse.from(post, comments, getPostReactionSummaries(post.getId()));
   }
 
   @Override
@@ -63,5 +72,40 @@ public class GetPostApplicationServiceImplV1 implements GetPostApplicationServic
         postPageResult.getItems(),
         postPageResult.getNextCursor(),
         postPageResult.isHasMore());
+  }
+
+  private List<PostReactionSummaryResponse> getPostReactionSummaries(String postId) {
+    List<GetReactionSummaryPageResponse> defaultSummaries =
+        getReactionSummaryPage(postId, ReactionEmojiType.DEFAULT);
+    List<GetReactionSummaryPageResponse> memeEmojiSummaries =
+        getReactionSummaryPage(postId, ReactionEmojiType.MEME_EMOJI);
+
+    return java.util.stream.Stream.concat(
+            defaultSummaries.stream(), memeEmojiSummaries.stream())
+        .map(this::toPostReactionSummary)
+        .toList();
+  }
+
+  private List<GetReactionSummaryPageResponse> getReactionSummaryPage(
+      String postId, ReactionEmojiType emojiType) {
+    return reactionApplicationService.getSummaryPage(
+            GetReactionSummaryPageRequest.of(
+                ReactionTargetType.POST,
+                postId,
+                emojiType,
+                ReactionPageSort.MOST_USED,
+                PageRequest.of(100, null)))
+        .getItems();
+  }
+
+  private PostReactionSummaryResponse toPostReactionSummary(
+      GetReactionSummaryPageResponse response) {
+    return PostReactionSummaryResponse.builder()
+        .emojiType(response.getEmojiType())
+        .reactionEmojiId(response.getReactionEmojiId())
+        .name(response.getName())
+        .imageKey(response.getImageKey())
+        .count(response.getCount())
+        .build();
   }
 }

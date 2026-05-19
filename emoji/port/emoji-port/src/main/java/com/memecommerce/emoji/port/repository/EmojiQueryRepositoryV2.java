@@ -4,9 +4,12 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.domain.entity.Emoji;
 import com.memecommerce.emoji.port.usecase.query.GetSummarizedEmojiQuery;
 import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public interface EmojiQueryRepositoryV2 {
   Optional<Emoji> findById(String id);
+  Map<String, Emoji> findByIds(Set<String> ids);
   PageResult<GetSummarizedEmojiResult> getSummaries(GetSummarizedEmojiQuery query);
 }

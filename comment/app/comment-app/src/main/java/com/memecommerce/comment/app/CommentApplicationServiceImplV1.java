@@ -5,7 +5,7 @@ import com.memecommerce.comment.domain.entity.Comment;
 import com.memecommerce.comment.domain.exception.CommentCustomException;
 import com.memecommerce.comment.domain.exception.CommentExceptionCode;
 import com.memecommerce.comment.port.app.CommentApplicationServiceV1;
-import com.memecommerce.comment.port.service.CommentCommandServiceV1;
+import com.memecommerce.comment.port.service.CommentTxnServiceV1;
 import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.comment.port.usecase.command.CreateCommentCommand;
 import com.memecommerce.comment.port.usecase.command.PatchCommentCommand;
@@ -34,7 +34,7 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
 
   private final PostQueryOutboundPortV1 postQueryOutboundPort;
   private final PostCommandOutboundPortV1 postCommandOutboundPort;
-  private final CommentCommandServiceV1 commandService;
+  private final CommentTxnServiceV1 txnService;
   private final CommentQueryServiceV1 queryService;
   private final CommentPolicies policies;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
@@ -55,7 +55,7 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
         request.getContent());
 
     // 4) 댓글 생성
-    Comment comment = commandService.create(
+    Comment comment = txnService.create(
         CreateCommentCommand.of(
             userIdentitySnapshot.getSub(),
             postSnapshot.getId(),
@@ -66,7 +66,7 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
       postCommandOutboundPort.increaseCommentCount(comment.getPostId());
     } catch (RuntimeException e) {
       // 6) 댓글 수 증가 실패 시 생성된 댓글 롤백
-      commandService.deleteById(comment.getId());
+      txnService.deleteById(comment.getId());
       throw e;
     }
 
@@ -88,7 +88,7 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
         comment, request, userIdentitySnapshot, request.getRole());
 
     // 4) 삭제 주체에 맞는 기본 삭제 메시지 생성 후 softDelete 처리
-    commandService.softDelete(
+    txnService.softDelete(
         SoftDeleteCommentCommand.of(
             comment.getId(),
             getDefaultMessage(comment, userIdentitySnapshot, request.getRole())));
@@ -107,7 +107,7 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
     policies.validatePatch(userIdentitySnapshot, before, request);
 
     // 4) 댓글 수정
-    Comment after = commandService.patch(
+    Comment after = txnService.patch(
         PatchCommentCommand.from(request));
 
     // 5) 최종 응답 반환
@@ -151,7 +151,7 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
     policies.validateHardDelete(userIdentitySnapshot, comment, request);
 
     // 4) 댓글 완전 삭제 요청 및 게시물 댓글 수 감소
-    commandService.deleteById(request.getId());
+    txnService.deleteById(request.getId());
     postCommandOutboundPort.decreaseCommentCount(comment.getPostId());
   }
 

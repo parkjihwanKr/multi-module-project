@@ -20,4 +20,17 @@ public class ReactionRequestDto {
     private String memeEmojiId;
     private String emojiId;
   }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class PatchOneDto {
+    @NotBlank(message = "targetType은 필수 입력란입니다.")
+    private String targetType;
+    @NotBlank(message = "targetId은 필수 입력란입니다.")
+    private String targetId;
+    private String memeEmojiId;
+    private String emojiId;
+  }
 }

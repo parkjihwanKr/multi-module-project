@@ -1,7 +1,7 @@
 package com.memecommerce.comment.infra.export;
 
 import com.memecommerce.comment.port.export.CommentCommandOutboundPortV1;
-import com.memecommerce.comment.port.repository.CommentAtomicRepositoryV1;
+import com.memecommerce.comment.port.repository.CommentTxnRepositoryV1;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -10,16 +10,16 @@ import lombok.RequiredArgsConstructor;
 public class CommentCommandOutboundPortImplV1 implements CommentCommandOutboundPortV1 {
 
   private final Clock clock;
-  private final CommentAtomicRepositoryV1 atomicRepository;
+  private final CommentTxnRepositoryV1 txnRepository;
 
   @Override
   public void increaseReactionCount(String id) {
-    atomicRepository.increaseReactionCount(id, getNow());
+    txnRepository.increaseReactionCount(id, getNow());
   }
 
   @Override
   public void decreaseReactionCount(String id) {
-    atomicRepository.decreaseReactionCount(id, getNow());
+    txnRepository.decreaseReactionCount(id, getNow());
   }
 
   private Instant getNow(){

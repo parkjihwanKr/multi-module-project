@@ -36,7 +36,7 @@ public class GetReactionSummaryPageHandler
   private static final String QUERY_EMOJI_TYPE = "emojiType";
 
   private static final String DEFAULT_EMOJI_TYPE = "DEFAULT";
-  private static final String DEFAULT_SORT = "MOST_REACTED";
+  private static final String DEFAULT_SORT = "MOST_USED";
 
   private final ReactionApplicationServiceV1 reactionApplicationService;
 

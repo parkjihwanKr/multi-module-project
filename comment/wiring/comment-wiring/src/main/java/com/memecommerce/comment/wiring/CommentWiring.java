@@ -28,18 +28,18 @@ import com.memecommerce.comment.app.policy.softdelete.SoftDeleteReplyPolicyImplV
 import com.memecommerce.comment.domain.factory.CommentFactory;
 import com.memecommerce.comment.infra.export.CommentCommandOutboundPortImplV1;
 import com.memecommerce.comment.infra.export.CommentQueryOutboundPortImplV1;
-import com.memecommerce.comment.infra.repository.CommentAtomicRepositoryImplV1;
+import com.memecommerce.comment.infra.repository.CommentTxnRepositoryImplV1;
 import com.memecommerce.comment.infra.repository.CommentQueryRepositoryImplV1;
-import com.memecommerce.comment.infra.service.CommentCommandServiceImplV1;
+import com.memecommerce.comment.infra.service.CommentTxnServiceImplV1;
 import com.memecommerce.comment.infra.service.CommentQueryServiceImplV1;
 import com.memecommerce.comment.infra.validator.CommentValidator;
 import com.memecommerce.comment.port.app.CommentApplicationServiceV1;
 import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
 import com.memecommerce.comment.port.export.CommentCommandOutboundPortV1;
 import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
-import com.memecommerce.comment.port.repository.CommentAtomicRepositoryV1;
+import com.memecommerce.comment.port.repository.CommentTxnRepositoryV1;
 import com.memecommerce.comment.port.repository.CommentQueryRepositoryV1;
-import com.memecommerce.comment.port.service.CommentCommandServiceV1;
+import com.memecommerce.comment.port.service.CommentTxnServiceV1;
 import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.platform.aws.ddb.AwsClients;
@@ -61,9 +61,9 @@ public final class CommentWiring {
 
   private static volatile CommentFactory cachedFactory;
   private static volatile CommentValidator cachedValidator;
-  private static volatile CommentAtomicRepositoryV1 cachedAtomicRepository;
+  private static volatile CommentTxnRepositoryV1 cachedTxnRepository;
   private static volatile CommentQueryRepositoryV1 cachedQueryRepository;
-  private static volatile CommentCommandServiceV1 cachedCommandService;
+  private static volatile CommentTxnServiceV1 cachedTxnService;
   private static volatile CommentQueryServiceV1 cachedQueryService;
   private static volatile CommentCommandOutboundPortV1 cachedCommandOutboundPort;
   private static volatile CommentQueryOutboundPortV1 cachedQueryOutboundPort;
@@ -115,16 +115,16 @@ public final class CommentWiring {
     }
   }
 
-  public static CommentAtomicRepositoryV1 atomicRepository() {
-    CommentAtomicRepositoryV1 local = cachedAtomicRepository;
+  public static CommentTxnRepositoryV1 txnRepository() {
+    CommentTxnRepositoryV1 local = cachedTxnRepository;
     if (local != null) return local;
 
     synchronized (CommentWiring.class) {
-      if (cachedAtomicRepository == null) {
-        cachedAtomicRepository =
-            new CommentAtomicRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
+      if (cachedTxnRepository == null) {
+        cachedTxnRepository =
+            new CommentTxnRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
       }
-      return cachedAtomicRepository;
+      return cachedTxnRepository;
     }
   }
 
@@ -141,16 +141,16 @@ public final class CommentWiring {
     }
   }
 
-  public static CommentCommandServiceV1 commandService() {
-    CommentCommandServiceV1 local = cachedCommandService;
+  public static CommentTxnServiceV1 txnService() {
+    CommentTxnServiceV1 local = cachedTxnService;
     if (local != null) return local;
 
     synchronized (CommentWiring.class) {
-      if (cachedCommandService == null) {
-        cachedCommandService =
-            new CommentCommandServiceImplV1(clock(), factory(), atomicRepository());
+      if (cachedTxnService == null) {
+        cachedTxnService =
+            new CommentTxnServiceImplV1(clock(), factory(), txnRepository());
       }
-      return cachedCommandService;
+      return cachedTxnService;
     }
   }
 
@@ -184,7 +184,7 @@ public final class CommentWiring {
 
     synchronized (CommentWiring.class) {
       if (cachedCommandOutboundPort == null) {
-        cachedCommandOutboundPort = new CommentCommandOutboundPortImplV1(clock(), atomicRepository());
+        cachedCommandOutboundPort = new CommentCommandOutboundPortImplV1(clock(), txnRepository());
       }
       return cachedCommandOutboundPort;
     }
@@ -370,7 +370,7 @@ public final class CommentWiring {
             new CommentApplicationServiceImplV1(
                 postQueryOutboundPort,
                 postCommandOutboundPort,
-                commandService(),
+                txnService(),
                 queryService(),
                 policies(),
                 userQueryOutboundPort);
@@ -388,7 +388,7 @@ public final class CommentWiring {
     synchronized (CommentWiring.class) {
       if (cachedReplyApplicationService == null) {
         cachedReplyApplicationService = new ReplyApplicationServiceImplV1(
-            commandService(),
+            txnService(),
             queryService(),
             policies(),
             postCommandOutboundPort,

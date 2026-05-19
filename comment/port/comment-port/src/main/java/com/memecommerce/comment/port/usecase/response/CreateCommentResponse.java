@@ -15,6 +15,7 @@ public class CreateCommentResponse {
   private final String userSub;
   private final String content;
   private final int replyCount;
+  private final int reactionCount;
   private final String createdAt;
   private final String updatedAt;
 
@@ -22,7 +23,7 @@ public class CreateCommentResponse {
   private CreateCommentResponse(
       String id, String postId, String parentCommentId,
       String rootCommentId, String userSub,
-      String content, int replyCount, Instant createdAt, Instant updatedAt){
+      String content, int replyCount, int reactionCount, Instant createdAt, Instant updatedAt){
     this.id = id;
     this.postId = postId;
     this.parentCommentId = parentCommentId;
@@ -30,6 +31,7 @@ public class CreateCommentResponse {
     this.userSub = userSub;
     this.content = content;
     this.replyCount = replyCount;
+    this.reactionCount = reactionCount;
     this.createdAt = ResponseSupport.isoInstant(createdAt);
     this.updatedAt = ResponseSupport.isoInstant(updatedAt);
   }
@@ -44,6 +46,7 @@ public class CreateCommentResponse {
         .userSub(comment.getUserSub())
         .content(comment.getContent())
         .replyCount(comment.getReplyCount())
+        .reactionCount(comment.getReactionCount())
         .createdAt(comment.getCreatedAt())
         .updatedAt(comment.getUpdatedAt())
         .build();

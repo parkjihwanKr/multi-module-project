@@ -6,6 +6,9 @@ import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
 import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -21,5 +24,11 @@ public class MemeEmojiQueryOutboundPortImplV1 implements MemeEmojiQueryOutboundP
 
     // 2) memeEmoji 스냅샷 응답
     return MemeEmojiSnapshot.from(memeEmoji);
+  }
+
+  @Override
+  public Map<String, MemeEmojiSnapshot> getSnapshotsByIds(Set<String> ids) {
+    return queryRepository.findByIds(ids).values().stream()
+        .collect(Collectors.toMap(MemeEmoji::getId, MemeEmojiSnapshot::from));
   }
 }
