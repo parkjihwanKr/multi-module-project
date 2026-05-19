@@ -1,4 +1,4 @@
-package com.memecommerce.reaction.port.result;
+package com.memecommerce.reaction.port.usecase.result;
 
 import java.util.List;
 import lombok.Builder;

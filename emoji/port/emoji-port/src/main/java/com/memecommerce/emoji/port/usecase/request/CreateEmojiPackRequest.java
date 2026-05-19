@@ -8,7 +8,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class CreateEmojiRequest {
+public class CreateEmojiPackRequest {
 
   private final String sub;
   private final String name;
@@ -17,7 +17,7 @@ public class CreateEmojiRequest {
   private final List<CreateEmojiImageRequest> emojiImageRequests;
 
   @Builder
-  private CreateEmojiRequest(
+  private CreateEmojiPackRequest(
       String sub, String name, String description,
       boolean isDerivative, List<CreateEmojiImageRequest> emojiImageRequests){
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
@@ -29,10 +29,10 @@ public class CreateEmojiRequest {
     this.emojiImageRequests = emojiImageRequests;
   }
 
-  public static CreateEmojiRequest of(
+  public static CreateEmojiPackRequest of(
       String sub, String name, String description,
       boolean isDerivative, List<CreateEmojiImageRequest> emojiImageRequests){
-    return CreateEmojiRequest.builder()
+    return CreateEmojiPackRequest.builder()
         .sub(sub)
         .name(name)
         .description(description)

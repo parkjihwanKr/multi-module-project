@@ -1,6 +1,6 @@
 package com.memecommerce.emoji.port.usecase.response;
 
-import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiStatus;
 import java.time.Instant;
@@ -8,7 +8,7 @@ import java.util.List;
 import lombok.Getter;
 
 @Getter
-public final class CreateEmojiResponse {
+public final class CreateEmojiPackResponse {
   private final String id;
   private final String name;
   private final String description;
@@ -18,7 +18,7 @@ public final class CreateEmojiResponse {
   private final Instant updatedAt;
   private final List<EmojiImageRef> emojiImageRefs;
 
-  public CreateEmojiResponse(
+  public CreateEmojiPackResponse(
       String id,
       String name,
       String description,
@@ -38,16 +38,16 @@ public final class CreateEmojiResponse {
     this.emojiImageRefs = emojiImageRefs;
   }
 
-  public static CreateEmojiResponse from(Emoji emoji) {
-    return new CreateEmojiResponse(
-        emoji.getId(),
-        emoji.getName(),
-        emoji.getDescription(),
-        emoji.getStatus(),
-        emoji.getOwnerSub(),
-        emoji.getCreatedAt(),
-        emoji.getUpdatedAt(),
-        emoji.getEmojiImageRefs()
+  public static CreateEmojiPackResponse from(EmojiPack emojiPack) {
+    return new CreateEmojiPackResponse(
+        emojiPack.getId(),
+        emojiPack.getName(),
+        emojiPack.getDescription(),
+        emojiPack.getStatus(),
+        emojiPack.getOwnerSub(),
+        emojiPack.getCreatedAt(),
+        emojiPack.getUpdatedAt(),
+        emojiPack.getEmojiImageRefs()
     );
   }
 }

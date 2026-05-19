@@ -25,7 +25,7 @@ import java.util.Objects;
 
 // Lambda Func name : "patch-emoji-adapters"
 // Route Path : PATCH /v1/emojis/{id}
-public class PatchEmojiHandler
+public class PatchEmojiPackHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final Validator VALIDATOR =
@@ -35,11 +35,11 @@ public class PatchEmojiHandler
 
   private final EmojiApplicationServiceV1 emojiApplicationService;
 
-  public PatchEmojiHandler() {
+  public PatchEmojiPackHandler() {
     this(PlatformWiring.emojiApplicationService());
   }
 
-  public PatchEmojiHandler(EmojiApplicationServiceV1 emojiApplicationService) {
+  public PatchEmojiPackHandler(EmojiApplicationServiceV1 emojiApplicationService) {
     this.emojiApplicationService = Objects.requireNonNull(emojiApplicationService);
   }
 

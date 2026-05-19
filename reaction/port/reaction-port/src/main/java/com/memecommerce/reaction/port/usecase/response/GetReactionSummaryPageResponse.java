@@ -1,7 +1,7 @@
 package com.memecommerce.reaction.port.usecase.response;
 
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.reaction.port.result.ReactionSummaryResult;
+import com.memecommerce.reaction.port.usecase.result.ReactionSummaryResult;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;

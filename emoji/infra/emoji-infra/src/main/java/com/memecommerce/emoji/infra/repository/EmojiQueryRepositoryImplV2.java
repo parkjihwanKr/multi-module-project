@@ -29,7 +29,7 @@ import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.VALUE_IS_
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.VALUE_STATUS;
 
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.infra.codec.EmojiCursorCodec;
 import com.memecommerce.emoji.infra.mapper.GetEmojiItemMapper;
 import com.memecommerce.emoji.port.repository.EmojiQueryRepositoryV2;
@@ -66,7 +66,7 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
   private final EmojiCursorCodec emojiCursorCodec;
 
   @Override
-  public Optional<Emoji> findById(String id) {
+  public Optional<EmojiPack> findById(String id) {
     // 1) 기본 키 구성
     Map<String, AttributeValue> key = Map.of(
         ID, AttributeValue.builder().s(id).build());
@@ -87,10 +87,10 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
   }
 
   @Override
-  public Map<String, Emoji> findByIds(Set<String> ids) {
+  public Map<String, EmojiPack> findByIds(Set<String> ids) {
     if (ids == null || ids.isEmpty()) return Map.of();
 
-    Map<String, Emoji> result = new HashMap<>();
+    Map<String, EmojiPack> result = new HashMap<>();
     List<Map<String, AttributeValue>> keys = ids.stream()
         .filter(id -> id != null && !id.isBlank())
         .map(id -> Map.of(ID, AttributeValue.builder().s(id).build()))
@@ -105,13 +105,13 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
     return result;
   }
 
-  private List<Emoji> batchGet(List<Map<String, AttributeValue>> keys) {
+  private List<EmojiPack> batchGet(List<Map<String, AttributeValue>> keys) {
     if (keys == null || keys.isEmpty()) return List.of();
 
     Map<String, KeysAndAttributes> requestItems =
         Map.of(emojiTable, KeysAndAttributes.builder().keys(keys).build());
     BatchGetItemResponse response;
-    List<Emoji> result = new java.util.ArrayList<>();
+    List<EmojiPack> result = new java.util.ArrayList<>();
 
     do {
       response = dynamoDbClient.batchGetItem(

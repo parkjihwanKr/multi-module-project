@@ -1,19 +1,19 @@
 package com.memecommerce.emoji.port.usecase.response;
 
 import com.memecommerce.common.contract.ValidationAssert;
-import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class SoftDeleteEmojiResponse {
+public class SoftDeleteEmojiPackResponse {
   private final String id;
   private final String deletedAt;
   private final boolean isDeleted;
   private final String status;
 
   @Builder
-  private SoftDeleteEmojiResponse(
+  private SoftDeleteEmojiPackResponse(
       String id, String deletedAt, boolean isDeleted, String status){
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.deletedAt = ValidationAssert.requireNonBlank("deletedAt", deletedAt);
@@ -21,17 +21,17 @@ public class SoftDeleteEmojiResponse {
     this.status = ValidationAssert.requireNonBlank("status", status);
   }
 
-  public static SoftDeleteEmojiResponse from(Emoji emoji){
-    return SoftDeleteEmojiResponse.builder()
-        .id(emoji.getId())
-        .isDeleted(emoji.getIsDeleted())
-        .deletedAt(emoji.getDeletedAt().toString())
-        .status(emoji.getStatus().getCode())
+  public static SoftDeleteEmojiPackResponse from(EmojiPack emojiPack){
+    return SoftDeleteEmojiPackResponse.builder()
+        .id(emojiPack.getId())
+        .isDeleted(emojiPack.getIsDeleted())
+        .deletedAt(emojiPack.getDeletedAt().toString())
+        .status(emojiPack.getStatus().getCode())
         .build();
   }
 
   // null
-  public static SoftDeleteEmojiResponse noContent(){
-    return SoftDeleteEmojiResponse.builder().build();
+  public static SoftDeleteEmojiPackResponse noContent(){
+    return SoftDeleteEmojiPackResponse.builder().build();
   }
 }

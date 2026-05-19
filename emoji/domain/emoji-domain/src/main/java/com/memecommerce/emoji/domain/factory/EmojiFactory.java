@@ -1,6 +1,6 @@
 package com.memecommerce.emoji.domain.factory;
 
-import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiStatus;
 import java.time.Instant;
@@ -9,10 +9,10 @@ import java.util.UUID;
 
 public class EmojiFactory {
 
-  public Emoji of(
+  public EmojiPack of(
       String name, String description, String ownerSub,
       String primaryImageKey, List<EmojiImageRef> emojiImageRefs, boolean isDerivative, Instant now) {
-    return Emoji.Builder.builder()
+    return EmojiPack.Builder.builder()
         .id(UUID.randomUUID().toString())
         .ver(1L)
         .name(name)
@@ -30,8 +30,10 @@ public class EmojiFactory {
 
   public EmojiImageRef imageRefOf(
       String fileKey, Boolean isPrimary, Long size,
-      String originalFilename, String mimeType) {
+      String originalFilename, String mimeType, String fileId) {
     return EmojiImageRef.Builder.builder()
+        .id(fileId)
+        .fileId(fileId)
         .fileKey(fileKey)
         .primary(isPrimary)
         .size(size)

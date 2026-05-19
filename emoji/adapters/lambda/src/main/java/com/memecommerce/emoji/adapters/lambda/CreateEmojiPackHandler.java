@@ -10,7 +10,7 @@ import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
-import com.memecommerce.emoji.port.usecase.response.CreateEmojiResponse;
+import com.memecommerce.emoji.port.usecase.response.CreateEmojiPackResponse;
 import com.memecommerce.emotion.api.converter.EmojiApiConverter;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
@@ -24,7 +24,7 @@ import java.util.Objects;
 
 // Lambda Func name : "create-emoji-adapters"
 // Route Path : POST /v1/emojis
-public class CreateEmojiHandler
+public class CreateEmojiPackHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final Validator VALIDATOR =
@@ -34,11 +34,11 @@ public class CreateEmojiHandler
 
   private final EmojiApplicationServiceV1 emojiApplicationService;
 
-  public CreateEmojiHandler() {
+  public CreateEmojiPackHandler() {
     this(PlatformWiring.emojiApplicationService());
   }
 
-  public CreateEmojiHandler(EmojiApplicationServiceV1 emojiApplicationService) {
+  public CreateEmojiPackHandler(EmojiApplicationServiceV1 emojiApplicationService) {
     this.emojiApplicationService = Objects.requireNonNull(emojiApplicationService);
   }
 
@@ -70,14 +70,13 @@ public class CreateEmojiHandler
       }
 
       // 6) Emoji 생성 요청 객체를 생성하고 ApplicationService에 처리를 위임한다.
-      CreateEmojiResponse createEmojiResponse =
+      CreateEmojiPackResponse createEmojiResponse =
           emojiApplicationService.create(EmojiApiConverter.toCreateRequest(sub, dto));
 
       // 7) Emoji 생성 결과를 표준 응답으로 감싸 반환한다.
-      StandardResponse<CreateEmojiResponse> payload = StandardResponse.ok(createEmojiResponse);
+      StandardResponse<CreateEmojiPackResponse> payload = StandardResponse.ok(createEmojiResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (Exception e) {
-      // 8) Emoji 생성 처리 중 발생한 예외를 BadRequest 응답으로 변환한다.
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), "Emoji 생성 처리 중 오류가 발생했습니다.", t0);
     }

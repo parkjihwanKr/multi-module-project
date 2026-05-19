@@ -4,6 +4,7 @@ import static com.memecommerce.emoji.infra.constants.EmojiConstants.CREATED_AT;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.DELETED_AT;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.DESCRIPTION;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.EMOJI_IMAGE_REFS;
+import static com.memecommerce.emoji.infra.constants.EmojiConstants.FILE_ID;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.FILE_KEY;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.ID;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.IS_DELETED;
@@ -18,7 +19,7 @@ import static com.memecommerce.emoji.infra.constants.EmojiConstants.STATUS;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.UPDATED_AT;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.VER;
 
-import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import java.util.HashMap;
 import java.util.List;
@@ -26,32 +27,32 @@ import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public final class CreateEmojiItemMapper extends EmojiItemMapper {
-  public static Map<String, AttributeValue> toItem(Emoji emoji) {
+  public static Map<String, AttributeValue> toItem(EmojiPack emojiPack) {
     Map<String, AttributeValue> item = new HashMap<>();
 
-    item.put(ID, AttributeValue.fromS(emoji.getId()));
-    item.put(OWNER_SUB, AttributeValue.fromS(emoji.getOwnerSub()));
-    item.put(NAME, AttributeValue.fromS(emoji.getName()));
-    item.put(DESCRIPTION, AttributeValue.fromS(nullToEmpty(emoji.getDescription())));
-    item.put(STATUS, AttributeValue.fromS(emoji.getStatus().getCode()));
-    item.put(CREATED_AT, AttributeValue.fromS(emoji.getCreatedAt().toString()));
-    item.put(UPDATED_AT, AttributeValue.fromS(emoji.getUpdatedAt().toString()));
-    item.put(IS_DELETED, AttributeValue.builder().bool(emoji.getIsDeleted()).build());
+    item.put(ID, AttributeValue.fromS(emojiPack.getId()));
+    item.put(OWNER_SUB, AttributeValue.fromS(emojiPack.getOwnerSub()));
+    item.put(NAME, AttributeValue.fromS(emojiPack.getName()));
+    item.put(DESCRIPTION, AttributeValue.fromS(nullToEmpty(emojiPack.getDescription())));
+    item.put(STATUS, AttributeValue.fromS(emojiPack.getStatus().getCode()));
+    item.put(CREATED_AT, AttributeValue.fromS(emojiPack.getCreatedAt().toString()));
+    item.put(UPDATED_AT, AttributeValue.fromS(emojiPack.getUpdatedAt().toString()));
+    item.put(IS_DELETED, AttributeValue.builder().bool(emojiPack.getIsDeleted()).build());
 
-    if (emoji.getVer() != null) {
-      item.put(VER, AttributeValue.fromN(String.valueOf(emoji.getVer())));
+    if (emojiPack.getVer() != null) {
+      item.put(VER, AttributeValue.fromN(String.valueOf(emojiPack.getVer())));
     }
-    if (emoji.getDeletedAt() != null) {
-      item.put(DELETED_AT, AttributeValue.fromS(emoji.getDeletedAt().toString()));
+    if (emojiPack.getDeletedAt() != null) {
+      item.put(DELETED_AT, AttributeValue.fromS(emojiPack.getDeletedAt().toString()));
     }
-    if (emoji.getPrimaryImageKey() != null && !emoji.getPrimaryImageKey().isBlank()) {
-      item.put(PRIMARY_IMAGE_KEY, AttributeValue.fromS(emoji.getPrimaryImageKey()));
+    if (emojiPack.getPrimaryImageKey() != null && !emojiPack.getPrimaryImageKey().isBlank()) {
+      item.put(PRIMARY_IMAGE_KEY, AttributeValue.fromS(emojiPack.getPrimaryImageKey()));
     }
-    if (emoji.getEmojiImageRefs() != null && !emoji.getEmojiImageRefs().isEmpty()) {
+    if (emojiPack.getEmojiImageRefs() != null && !emojiPack.getEmojiImageRefs().isEmpty()) {
       item.put(
           EMOJI_IMAGE_REFS,
           AttributeValue.builder()
-              .l(toEmojiImageRefAttributeValues(emoji.getEmojiImageRefs()))
+              .l(toEmojiImageRefAttributeValues(emojiPack.getEmojiImageRefs()))
               .build()
       );
     }
@@ -68,6 +69,8 @@ public final class CreateEmojiItemMapper extends EmojiItemMapper {
   private static AttributeValue toEmojiImageRefAttributeValue(EmojiImageRef imageRef) {
     Map<String, AttributeValue> map = new HashMap<>();
 
+    map.put(ID, AttributeValue.fromS(imageRef.getId()));
+    map.put(FILE_ID, AttributeValue.fromS(imageRef.getFileId()));
     map.put(FILE_KEY, AttributeValue.fromS(imageRef.getFileKey()));
     map.put(ORIGINAL_FILENAME, AttributeValue.fromS(nullToEmpty(imageRef.getOriginalFilename())));
     map.put(MIME_TYPE, AttributeValue.fromS(nullToEmpty(imageRef.getMimeType())));

@@ -3,7 +3,7 @@ package com.memecommerce.emoji.infra.repository;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.ID;
 
-import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
@@ -13,7 +13,7 @@ import com.memecommerce.emoji.infra.mapper.CreateEmojiItemMapper;
 import com.memecommerce.emoji.infra.mapper.GetEmojiItemMapper;
 import com.memecommerce.emoji.infra.mapper.PatchEmojiItemMapper;
 import com.memecommerce.emoji.port.repository.EmojiAtomicRepositoryV1;
-import com.memecommerce.emoji.port.usecase.command.PatchEmojiCommand;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -35,8 +35,8 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
   }
 
   @Override
-  public void create(Emoji emoji) {
-    Map<String, AttributeValue> item = CreateEmojiItemMapper.toItem(emoji);
+  public void create(EmojiPack emojiPack) {
+    Map<String, AttributeValue> item = CreateEmojiItemMapper.toItem(emojiPack);
 
     PutItemRequest putItemRequest = PutItemRequest.builder()
         .tableName(emojiTable)
@@ -48,7 +48,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
   }
 
   @Override
-  public Emoji patch(PatchEmojiCommand command, Instant now) {
+  public EmojiPack patch(PatchEmojiPackCommand command, Instant now) {
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(emojiTable)
         .key(pk(command.getId()))
@@ -97,7 +97,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
   }
 
   @Override
-  public Emoji approve(String id, Instant now) {
+  public EmojiPack approve(String id, Instant now) {
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(emojiTable)
         .key(pk(id))

@@ -2,10 +2,10 @@ package com.memecommerce.reaction.app;
 
 import com.memecommerce.comment.port.export.CommentCommandOutboundPortV1;
 import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
-import com.memecommerce.comment.port.snapshot.CommentSnapshot;
+import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.emoji.port.usecase.snapshot.EmojiSnapshot;
+import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.memeemoji.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
@@ -19,7 +19,7 @@ import com.memecommerce.reaction.domain.exception.ReactionCustomException;
 import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
 import com.memecommerce.reaction.port.app.ReactionCompensateApplicationServiceV1;
-import com.memecommerce.reaction.port.result.ReactionSummaryResult;
+import com.memecommerce.reaction.port.usecase.result.ReactionSummaryResult;
 import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
 import com.memecommerce.reaction.port.service.ReactionTxnServiceV1;
 import com.memecommerce.reaction.port.usecase.command.CreateReactionCommand;
@@ -68,11 +68,11 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
         getTargetSnapshots(request.getTargetType(), request.getTargetId());
 
     MemeEmojiSnapshot memeEmojiSnapshot = null;
-    EmojiSnapshot emojiSnapshot = null;
+    EmojiPackSnapshot emojiPackSnapshot = null;
     if (request.getEmojiType() == ReactionEmojiType.MEME_EMOJI) {
       memeEmojiSnapshot = memeEmojiQueryOutboundPort.getSnapshotById(request.getReactionEmojiId());
-    } else if (request.getEmojiType() == ReactionEmojiType.DEFAULT) {
-      emojiSnapshot = emojiQueryOutboundPort.getById(request.getReactionEmojiId());
+    } else if (request.getEmojiType() == ReactionEmojiType.EMOJI) {
+      emojiPackSnapshot = emojiQueryOutboundPort.getById(request.getReactionEmojiId());
     } else {
       throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
     }
@@ -82,7 +82,7 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
         targetSnapshots.postSnapshot(),
         targetSnapshots.commentSnapshot(),
         memeEmojiSnapshot,
-        emojiSnapshot,
+        emojiPackSnapshot,
         request);
 
     if (queryService.existsByTargetUserEmoji(
@@ -173,11 +173,11 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
         getTargetSnapshots(request.getTargetType(), request.getTargetId());
 
     MemeEmojiSnapshot memeEmojiSnapshot = null;
-    EmojiSnapshot emojiSnapshot = null;
+    EmojiPackSnapshot emojiPackSnapshot = null;
     if (request.getEmojiType() == ReactionEmojiType.MEME_EMOJI) {
       memeEmojiSnapshot = memeEmojiQueryOutboundPort.getSnapshotById(request.getReactionEmojiId());
-    } else if (request.getEmojiType() == ReactionEmojiType.DEFAULT) {
-      emojiSnapshot = emojiQueryOutboundPort.getById(request.getReactionEmojiId());
+    } else if (request.getEmojiType() == ReactionEmojiType.EMOJI) {
+      emojiPackSnapshot = emojiQueryOutboundPort.getById(request.getReactionEmojiId());
     } else {
       throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
     }
@@ -189,7 +189,7 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
         targetSnapshots.postSnapshot(),
         targetSnapshots.commentSnapshot(),
         memeEmojiSnapshot,
-        emojiSnapshot);
+        emojiPackSnapshot);
 
     queryService.findByTargetUserEmoji(
             request.getTargetType(),
@@ -261,7 +261,7 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
     // 1) DEFAULT/MEME_EMOJI별 summary 대상 id 수집
     Set<String> defaultEmojiIds = emojiCounts.stream()
         .filter(emojiCount -> emojiCount != null
-            && ReactionEmojiType.DEFAULT.getCode().equals(emojiCount.getEmojiType()))
+            && ReactionEmojiType.EMOJI.getCode().equals(emojiCount.getEmojiType()))
         .map(ReactionSummaryResult.EmojiCount::getReactionEmojiId)
         .filter(id -> id != null && !id.isBlank())
         .collect(Collectors.toCollection(LinkedHashSet::new));
@@ -285,7 +285,7 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
         .forEach(emojiIds::add);
 
     // 4) Emoji snapshot 일괄 조회
-    Map<String, EmojiSnapshot> emojiSnapshots = getEmojiSnapshotMap(emojiIds);
+    Map<String, EmojiPackSnapshot> emojiSnapshots = getEmojiSnapshotMap(emojiIds);
 
     // 5) summary 결과에 표시용 이름/이미지 정보를 보강
     return emojiCounts.stream()
@@ -307,12 +307,12 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
     return snapshots == null ? Map.of() : snapshots;
   }
 
-  private Map<String, EmojiSnapshot> getEmojiSnapshotMap(Set<String> emojiIds) {
+  private Map<String, EmojiPackSnapshot> getEmojiSnapshotMap(Set<String> emojiIds) {
     // 1) 조회 대상이 없으면 외부 포트 호출 생략
     if (emojiIds == null || emojiIds.isEmpty()) return Map.of();
 
     // 2) 외부 포트가 null을 반환해도 빈 Map으로 방어
-    Map<String, EmojiSnapshot> snapshots = emojiQueryOutboundPort.getByIds(emojiIds);
+    Map<String, EmojiPackSnapshot> snapshots = emojiQueryOutboundPort.getByIds(emojiIds);
 
     return snapshots == null ? Map.of() : snapshots;
   }
@@ -320,17 +320,17 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
   private ReactionSummaryResult.EmojiCount enrichEmojiCount(
       ReactionSummaryResult.EmojiCount emojiCount,
       Map<String, MemeEmojiSnapshot> memeEmojiSnapshots,
-      Map<String, EmojiSnapshot> emojiSnapshots) {
+      Map<String, EmojiPackSnapshot> emojiSnapshots) {
     if (emojiCount == null) return null;
 
-    if (ReactionEmojiType.DEFAULT.getCode().equals(emojiCount.getEmojiType())) {
-      EmojiSnapshot emojiSnapshot = emojiSnapshots.get(emojiCount.getReactionEmojiId());
+    if (ReactionEmojiType.EMOJI.getCode().equals(emojiCount.getEmojiType())) {
+      EmojiPackSnapshot emojiPackSnapshot = emojiSnapshots.get(emojiCount.getReactionEmojiId());
 
       return ReactionSummaryResult.EmojiCount.builder()
           .emojiType(emojiCount.getEmojiType())
           .reactionEmojiId(emojiCount.getReactionEmojiId())
-          .name(emojiSnapshot == null ? null : emojiSnapshot.getName())
-          .imageKey(emojiSnapshot == null ? null : emojiSnapshot.getPrimaryImageKey())
+          .name(emojiPackSnapshot == null ? null : emojiPackSnapshot.getName())
+          .imageKey(emojiPackSnapshot == null ? null : emojiPackSnapshot.getPrimaryImageKey())
           .count(emojiCount.getCount())
           .build();
     }
@@ -338,14 +338,14 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
     if (ReactionEmojiType.MEME_EMOJI.getCode().equals(emojiCount.getEmojiType())) {
       MemeEmojiSnapshot memeEmojiSnapshot =
           memeEmojiSnapshots.get(emojiCount.getReactionEmojiId());
-      EmojiSnapshot emojiSnapshot =
+      EmojiPackSnapshot emojiPackSnapshot =
           memeEmojiSnapshot == null ? null : emojiSnapshots.get(memeEmojiSnapshot.getEmojiId());
 
       return ReactionSummaryResult.EmojiCount.builder()
           .emojiType(emojiCount.getEmojiType())
           .reactionEmojiId(emojiCount.getReactionEmojiId())
           .name(memeEmojiSnapshot == null ? null : memeEmojiSnapshot.getName())
-          .imageKey(emojiSnapshot == null ? null : emojiSnapshot.getPrimaryImageKey())
+          .imageKey(emojiPackSnapshot == null ? null : emojiPackSnapshot.getPrimaryImageKey())
           .count(emojiCount.getCount())
           .build();
     }

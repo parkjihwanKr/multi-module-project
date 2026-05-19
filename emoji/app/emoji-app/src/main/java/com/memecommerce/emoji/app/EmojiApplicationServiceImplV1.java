@@ -1,7 +1,7 @@
 package com.memecommerce.emoji.app;
 
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
@@ -9,24 +9,24 @@ import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
-import com.memecommerce.emoji.port.usecase.command.CreateEmojiCommand;
+import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
-import com.memecommerce.emoji.port.usecase.command.PatchEmojiCommand;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.query.GetSummarizedEmojiQuery;
 import com.memecommerce.emoji.port.usecase.request.CreateEmojiImageRequest;
-import com.memecommerce.emoji.port.usecase.request.CreateEmojiRequest;
-import com.memecommerce.emoji.port.usecase.request.GetSummarizedEmojiPageRequest;
+import com.memecommerce.emoji.port.usecase.request.CreateEmojiPackRequest;
+import com.memecommerce.emoji.port.usecase.request.GetSummarizedEmojiPackPageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
-import com.memecommerce.emoji.port.usecase.request.ApproveEmojiRequest;
-import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiRequest;
-import com.memecommerce.emoji.port.usecase.response.CreateEmojiResponse;
-import com.memecommerce.emoji.port.usecase.response.GetEmojiResponse;
-import com.memecommerce.emoji.port.usecase.response.GetSummarizedEmojiResponse;
+import com.memecommerce.emoji.port.usecase.request.ApproveEmojiPackRequest;
+import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
+import com.memecommerce.emoji.port.usecase.response.CreateEmojiPackResponse;
+import com.memecommerce.emoji.port.usecase.response.GetEmojiPackResponse;
+import com.memecommerce.emoji.port.usecase.response.GetSummarizedEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.response.PatchEmojiResponse;
-import com.memecommerce.emoji.port.usecase.response.ApproveEmojiResponse;
-import com.memecommerce.emoji.port.usecase.response.SoftDeleteEmojiResponse;
+import com.memecommerce.emoji.port.usecase.response.ApproveEmojiPackResponse;
+import com.memecommerce.emoji.port.usecase.response.SoftDeleteEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
@@ -50,7 +50,7 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
   private final EmojiCommandServiceV1 emojiCommandService;
 
   @Override
-  public CreateEmojiResponse create(CreateEmojiRequest request) {
+  public CreateEmojiPackResponse create(CreateEmojiPackRequest request) {
     // 1) 파일 저장에 필요한 사용자 스냅샷 조회
     UserFileIdentitySnapshot userFileIdentitySnapshot =
         userQueryOutboundPort.getUserFileIdentitySnapshot(request.getSub());
@@ -68,42 +68,42 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
         toCreateEmojiImageCommands(fileSnapshotList, request.getEmojiImageRequests());
 
     // 5) 이모지를 생성
-    CreateEmojiCommand emojiCommand = CreateEmojiCommand.of(
+    CreateEmojiPackCommand emojiCommand = CreateEmojiPackCommand.of(
         request.getName(), request.getDescription(),
         request.getSub(), request.isDerivative(), emojiImageCommands);
 
-    Emoji emoji = emojiCommandService.create(emojiCommand);
+    EmojiPack emojiPack = emojiCommandService.create(emojiCommand);
 
     // 6) 생성 결과를 응답으로 변환
-    return CreateEmojiResponse.from(emoji);
+    return CreateEmojiPackResponse.from(emojiPack);
   }
 
   @Override
-  public GetEmojiResponse get(String id) {
+  public GetEmojiPackResponse get(String id) {
     // 1) 이모지 조회
-    Emoji emoji = emojiQueryService.get(id);
+    EmojiPack emojiPack = emojiQueryService.get(id);
 
     // 2) 이모지 상태 및 삭제되었는지 확인
-    if (emoji.getStatus().equals(EmojiStatus.PENDING))
+    if (emojiPack.getStatus().equals(EmojiStatus.PENDING))
       throw new EmojiCustomException(EmojiExceptionCode.PENDING_STATUS);
-    if (emoji.getIsDeleted())
+    if (emojiPack.getIsDeleted())
       throw new EmojiCustomException(EmojiExceptionCode.ALREADY_DELETED_ITEM);
 
     // 3) 반환
-    return GetEmojiResponse.from(emoji);
+    return GetEmojiPackResponse.from(emojiPack);
   }
 
   @Override
-  public PageResult<GetSummarizedEmojiResponse> summarized(
-      GetSummarizedEmojiPageRequest request) {
+  public PageResult<GetSummarizedEmojiPackResponse> summarized(
+      GetSummarizedEmojiPackPageRequest request) {
     // 1) 요약된 이모지 리스트 조회
     GetSummarizedEmojiQuery query = GetSummarizedEmojiQuery.from(request);
     PageResult<GetSummarizedEmojiResult> summarizedEmojiResult = emojiQueryService.summarized(query);
 
     // 2) Result -> Response 변환
-    List<GetSummarizedEmojiResponse> summarizedEmojiResponses =
+    List<GetSummarizedEmojiPackResponse> summarizedEmojiResponses =
         summarizedEmojiResult.getItems().stream()
-            .map(GetSummarizedEmojiResponse::from)
+            .map(GetSummarizedEmojiPackResponse::from)
             .toList();
 
     // 3) 페이지 반환
@@ -113,7 +113,7 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
   @Override
   public PatchEmojiResponse patch(PatchEmojiRequest request) {
     // 1) 수정 대상 이모지 조회
-    Emoji before = emojiQueryService.get(request.getEmojiId());
+    EmojiPack before = emojiQueryService.get(request.getEmojiId());
 
     // 2) 수정 가능한 상태인지 확인 - PENDING || ACTIVE 상태도 수정 가능
     // - 대신 ACTIVE 상태에서 다시 'PENDING'으로 변경
@@ -140,21 +140,21 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
         toPatchEmojiImageCommands(fileSnapshotList, request.getEmojiImageRequests());
 
     // 7) 이모지 수정
-    PatchEmojiCommand command = PatchEmojiCommand.of(
+    PatchEmojiPackCommand command = PatchEmojiPackCommand.of(
         request.getEmojiId(),
         request.getSub(),
         request.getName(),
         request.getDescription(),
         emojiImageCommands);
 
-    Emoji patchedEmoji = emojiCommandService.patch(command);
+    EmojiPack patchedEmojiPack = emojiCommandService.patch(command);
 
     // 8) 응답 반환
-    return PatchEmojiResponse.from(patchedEmoji);
+    return PatchEmojiResponse.from(patchedEmojiPack);
   }
 
   @Override
-  public ApproveEmojiResponse approve(ApproveEmojiRequest request) {
+  public ApproveEmojiPackResponse approve(ApproveEmojiPackRequest request) {
     // 1) 사용자 관리자 검증
     UserIdentitySnapshot identitySnapshot
         = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
@@ -162,7 +162,7 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
       throw new EmojiCustomException(EmojiExceptionCode.UNAUTHORIZED);
 
     // 2) 이모지 조회
-    Emoji update = emojiQueryService.get(request.getId());
+    EmojiPack update = emojiQueryService.get(request.getId());
 
     // 3) 이모지 검증
     //  - 이미 삭제되어있으면 안됨
@@ -173,16 +173,16 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
       throw new EmojiCustomException(EmojiExceptionCode.ALREADY_ACTIVE_STATUS);
 
     // 4) 이모지 수정
-    Emoji emoji = emojiCommandService.approve(update.getId());
+    EmojiPack emojiPack = emojiCommandService.approve(update.getId());
 
     // 5) 응답 반환
-    return ApproveEmojiResponse.from(emoji);
+    return ApproveEmojiPackResponse.from(emojiPack);
   }
 
   @Override
-  public SoftDeleteEmojiResponse softDelete(SoftDeleteEmojiRequest request) {
+  public SoftDeleteEmojiPackResponse softDelete(SoftDeleteEmojiPackRequest request) {
     // 1) 이모지 조회
-    Emoji before = emojiQueryService.get(request.getId());
+    EmojiPack before = emojiQueryService.get(request.getId());
 
     // 2) 이모지 검증
     //  - 삭제된 이모지에 삭제 요청 / 삭제되지 않은 이모지에 삭제 취소 요청을 할 때
@@ -195,7 +195,7 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
     else emojiCommandService.restore(before.getId());
 
     // 4) 소프트 딜리트 또는 재생 응답 반환
-    return SoftDeleteEmojiResponse.noContent();
+    return SoftDeleteEmojiPackResponse.noContent();
   }
 
   private CreateEmojiFileCommand toCreateEmojiFileCommand(
@@ -220,10 +220,10 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
 
   private PatchEmojiFileCommand toPatchEmojiFileCommand(
       UserFileIdentitySnapshot userFileIdentitySnapshot,
-      Emoji emoji,
+      EmojiPack emojiPack,
       List<PatchEmojiImageRequest> requestEmojiImageList) {
 
-    List<String> deleteFileKeys = emoji.getEmojiImageRefs().stream()
+    List<String> deleteFileKeys = emojiPack.getEmojiImageRefs().stream()
         .map(EmojiImageRef::getFileKey)
         .toList();
 

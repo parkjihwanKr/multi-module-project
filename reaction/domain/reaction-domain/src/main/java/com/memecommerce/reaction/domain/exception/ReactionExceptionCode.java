@@ -58,6 +58,10 @@ public enum ReactionExceptionCode {
   CANCEL_REQUESTER_MISMATCH(
       HttpStatusCode.FORBIDDEN, "REACTION-017",
       "Reaction cancellation requester does not match reaction owner."),
+  RETURN_TYPE_EMOJI(
+      HttpStatusCode.BAD_REQUEST, "REACTION-018",
+      "리액션 이모지 타입은 이모지 타입으로만 반환 가능합니다."
+  ),
   ;
 
   private final int httpStatus;

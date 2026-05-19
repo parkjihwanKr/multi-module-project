@@ -5,7 +5,7 @@ import com.memecommerce.comment.domain.exception.CommentCustomException;
 import com.memecommerce.comment.domain.exception.CommentExceptionCode;
 import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
 import com.memecommerce.comment.port.repository.CommentQueryRepositoryV1;
-import com.memecommerce.comment.port.snapshot.CommentSnapshot;
+import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

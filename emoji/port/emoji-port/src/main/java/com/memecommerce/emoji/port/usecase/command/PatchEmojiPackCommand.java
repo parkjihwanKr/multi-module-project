@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public final class PatchEmojiCommand {
+public final class PatchEmojiPackCommand {
   private final String id;
   private final String name;
   private final String description;
@@ -14,7 +14,7 @@ public final class PatchEmojiCommand {
   private final List<PatchEmojiImageCommand> emojiImageRefList;
 
   @Builder
-  private PatchEmojiCommand(
+  private PatchEmojiPackCommand(
       String id, String name, String description, String ownerSub,
       List<PatchEmojiImageCommand> emojiImageRefList) {
     this.id = ValidationAssert.requireNonBlank("id", id);
@@ -27,10 +27,10 @@ public final class PatchEmojiCommand {
         "emojiImageRefList must not be empty");
   }
 
-  public static PatchEmojiCommand of(
+  public static PatchEmojiPackCommand of(
       String id, String ownerSub, String name, String description,
       List<PatchEmojiImageCommand> emojiImageRefList) {
-    return PatchEmojiCommand.builder()
+    return PatchEmojiPackCommand.builder()
         .id(id)
         .name(name)
         .description(description)

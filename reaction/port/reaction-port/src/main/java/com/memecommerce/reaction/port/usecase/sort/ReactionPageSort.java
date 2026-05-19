@@ -37,6 +37,10 @@ public enum ReactionPageSort {
     throw new IllegalArgumentException("Unsupported reaction page sort: " + value);
   }
 
+  public static ReactionPageSort getDefault(){
+    return LATEST;
+  }
+
   public boolean isCreatedAtSort() {
     return this == LATEST || this == OLDEST;
   }

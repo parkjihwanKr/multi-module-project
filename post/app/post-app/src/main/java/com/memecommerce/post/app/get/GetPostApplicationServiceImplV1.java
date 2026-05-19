@@ -4,9 +4,15 @@ import com.memecommerce.comment.domain.entity.Comment;
 import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.comment.port.usecase.query.GetCommentPageQuery;
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
+import com.memecommerce.emoji.port.usecase.snapshot.EmojiImageSummarySnapshot;
+import com.memecommerce.memeemoji.export.MemeEmojiQueryOutboundPortV1;
+import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiImageSummarySnapshot;
 import com.memecommerce.post.app.policy.PostPolicies;
 import com.memecommerce.post.domain.entity.Post;
 import com.memecommerce.post.domain.entity.PostAccessLevel;
+import com.memecommerce.post.domain.exception.PostCustomException;
+import com.memecommerce.post.domain.exception.PostExceptionCode;
 import com.memecommerce.post.port.app.GetPostApplicationServiceV1;
 import com.memecommerce.post.port.service.PostQueryServiceV1;
 import com.memecommerce.post.port.usecase.query.GetSummarizedPostPageQuery;
@@ -15,16 +21,13 @@ import com.memecommerce.post.port.usecase.request.GetPostSummaryPageRequest;
 import com.memecommerce.post.port.usecase.response.GetPostResponse;
 import com.memecommerce.post.port.usecase.response.GetPostSummaryPageResponse;
 import com.memecommerce.post.port.usecase.response.GetPublicPostSummaryResponse;
-import com.memecommerce.post.port.usecase.response.PostReactionSummaryResponse;
-import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
-import com.memecommerce.reaction.domain.entity.ReactionTargetType;
-import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
-import com.memecommerce.reaction.port.usecase.request.GetReactionSummaryPageRequest;
-import com.memecommerce.reaction.port.usecase.response.GetReactionSummaryPageResponse;
-import com.memecommerce.reaction.port.usecase.sort.ReactionPageSort;
+import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
+import com.memecommerce.reaction.port.usecase.query.GetPostReactionSummaryListQuery;
+import com.memecommerce.reaction.port.usecase.response.GetTargetEmojiImageResponse;
+import com.memecommerce.reaction.port.usecase.result.GetPostReactionSummaryResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
-import com.memecommerce.common.pagination.PageRequest;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
@@ -35,8 +38,9 @@ public class GetPostApplicationServiceImplV1 implements GetPostApplicationServic
   private final CommentQueryServiceV1 commentQueryService;
   private final PostPolicies policies;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
-  private final ReactionApplicationServiceV1 reactionApplicationService;
-
+  private final ReactionQueryServiceV1 reactionQueryService;
+  private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
+  private final MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort;
   @Override
   public GetPostResponse get(GetPostRequest request) {
     Post post = queryService.get(request.getId());
@@ -51,7 +55,18 @@ public class GetPostApplicationServiceImplV1 implements GetPostApplicationServic
         commentQueryService.getPageByPostId(
             GetCommentPageQuery.of(post.getId(), request.getCommentPageRequest()));
 
-    return GetPostResponse.from(post, comments, getPostReactionSummaries(post.getId()));
+    // 가장 많이 쓰는 순으로 상위 10개만 처리, Client에서 클릭 시, 그 다음 상위 10개씩 출력 가능
+    List<GetPostReactionSummaryResult> postReactionSummaryResults
+        = reactionQueryService.getTop10PostSummaryList(
+        GetPostReactionSummaryListQuery.topUsed(post.getId(),10));
+
+    List<GetTargetEmojiImageResponse> targetEmojiImageResponse
+        = getTargetEmojiImageResponse(postReactionSummaryResults);
+    // List<GetPostReactionSummaryResponse> postReactionSummaryResponses
+    //     = GetPostReactionSummaryResponse.listOf(postReactionSummaryResults);
+    // postReactionSummaryResults
+    // return GetPostResponse.from(post, comments);
+    return null;
   }
 
   @Override
@@ -74,38 +89,23 @@ public class GetPostApplicationServiceImplV1 implements GetPostApplicationServic
         postPageResult.isHasMore());
   }
 
-  private List<PostReactionSummaryResponse> getPostReactionSummaries(String postId) {
-    List<GetReactionSummaryPageResponse> defaultSummaries =
-        getReactionSummaryPage(postId, ReactionEmojiType.DEFAULT);
-    List<GetReactionSummaryPageResponse> memeEmojiSummaries =
-        getReactionSummaryPage(postId, ReactionEmojiType.MEME_EMOJI);
-
-    return java.util.stream.Stream.concat(
-            defaultSummaries.stream(), memeEmojiSummaries.stream())
-        .map(this::toPostReactionSummary)
-        .toList();
-  }
-
-  private List<GetReactionSummaryPageResponse> getReactionSummaryPage(
-      String postId, ReactionEmojiType emojiType) {
-    return reactionApplicationService.getSummaryPage(
-            GetReactionSummaryPageRequest.of(
-                ReactionTargetType.POST,
-                postId,
-                emojiType,
-                ReactionPageSort.MOST_USED,
-                PageRequest.of(100, null)))
-        .getItems();
-  }
-
-  private PostReactionSummaryResponse toPostReactionSummary(
-      GetReactionSummaryPageResponse response) {
-    return PostReactionSummaryResponse.builder()
-        .emojiType(response.getEmojiType())
-        .reactionEmojiId(response.getReactionEmojiId())
-        .name(response.getName())
-        .imageKey(response.getImageKey())
-        .count(response.getCount())
-        .build();
+  private List<GetTargetEmojiImageResponse> getTargetEmojiImageResponse
+      (List<GetPostReactionSummaryResult> postReactionSummaryResults){
+    List<String> emojiIdList = new ArrayList<>();
+    List<String> memeEmojiIdList = new ArrayList<>();
+    for (GetPostReactionSummaryResult getPostReactionSummaryResult : postReactionSummaryResults) {
+      if (getPostReactionSummaryResult.getEmojiType().equals("EMOJI"))
+        emojiIdList.add(getPostReactionSummaryResult.getReactionEmojiId());
+      else if(getPostReactionSummaryResult.getEmojiType().equals("MEME-EMOJI")){
+        memeEmojiIdList.add(getPostReactionSummaryResult.getReactionEmojiId());
+      }else {
+        throw new PostCustomException(PostExceptionCode.INVALID_ARGUMENT);
+      }
+    }
+    List<EmojiImageSummarySnapshot> emojiImageSummarySnapshots
+        = emojiQueryOutboundPort.getImageSummarySnapshotsByIds(emojiIdList);
+    List<MemeEmojiImageSummarySnapshot> getMemeEmojiImageSummaryResponses
+        = memeEmojiQueryOutboundPort.getImageSummarySnapshotsByIds(memeEmojiIdList);
+    return null;
   }
 }

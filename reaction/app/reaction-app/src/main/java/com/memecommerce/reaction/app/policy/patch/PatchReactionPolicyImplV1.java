@@ -1,7 +1,7 @@
 package com.memecommerce.reaction.app.policy.patch;
 
-import com.memecommerce.comment.port.snapshot.CommentSnapshot;
-import com.memecommerce.emoji.port.usecase.snapshot.EmojiSnapshot;
+import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
+import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
 import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
 import com.memecommerce.reaction.domain.entity.Reaction;
@@ -22,7 +22,7 @@ public class PatchReactionPolicyImplV1 implements PatchReactionPolicy{
       PatchReactionRequest request,
       PostSnapshot postSnapshot,
       CommentSnapshot commentSnapshot, MemeEmojiSnapshot memeEmojiSnapshot,
-      EmojiSnapshot emojiSnapshot){
+      EmojiPackSnapshot emojiPackSnapshot){
     if (userIdentitySnapshot == null
         || reaction == null
         || request == null
@@ -71,15 +71,15 @@ public class PatchReactionPolicyImplV1 implements PatchReactionPolicy{
     if (request.getEmojiType() == ReactionEmojiType.MEME_EMOJI) {
       if (memeEmojiSnapshot == null
           || !Objects.equals(memeEmojiSnapshot.getId(), request.getReactionEmojiId())
-          || emojiSnapshot != null) {
+          || emojiPackSnapshot != null) {
         throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
       }
       return;
     }
 
-    if (request.getEmojiType() == ReactionEmojiType.DEFAULT) {
-      if (emojiSnapshot == null
-          || !Objects.equals(emojiSnapshot.getId(), request.getReactionEmojiId())
+    if (request.getEmojiType() == ReactionEmojiType.EMOJI) {
+      if (emojiPackSnapshot == null
+          || !Objects.equals(emojiPackSnapshot.getId(), request.getReactionEmojiId())
           || memeEmojiSnapshot != null) {
         throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
       }

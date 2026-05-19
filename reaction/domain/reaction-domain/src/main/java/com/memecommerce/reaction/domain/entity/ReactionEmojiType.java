@@ -5,9 +5,8 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Locale;
 
 public enum ReactionEmojiType {
-  DEFAULT("DEFAULT"),
-  MEME_EMOJI("MEME_EMOJI");
-
+  EMOJI("EMOJI"),
+  MEME_EMOJI("MEME_EMOJI"),;
   private final String code;
 
   ReactionEmojiType(String code) {
@@ -26,11 +25,9 @@ public enum ReactionEmojiType {
     }
 
     String normalized = value.trim().toUpperCase(Locale.ROOT);
-    for (ReactionEmojiType emojiType : values()) {
-      if (emojiType.code.equals(normalized)) {
-        return emojiType;
-      }
-    }
+    for (ReactionEmojiType emojiType : values())
+      if (emojiType.code.equals(normalized)) return emojiType;
+
     throw new IllegalArgumentException("Unsupported reaction emoji type: " + value);
   }
 }

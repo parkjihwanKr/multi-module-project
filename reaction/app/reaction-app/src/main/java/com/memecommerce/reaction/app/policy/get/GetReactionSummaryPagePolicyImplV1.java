@@ -1,6 +1,6 @@
 package com.memecommerce.reaction.app.policy.get;
 
-import com.memecommerce.comment.port.snapshot.CommentSnapshot;
+import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
 import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
 import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.domain.exception.ReactionCustomException;

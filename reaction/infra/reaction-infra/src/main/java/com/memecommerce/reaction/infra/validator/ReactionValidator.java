@@ -5,6 +5,8 @@ import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
 import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.domain.exception.ReactionCustomException;
 import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
+import com.memecommerce.reaction.port.usecase.query.GetCommentReactionSummaryListQuery;
+import com.memecommerce.reaction.port.usecase.query.GetPostReactionSummaryListQuery;
 import com.memecommerce.reaction.port.usecase.query.GetReactionSummaryPageQuery;
 
 public class ReactionValidator {
@@ -55,6 +57,14 @@ public class ReactionValidator {
         || query.getPageRequest() == null) {
       throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
     }
+  }
+
+  public void validateGetPostSummaryPage(GetPostReactionSummaryListQuery query) {
+
+  }
+
+  public void validateGetCommentSummaryPage(GetCommentReactionSummaryListQuery query) {
+
   }
 
   private boolean isBlank(String value) {

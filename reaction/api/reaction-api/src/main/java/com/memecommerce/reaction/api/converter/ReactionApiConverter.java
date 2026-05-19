@@ -25,7 +25,7 @@ public class ReactionApiConverter {
       return CreateReactionRequest.of(
           sub, dto.getTargetId(), parsedTargetType, parsedEmojiType, dto.getMemeEmojiId());
     } else {
-      parsedEmojiType = ReactionEmojiType.DEFAULT;
+      parsedEmojiType = ReactionEmojiType.EMOJI;
       return CreateReactionRequest.of(
           sub, dto.getTargetId(), parsedTargetType, parsedEmojiType, dto.getEmojiId());
     }
@@ -55,7 +55,7 @@ public class ReactionApiConverter {
       return PatchReactionRequest.of(
           id, sub, dto.getTargetId(), parsedTargetType, parsedEmojiType, dto.getMemeEmojiId());
     } else {
-      parsedEmojiType = ReactionEmojiType.DEFAULT;
+      parsedEmojiType = ReactionEmojiType.EMOJI;
       return PatchReactionRequest.of(
           id, sub, dto.getTargetId(), parsedTargetType, parsedEmojiType, dto.getEmojiId());
     }

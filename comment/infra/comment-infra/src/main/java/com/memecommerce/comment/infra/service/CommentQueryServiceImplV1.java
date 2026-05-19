@@ -7,6 +7,7 @@ import com.memecommerce.comment.port.repository.CommentQueryRepositoryV1;
 import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.comment.port.usecase.query.GetCommentPageQuery;
 import com.memecommerce.comment.port.usecase.query.GetReplyPageQuery;
+import com.memecommerce.comment.port.usecase.result.GetCommentSummaryResult;
 import com.memecommerce.common.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
 
@@ -29,5 +30,11 @@ public class CommentQueryServiceImplV1 implements CommentQueryServiceV1 {
   @Override
   public PageResult<Comment> getReplyPageByCommentId(GetReplyPageQuery query) {
     return commentQueryRepository.findReplyPageByCommentId(query);
+  }
+
+  @Override
+  public PageResult<GetCommentSummaryResult> getSummaryResultPage(
+      GetCommentPageQuery query) {
+    return null;
   }
 }

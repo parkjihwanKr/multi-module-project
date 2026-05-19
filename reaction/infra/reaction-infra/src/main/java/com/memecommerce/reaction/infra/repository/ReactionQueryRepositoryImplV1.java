@@ -7,7 +7,11 @@ import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.infra.constants.ReactionDdbConstants;
 import com.memecommerce.reaction.infra.mapper.ReactionItemMapper;
 import com.memecommerce.reaction.infra.validator.ReactionValidator;
-import com.memecommerce.reaction.port.result.ReactionSummaryResult;
+import com.memecommerce.reaction.port.usecase.query.GetCommentReactionSummaryListQuery;
+import com.memecommerce.reaction.port.usecase.query.GetPostReactionSummaryListQuery;
+import com.memecommerce.reaction.port.usecase.result.GetCommentReactionSummaryResult;
+import com.memecommerce.reaction.port.usecase.result.GetPostReactionSummaryResult;
+import com.memecommerce.reaction.port.usecase.result.ReactionSummaryResult;
 import com.memecommerce.reaction.port.respository.ReactionQueryRepositoryV1;
 import com.memecommerce.reaction.port.usecase.query.GetReactionSummaryPageQuery;
 import com.memecommerce.reaction.port.usecase.sort.ReactionPageSort;
@@ -128,6 +132,43 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
     return PageResult.of(new ArrayList<>(sorted.subList(from, to)), nextCursor, nextCursor != null);
   }
 
+  @Override
+  public List<GetPostReactionSummaryResult> getTop10PostSummaryList(
+      GetPostReactionSummaryListQuery query) {
+    // 1) 검증
+    validator.validateGetPostSummaryPage(query);
+
+    // 2) Post target 기준 리액션 집계
+    Map<String, EmojiAggregate> aggregates = new HashMap<>();
+    Map<String, AttributeValue> lastEvaluatedKey = Map.of();
+
+    do {
+      QueryResponse response = dynamoDbClient.query(
+          postSummaryQueryRequest(query, lastEvaluatedKey));
+
+      response.items().stream()
+          .map(ReactionItemMapper::toDomain)
+          .filter(Objects::nonNull)
+          .forEach(reaction -> addReaction(aggregates, reaction));
+
+      lastEvaluatedKey = response.lastEvaluatedKey();
+    } while (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty());
+
+    // 3) 정렬 기준에 따라 상위 N개 리액션 추출
+    return aggregates.values().stream()
+        .sorted(comparator(query.getSort()))
+        .limit(query.getLimit())
+        .map(this::toPostReactionSummaryResult)
+        .toList();
+  }
+
+  @Override
+  public List<GetCommentReactionSummaryResult> getCommentSummaryPage(
+      GetCommentReactionSummaryListQuery query) {
+    validator.validateGetCommentSummaryPage(query);
+    return null;
+  }
+
   private QueryRequest summaryQueryRequest(
       GetReactionSummaryPageQuery query, Map<String, AttributeValue> lastEvaluatedKey) {
     QueryRequest.Builder builder = QueryRequest.builder()
@@ -193,5 +234,44 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
     } catch (NumberFormatException ignored) {
       return 0;
     }
+  }
+
+  private QueryRequest postSummaryQueryRequest(
+      GetPostReactionSummaryListQuery query,
+      Map<String, AttributeValue> lastEvaluatedKey) {
+
+    QueryRequest.Builder builder = QueryRequest.builder()
+        .tableName(table)
+        .indexName(Reaction.TARGET_CREATED_AT_INDEX)
+        .keyConditionExpression(ReactionDdbConstants.NAME_TARGET_KEY
+            + " = " + ReactionDdbConstants.VALUE_TARGET_KEY)
+        .expressionAttributeNames(
+            Map.of(
+                ReactionDdbConstants.NAME_TARGET_KEY,
+                ReactionDdbConstants.FIELD_TARGET_KEY))
+        .expressionAttributeValues(
+            Map.of(
+                ReactionDdbConstants.VALUE_TARGET_KEY,
+                AttributeValue.fromS(
+                    Reaction.buildTargetKey(
+                        ReactionTargetType.POST,
+                        query.getPostId()))));
+
+    // 1) 커서가 존재하면 이전 조회 지점 이후부터 조회
+    if (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty()) {
+      builder.exclusiveStartKey(lastEvaluatedKey);
+    }
+
+    // 2) 최종 QueryRequest 반환
+    return builder.build();
+  }
+
+  private GetPostReactionSummaryResult toPostReactionSummaryResult(
+      EmojiAggregate aggregate) {
+    return GetPostReactionSummaryResult.builder()
+        .emojiType(aggregate.getEmojiType())
+        .reactionEmojiId(aggregate.reactionEmojiId())
+        .count(aggregate.count())
+        .build();
   }
 }

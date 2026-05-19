@@ -8,8 +8,13 @@ import com.memecommerce.reaction.domain.exception.ReactionCustomException;
 import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
 import com.memecommerce.reaction.port.respository.ReactionQueryRepositoryV1;
 import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
-import com.memecommerce.reaction.port.result.ReactionSummaryResult;
+import com.memecommerce.reaction.port.usecase.query.GetCommentReactionSummaryListQuery;
+import com.memecommerce.reaction.port.usecase.query.GetPostReactionSummaryListQuery;
+import com.memecommerce.reaction.port.usecase.result.GetCommentReactionSummaryResult;
+import com.memecommerce.reaction.port.usecase.result.GetPostReactionSummaryResult;
+import com.memecommerce.reaction.port.usecase.result.ReactionSummaryResult;
 import com.memecommerce.reaction.port.usecase.query.GetReactionSummaryPageQuery;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
@@ -50,5 +55,16 @@ public class ReactionQueryServiceImplV1 implements ReactionQueryServiceV1 {
   public PageResult<ReactionSummaryResult.EmojiCount> getSummaryPage(
       GetReactionSummaryPageQuery query) {
     return queryRepository.getSummaryPage(query);
+  }
+
+  @Override
+  public List<GetPostReactionSummaryResult> getTop10PostSummaryList(
+      GetPostReactionSummaryListQuery query){
+    return queryRepository.getTop10PostSummaryList(query);
+  }
+  @Override
+  public List<GetCommentReactionSummaryResult> getCommentSummaryPage(
+      GetCommentReactionSummaryListQuery query) {
+    return null;
   }
 }

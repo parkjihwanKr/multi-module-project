@@ -1,7 +1,7 @@
 package com.memecommerce.reaction.app.policy;
 
-import com.memecommerce.comment.port.snapshot.CommentSnapshot;
-import com.memecommerce.emoji.port.usecase.snapshot.EmojiSnapshot;
+import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
+import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
 import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
 import com.memecommerce.reaction.app.policy.cancel.CancelReactionPolicy;
@@ -28,14 +28,14 @@ public class ReactionPolicies {
       PostSnapshot postSnapshot,
       CommentSnapshot commentSnapshot,
       MemeEmojiSnapshot memeEmojiSnapshot,
-      EmojiSnapshot emojiSnapshot,
+      EmojiPackSnapshot emojiPackSnapshot,
       CreateReactionRequest request) {
     create.validate(
         userIdentitySnapshot,
         postSnapshot,
         commentSnapshot,
         memeEmojiSnapshot,
-        emojiSnapshot,
+        emojiPackSnapshot,
         request);
   }
 
@@ -58,7 +58,7 @@ public class ReactionPolicies {
       PatchReactionRequest request,
       PostSnapshot postSnapshot,
       CommentSnapshot commentSnapshot, MemeEmojiSnapshot memeEmojiSnapshot,
-      EmojiSnapshot emojiSnapshot){
+      EmojiPackSnapshot emojiPackSnapshot){
     patch.validate(
         userIdentitySnapshot,
         reaction,
@@ -66,6 +66,6 @@ public class ReactionPolicies {
         postSnapshot,
         commentSnapshot,
         memeEmojiSnapshot,
-        emojiSnapshot);
+        emojiPackSnapshot);
   }
 }

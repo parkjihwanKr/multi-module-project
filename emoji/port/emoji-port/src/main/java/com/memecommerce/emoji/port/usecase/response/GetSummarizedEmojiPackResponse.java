@@ -1,12 +1,12 @@
 package com.memecommerce.emoji.port.usecase.response;
 
-import com.memecommerce.emoji.domain.entity.Emoji;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class GetSummarizedEmojiResponse {
+public class GetSummarizedEmojiPackResponse {
   private final String id;
   private final String name;
   private final String description;
@@ -16,7 +16,7 @@ public class GetSummarizedEmojiResponse {
   private final String createdAt;
 
   @Builder
-  private GetSummarizedEmojiResponse(
+  private GetSummarizedEmojiPackResponse(
       String id, String name, String description, String ownerSub,
       String status, String primaryImageKey, String createdAt) {
     this.id = id;
@@ -28,20 +28,20 @@ public class GetSummarizedEmojiResponse {
     this.createdAt = createdAt;
   }
 
-  public static GetSummarizedEmojiResponse from(Emoji summarizedEmoji) {
-    return GetSummarizedEmojiResponse.builder()
-        .id(summarizedEmoji.getId())
-        .name(summarizedEmoji.getName())
-        .description(summarizedEmoji.getDescription())
-        .ownerSub(summarizedEmoji.getOwnerSub())
-        .status(summarizedEmoji.getStatus() == null ? null : summarizedEmoji.getStatus().getCode())
-        .primaryImageKey(summarizedEmoji.getPrimaryImageKey())
-        .createdAt(summarizedEmoji.getCreatedAt().toString())
+  public static GetSummarizedEmojiPackResponse from(EmojiPack summarizedEmojiPack) {
+    return GetSummarizedEmojiPackResponse.builder()
+        .id(summarizedEmojiPack.getId())
+        .name(summarizedEmojiPack.getName())
+        .description(summarizedEmojiPack.getDescription())
+        .ownerSub(summarizedEmojiPack.getOwnerSub())
+        .status(summarizedEmojiPack.getStatus() == null ? null : summarizedEmojiPack.getStatus().getCode())
+        .primaryImageKey(summarizedEmojiPack.getPrimaryImageKey())
+        .createdAt(summarizedEmojiPack.getCreatedAt().toString())
         .build();
   }
 
-  public static GetSummarizedEmojiResponse from(GetSummarizedEmojiResult result) {
-    return GetSummarizedEmojiResponse.builder()
+  public static GetSummarizedEmojiPackResponse from(GetSummarizedEmojiResult result) {
+    return GetSummarizedEmojiPackResponse.builder()
         .id(result.getId())
         .name(result.getName())
         .description(result.getDescription())

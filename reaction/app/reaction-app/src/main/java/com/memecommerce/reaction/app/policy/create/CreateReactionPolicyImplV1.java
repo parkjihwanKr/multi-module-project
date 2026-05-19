@@ -1,7 +1,7 @@
 package com.memecommerce.reaction.app.policy.create;
 
-import com.memecommerce.comment.port.snapshot.CommentSnapshot;
-import com.memecommerce.emoji.port.usecase.snapshot.EmojiSnapshot;
+import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
+import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
 import com.memecommerce.post.port.policy.PostAccessPolicy;
 import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
@@ -20,7 +20,7 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
       PostSnapshot postSnapshot,
       CommentSnapshot commentSnapshot,
       MemeEmojiSnapshot memeEmojiSnapshot,
-      EmojiSnapshot emojiSnapshot,
+      EmojiPackSnapshot emojiPackSnapshot,
       CreateReactionRequest request) {
     if (userIdentitySnapshot == null || request == null) {
       throw new ReactionCustomException(ReactionExceptionCode.CREATE_CONTEXT_REQUIRED);
@@ -31,7 +31,7 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
     }
 
     validateTargetContext(postSnapshot, commentSnapshot, request, userIdentitySnapshot);
-    validateEmojiContext(memeEmojiSnapshot, emojiSnapshot, request);
+    validateEmojiContext(memeEmojiSnapshot, emojiPackSnapshot, request);
   }
 
   private void validateTargetContext(
@@ -59,20 +59,20 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
 
   private void validateEmojiContext(
       MemeEmojiSnapshot memeEmojiSnapshot,
-      EmojiSnapshot emojiSnapshot,
+      EmojiPackSnapshot emojiPackSnapshot,
       CreateReactionRequest request) {
     if (request.getEmojiType() == ReactionEmojiType.MEME_EMOJI) {
       if (memeEmojiSnapshot == null
           || !request.getReactionEmojiId().equals(memeEmojiSnapshot.getId())
-          || emojiSnapshot != null) {
+          || emojiPackSnapshot != null) {
         throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
       }
       return;
     }
 
-    if (request.getEmojiType() == ReactionEmojiType.DEFAULT) {
-      if (emojiSnapshot == null
-          || !request.getReactionEmojiId().equals(emojiSnapshot.getId())
+    if (request.getEmojiType() == ReactionEmojiType.EMOJI) {
+      if (emojiPackSnapshot == null
+          || !request.getReactionEmojiId().equals(emojiPackSnapshot.getId())
           || memeEmojiSnapshot != null) {
         throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
       }

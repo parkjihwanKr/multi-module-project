@@ -1,8 +1,10 @@
 package com.memecommerce.reaction.infra.repository;
 
-import com.memecommerce.reaction.port.result.ReactionSummaryResult;
+import com.memecommerce.reaction.port.usecase.result.ReactionSummaryResult;
 import java.time.Instant;
+import lombok.Getter;
 
+@Getter
 final class EmojiAggregate {
   private final String emojiType;
   private final String reactionEmojiId;

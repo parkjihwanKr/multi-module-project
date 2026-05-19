@@ -13,8 +13,8 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 
 @AllArgsConstructor
-@DynamoDbImmutable(builder = Emoji.Builder.class)
-public final class Emoji {
+@DynamoDbImmutable(builder = EmojiPack.Builder.class)
+public final class EmojiPack {
   public static final String STATUS_CREATED_AT_INDEX = "StatusCreatedAtIndex";
   public static final String OWNER_SUB_CREATED_AT_INDEX = "OwnerSubCreatedAtIndex";
 
@@ -193,8 +193,8 @@ public final class Emoji {
       return this;
     }
 
-    public Emoji build() {
-      return new Emoji(
+    public EmojiPack build() {
+      return new EmojiPack(
           id,
           name,
           description,

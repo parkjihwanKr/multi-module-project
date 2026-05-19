@@ -1,13 +1,13 @@
 package com.memecommerce.emoji.port.repository;
 
-import com.memecommerce.emoji.domain.entity.Emoji;
-import com.memecommerce.emoji.port.usecase.command.PatchEmojiCommand;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
 import java.time.Instant;
 
 public interface EmojiAtomicRepositoryV1 {
-  void create(Emoji emoji);
-  Emoji patch(PatchEmojiCommand command, Instant now);
-  Emoji approve(String id, Instant now);
+  void create(EmojiPack emojiPack);
+  EmojiPack patch(PatchEmojiPackCommand command, Instant now);
+  EmojiPack approve(String id, Instant now);
   void softDelete(String id, Instant now);
   void restore(String id, Instant now);
 }

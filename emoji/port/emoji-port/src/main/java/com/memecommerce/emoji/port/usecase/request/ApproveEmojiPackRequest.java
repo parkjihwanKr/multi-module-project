@@ -5,24 +5,19 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class SoftDeleteEmojiRequest {
-
+public class ApproveEmojiPackRequest {
   private final String id;
   private final String sub;
-  private final boolean flags;
-
   @Builder
-  private SoftDeleteEmojiRequest(String id, String sub, boolean flags){
+  private ApproveEmojiPackRequest(String id, String sub){
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
-    this.flags = flags;
   }
 
-  public static SoftDeleteEmojiRequest of(String id, String sub, boolean flags){
-    return SoftDeleteEmojiRequest.builder()
+  public static ApproveEmojiPackRequest of(String id, String sub){
+    return ApproveEmojiPackRequest.builder()
         .id(id)
         .sub(sub)
-        .flags(flags)
         .build();
   }
 }

@@ -7,11 +7,23 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmut
 @AllArgsConstructor
 @DynamoDbImmutable(builder = EmojiImageRef.Builder.class)
 public final class EmojiImageRef {
+  private final String id;
+  private final String fileId;
   private final String fileKey;
   private final String originalFilename;
   private final String mimeType;
   private final Long size;
   private final Boolean primary;
+
+  @DynamoDbAttribute("id")
+  public String getId() {
+    return id;
+  }
+
+  @DynamoDbAttribute("fileId")
+  public String getFileId() {
+    return fileId;
+  }
 
   @DynamoDbAttribute("fileKey")
   public String getFileKey() {
@@ -39,6 +51,8 @@ public final class EmojiImageRef {
   }
 
   public static final class Builder {
+    private String id;
+    private String fileId;
     private String fileKey;
     private String originalFilename;
     private String mimeType;
@@ -46,6 +60,16 @@ public final class EmojiImageRef {
     private Boolean primary;
 
     public Builder() {}
+
+    public Builder id(String v) {
+      this.id = v;
+      return this;
+    }
+
+    public Builder fileId(String v) {
+      this.fileId = v;
+      return this;
+    }
 
     public Builder fileKey(String v) {
       this.fileKey = v;
@@ -78,6 +102,8 @@ public final class EmojiImageRef {
 
     public EmojiImageRef build() {
       return new EmojiImageRef(
+          id,
+          fileId,
           fileKey,
           originalFilename,
           mimeType,
@@ -89,6 +115,8 @@ public final class EmojiImageRef {
 
   public Builder toBuilder() {
     return Builder.builder()
+        .id(id)
+        .fileId(fileId)
         .fileKey(fileKey)
         .originalFilename(originalFilename)
         .mimeType(mimeType)

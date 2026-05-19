@@ -1,4 +1,4 @@
-package com.memecommerce.comment.port.snapshot;
+package com.memecommerce.comment.port.usecase.snapshot;
 
 import com.memecommerce.comment.domain.entity.Comment;
 import lombok.Builder;

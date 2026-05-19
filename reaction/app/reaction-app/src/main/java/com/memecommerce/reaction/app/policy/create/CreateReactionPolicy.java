@@ -1,7 +1,7 @@
 package com.memecommerce.reaction.app.policy.create;
 
-import com.memecommerce.comment.port.snapshot.CommentSnapshot;
-import com.memecommerce.emoji.port.usecase.snapshot.EmojiSnapshot;
+import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
+import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
 import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
 import com.memecommerce.reaction.port.usecase.request.CreateReactionRequest;
@@ -13,6 +13,6 @@ public interface CreateReactionPolicy {
       PostSnapshot postSnapshot,
       CommentSnapshot commentSnapshot,
       MemeEmojiSnapshot memeEmojiSnapshot,
-      EmojiSnapshot emojiSnapshot,
+      EmojiPackSnapshot emojiPackSnapshot,
       CreateReactionRequest request);
 }
