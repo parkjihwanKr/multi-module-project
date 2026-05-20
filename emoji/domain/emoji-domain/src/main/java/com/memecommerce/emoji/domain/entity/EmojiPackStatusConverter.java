@@ -5,23 +5,23 @@ import software.amazon.awssdk.enhanced.dynamodb.AttributeValueType;
 import software.amazon.awssdk.enhanced.dynamodb.EnhancedType;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
-public final class EmojiStatusConverter implements AttributeConverter<EmojiStatus> {
+public final class EmojiPackStatusConverter implements AttributeConverter<EmojiPackStatus> {
 
   @Override
-  public AttributeValue transformFrom(EmojiStatus input) {
-    String s = (input == null ? EmojiStatus.PENDING : input).getCode();
+  public AttributeValue transformFrom(EmojiPackStatus input) {
+    String s = (input == null ? EmojiPackStatus.PENDING : input).getCode();
     return AttributeValue.fromS(s);
   }
 
   @Override
-  public EmojiStatus transformTo(AttributeValue av) {
-    if (av == null || av.s() == null) return EmojiStatus.PENDING;
-    return EmojiStatus.from(av.s());
+  public EmojiPackStatus transformTo(AttributeValue av) {
+    if (av == null || av.s() == null) return EmojiPackStatus.PENDING;
+    return EmojiPackStatus.from(av.s());
   }
 
   @Override
-  public EnhancedType<EmojiStatus> type() {
-    return EnhancedType.of(EmojiStatus.class);
+  public EnhancedType<EmojiPackStatus> type() {
+    return EnhancedType.of(EmojiPackStatus.class);
   }
 
   @Override

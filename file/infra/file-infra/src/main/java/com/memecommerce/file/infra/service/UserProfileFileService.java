@@ -5,7 +5,8 @@ import com.memecommerce.file.domain.entity.FileType;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.key.strategy.KeyStrategy;
 import com.memecommerce.file.domain.support.FileAssert;
-import com.memecommerce.file.port.repository.FileRepositoryV1;
+import com.memecommerce.file.port.repository.FileQueryRepositoryV1;
+import com.memecommerce.file.port.repository.FileTxnRepositoryV1;
 import com.memecommerce.file.port.usecase.command.user.ReplaceUserFileCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import java.util.List;
@@ -14,7 +15,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class UserProfileFileService {
 
-  private final FileRepositoryV1 fileRepository;
+  private final FileQueryRepositoryV1 fileQueryRepository;
+  private final FileTxnRepositoryV1 fileTxnRepository;
 
   public List<FileSnapshot> replaceUserFile(ReplaceUserFileCommand command) {
     // 1) profile key 기준 확인
@@ -23,7 +25,7 @@ public class UserProfileFileService {
 
     // 2) 기존 profile 메타 조회
     List<UploadFile> profileFiles =
-        fileRepository.listByUserAndType(command.getSub(), FileConstant.PROFILE_IMAGE);
+        fileQueryRepository.listByUserAndType(command.getSub(), FileConstant.PROFILE_IMAGE);
     if (profileFiles == null || profileFiles.isEmpty()) {
       return List.of();
     }
@@ -36,7 +38,7 @@ public class UserProfileFileService {
             .toList();
 
     // 4) 메타 저장
-    fileRepository.putAll(updatedFiles);
+    fileTxnRepository.putAll(updatedFiles);
 
     // 5) 스냅샷 반환
     return FileSnapshot.ofList(updatedFiles);

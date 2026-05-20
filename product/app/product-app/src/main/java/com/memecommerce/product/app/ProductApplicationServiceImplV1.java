@@ -250,6 +250,6 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
     UserIdentitySnapshot identitySnapshot = userQueryOutboundPort.getIdentitySnapshot(sub);
     if (identitySnapshot == null || identitySnapshot.getRole() == null) return false;
     String role = identitySnapshot.getRole();
-    return "ROLE_ADMIN".equals(role) || "ROLE_SELLER".equals(role);
+    return "ADMIN".equals(role) || "SELLER".equals(role);
   }
 }

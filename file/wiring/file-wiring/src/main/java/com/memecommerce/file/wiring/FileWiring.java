@@ -7,7 +7,8 @@ import com.memecommerce.file.app.service.FileEventApplicationServiceImplV1;
 import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.infra.export.FileOutboundPortImplV1;
 import com.memecommerce.file.infra.repository.FileOutboxRepositoryImplV1;
-import com.memecommerce.file.infra.repository.FileRepositoryImplV1;
+import com.memecommerce.file.infra.repository.FileQueryRepositoryImplV1;
+import com.memecommerce.file.infra.repository.FileTxnRepositoryImplV1;
 import com.memecommerce.file.infra.service.EmojiFileService;
 import com.memecommerce.file.infra.service.FileOutboxProcessorServiceImplV1;
 import com.memecommerce.file.infra.service.FileServiceImplV1;
@@ -17,9 +18,11 @@ import com.memecommerce.file.infra.service.PostFileService;
 import com.memecommerce.file.infra.service.ProductFileService;
 import com.memecommerce.file.infra.service.RoleProofFileService;
 import com.memecommerce.file.infra.service.UserProfileFileService;
+import com.memecommerce.file.infra.validator.FileValidator;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
-import com.memecommerce.file.port.repository.FileRepositoryV1;
+import com.memecommerce.file.port.repository.FileQueryRepositoryV1;
+import com.memecommerce.file.port.repository.FileTxnRepositoryV1;
 import com.memecommerce.file.port.service.FileApplicationServiceV1;
 import com.memecommerce.file.port.service.FileEventApplicationServiceV1;
 import com.memecommerce.file.port.service.FileOutboxProcessorServiceV1;
@@ -33,7 +36,6 @@ import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
@@ -64,12 +66,13 @@ public final class FileWiring {
           .orElse("");
 
   private static Clock clock() { return PlatformClocks.utc(); }
-  private static DynamoDbEnhancedClient enh() { return AwsClients.ENH; }
   private static DynamoDbClient ddb() { return AwsClients.DDB; }
   private static S3Presigner presigner() { return S3Clients.presigner(); }
 
   private static volatile FileFactory cachedFactory;
-  private static volatile FileRepositoryV1 cachedRepo;
+  private static volatile FileValidator cachedFileValidator;
+  private static volatile FileQueryRepositoryV1 cachedQueryRepo;
+  private static volatile FileTxnRepositoryV1 cachedTxnRepo;
   private static volatile FileCleanupOutboxRepositoryV1 cachedCleanupOutboxRepo;
   private static volatile ObjectStoragePort cachedObjectStorage;
 
@@ -99,15 +102,37 @@ public final class FileWiring {
     }
   }
 
-  // 1) repositories
-  private static FileRepositoryV1 fileRepository() {
-    FileRepositoryV1 local = cachedRepo;
+  private static FileValidator fileValidator() {
+    FileValidator local = cachedFileValidator;
     if (local != null) return local;
 
     synchronized (FileWiring.class) {
-      if (cachedRepo != null) return cachedRepo;
-      cachedRepo = new FileRepositoryImplV1(enh(), FILES_TABLE);
-      return cachedRepo;
+      if (cachedFileValidator != null) return cachedFileValidator;
+      cachedFileValidator = new FileValidator();
+      return cachedFileValidator;
+    }
+  }
+
+  // 1) repositories
+  private static FileQueryRepositoryV1 fileQueryRepository() {
+    FileQueryRepositoryV1 local = cachedQueryRepo;
+    if (local != null) return local;
+
+    synchronized (FileWiring.class) {
+      if (cachedQueryRepo != null) return cachedQueryRepo;
+      cachedQueryRepo = new FileQueryRepositoryImplV1(ddb(), FILES_TABLE, fileValidator());
+      return cachedQueryRepo;
+    }
+  }
+
+  private static FileTxnRepositoryV1 fileTxnRepository() {
+    FileTxnRepositoryV1 local = cachedTxnRepo;
+    if (local != null) return local;
+
+    synchronized (FileWiring.class) {
+      if (cachedTxnRepo != null) return cachedTxnRepo;
+      cachedTxnRepo = new FileTxnRepositoryImplV1(ddb(), FILES_TABLE, fileValidator());
+      return cachedTxnRepo;
     }
   }
 
@@ -144,7 +169,8 @@ public final class FileWiring {
       cachedEmojiFileService = new EmojiFileService(
           clock(),
           fileFactory(),
-          fileRepository(),
+          fileQueryRepository(),
+          fileTxnRepository(),
           objectStorage(),
           PRIVATE_BUCKET_NAME
       );
@@ -161,7 +187,8 @@ public final class FileWiring {
       cachedProductFileService = new ProductFileService(
           clock(),
           fileFactory(),
-          fileRepository(),
+          fileQueryRepository(),
+          fileTxnRepository(),
           objectStorage(),
           PRIVATE_BUCKET_NAME,
           cleanupOutboxRepository()
@@ -179,7 +206,8 @@ public final class FileWiring {
       cachedPostFileService = new PostFileService(
           clock(),
           fileFactory(),
-          fileRepository(),
+          fileQueryRepository(),
+          fileTxnRepository(),
           objectStorage(),
           PUBLIC_BUCKET_NAME,
           cleanupOutboxRepository()
@@ -194,13 +222,14 @@ public final class FileWiring {
 
     synchronized (FileWiring.class) {
       if (cachedMemeEmojiFileService != null) return cachedMemeEmojiFileService;
-        cachedMemeEmojiFileService = new MemeEmojiFileService(
-            clock(),
-            fileFactory(),
-            fileRepository(),
-            objectStorage(),
-            PUBLIC_BUCKET_NAME
-        );
+      cachedMemeEmojiFileService = new MemeEmojiFileService(
+          clock(),
+          fileFactory(),
+          fileQueryRepository(),
+          fileTxnRepository(),
+          objectStorage(),
+          PUBLIC_BUCKET_NAME
+      );
       return cachedMemeEmojiFileService;
     }
   }
@@ -214,7 +243,8 @@ public final class FileWiring {
       cachedRoleProofFileService = new RoleProofFileService(
           clock(),
           fileFactory(),
-          fileRepository(),
+          fileQueryRepository(),
+          fileTxnRepository(),
           objectStorage(),
           PRIVATE_BUCKET_NAME
       );
@@ -228,7 +258,8 @@ public final class FileWiring {
 
     synchronized (FileWiring.class) {
       if (cachedUserProfileFileService != null) return cachedUserProfileFileService;
-      cachedUserProfileFileService = new UserProfileFileService(fileRepository());
+      cachedUserProfileFileService =
+          new UserProfileFileService(fileQueryRepository(), fileTxnRepository());
       return cachedUserProfileFileService;
     }
   }
@@ -260,7 +291,8 @@ public final class FileWiring {
       if (cachedService != null) return cachedService;
       cachedService = new FileServiceImplV1(
           clock(),
-          fileRepository(),
+          fileQueryRepository(),
+          fileTxnRepository(),
           objectStorage(),
           PRIVATE_BUCKET_NAME);
       return cachedService;

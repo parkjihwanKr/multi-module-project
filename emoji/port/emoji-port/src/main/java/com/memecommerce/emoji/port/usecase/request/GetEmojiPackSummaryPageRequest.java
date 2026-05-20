@@ -1,34 +1,34 @@
 package com.memecommerce.emoji.port.usecase.request;
 
 import com.memecommerce.common.pagination.PageRequest;
-import com.memecommerce.emoji.domain.entity.EmojiStatus;
+import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.port.usecase.sort.EmojiSortType;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public final class GetSummarizedEmojiPackPageRequest {
+public final class GetEmojiPackSummaryPageRequest {
   private final PageRequest pageRequest;
   private final EmojiSortType sort;
-  private final EmojiStatus status;
+  private final EmojiPackStatus status;
   private final String ownerSub;
   private final Boolean mine;
 
   @Builder
-  private GetSummarizedEmojiPackPageRequest(
+  private GetEmojiPackSummaryPageRequest(
       PageRequest pageRequest, EmojiSortType sort,
       String ownerSub, String status, Boolean mine) {
     this.pageRequest = pageRequest;
     this.sort = sort == null ? EmojiSortType.LATEST : sort;
     this.ownerSub = ownerSub;
-    this.status = EmojiStatus.from(status);
+    this.status = EmojiPackStatus.from(status);
     this.mine = mine != null && mine;
   }
 
-  public static GetSummarizedEmojiPackPageRequest of(
+  public static GetEmojiPackSummaryPageRequest of(
       PageRequest pageRequest, EmojiSortType sort,
       String ownerSub, String status, Boolean mine) {
-    return GetSummarizedEmojiPackPageRequest.builder()
+    return GetEmojiPackSummaryPageRequest.builder()
         .pageRequest(pageRequest)
         .sort(sort)
         .ownerSub(ownerSub)

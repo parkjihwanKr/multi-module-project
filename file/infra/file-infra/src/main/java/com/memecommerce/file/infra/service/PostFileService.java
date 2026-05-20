@@ -10,7 +10,8 @@ import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.domain.support.FileAssert;
 import com.memecommerce.file.infra.constants.PostFileConstants;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
-import com.memecommerce.file.port.repository.FileRepositoryV1;
+import com.memecommerce.file.port.repository.FileQueryRepositoryV1;
+import com.memecommerce.file.port.repository.FileTxnRepositoryV1;
 import com.memecommerce.file.port.usecase.command.CreateFileCleanupOutboxCommand;
 import com.memecommerce.file.port.usecase.command.EnqueueFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.post.CreatePostImageFilesCommand;
@@ -28,7 +29,8 @@ import lombok.RequiredArgsConstructor;
 public class PostFileService {
   private final Clock clock;
   private final FileFactory fileFactory;
-  private final FileRepositoryV1 fileRepository;
+  private final FileQueryRepositoryV1 fileQueryRepository;
+  private final FileTxnRepositoryV1 fileTxnRepository;
   private final ObjectStoragePort objectStorage;
   private final String publicBucket;
   private final FileCleanupOutboxRepositoryV1 fileCleanupOutboxRepository;
@@ -60,7 +62,7 @@ public class PostFileService {
               now));
     }
 
-    fileRepository.putAll(uploadFiles);
+    fileTxnRepository.putAll(uploadFiles);
     return fileFactory.fromStoredFileRefList(uploadFiles);
   }
 
@@ -70,7 +72,7 @@ public class PostFileService {
     List<String> deleteFileKeys = normalizeKeyList(command.getDeleteFileKeys());
 
     if (!deleteFileKeys.isEmpty()) {
-      List<UploadFile> oldFiles = fileRepository.findAllByUserAndKeys(userSub, deleteFileKeys);
+      List<UploadFile> oldFiles = fileQueryRepository.findAllByUserAndKeys(userSub, deleteFileKeys);
       List<String> oldKeys = oldFiles == null
           ? List.of()
           : oldFiles.stream()
@@ -87,7 +89,7 @@ public class PostFileService {
               .filter(fileId -> fileId != null && !fileId.isBlank())
               .distinct()
               .toList();
-      if (!oldFileIds.isEmpty()) fileRepository.deleteAll(userSub, oldFileIds);
+      if (!oldFileIds.isEmpty()) fileTxnRepository.deleteAll(userSub, oldFileIds);
     }
 
     if (command.getFileMetaList() == null || command.getFileMetaList().isEmpty()) {

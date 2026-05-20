@@ -32,29 +32,29 @@ public class RestoreEmojiPackHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    // 1) 응답 처리 시간을 측정하기 위한 시작 시간을 기록한다.
+    // 1) ?�답 처리 ?�간??측정?�기 ?�한 ?�작 ?�간??기록?�다.
     long t0 = System.nanoTime();
 
-    // 2) API Gateway 요청을 공통 요청 어댑터로 변환한다.
+    // 2) API Gateway ?�청??공통 ?�청 ?�댑?�로 변?�한??
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
-    // 3) 인증 토큰에서 사용자 식별자 sub를 추출한다.
+    // 3) ?�증 ?�큰?�서 ?�용???�별??sub�?추출?�다.
     String sub = AuthClaims.extractSub(httpRequest);
 
     try {
-      // 4) 요청 파라미터에서 복원 대상 Emoji ID를 추출한다.
+      // 4) ?�청 ?�라미터?�서 복원 ?�??Emoji ID�?추출?�다.
       String emojiId = GatewayRequestParams.queryParamOrEmpty(httpRequest, "id");
 
-      // 5) Emoji 복원 요청 객체를 생성하고 ApplicationService에 처리를 위임한다.
+      // 5) Emoji 복원 ?�청 객체�??�성?�고 ApplicationService??처리�??�임?�다.
       emojiApplicationService.softDelete(
           EmojiApiConverter.toSoftDeleteRequest(emojiId, sub, false));
 
-      // 6) Emoji 복원 성공 응답을 반환한다.
+      // 6) Emoji 복원 ?�공 ?�답??반환?�다.
       return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
     } catch (Exception e) {
-      // 7) Emoji 복원 처리 중 발생한 예외를 BadRequest 응답으로 변환한다.
+      // 7) Emoji 복원 처리 �?발생???�외�?BadRequest ?�답?�로 변?�한??
       return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), "Emoji 복원 처리 중 오류가 발생했습니다.", t0);
+          ErrorCode.BAD_REQUEST.getCode(), "Emoji 복원 처리 �??�류가 발생?�습?�다.", t0);
     }
   }
 }

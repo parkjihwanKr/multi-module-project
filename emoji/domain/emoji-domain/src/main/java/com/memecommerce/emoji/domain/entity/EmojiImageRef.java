@@ -14,6 +14,8 @@ public final class EmojiImageRef {
   private final String mimeType;
   private final Long size;
   private final Boolean primary;
+  private final EmojiImageStatus status;
+  private final String rejectReason;
 
   @DynamoDbAttribute("id")
   public String getId() {
@@ -50,6 +52,16 @@ public final class EmojiImageRef {
     return primary;
   }
 
+  @DynamoDbAttribute("status")
+  public EmojiImageStatus getStatus() {
+    return status;
+  }
+
+  @DynamoDbAttribute("rejectReason")
+  public String getRejectReason() {
+    return rejectReason;
+  }
+
   public static final class Builder {
     private String id;
     private String fileId;
@@ -58,6 +70,8 @@ public final class EmojiImageRef {
     private String mimeType;
     private Long size;
     private Boolean primary;
+    private EmojiImageStatus status;
+    private String rejectReason;
 
     public Builder() {}
 
@@ -96,6 +110,16 @@ public final class EmojiImageRef {
       return this;
     }
 
+    public Builder status(EmojiImageStatus v) {
+      this.status = v;
+      return this;
+    }
+
+    public Builder rejectReason(String v) {
+      this.rejectReason = v;
+      return this;
+    }
+
     public static Builder builder() {
       return new Builder();
     }
@@ -108,7 +132,9 @@ public final class EmojiImageRef {
           originalFilename,
           mimeType,
           size,
-          Boolean.TRUE.equals(primary)
+          Boolean.TRUE.equals(primary),
+          status == null ? EmojiImageStatus.PENDING : status,
+          rejectReason
       );
     }
   }
@@ -121,6 +147,8 @@ public final class EmojiImageRef {
         .originalFilename(originalFilename)
         .mimeType(mimeType)
         .size(size)
-        .primary(primary);
+        .primary(primary)
+        .status(status)
+        .rejectReason(rejectReason);
   }
 }

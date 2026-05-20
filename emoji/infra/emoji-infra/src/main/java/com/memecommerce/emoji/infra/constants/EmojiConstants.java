@@ -15,6 +15,7 @@ public final class EmojiConstants {
   public static final String VER = "ver";
   public static final String PRIMARY_IMAGE_KEY = "primaryImageKey";
   public static final String EMOJI_IMAGE_REFS = "emojiImageRefs";
+  public static final String REJECT_REASON = "rejectReason";
 
   public static final String FILE_ID = "fileId";
   public static final String FILE_KEY = "fileKey";

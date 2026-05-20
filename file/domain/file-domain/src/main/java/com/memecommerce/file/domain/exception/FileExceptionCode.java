@@ -22,9 +22,12 @@ public enum FileExceptionCode {
   TOO_MANY_FILES(
       HttpStatusCode.BAD_REQUEST, "FILE-007", "업로드 가능한 파일 개수를 초과했습니다."),
   FILE_TOO_LARGE(
-      HttpStatusCode.BAD_REQUEST, "FILE-008", "파일 크기가 제한을 초과했습니다.")
-
-  ,;
+      HttpStatusCode.BAD_REQUEST, "FILE-008", "파일 크기가 제한을 초과했습니다."),
+  REQUIRED_DDB_CLIENT(
+      HttpStatusCode.BAD_REQUEST, "FILE-009", "DynamoClient와 연결되지 않았습니다."),
+  REQUIRED_TABLE(
+      HttpStatusCode.BAD_REQUEST, "FILE-010", "file table과 연결되지 않았습니다."),
+  ;
   private final int httpStatus;
   private final String errorCode;
   private final String message;

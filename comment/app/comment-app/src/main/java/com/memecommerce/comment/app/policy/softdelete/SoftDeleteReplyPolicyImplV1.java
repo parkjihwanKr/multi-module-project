@@ -9,7 +9,6 @@ import java.util.Objects;
 
 public class SoftDeleteReplyPolicyImplV1 implements SoftDeleteReplyPolicy{
   private static final String ADMIN = "ADMIN";
-  private static final String ROLE_ADMIN = "ROLE_ADMIN";
 
   @Override
   public void validate(
@@ -43,6 +42,6 @@ public class SoftDeleteReplyPolicyImplV1 implements SoftDeleteReplyPolicy{
   }
 
   private boolean isAdmin(String role) {
-    return ADMIN.equals(role) || ROLE_ADMIN.equals(role);
+    return ADMIN.equals(role);
   }
 }

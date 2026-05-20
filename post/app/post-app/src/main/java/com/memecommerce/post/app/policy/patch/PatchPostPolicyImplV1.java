@@ -8,7 +8,6 @@ import java.util.Locale;
 public class PatchPostPolicyImplV1 implements PatchPostPolicy {
 
   private static final String ADMIN = "ADMIN";
-  private static final String ROLE_UNDER = "ROLE_";
   @Override
   public void validatePatch(
       PostAccessLevel beforeAccessLevel,
@@ -39,9 +38,6 @@ public class PatchPostPolicyImplV1 implements PatchPostPolicy {
     // 2) 역할 값을 대문자 기준으로 정규화
     String normalized = role.trim().toUpperCase(Locale.ROOT);
 
-    // 3) ROLE_ 접두사가 있으면 제거 후 반환
-    return normalized.startsWith(ROLE_UNDER)
-        ? normalized.substring(ROLE_UNDER.length())
-        : normalized;
+    return normalized;
   }
 }

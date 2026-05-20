@@ -10,31 +10,40 @@ public enum EmojiExceptionCode {
 
   NOT_FOUND(
       HttpStatusCode.NOT_FOUND, "EMOJI-001",
-      "해당 이모지를 찾을 수 없습니다."),
+      "Emoji pack was not found."),
   REQUIRED_IMAGE_FILE(
       HttpStatusCode.BAD_REQUEST, "EMOJI-002",
-      "이모지 생성 시, 이미지 파일은 필수입니다."),
+      "Emoji image file is required."),
   PENDING_STATUS(
       HttpStatusCode.BAD_REQUEST, "EMOJI-003",
-      "아직 검토 중인 이모지입니다."),
+      "Emoji pack is pending review."),
   ALREADY_DELETED_ITEM(
       HttpStatusCode.BAD_REQUEST, "EMOJI-004",
-      "이미 삭제된 이모지입니다."),
+      "Emoji pack is already deleted."),
   PRIMARY_IMAGE_MUST_BE_ONE(
       HttpStatusCode.BAD_REQUEST, "EMOJI-005",
-      "대표 이미지는 한 개만 설정 가능합니다."),
+      "Primary image must be exactly one."),
   CONFLICT(
       409, "EMOJI-006",
       "DynamoDB Conflict"),
   UNAUTHORIZED(
       HttpStatusCode.FORBIDDEN, "EMOJI-007",
-      "해당 이모지의 접근 권한이 없습니다."),
+      "User is not authorized for this emoji pack."),
   ALREADY_ACTIVE_STATUS(
       HttpStatusCode.BAD_REQUEST, "EMOJI-008",
-      "이미 활성화된 이모지입니다."),
+      "Emoji pack is already active."),
   SAME_DELETE_OR_RESTORE_REQUEST(
       HttpStatusCode.BAD_REQUEST, "EMOJI-009",
-      "이미 저장된 상태와 똑같은 삭제/재생 요청을 하였습니다."),
+      "Delete or restore request matches current state."),
+  INVALID_ARGUMENT(
+      HttpStatusCode.BAD_REQUEST, "EMOJI-010",
+      "Invalid emoji pack request."),
+  REQUIRED_IMAGE_DECISIONS(
+      HttpStatusCode.BAD_REQUEST, "EMOJI-011",
+      "이미지 승인/거부 여부에 대한 결정은 필수적으로 입력해야합니다."),
+  VER_IS_POSITIVE(
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "EMOJI-012",
+      "이모지 버전은 양수로 이루어져야합니다."),
   ;
   private final int status;
   private final String code;

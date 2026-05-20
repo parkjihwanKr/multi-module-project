@@ -4,6 +4,7 @@ import com.memecommerce.notifcation.domain.entity.Notification;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notifcation.port.repository.NotificationAtomicRepositoryV1;
 import com.memecommerce.notifcation.port.usecase.command.SendBroadcastCommand;
+import com.memecommerce.notifcation.port.usecase.command.SendEmojiPackCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendMemeEmojiCommissionCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendOrderCommand;
 import com.memecommerce.notifcation.port.usecase.command.SendProductDraftCommand;
@@ -30,6 +31,14 @@ public class NotificationCommandOutboundPortImplV1 implements NotificationComman
     Notification notification = SendMemeEmojiCommissionCommand.toNotification(now, command);
 
     // 3) 알림 생성 및 스냅샷 응답
+    notificationAtomicRepository.create(notification);
+    return NotificationSnapshot.from(notification);
+  }
+
+  @Override
+  public NotificationSnapshot sendEmojiPack(SendEmojiPackCommand command) {
+    Instant now = Instant.now(clock);
+    Notification notification = SendEmojiPackCommand.toNotification(now, command);
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }

@@ -45,13 +45,11 @@ public class CreateMemeHandler implements RequestHandler<APIGatewayV2HTTPEvent, 
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    // 1) 濡쒓렇 湲곕줉??
     long t0 = System.nanoTime();
     var request = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(request);
 
     // 2) Body DTO Validation 검증
-    // - Meme ?占쎌쨷 ?占쎈줈??理쒙옙? ??占??占쎌슜
     try {
       MemeRequestDto.CreateDto dto = null;
       try {
@@ -64,11 +62,9 @@ public class CreateMemeHandler implements RequestHandler<APIGatewayV2HTTPEvent, 
         throw new RuntimeException(e);
       }
 
-      // 3) AppService Req, Resp ?占쎈떖
       CreateMemeRequest createMemeRequest = MemeApiConverter.toCreateRequest(sub, dto);
       CreateMemeResponse response = memeApplicationService.create(createMemeRequest);
 
-      // 4) ?占쎈떟 諛섑솚
       StandardResponse<CreateMemeResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (BusinessException de) {

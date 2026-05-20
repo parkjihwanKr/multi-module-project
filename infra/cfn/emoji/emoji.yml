@@ -213,9 +213,9 @@ Resources:
   GetSummarizedEmojiListAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "memecommerce-get-summarized-emojis-adapters-${DeployEnv}"
+      FunctionName: !Sub "memecommerce-get-emojis-summary-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.emoji.adapters.lambda.GetSummarizedEmojiPackHandler::handleRequest"
+      Handler: "com.memecommerce.emoji.adapters.lambda.GetEmojiPackSummaryPageHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket

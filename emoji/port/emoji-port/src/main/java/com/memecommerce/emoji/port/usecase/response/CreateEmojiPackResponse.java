@@ -2,7 +2,7 @@ package com.memecommerce.emoji.port.usecase.response;
 
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
-import com.memecommerce.emoji.domain.entity.EmojiStatus;
+import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import java.time.Instant;
 import java.util.List;
 import lombok.Getter;
@@ -12,7 +12,7 @@ public final class CreateEmojiPackResponse {
   private final String id;
   private final String name;
   private final String description;
-  private final EmojiStatus status;
+  private final EmojiPackStatus status;
   private final String ownerSub;
   private final Instant createdAt;
   private final Instant updatedAt;
@@ -22,7 +22,7 @@ public final class CreateEmojiPackResponse {
       String id,
       String name,
       String description,
-      EmojiStatus status,
+      EmojiPackStatus status,
       String ownerSub,
       Instant createdAt,
       Instant updatedAt,

@@ -14,6 +14,7 @@ import static com.memecommerce.emoji.infra.constants.EmojiConstants.ORIGINAL_FIL
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.OWNER_SUB;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.PRIMARY;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.PRIMARY_IMAGE_KEY;
+import static com.memecommerce.emoji.infra.constants.EmojiConstants.REJECT_REASON;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.SIZE;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.STATUS;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.UPDATED_AT;
@@ -21,7 +22,8 @@ import static com.memecommerce.emoji.infra.constants.EmojiConstants.VER;
 
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
-import com.memecommerce.emoji.domain.entity.EmojiStatus;
+import com.memecommerce.emoji.domain.entity.EmojiImageStatus;
+import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +35,7 @@ public final class GetEmojiItemMapper extends EmojiItemMapper {
         .id(getString(item, ID))
         .name(getString(item, NAME))
         .description(emptyToNull(getString(item, DESCRIPTION)))
-        .status(EmojiStatus.from(getString(item, STATUS)))
+        .status(EmojiPackStatus.from(getString(item, STATUS)))
         .createdAt(getInstant(item, CREATED_AT))
         .updatedAt(getInstant(item, UPDATED_AT))
         .isDeleted(Boolean.TRUE.equals(getBoolean(item, IS_DELETED)))
@@ -70,7 +72,7 @@ public final class GetEmojiItemMapper extends EmojiItemMapper {
   private static EmojiImageRef toEmojiImageRef(AttributeValue value) {
     Map<String, AttributeValue> map = value.m();
     if (map == null || map.isEmpty()) {
-      throw new IllegalArgumentException("emojiImageRef 값이 비어 있습니다.");
+      throw new IllegalArgumentException("emojiImageRef 媛믪씠 鍮꾩뼱 ?덉뒿?덈떎.");
     }
 
     return EmojiImageRef.Builder.builder()
@@ -80,6 +82,8 @@ public final class GetEmojiItemMapper extends EmojiItemMapper {
         .originalFilename(emptyToNull(getString(map, ORIGINAL_FILENAME)))
         .mimeType(emptyToNull(getString(map, MIME_TYPE)))
         .primary(Boolean.TRUE.equals(getBoolean(map, PRIMARY)))
+        .status(EmojiImageStatus.from(getString(map, STATUS)))
+        .rejectReason(emptyToNull(getString(map, REJECT_REASON)))
         .size(getLong(map, SIZE))
         .build();
   }

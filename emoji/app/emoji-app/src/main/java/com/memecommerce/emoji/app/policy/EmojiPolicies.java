@@ -1,0 +1,44 @@
+package com.memecommerce.emoji.app.policy;
+
+import com.memecommerce.emoji.app.policy.get.GetEmojiPolicy;
+import com.memecommerce.emoji.app.policy.patch.ApproveEmojiPolicy;
+import com.memecommerce.emoji.app.policy.patch.PatchEmojiImagePolicy;
+import com.memecommerce.emoji.app.policy.patch.PatchEmojiPolicy;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.port.usecase.request.ApproveEmojiPackRequest;
+import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageFileRequest;
+import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
+import com.memecommerce.user.port.snapshot.UserFileIdentitySnapshot;
+import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public class EmojiPolicies {
+  private final PatchEmojiPolicy patch;
+  private final PatchEmojiImagePolicy patchImage;
+  private final ApproveEmojiPolicy approve;
+  private final GetEmojiPolicy get;
+  public void validatePatch(
+      PatchEmojiRequest request,
+      UserFileIdentitySnapshot userFileIdentitySnapshot,
+      EmojiPack before){
+    patch.validate(request, userFileIdentitySnapshot, before);
+  }
+
+  public void validatePatchImage(
+      PatchEmojiImageFileRequest request,
+      UserFileIdentitySnapshot userFileIdentitySnapshot,
+      EmojiPack before){
+    patchImage.validate(request, userFileIdentitySnapshot, before);
+  }
+
+  public void validateApprove(
+      ApproveEmojiPackRequest request,
+      UserIdentitySnapshot userIdentitySnapshot, EmojiPack before){
+    approve.validate(request, userIdentitySnapshot, before);
+  }
+
+  public void validateGet(EmojiPack emojiPack){
+    get.validate(emojiPack);
+  }
+}

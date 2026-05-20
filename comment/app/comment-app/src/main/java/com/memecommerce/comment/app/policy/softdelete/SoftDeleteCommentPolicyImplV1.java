@@ -9,7 +9,6 @@ import java.util.Objects;
 
 public class SoftDeleteCommentPolicyImplV1 implements SoftDeleteCommentPolicy{
   private static final String ADMIN = "ADMIN";
-  private static final String ROLE_ADMIN = "ROLE_ADMIN";
 
   @Override
   public void validate(
@@ -25,6 +24,6 @@ public class SoftDeleteCommentPolicyImplV1 implements SoftDeleteCommentPolicy{
   }
 
   private boolean isAdmin(String role) {
-    return ADMIN.equals(role) || ROLE_ADMIN.equals(role);
+    return ADMIN.equals(role);
   }
 }

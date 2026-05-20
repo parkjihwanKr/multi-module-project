@@ -26,6 +26,7 @@ import com.memecommerce.user.port.app.UserApplicationServiceV1;
 import com.memecommerce.user.port.usecase.general.response.PatchUserResponse;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -36,20 +37,19 @@ import lombok.extern.slf4j.Slf4j;
 public class PatchMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
+  private static final Validator VALIDATOR =
+      Validation.buildDefaultValidatorFactory().getValidator();
+  private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
+
   private final UserApplicationServiceV1 userApplicationService;
 
   public PatchMyInfoHandler(){
-    this(PlatformWiring.userApplicationService());
+    this(Objects.requireNonNull(PlatformWiring.userApplicationService()));
   }
 
   public PatchMyInfoHandler(UserApplicationServiceV1 userApplicationService){
     this.userApplicationService = userApplicationService;
   }
-  private static final Validator VALIDATOR =
-      Validation.buildDefaultValidatorFactory().getValidator();
-
-  // JavaTimeModule ?占쎈줉 ?占쎌씤
-  private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
@@ -57,7 +57,7 @@ public class PatchMyInfoHandler
     try {
       GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
-      // 1) 硫붿꽌???占쎈뜑 寃占??占쏀깮)
+      // 1) 메서드/헤더 검증(선택)
       String method = event.getRequestContext() != null
           ? event.getRequestContext().getHttp().getMethod() : null;
       // 1-1 Preflight 처리
@@ -69,14 +69,14 @@ public class PatchMyInfoHandler
             GlobalExceptionCode.NOT_ALLOWED_HTTP_METHOD.getErrorCode(),
             GlobalExceptionCode.NOT_ALLOWED_HTTP_METHOD.getMessage(), t0);
 
-      // 2) ?占쎌쬆/?占쎈젅??
+      // 2) 인증/클레임
       String sub = AuthClaims.extractSub(req);
       if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
-      // 3) ?占쎌껌 諛붾뵒 ?占쎌떛
+      // 3) 요청 바디 파싱
       UserRequestDto.PatchOneDto dto
           = OM.readValue(req.body(), PatchOneDto.class);
       var violations = VALIDATOR.validate(dto);
@@ -84,12 +84,12 @@ public class PatchMyInfoHandler
         return ApiErrorResponses.badRequest(
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
-      // 4) ?占쎈뜲?占쏀듃 -> ?占쎈떦 遺遺꾩뿉 Fields 寃占?& exist 愿??濡쒖쭅 議댁옱
-      // 留덉뒪?占쎌쓣 Result ?占쎌뿉??泥섎━
+      // 4) 업데이트 -> 해당 부분에 Fields 검증 & exist 관련 로직 존재
+      // 마스킹을 Result 안에서 처리
       PatchUserResponse response
           = userApplicationService.patch(UserApiConverter.toPatchRequest(sub, dto));
 
-      // 5) ?占쎈떟(誘쇨컧?占쎈낫 理쒖냼??
+      // 5) 응답(민감정보 최소화)
       StandardResponse<PatchUserResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, event.getRequestContext().getRequestId());
     } catch (IllegalArgumentException e) {

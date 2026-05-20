@@ -23,7 +23,7 @@ public class CreateEmojiPackRequest {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.description = ValidationAssert.requireNonBlank("description", description);
-    if (emojiImageRequests.isEmpty())
+    if (emojiImageRequests == null || emojiImageRequests.isEmpty())
       throw new EmojiCustomException(EmojiExceptionCode.REQUIRED_IMAGE_FILE);
     this.isDerivative = isDerivative;
     this.emojiImageRequests = emojiImageRequests;

@@ -1,53 +1,65 @@
 package com.memecommerce.emoji.app;
 
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.app.policy.EmojiPolicies;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
-import com.memecommerce.emoji.domain.entity.EmojiStatus;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
-import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
+import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
-import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
+import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiImageCommand;
-import com.memecommerce.emoji.port.usecase.query.GetSummarizedEmojiQuery;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
+import com.memecommerce.emoji.port.usecase.query.GetEmojiSummaryQuery;
+import com.memecommerce.emoji.port.usecase.request.ApproveEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.CreateEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.CreateEmojiPackRequest;
-import com.memecommerce.emoji.port.usecase.request.GetSummarizedEmojiPackPageRequest;
+import com.memecommerce.emoji.port.usecase.request.GetEmojiPackSummaryPageRequest;
+import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageFileRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
-import com.memecommerce.emoji.port.usecase.request.ApproveEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
+import com.memecommerce.emoji.port.usecase.response.ApproveEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.response.CreateEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.response.GetEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.response.GetSummarizedEmojiPackResponse;
+import com.memecommerce.emoji.port.usecase.response.PatchEmojiImageResponse;
 import com.memecommerce.emoji.port.usecase.response.PatchEmojiResponse;
-import com.memecommerce.emoji.port.usecase.response.ApproveEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.response.SoftDeleteEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileItemCommand;
-import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
-import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileItemCommand;
+import com.memecommerce.file.port.usecase.command.emoji.DeleteEmojiFileCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
+import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notifcation.port.usecase.command.SendEmojiPackCommand;
+import com.memecommerce.notifcation.port.usecase.constants.NotificationConstants;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserFileIdentitySnapshot;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RequiredArgsConstructor
 public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 {
 
+  private final EmojiPolicies policies;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
   private final EmojiQueryServiceV1 emojiQueryService;
   private final EmojiCommandServiceV1 emojiCommandService;
+  private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
 
   @Override
   public CreateEmojiPackResponse create(CreateEmojiPackRequest request) {
@@ -81,13 +93,10 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
   @Override
   public GetEmojiPackResponse get(String id) {
     // 1) 이모지 조회
-    EmojiPack emojiPack = emojiQueryService.get(id);
+    EmojiPack emojiPack = emojiQueryService.getById(id);
 
-    // 2) 이모지 상태 및 삭제되었는지 확인
-    if (emojiPack.getStatus().equals(EmojiStatus.PENDING))
-      throw new EmojiCustomException(EmojiExceptionCode.PENDING_STATUS);
-    if (emojiPack.getIsDeleted())
-      throw new EmojiCustomException(EmojiExceptionCode.ALREADY_DELETED_ITEM);
+    // 2) 이모지 조회 검증
+    policies.validateGet(emojiPack);
 
     // 3) 반환
     return GetEmojiPackResponse.from(emojiPack);
@@ -95,9 +104,9 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
 
   @Override
   public PageResult<GetSummarizedEmojiPackResponse> summarized(
-      GetSummarizedEmojiPackPageRequest request) {
+      GetEmojiPackSummaryPageRequest request) {
     // 1) 요약된 이모지 리스트 조회
-    GetSummarizedEmojiQuery query = GetSummarizedEmojiQuery.from(request);
+    GetEmojiSummaryQuery query = GetEmojiSummaryQuery.from(request);
     PageResult<GetSummarizedEmojiResult> summarizedEmojiResult = emojiQueryService.summarized(query);
 
     // 2) Result -> Response 변환
@@ -113,41 +122,37 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
   @Override
   public PatchEmojiResponse patch(PatchEmojiRequest request) {
     // 1) 수정 대상 이모지 조회
-    EmojiPack before = emojiQueryService.get(request.getEmojiId());
+    EmojiPack before = emojiQueryService.getById(request.getEmojiId());
 
-    // 2) 수정 가능한 상태인지 확인 - PENDING || ACTIVE 상태도 수정 가능
-    // - 대신 ACTIVE 상태에서 다시 'PENDING'으로 변경
-    if (before.getIsDeleted())
-      throw new EmojiCustomException(EmojiExceptionCode.ALREADY_DELETED_ITEM);
-
-    // 3) 파일 저장에 필요한 사용자 스냅샷 조회
+    // 2) 파일 저장에 필요한 사용자 스냅샷 조회
     UserFileIdentitySnapshot userFileIdentitySnapshot =
         userQueryOutboundPort.getUserFileIdentitySnapshot(request.getSub());
 
-    // 4) 기존 파일 삭제 후 재생성 요청 구성
-    PatchEmojiFileCommand patchEmojiFileCommand =
-        toPatchEmojiFileCommand(
-            userFileIdentitySnapshot,
-            before,
-            request.getEmojiImageRequests());
+    // 3) 이모지 검증
+    policies.validatePatch(request, userFileIdentitySnapshot, before);
 
-    // 5) 실제 파일 교체 결과 확보
-    List<FileSnapshot> fileSnapshotList =
-        fileOutboundPort.replaceEmojiImageFiles(patchEmojiFileCommand);
-
-    // 6) 저장 결과(FileSnapshot) 기준으로 이모지 이미지 수정 커맨드 구성
-    List<PatchEmojiImageCommand> emojiImageCommands =
-        toPatchEmojiImageCommands(fileSnapshotList, request.getEmojiImageRequests());
+    // 4) 요청 이미지가 있으면 신규 파일만 먼저 생성하고, 기존 파일 삭제는 DDB 반영 후 수행
+    PatchImagePlan patchImagePlan =
+        buildPatchImagePlan(before, userFileIdentitySnapshot, request.getEmojiImageRequests());
 
     // 7) 이모지 수정
-    PatchEmojiPackCommand command = PatchEmojiPackCommand.of(
+    PatchEmojiPackCommand patchEmojiPackCommand = PatchEmojiPackCommand.of(
         request.getEmojiId(),
         request.getSub(),
-        request.getName(),
-        request.getDescription(),
-        emojiImageCommands);
+        request.getName() == null ? before.getName() : request.getName(),
+        request.getDescription() == null ? before.getDescription() : request.getDescription(),
+        patchImagePlan.emojiImageCommands(),
+        before.getVer());
 
-    EmojiPack patchedEmojiPack = emojiCommandService.patch(command);
+    EmojiPack patchedEmojiPack;
+    try {
+      patchedEmojiPack = emojiCommandService.patch(patchEmojiPackCommand);
+    } catch (RuntimeException e) {
+      cleanupEmojiFilesQuietly(userFileIdentitySnapshot.getSub(), patchImagePlan.newFileKeys());
+      throw e;
+    }
+
+    cleanupEmojiFilesQuietly(userFileIdentitySnapshot.getSub(), patchImagePlan.oldFileKeys());
 
     // 8) 응답 반환
     return PatchEmojiResponse.from(patchedEmojiPack);
@@ -158,31 +163,26 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
     // 1) 사용자 관리자 검증
     UserIdentitySnapshot identitySnapshot
         = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
-    if(!identitySnapshot.getRole().equals("ROLE_ADMIN"))
-      throw new EmojiCustomException(EmojiExceptionCode.UNAUTHORIZED);
 
     // 2) 이모지 조회
-    EmojiPack update = emojiQueryService.get(request.getId());
+    EmojiPack before = emojiQueryService.getById(request.getId());
 
     // 3) 이모지 검증
-    //  - 이미 삭제되어있으면 안됨
-    //  - 이미 활성화 단계면 안 됨. -> PENDING, ACTIVE 두 상태만 존재
-    if (update.getIsDeleted())
-      throw new EmojiCustomException(EmojiExceptionCode.ALREADY_DELETED_ITEM);
-    if (update.getStatus().equals(EmojiStatus.ACTIVE))
-      throw new EmojiCustomException(EmojiExceptionCode.ALREADY_ACTIVE_STATUS);
+    policies.validateApprove(request, identitySnapshot, before);
 
     // 4) 이모지 수정
-    EmojiPack emojiPack = emojiCommandService.approve(update.getId());
+    EmojiPack after
+        = emojiCommandService.approve(ApproveEmojiPackCommand.from(request, before));
 
     // 5) 응답 반환
-    return ApproveEmojiPackResponse.from(emojiPack);
+    sendApproveEmojiPackNotification(after);
+    return ApproveEmojiPackResponse.from(after);
   }
 
   @Override
   public SoftDeleteEmojiPackResponse softDelete(SoftDeleteEmojiPackRequest request) {
     // 1) 이모지 조회
-    EmojiPack before = emojiQueryService.get(request.getId());
+    EmojiPack before = emojiQueryService.getById(request.getId());
 
     // 2) 이모지 검증
     //  - 삭제된 이모지에 삭제 요청 / 삭제되지 않은 이모지에 삭제 취소 요청을 할 때
@@ -196,6 +196,22 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
 
     // 4) 소프트 딜리트 또는 재생 응답 반환
     return SoftDeleteEmojiPackResponse.noContent();
+  }
+
+  @Override
+  public PatchEmojiImageResponse patchImage(PatchEmojiImageFileRequest request) {
+    // 1) 수정 대상 이모지 조회
+    EmojiPack before = emojiQueryService.getById(request.getEmojiId());
+
+    // 2) 파일 저장에 필요한 사용자 스냅샷 조회
+    UserFileIdentitySnapshot userFileIdentitySnapshot =
+        userQueryOutboundPort.getUserFileIdentitySnapshot(request.getSub());
+
+    FileSnapshot fileSnapshot
+        = fileOutboundPort.getSnapshotByPubId(userFileIdentitySnapshot.getPubId());
+    // 3) 검증
+    policies.validatePatchImage(request, userFileIdentitySnapshot, before);
+    return null;
   }
 
   private CreateEmojiFileCommand toCreateEmojiFileCommand(
@@ -218,30 +234,139 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
         fileItemCommands);
   }
 
-  private PatchEmojiFileCommand toPatchEmojiFileCommand(
+  private PatchImagePlan buildPatchImagePlan(
+      EmojiPack before,
       UserFileIdentitySnapshot userFileIdentitySnapshot,
-      EmojiPack emojiPack,
-      List<PatchEmojiImageRequest> requestEmojiImageList) {
+      List<PatchEmojiImageRequest> imageRequests) {
+    if (imageRequests == null || imageRequests.isEmpty()) {
+      List<PatchEmojiImageCommand> commands = before.getEmojiImageRefs().stream()
+          .map(this::toPatchEmojiImageCommand)
+          .toList();
+      validatePrimaryImage(commands);
+      return new PatchImagePlan(commands, List.of(), List.of());
+    }
 
-    List<String> deleteFileKeys = emojiPack.getEmojiImageRefs().stream()
-        .map(EmojiImageRef::getFileKey)
+    List<FileSnapshot> fileSnapshots = fileOutboundPort.createEmojiImageFiles(
+        toCreateEmojiFileCommandForPatch(userFileIdentitySnapshot, imageRequests));
+    if (fileSnapshots == null || fileSnapshots.size() != imageRequests.size()) {
+      throw new EmojiCustomException(
+          EmojiExceptionCode.INVALID_ARGUMENT,
+          "created file snapshots must match requested emoji images");
+    }
+
+    boolean partialPatch = imageRequests.stream()
+        .allMatch(imageRequest -> imageRequest.getId() != null && !imageRequest.getId().isBlank());
+    List<PatchEmojiImageCommand> commands = partialPatch
+        ? mergePartialPatchImages(before, imageRequests, fileSnapshots)
+        : toPatchEmojiImageCommands(fileSnapshots, imageRequests);
+    validatePrimaryImage(commands);
+
+    List<String> newFileKeys = fileSnapshots.stream()
+        .map(FileSnapshot::getKey)
         .toList();
+    List<String> oldFileKeys = partialPatch
+        ? before.getEmojiImageRefs().stream()
+            .filter(imageRef -> imageRequests.stream()
+                .anyMatch(request -> request.getId().equals(imageRef.getId())))
+            .map(EmojiImageRef::getFileKey)
+            .toList()
+        : before.getEmojiImageRefs().stream()
+            .map(EmojiImageRef::getFileKey)
+            .toList();
 
-    List<PatchEmojiFileItemCommand> fileItemCommands = new ArrayList<>();
+    return new PatchImagePlan(commands, newFileKeys, oldFileKeys);
+  }
+
+  private CreateEmojiFileCommand toCreateEmojiFileCommandForPatch(
+      UserFileIdentitySnapshot userFileIdentitySnapshot,
+      List<PatchEmojiImageRequest> requestEmojiImageList) {
+    List<CreateEmojiFileItemCommand> fileItemCommands = new ArrayList<>();
     for (PatchEmojiImageRequest emojiImageRequest : requestEmojiImageList) {
-      fileItemCommands.add(PatchEmojiFileItemCommand.of(
+      fileItemCommands.add(CreateEmojiFileItemCommand.of(
           emojiImageRequest.getSize(),
           emojiImageRequest.getMimeType(),
           emojiImageRequest.getFileKey(),
           emojiImageRequest.getOriginalFilename()));
     }
 
-    return PatchEmojiFileCommand.of(
+    return CreateEmojiFileCommand.of(
         userFileIdentitySnapshot.getSub(),
         userFileIdentitySnapshot.getPubId(),
         userFileIdentitySnapshot.getNickname(),
-        deleteFileKeys,
         fileItemCommands);
+  }
+
+  private List<PatchEmojiImageCommand> mergePartialPatchImages(
+      EmojiPack before,
+      List<PatchEmojiImageRequest> imageRequests,
+      List<FileSnapshot> fileSnapshots) {
+    Map<String, PatchEmojiImageCommand> replacementById = new HashMap<>();
+    boolean hasNewPrimary = imageRequests.stream()
+        .anyMatch(imageRequest -> Boolean.TRUE.equals(imageRequest.getIsPrimary()));
+
+    for (int i = 0; i < imageRequests.size(); i++) {
+      PatchEmojiImageRequest imageRequest = imageRequests.get(i);
+      FileSnapshot fileSnapshot = fileSnapshots.get(i);
+      replacementById.put(
+          imageRequest.getId(),
+          PatchEmojiImageCommand.of(
+              imageRequest.getId(),
+              fileSnapshot.getId(),
+              fileSnapshot.getKey(),
+              imageRequest.getOriginalFilename(),
+              fileSnapshot.getContentType(),
+              fileSnapshot.getSize(),
+              imageRequest.getIsPrimary()));
+    }
+
+    return before.getEmojiImageRefs().stream()
+        .map(imageRef -> {
+          PatchEmojiImageCommand replacement = replacementById.get(imageRef.getId());
+          if (replacement != null) return replacement;
+
+          PatchEmojiImageCommand existing = toPatchEmojiImageCommand(imageRef);
+          if (!hasNewPrimary) return existing;
+
+          return PatchEmojiImageCommand.of(
+              existing.getId(),
+              existing.getFileId(),
+              existing.getFileKey(),
+              existing.getOriginalFilename(),
+              existing.getContentType(),
+              existing.getSize(),
+              false);
+        })
+        .toList();
+  }
+
+  private PatchEmojiImageCommand toPatchEmojiImageCommand(EmojiImageRef imageRef) {
+    return PatchEmojiImageCommand.of(
+        imageRef.getId(),
+        imageRef.getFileId(),
+        imageRef.getFileKey(),
+        imageRef.getOriginalFilename(),
+        imageRef.getMimeType(),
+        imageRef.getSize(),
+        imageRef.isPrimary());
+  }
+
+  private void validatePrimaryImage(List<PatchEmojiImageCommand> commands) {
+    long primaryCount = commands.stream()
+        .filter(command -> Boolean.TRUE.equals(command.getIsPrimary()))
+        .count();
+    if (primaryCount != 1L) {
+      throw new EmojiCustomException(EmojiExceptionCode.PRIMARY_IMAGE_MUST_BE_ONE);
+    }
+  }
+
+  private void cleanupEmojiFilesQuietly(String userSub, List<String> fileKeys) {
+    if (fileKeys == null || fileKeys.isEmpty()) return;
+
+    try {
+      fileOutboundPort.deleteEmojiImageFiles(DeleteEmojiFileCommand.of(userSub, fileKeys));
+    } catch (Exception e) {
+      log.warn("Failed to cleanup emoji files. userSub={}, keys={}", userSub, fileKeys, e);
+    }
   }
 
   private List<CreateEmojiImageCommand> toCreateEmojiImageCommands(
@@ -268,12 +393,19 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
       List<FileSnapshot> fileSnapshotList,
       List<PatchEmojiImageRequest> requestEmojiImageList) {
 
+    if (fileSnapshotList == null || fileSnapshotList.size() != requestEmojiImageList.size()) {
+      throw new EmojiCustomException(
+          EmojiExceptionCode.INVALID_ARGUMENT,
+          "patched file snapshots must match requested emoji images");
+    }
+
     List<PatchEmojiImageCommand> commands = new ArrayList<>();
     for (int i = 0; i < fileSnapshotList.size(); i++) {
       FileSnapshot fileSnapshot = fileSnapshotList.get(i);
       PatchEmojiImageRequest imageRequest = requestEmojiImageList.get(i);
 
       commands.add(PatchEmojiImageCommand.of(
+          null,
           fileSnapshot.getId(),
           fileSnapshot.getKey(),
           imageRequest.getOriginalFilename(),
@@ -282,5 +414,59 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
           imageRequest.getIsPrimary()));
     }
     return commands;
+  }
+
+  private void sendApproveEmojiPackNotification(EmojiPack emojiPack) {
+    if (emojiPack.getOwnerSub() == null || emojiPack.getOwnerSub().isBlank()) return;
+
+    UserIdentitySnapshot userIdentitySnapshot = userQueryOutboundPort.getAdmin();
+
+    try {
+      notificationCommandOutboundPort.sendEmojiPack(
+          SendEmojiPackCommand.of(
+              emojiPack.getOwnerSub(), userIdentitySnapshot.getSub(), emojiPack.getId(),
+              emojiPack.getName(), emojiPack.getStatus().getCode(),
+              resolveApproveEmojiPackNotificationTitle(emojiPack),
+              resolveApproveEmojiPackNotificationMessage(emojiPack),
+              buildApproveEmojiPackPayloadJson(emojiPack)));
+    } catch (Exception e) {
+      log.warn(
+          "Failed to send emoji pack review notification. emojiPackId={}",
+          emojiPack.getId(), e);
+    }
+  }
+
+  private static String resolveEventType(String status) {
+    if ("ACTIVE".equals(status)) {
+      return NotificationConstants.EVENT_TYPE_EMOJI_PACK_APPROVED;
+    }
+    return NotificationConstants.EVENT_TYPE_EMOJI_PACK_REJECTED;
+  }
+
+  private static String resolveApproveEmojiPackNotificationTitle(EmojiPack emojiPack) {
+    return emojiPack.getStatus().equals(EmojiPackStatus.ACTIVE)
+        ? "이모지 생성 승인"
+        : "이모지 생성 거절";
+  }
+
+  private static String resolveApproveEmojiPackNotificationMessage(EmojiPack emojiPack) {
+    String name = emojiPack.getName() == null
+        ? "" : "\"" + emojiPack.getName() + "\" ";
+    return emojiPack.getStatus().equals(EmojiPackStatus.ACTIVE)
+        ? name + "이모지 생성을 승인하였습니다."
+        : name + "이모지 생성을 거절하였습니다.";
+  }
+
+  private String buildApproveEmojiPackPayloadJson(EmojiPack emojiPack) {
+    return "{\"emojiPackId\":\"" + emojiPack.getId()
+        + "\",\"status\":\"" + emojiPack.getStatus().getCode()
+        + "\"}";
+  }
+
+  private record PatchImagePlan(
+      List<PatchEmojiImageCommand> emojiImageCommands,
+      List<String> newFileKeys,
+      List<String> oldFileKeys
+  ) {
   }
 }

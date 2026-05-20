@@ -2,7 +2,8 @@ package com.memecommerce.emoji.domain.factory;
 
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
-import com.memecommerce.emoji.domain.entity.EmojiStatus;
+import com.memecommerce.emoji.domain.entity.EmojiImageStatus;
+import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -17,7 +18,7 @@ public class EmojiFactory {
         .ver(1L)
         .name(name)
         .description(description)
-        .status(EmojiStatus.PENDING)
+        .status(EmojiPackStatus.PENDING)
         .ownerSub(ownerSub)
         .createdAt(now)
         .updatedAt(now)
@@ -39,6 +40,8 @@ public class EmojiFactory {
         .size(size)
         .originalFilename(originalFilename)
         .mimeType(mimeType)
+        .status(EmojiImageStatus.PENDING)
+        .rejectReason(null)
         .build();
   }
 

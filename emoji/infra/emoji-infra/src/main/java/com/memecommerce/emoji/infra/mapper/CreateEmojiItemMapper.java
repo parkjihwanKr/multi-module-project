@@ -14,6 +14,7 @@ import static com.memecommerce.emoji.infra.constants.EmojiConstants.ORIGINAL_FIL
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.OWNER_SUB;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.PRIMARY;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.PRIMARY_IMAGE_KEY;
+import static com.memecommerce.emoji.infra.constants.EmojiConstants.REJECT_REASON;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.SIZE;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.STATUS;
 import static com.memecommerce.emoji.infra.constants.EmojiConstants.UPDATED_AT;
@@ -21,6 +22,7 @@ import static com.memecommerce.emoji.infra.constants.EmojiConstants.VER;
 
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
+import com.memecommerce.emoji.domain.entity.EmojiImageStatus;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,13 +62,13 @@ public final class CreateEmojiItemMapper extends EmojiItemMapper {
     return item;
   }
 
-  private static List<AttributeValue> toEmojiImageRefAttributeValues(List<EmojiImageRef> imageRefs) {
+  public static List<AttributeValue> toEmojiImageRefAttributeValues(List<EmojiImageRef> imageRefs) {
     return imageRefs.stream()
         .map(CreateEmojiItemMapper::toEmojiImageRefAttributeValue)
         .toList();
   }
 
-  private static AttributeValue toEmojiImageRefAttributeValue(EmojiImageRef imageRef) {
+  public static AttributeValue toEmojiImageRefAttributeValue(EmojiImageRef imageRef) {
     Map<String, AttributeValue> map = new HashMap<>();
 
     map.put(ID, AttributeValue.fromS(imageRef.getId()));
@@ -75,9 +77,17 @@ public final class CreateEmojiItemMapper extends EmojiItemMapper {
     map.put(ORIGINAL_FILENAME, AttributeValue.fromS(nullToEmpty(imageRef.getOriginalFilename())));
     map.put(MIME_TYPE, AttributeValue.fromS(nullToEmpty(imageRef.getMimeType())));
     map.put(PRIMARY, AttributeValue.builder().bool(Boolean.TRUE.equals(imageRef.isPrimary())).build());
+    map.put(
+        STATUS,
+        AttributeValue.fromS(
+            (imageRef.getStatus() == null ? EmojiImageStatus.PENDING : imageRef.getStatus())
+                .getCode()));
 
     if (imageRef.getSize() != null) {
       map.put(SIZE, AttributeValue.fromN(String.valueOf(imageRef.getSize())));
+    }
+    if (imageRef.getRejectReason() != null && !imageRef.getRejectReason().isBlank()) {
+      map.put(REJECT_REASON, AttributeValue.fromS(imageRef.getRejectReason()));
     }
 
     return AttributeValue.builder().m(map).build();

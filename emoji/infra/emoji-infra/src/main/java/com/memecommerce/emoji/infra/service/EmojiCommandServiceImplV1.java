@@ -7,6 +7,7 @@ import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.domain.factory.EmojiFactory;
 import com.memecommerce.emoji.port.repository.EmojiAtomicRepositoryV1;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
+import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
@@ -24,12 +25,12 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
   private final EmojiAtomicRepositoryV1 emojiAtomicRepository;
 
   @Override
-  public EmojiPack create(CreateEmojiPackCommand command) {
+  public EmojiPack create(CreateEmojiPackCommand createEmojiPackCommand) {
     // 1) 현재 시간 기록
     Instant now = Instant.now(clock);
 
     // 2) 이미지 참조 목록 생성
-    List<EmojiImageRef> emojiImageRefs = getEmojiImageRefs(command.getEmojiImageRefList());
+    List<EmojiImageRef> emojiImageRefs = getEmojiImageRefs(createEmojiPackCommand.getEmojiImageRefList());
 
     // 3) 대표 이미지 보정
     List<EmojiImageRef> normalizedImageRefs = normalizePrimaryImageRefs(emojiImageRefs);
@@ -39,8 +40,9 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
 
     // 5) Emoji 생성
     EmojiPack emojiPack = emojiFactory.of(
-        command.getName(), command.getDescription(),
-        command.getOwnerSub(), primaryImageKey, normalizedImageRefs, command.isDerivative(), now);
+        createEmojiPackCommand.getName(), createEmojiPackCommand.getDescription(),
+        createEmojiPackCommand.getOwnerSub(), primaryImageKey, normalizedImageRefs,
+        createEmojiPackCommand.isDerivative(), now);
 
     // 6) 저장 및 반환
     emojiAtomicRepository.create(emojiPack);
@@ -48,21 +50,21 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
   }
 
   @Override
-  public EmojiPack patch(PatchEmojiPackCommand command) {
+  public EmojiPack patch(PatchEmojiPackCommand patchEmojiPackCommand) {
     // 1) 현재 시간 기록
     Instant now = Instant.now(clock);
 
     // 2) 수정
-    return emojiAtomicRepository.patch(command, now);
+    return emojiAtomicRepository.patch(patchEmojiPackCommand, now);
   }
 
   @Override
-  public EmojiPack approve(String id) {
+  public EmojiPack approve(ApproveEmojiPackCommand approveEmojiPackCommand) {
     // 1) 현재 시간 기록
     Instant now = Instant.now(clock);
 
     // 2) 수정
-    return emojiAtomicRepository.approve(id, now);
+    return emojiAtomicRepository.approve(approveEmojiPackCommand, now);
   }
 
   @Override

@@ -45,13 +45,13 @@ public class GetMyInfoHandler
             GatewayHttpResponse.noContentWithCreds());
       }
 
-      // 2) ?�용???�별??추출 (JWT authorizer claims)
+      // 2) 사용자 식별자 추출 (JWT authorizer claims)
       String sub = AuthClaims.extractSub(req);
 
-      // 3) ?��? 조회
+      // 3) 유저 조회
       GetUserResponse userResponse = userApplicationService.get(sub);
 
-      // 4) ?�답 구성
+      // 4) 응답 구성
       StandardResponse<GetUserResponse> payload = StandardResponse.ok(userResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (Exception e) {

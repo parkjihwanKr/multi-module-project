@@ -6,6 +6,7 @@ import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.EnqueueFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.PatchMemeEmojiImageCommand;
+import com.memecommerce.file.port.usecase.command.emoji.DeleteEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.post.CreatePostImageFilesCommand;
 import com.memecommerce.file.port.usecase.command.post.ReplacePostImageFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductCertificateFilesCommand;
@@ -36,10 +37,12 @@ public interface FileOutboundPortV1 {
       ReplaceProductFilesCommand command);
   List<FileSnapshot> createEmojiImageFiles(CreateEmojiFileCommand command);
   List<FileSnapshot> replaceEmojiImageFiles(PatchEmojiFileCommand command);
+  void deleteEmojiImageFiles(DeleteEmojiFileCommand command);
   List<FileSnapshot> createMemeEmojiFile(CreateMemeEmojiImageCommand command);
   List<FileSnapshot> replaceMemeEmojiFile(PatchMemeEmojiImageCommand command);
   List<FileSnapshot> replaceUserFile(ReplaceUserFileCommand command);
   List<StoredFileRef> createPostImageFiles(CreatePostImageFilesCommand command);
   List<StoredFileRef> replacePostImageFiles(ReplacePostImageFilesCommand command);
   void enqueuePostFileCleanupOutbox(EnqueueFileCleanupCommand command);
+  FileSnapshot getSnapshotByPubId(String pubId);
 }

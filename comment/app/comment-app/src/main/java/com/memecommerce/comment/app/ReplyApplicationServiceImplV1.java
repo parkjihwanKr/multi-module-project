@@ -28,7 +28,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 {
   private static final String ADMIN = "ADMIN";
-  private static final String ROLE_ADMIN = "ROLE_ADMIN";
 
   private final CommentTxnServiceV1 txnService;
   private final CommentQueryServiceV1 queryService;
@@ -161,6 +160,6 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
 
   private boolean isAdmin(String role) {
     // 1) 관리자 권한 여부 확인
-    return ADMIN.equals(role) || ROLE_ADMIN.equals(role);
+    return ADMIN.equals(role);
   }
 }

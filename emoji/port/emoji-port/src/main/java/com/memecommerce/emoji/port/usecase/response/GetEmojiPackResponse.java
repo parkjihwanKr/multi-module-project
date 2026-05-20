@@ -1,24 +1,39 @@
 package com.memecommerce.emoji.port.usecase.response;
 
-import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.common.utils.ResponseSupport;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
-import com.memecommerce.emoji.domain.entity.EmojiStatus;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-@Builder
 public class GetEmojiPackResponse {
   private final String id;
   private final String name;
   private final String description;
-  private final EmojiStatus status;
+  private final String status;
   private final String ownerSub;
-  private final Instant createdAt;
-  private final Instant updatedAt;
+  private final String createdAt;
+  private final String updatedAt;
   private final List<EmojiImageRef> emojiImageRefs;
+
+  @Builder
+  private GetEmojiPackResponse(
+      String id, String name, String description, EmojiPackStatus status,
+      String ownerSub, Instant createdAt, Instant updatedAt,
+      List<EmojiImageRef> emojiImageRefs) {
+    this.id = id;
+    this.name = name;
+    this.description = description;
+    this.status = status.getCode();
+    this.ownerSub = ownerSub;
+    this.createdAt = ResponseSupport.isoInstant(createdAt);
+    this.updatedAt = ResponseSupport.isoInstant(updatedAt);
+    this.emojiImageRefs = emojiImageRefs;
+  }
 
   public static GetEmojiPackResponse from(EmojiPack emojiPack) {
     return GetEmojiPackResponse.builder()

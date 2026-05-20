@@ -16,6 +16,7 @@ import com.memecommerce.user.port.usecase.general.exception.LogoutForbiddenExcep
 import com.memecommerce.user.port.usecase.general.response.LogoutResponse;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 /*
@@ -27,16 +28,22 @@ public final class LogoutHandlerV2
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final String SESSION_ID = "sessionId";
-  private static final AuthApplicationServiceV1 authApplicationService =
-      PlatformWiring.authApplicationService();
+  private final AuthApplicationServiceV1 authApplicationService;
 
+  public LogoutHandlerV2(AuthApplicationServiceV1 authApplicationService){
+    this.authApplicationService = authApplicationService;
+  }
+
+  public LogoutHandlerV2(){
+    this(Objects.requireNonNull(PlatformWiring.authApplicationService()));
+  }
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     long t0 = System.nanoTime();
     log.info("lambda qualifier version={}", context == null ? null : context.getFunctionVersion());
 
     try {
-      // 1) ?占쎌뀡 荑좏궎 異붿텧
+      // 1) 세션 쿠키 추출
       if (event == null) {
         throw new IllegalArgumentException("event is required");
       }
@@ -50,10 +57,10 @@ public final class LogoutHandlerV2
         throw new IllegalArgumentException("missing sessionId");
       }
 
-      // 2) Logout ?占쏀뵆由э옙??占쎌뀡 泥섎━
+      // 2) Logout 애플리케이션 처리
       LogoutResponse logoutResponse = authApplicationService.logout(sessionId);
 
-      // 3) ?占쎈떟 payload, headers, cookies 援ъ꽦
+      // 3) 응답 payload, headers, cookies 구성
       GatewayHttpResponse response =
           GatewayHttpResponse.noContentWithCreds()
               .withHeader(noStoreHeaders())

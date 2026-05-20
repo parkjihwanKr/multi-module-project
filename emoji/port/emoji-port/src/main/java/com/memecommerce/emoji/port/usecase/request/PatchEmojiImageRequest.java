@@ -11,6 +11,7 @@ public class PatchEmojiImageRequest {
   private static final int MAX_FILE_KEY_LENGTH = 500;
   private static final int MAX_ORIGINAL_FILENAME_LENGTH = 255;
 
+  private final String id;
   private final long size;
   private final String mimeType;
   private final String fileKey;
@@ -19,7 +20,7 @@ public class PatchEmojiImageRequest {
 
   @Builder
   private PatchEmojiImageRequest(
-      long size, String mimeType, String fileKey,
+      String id, long size, String mimeType, String fileKey,
       String originalFilename, Boolean isPrimary) {
 
     ValidationAssert.requireTrue(
@@ -50,6 +51,7 @@ public class PatchEmojiImageRequest {
         normalizedOriginalFilename.length() <= MAX_ORIGINAL_FILENAME_LENGTH,
         "originalFilename length must be less than or equal to 255");
 
+    this.id = trimToNull(id);
     this.size = size;
     this.mimeType = normalizedMimeType;
     this.fileKey = normalizedFileKey;
@@ -58,9 +60,10 @@ public class PatchEmojiImageRequest {
   }
 
   public static PatchEmojiImageRequest of(
-      long size, String mimeType,
+      String id, long size, String mimeType,
       String fileKey, String originalFilename, Boolean isPrimary) {
     return PatchEmojiImageRequest.builder()
+        .id(id)
         .size(size)
         .mimeType(mimeType)
         .fileKey(fileKey)

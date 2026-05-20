@@ -8,7 +8,8 @@ import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.domain.key.strategy.KeyStrategy;
 import com.memecommerce.file.domain.support.FileAssert;
-import com.memecommerce.file.port.repository.FileRepositoryV1;
+import com.memecommerce.file.port.repository.FileQueryRepositoryV1;
+import com.memecommerce.file.port.repository.FileTxnRepositoryV1;
 import com.memecommerce.file.port.usecase.command.user.ReplaceRoleProofFilesCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import java.time.Clock;
@@ -24,7 +25,8 @@ public class RoleProofFileService {
 
   private final Clock clock;
   private final FileFactory fileFactory;
-  private final FileRepositoryV1 fileRepository;
+  private final FileQueryRepositoryV1 fileQueryRepository;
+  private final FileTxnRepositoryV1 fileTxnRepository;
   private final ObjectStoragePort objectStorage;
   private final String privateBucket;
 
@@ -32,6 +34,7 @@ public class RoleProofFileService {
       ReplaceRoleProofFilesCommand command) {
     // 1) 필드 상수화
     final String sub = command.getSub();
+    final String pubId = command.getPubId();
     final List<S3ObjectMeta> objectMetas = command.getS3ObjectMetas();
     final String ownerNickname = command.getOwnerNickname();
 
@@ -46,7 +49,7 @@ public class RoleProofFileService {
 
     // 3) prefix 검증
     KeyStrategy keyStrategy = KeyStrategy.defaultFor(FileType.ROLE_DOC, null);
-    String requiredPrefix = keyStrategy.prefixFor(command.getPubId());
+    String requiredPrefix = keyStrategy.prefixFor(pubId);
 
     for (String key : newKeys) {
       FileAssert.require(
@@ -58,7 +61,7 @@ public class RoleProofFileService {
     }
 
     // 4) 기존 메타 조회
-    List<UploadFile> oldFileList = fileRepository.listByUserAndType(command.getSub(), FileConstant.ROLE_DOC);
+    List<UploadFile> oldFileList = fileQueryRepository.listByUserAndType(command.getSub(), FileConstant.ROLE_DOC);
 
     List<String> oldKeys = oldFileList == null ? List.of()
         : oldFileList.stream()
@@ -80,12 +83,12 @@ public class RoleProofFileService {
 
     for (String key : newKeys) {
       String fileId = buildFileId(FileConstant.ROLE_DOC, now, UUID.randomUUID());
-      newItems.add(fileFactory.from(sub, fileId, key, ownerNickname, now));
+      newItems.add(fileFactory.fromRoleProof(sub, pubId, key, ownerNickname, now));
     }
 
     // 6) 신규 저장
     try {
-      fileRepository.putAll(newItems);
+      fileTxnRepository.putAll(newItems);
     } catch (Exception e) {
       try {
         objectStorage.deleteAllBatch(privateBucket, newKeys);
@@ -97,7 +100,7 @@ public class RoleProofFileService {
     if (!oldKeys.isEmpty()) objectStorage.deleteAll(privateBucket, oldKeys);
 
     // 8) 기존 메타 삭제
-    if (!oldIds.isEmpty()) fileRepository.deleteAll(sub, oldIds);
+    if (!oldIds.isEmpty()) fileTxnRepository.deleteAll(sub, oldIds);
 
     // 9) 스냅샷 반환
     return FileSnapshot.ofList(newItems);

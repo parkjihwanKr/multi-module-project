@@ -6,6 +6,7 @@ import lombok.Getter;
 
 @Getter
 public final class PatchEmojiImageCommand {
+  private final String id;
   private final String fileId;
   private final String fileKey;
   private final String originalFilename;
@@ -15,8 +16,9 @@ public final class PatchEmojiImageCommand {
 
   @Builder
   private PatchEmojiImageCommand(
-      String fileId, String fileKey, String originalFilename,
+      String id, String fileId, String fileKey, String originalFilename,
       String contentType, Long size, Boolean isPrimary) {
+    this.id = id == null || id.isBlank() ? fileId : id;
     this.fileId = ValidationAssert.requireNonBlank("fileId", fileId);
     this.fileKey = ValidationAssert.requireNonBlank("fileKey", fileKey);
     this.originalFilename = ValidationAssert.requireNonBlank("originalFilename", originalFilename);
@@ -26,9 +28,10 @@ public final class PatchEmojiImageCommand {
   }
 
   public static PatchEmojiImageCommand of(
-      String fileId, String fileKey, String originalFilename,
+      String id, String fileId, String fileKey, String originalFilename,
       String contentType, Long size, Boolean isPrimary) {
     return PatchEmojiImageCommand.builder()
+        .id(id)
         .fileId(fileId)
         .fileKey(fileKey)
         .originalFilename(originalFilename)

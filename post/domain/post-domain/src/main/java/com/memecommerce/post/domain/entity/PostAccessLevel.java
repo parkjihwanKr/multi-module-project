@@ -63,10 +63,7 @@ public enum PostAccessLevel {
       return null;
     }
 
-    String normalized = role.trim().toUpperCase(Locale.ROOT);
-    return normalized.startsWith("ROLE_")
-        ? normalized.substring("ROLE_".length())
-        : normalized;
+    return role.trim().toUpperCase(Locale.ROOT);
   }
 
   public static PostAccessLevel canCrud(

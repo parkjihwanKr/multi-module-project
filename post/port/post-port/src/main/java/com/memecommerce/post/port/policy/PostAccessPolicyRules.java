@@ -12,9 +12,7 @@ final class PostAccessPolicyRules {
   }
 
   private static PostAccessLevel parseAccessLevel(String accessLevel) {
-    if (accessLevel == null || accessLevel.isBlank()) {
-      return null;
-    }
+    if (accessLevel == null || accessLevel.isBlank()) return null;
 
     String normalizedAccessLevel = accessLevel.trim().toUpperCase(Locale.ROOT);
     for (PostAccessLevel candidate : PostAccessLevel.values()) {
@@ -26,31 +24,16 @@ final class PostAccessPolicyRules {
   }
 
   private static PostAccessPolicy.Failure findFailure(PostAccessLevel accessLevel, String role) {
-    if (accessLevel == null) {
-      return PostAccessPolicy.Failure.NOT_EXIST_ACCESS_LEVEL;
-    }
-
-    String normalizedRole = normalizeRole(role);
+    if (accessLevel == null) return PostAccessPolicy.Failure.NOT_EXIST_ACCESS_LEVEL;
 
     return switch (accessLevel) {
       case PUBLIC, USER -> null;
-      case SELLER -> "USER".equals(normalizedRole) || normalizedRole == null
+      case SELLER -> "USER".equals(role) || role == null
           ? PostAccessPolicy.Failure.SELLER_POST_USER_FORBIDDEN
           : null;
-      case ADMIN -> "ADMIN".equals(normalizedRole)
+      case ADMIN -> "ADMIN".equals(role)
           ? null
           : PostAccessPolicy.Failure.ADMIN_POST_NON_ADMIN_FORBIDDEN;
     };
-  }
-
-  private static String normalizeRole(String role) {
-    if (role == null || role.isBlank()) {
-      return null;
-    }
-
-    String normalized = role.trim().toUpperCase(Locale.ROOT);
-    return normalized.startsWith("ROLE_")
-        ? normalized.substring("ROLE_".length())
-        : normalized;
   }
 }

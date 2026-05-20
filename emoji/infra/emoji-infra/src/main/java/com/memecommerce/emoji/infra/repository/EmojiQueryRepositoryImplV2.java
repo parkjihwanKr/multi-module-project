@@ -32,8 +32,9 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.infra.codec.EmojiCursorCodec;
 import com.memecommerce.emoji.infra.mapper.GetEmojiItemMapper;
+import com.memecommerce.emoji.infra.validator.EmojiValidator;
 import com.memecommerce.emoji.port.repository.EmojiQueryRepositoryV2;
-import com.memecommerce.emoji.port.usecase.query.GetSummarizedEmojiQuery;
+import com.memecommerce.emoji.port.usecase.query.GetEmojiSummaryQuery;
 import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
 import com.memecommerce.emoji.port.usecase.sort.EmojiSortType;
 import java.util.HashMap;
@@ -41,7 +42,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.BatchGetItemRequest;
@@ -52,42 +52,45 @@ import software.amazon.awssdk.services.dynamodb.model.KeysAndAttributes;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
-/**
- * 1) Emoji 목록 조회용 low-level QueryRepository 구현
- * 2) GSI 기반 정렬/필터 조회를 담당
- * 3) cursor는 이전 조회의 LastEvaluatedKey를 직렬화한 값
- * 4) 다음 요청에서 cursor를 decode하여 ExclusiveStartKey로 복원
- * 5) 즉, cursor는 DynamoDB 페이지네이션의 시작 지점을 이어주는 역할
- */
-@RequiredArgsConstructor
 public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
   private final String emojiTable;
   private final DynamoDbClient dynamoDbClient;
   private final EmojiCursorCodec emojiCursorCodec;
+  private final EmojiValidator emojiValidator;
+
+  public EmojiQueryRepositoryImplV2(
+      String emojiTable,
+      DynamoDbClient dynamoDbClient,
+      EmojiCursorCodec emojiCursorCodec,
+      EmojiValidator emojiValidator) {
+    this.emojiTable = EmojiRepositorySupport.requireTable(emojiTable);
+    this.dynamoDbClient = EmojiRepositorySupport.requireDynamoDbClient(dynamoDbClient);
+    this.emojiCursorCodec = EmojiRepositorySupport.requireEmojiCursorCodec(emojiCursorCodec);
+    this.emojiValidator = EmojiRepositorySupport.requireEmojiValidator(emojiValidator);
+  }
 
   @Override
   public Optional<EmojiPack> findById(String id) {
-    // 1) 기본 키 구성
+    emojiValidator.validateId(id);
+
     Map<String, AttributeValue> key = Map.of(
         ID, AttributeValue.builder().s(id).build());
 
-    // 2) GetItem 실행
     GetItemResponse response = dynamoDbClient.getItem(
         GetItemRequest.builder()
             .tableName(emojiTable)
             .key(key)
             .build());
 
-    // 3) item 없으면 empty 반환
     if (response.item() == null || response.item().isEmpty())
       return Optional.empty();
 
-    // 4) item -> Emoji 변환
     return Optional.of(GetEmojiItemMapper.toEmoji(response.item()));
   }
 
   @Override
   public Map<String, EmojiPack> findByIds(Set<String> ids) {
+    emojiValidator.validateFindByIds(ids);
     if (ids == null || ids.isEmpty()) return Map.of();
 
     Map<String, EmojiPack> result = new HashMap<>();
@@ -126,11 +129,11 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
   }
 
   @Override
-  public PageResult<GetSummarizedEmojiResult> getSummaries(GetSummarizedEmojiQuery query) {
-    // 1) 조회 전략 결정
+  public PageResult<GetSummarizedEmojiResult> getSummaries(GetEmojiSummaryQuery query) {
+    emojiValidator.validateGetSummaries(query);
+
     QueryPlan plan = resolvePlan(query);
 
-    // 2) QueryRequest 생성
     QueryRequest.Builder builder = QueryRequest.builder()
         .tableName(emojiTable)
         .indexName(plan.indexName())
@@ -141,29 +144,23 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
         .scanIndexForward(plan.scanIndexForward())
         .limit(query.getSize());
 
-    // 3) filter expression 적용
     if (plan.filterExpression() != null && !plan.filterExpression().isBlank()) {
       builder.filterExpression(plan.filterExpression());
     }
 
-    // 4) cursor -> exclusiveStartKey 복원
     Map<String, AttributeValue> exclusiveStartKey = emojiCursorCodec.decode(query.getCursor());
     if (exclusiveStartKey != null && !exclusiveStartKey.isEmpty()) {
       builder.exclusiveStartKey(exclusiveStartKey);
     }
 
-    // 5) DynamoDB query 실행
     QueryResponse response = dynamoDbClient.query(builder.build());
 
-    // 6) projection 결과 변환
     List<GetSummarizedEmojiResult> items = response.items().stream()
         .map(GetEmojiItemMapper::toGetSummarizedEmojiResult)
         .toList();
 
-    // 7) lastEvaluatedKey -> nextCursor 변환
     String nextCursor = emojiCursorCodec.encode(response.lastEvaluatedKey());
 
-    // 8) 페이지 결과 반환
     return PageResult.<GetSummarizedEmojiResult>builder()
         .items(items)
         .nextCursor(nextCursor)
@@ -171,13 +168,11 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
         .build();
   }
 
-  private QueryPlan resolvePlan(GetSummarizedEmojiQuery query) {
-    // 1) 요청 조건 해석
+  private QueryPlan resolvePlan(GetEmojiSummaryQuery query) {
     boolean ownerOnly = Boolean.TRUE.equals(query.isMine());
     boolean activeOnly = isActiveOnly(query);
     boolean latestFirst = isLatestFirst(query);
 
-    // 2) 내 이모지 + 상태
     if (ownerOnly && activeOnly) {
       Map<String, AttributeValue> values = new HashMap<>();
       values.put(VALUE_GSI2_PK, AttributeValue.builder()
@@ -199,7 +194,6 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
       );
     }
 
-    // 3) 내 이모지
     if (ownerOnly) {
       Map<String, AttributeValue> values = new HashMap<>();
       values.put(VALUE_GSI2_PK, AttributeValue.builder()
@@ -218,7 +212,6 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
       );
     }
 
-    // 4) 전체 + 상태
     if (activeOnly) {
       Map<String, AttributeValue> values = new HashMap<>();
       values.put(VALUE_GSI1_PK, AttributeValue.builder()
@@ -240,7 +233,6 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
       );
     }
 
-    // 5) 전체 기본 조회
     Map<String, AttributeValue> values = new HashMap<>();
     values.put(VALUE_GSI1_PK, AttributeValue.builder()
         .s(KEY_ALL)
@@ -259,7 +251,6 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
   }
 
   private Map<String, String> createExpressionAttributeNames() {
-    // 1) alias 매핑 생성
     Map<String, String> names = new HashMap<>();
     names.put(NAME_GSI1_PK, "gsi1Pk");
     names.put(NAME_GSI2_PK, "gsi2Pk");
@@ -274,18 +265,13 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
     return names;
   }
 
-  private boolean isActiveOnly(GetSummarizedEmojiQuery query) {
-    // 1) 상태 조건 존재 여부 확인
+  private boolean isActiveOnly(GetEmojiSummaryQuery query) {
     return query.getStatus() != null;
   }
 
-  private boolean isLatestFirst(GetSummarizedEmojiQuery query) {
-    // 1) 기본 정렬은 최신순
-    if (query.getSort() == null) {
-      return true;
-    }
+  private boolean isLatestFirst(GetEmojiSummaryQuery query) {
+    if (query.getSort() == null) return true;
 
-    // 2) oldest면 오래된순
     return !EmojiSortType.OLDEST.equals(query.getSort());
   }
 

@@ -32,7 +32,7 @@ public class EmojiItemMapper {
   public static Instant getInstant(Map<String, AttributeValue> item, String key) {
     String value = getString(item, key);
     if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException("필수 Instant 값이 없습니다. key=" + key);
+      throw new IllegalArgumentException("required Instant is missing. key=" + key);
     }
     return Instant.parse(value);
   }

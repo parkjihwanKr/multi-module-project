@@ -2,25 +2,21 @@ package com.memecommerce.emoji.infra.constants;
 
 public final class EmojiDdbConstants {
   private EmojiDdbConstants() {}
-  // 1) 테이블 키 속성
+  // 1) ?뚯씠釉????띿꽦
   public static final String PK = "pk";
   public static final String SK = "sk";
 
-  // 2) 전체 목록 최신순/오래된순 조회용 GSI
+  public static final String FIELD_ID = "id";
   public static final String INDEX_ALL_BY_CREATED_AT = "gsi1";
   public static final String GSI1_PK = "gsi1Pk";
   public static final String GSI1_SK = "gsi1Sk";
-
-  // 3) 내 이모지 최신순/오래된순 조회용 GSI
   public static final String INDEX_OWNER_BY_CREATED_AT = "gsi2";
   public static final String GSI2_PK = "gsi2Pk";
   public static final String GSI2_SK = "gsi2Sk";
 
-  // 4) GSI 파티션 키 값
   public static final String KEY_ALL = "EMOJI";
   public static final String KEY_OWNER_PREFIX = "OWNER#";
 
-  // 5) Expression alias - query
   public static final String NAME_GSI1_PK = "#gsi1Pk";
   public static final String NAME_GSI2_PK = "#gsi2Pk";
   public static final String NAME_STATUS = "#status";
@@ -53,6 +49,7 @@ public final class EmojiDdbConstants {
   public static final String VALUE_PRIMARY_IMAGE_KEY = ":primaryImageKey";
   public static final String VALUE_EMOJI_IMAGE_REFS = ":emojiImageRefs";
   public static final String VALUE_UPDATED_AT = ":updatedAt";
+  public static final String VALUE_VER = ":ver";
   public static final String VALUE_VER_INC = ":verInc";
   public static final String VALUE_FALSE = ":false";
   public static final String VALUE_TRUE = ":true";
@@ -77,13 +74,14 @@ public final class EmojiDdbConstants {
           + NAME_DESCRIPTION + " = " + VALUE_DESCRIPTION + ", "
           + NAME_PRIMARY_IMAGE_KEY + " = " + VALUE_PRIMARY_IMAGE_KEY + ", "
           + NAME_EMOJI_IMAGE_REFS + " = " + VALUE_EMOJI_IMAGE_REFS + ", "
-          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
           + "ADD " + NAME_VER + " " + VALUE_VER_INC;
 
   public static final String APPROVE_EMOJI =
       "SET "
-          + NAME_STATUS + " = " + VALUE_ACTIVE + ", "
-          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + NAME_STATUS + " = " + VALUE_STATUS + ", "
+          + NAME_EMOJI_IMAGE_REFS + " = " + VALUE_EMOJI_IMAGE_REFS + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
           + "ADD " + NAME_VER + " " + VALUE_VER_INC;
 
   public static final String SOFT_DELETE_EMOJI =
@@ -106,12 +104,20 @@ public final class EmojiDdbConstants {
   public static final String CONDITION_EXISTS_ID =
       "attribute_exists(" + NAME_ID + ")";
 
+  public static final String CONDITION_EXISTS_ID_AND_VER =
+      CONDITION_EXISTS_ID + " "
+          + "AND " + NAME_VER + " = " + VALUE_VER;
+
   public static final String CONDITION_NOT_STATUS_DELETE =
       NAME_STATUS + " <> " + VALUE_DELETE;
 
   public static final String CONDITION_EXISTS_ID_AND_STATUS_PENDING =
       "attribute_exists(" + NAME_ID + ") "
           + "AND " + NAME_STATUS + " = " + VALUE_PENDING;
+
+  public static final String CONDITION_EXISTS_ID_AND_STATUS_PENDING_AND_VER =
+      CONDITION_EXISTS_ID_AND_STATUS_PENDING + " "
+          + "AND " + NAME_VER + " = " + VALUE_VER;
 
   public static final String CONDITION_EXISTS_ID_AND_IS_DELETED_FALSE_AND_NOT_STATUS_DELETE =
       "attribute_exists(" + NAME_ID + ") "
