@@ -1,15 +1,15 @@
 name: Users
 
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'user/**'
-      - 'infra/cfn/user/user.yml'
-      - '.github/workflows/users.yml'
-      - '.github/workflows/user-libs.yml'
-      - '.github/workflows/user-adapters.yml'
-      - '.github/workflows/cfn-setup-user.yml'
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'user/**'
+#      - 'infra/cfn/user/user.yml'
+#      - '.github/workflows/users.yml'
+#      - '.github/workflows/user-libs.yml'
+#      - '.github/workflows/user-adapters.yml'
+#      - '.github/workflows/cfn-setup-user.yml'
 
 permissions:
   contents: read

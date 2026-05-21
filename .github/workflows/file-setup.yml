@@ -1,14 +1,14 @@
 name: File - Build & Publish libs
 
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'file/domain/**'
-      - 'file/infra/**'
-      - './.github/workflows/file-setup.yml'
-    tags: [ 'v*' ]
-  workflow_dispatch:
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'file/domain/**'
+#      - 'file/infra/**'
+#      - './.github/workflows/file-setup.yml'
+#    tags: [ 'v*' ]
+#  workflow_dispatch:
 
 permissions:
   contents: read

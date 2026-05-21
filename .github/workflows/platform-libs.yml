@@ -1,15 +1,15 @@
 name: Platform - Build & Publish libs
 
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'platform/**'
-      - '.github/workflows/platform.yml'
-      - '.github/workflows/platform-libs.yml'
-    tags: [ 'v*' ]
-  workflow_dispatch:
-  workflow_call:
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'platform/**'
+#      - '.github/workflows/platform.yml'
+#      - '.github/workflows/platform-libs.yml'
+#    tags: [ 'v*' ]
+#  workflow_dispatch:
+#  workflow_call:
 
 permissions:
   contents: read
