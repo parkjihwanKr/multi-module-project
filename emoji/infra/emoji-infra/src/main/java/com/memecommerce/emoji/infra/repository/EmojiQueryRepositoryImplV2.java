@@ -1,21 +1,9 @@
 package com.memecommerce.emoji.infra.repository;
 
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.CREATED_AT;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.DESCRIPTION;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.ID;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.IS_DELETED;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.NAME;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.OWNER_SUB;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.PRIMARY_IMAGE_KEY;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.STATUS;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.INDEX_ALL_BY_CREATED_AT;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.INDEX_OWNER_BY_CREATED_AT;
-import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.KEY_ALL;
-import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.KEY_OWNER_PREFIX;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_CREATED_AT;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_DESCRIPTION;
-import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_GSI1_PK;
-import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_GSI2_PK;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_ID;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_IS_DELETED;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_NAME;
@@ -23,14 +11,17 @@ import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_OWNE
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_PRIMARY_IMAGE_KEY;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_STATUS;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.PROJECTION_SUMMARY;
-import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.VALUE_GSI1_PK;
-import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.VALUE_GSI2_PK;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.VALUE_IS_DELETED;
+import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.VALUE_OWNER_SUB;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.VALUE_STATUS;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
+import com.memecommerce.emoji.domain.exception.EmojiCustomException;
+import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.infra.codec.EmojiCursorCodec;
+import com.memecommerce.emoji.infra.constants.EmojiDdbConstants;
 import com.memecommerce.emoji.infra.mapper.EmojiItemMapper;
 import com.memecommerce.emoji.infra.mapper.GetEmojiItemMapper;
 import com.memecommerce.emoji.infra.validator.EmojiValidator;
@@ -47,6 +38,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.BatchGetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.BatchGetItemResponse;
+import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.KeysAndAttributes;
@@ -75,13 +67,18 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
     emojiValidator.validateId(id);
 
     Map<String, AttributeValue> key = Map.of(
-        ID, AttributeValue.builder().s(id).build());
+        EmojiDdbConstants.ID, AttributeValue.builder().s(id).build());
 
-    GetItemResponse response = dynamoDbClient.getItem(
-        GetItemRequest.builder()
-            .tableName(emojiTable)
-            .key(key)
-            .build());
+    GetItemResponse response;
+    try {
+      response = dynamoDbClient.getItem(
+          GetItemRequest.builder()
+              .tableName(emojiTable)
+              .key(key)
+              .build());
+    } catch (DynamoDbException ddbException) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    }
 
     if (response.item() == null || response.item().isEmpty())
       return Optional.empty();
@@ -97,7 +94,7 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
     Map<String, EmojiPack> result = new HashMap<>();
     List<Map<String, AttributeValue>> keys = ids.stream()
         .filter(id -> id != null && !id.isBlank())
-        .map(id -> Map.of(ID, AttributeValue.builder().s(id).build()))
+        .map(id -> Map.of(EmojiDdbConstants.ID, AttributeValue.builder().s(id).build()))
         .toList();
 
     for (int offset = 0; offset < keys.size(); offset += 100) {
@@ -118,8 +115,12 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
     List<EmojiPack> result = new java.util.ArrayList<>();
 
     do {
-      response = dynamoDbClient.batchGetItem(
-          BatchGetItemRequest.builder().requestItems(requestItems).build());
+      try {
+        response = dynamoDbClient.batchGetItem(
+            BatchGetItemRequest.builder().requestItems(requestItems).build());
+      } catch (DynamoDbException ddbException) {
+        throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+      }
       response.responses().getOrDefault(emojiTable, List.of()).stream()
           .map(EmojiItemMapper::toDomain)
           .forEach(result::add);
@@ -154,7 +155,12 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
       builder.exclusiveStartKey(exclusiveStartKey);
     }
 
-    QueryResponse response = dynamoDbClient.query(builder.build());
+    QueryResponse response;
+    try {
+      response = dynamoDbClient.query(builder.build());
+    } catch (DynamoDbException ddbException) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    }
 
     List<GetSummarizedEmojiResult> items = response.items().stream()
         .map(GetEmojiItemMapper::toGetSummarizedEmojiResult)
@@ -176,8 +182,8 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
 
     if (ownerOnly && activeOnly) {
       Map<String, AttributeValue> values = new HashMap<>();
-      values.put(VALUE_GSI2_PK, AttributeValue.builder()
-          .s(KEY_OWNER_PREFIX + query.getOwnerSub())
+      values.put(VALUE_OWNER_SUB, AttributeValue.builder()
+          .s(query.getOwnerSub())
           .build());
       values.put(VALUE_STATUS, AttributeValue.builder()
           .s(query.getStatus().getCode())
@@ -188,7 +194,7 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
 
       return new QueryPlan(
           INDEX_OWNER_BY_CREATED_AT,
-          NAME_GSI2_PK + " = " + VALUE_GSI2_PK,
+          NAME_OWNER_SUB + " = " + VALUE_OWNER_SUB,
           NAME_STATUS + " = " + VALUE_STATUS + " AND " + NAME_IS_DELETED + " = " + VALUE_IS_DELETED,
           values,
           !latestFirst
@@ -197,8 +203,8 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
 
     if (ownerOnly) {
       Map<String, AttributeValue> values = new HashMap<>();
-      values.put(VALUE_GSI2_PK, AttributeValue.builder()
-          .s(KEY_OWNER_PREFIX + query.getOwnerSub())
+      values.put(VALUE_OWNER_SUB, AttributeValue.builder()
+          .s(query.getOwnerSub())
           .build());
       values.put(VALUE_IS_DELETED, AttributeValue.builder()
           .bool(false)
@@ -206,7 +212,7 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
 
       return new QueryPlan(
           INDEX_OWNER_BY_CREATED_AT,
-          NAME_GSI2_PK + " = " + VALUE_GSI2_PK,
+          NAME_OWNER_SUB + " = " + VALUE_OWNER_SUB,
           NAME_IS_DELETED + " = " + VALUE_IS_DELETED,
           values,
           !latestFirst
@@ -215,9 +221,6 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
 
     if (activeOnly) {
       Map<String, AttributeValue> values = new HashMap<>();
-      values.put(VALUE_GSI1_PK, AttributeValue.builder()
-          .s(KEY_ALL)
-          .build());
       values.put(VALUE_STATUS, AttributeValue.builder()
           .s(query.getStatus().getCode())
           .build());
@@ -227,16 +230,16 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
 
       return new QueryPlan(
           INDEX_ALL_BY_CREATED_AT,
-          NAME_GSI1_PK + " = " + VALUE_GSI1_PK,
-          NAME_STATUS + " = " + VALUE_STATUS + " AND " + NAME_IS_DELETED + " = " + VALUE_IS_DELETED,
+          NAME_STATUS + " = " + VALUE_STATUS,
+          NAME_IS_DELETED + " = " + VALUE_IS_DELETED,
           values,
           !latestFirst
       );
     }
 
     Map<String, AttributeValue> values = new HashMap<>();
-    values.put(VALUE_GSI1_PK, AttributeValue.builder()
-        .s(KEY_ALL)
+    values.put(VALUE_STATUS, AttributeValue.builder()
+        .s(EmojiPackStatus.ACTIVE.getCode())
         .build());
     values.put(VALUE_IS_DELETED, AttributeValue.builder()
         .bool(false)
@@ -244,7 +247,7 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
 
     return new QueryPlan(
         INDEX_ALL_BY_CREATED_AT,
-        NAME_GSI1_PK + " = " + VALUE_GSI1_PK,
+        NAME_STATUS + " = " + VALUE_STATUS,
         NAME_IS_DELETED + " = " + VALUE_IS_DELETED,
         values,
         !latestFirst
@@ -253,16 +256,14 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
 
   private Map<String, String> createExpressionAttributeNames() {
     Map<String, String> names = new HashMap<>();
-    names.put(NAME_GSI1_PK, "gsi1Pk");
-    names.put(NAME_GSI2_PK, "gsi2Pk");
-    names.put(NAME_STATUS, STATUS);
-    names.put(NAME_ID, ID);
-    names.put(NAME_NAME, NAME);
-    names.put(NAME_DESCRIPTION, DESCRIPTION);
-    names.put(NAME_OWNER_SUB, OWNER_SUB);
-    names.put(NAME_PRIMARY_IMAGE_KEY, PRIMARY_IMAGE_KEY);
-    names.put(NAME_CREATED_AT, CREATED_AT);
-    names.put(NAME_IS_DELETED, IS_DELETED);
+    names.put(NAME_STATUS, EmojiDdbConstants.STATUS);
+    names.put(NAME_ID, EmojiDdbConstants.ID);
+    names.put(NAME_NAME, EmojiDdbConstants.NAME);
+    names.put(NAME_DESCRIPTION, EmojiDdbConstants.DESCRIPTION);
+    names.put(NAME_OWNER_SUB, EmojiDdbConstants.OWNER_SUB);
+    names.put(NAME_PRIMARY_IMAGE_KEY, EmojiDdbConstants.PRIMARY_IMAGE_KEY);
+    names.put(NAME_CREATED_AT, EmojiDdbConstants.CREATED_AT);
+    names.put(NAME_IS_DELETED, EmojiDdbConstants.IS_DELETED);
     return names;
   }
 

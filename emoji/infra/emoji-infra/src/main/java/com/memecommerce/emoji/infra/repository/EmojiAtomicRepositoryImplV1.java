@@ -1,7 +1,7 @@
 package com.memecommerce.emoji.infra.repository;
 
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.ID;
+import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID;
+import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.ID;
 
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiImageStatus;
@@ -9,7 +9,6 @@ import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
-import com.memecommerce.emoji.infra.constants.EmojiConstants;
 import com.memecommerce.emoji.infra.constants.EmojiDdbConstants;
 import com.memecommerce.emoji.infra.mapper.CreateEmojiItemMapper;
 import com.memecommerce.emoji.infra.mapper.EmojiItemMapper;
@@ -28,6 +27,7 @@ import java.util.stream.Collectors;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
@@ -59,7 +59,13 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .conditionExpression(CONDITION_ATTRIBUTE_NOT_EXISTS_ID)
         .build();
 
-    dynamoDbClient.putItem(putItemRequest);
+    try {
+      dynamoDbClient.putItem(putItemRequest);
+    } catch (ConditionalCheckFailedException ccfe) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    } catch (DynamoDbException ddbException) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    }
   }
 
   @Override
@@ -74,13 +80,13 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .expressionAttributeNames(
             Map.of(
                 EmojiDdbConstants.NAME_ID, ID,
-                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
-                EmojiDdbConstants.NAME_NAME, EmojiConstants.NAME,
-                EmojiDdbConstants.NAME_DESCRIPTION, EmojiConstants.DESCRIPTION,
-                EmojiDdbConstants.NAME_PRIMARY_IMAGE_KEY, EmojiConstants.PRIMARY_IMAGE_KEY,
-                EmojiDdbConstants.NAME_EMOJI_IMAGE_REFS, EmojiConstants.EMOJI_IMAGE_REFS,
-                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
-                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+                EmojiDdbConstants.NAME_STATUS, EmojiDdbConstants.STATUS,
+                EmojiDdbConstants.NAME_NAME, EmojiDdbConstants.NAME,
+                EmojiDdbConstants.NAME_DESCRIPTION, EmojiDdbConstants.DESCRIPTION,
+                EmojiDdbConstants.NAME_PRIMARY_IMAGE_KEY, EmojiDdbConstants.PRIMARY_IMAGE_KEY,
+                EmojiDdbConstants.NAME_EMOJI_IMAGE_REFS, EmojiDdbConstants.EMOJI_IMAGE_REFS,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiDdbConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiDdbConstants.VER
             )
         )
         .expressionAttributeValues(
@@ -114,6 +120,8 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
       return EmojiItemMapper.toDomain(res.attributes());
     } catch (ConditionalCheckFailedException ccfe) {
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    } catch (DynamoDbException ddbException) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     }
   }
 
@@ -135,10 +143,10 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .expressionAttributeNames(
             Map.of(
                 EmojiDdbConstants.NAME_ID, ID,
-                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
-                EmojiDdbConstants.NAME_EMOJI_IMAGE_REFS, EmojiConstants.EMOJI_IMAGE_REFS,
-                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
-                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+                EmojiDdbConstants.NAME_STATUS, EmojiDdbConstants.STATUS,
+                EmojiDdbConstants.NAME_EMOJI_IMAGE_REFS, EmojiDdbConstants.EMOJI_IMAGE_REFS,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiDdbConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiDdbConstants.VER
             )
         )
         // value : prefix ':'
@@ -163,6 +171,8 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
       return EmojiItemMapper.toDomain(res.attributes());
     } catch (ConditionalCheckFailedException ccfe) {
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    } catch (DynamoDbException ddbException) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     }
   }
 
@@ -179,11 +189,11 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .expressionAttributeNames(
             Map.of(
                 EmojiDdbConstants.NAME_ID, ID,
-                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
-                EmojiDdbConstants.NAME_IS_DELETED, EmojiConstants.IS_DELETED,
-                EmojiDdbConstants.NAME_DELETED_AT, EmojiConstants.DELETED_AT,
-                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
-                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+                EmojiDdbConstants.NAME_STATUS, EmojiDdbConstants.STATUS,
+                EmojiDdbConstants.NAME_IS_DELETED, EmojiDdbConstants.IS_DELETED,
+                EmojiDdbConstants.NAME_DELETED_AT, EmojiDdbConstants.DELETED_AT,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiDdbConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiDdbConstants.VER
             )
         )
         // value : prefix ':'
@@ -202,6 +212,8 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
       dynamoDbClient.updateItem(req);
     } catch (ConditionalCheckFailedException ccfe) {
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    } catch (DynamoDbException ddbException) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     }
   }
 
@@ -219,11 +231,11 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .expressionAttributeNames(
             Map.of(
                 EmojiDdbConstants.NAME_ID, ID,
-                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
-                EmojiDdbConstants.NAME_IS_DELETED, EmojiConstants.IS_DELETED,
-                EmojiDdbConstants.NAME_DELETED_AT, EmojiConstants.DELETED_AT,
-                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
-                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+                EmojiDdbConstants.NAME_STATUS, EmojiDdbConstants.STATUS,
+                EmojiDdbConstants.NAME_IS_DELETED, EmojiDdbConstants.IS_DELETED,
+                EmojiDdbConstants.NAME_DELETED_AT, EmojiDdbConstants.DELETED_AT,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiDdbConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiDdbConstants.VER
             )
         )
         // value : prefix ':'
@@ -242,6 +254,8 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
       dynamoDbClient.updateItem(req);
     } catch (ConditionalCheckFailedException ccfe) {
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    } catch (DynamoDbException ddbException) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     }
   }
 
@@ -257,13 +271,13 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .expressionAttributeNames(
             Map.of(
                 EmojiDdbConstants.NAME_ID, ID,
-                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
-                EmojiDdbConstants.NAME_NAME, EmojiConstants.NAME,
-                EmojiDdbConstants.NAME_DESCRIPTION, EmojiConstants.DESCRIPTION,
-                EmojiDdbConstants.NAME_PRIMARY_IMAGE_KEY, EmojiConstants.PRIMARY_IMAGE_KEY,
-                EmojiDdbConstants.NAME_EMOJI_IMAGE_REFS, EmojiConstants.EMOJI_IMAGE_REFS,
-                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
-                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+                EmojiDdbConstants.NAME_STATUS, EmojiDdbConstants.STATUS,
+                EmojiDdbConstants.NAME_NAME, EmojiDdbConstants.NAME,
+                EmojiDdbConstants.NAME_DESCRIPTION, EmojiDdbConstants.DESCRIPTION,
+                EmojiDdbConstants.NAME_PRIMARY_IMAGE_KEY, EmojiDdbConstants.PRIMARY_IMAGE_KEY,
+                EmojiDdbConstants.NAME_EMOJI_IMAGE_REFS, EmojiDdbConstants.EMOJI_IMAGE_REFS,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiDdbConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiDdbConstants.VER
             )
         )
         .expressionAttributeValues(
@@ -299,6 +313,8 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
           .findFirst()
           .orElseThrow(() -> new EmojiCustomException(EmojiExceptionCode.NOT_FOUND_IMAGE_REF));
     } catch (ConditionalCheckFailedException ccfe) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    } catch (DynamoDbException ddbException) {
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     }
   }

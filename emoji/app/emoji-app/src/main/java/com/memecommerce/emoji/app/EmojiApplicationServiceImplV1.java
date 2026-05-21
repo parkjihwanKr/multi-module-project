@@ -92,12 +92,12 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
   }
 
   @Override
-  public GetEmojiPackResponse get(String id) {
+  public GetEmojiPackResponse get(String id, String sub, String role) {
     // 1) 이모지 조회
     EmojiPack emojiPack = emojiQueryService.getById(id);
 
     // 2) 이모지 조회 검증
-    policies.validateGet(emojiPack);
+    policies.validateGet(emojiPack, sub, role);
 
     // 3) 반환
     return GetEmojiPackResponse.from(emojiPack);
@@ -117,7 +117,10 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
             .toList();
 
     // 3) 페이지 반환
-    return PageResult.of(summarizedEmojiResponses, request.getPageRequest().getCursor());
+    return PageResult.of(
+        summarizedEmojiResponses,
+        summarizedEmojiResult.getNextCursor(),
+        summarizedEmojiResult.isHasMore());
   }
 
   @Override

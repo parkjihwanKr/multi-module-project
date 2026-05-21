@@ -44,7 +44,7 @@ public class EmojiPolicies {
     approve.validate(request, userIdentitySnapshot, before);
   }
 
-  public void validateGet(EmojiPack emojiPack){
-    get.validate(emojiPack);
+  public void validateGet(EmojiPack emojiPack, String requesterSub, String requesterRole){
+    get.validate(emojiPack, requesterSub, requesterRole);
   }
 }

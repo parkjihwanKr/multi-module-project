@@ -75,7 +75,7 @@ public class ApproveEmojiPackHandler
           ErrorCode.VALID_ERROR.getCode(), e.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), "Emoji approve failed.", t0);
+          ErrorCode.BAD_REQUEST.getCode(), "이모지 승인 요청에 실패하였습니다.", t0);
     }
   }
 }

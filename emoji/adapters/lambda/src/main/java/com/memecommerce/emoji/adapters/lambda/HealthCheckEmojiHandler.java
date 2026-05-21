@@ -13,8 +13,16 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
-// Lambda Func name : "health-check-emoji-adapters"
-// Route Path : GET /v1/emojis/health
+/**
+ * EmojiHealthCheckHandler
+ *
+ * - Route Path : GET v1/emojis/health
+ * - 목적: Emoji 도메인 "헬스 체크(bootstrap)" 전용 핸들러
+ * - 원칙:
+ *   1) 외부 의존성 호출 금지(DB/Redis/타 서비스/SSM 등)
+ *   2) DI/무거운 초기화 금지 (cold start 비용 최소화)
+ *   3) 빠르게 200 OK + 표준 응답 포맷 유지
+ */
 @Slf4j
 public class HealthCheckEmojiHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -23,43 +31,38 @@ public class HealthCheckEmojiHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    // 1) ?�답 처리 ?�간??측정?�기 ?�한 ?�작 ?�간??기록?�다.
     long t0 = System.nanoTime();
-
-    // 2) API Gateway ?�청??공통 ?�청 ?�댑?�로 변?�한??
     ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
 
     try {
-      // 3) HealthCheck ?�청 메서?��? 경로�?로그�??�긴??
+      // (선택) 라우팅/호출 확인을 위한 최소 로그
       String path = safe(req.pathParam("health"));
       String method = safe(req.method());
       log.debug("[EmojiHealth] {} {}", method, path);
 
-      // 4) HealthCheck ?�답 Body�?구성?�다.
+      // payload는 운영/모니터링이 읽기 쉽게 key 정렬(LinkedHashMap)
       Map<String, Object> body = new LinkedHashMap<>();
       body.put("status", "ok");
       body.put("service", SERVICE);
       body.put("env", getenvOr("DEPLOY_ENV", "dev"));
       body.put("ts", Instant.now().toString());
 
-      // 5) HealthCheck 결과�??��? ?�답?�로 감싸 반환?�다.
       StandardResponse<Map<String, Object>> payload = StandardResponse.ok(body);
+      // CheckoutEmojiHandler와 동일하게 표준 Success Response 사용
       return ApiSuccessResponses.ok(payload, t0, context == null ? null : context.getAwsRequestId());
+
     } catch (Exception e) {
-      // 6) HealthCheck 처리 �?발생???�외�?ServerError ?�답?�로 변?�한??
       log.error("Emoji health check error", e);
       return ApiErrorResponses.serverError("SERVER-ERROR", safe(e.getMessage()), t0);
     }
   }
 
   private static String getenvOr(String key, String def) {
-    // 1) ?�경 변?��? ?�으�?기본값을 반환?�다.
     String v = System.getenv(key);
     return (v == null || v.isBlank()) ? def : v;
   }
 
   private static String safe(String v) {
-    // 1) 문자??값이 null?�면 �?문자?�로 변?�한??
     return v == null ? "" : v;
   }
 }

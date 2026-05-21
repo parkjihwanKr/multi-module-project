@@ -12,37 +12,32 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 public class EmojiRepositorySupport {
   private EmojiRepositorySupport(){}
   static String requireTable(String table) {
-    if (table == null || table.isBlank()) {
+    if (table == null || table.isBlank())
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
-    }
     return table;
   }
 
   static DynamoDbClient requireDynamoDbClient(DynamoDbClient dynamoDbClient) {
-    if (dynamoDbClient == null) {
+    if (dynamoDbClient == null)
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
-    }
     return dynamoDbClient;
   }
 
   static EmojiCursorCodec requireEmojiCursorCodec(EmojiCursorCodec emojiCursorCodec) {
-    if (emojiCursorCodec == null) {
+    if (emojiCursorCodec == null)
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
-    }
     return emojiCursorCodec;
   }
 
   static EmojiValidator requireEmojiValidator(EmojiValidator emojiValidator) {
-    if (emojiValidator == null) {
+    if (emojiValidator == null)
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
-    }
     return emojiValidator;
   }
 
   static Map<String, AttributeValue> pk(String id) {
-    if (id == null || id.isBlank()) {
+    if (id == null || id.isBlank())
       throw new EmojiCustomException(EmojiExceptionCode.NOT_FOUND);
-    }
     return Map.of(EmojiDdbConstants.FIELD_ID, AttributeValue.fromS(id));
   }
 }

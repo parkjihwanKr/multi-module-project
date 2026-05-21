@@ -2,23 +2,35 @@ package com.memecommerce.emoji.infra.constants;
 
 public final class EmojiDdbConstants {
   private EmojiDdbConstants() {}
-  // 1) ?뚯씠釉????띿꽦
+  public static final String ID = "id";
+  public static final String OWNER_SUB = "ownerSub";
+  public static final String NAME = "name";
+  public static final String DESCRIPTION = "description";
+  public static final String STATUS = "status";
+  public static final String CREATED_AT = "createdAt";
+  public static final String UPDATED_AT = "updatedAt";
+  public static final String IS_DELETED = "isDeleted";
+  public static final String DELETED_AT = "deletedAt";
+  public static final String VER = "ver";
+  public static final String PRIMARY_IMAGE_KEY = "primaryImageKey";
+  public static final String EMOJI_IMAGE_REFS = "emojiImageRefs";
+  public static final String REJECT_REASON = "rejectReason";
+
+  public static final String FILE_ID = "fileId";
+  public static final String FILE_KEY = "fileKey";
+  public static final String ORIGINAL_FILENAME = "originalFilename";
+  public static final String MIME_TYPE = "mimeType";
+  public static final String SIZE = "size";
+  public static final String PRIMARY = "primary";
+
+  public static final String CONDITION_ATTRIBUTE_NOT_EXISTS_ID
+      = "attribute_not_exists(id)";
   public static final String PK = "pk";
   public static final String SK = "sk";
 
   public static final String FIELD_ID = "id";
-  public static final String INDEX_ALL_BY_CREATED_AT = "gsi1";
-  public static final String GSI1_PK = "gsi1Pk";
-  public static final String GSI1_SK = "gsi1Sk";
-  public static final String INDEX_OWNER_BY_CREATED_AT = "gsi2";
-  public static final String GSI2_PK = "gsi2Pk";
-  public static final String GSI2_SK = "gsi2Sk";
-
-  public static final String KEY_ALL = "EMOJI";
-  public static final String KEY_OWNER_PREFIX = "OWNER#";
-
-  public static final String NAME_GSI1_PK = "#gsi1Pk";
-  public static final String NAME_GSI2_PK = "#gsi2Pk";
+  public static final String INDEX_ALL_BY_CREATED_AT = "StatusCreatedAtIndex";
+  public static final String INDEX_OWNER_BY_CREATED_AT = "OwnerSubCreatedAtIndex";
   public static final String NAME_STATUS = "#status";
   public static final String NAME_ID = "#id";
   public static final String NAME_NAME = "#name";
@@ -35,8 +47,7 @@ public final class EmojiDdbConstants {
   public static final String NAME_VER = "#ver";
 
   // 7) Expression value key - query
-  public static final String VALUE_GSI1_PK = ":gsi1Pk";
-  public static final String VALUE_GSI2_PK = ":gsi2Pk";
+  public static final String VALUE_OWNER_SUB = ":ownerSub";
   public static final String VALUE_STATUS = ":status";
   public static final String VALUE_IS_DELETED = ":isDeleted";
 
@@ -54,7 +65,6 @@ public final class EmojiDdbConstants {
   public static final String VALUE_FALSE = ":false";
   public static final String VALUE_TRUE = ":true";
   public static final String VALUE_DELETE_AT = ":deleteAt";
-  // public static final String VALUE_NULL = ":null";
 
   // 9) Projection expression
   public static final String PROJECTION_SUMMARY =

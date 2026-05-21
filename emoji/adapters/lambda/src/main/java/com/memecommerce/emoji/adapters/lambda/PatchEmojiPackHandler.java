@@ -45,45 +45,45 @@ public class PatchEmojiPackHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    // 1) API Gateway ?�청??공통 ?�청 ?�댑?�로 변?�한??
+    // 1) API Gateway 요청을 공통 요청 어댑터로 변환한다.
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
-    // 2) ?�답 처리 ?�간??측정?�기 ?�한 ?�작 ?�간??기록?�다.
+    // 2) 응답 처리 시간을 측정하기 위한 시작 시간을 기록한다.
     long t0 = System.nanoTime();
 
     try {
-      // 3) ?�증 ?�큰?�서 ?�용???�별??sub�?추출?�다.
+      // 3) 인증 토큰에서 사용자 식별자 sub를 추출한다.
       String sub = AuthClaims.extractSub(httpRequest);
       if (sub == null || sub.isBlank()) {
         return ApiErrorResponses.forbidden(
-            "UNAUTHORIZED", "Emoji ?�정 권한???�습?�다.", t0);
+            "UNAUTHORIZED", "Emoji 수정 권한이 없습니다.", t0);
       }
 
-      // 4) ?�청 Body�?Emoji ?�정 DTO�???��?�화?�다.
+      // 4) 요청 Body를 Emoji 수정 DTO로 역직렬화한다.
       EmojiRequestDto.PatchOneDto dto =
           OM.readValue(httpRequest.body(), EmojiRequestDto.PatchOneDto.class);
 
-      // 5) Emoji ?�정 DTO???�청 값이 ?�효?��? 검증한??
+      // 5) Emoji 수정 DTO의 요청 값이 유효한지 검증한다.
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty()) {
         return ApiErrorResponses.badRequest(
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
       }
 
-      // 6) Route Path?�서 ?�정 ?�??Emoji ID�?추출?�다.
+      // 6) Route Path에서 수정 대상 Emoji ID를 추출한다.
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
-      // 7) Emoji ?�정 ?�청 객체�??�성?�고 ApplicationService??처리�??�임?�다.
+      // 7) Emoji 수정 요청 객체를 생성하고 ApplicationService에 처리를 위임한다.
       PatchEmojiResponse patchEmojiResponse =
           emojiApplicationService.patch(EmojiApiConverter.toPatchRequest(sub, id, dto));
 
-      // 8) Emoji ?�정 결과�??��? ?�답?�로 감싸 반환?�다.
+      // 8) Emoji 수정 결과를 표준 응답으로 감싸 반환한다.
       StandardResponse<PatchEmojiResponse> payload = StandardResponse.ok(patchEmojiResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (Exception e) {
-      // 9) Emoji ?�정 처리 �?발생???�외�?BadRequest ?�답?�로 변?�한??
+      // 9) Emoji 수정 처리 중 발생한 예외를 BadRequest 응답으로 변환한다.
       return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), "Emoji ?�정 처리 �??�류가 발생?�습?�다.", t0);
+          ErrorCode.BAD_REQUEST.getCode(), "Emoji 수정 처리 중 오류가 발생했습니다.", t0);
     }
   }
 }
