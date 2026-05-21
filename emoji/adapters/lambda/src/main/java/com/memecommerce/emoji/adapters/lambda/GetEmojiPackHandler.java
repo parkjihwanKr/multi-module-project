@@ -9,6 +9,7 @@ import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.usecase.response.GetEmojiPackResponse;
+import com.memecommerce.emotion.api.converter.EmojiApiConverter;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -48,7 +49,8 @@ public class GetEmojiPackHandler
       String role = AuthClaims.extractRole(httpRequest);
 
       // 4) Emoji 단건 조회를 ApplicationService에 위임한다.
-      GetEmojiPackResponse emojiResponse = emojiApplicationService.get(id, sub, role);
+      GetEmojiPackResponse emojiResponse
+          = emojiApplicationService.get(EmojiApiConverter.toGetRequest(id, sub, role));
 
       // 5) Emoji 조회 결과를 표준 응답으로 감싸 반환한다.
       StandardResponse<GetEmojiPackResponse> payload = StandardResponse.ok(emojiResponse);

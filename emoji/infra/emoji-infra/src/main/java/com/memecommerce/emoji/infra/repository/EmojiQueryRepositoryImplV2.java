@@ -77,7 +77,7 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
               .key(key)
               .build());
     } catch (DynamoDbException ddbException) {
-      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+      throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
     }
 
     if (response.item() == null || response.item().isEmpty())
@@ -119,7 +119,7 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
         response = dynamoDbClient.batchGetItem(
             BatchGetItemRequest.builder().requestItems(requestItems).build());
       } catch (DynamoDbException ddbException) {
-        throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+        throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
       }
       response.responses().getOrDefault(emojiTable, List.of()).stream()
           .map(EmojiItemMapper::toDomain)
@@ -159,7 +159,7 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
     try {
       response = dynamoDbClient.query(builder.build());
     } catch (DynamoDbException ddbException) {
-      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+      throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
     }
 
     List<GetSummarizedEmojiResult> items = response.items().stream()

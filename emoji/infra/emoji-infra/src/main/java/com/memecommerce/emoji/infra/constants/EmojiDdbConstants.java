@@ -50,11 +50,11 @@ public final class EmojiDdbConstants {
   public static final String VALUE_OWNER_SUB = ":ownerSub";
   public static final String VALUE_STATUS = ":status";
   public static final String VALUE_IS_DELETED = ":isDeleted";
+  public static final String VALUE_REJECTED = ":rejected";
 
   // 8) Expression value key - atomic update
   public static final String VALUE_PENDING = ":pending";
   public static final String VALUE_ACTIVE = ":active";
-  public static final String VALUE_DELETE = ":delete";
   public static final String VALUE_NAME = ":name";
   public static final String VALUE_DESCRIPTION = ":description";
   public static final String VALUE_PRIMARY_IMAGE_KEY = ":primaryImageKey";
@@ -94,17 +94,22 @@ public final class EmojiDdbConstants {
           + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
           + "ADD " + NAME_VER + " " + VALUE_VER_INC;
 
+  public static final String REPLACE_PRIMARY_EMOJI_IMAGE =
+      "SET "
+          + NAME_PRIMARY_IMAGE_KEY + " = " + VALUE_PRIMARY_IMAGE_KEY + ", "
+          + NAME_EMOJI_IMAGE_REFS + " = " + VALUE_EMOJI_IMAGE_REFS + ", "
+          + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
+          + "ADD " + NAME_VER + " " + VALUE_VER_INC;
+
   public static final String SOFT_DELETE_EMOJI =
       "SET "
-          + NAME_STATUS + " = " + VALUE_DELETE + ", "
           + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
           + NAME_IS_DELETED + " = " + VALUE_TRUE + ", "
-          + NAME_DELETED_AT + " = " + VALUE_DELETE_AT + ", "
+          + NAME_DELETED_AT + " = " + VALUE_DELETE_AT + " "
           + "ADD " + NAME_VER + " " + VALUE_VER_INC;
 
   public static final String RESTORE_EMOJI =
       "SET "
-          + NAME_STATUS + " = " + VALUE_PENDING + ", "
           + NAME_IS_DELETED + " = " + VALUE_FALSE + ", "
           + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + " "
           + "REMOVE " + NAME_DELETED_AT + " "
@@ -118,9 +123,6 @@ public final class EmojiDdbConstants {
       CONDITION_EXISTS_ID + " "
           + "AND " + NAME_VER + " = " + VALUE_VER;
 
-  public static final String CONDITION_NOT_STATUS_DELETE =
-      NAME_STATUS + " <> " + VALUE_DELETE;
-
   public static final String CONDITION_EXISTS_ID_AND_STATUS_PENDING =
       "attribute_exists(" + NAME_ID + ") "
           + "AND " + NAME_STATUS + " = " + VALUE_PENDING;
@@ -129,14 +131,15 @@ public final class EmojiDdbConstants {
       CONDITION_EXISTS_ID_AND_STATUS_PENDING + " "
           + "AND " + NAME_VER + " = " + VALUE_VER;
 
-  public static final String CONDITION_EXISTS_ID_AND_IS_DELETED_FALSE_AND_NOT_STATUS_DELETE =
+  public static final String CONDITION_EXISTS_ID_AND_NOT_DELETED =
       "attribute_exists(" + NAME_ID + ") "
           + "AND " + NAME_IS_DELETED + " = " + VALUE_FALSE + " "
-          + "AND " + CONDITION_NOT_STATUS_DELETE;
+          + "AND attribute_not_exists(" + NAME_DELETED_AT + ")";
 
-  public static final String CONDITION_EXISTS_ID_AND_IS_DELETED_TRUE_AND_STATUS_DELETE =
+  public static final String CONDITION_EXISTS_ID_AND_DELETED_AND_NOT_REJECTED =
       "attribute_exists(" + NAME_ID + ") "
-          + "AND " + NAME_IS_DELETED + " = " + VALUE_TRUE + " "
-          + "AND " + NAME_STATUS + " = " + VALUE_DELETE;
+          + "AND (" + NAME_IS_DELETED + " = " + VALUE_TRUE
+          + " OR attribute_exists(" + NAME_DELETED_AT + ")) "
+          + "AND " + NAME_STATUS + " <> " + VALUE_REJECTED;
 
 }

@@ -12,6 +12,7 @@ import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
+import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -73,6 +74,11 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
   @Override
   public EmojiImageRef patchImage(PatchEmojiPackImageCommand command) {
     return emojiAtomicRepository.patchImage(command, getNow());
+  }
+
+  @Override
+  public EmojiImageRef replacePrimaryImage(ReplacePrimaryEmojiImageCommand command) {
+    return emojiAtomicRepository.replacePrimaryImage(command, getNow());
   }
 
   private List<EmojiImageRef> getEmojiImageRefs(List<CreateEmojiImageCommand> commands) {

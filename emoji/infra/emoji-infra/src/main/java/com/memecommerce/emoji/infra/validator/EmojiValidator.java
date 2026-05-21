@@ -4,10 +4,11 @@ import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
-import com.memecommerce.emoji.infra.constants.EmojiConstants;
+import com.memecommerce.emoji.infra.constants.EmojiDdbConstants;
 import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
+import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.decision.ApproveEmojiPackImageDecision;
 import com.memecommerce.emoji.port.usecase.query.GetEmojiSummaryQuery;
 import java.time.Instant;
@@ -20,18 +21,17 @@ public class EmojiValidator {
   public void validateCreate(EmojiPack emojiPack) {
     requireNonNull("emojiPack", emojiPack);
     validateId(emojiPack.getId());
-    requireNonBlank(EmojiConstants.OWNER_SUB, emojiPack.getOwnerSub());
-    requireNonBlank(EmojiConstants.NAME, emojiPack.getName());
-    requireNonNull(EmojiConstants.CREATED_AT, emojiPack.getCreatedAt());
-    requireNonNull(EmojiConstants.UPDATED_AT, emojiPack.getUpdatedAt());
-    requireNonNull(EmojiConstants.VER, emojiPack.getVer());
-    requireNonNull(EmojiConstants.STATUS, emojiPack.getStatus());
-    requirePositive(EmojiConstants.VER, emojiPack.getVer());
-    validateDeletedFields(emojiPack.getDeletedAt(), emojiPack.getIsDeleted());
+    requireNonBlank(EmojiDdbConstants.OWNER_SUB, emojiPack.getOwnerSub());
+    requireNonBlank(EmojiDdbConstants.NAME, emojiPack.getName());
+    requireNonNull(EmojiDdbConstants.CREATED_AT, emojiPack.getCreatedAt());
+    requireNonNull(EmojiDdbConstants.UPDATED_AT, emojiPack.getUpdatedAt());
+    requireNonNull(EmojiDdbConstants.VER, emojiPack.getVer());
+    requireNonNull(EmojiDdbConstants.STATUS, emojiPack.getStatus());
+    requirePositive(EmojiDdbConstants.VER, emojiPack.getVer());
   }
 
   public void validateId(String id) {
-    requireNonBlank(EmojiConstants.ID, id);
+    requireNonBlank(EmojiDdbConstants.ID, id);
   }
 
   public void validateFindByIds(Set<String> ids) {
@@ -47,15 +47,15 @@ public class EmojiValidator {
     requireNonNull("pageRequest.size", size);
     requirePositive("pageRequest.size", size.longValue());
     if (query.isMine()) {
-      requireNonBlank(EmojiConstants.OWNER_SUB, query.getOwnerSub());
+      requireNonBlank(EmojiDdbConstants.OWNER_SUB, query.getOwnerSub());
     }
   }
 
   public void validatePatch(PatchEmojiPackCommand command, Instant now) {
     requireNonNull("patchEmojiPackCommand", command);
     validateId(command.getId());
-    requireNonBlank(EmojiConstants.OWNER_SUB, command.getOwnerSub());
-    requireNonBlank(EmojiConstants.NAME, command.getName());
+    requireNonBlank(EmojiDdbConstants.OWNER_SUB, command.getOwnerSub());
+    requireNonBlank(EmojiDdbConstants.NAME, command.getName());
     requireNonNull("emojiImageRefList", command.getEmojiImageRefList());
     if (command.getEmojiImageRefList().isEmpty()) {
       throw new EmojiCustomException(
@@ -136,8 +136,8 @@ public class EmojiValidator {
   public void validatePatchImage(PatchEmojiPackImageCommand command, Instant now){
     requireNonNull("patchEmojiPackImageCommand", command);
     requireNonBlank("emojiPackId", command.getEmojiPackId());
-    requireNonBlank(EmojiConstants.OWNER_SUB, command.getOwnerSub());
-    requireNonBlank(EmojiConstants.NAME, command.getName());
+    requireNonBlank(EmojiDdbConstants.OWNER_SUB, command.getOwnerSub());
+    requireNonBlank(EmojiDdbConstants.NAME, command.getName());
     requireNonBlank("emojiImageId", command.getEmojiImageId());
     requireNonNull("emojiImageRefList", command.getEmojiImageRefList());
     if (command.getEmojiImageRefList().isEmpty()) {
@@ -149,19 +149,21 @@ public class EmojiValidator {
     requireNonNull("now", now);
   }
 
-  private void validateDeletedFields(Instant deletedAt, Boolean isDeleted) {
-    if (Boolean.TRUE.equals(isDeleted) && deletedAt == null) {
+  public void validateReplacePrimaryImage(
+      ReplacePrimaryEmojiImageCommand command,
+      Instant now) {
+    requireNonNull("replacePrimaryEmojiImageCommand", command);
+    requireNonBlank("emojiPackId", command.getEmojiPackId());
+    requireNonBlank(EmojiDdbConstants.OWNER_SUB, command.getOwnerSub());
+    requireNonBlank("emojiImageId", command.getEmojiImageId());
+    requireNonNull("emojiImageRefList", command.getEmojiImageRefList());
+    if (command.getEmojiImageRefList().isEmpty()) {
       throw new EmojiCustomException(
           EmojiExceptionCode.INVALID_ARGUMENT,
-          EmojiConstants.DELETED_AT + " is required when "
-              + EmojiConstants.IS_DELETED + " is true.");
+          "emojiImageRefList must not be empty");
     }
-    if ((isDeleted == null || Boolean.FALSE.equals(isDeleted)) && deletedAt != null) {
-      throw new EmojiCustomException(
-          EmojiExceptionCode.INVALID_ARGUMENT,
-          EmojiConstants.DELETED_AT + " must be null when "
-              + EmojiConstants.IS_DELETED + " is false.");
-    }
+    requirePositive("expectedVer", command.getExpectedVer());
+    requireNonNull("now", now);
   }
 
   private void requireNonBlank(String fieldName, String value) {

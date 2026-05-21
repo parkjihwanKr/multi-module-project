@@ -4,10 +4,14 @@ import com.memecommerce.emoji.app.policy.get.GetEmojiPolicy;
 import com.memecommerce.emoji.app.policy.patch.ApproveEmojiPolicy;
 import com.memecommerce.emoji.app.policy.patch.PatchEmojiImagePolicy;
 import com.memecommerce.emoji.app.policy.patch.PatchEmojiPolicy;
+import com.memecommerce.emoji.app.policy.patch.ReplacePrimaryEmojiImagePolicy;
+import com.memecommerce.emoji.app.policy.softdelete.SoftDeleteEmojiPolicy;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.port.usecase.request.ApproveEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageFileRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
+import com.memecommerce.emoji.port.usecase.request.ReplacePrimaryEmojiImageRequest;
+import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import com.memecommerce.user.port.snapshot.UserFileIdentitySnapshot;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
@@ -20,6 +24,8 @@ public class EmojiPolicies {
   private final PatchEmojiImagePolicy patchImage;
   private final ApproveEmojiPolicy approve;
   private final GetEmojiPolicy get;
+  private final SoftDeleteEmojiPolicy softDelete;
+  private final ReplacePrimaryEmojiImagePolicy replacePrimaryEmojiImage;
   public void validatePatch(
       PatchEmojiRequest request,
       UserFileIdentitySnapshot userFileIdentitySnapshot,
@@ -46,5 +52,14 @@ public class EmojiPolicies {
 
   public void validateGet(EmojiPack emojiPack, String requesterSub, String requesterRole){
     get.validate(emojiPack, requesterSub, requesterRole);
+  }
+
+  public void validateSoftDelete(SoftDeleteEmojiPackRequest request, EmojiPack before){
+    softDelete.validate(request, before);
+  }
+
+  public void validateReplacePrimaryImage(
+      ReplacePrimaryEmojiImageRequest request, EmojiPack before) {
+    replacePrimaryEmojiImage.validate(request, before);
   }
 }

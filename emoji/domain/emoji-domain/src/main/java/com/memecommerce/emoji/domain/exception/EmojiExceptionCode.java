@@ -47,6 +47,21 @@ public enum EmojiExceptionCode {
   NOT_FOUND_IMAGE_REF(
       HttpStatusCode.NOT_FOUND, "EMOJI-013",
       "이모지 이미지를 찾을 수 없습니다."),
+  INFRA_CONFIGURATION_ERROR(
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "EMOJI-014",
+      "이모지 인프라 설정 값이 올바르지 않습니다."),
+  DDB_ERROR(
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "EMOJI-015",
+      "이모지 DynamoDB 요청 처리 중 오류가 발생했습니다."),
+  INVALID_STORED_ITEM(
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "EMOJI-016",
+      "저장된 이모지 항목의 속성 값이 올바르지 않습니다."),
+  REJECTED_STATUS_CANNOT_RESTORE(
+      HttpStatusCode.BAD_REQUEST, "EMOJI-017",
+      "거절된 이모지 팩은 복구할 수 없습니다."),
+  EXTERNAL_FILE_ERROR(
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "EMOJI-018",
+      "이모지 파일 요청 처리 중 오류가 발생했습니다."),
   ;
 
   private final int status;

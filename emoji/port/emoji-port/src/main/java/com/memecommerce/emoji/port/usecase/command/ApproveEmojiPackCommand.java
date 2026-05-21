@@ -30,7 +30,7 @@ public class ApproveEmojiPackCommand {
     if (imageDecisions == null || imageDecisions.isEmpty())
       throw new EmojiCustomException(EmojiExceptionCode.REQUIRED_IMAGE_DECISIONS);
     if (expectedVer == null || expectedVer <= 0L)
-      throw new EmojiCustomException(EmojiExceptionCode.VER_IS_POSITIVE);
+      throw new EmojiCustomException(EmojiExceptionCode.INVALID_ARGUMENT, "expectedVer");
     this.emojiImageRefs = emojiImageRefs;
     this.imageDecisions = imageDecisions;
     this.expectedVer = expectedVer;

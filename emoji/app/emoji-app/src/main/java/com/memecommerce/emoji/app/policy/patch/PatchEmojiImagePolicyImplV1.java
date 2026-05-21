@@ -35,7 +35,7 @@ public class PatchEmojiImagePolicyImplV1 implements PatchEmojiImagePolicy {
   public void validateCreatedFileSnapshots(List<FileSnapshot> fileSnapshots) {
     if (fileSnapshots == null || fileSnapshots.size() != 1 || fileSnapshots.get(0) == null) {
       throw new EmojiCustomException(
-          EmojiExceptionCode.INVALID_ARGUMENT,
+          EmojiExceptionCode.EXTERNAL_FILE_ERROR,
           "created file snapshot must match requested emoji image");
     }
   }

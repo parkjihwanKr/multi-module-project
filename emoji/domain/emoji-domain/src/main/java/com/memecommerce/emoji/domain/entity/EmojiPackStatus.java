@@ -5,8 +5,7 @@ import java.util.Arrays;
 public enum EmojiPackStatus {
   PENDING("PENDING"),
   ACTIVE("ACTIVE"),
-  REJECTED("REJECTED"),
-  DELETE("DELETE");
+  REJECTED("REJECTED");
 
   private final String code;
 

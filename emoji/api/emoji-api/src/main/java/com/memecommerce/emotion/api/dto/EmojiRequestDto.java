@@ -58,6 +58,18 @@ public class EmojiRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
+  public static class ReplacePrimaryImageDto {
+    @NotBlank(message = "emojiImageId is required")
+    private String emojiImageId;
+
+    @NotBlank(message = "replacedEmojiImageId is required")
+    private String replacedEmojiImageId;
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
   public static class ApprovePackImageDto {
     @NotBlank(message = "id is required")
     private String id;

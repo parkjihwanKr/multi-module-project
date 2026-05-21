@@ -33,7 +33,7 @@ public class EmojiItemMapper {
       throw e;
     } catch (RuntimeException e) {
       throw new EmojiCustomException(
-          EmojiExceptionCode.INVALID_ARGUMENT,
+          EmojiExceptionCode.INVALID_STORED_ITEM,
           "Emoji item Attribute 안의 값이 잘못 설정되었습니다.");
     }
   }
@@ -52,7 +52,7 @@ public class EmojiItemMapper {
     Map<String, AttributeValue> map = value.m();
     if (map == null || map.isEmpty()) {
       throw new EmojiCustomException(
-          EmojiExceptionCode.INVALID_ARGUMENT,
+          EmojiExceptionCode.INVALID_STORED_ITEM,
           "emojiImageRef must not be empty.");
     }
 
@@ -72,7 +72,7 @@ public class EmojiItemMapper {
       throw e;
     } catch (RuntimeException e) {
       throw new EmojiCustomException(
-          EmojiExceptionCode.INVALID_ARGUMENT,
+          EmojiExceptionCode.INVALID_STORED_ITEM,
           "invalid emoji image ref attribute value.");
     }
   }
@@ -99,7 +99,7 @@ public class EmojiItemMapper {
       return Long.parseLong(value.n());
     } catch (NumberFormatException e) {
       throw new EmojiCustomException(
-          EmojiExceptionCode.INVALID_ARGUMENT,
+          EmojiExceptionCode.INVALID_STORED_ITEM,
           "파라미터 안의 잘못된 숫자 타입이 설정 되었습니다. key=" + key);
     }
   }
@@ -108,13 +108,13 @@ public class EmojiItemMapper {
     AttributeValue value = item.get(key);
     if (value == null) {
       throw new EmojiCustomException(
-          EmojiExceptionCode.INVALID_ARGUMENT,
+          EmojiExceptionCode.INVALID_STORED_ITEM,
           "value 안에 공란이 설정되었습니다. key=" + key);
     }
     Instant instant = toInstant(value);
     if (instant == null) {
       throw new EmojiCustomException(
-          EmojiExceptionCode.INVALID_ARGUMENT,
+          EmojiExceptionCode.INVALID_STORED_ITEM,
           "Instant 타입으로 설정되어야합니다 또는 공란으로 설정되었습니다. key=" + key);
     }
     return instant;
@@ -140,7 +140,7 @@ public class EmojiItemMapper {
       }
     } catch (RuntimeException e) {
       throw new EmojiCustomException(
-          EmojiExceptionCode.INVALID_ARGUMENT,
+          EmojiExceptionCode.INVALID_STORED_ITEM,
           "잘못된 Instant 타입으로 설정하였습니다.");
     }
     return null;
