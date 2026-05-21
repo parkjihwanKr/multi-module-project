@@ -39,6 +39,7 @@ jobs:
         com/memecommerce/emoji/adapters/lambda/GetEmojiPackSummaryPageHandler.class
         com/memecommerce/emoji/adapters/lambda/PatchEmojiPackHandler.class
         com/memecommerce/emoji/adapters/lambda/PatchEmojiImageHandler.class
+        com/memecommerce/emoji/adapters/lambda/ReplacePrimaryEmojiImageHandler.class
         com/memecommerce/emoji/adapters/lambda/ApproveEmojiPackHandler.class
         com/memecommerce/emoji/adapters/lambda/RestoreEmojiPackHandler.class
         com/memecommerce/emoji/adapters/lambda/SoftDeleteEmojiPackHandler.class
