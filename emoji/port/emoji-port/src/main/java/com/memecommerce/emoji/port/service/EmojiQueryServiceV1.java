@@ -7,5 +7,5 @@ import com.memecommerce.emoji.port.usecase.result.GetSummarizedEmojiResult;
 
 public interface EmojiQueryServiceV1 {
   EmojiPack getById(String id);
-  PageResult<GetSummarizedEmojiResult> summarized(GetEmojiSummaryQuery query);
+  PageResult<GetSummarizedEmojiResult> getSummaryPage(GetEmojiSummaryQuery query);
 }

@@ -28,7 +28,7 @@ import java.util.Objects;
 // Lambda Func name : "patch-emoji-image-adapters"
 // Route Path : PATCH /v1/emojis/{id}/images/{emojiImageId}
 public class PatchEmojiImageHandler
-  implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final String ILLUSTRATOR = "ILLUSTRATOR";
   private static final Validator VALIDATOR =
@@ -43,42 +43,38 @@ public class PatchEmojiImageHandler
 
   public PatchEmojiImageHandler(EmojiApplicationServiceV1 emojiApplicationService) {
     this.emojiApplicationService = Objects.requireNonNull(emojiApplicationService);
-  }  
-  
+  }
+
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
-      APIGatewayV2HTTPEvent event, Context context){
+      APIGatewayV2HTTPEvent event, Context context) {
     long t0 = System.nanoTime();
     var httpRequest = new ApiGwV2RequestAdapter(event);
     try {
-      // 3) 인증 토큰에서 사용자 식별자 sub/role를 추출한다.
       String sub = AuthClaims.extractSub(httpRequest);
       String role = AuthClaims.extractRole(httpRequest);
       validateAccess(sub, role, t0);
 
-      String emojiId = GatewayRequestParams.requirePathParam(httpRequest,"id");
-      String emojiImageId
-          = GatewayRequestParams.requirePathParam(httpRequest, "emojiImageId");
+      String emojiId = GatewayRequestParams.requirePathParam(httpRequest, "id");
+      String emojiImageId =
+          GatewayRequestParams.requirePathParam(httpRequest, "emojiImageId");
 
-      // 4) 요청 Body를 EmojiPack 생성 DTO로 역직렬화한다.
       EmojiRequestDto.ImageDto dto =
           OM.readValue(httpRequest.body(), EmojiRequestDto.ImageDto.class);
 
-      // 5) EmojiPack 생성 DTO의 요청 값이 유효한지 검증한다.
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty()) {
         return ApiErrorResponses.badRequest(
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
       }
 
-      // 이미지 변경 요청
-      PatchEmojiImageResponse response
-          = emojiApplicationService.patchImage(
+      PatchEmojiImageResponse response =
+          emojiApplicationService.patchImage(
               EmojiApiConverter.toPatchImageFileRequest(
                   emojiId, emojiImageId, sub, role, dto));
 
-      StandardResponse<PatchEmojiImageResponse> payload
-          = StandardResponse.ok(response);
+      StandardResponse<PatchEmojiImageResponse> payload =
+          StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (BusinessException e) {
       return ApiErrorResponses.customError(
@@ -88,28 +84,27 @@ public class PatchEmojiImageHandler
           ErrorCode.VALID_ERROR.getCode(), e.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), "Emoji approve failed.", t0);
+          ErrorCode.BAD_REQUEST.getCode(), "Emoji patch image failed.", t0);
     }
   }
 
-  private void validateAccess(String sub, String role, long t0){
-    if (sub == null || sub.isBlank())
+  private void validateAccess(String sub, String role, long t0) {
+    if (sub == null || sub.isBlank() || role == null || role.isBlank())
       ApiErrorResponses.forbidden(
-          "UNAUTHORIZED", "EmojiPack 생성 권한이 없습니다.", t0);
+          "UNAUTHORIZED", "로그인 인증 정보가 전달되지 않았습니다.", t0);
 
-    if (role == null || role.isBlank())
+    if (!ILLUSTRATOR.equals(normalizeRole(role)))
       ApiErrorResponses.forbidden(
-          "UNAUTHORIZED", "EmojiPack 생성 권한이 없습니다.", t0);
+          "UNAUTHORIZED", "로그인 인증 권한이 전달되지 않았습니다.", t0);
 
-    // 이미지는 illustractor만 가능
-    if (ILLUSTRATOR.equals(normalizeRole(role)))
-      throw new IllegalArgumentException();
   }
 
-  private String normalizeRole(String authority){
+  private String normalizeRole(String authority) {
     String prefix = "ROLE_";
     String normalizedAuthority = authority.toUpperCase(Locale.ROOT);
-    if (!normalizedAuthority.startsWith(prefix)) return normalizedAuthority;
+    if (!normalizedAuthority.startsWith(prefix)) {
+      return normalizedAuthority;
+    }
     return normalizedAuthority.substring(prefix.length());
   }
 }

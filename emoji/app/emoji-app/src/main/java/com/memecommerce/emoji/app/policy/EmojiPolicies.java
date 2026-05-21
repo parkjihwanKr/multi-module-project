@@ -8,8 +8,10 @@ import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.port.usecase.request.ApproveEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageFileRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
+import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import com.memecommerce.user.port.snapshot.UserFileIdentitySnapshot;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -30,6 +32,10 @@ public class EmojiPolicies {
       UserFileIdentitySnapshot userFileIdentitySnapshot,
       EmojiPack before){
     patchImage.validate(request, userFileIdentitySnapshot, before);
+  }
+
+  public void validatePatchImageCreatedFileSnapshots(List<FileSnapshot> fileSnapshots) {
+    patchImage.validateCreatedFileSnapshots(fileSnapshots);
   }
 
   public void validateApprove(

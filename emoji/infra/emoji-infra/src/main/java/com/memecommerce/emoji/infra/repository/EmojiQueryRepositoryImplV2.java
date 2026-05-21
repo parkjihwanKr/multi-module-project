@@ -31,6 +31,7 @@ import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.VALUE_STA
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.infra.codec.EmojiCursorCodec;
+import com.memecommerce.emoji.infra.mapper.EmojiItemMapper;
 import com.memecommerce.emoji.infra.mapper.GetEmojiItemMapper;
 import com.memecommerce.emoji.infra.validator.EmojiValidator;
 import com.memecommerce.emoji.port.repository.EmojiQueryRepositoryV2;
@@ -85,7 +86,7 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
     if (response.item() == null || response.item().isEmpty())
       return Optional.empty();
 
-    return Optional.of(GetEmojiItemMapper.toEmoji(response.item()));
+    return Optional.of(EmojiItemMapper.toDomain(response.item()));
   }
 
   @Override
@@ -120,7 +121,7 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
       response = dynamoDbClient.batchGetItem(
           BatchGetItemRequest.builder().requestItems(requestItems).build());
       response.responses().getOrDefault(emojiTable, List.of()).stream()
-          .map(GetEmojiItemMapper::toEmoji)
+          .map(EmojiItemMapper::toDomain)
           .forEach(result::add);
       requestItems = response.unprocessedKeys();
     } while (requestItems != null && !requestItems.isEmpty());
@@ -129,7 +130,7 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
   }
 
   @Override
-  public PageResult<GetSummarizedEmojiResult> getSummaries(GetEmojiSummaryQuery query) {
+  public PageResult<GetSummarizedEmojiResult> getSummaryPage(GetEmojiSummaryQuery query) {
     emojiValidator.validateGetSummaries(query);
 
     QueryPlan plan = resolvePlan(query);

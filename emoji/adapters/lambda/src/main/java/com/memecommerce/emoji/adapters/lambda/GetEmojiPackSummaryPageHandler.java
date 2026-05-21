@@ -78,7 +78,7 @@ public class GetEmojiPackSummaryPageHandler
 
       // 8) Emoji 요약 목록 페이지 조회를 ApplicationService에 위임한다.
       PageResult<GetSummarizedEmojiPackResponse> response =
-          emojiApplicationService.summarized(request);
+          emojiApplicationService.getSummaryPage(request);
 
       // 9) Emoji 요약 목록 조회 결과를 표준 응답으로 감싸 반환한다.
       StandardResponse<PageResult<GetSummarizedEmojiPackResponse>> payload =

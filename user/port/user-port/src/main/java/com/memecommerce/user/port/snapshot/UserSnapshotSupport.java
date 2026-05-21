@@ -10,6 +10,10 @@ public class UserSnapshotSupport {
     return removePrefix(role.getAuthority());
   }
 
+  public static String getNormalizedAuthority(String authority){
+    return removePrefix(authority);
+  }
+
   private static String removePrefix(String authority){
     String prefix = "ROLE_";
     String normalizedAuthority = authority.toUpperCase(Locale.ROOT);

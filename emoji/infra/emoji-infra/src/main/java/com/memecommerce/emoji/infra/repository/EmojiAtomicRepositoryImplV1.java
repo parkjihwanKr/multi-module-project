@@ -12,15 +12,15 @@ import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.infra.constants.EmojiConstants;
 import com.memecommerce.emoji.infra.constants.EmojiDdbConstants;
 import com.memecommerce.emoji.infra.mapper.CreateEmojiItemMapper;
-import com.memecommerce.emoji.infra.mapper.GetEmojiItemMapper;
+import com.memecommerce.emoji.infra.mapper.EmojiItemMapper;
 import com.memecommerce.emoji.infra.mapper.PatchEmojiItemMapper;
 import com.memecommerce.emoji.infra.validator.EmojiValidator;
 import com.memecommerce.emoji.port.repository.EmojiAtomicRepositoryV1;
 import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.decision.ApproveEmojiPackImageDecision;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -68,7 +68,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
 
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(emojiTable)
-        .key(pk(patchEmojiPackCommand.getId()))
+        .key(EmojiRepositorySupport.pk(patchEmojiPackCommand.getId()))
         .updateExpression(EmojiDdbConstants.UPDATE_PATCH_EMOJI)
         .conditionExpression(EmojiDdbConstants.CONDITION_EXISTS_ID_AND_VER)
         .expressionAttributeNames(
@@ -111,7 +111,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
 
     try {
       UpdateItemResponse res = dynamoDbClient.updateItem(req);
-      return GetEmojiItemMapper.toEmoji(res.attributes());
+      return EmojiItemMapper.toDomain(res.attributes());
     } catch (ConditionalCheckFailedException ccfe) {
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     }
@@ -128,7 +128,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
 
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(emojiTable)
-        .key(pk(approveEmojiPackCommand.getId()))
+        .key(EmojiRepositorySupport.pk(approveEmojiPackCommand.getId()))
         .updateExpression(EmojiDdbConstants.APPROVE_EMOJI)
         .conditionExpression(EmojiDdbConstants.CONDITION_EXISTS_ID_AND_STATUS_PENDING_AND_VER)
         // fields : prefix '#'
@@ -160,7 +160,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
 
     try {
       UpdateItemResponse res = dynamoDbClient.updateItem(req);
-      return GetEmojiItemMapper.toEmoji(res.attributes());
+      return EmojiItemMapper.toDomain(res.attributes());
     } catch (ConditionalCheckFailedException ccfe) {
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     }
@@ -172,12 +172,10 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
 
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(emojiTable)
-        .key(pk(id))
+        .key(EmojiRepositorySupport.pk(id))
         .updateExpression(EmojiDdbConstants.SOFT_DELETE_EMOJI)
-        // false ?곹깭??Emoji留?softDelete媛 媛?ν빐?쇳븯湲곗뿉
         .conditionExpression(
             EmojiDdbConstants.CONDITION_EXISTS_ID_AND_IS_DELETED_FALSE_AND_NOT_STATUS_DELETE)
-        // fields : prefix '#'
         .expressionAttributeNames(
             Map.of(
                 EmojiDdbConstants.NAME_ID, ID,
@@ -213,7 +211,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
 
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(emojiTable)
-        .key(pk(id))
+        .key(EmojiRepositorySupport.pk(id))
         .updateExpression(EmojiDdbConstants.RESTORE_EMOJI)
         .conditionExpression(
             EmojiDdbConstants.CONDITION_EXISTS_ID_AND_IS_DELETED_TRUE_AND_STATUS_DELETE)
@@ -247,12 +245,63 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
     }
   }
 
-  private Map<String, AttributeValue> pk(String id) {
-    Map<String, AttributeValue> key = new HashMap<>();
-    key.put(ID, AttributeValue.fromS(id));
-    return key;
-  }
+  @Override
+  public EmojiImageRef patchImage(PatchEmojiPackImageCommand command, Instant now) {
+    emojiValidator.validatePatchImage(command, now);
 
+    UpdateItemRequest request = UpdateItemRequest.builder()
+        .tableName(emojiTable)
+        .key(EmojiRepositorySupport.pk(command.getEmojiPackId()))
+        .updateExpression(EmojiDdbConstants.UPDATE_PATCH_EMOJI)
+        .conditionExpression(EmojiDdbConstants.CONDITION_EXISTS_ID_AND_VER)
+        .expressionAttributeNames(
+            Map.of(
+                EmojiDdbConstants.NAME_ID, ID,
+                EmojiDdbConstants.NAME_STATUS, EmojiConstants.STATUS,
+                EmojiDdbConstants.NAME_NAME, EmojiConstants.NAME,
+                EmojiDdbConstants.NAME_DESCRIPTION, EmojiConstants.DESCRIPTION,
+                EmojiDdbConstants.NAME_PRIMARY_IMAGE_KEY, EmojiConstants.PRIMARY_IMAGE_KEY,
+                EmojiDdbConstants.NAME_EMOJI_IMAGE_REFS, EmojiConstants.EMOJI_IMAGE_REFS,
+                EmojiDdbConstants.NAME_UPDATED_AT, EmojiConstants.UPDATED_AT,
+                EmojiDdbConstants.NAME_VER, EmojiConstants.VER
+            )
+        )
+        .expressionAttributeValues(
+            Map.of(
+                EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiPackStatus.PENDING.getCode()),
+                EmojiDdbConstants.VALUE_NAME, AttributeValue.fromS(command.getName()),
+                EmojiDdbConstants.VALUE_DESCRIPTION,
+                AttributeValue.fromS(PatchEmojiItemMapper.nullToEmpty(command.getDescription())),
+                EmojiDdbConstants.VALUE_PRIMARY_IMAGE_KEY, AttributeValue.fromS(
+                    PatchEmojiItemMapper.nullToEmpty(
+                        PatchEmojiItemMapper.resolvePrimaryImageKey(command.getEmojiImageRefList())
+                    )
+                ),
+                EmojiDdbConstants.VALUE_EMOJI_IMAGE_REFS, AttributeValue.builder()
+                    .l(PatchEmojiItemMapper.toEmojiImageRefAttributeValues(
+                        command.getEmojiImageRefList()))
+                    .build(),
+                EmojiDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromS(now.toString()),
+                EmojiDdbConstants.VALUE_VER, AttributeValue.fromN(
+                    String.valueOf(command.getExpectedVer())),
+                EmojiDdbConstants.VALUE_VER_INC, AttributeValue.fromN("1")
+            )
+        )
+        .returnValues(ReturnValue.ALL_NEW)
+        .build();
+
+    try {
+      UpdateItemResponse response = dynamoDbClient.updateItem(request);
+      return EmojiItemMapper.toDomain(response.attributes())
+          .getEmojiImageRefs()
+          .stream()
+          .filter(imageRef -> command.getEmojiImageId().equals(imageRef.getId()))
+          .findFirst()
+          .orElseThrow(() -> new EmojiCustomException(EmojiExceptionCode.NOT_FOUND_IMAGE_REF));
+    } catch (ConditionalCheckFailedException ccfe) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    }
+  }
   private List<EmojiImageRef> applyImageDecisions(
       List<EmojiImageRef> imageRefs,
       List<ApproveEmojiPackImageDecision> decisions) {

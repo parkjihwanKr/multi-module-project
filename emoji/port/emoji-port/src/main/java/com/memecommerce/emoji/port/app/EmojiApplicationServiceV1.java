@@ -18,7 +18,7 @@ import com.memecommerce.emoji.port.usecase.response.SoftDeleteEmojiPackResponse;
 public interface EmojiApplicationServiceV1 {
   CreateEmojiPackResponse create(CreateEmojiPackRequest request);
   GetEmojiPackResponse get(String id);
-  PageResult<GetSummarizedEmojiPackResponse> summarized(GetEmojiPackSummaryPageRequest request);
+  PageResult<GetSummarizedEmojiPackResponse> getSummaryPage(GetEmojiPackSummaryPageRequest request);
   PatchEmojiResponse patch(PatchEmojiRequest request);
   ApproveEmojiPackResponse approve(ApproveEmojiPackRequest request);
   SoftDeleteEmojiPackResponse softDelete(SoftDeleteEmojiPackRequest request);

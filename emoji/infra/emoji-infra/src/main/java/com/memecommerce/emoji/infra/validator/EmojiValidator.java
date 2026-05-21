@@ -7,6 +7,7 @@ import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.infra.constants.EmojiConstants;
 import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.decision.ApproveEmojiPackImageDecision;
 import com.memecommerce.emoji.port.usecase.query.GetEmojiSummaryQuery;
 import java.time.Instant;
@@ -129,6 +130,22 @@ public class EmojiValidator {
 
   public void validateRestore(String id, Instant now) {
     validateId(id);
+    requireNonNull("now", now);
+  }
+
+  public void validatePatchImage(PatchEmojiPackImageCommand command, Instant now){
+    requireNonNull("patchEmojiPackImageCommand", command);
+    requireNonBlank("emojiPackId", command.getEmojiPackId());
+    requireNonBlank(EmojiConstants.OWNER_SUB, command.getOwnerSub());
+    requireNonBlank(EmojiConstants.NAME, command.getName());
+    requireNonBlank("emojiImageId", command.getEmojiImageId());
+    requireNonNull("emojiImageRefList", command.getEmojiImageRefList());
+    if (command.getEmojiImageRefList().isEmpty()) {
+      throw new EmojiCustomException(
+          EmojiExceptionCode.INVALID_ARGUMENT,
+          "emojiImageRefList must not be empty");
+    }
+    requirePositive("expectedVer", command.getExpectedVer());
     requireNonNull("now", now);
   }
 

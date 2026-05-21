@@ -1,6 +1,6 @@
 package com.memecommerce.emoji.port.usecase.response;
 
-import com.memecommerce.common.utils.ResponseSupport;
+import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
@@ -30,8 +30,8 @@ public class GetEmojiPackResponse {
     this.description = description;
     this.status = status.getCode();
     this.ownerSub = ownerSub;
-    this.createdAt = ResponseSupport.isoInstant(createdAt);
-    this.updatedAt = ResponseSupport.isoInstant(updatedAt);
+    this.createdAt = UseCaseSupport.isoInstant(createdAt);
+    this.updatedAt = UseCaseSupport.isoInstant(updatedAt);
     this.emojiImageRefs = emojiImageRefs;
   }
 

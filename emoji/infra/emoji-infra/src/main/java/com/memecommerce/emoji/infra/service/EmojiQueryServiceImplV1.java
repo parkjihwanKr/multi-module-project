@@ -22,7 +22,7 @@ public class EmojiQueryServiceImplV1 implements EmojiQueryServiceV1 {
   }
 
   @Override
-  public PageResult<GetSummarizedEmojiResult> summarized(GetEmojiSummaryQuery query) {
-    return emojiQueryRepository.getSummaries(query);
+  public PageResult<GetSummarizedEmojiResult> getSummaryPage(GetEmojiSummaryQuery query) {
+    return emojiQueryRepository.getSummaryPage(query);
   }
 }
