@@ -1,7 +1,9 @@
 package com.memecommerce.emoji.domain.entity;
 
 import java.util.Arrays;
+import lombok.Getter;
 
+@Getter
 public enum EmojiPackStatus {
   PENDING("PENDING"),
   ACTIVE("ACTIVE"),

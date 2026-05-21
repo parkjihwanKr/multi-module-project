@@ -36,7 +36,11 @@ public final class PatchEmojiItemMapper extends EmojiItemMapper {
     map.put(EmojiDdbConstants.FILE_KEY, AttributeValue.fromS(imageCommand.getFileKey()));
     map.put(EmojiDdbConstants.ORIGINAL_FILENAME, AttributeValue.fromS(nullToEmpty(imageCommand.getOriginalFilename())));
     map.put(EmojiDdbConstants.MIME_TYPE, AttributeValue.fromS(nullToEmpty(imageCommand.getContentType())));
-    map.put(EmojiDdbConstants.STATUS, AttributeValue.fromS(EmojiImageStatus.PENDING.getCode()));
+    map.put(
+        EmojiDdbConstants.STATUS,
+        AttributeValue.fromS(
+            (imageCommand.getStatus() == null ? EmojiImageStatus.PENDING : imageCommand.getStatus())
+                .getCode()));
     map.put(
         EmojiDdbConstants.PRIMARY,
         AttributeValue.builder()
@@ -46,6 +50,9 @@ public final class PatchEmojiItemMapper extends EmojiItemMapper {
 
     if (imageCommand.getSize() != null)
       map.put(EmojiDdbConstants.SIZE, AttributeValue.fromN(String.valueOf(imageCommand.getSize())));
+    if (imageCommand.getRejectReason() != null && !imageCommand.getRejectReason().isBlank()) {
+      map.put(EmojiDdbConstants.REJECT_REASON, AttributeValue.fromS(imageCommand.getRejectReason()));
+    }
 
     return AttributeValue.builder()
         .m(map)

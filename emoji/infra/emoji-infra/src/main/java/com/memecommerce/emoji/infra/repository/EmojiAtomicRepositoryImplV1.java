@@ -364,10 +364,11 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .tableName(emojiTable)
         .key(EmojiRepositorySupport.pk(command.getEmojiPackId()))
         .updateExpression(EmojiDdbConstants.REPLACE_PRIMARY_EMOJI_IMAGE)
-        .conditionExpression(EmojiDdbConstants.CONDITION_EXISTS_ID_AND_VER)
+        .conditionExpression(EmojiDdbConstants.CONDITION_EXISTS_ID_AND_VER_AND_NOT_REJECTED)
         .expressionAttributeNames(
             Map.of(
                 EmojiDdbConstants.NAME_ID, ID,
+                EmojiDdbConstants.NAME_STATUS, EmojiDdbConstants.STATUS,
                 EmojiDdbConstants.NAME_PRIMARY_IMAGE_KEY, EmojiDdbConstants.PRIMARY_IMAGE_KEY,
                 EmojiDdbConstants.NAME_EMOJI_IMAGE_REFS, EmojiDdbConstants.EMOJI_IMAGE_REFS,
                 EmojiDdbConstants.NAME_UPDATED_AT, EmojiDdbConstants.UPDATED_AT,
@@ -385,6 +386,8 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
                 EmojiDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromS(now.toString()),
                 EmojiDdbConstants.VALUE_VER, AttributeValue.fromN(
                     String.valueOf(command.getExpectedVer())),
+                EmojiDdbConstants.VALUE_REJECTED,
+                AttributeValue.fromS(EmojiPackStatus.REJECTED.getCode()),
                 EmojiDdbConstants.VALUE_VER_INC, AttributeValue.fromN("1")
             )
         )

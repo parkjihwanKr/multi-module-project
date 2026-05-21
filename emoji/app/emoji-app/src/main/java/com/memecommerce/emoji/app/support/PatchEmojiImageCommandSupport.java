@@ -31,7 +31,9 @@ public final class PatchEmojiImageCommandSupport {
         imageRef.getOriginalFilename(),
         imageRef.getMimeType(),
         imageRef.getSize(),
-        imageRef.isPrimary());
+        imageRef.isPrimary(),
+        imageRef.getStatus(),
+        imageRef.getRejectReason());
   }
 
   public static List<PatchEmojiImageCommand> toReplacePrimaryImageCommands(

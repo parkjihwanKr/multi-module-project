@@ -123,6 +123,10 @@ public final class EmojiDdbConstants {
       CONDITION_EXISTS_ID + " "
           + "AND " + NAME_VER + " = " + VALUE_VER;
 
+  public static final String CONDITION_EXISTS_ID_AND_VER_AND_NOT_REJECTED =
+      CONDITION_EXISTS_ID_AND_VER + " "
+          + "AND " + NAME_STATUS + " <> " + VALUE_REJECTED;
+
   public static final String CONDITION_EXISTS_ID_AND_STATUS_PENDING =
       "attribute_exists(" + NAME_ID + ") "
           + "AND " + NAME_STATUS + " = " + VALUE_PENDING;
