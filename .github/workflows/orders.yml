@@ -1,15 +1,15 @@
 name: Orders
 
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'order/**'
-      - 'infra/cfn/order/order.yml'
-      - '.github/workflows/orders.yml'
-      - '.github/workflows/order-libs.yml'
-      - '.github/workflows/order-adapters.yml'
-      - '.github/workflows/cfn-setup-order.yml'
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'order/**'
+#      - 'infra/cfn/order/order.yml'
+#      - '.github/workflows/orders.yml'
+#      - '.github/workflows/order-libs.yml'
+#      - '.github/workflows/order-adapters.yml'
+#      - '.github/workflows/cfn-setup-order.yml'
 
 permissions:
   contents: read

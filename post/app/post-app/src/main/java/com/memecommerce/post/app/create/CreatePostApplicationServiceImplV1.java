@@ -18,6 +18,7 @@ import com.memecommerce.post.port.usecase.response.CreatePostResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.util.List;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -110,13 +111,9 @@ public class CreatePostApplicationServiceImplV1 implements CreatePostApplication
     if (!pinned) return;
 
     // 2) 사용자 역할 문자열 정규화
-    String normalizedRole = role == null ? null : role.trim().toUpperCase();
+    String normalizedRole = role == null ? null : role.trim().toUpperCase(Locale.ROOT);
 
-    // 3) ROLE_ 접두사가 있으면 제거
-    if (normalizedRole != null && normalizedRole.startsWith("ROLE_"))
-      normalizedRole = normalizedRole.substring("ROLE_".length());
-
-    // 4) 관리자 권한이 아니면 고정 게시글 생성/수정 불가
+    // 3) 관리자 권한이 아니면 고정 게시글 생성/수정 불가
     if (!"ADMIN".equals(normalizedRole))
       throw new PostCustomException(PostExceptionCode.UNAUTHORIZED_CREATE_OR_UPDATE);
   }

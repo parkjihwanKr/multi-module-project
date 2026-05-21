@@ -10,6 +10,8 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.Delete;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
@@ -169,6 +171,30 @@ public final class S3ObjectStorage implements ObjectStoragePort {
                 + ", message=" + e.getMessage(),
             e);
       }
+    }
+  }
+
+  @Override
+  public boolean exists(String bucket, String key) {
+    requireBucket(bucket);
+    if (key == null || key.isBlank()) {
+      return false;
+    }
+
+    try {
+      s3.headObject(
+          HeadObjectRequest.builder()
+              .bucket(bucket)
+              .key(key.trim())
+              .build());
+      return true;
+    } catch (NoSuchKeyException e) {
+      return false;
+    } catch (S3Exception e) {
+      if (e.statusCode() == 404) {
+        return false;
+      }
+      throw e;
     }
   }
 

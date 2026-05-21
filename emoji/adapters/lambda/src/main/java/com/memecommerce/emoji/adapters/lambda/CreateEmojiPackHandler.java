@@ -22,7 +22,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.Objects;
 
-// Lambda Func name : "create-emoji-adapters"
+// Lambda Func name : "create-emoji-pack-adapters"
 // Route Path : POST /v1/emojis
 public class CreateEmojiPackHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -55,30 +55,30 @@ public class CreateEmojiPackHandler
       String sub = AuthClaims.extractSub(httpRequest);
       if (sub == null || sub.isBlank()) {
         return ApiErrorResponses.forbidden(
-            "UNAUTHORIZED", "Emoji 생성 권한이 없습니다.", t0);
+            "UNAUTHORIZED", "EmojiPack 생성 권한이 없습니다.", t0);
       }
 
-      // 4) 요청 Body를 Emoji 생성 DTO로 역직렬화한다.
+      // 4) 요청 Body를 EmojiPack 생성 DTO로 역직렬화한다.
       EmojiRequestDto.CreateOneDto dto =
           OM.readValue(httpRequest.body(), EmojiRequestDto.CreateOneDto.class);
 
-      // 5) Emoji 생성 DTO의 요청 값이 유효한지 검증한다.
+      // 5) EmojiPack 생성 DTO의 요청 값이 유효한지 검증한다.
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty()) {
         return ApiErrorResponses.badRequest(
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
       }
 
-      // 6) Emoji 생성 요청 객체를 생성하고 ApplicationService에 처리를 위임한다.
+      // 6) EmojiPack 생성 요청 객체를 생성하고 ApplicationService에 처리를 위임한다.
       CreateEmojiPackResponse createEmojiResponse =
           emojiApplicationService.create(EmojiApiConverter.toCreateRequest(sub, dto));
 
-      // 7) Emoji 생성 결과를 표준 응답으로 감싸 반환한다.
+      // 7) EmojiPack 생성 결과를 표준 응답으로 감싸 반환한다.
       StandardResponse<CreateEmojiPackResponse> payload = StandardResponse.ok(createEmojiResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (Exception e) {
       return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), "Emoji 생성 처리 중 오류가 발생했습니다.", t0);
+          ErrorCode.BAD_REQUEST.getCode(), "EmojiPack 생성 처리 중 오류가 발생했습니다.", t0);
     }
   }
 }

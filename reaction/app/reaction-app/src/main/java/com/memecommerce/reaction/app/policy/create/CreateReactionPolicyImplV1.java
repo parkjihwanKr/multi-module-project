@@ -22,13 +22,11 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
       MemeEmojiSnapshot memeEmojiSnapshot,
       EmojiPackSnapshot emojiPackSnapshot,
       CreateReactionRequest request) {
-    if (userIdentitySnapshot == null || request == null) {
+    if (userIdentitySnapshot == null || request == null)
       throw new ReactionCustomException(ReactionExceptionCode.CREATE_CONTEXT_REQUIRED);
-    }
 
-    if (!request.getSub().equals(userIdentitySnapshot.getSub())) {
+    if (!request.getSub().equals(userIdentitySnapshot.getSub()))
       throw new ReactionCustomException(ReactionExceptionCode.CREATE_REQUESTER_MISMATCH);
-    }
 
     validateTargetContext(postSnapshot, commentSnapshot, request, userIdentitySnapshot);
     validateEmojiContext(memeEmojiSnapshot, emojiPackSnapshot, request);

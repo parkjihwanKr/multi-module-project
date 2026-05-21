@@ -1,5 +1,6 @@
 package com.memecommerce.user.port.snapshot;
 
+import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import lombok.Builder;
 import lombok.Getter;
@@ -12,18 +13,18 @@ public class UserIdentitySnapshot {
   private final String nickname;
 
   @Builder
-  private UserIdentitySnapshot(String id, String sub, String role, String nickname){
+  private UserIdentitySnapshot(String id, String sub, Role role, String nickname){
     this.id = id;
     this.sub = sub;
-    this.role = role;
+    this.role = UserSnapshotSupport.getNormalizedRole(role);
     this.nickname = nickname;
   }
 
   public static UserIdentitySnapshot from(User user){
     return UserIdentitySnapshot.builder()
         .id(user.getId())
-        .sub(user.getId())
-        .role(user.getRole().getAuthority())
+        .sub(user.getSub())
+        .role(user.getRole())
         .nickname(user.getNickname())
         .build();
   }

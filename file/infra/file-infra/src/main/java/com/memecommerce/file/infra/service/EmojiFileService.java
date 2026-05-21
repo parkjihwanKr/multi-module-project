@@ -5,12 +5,16 @@ import com.memecommerce.common.utils.FileExts;
 import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.entity.FileType;
 import com.memecommerce.file.domain.entity.UploadFile;
+import com.memecommerce.file.domain.exception.FileCustomException;
+import com.memecommerce.file.domain.exception.FileExceptionCode;
 import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.domain.key.strategy.KeyStrategy;
 import com.memecommerce.file.domain.support.FileAssert;
-import com.memecommerce.file.port.repository.FileRepositoryV1;
+import com.memecommerce.file.port.repository.FileQueryRepositoryV1;
+import com.memecommerce.file.port.repository.FileTxnRepositoryV1;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileItemCommand;
+import com.memecommerce.file.port.usecase.command.emoji.DeleteEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import java.time.Clock;
@@ -29,7 +33,8 @@ public class EmojiFileService {
 
   private final Clock clock;
   private final FileFactory fileFactory;
-  private final FileRepositoryV1 fileRepository;
+  private final FileQueryRepositoryV1 fileQueryRepository;
+  private final FileTxnRepositoryV1 fileTxnRepository;
   private final ObjectStoragePort objectStorage;
   private final String privateBucket;
 
@@ -66,13 +71,14 @@ public class EmojiFileService {
     List<UploadFile> uploadFiles = new ArrayList<>(cleaned.size());
 
     for (CreateEmojiFileItemCommand fileRequest : cleaned) {
-      String fileId = buildFileId(FileConstant.POST_ASSET, now, UUID.randomUUID());
+      String fileId = buildFileId(FileConstant.EMOJI_DRAFT_IMAGE, now, UUID.randomUUID());
 
       uploadFiles.add(
-          fileFactory.from(
+          fileFactory.fromWithPubId(
               command.getUserSub(),
               fileId,
               fileRequest.getFileKey(),
+              command.getPubId(),
               privateBucket,
               command.getNickname(),
               fileRequest.getMimeType(),
@@ -81,7 +87,7 @@ public class EmojiFileService {
     }
 
     // 5) 메타 저장
-    fileRepository.putAll(uploadFiles);
+    fileTxnRepository.putAll(uploadFiles);
 
     // 6) 스냅샷 반환
     return FileSnapshot.ofList(uploadFiles);
@@ -120,13 +126,14 @@ public class EmojiFileService {
     List<UploadFile> newUploadFiles = new ArrayList<>(cleaned.size());
 
     for (CreateEmojiFileItemCommand fileRequest : cleaned) {
-      String fileId = buildFileId(FileConstant.POST_ASSET, now, UUID.randomUUID());
+      String fileId = buildFileId(FileConstant.EMOJI_DRAFT_IMAGE, now, UUID.randomUUID());
 
       newUploadFiles.add(
-          fileFactory.from(
+          fileFactory.fromWithPubId(
               command.getUserSub(),
               fileId,
               fileRequest.getFileKey(),
+              command.getPubId(),
               privateBucket,
               command.getNickname(),
               fileRequest.getMimeType(),
@@ -136,7 +143,7 @@ public class EmojiFileService {
 
     // 6) 신규 메타 저장
     try {
-      fileRepository.putAll(newUploadFiles);
+      fileTxnRepository.putAll(newUploadFiles);
     } catch (Exception e) {
       try {
         List<String> newKeys = newUploadFiles.stream()
@@ -159,7 +166,7 @@ public class EmojiFileService {
 
     // 8) 기존 메타 삭제
     if (!deleteKeys.isEmpty()) {
-      List<UploadFile> oldFiles = fileRepository.findAllByUserAndKeys(command.getUserSub(), deleteKeys);
+      List<UploadFile> oldFiles = fileQueryRepository.findAllByUserAndKeys(command.getUserSub(), deleteKeys);
 
       List<String> oldFileIds = oldFiles.stream()
           .map(UploadFile::getFileId)
@@ -168,12 +175,51 @@ public class EmojiFileService {
           .toList();
 
       if (!oldFileIds.isEmpty()) {
-        fileRepository.deleteAll(command.getUserSub(), oldFileIds);
+        fileTxnRepository.deleteAll(command.getUserSub(), oldFileIds);
       }
     }
 
     // 9) 스냅샷 반환
     return FileSnapshot.ofList(newUploadFiles);
+  }
+
+  public FileSnapshot getSnapshotByPubId(String pubId) {
+    UploadFile file = fileQueryRepository.getByPubId(pubId).orElseThrow(
+        ()-> new FileCustomException(FileExceptionCode.NOT_FOUND));
+    String bucket = trimToNull(file.getBucket());
+    if (bucket == null) {
+      bucket = privateBucket;
+    }
+    if (!objectStorage.exists(bucket, file.getKey())) {
+      throw new FileCustomException(FileExceptionCode.NOT_FOUND);
+    }
+    return FileSnapshot.from(file);
+  }
+
+  public void deleteEmojiImageFiles(DeleteEmojiFileCommand command) {
+    if (command == null || command.isEmpty()) return;
+
+    List<String> deleteKeys = command.getFileKeys().stream()
+        .filter(Objects::nonNull)
+        .map(String::trim)
+        .filter(key -> !key.isBlank())
+        .distinct()
+        .toList();
+    if (deleteKeys.isEmpty()) return;
+
+    objectStorage.deleteAllBatch(privateBucket, deleteKeys);
+
+    List<UploadFile> oldFiles =
+        fileQueryRepository.findAllByUserAndKeys(command.getUserSub(), deleteKeys);
+    List<String> oldFileIds = oldFiles.stream()
+        .map(UploadFile::getFileId)
+        .filter(Objects::nonNull)
+        .distinct()
+        .toList();
+
+    if (!oldFileIds.isEmpty()) {
+      fileTxnRepository.deleteAll(command.getUserSub(), oldFileIds);
+    }
   }
 
   private static boolean validateEmojiImagePolicy(

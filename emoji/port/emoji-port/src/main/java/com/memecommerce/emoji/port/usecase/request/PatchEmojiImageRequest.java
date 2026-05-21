@@ -1,6 +1,7 @@
 package com.memecommerce.emoji.port.usecase.request;
 
 import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.utils.UseCaseSupport;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -11,6 +12,7 @@ public class PatchEmojiImageRequest {
   private static final int MAX_FILE_KEY_LENGTH = 500;
   private static final int MAX_ORIGINAL_FILENAME_LENGTH = 255;
 
+  private final String id;
   private final long size;
   private final String mimeType;
   private final String fileKey;
@@ -19,17 +21,17 @@ public class PatchEmojiImageRequest {
 
   @Builder
   private PatchEmojiImageRequest(
-      long size, String mimeType, String fileKey,
+      String id, long size, String mimeType, String fileKey,
       String originalFilename, Boolean isPrimary) {
 
     ValidationAssert.requireTrue(
-        size > 0, "size must be greater than 0");
+        size > 0, "이미지 파일 크기는 0보다 커야합니다.");
     ValidationAssert.requireTrue(
-        size <= MAX_SIZE, "size must be less than or equal to 10MB");
+        size <= MAX_SIZE, "이미지 파일 크기는 10MB 이하여야합니다.");
 
-    String normalizedMimeType = trimToNull(mimeType);
-    String normalizedFileKey = trimToNull(fileKey);
-    String normalizedOriginalFilename = trimToNull(originalFilename);
+    String normalizedMimeType = UseCaseSupport.trimToNull(mimeType);
+    String normalizedFileKey = UseCaseSupport.trimToNull(fileKey);
+    String normalizedOriginalFilename = UseCaseSupport.trimToNull(originalFilename);
 
     ValidationAssert.requireNonBlank(
         "normalizedMimeType", normalizedMimeType);
@@ -40,16 +42,17 @@ public class PatchEmojiImageRequest {
 
     ValidationAssert.requireTrue(
         normalizedMimeType.length() <= MAX_MIME_TYPE_LENGTH,
-        "mimeType length must be less than or equal to 100");
+        "이미지 MIME 타입은 100자 이하여야합니다.");
 
     ValidationAssert.requireTrue(
         normalizedFileKey.length() <= MAX_FILE_KEY_LENGTH,
-        "fileKey length must be less than or equal to 500");
+        "이미지 파일 키는 500자 이하여야합니다.");
 
     ValidationAssert.requireTrue(
         normalizedOriginalFilename.length() <= MAX_ORIGINAL_FILENAME_LENGTH,
-        "originalFilename length must be less than or equal to 255");
+        "이미지 원본 파일명은 255자 이하여야합니다.");
 
+    this.id = UseCaseSupport.trimToNull(id);
     this.size = size;
     this.mimeType = normalizedMimeType;
     this.fileKey = normalizedFileKey;
@@ -58,22 +61,15 @@ public class PatchEmojiImageRequest {
   }
 
   public static PatchEmojiImageRequest of(
-      long size, String mimeType,
+      String id, long size, String mimeType,
       String fileKey, String originalFilename, Boolean isPrimary) {
     return PatchEmojiImageRequest.builder()
+        .id(id)
         .size(size)
         .mimeType(mimeType)
         .fileKey(fileKey)
         .originalFilename(originalFilename)
         .isPrimary(isPrimary)
         .build();
-  }
-
-  private static String trimToNull(String value) {
-    if (value == null) {
-      return null;
-    }
-    String trimmed = value.trim();
-    return trimmed.isEmpty() ? null : trimmed;
   }
 }

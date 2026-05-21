@@ -1,7 +1,7 @@
 package com.memecommerce.comment.port.usecase.response;
 
 import com.memecommerce.comment.domain.entity.Comment;
-import com.memecommerce.common.utils.ResponseSupport;
+import com.memecommerce.common.utils.UseCaseSupport;
 import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
@@ -44,8 +44,8 @@ public class GetReplyPageResponse {
     this.reactionCount = reactionCount;
     this.reactionSummaries =
         reactionSummaries == null ? List.of() : List.copyOf(reactionSummaries);
-    this.createdAt = ResponseSupport.isoInstant(createdAt);
-    this.updatedAt = ResponseSupport.isoInstant(updatedAt);
+    this.createdAt = UseCaseSupport.isoInstant(createdAt);
+    this.updatedAt = UseCaseSupport.isoInstant(updatedAt);
   }
 
   public static GetReplyPageResponse from(Comment comment) {

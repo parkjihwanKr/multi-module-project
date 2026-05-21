@@ -35,7 +35,8 @@ public class PatchEmojiFileCommand {
 
   public static PatchEmojiFileCommand of(
       String userSub, String pubId,
-      String nickname, List<String> deleteFileKeys, List<PatchEmojiFileItemCommand> fileRequests) {
+      String nickname, List<String> deleteFileKeys,
+      List<PatchEmojiFileItemCommand> fileRequests) {
     return PatchEmojiFileCommand.builder()
         .userSub(userSub)
         .pubId(pubId)

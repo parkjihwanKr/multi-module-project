@@ -44,25 +44,23 @@ public class RefreshHandlerV2
     long t0 = System.nanoTime();
 
     try {
-      // 1) ?占쎌뀡 荑좏궎 異붿텧 占??占쎌껌 援ъ꽦
-      if (event == null) {
-        throw new IllegalArgumentException("event is required");
-      }
       var request = new ApiGwV2RequestAdapter(event);
+
+      // 1) cookies 안의 SessionId를 추출
       String sessionId =
           CookieUtils.parseCookies(event.getCookies(), SESSION_ID).get(SESSION_ID);
-      if (sessionId == null || sessionId.isBlank()) {
+
+      // 2) cookies 안의 SessionId 검증
+      if (sessionId == null || sessionId.isBlank())
         sessionId = CookieUtils.extractCookie(request.headers(), SESSION_ID);
-      }
-      if (sessionId == null || sessionId.isBlank()) {
-        throw new IllegalArgumentException("missing sessionId");
-      }
+
+      // 3) Cookie Refresh 요청
       RefreshRequest refreshRequest = UserApiConverter.toRefreshRequest(sessionId);
 
-      // 2) Refresh ?占쏀뵆由э옙??占쎌뀡 泥섎━
+      // 4) Refresh 애플리케이션 처리
       RefreshResponse refreshResponse = authApplicationService.refresh(refreshRequest);
 
-      // 3) ?占쎈떟 payload, headers, cookies 援ъ꽦
+      // 5) 응답 payload, headers, cookies 구성
       StandardResponse<RefreshResponse> payload = StandardResponse.ok(refreshResponse);
       GatewayHttpResponse response =
           WebResponses.ok(payload, t0, requestId(context))

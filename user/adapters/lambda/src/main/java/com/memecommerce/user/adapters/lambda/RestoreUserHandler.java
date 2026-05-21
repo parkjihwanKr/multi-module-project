@@ -11,6 +11,7 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.port.app.UserApplicationServiceV1;
+import java.util.Objects;
 
 /*
  * Lambda name : restore-user-adapters-${DeployEnv}
@@ -22,7 +23,7 @@ public class RestoreUserHandler
   private final UserApplicationServiceV1 userApplicationService;
 
   public RestoreUserHandler(){
-    this(PlatformWiring.userApplicationService());
+    this(Objects.requireNonNull(PlatformWiring.userApplicationService()));
   }
   public RestoreUserHandler(UserApplicationServiceV1 userApplicationService){
     this.userApplicationService = userApplicationService;

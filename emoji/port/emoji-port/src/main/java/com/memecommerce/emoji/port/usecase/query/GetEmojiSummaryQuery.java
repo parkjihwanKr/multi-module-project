@@ -2,23 +2,23 @@ package com.memecommerce.emoji.port.usecase.query;
 
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.emoji.domain.entity.EmojiIndexHint;
-import com.memecommerce.emoji.domain.entity.EmojiStatus;
-import com.memecommerce.emoji.port.usecase.request.GetSummarizedEmojiPackPageRequest;
+import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
+import com.memecommerce.emoji.port.usecase.request.GetEmojiPackSummaryPageRequest;
 import com.memecommerce.emoji.port.usecase.sort.EmojiSortType;
 import java.util.Objects;
 import lombok.Getter;
 
 @Getter
-public final class GetSummarizedEmojiQuery {
+public final class GetEmojiSummaryQuery {
   private final EmojiIndexHint index;
   private final EmojiSortType sort;
   private final boolean asc;
   private final PageRequest pageRequest;
   private final boolean mine;
   private final String ownerSub;
-  private final EmojiStatus status;
+  private final EmojiPackStatus status;
 
-  private GetSummarizedEmojiQuery(Builder b) {
+  private GetEmojiSummaryQuery(Builder b) {
     this.index = Objects.requireNonNull(b.index, "index");
     this.sort = Objects.requireNonNull(b.sort, "sort");
     this.asc = b.asc;
@@ -28,7 +28,7 @@ public final class GetSummarizedEmojiQuery {
     this.status = b.status;
   }
 
-  public static GetSummarizedEmojiQuery from(GetSummarizedEmojiPackPageRequest request) {
+  public static GetEmojiSummaryQuery from(GetEmojiPackSummaryPageRequest request) {
     Builder b = new Builder();
 
     boolean mine = Boolean.TRUE.equals(request.getMine());
@@ -58,7 +58,7 @@ public final class GetSummarizedEmojiQuery {
     } else {
       b.index(EmojiIndexHint.STATUS_CREATED_AT);
       if (b.status == null) {
-        b.status(EmojiStatus.ACTIVE);
+        b.status(EmojiPackStatus.ACTIVE);
       }
     }
   }
@@ -92,7 +92,7 @@ public final class GetSummarizedEmojiQuery {
     private PageRequest pageRequest;
     private boolean mine;
     private String ownerSub;
-    private EmojiStatus status;
+    private EmojiPackStatus status;
 
     public Builder index(EmojiIndexHint v) {
       this.index = v;
@@ -124,13 +124,13 @@ public final class GetSummarizedEmojiQuery {
       return this;
     }
 
-    public Builder status(EmojiStatus v) {
+    public Builder status(EmojiPackStatus v) {
       this.status = v;
       return this;
     }
 
-    public GetSummarizedEmojiQuery build() {
-      return new GetSummarizedEmojiQuery(this);
+    public GetEmojiSummaryQuery build() {
+      return new GetEmojiSummaryQuery(this);
     }
   }
 }

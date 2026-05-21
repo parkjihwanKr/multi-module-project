@@ -11,6 +11,7 @@ public class NotificationConstants {
   public static final String EVENT_DOMAIN_PRODUCT = "PRODUCT";
   public static final String EVENT_DOMAIN_PROMOTION = "PROMOTION";
   public static final String EVENT_DOMAIN_ORDER = "ORDER";
+  public static final String EVENT_DOMAIN_EMOJI = "EMOJI";
 
   public static final String SOURCE_DOMAIN_NOTIFICATION = "notification";
   public static final String SOURCE_AGGREGATE_TYPE_BROADCAST = "BroadcastNotification";
@@ -49,6 +50,13 @@ public class NotificationConstants {
   public static final String EVENT_TYPE_ORDER_PAYMENT_FAILURE =
       eventType(EVENT_DOMAIN_ORDER, "PAYMENT_FAILURE");
   public static final String CATEGORY_ORDER_PAYMENT = "ORDER_PAYMENT";
+  public static final String SOURCE_DOMAIN_EMOJI = "emoji";
+  public static final String SOURCE_AGGREGATE_TYPE_EMOJI_PACK = "EmojiPack";
+  public static final String EVENT_TYPE_EMOJI_PACK_APPROVED =
+      eventType(EVENT_DOMAIN_EMOJI, "PACK_APPROVED");
+  public static final String EVENT_TYPE_EMOJI_PACK_REJECTED =
+      eventType(EVENT_DOMAIN_EMOJI, "PACK_REJECTED");
+  public static final String CATEGORY_EMOJI_PACK_REVIEW = "EMOJI_PACK_REVIEW";
 
   public static String eventType(String domain, String specialMethod) {
     String value = normalizeToken(domain) + "_" + normalizeToken(specialMethod);

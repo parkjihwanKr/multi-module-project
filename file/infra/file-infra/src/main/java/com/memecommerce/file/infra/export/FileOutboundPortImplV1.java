@@ -9,6 +9,7 @@ import com.memecommerce.file.infra.service.RoleProofFileService;
 import com.memecommerce.file.infra.service.UserProfileFileService;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
+import com.memecommerce.file.port.usecase.command.emoji.DeleteEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.EnqueueFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
@@ -103,6 +104,11 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   }
 
   @Override
+  public void deleteEmojiImageFiles(DeleteEmojiFileCommand command) {
+    emojiFileService.deleteEmojiImageFiles(command);
+  }
+
+  @Override
   public List<FileSnapshot> createMemeEmojiFile(CreateMemeEmojiImageCommand command) {
     // 1) meme-emoji image 생성 처리를 전용 서비스에 위임
     return memeEmojiFileService.createMemeEmojiImageFiles(command);
@@ -132,5 +138,10 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   @Override
   public void enqueuePostFileCleanupOutbox(EnqueueFileCleanupCommand command) {
     postFileService.enqueuePostFileCleanupOutbox(command);
+  }
+
+  @Override
+  public FileSnapshot getSnapshotByPubId(String pubId) {
+    return emojiFileService.getSnapshotByPubId(pubId);
   }
 }

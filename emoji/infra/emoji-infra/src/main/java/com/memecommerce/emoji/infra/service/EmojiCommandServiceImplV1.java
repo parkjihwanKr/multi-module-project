@@ -1,15 +1,18 @@
 package com.memecommerce.emoji.infra.service;
 
-import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.domain.factory.EmojiFactory;
 import com.memecommerce.emoji.port.repository.EmojiAtomicRepositoryV1;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
-import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
+import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
+import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
+import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -24,12 +27,12 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
   private final EmojiAtomicRepositoryV1 emojiAtomicRepository;
 
   @Override
-  public EmojiPack create(CreateEmojiPackCommand command) {
+  public EmojiPack create(CreateEmojiPackCommand createEmojiPackCommand) {
     // 1) 현재 시간 기록
-    Instant now = Instant.now(clock);
+    Instant now = getNow();
 
     // 2) 이미지 참조 목록 생성
-    List<EmojiImageRef> emojiImageRefs = getEmojiImageRefs(command.getEmojiImageRefList());
+    List<EmojiImageRef> emojiImageRefs = getEmojiImageRefs(createEmojiPackCommand.getEmojiImageRefList());
 
     // 3) 대표 이미지 보정
     List<EmojiImageRef> normalizedImageRefs = normalizePrimaryImageRefs(emojiImageRefs);
@@ -39,8 +42,9 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
 
     // 5) Emoji 생성
     EmojiPack emojiPack = emojiFactory.of(
-        command.getName(), command.getDescription(),
-        command.getOwnerSub(), primaryImageKey, normalizedImageRefs, command.isDerivative(), now);
+        createEmojiPackCommand.getName(), createEmojiPackCommand.getDescription(),
+        createEmojiPackCommand.getOwnerSub(), primaryImageKey, normalizedImageRefs,
+        createEmojiPackCommand.isDerivative(), now);
 
     // 6) 저장 및 반환
     emojiAtomicRepository.create(emojiPack);
@@ -48,39 +52,33 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
   }
 
   @Override
-  public EmojiPack patch(PatchEmojiPackCommand command) {
-    // 1) 현재 시간 기록
-    Instant now = Instant.now(clock);
-
-    // 2) 수정
-    return emojiAtomicRepository.patch(command, now);
+  public EmojiPack patch(PatchEmojiPackCommand patchEmojiPackCommand) {
+    return emojiAtomicRepository.patch(patchEmojiPackCommand, getNow());
   }
 
   @Override
-  public EmojiPack approve(String id) {
-    // 1) 현재 시간 기록
-    Instant now = Instant.now(clock);
-
-    // 2) 수정
-    return emojiAtomicRepository.approve(id, now);
+  public EmojiPack approve(ApproveEmojiPackCommand approveEmojiPackCommand) {
+    return emojiAtomicRepository.approve(approveEmojiPackCommand, getNow());
   }
 
   @Override
   public void softDelete(String id){
-    // 1) 현재 시간 기록
-    Instant now = Instant.now(clock);
-
-    // 2) 삭제 요청
-    emojiAtomicRepository.softDelete(id, now);
+    emojiAtomicRepository.softDelete(id, getNow());
   }
 
   @Override
   public void restore(String id) {
-    // 1) 현재 시간 기록
-    Instant now = Instant.now(clock);
+    emojiAtomicRepository.restore(id, getNow());
+  }
 
-    // 2) 삭제 요청
-    emojiAtomicRepository.restore(id, now);
+  @Override
+  public EmojiImageRef patchImage(PatchEmojiPackImageCommand command) {
+    return emojiAtomicRepository.patchImage(command, getNow());
+  }
+
+  @Override
+  public EmojiImageRef replacePrimaryImage(ReplacePrimaryEmojiImageCommand command) {
+    return emojiAtomicRepository.replacePrimaryImage(command, getNow());
   }
 
   private List<EmojiImageRef> getEmojiImageRefs(List<CreateEmojiImageCommand> commands) {
@@ -139,5 +137,9 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
         .map(EmojiImageRef::getFileKey)
         .findFirst()
         .orElseThrow(() -> new EmojiCustomException(EmojiExceptionCode.REQUIRED_IMAGE_FILE));
+  }
+
+  private Instant getNow(){
+    return Instant.now(clock);
   }
 }

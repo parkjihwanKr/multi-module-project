@@ -30,7 +30,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class CommentApplicationServiceImplV1 implements CommentApplicationServiceV1 {
   private static final String ADMIN = "ADMIN";
-  private static final String ROLE_ADMIN = "ROLE_ADMIN";
 
   private final PostQueryOutboundPortV1 postQueryOutboundPort;
   private final PostCommandOutboundPortV1 postCommandOutboundPort;
@@ -158,14 +157,12 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
   private String getDefaultMessage(
       Comment comment, UserIdentitySnapshot userIdentitySnapshot, String requestRole) {
     // 1) 작성자 본인 삭제 메시지 반환
-    if (comment.getUserSub().equals(userIdentitySnapshot.getSub())) {
+    if (comment.getUserSub().equals(userIdentitySnapshot.getSub()))
       return "사용자에 의해 삭제된 댓글입니다.";
-    }
 
     // 2) 관리자 삭제 메시지 반환
-    if (isAdmin(userIdentitySnapshot.getRole()) && isAdmin(requestRole)) {
+    if (isAdmin(userIdentitySnapshot.getRole()) && isAdmin(requestRole))
       return "관리자에 의해 삭제된 댓글입니다.";
-    }
 
     // 3) 작성자도 관리자도 아닌 경우 삭제 거부
     throw new CommentCustomException(CommentExceptionCode.UNAUTHORIZED_DELETE);
@@ -173,6 +170,6 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
 
   private boolean isAdmin(String role) {
     // 1) 관리자 권한 여부 확인
-    return ADMIN.equals(role) || ROLE_ADMIN.equals(role);
+    return ADMIN.equals(role);
   }
 }

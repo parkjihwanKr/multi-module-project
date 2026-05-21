@@ -21,7 +21,7 @@ public final class EmojiPack {
   private final String id;
   private final String name;
   private final String description;
-  private final EmojiStatus status;
+  private final EmojiPackStatus status;
   private final Instant createdAt;
   private final Instant updatedAt;
   private final boolean isDeleted;
@@ -50,8 +50,8 @@ public final class EmojiPack {
 
   @DynamoDbSecondaryPartitionKey(indexNames = STATUS_CREATED_AT_INDEX)
   @DynamoDbAttribute("status")
-  @DynamoDbConvertedBy(EmojiStatusConverter.class)
-  public EmojiStatus getStatus() {
+  @DynamoDbConvertedBy(EmojiPackStatusConverter.class)
+  public EmojiPackStatus getStatus() {
     return status;
   }
 
@@ -112,7 +112,7 @@ public final class EmojiPack {
     private String id;
     private String name;
     private String description;
-    private EmojiStatus status;
+    private EmojiPackStatus status;
     private Instant createdAt;
     private Instant updatedAt;
     private boolean isDeleted;
@@ -143,7 +143,7 @@ public final class EmojiPack {
       return this;
     }
 
-    public Builder status(EmojiStatus v) {
+    public Builder status(EmojiPackStatus v) {
       this.status = v;
       return this;
     }

@@ -9,7 +9,6 @@ import java.util.Objects;
 
 public class HardDeleteReplyPolicyImplV1 implements HardDeleteReplyPolicy{
   private static final String ADMIN = "ADMIN";
-  private static final String ROLE_ADMIN = "ROLE_ADMIN";
 
   public void validate(
       UserIdentitySnapshot userIdentitySnapshot,
@@ -42,6 +41,6 @@ public class HardDeleteReplyPolicyImplV1 implements HardDeleteReplyPolicy{
   }
 
   private boolean isAdmin(String role) {
-    return ADMIN.equals(role) || ROLE_ADMIN.equals(role);
+    return ADMIN.equals(role);
   }
 }

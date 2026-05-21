@@ -11,6 +11,7 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.port.app.UserApplicationServiceV1;
+import java.util.Objects;
 
 /*
  * Lambda name : soft-delete-user-adapters-${DeployEnv}
@@ -20,7 +21,7 @@ public class SoftDeleteUserHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final UserApplicationServiceV1 userApplicationService;
   public SoftDeleteUserHandler(){
-    this(PlatformWiring.userApplicationService());
+    this(Objects.requireNonNull(PlatformWiring.userApplicationService()));
   }
 
   public SoftDeleteUserHandler(UserApplicationServiceV1 userApplicationService){

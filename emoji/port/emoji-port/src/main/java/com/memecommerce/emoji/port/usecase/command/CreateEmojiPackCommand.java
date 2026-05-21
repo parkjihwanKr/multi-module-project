@@ -20,11 +20,11 @@ public final class CreateEmojiPackCommand {
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.description = description;
     this.ownerSub = ValidationAssert.requireNonBlank("ownerSub", ownerSub);
+    if (emojiImageRefList == null || emojiImageRefList.isEmpty()) {
+      throw new IllegalArgumentException("emojiImageRefList must not be empty");
+    }
     this.emojiImageRefList = emojiImageRefList;
     this.isDerivative = isDerivative;
-    ValidationAssert.requireTrue(
-        !emojiImageRefList.isEmpty(),
-        "emojiImageRefList must not be empty");
   }
 
   public static CreateEmojiPackCommand of(

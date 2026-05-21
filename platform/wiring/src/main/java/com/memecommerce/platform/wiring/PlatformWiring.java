@@ -551,7 +551,7 @@ public final class PlatformWiring {
     synchronized (PlatformWiring.class) {
       if (cachedEmojiApplicationService == null) {
         cachedEmojiApplicationService = EmojiWiring.applicationService(
-            userQueryOutboundPort(), fileOutboundPort());
+            userQueryOutboundPort(), fileOutboundPort(), notificationCommandOutboundPort());
       }
       return cachedEmojiApplicationService;
     }

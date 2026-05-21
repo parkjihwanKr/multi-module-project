@@ -1,0 +1,202 @@
+package com.memecommerce.file.infra.repository;
+
+import static com.memecommerce.file.infra.constants.FileDdbConstants.BATCH_GET_SIZE;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.FILTER_KEY_BEGINS_WITH_PREFIX;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.FILTER_KEY_IN_FORMAT;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.KEY_CONDITION_PK;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.KEY_CONDITION_PK_AND_SK_BEGINS_WITH;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.KEY_CONDITION_PUB_ID;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.KEY;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.NAME_KEY;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.NAME_PK;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.NAME_PUB_ID;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.NAME_SK;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.PK;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.PUB_ID;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.SK;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.VALUE_PK;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.VALUE_PREFIX;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.VALUE_PUB_ID;
+import static com.memecommerce.file.infra.constants.FileDdbConstants.VALUE_SK_PREFIX;
+import static com.memecommerce.file.infra.mapper.FileItemMapper.pk;
+import static com.memecommerce.file.infra.mapper.FileItemMapper.s;
+import static com.memecommerce.file.infra.mapper.FileItemMapper.toDomain;
+
+import com.memecommerce.file.domain.entity.FileType;
+import com.memecommerce.file.domain.entity.UploadFile;
+import com.memecommerce.file.domain.key.strategy.KeyStrategy;
+import com.memecommerce.file.infra.validator.FileValidator;
+import com.memecommerce.file.port.repository.FileQueryRepositoryV1;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.BatchGetItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.BatchGetItemResponse;
+import software.amazon.awssdk.services.dynamodb.model.KeysAndAttributes;
+import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
+import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
+
+public class FileQueryRepositoryImplV1 implements FileQueryRepositoryV1 {
+  private final DynamoDbClient dynamoDbClient;
+  private final String table;
+  private final FileValidator validator;
+
+  public FileQueryRepositoryImplV1(
+      DynamoDbClient dynamoDbClient,
+      String table,
+      FileValidator validator) {
+    this.validator = Objects.requireNonNull(validator);
+    this.validator.requireDynamoDbClient(dynamoDbClient);
+    this.dynamoDbClient = dynamoDbClient;
+    this.table = this.validator.requireNonBlank("table", table);
+  }
+
+  @Override
+  public List<UploadFile> listByUserAndType(String userSub, String fileType) {
+    String trimmedUserSub = validator.trimToNull(userSub);
+    if (trimmedUserSub == null) {
+      return List.of();
+    }
+
+    QueryRequest.Builder builder = QueryRequest.builder()
+        .tableName(table)
+        .expressionAttributeNames(Map.of(NAME_PK, PK))
+        .expressionAttributeValues(Map.of(VALUE_PK, s(trimmedUserSub)))
+        .consistentRead(false);
+
+    String trimmedFileType = validator.trimToNull(fileType);
+    if (trimmedFileType == null) {
+      builder.keyConditionExpression(KEY_CONDITION_PK);
+    } else {
+      builder
+          .keyConditionExpression(KEY_CONDITION_PK_AND_SK_BEGINS_WITH)
+          .expressionAttributeNames(Map.of(NAME_PK, PK, NAME_SK, SK))
+          .expressionAttributeValues(
+              Map.of(VALUE_PK, s(trimmedUserSub), VALUE_SK_PREFIX, s(trimmedFileType + "#")))
+          .scanIndexForward(false);
+    }
+
+    return queryAll(builder.build());
+  }
+
+  @Override
+  public List<UploadFile> findAllByUserAndKeys(String sub, List<String> cleanedKeys) {
+    String userSub = validator.trimToNull(sub);
+    if (userSub == null) return List.of();
+    if (cleanedKeys == null || cleanedKeys.isEmpty()) return List.of();
+
+    Map<String, AttributeValue> values = new HashMap<>();
+    StringBuilder in = new StringBuilder();
+    for (int i = 0; i < cleanedKeys.size(); i++) {
+      String key = validator.trimToNull(cleanedKeys.get(i));
+      if (key == null) continue;
+      String token = ":k" + i;
+      if (!in.isEmpty()) in.append(", ");
+      in.append(token);
+      values.put(token, s(key));
+    }
+    if (values.isEmpty()) return List.of();
+
+    Map<String, AttributeValue> expressionValues = new HashMap<>();
+    expressionValues.put(VALUE_PK, s(userSub));
+    expressionValues.putAll(values);
+
+    QueryRequest request = QueryRequest.builder()
+        .tableName(table)
+        .keyConditionExpression(KEY_CONDITION_PK)
+        .filterExpression(String.format(FILTER_KEY_IN_FORMAT, in))
+        .expressionAttributeNames(Map.of(NAME_PK, PK, NAME_KEY, KEY))
+        .expressionAttributeValues(expressionValues)
+        .consistentRead(false)
+        .build();
+
+    return queryAll(request);
+  }
+
+  @Override
+  public List<UploadFile> findAllByPkAndSk(List<String> pkList, List<String> skList) {
+    validator.requireSameSize("pkList", pkList, "skList", skList);
+    if (pkList.isEmpty()) return List.of();
+
+    List<UploadFile> result = new ArrayList<>();
+    for (int from = 0; from < pkList.size(); from += BATCH_GET_SIZE) {
+      int to = Math.min(from + BATCH_GET_SIZE, pkList.size());
+      List<Map<String, AttributeValue>> keys = new ArrayList<>();
+      for (int i = from; i < to; i++) {
+        String pk = validator.trimToNull(pkList.get(i));
+        String sk = validator.trimToNull(skList.get(i));
+        if (pk == null || sk == null) continue;
+        keys.add(pk(pk, sk));
+      }
+      if (keys.isEmpty()) continue;
+
+      BatchGetItemResponse response = dynamoDbClient.batchGetItem(
+          BatchGetItemRequest.builder()
+              .requestItems(Map.of(
+                  table,
+                  KeysAndAttributes.builder().keys(keys).build()))
+              .build());
+
+      response.responses().getOrDefault(table, List.of()).stream()
+          .map(item -> toDomain(item))
+          .forEach(result::add);
+    }
+    return result;
+  }
+
+  @Override
+  public Optional<UploadFile> getByPubId(String pubId) {
+    String trimmedPubId = validator.trimToNull(pubId);
+    if (trimmedPubId == null) {
+      return Optional.empty();
+    }
+
+    String prefix = KeyStrategy.defaultFor(FileType.EMOJI_DRAFT_IMAGE, null)
+        .prefixFor(trimmedPubId);
+
+    QueryRequest request = QueryRequest.builder()
+        .tableName(table)
+        .indexName(UploadFile.PUB_ID_CREATED_AT_INDEX)
+        .keyConditionExpression(KEY_CONDITION_PUB_ID)
+        .filterExpression(FILTER_KEY_BEGINS_WITH_PREFIX)
+        .expressionAttributeNames(Map.of(NAME_PUB_ID, PUB_ID, NAME_KEY, KEY))
+        .expressionAttributeValues(
+            Map.of(VALUE_PUB_ID, s(trimmedPubId), VALUE_PREFIX, s(prefix)))
+        .scanIndexForward(false)
+        .build();
+
+    Map<String, AttributeValue> lastEvaluatedKey = null;
+    do {
+      QueryRequest pageRequest = request.toBuilder().exclusiveStartKey(lastEvaluatedKey).build();
+      QueryResponse response = dynamoDbClient.query(pageRequest);
+      for (Map<String, AttributeValue> item : response.items()) {
+        UploadFile file = toDomain(item);
+        if (file != null && !Boolean.TRUE.equals(file.getIsDeleted())) {
+          return Optional.of(file);
+        }
+      }
+      lastEvaluatedKey = response.lastEvaluatedKey();
+    } while (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty());
+
+    return Optional.empty();
+  }
+
+  private List<UploadFile> queryAll(QueryRequest request) {
+    List<UploadFile> out = new ArrayList<>();
+    Map<String, AttributeValue> lastEvaluatedKey = null;
+    do {
+      QueryRequest pageRequest = request.toBuilder().exclusiveStartKey(lastEvaluatedKey).build();
+      QueryResponse response = dynamoDbClient.query(pageRequest);
+      response.items().stream()
+          .map(item -> toDomain(item))
+          .forEach(out::add);
+      lastEvaluatedKey = response.lastEvaluatedKey();
+    } while (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty());
+    return out;
+  }
+}

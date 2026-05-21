@@ -176,11 +176,24 @@ Resources:
           AttributeType: S
         - AttributeName: fileId
           AttributeType: S
+        - AttributeName: pubId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
       KeySchema:
         - AttributeName: userSub
           KeyType: HASH
         - AttributeName: fileId
           KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: PubIdCreatedAtIndex
+          KeySchema:
+            - AttributeName: pubId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
 
   # 7) File outbox table
   FileOutboxTable:
@@ -247,6 +260,7 @@ Resources:
                   - dynamodb:DescribeTable
                 Resource:
                   - !GetAtt FilesTable.Arn
+                  - !Sub "${FilesTable.Arn}/index/PubIdCreatedAtIndex"
 
               - Sid: FileOutboxCrud
                 Effect: Allow

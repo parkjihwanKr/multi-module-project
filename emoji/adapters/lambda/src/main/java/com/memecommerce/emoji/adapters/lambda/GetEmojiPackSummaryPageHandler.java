@@ -12,7 +12,7 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
-import com.memecommerce.emoji.port.usecase.request.GetSummarizedEmojiPackPageRequest;
+import com.memecommerce.emoji.port.usecase.request.GetEmojiPackSummaryPageRequest;
 import com.memecommerce.emoji.port.usecase.response.GetSummarizedEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.sort.EmojiSortType;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
@@ -22,20 +22,20 @@ import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
-// Lambda Func name : "get-summarized-emojis-adapters"
+// Lambda Func name : "get-emojis-summary-page-adapters"
 // Route Path :
 //   GET /v1/emojis/summarized?cursor=xxx&size=20&sort=LATEST&status=ACTIVE&mine=true
 @Slf4j
-public class GetSummarizedEmojiPackHandler
+public class GetEmojiPackSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final EmojiApplicationServiceV1 emojiApplicationService;
 
-  public GetSummarizedEmojiPackHandler() {
+  public GetEmojiPackSummaryPageHandler() {
     this(PlatformWiring.emojiApplicationService());
   }
 
-  public GetSummarizedEmojiPackHandler(EmojiApplicationServiceV1 emojiApplicationService) {
+  public GetEmojiPackSummaryPageHandler(EmojiApplicationServiceV1 emojiApplicationService) {
     this.emojiApplicationService = Objects.requireNonNull(emojiApplicationService);
   }
 
@@ -68,8 +68,8 @@ public class GetSummarizedEmojiPackHandler
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
       // 7) Emoji 요약 목록 조회 요청 객체를 조립한다.
-      GetSummarizedEmojiPackPageRequest request =
-          GetSummarizedEmojiPackPageRequest.of(
+      GetEmojiPackSummaryPageRequest request =
+          GetEmojiPackSummaryPageRequest.of(
               pageRequest,
               EmojiSortType.from(sortRaw),
               sub,
@@ -78,7 +78,7 @@ public class GetSummarizedEmojiPackHandler
 
       // 8) Emoji 요약 목록 페이지 조회를 ApplicationService에 위임한다.
       PageResult<GetSummarizedEmojiPackResponse> response =
-          emojiApplicationService.summarized(request);
+          emojiApplicationService.getSummaryPage(request);
 
       // 9) Emoji 요약 목록 조회 결과를 표준 응답으로 감싸 반환한다.
       StandardResponse<PageResult<GetSummarizedEmojiPackResponse>> payload =

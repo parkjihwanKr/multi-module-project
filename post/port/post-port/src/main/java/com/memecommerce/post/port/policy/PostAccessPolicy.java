@@ -17,12 +17,9 @@ public final class PostAccessPolicy {
   }
 
   public static void validateAccess(
-      String accessLevel,
-      String role,
+      String accessLevel, String role,
       Function<Failure, ? extends RuntimeException> exceptionFactory) {
     Failure failure = PostAccessPolicyRules.findFailure(accessLevel, role);
-    if (failure != null) {
-      throw exceptionFactory.apply(failure);
-    }
+    if (failure != null) throw exceptionFactory.apply(failure);
   }
 }

@@ -1,10 +1,10 @@
 package com.memecommerce.memeemoji.usecase.response;
 
+import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -30,21 +30,10 @@ public class CreateMemeEmojiResponse {
 
   @Builder
   private CreateMemeEmojiResponse(
-      String id,
-      String memeId,
-      String emojiId,
-      String name,
-      String description,
-      String details,
-      String ownerSub,
-      String emojiIllustrator,
-      MemeEmojiStatus status,
-      BigDecimal amount,
-      BigDecimal price,
-      BigDecimal fee,
-      Instant createdAt,
-      Instant updatedAt,
-      List<ImageFileResponse> imageFiles) {
+      String id, String memeId, String emojiId, String name,
+      String description, String details, String ownerSub, String emojiIllustrator,
+      MemeEmojiStatus status, BigDecimal amount, BigDecimal price, BigDecimal fee,
+      Instant createdAt, Instant updatedAt, List<ImageFileResponse> imageFiles) {
     this.id = id;
     this.memeId = memeId;
     this.emojiId = emojiId;
@@ -57,8 +46,8 @@ public class CreateMemeEmojiResponse {
     this.amount = amount;
     this.price = price;
     this.fee = fee;
-    this.createdAt = toIsoInstantString(createdAt);
-    this.updatedAt = toIsoInstantString(updatedAt);
+    this.createdAt = UseCaseSupport.isoInstant(createdAt);
+    this.updatedAt = UseCaseSupport.isoInstant(updatedAt);
     this.imageFiles = imageFiles == null ? List.of() : List.copyOf(imageFiles);
   }
 
@@ -84,10 +73,6 @@ public class CreateMemeEmojiResponse {
         .build();
   }
 
-  private static String toIsoInstantString(Instant instant) {
-    return instant == null ? null : DateTimeFormatter.ISO_INSTANT.format(instant);
-  }
-
   @Getter
   public static class ImageFileResponse {
     private final String id;
@@ -99,12 +84,8 @@ public class CreateMemeEmojiResponse {
 
     @Builder
     private ImageFileResponse(
-        String id,
-        String bucket,
-        String key,
-        String contentType,
-        String createdAt,
-        Long size) {
+        String id, String bucket, String key,
+        String contentType, String createdAt, Long size) {
       this.id = id;
       this.bucket = bucket;
       this.key = key;
@@ -114,18 +95,14 @@ public class CreateMemeEmojiResponse {
     }
 
     public static ImageFileResponse of(
-        String id,
-        String bucket,
-        String key,
-        String contentType,
-        String createdAt,
-        Long size) {
+        String id, String bucket, String key,
+        String contentType, Instant createdAt, Long size) {
       return ImageFileResponse.builder()
           .id(id)
           .bucket(bucket)
           .key(key)
           .contentType(contentType)
-          .createdAt(createdAt)
+          .createdAt(UseCaseSupport.isoInstant(createdAt))
           .size(size)
           .build();
     }

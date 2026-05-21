@@ -6,8 +6,10 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.usecase.response.GetEmojiPackResponse;
+import com.memecommerce.emotion.api.converter.EmojiApiConverter;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -43,9 +45,12 @@ public class GetEmojiPackHandler
     try {
       // 3) Route Path에서 조회 대상 Emoji ID를 추출한다.
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
+      String sub = AuthClaims.extractSub(httpRequest);
+      String role = AuthClaims.extractRole(httpRequest);
 
       // 4) Emoji 단건 조회를 ApplicationService에 위임한다.
-      GetEmojiPackResponse emojiResponse = emojiApplicationService.get(id);
+      GetEmojiPackResponse emojiResponse
+          = emojiApplicationService.get(EmojiApiConverter.toGetRequest(id, sub, role));
 
       // 5) Emoji 조회 결과를 표준 응답으로 감싸 반환한다.
       StandardResponse<GetEmojiPackResponse> payload = StandardResponse.ok(emojiResponse);

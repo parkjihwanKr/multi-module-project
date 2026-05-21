@@ -3,7 +3,7 @@ package com.memecommerce.memeemoji.constant;
 public final class MemeEmojiRoleAuthorities {
   private MemeEmojiRoleAuthorities() {}
 
-  public static final String ADMIN = "ROLE_ADMIN";
-  public static final String SELLER = "ROLE_SELLER";
-  public static final String ILLUSTRATOR = "ROLE_ILLUSTRATOR";
+  public static final String ADMIN = "ADMIN";
+  public static final String SELLER = "SELLER";
+  public static final String ILLUSTRATOR = "ILLUSTRATOR";
 }

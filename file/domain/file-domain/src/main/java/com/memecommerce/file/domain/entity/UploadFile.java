@@ -7,25 +7,26 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttri
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @AllArgsConstructor
 @DynamoDbImmutable(builder = UploadFile.Builder.class)
 public final class UploadFile {
+  public static final String PUB_ID_CREATED_AT_INDEX = "PubIdCreatedAtIndex";
 
-  // PK / SK
-  private final String userSub;   // PK
-  private final String fileId;    // SK (권장: 유지)
+  private final String userSub;
+  private final String fileId;
+  private final String pubId;
 
-  // meta
-  private final FileType fileType;  // enum
+  private final FileType fileType;
   private final String bucket;
   private final String key;
   private final String contentType;
   private final Long size;
-  private final Instant createdAt;     // epoch millis
+  private final Instant createdAt;
 
-  // optional
   private final String nickname;
   private final Boolean isDeleted;
   private final String productId;
@@ -38,6 +39,10 @@ public final class UploadFile {
   @DynamoDbSortKey
   @DynamoDbAttribute("fileId")
   public String getFileId() { return fileId; }
+
+  @DynamoDbAttribute("pubId")
+  @DynamoDbSecondaryPartitionKey(indexNames = PUB_ID_CREATED_AT_INDEX)
+  public String getPubId() { return pubId; }
 
   @DynamoDbAttribute("fileType")
   @DynamoDbConvertedBy(FileTypeConverter.class)
@@ -57,6 +62,7 @@ public final class UploadFile {
 
   @DynamoDbAttribute("createdAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  @DynamoDbSecondarySortKey(indexNames = PUB_ID_CREATED_AT_INDEX)
   public Instant getCreatedAt() { return createdAt; }
 
   @DynamoDbAttribute("nickname")
@@ -72,10 +78,10 @@ public final class UploadFile {
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getDeletedAt() { return deletedAt; }
 
-  // Builder
   public static final class Builder {
     private String userSub;
     private String fileId;
+    private String pubId;
 
     private FileType fileType;
     private String bucket;
@@ -95,6 +101,7 @@ public final class UploadFile {
 
     public Builder userSub(String v) { this.userSub = v; return this; }
     public Builder fileId(String v) { this.fileId = v; return this; }
+    public Builder pubId(String v) { this.pubId = v; return this; }
 
     public Builder fileType(FileType v) { this.fileType = v; return this; }
     public Builder bucket(String v) { this.bucket = v; return this; }
@@ -110,7 +117,7 @@ public final class UploadFile {
 
     public UploadFile build() {
       return new UploadFile(
-          userSub, fileId,
+          userSub, fileId, pubId,
           fileType, bucket, key, contentType, size, createdAt,
           nickname, isDeleted, productId, deletedAt
       );
@@ -121,6 +128,7 @@ public final class UploadFile {
     return Builder.builder()
         .userSub(userSub)
         .fileId(fileId)
+        .pubId(pubId)
         .fileType(fileType)
         .bucket(bucket)
         .key(key)

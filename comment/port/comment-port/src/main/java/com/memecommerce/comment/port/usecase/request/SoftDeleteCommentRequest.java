@@ -6,7 +6,7 @@ import lombok.Getter;
 
 @Getter
 public class SoftDeleteCommentRequest {
-  private static final String DEFAULT_ROLE = "ROLE_USER";
+  private static final String DEFAULT_ROLE = "USER";
 
   private final String id;
   private final String sub;

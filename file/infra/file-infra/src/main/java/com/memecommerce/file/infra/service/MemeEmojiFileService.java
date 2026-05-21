@@ -7,7 +7,8 @@ import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.domain.key.strategy.KeyStrategy;
 import com.memecommerce.file.domain.support.FileAssert;
-import com.memecommerce.file.port.repository.FileRepositoryV1;
+import com.memecommerce.file.port.repository.FileQueryRepositoryV1;
+import com.memecommerce.file.port.repository.FileTxnRepositoryV1;
 import com.memecommerce.file.port.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.PatchMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
@@ -29,7 +30,8 @@ public class MemeEmojiFileService {
 
   private final Clock clock;
   private final FileFactory fileFactory;
-  private final FileRepositoryV1 fileRepository;
+  private final FileQueryRepositoryV1 fileQueryRepository;
+  private final FileTxnRepositoryV1 fileTxnRepository;
   private final ObjectStoragePort objectStorage;
   private final String publicBucket;
 
@@ -67,7 +69,7 @@ public class MemeEmojiFileService {
     }
 
     // 5) 파일 메타 저장 후 snapshot 반환
-    fileRepository.putAll(uploadFiles);
+    fileTxnRepository.putAll(uploadFiles);
     return FileSnapshot.ofList(uploadFiles);
   }
 
@@ -89,7 +91,7 @@ public class MemeEmojiFileService {
     // 4) 현재 meme-emoji prefix에 해당하는 기존 파일 key 조회
     KeyStrategy keyStrategy = new KeyStrategy.MemeEmojiImageKeyStrategy();
     String requiredPrefix = keyStrategy.prefixFor(command.getMemeEmojiId());
-    List<String> deleteKeys = fileRepository.listByUserAndType(
+    List<String> deleteKeys = fileQueryRepository.listByUserAndType(
             command.getUserSub(), FileConstant.MEME_EMOJI_IMAGE)
         .stream()
         .map(UploadFile::getKey)
@@ -118,7 +120,7 @@ public class MemeEmojiFileService {
 
     // 6) 신규 메타 저장 실패 시 방금 업로드한 object 정리
     try {
-      fileRepository.putAll(newUploadFiles);
+      fileTxnRepository.putAll(newUploadFiles);
     } catch (Exception e) {
       try {
         List<String> newKeys = newUploadFiles.stream()
@@ -140,14 +142,14 @@ public class MemeEmojiFileService {
 
     // 8) 기존 파일 메타 삭제
     if (!deleteKeys.isEmpty()) {
-      List<UploadFile> oldFiles = fileRepository.findAllByUserAndKeys(command.getUserSub(), deleteKeys);
+      List<UploadFile> oldFiles = fileQueryRepository.findAllByUserAndKeys(command.getUserSub(), deleteKeys);
       List<String> oldFileIds = oldFiles.stream()
           .map(UploadFile::getFileId)
           .filter(Objects::nonNull)
           .distinct()
           .toList();
       if (!oldFileIds.isEmpty()) {
-        fileRepository.deleteAll(command.getUserSub(), oldFileIds);
+        fileTxnRepository.deleteAll(command.getUserSub(), oldFileIds);
       }
     }
 

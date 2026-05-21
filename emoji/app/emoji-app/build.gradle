@@ -6,4 +6,5 @@ dependencies {
 
     implementation project(":user:port:user-port")
     implementation project(":file:port:file-port")
+    implementation project(":notification:port:notification-port")
 }

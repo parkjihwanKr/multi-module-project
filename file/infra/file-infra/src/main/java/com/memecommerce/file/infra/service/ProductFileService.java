@@ -10,7 +10,8 @@ import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.domain.support.FileAssert;
 import com.memecommerce.file.infra.constants.ProductFileConstants;
 import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
-import com.memecommerce.file.port.repository.FileRepositoryV1;
+import com.memecommerce.file.port.repository.FileQueryRepositoryV1;
+import com.memecommerce.file.port.repository.FileTxnRepositoryV1;
 import com.memecommerce.file.port.usecase.command.CreateFileCleanupOutboxCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductCertificateFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
@@ -35,7 +36,8 @@ public class ProductFileService {
 
   private final Clock clock;
   private final FileFactory fileFactory;
-  private final FileRepositoryV1 fileRepository;
+  private final FileQueryRepositoryV1 fileQueryRepository;
+  private final FileTxnRepositoryV1 fileTxnRepository;
   private final ObjectStoragePort objectStorage;
   private final String privateBucket;
   private final FileCleanupOutboxRepositoryV1 fileCleanupOutboxRepository;
@@ -98,7 +100,7 @@ public class ProductFileService {
     // 2) 상품 증명 파일을 조회하고 기존 private 원본을 교체
     if (certificates != null) {
       List<UploadFile> oldCerts =
-          fileRepository.listByUserAndType(userSub, FileConstant.PRODUCT_CERT);
+          fileQueryRepository.listByUserAndType(userSub, FileConstant.PRODUCT_CERT);
 
       List<String> oldCertKeys =
           oldCerts == null
@@ -120,7 +122,7 @@ public class ProductFileService {
                   .distinct()
                   .toList();
 
-      if (!oldCertFileIds.isEmpty()) fileRepository.deleteAll(userSub, oldCertFileIds);
+      if (!oldCertFileIds.isEmpty()) fileTxnRepository.deleteAll(userSub, oldCertFileIds);
 
       if (!certificates.isEmpty()) {
         List<StoredFileRef> newCertRefs =
@@ -139,7 +141,7 @@ public class ProductFileService {
     // 3) 상품 이미지 파일을 조회하고 기존 private 원본을 교체
     if (images != null) {
       List<UploadFile> oldImages =
-          fileRepository.listByUserAndType(userSub, FileConstant.PRODUCT_IMAGE);
+          fileQueryRepository.listByUserAndType(userSub, FileConstant.PRODUCT_IMAGE);
 
       List<String> oldImageKeys =
           oldImages == null
@@ -161,7 +163,7 @@ public class ProductFileService {
                   .distinct()
                   .toList();
 
-      if (!oldImageFileIds.isEmpty()) fileRepository.deleteAll(userSub, oldImageFileIds);
+      if (!oldImageFileIds.isEmpty()) fileTxnRepository.deleteAll(userSub, oldImageFileIds);
 
       if (!images.isEmpty()) {
         List<StoredFileRef> newImageRefs =
@@ -237,7 +239,7 @@ public class ProductFileService {
 
     // 2) 삭제 대상 Product 파일 key를 조회
     List<String> productFileKeys =
-        fileRepository.findAllByPkAndSk(pkList, skList).stream()
+        fileQueryRepository.findAllByPkAndSk(pkList, skList).stream()
             .map(UploadFile::getKey)
             .filter(Objects::nonNull)
             .filter(key -> !key.isBlank())
@@ -250,7 +252,7 @@ public class ProductFileService {
     }
 
     // 4) 파일 메타를 삭제
-    fileRepository.deleteAllByPkAndSk(pkList, skList);
+    fileTxnRepository.deleteAllByPkAndSk(pkList, skList);
   }
 
   public void enqueueProductFileCleanupOutbox(
@@ -280,7 +282,7 @@ public class ProductFileService {
     FileAssert.require(!cleaned.isEmpty(), "삭제할 keyList가 비어있습니다.");
 
     // 2) 소유권이 검증 가능한 Product 파일 메타를 조회
-    List<UploadFile> files = fileRepository.findAllByUserAndKeys(sub, cleaned);
+    List<UploadFile> files = fileQueryRepository.findAllByUserAndKeys(sub, cleaned);
     if (files == null || files.isEmpty()) {
       return;
     }
@@ -306,7 +308,7 @@ public class ProductFileService {
             .toList();
 
     if (!fileIds.isEmpty()) {
-      fileRepository.deleteAll(sub, fileIds);
+      fileTxnRepository.deleteAll(sub, fileIds);
     }
   }
 
@@ -332,7 +334,7 @@ public class ProductFileService {
 
     // 4) UploadFile 메타를 생성하고 저장
     List<UploadFile> uploadFileList = toUploadFiles(userSub, pub, fixedType, cleaned);
-    fileRepository.putAll(uploadFileList);
+    fileTxnRepository.putAll(uploadFileList);
 
     // 5) 저장된 파일 메타를 반환 객체로 변환
     return fileFactory.fromStoredFileRefList(uploadFileList);
@@ -377,12 +379,13 @@ public class ProductFileService {
       String fileId = buildFileId(type, now, UUID.randomUUID());
 
       uploadFileList.add(
-          fileFactory.from(
+          fileFactory.fromWithPubId(
               userSub,
               fileId,
               meta.getKey(),
               pub,
               privateBucket,
+              null,
               meta.getContentType(),
               meta.getSize(),
               now));

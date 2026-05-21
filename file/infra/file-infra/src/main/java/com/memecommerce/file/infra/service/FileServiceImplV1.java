@@ -3,7 +3,8 @@ package com.memecommerce.file.infra.service;
 import com.memecommerce.common.port.ObjectStoragePort;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.support.FileAssert;
-import com.memecommerce.file.port.repository.FileRepositoryV1;
+import com.memecommerce.file.port.repository.FileQueryRepositoryV1;
+import com.memecommerce.file.port.repository.FileTxnRepositoryV1;
 import com.memecommerce.file.port.service.FileServiceV1;
 import java.time.Clock;
 import java.util.List;
@@ -12,7 +13,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FileServiceImplV1 implements FileServiceV1 {
   private final Clock clock;
-  private final FileRepositoryV1 fileRepository;
+  private final FileQueryRepositoryV1 fileQueryRepository;
+  private final FileTxnRepositoryV1 fileTxnRepository;
   private final ObjectStoragePort objectStorage;
   private final String bucket;
 
@@ -28,11 +30,11 @@ public class FileServiceImplV1 implements FileServiceV1 {
         "요청하신 pk, sk가 없습니다");
 
     List<String> productFilesKeyList =
-        fileRepository.findAllByPkAndSk(pkList, skList).stream()
+        fileQueryRepository.findAllByPkAndSk(pkList, skList).stream()
             .map(UploadFile::getKey)
             .toList();
 
     objectStorage.deleteAllBatch(bucket, productFilesKeyList);
-    fileRepository.deleteAllByPkAndSk(pkList, skList);
+    fileTxnRepository.deleteAllByPkAndSk(pkList, skList);
   }
 }

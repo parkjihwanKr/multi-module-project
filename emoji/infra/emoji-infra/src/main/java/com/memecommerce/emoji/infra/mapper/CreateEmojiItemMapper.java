@@ -1,26 +1,9 @@
 package com.memecommerce.emoji.infra.mapper;
 
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.CREATED_AT;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.DELETED_AT;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.DESCRIPTION;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.EMOJI_IMAGE_REFS;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.FILE_ID;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.FILE_KEY;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.ID;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.IS_DELETED;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.MIME_TYPE;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.NAME;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.ORIGINAL_FILENAME;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.OWNER_SUB;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.PRIMARY;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.PRIMARY_IMAGE_KEY;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.SIZE;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.STATUS;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.UPDATED_AT;
-import static com.memecommerce.emoji.infra.constants.EmojiConstants.VER;
-
-import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
+import com.memecommerce.emoji.domain.entity.EmojiImageStatus;
+import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.infra.constants.EmojiDdbConstants;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,27 +13,27 @@ public final class CreateEmojiItemMapper extends EmojiItemMapper {
   public static Map<String, AttributeValue> toItem(EmojiPack emojiPack) {
     Map<String, AttributeValue> item = new HashMap<>();
 
-    item.put(ID, AttributeValue.fromS(emojiPack.getId()));
-    item.put(OWNER_SUB, AttributeValue.fromS(emojiPack.getOwnerSub()));
-    item.put(NAME, AttributeValue.fromS(emojiPack.getName()));
-    item.put(DESCRIPTION, AttributeValue.fromS(nullToEmpty(emojiPack.getDescription())));
-    item.put(STATUS, AttributeValue.fromS(emojiPack.getStatus().getCode()));
-    item.put(CREATED_AT, AttributeValue.fromS(emojiPack.getCreatedAt().toString()));
-    item.put(UPDATED_AT, AttributeValue.fromS(emojiPack.getUpdatedAt().toString()));
-    item.put(IS_DELETED, AttributeValue.builder().bool(emojiPack.getIsDeleted()).build());
+    item.put(EmojiDdbConstants.ID, AttributeValue.fromS(emojiPack.getId()));
+    item.put(EmojiDdbConstants.OWNER_SUB, AttributeValue.fromS(emojiPack.getOwnerSub()));
+    item.put(EmojiDdbConstants.NAME, AttributeValue.fromS(emojiPack.getName()));
+    item.put(EmojiDdbConstants.DESCRIPTION, AttributeValue.fromS(nullToEmpty(emojiPack.getDescription())));
+    item.put(EmojiDdbConstants.STATUS, AttributeValue.fromS(emojiPack.getStatus().getCode()));
+    item.put(EmojiDdbConstants.CREATED_AT, instantToEpochMillis(emojiPack.getCreatedAt()));
+    item.put(EmojiDdbConstants.UPDATED_AT, instantToEpochMillis(emojiPack.getUpdatedAt()));
+    item.put(EmojiDdbConstants.IS_DELETED, AttributeValue.builder().bool(emojiPack.getIsDeleted()).build());
 
     if (emojiPack.getVer() != null) {
-      item.put(VER, AttributeValue.fromN(String.valueOf(emojiPack.getVer())));
+      item.put(EmojiDdbConstants.VER, AttributeValue.fromN(String.valueOf(emojiPack.getVer())));
     }
     if (emojiPack.getDeletedAt() != null) {
-      item.put(DELETED_AT, AttributeValue.fromS(emojiPack.getDeletedAt().toString()));
+      item.put(EmojiDdbConstants.DELETED_AT, instantToEpochMillis(emojiPack.getDeletedAt()));
     }
     if (emojiPack.getPrimaryImageKey() != null && !emojiPack.getPrimaryImageKey().isBlank()) {
-      item.put(PRIMARY_IMAGE_KEY, AttributeValue.fromS(emojiPack.getPrimaryImageKey()));
+      item.put(EmojiDdbConstants.PRIMARY_IMAGE_KEY, AttributeValue.fromS(emojiPack.getPrimaryImageKey()));
     }
     if (emojiPack.getEmojiImageRefs() != null && !emojiPack.getEmojiImageRefs().isEmpty()) {
       item.put(
-          EMOJI_IMAGE_REFS,
+          EmojiDdbConstants.EMOJI_IMAGE_REFS,
           AttributeValue.builder()
               .l(toEmojiImageRefAttributeValues(emojiPack.getEmojiImageRefs()))
               .build()
@@ -60,26 +43,38 @@ public final class CreateEmojiItemMapper extends EmojiItemMapper {
     return item;
   }
 
-  private static List<AttributeValue> toEmojiImageRefAttributeValues(List<EmojiImageRef> imageRefs) {
+  public static List<AttributeValue> toEmojiImageRefAttributeValues(List<EmojiImageRef> imageRefs) {
     return imageRefs.stream()
         .map(CreateEmojiItemMapper::toEmojiImageRefAttributeValue)
         .toList();
   }
 
-  private static AttributeValue toEmojiImageRefAttributeValue(EmojiImageRef imageRef) {
+  public static AttributeValue toEmojiImageRefAttributeValue(EmojiImageRef imageRef) {
     Map<String, AttributeValue> map = new HashMap<>();
 
-    map.put(ID, AttributeValue.fromS(imageRef.getId()));
-    map.put(FILE_ID, AttributeValue.fromS(imageRef.getFileId()));
-    map.put(FILE_KEY, AttributeValue.fromS(imageRef.getFileKey()));
-    map.put(ORIGINAL_FILENAME, AttributeValue.fromS(nullToEmpty(imageRef.getOriginalFilename())));
-    map.put(MIME_TYPE, AttributeValue.fromS(nullToEmpty(imageRef.getMimeType())));
-    map.put(PRIMARY, AttributeValue.builder().bool(Boolean.TRUE.equals(imageRef.isPrimary())).build());
+    map.put(EmojiDdbConstants.ID, AttributeValue.fromS(imageRef.getId()));
+    map.put(EmojiDdbConstants.FILE_ID, AttributeValue.fromS(imageRef.getFileId()));
+    map.put(EmojiDdbConstants.FILE_KEY, AttributeValue.fromS(imageRef.getFileKey()));
+    map.put(EmojiDdbConstants.ORIGINAL_FILENAME, AttributeValue.fromS(nullToEmpty(imageRef.getOriginalFilename())));
+    map.put(EmojiDdbConstants.MIME_TYPE, AttributeValue.fromS(nullToEmpty(imageRef.getMimeType())));
+    map.put(EmojiDdbConstants.PRIMARY, AttributeValue.builder().bool(Boolean.TRUE.equals(imageRef.isPrimary())).build());
+    map.put(
+        EmojiDdbConstants.STATUS,
+        AttributeValue.fromS(
+            (imageRef.getStatus() == null ? EmojiImageStatus.PENDING : imageRef.getStatus())
+                .getCode()));
 
     if (imageRef.getSize() != null) {
-      map.put(SIZE, AttributeValue.fromN(String.valueOf(imageRef.getSize())));
+      map.put(EmojiDdbConstants.SIZE, AttributeValue.fromN(String.valueOf(imageRef.getSize())));
+    }
+    if (imageRef.getRejectReason() != null && !imageRef.getRejectReason().isBlank()) {
+      map.put(EmojiDdbConstants.REJECT_REASON, AttributeValue.fromS(imageRef.getRejectReason()));
     }
 
     return AttributeValue.builder().m(map).build();
+  }
+
+  private static AttributeValue instantToEpochMillis(java.time.Instant instant) {
+    return AttributeValue.fromN(String.valueOf(instant.toEpochMilli()));
   }
 }

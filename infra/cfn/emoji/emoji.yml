@@ -213,9 +213,9 @@ Resources:
   GetSummarizedEmojiListAdaptersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "memecommerce-get-summarized-emojis-adapters-${DeployEnv}"
+      FunctionName: !Sub "memecommerce-get-emojis-summary-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.emoji.adapters.lambda.GetSummarizedEmojiPackHandler::handleRequest"
+      Handler: "com.memecommerce.emoji.adapters.lambda.GetEmojiPackSummaryPageHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -232,6 +232,38 @@ Resources:
       FunctionName: !Sub "memecommerce-patch-emoji-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.emoji.adapters.lambda.PatchEmojiPackHandler::handleRequest"
+      Role: !GetAtt EmojiLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  PatchEmojiImageAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "memecommerce-patch-emoji-image-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.emoji.adapters.lambda.PatchEmojiImageHandler::handleRequest"
+      Role: !GetAtt EmojiLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+
+  ReplacePrimaryEmojiImageAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "memecommerce-replace-primary-emoji-image-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.emoji.adapters.lambda.ReplacePrimaryEmojiImageHandler::handleRequest"
       Role: !GetAtt EmojiLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -338,6 +370,22 @@ Resources:
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchEmojiAdaptersFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
+  IntegPatchEmojiImage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchEmojiImageAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  IntegReplacePrimaryEmojiImage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ReplacePrimaryEmojiImageAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
   IntegApproveEmoji:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -398,6 +446,20 @@ Resources:
       RouteKey: "PATCH /v1/emojis/{id}"
       Target: !Sub "integrations/${IntegPatchEmoji}"
 
+  RoutePatchEmojiImage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "PATCH /v1/emojis/{id}/images/{emojiImageId}"
+      Target: !Sub "integrations/${IntegPatchEmojiImage}"
+
+  RouteReplacePrimaryEmojiImage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref EmojiHttpApi
+      RouteKey: "PATCH /v1/emojis/{id}/primary-image"
+      Target: !Sub "integrations/${IntegReplacePrimaryEmojiImage}"
+
   RouteApproveEmoji:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -455,6 +517,22 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       FunctionName: !Ref PatchEmojiAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
+
+  PermissionPatchEmojiImage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref PatchEmojiImageAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
+
+  PermissionReplacePrimaryEmojiImage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ReplacePrimaryEmojiImageAdaptersFn
       Action: lambda:InvokeFunction
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${EmojiHttpApi}/*/*"
@@ -539,6 +617,14 @@ Outputs:
   FnPatchEmoji:
     Description: "Patch emoji lambda function name"
     Value: !Ref PatchEmojiAdaptersFn
+
+  FnPatchEmojiImage:
+    Description: "Patch emoji image lambda function name"
+    Value: !Ref PatchEmojiImageAdaptersFn
+
+  FnReplacePrimaryEmojiImage:
+    Description: "Replace primary emoji image lambda function name"
+    Value: !Ref ReplacePrimaryEmojiImageAdaptersFn
 
   FnApproveEmoji:
     Description: "Approve emoji lambda function name"

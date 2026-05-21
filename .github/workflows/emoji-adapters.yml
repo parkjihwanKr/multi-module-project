@@ -33,6 +33,17 @@ jobs:
       MODULE_DIR: emoji/adapters/lambda
       GRADLE_PROJECT: :emoji:adapters:emoji-adapters-lambda
       ARTIFACT_NAME: emoji-adapters-lambda
+      EXPECTED_HANDLERS: >-
+        com/memecommerce/emoji/adapters/lambda/CreateEmojiPackHandler.class
+        com/memecommerce/emoji/adapters/lambda/GetEmojiPackHandler.class
+        com/memecommerce/emoji/adapters/lambda/GetEmojiPackSummaryPageHandler.class
+        com/memecommerce/emoji/adapters/lambda/PatchEmojiPackHandler.class
+        com/memecommerce/emoji/adapters/lambda/PatchEmojiImageHandler.class
+        com/memecommerce/emoji/adapters/lambda/ReplacePrimaryEmojiImageHandler.class
+        com/memecommerce/emoji/adapters/lambda/ApproveEmojiPackHandler.class
+        com/memecommerce/emoji/adapters/lambda/RestoreEmojiPackHandler.class
+        com/memecommerce/emoji/adapters/lambda/SoftDeleteEmojiPackHandler.class
+        com/memecommerce/emoji/adapters/lambda/HealthCheckEmojiHandler.class
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -136,6 +147,23 @@ jobs:
         shell: bash
         run: |
           ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+
+      - name: Verify emoji adapter handlers
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_PATH=$(find "${MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
+          if [[ -z "${JAR_PATH}" ]]; then
+            echo "shadowJar output (*-all.jar) not found in ${MODULE_DIR}/build/libs"
+            exit 1
+          fi
+
+          for handler in ${EXPECTED_HANDLERS}; do
+            if ! jar tf "${JAR_PATH}" | grep -Fxq "${handler}"; then
+              echo "Missing handler class in artifact: ${handler}"
+              exit 1
+            fi
+          done
 
       - name: Derive S3 bucket and key
         id: s3
