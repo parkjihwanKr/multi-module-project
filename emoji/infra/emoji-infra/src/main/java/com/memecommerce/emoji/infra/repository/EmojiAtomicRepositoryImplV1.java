@@ -50,10 +50,13 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
 
   @Override
   public void create(EmojiPack emojiPack) {
+    // 1) 생성 대상 이모지 팩 검증
     emojiValidator.validateCreate(emojiPack);
 
+    // 2) 도메인 객체를 DynamoDB 저장 Item으로 변환
     Map<String, AttributeValue> item = CreateEmojiItemMapper.toItem(emojiPack);
 
+    // 3) 동일 ID가 없을 때만 저장되도록 PutItem 요청 생성
     PutItemRequest putItemRequest = PutItemRequest.builder()
         .tableName(emojiTable)
         .item(item)
@@ -61,18 +64,23 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .build();
 
     try {
+      // 4) 이모지 팩 신규 저장
       dynamoDbClient.putItem(putItemRequest);
     } catch (ConditionalCheckFailedException ccfe) {
+      // 5) 동일 ID가 이미 존재하면 충돌 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     } catch (DynamoDbException ddbException) {
+      // 6) DynamoDB 처리 실패를 도메인 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
     }
   }
 
   @Override
   public EmojiPack patch(PatchEmojiPackCommand patchEmojiPackCommand, Instant now) {
+    // 1) 이모지 팩 수정 Command와 현재 시간 검증
     emojiValidator.validatePatch(patchEmojiPackCommand, now);
 
+    // 2) 낙관적 락 버전이 일치하는 경우에만 수정되도록 UpdateItem 요청 생성
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(emojiTable)
         .key(EmojiRepositorySupport.pk(patchEmojiPackCommand.getId()))
@@ -117,30 +125,39 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .build();
 
     try {
+      // 3) 이모지 팩 수정 후 변경된 전체 Item 반환
       UpdateItemResponse res = dynamoDbClient.updateItem(req);
+
+      // 4) DynamoDB Item을 도메인 객체로 변환
       return EmojiItemMapper.toDomain(res.attributes());
     } catch (ConditionalCheckFailedException ccfe) {
+      // 5) 버전 불일치 또는 대상 없음은 충돌 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     } catch (DynamoDbException ddbException) {
+      // 6) DynamoDB 처리 실패를 도메인 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
     }
   }
 
   @Override
   public EmojiPack approve(ApproveEmojiPackCommand approveEmojiPackCommand, Instant now) {
+    // 1) 이모지 팩 승인 Command와 현재 시간 검증
     emojiValidator.validateApprove(approveEmojiPackCommand, now);
 
+    // 2) 이미지별 승인/거절 결정을 이미지 참조 목록에 반영
     List<EmojiImageRef> reviewedImageRefs =
         applyImageDecisions(approveEmojiPackCommand.getEmojiImageRefs(),
             approveEmojiPackCommand.getImageDecisions());
+
+    // 3) 이미지 검토 결과를 기준으로 이모지 팩의 다음 상태 결정
     EmojiPackStatus nextStatus = resolvePackStatus(reviewedImageRefs);
 
+    // 4) PENDING 상태와 버전이 일치하는 경우에만 승인 결과가 반영되도록 UpdateItem 요청 생성
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(emojiTable)
         .key(EmojiRepositorySupport.pk(approveEmojiPackCommand.getId()))
         .updateExpression(EmojiDdbConstants.APPROVE_EMOJI)
         .conditionExpression(EmojiDdbConstants.CONDITION_EXISTS_ID_AND_STATUS_PENDING_AND_VER)
-        // fields : prefix '#'
         .expressionAttributeNames(
             Map.of(
                 EmojiDdbConstants.NAME_ID, ID,
@@ -150,7 +167,6 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
                 EmojiDdbConstants.NAME_VER, EmojiDdbConstants.VER
             )
         )
-        // value : prefix ':'
         .expressionAttributeValues(
             Map.of(
                 EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiPackStatus.PENDING.getCode()),
@@ -168,19 +184,26 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .build();
 
     try {
+      // 5) 이모지 팩 승인 처리 후 변경된 전체 Item 반환
       UpdateItemResponse res = dynamoDbClient.updateItem(req);
+
+      // 6) DynamoDB Item을 도메인 객체로 변환
       return EmojiItemMapper.toDomain(res.attributes());
     } catch (ConditionalCheckFailedException ccfe) {
+      // 7) 상태/버전 조건이 맞지 않으면 충돌 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     } catch (DynamoDbException ddbException) {
+      // 8) DynamoDB 처리 실패를 도메인 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
     }
   }
 
   @Override
-  public void softDelete(String id, Instant now){
+  public void softDelete(String id, Instant now) {
+    // 1) 소프트 삭제 대상 ID와 현재 시간 검증
     emojiValidator.validateSoftDelete(id, now);
 
+    // 2) 삭제되지 않은 이모지 팩만 소프트 삭제되도록 UpdateItem 요청 생성
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(emojiTable)
         .key(EmojiRepositorySupport.pk(id))
@@ -196,7 +219,6 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
                 EmojiDdbConstants.NAME_VER, EmojiDdbConstants.VER
             )
         )
-        // value : prefix ':'
         .expressionAttributeValues(
             Map.of(
                 EmojiDdbConstants.VALUE_TRUE, AttributeValue.fromBool(Boolean.TRUE),
@@ -208,25 +230,29 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .build();
 
     try {
+      // 3) 이모지 팩 소프트 삭제 처리
       dynamoDbClient.updateItem(req);
     } catch (ConditionalCheckFailedException ccfe) {
+      // 4) 대상 없음 또는 이미 삭제된 상태는 충돌 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     } catch (DynamoDbException ddbException) {
+      // 5) DynamoDB 처리 실패를 도메인 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
     }
   }
 
   @Override
   public void restore(String id, Instant now) {
+    // 1) 복구 대상 ID와 현재 시간 검증
     emojiValidator.validateRestore(id, now);
 
+    // 2) 삭제 상태이면서 거절 상태가 아닌 이모지 팩만 복구되도록 UpdateItem 요청 생성
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(emojiTable)
         .key(EmojiRepositorySupport.pk(id))
         .updateExpression(EmojiDdbConstants.RESTORE_EMOJI)
         .conditionExpression(
             EmojiDdbConstants.CONDITION_EXISTS_ID_AND_DELETED_AND_NOT_REJECTED)
-        // fields : prefix '#'
         .expressionAttributeNames(
             Map.of(
                 EmojiDdbConstants.NAME_ID, ID,
@@ -237,7 +263,6 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
                 EmojiDdbConstants.NAME_VER, EmojiDdbConstants.VER
             )
         )
-        // value : prefix ':'
         .expressionAttributeValues(
             Map.of(
                 EmojiDdbConstants.VALUE_REJECTED, AttributeValue.fromS(EmojiPackStatus.REJECTED.getCode()),
@@ -249,18 +274,23 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .build();
 
     try {
+      // 3) 이모지 팩 복구 처리
       dynamoDbClient.updateItem(req);
     } catch (ConditionalCheckFailedException ccfe) {
+      // 4) 대상 없음, 미삭제 상태, 거절 상태는 충돌 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     } catch (DynamoDbException ddbException) {
+      // 5) DynamoDB 처리 실패를 도메인 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
     }
   }
 
   @Override
   public EmojiImageRef patchImage(PatchEmojiPackImageCommand command, Instant now) {
+    // 1) 이모지 이미지 수정 Command와 현재 시간 검증
     emojiValidator.validatePatchImage(command, now);
 
+    // 2) 이모지 팩 버전이 일치하는 경우에만 이미지 목록이 수정되도록 UpdateItem 요청 생성
     UpdateItemRequest request = UpdateItemRequest.builder()
         .tableName(emojiTable)
         .key(EmojiRepositorySupport.pk(command.getEmojiPackId()))
@@ -303,7 +333,10 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .build();
 
     try {
+      // 3) 이모지 이미지 수정 처리 후 변경된 전체 Item 반환
       UpdateItemResponse response = dynamoDbClient.updateItem(request);
+
+      // 4) 변경된 이모지 팩에서 수정 대상 이미지 참조만 추출
       return EmojiItemMapper.toDomain(response.attributes())
           .getEmojiImageRefs()
           .stream()
@@ -311,8 +344,10 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
           .findFirst()
           .orElseThrow(() -> new EmojiCustomException(EmojiExceptionCode.NOT_FOUND_IMAGE_REF));
     } catch (ConditionalCheckFailedException ccfe) {
+      // 5) 버전 불일치 또는 대상 없음은 충돌 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     } catch (DynamoDbException ddbException) {
+      // 6) DynamoDB 처리 실패를 도메인 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
     }
   }
@@ -321,8 +356,10 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
   public EmojiImageRef replacePrimaryImage(
       ReplacePrimaryEmojiImageCommand command,
       Instant now) {
+    // 1) 대표 이미지 변경 Command와 현재 시간 검증
     emojiValidator.validateReplacePrimaryImage(command, now);
 
+    // 2) 이모지 팩 버전이 일치하는 경우에만 대표 이미지가 변경되도록 UpdateItem 요청 생성
     UpdateItemRequest request = UpdateItemRequest.builder()
         .tableName(emojiTable)
         .key(EmojiRepositorySupport.pk(command.getEmojiPackId()))
@@ -355,7 +392,10 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         .build();
 
     try {
+      // 3) 대표 이미지 변경 처리 후 변경된 전체 Item 반환
       UpdateItemResponse response = dynamoDbClient.updateItem(request);
+
+      // 4) 변경된 이모지 팩에서 새 대표 이미지 참조만 추출
       return EmojiItemMapper.toDomain(response.attributes())
           .getEmojiImageRefs()
           .stream()
@@ -363,22 +403,28 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
           .findFirst()
           .orElseThrow(() -> new EmojiCustomException(EmojiExceptionCode.NOT_FOUND_IMAGE_REF));
     } catch (ConditionalCheckFailedException ccfe) {
+      // 5) 버전 불일치 또는 대상 없음은 충돌 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
     } catch (DynamoDbException ddbException) {
+      // 6) DynamoDB 처리 실패를 도메인 예외로 변환
       throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
     }
   }
+
   private List<EmojiImageRef> applyImageDecisions(
       List<EmojiImageRef> imageRefs,
       List<ApproveEmojiPackImageDecision> decisions) {
+    // 1) 이미지 참조 목록과 승인/거절 결정 목록 검증
     emojiValidator.validateImageDecisions(imageRefs, decisions);
 
+    // 2) 이미지 ID를 기준으로 승인/거절 결정 Map 생성
     Map<String, ApproveEmojiPackImageDecision> decisionById =
         decisions.stream()
             .collect(Collectors.toMap(
                 ApproveEmojiPackImageDecision::getId,
                 Function.identity()));
 
+    // 3) 각 이미지 참조에 승인/거절 결과 반영
     return imageRefs.stream()
         .map(imageRef -> applyImageDecision(imageRef, decisionById.get(imageRef.getId())))
         .toList();
@@ -387,6 +433,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
   private EmojiImageRef applyImageDecision(
       EmojiImageRef imageRef,
       ApproveEmojiPackImageDecision decision) {
+    // 1) 승인된 이미지는 APPROVED 상태로 변경하고 거절 사유 제거
     if (decision.isApprove()) {
       return imageRef.toBuilder()
           .status(EmojiImageStatus.APPROVED)
@@ -394,6 +441,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
           .build();
     }
 
+    // 2) 거절된 이미지는 REJECTED 상태로 변경하고 거절 사유 저장
     return imageRef.toBuilder()
         .status(EmojiImageStatus.REJECTED)
         .rejectReason(decision.getRejectReason())
@@ -401,8 +449,11 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
   }
 
   private EmojiPackStatus resolvePackStatus(List<EmojiImageRef> imageRefs) {
+    // 1) 하나라도 거절된 이미지가 있는지 확인
     boolean hasRejected = imageRefs.stream()
         .anyMatch(imageRef -> EmojiImageStatus.REJECTED.equals(imageRef.getStatus()));
+
+    // 2) 거절 이미지 존재 여부에 따라 이모지 팩 최종 상태 결정
     return hasRejected ? EmojiPackStatus.REJECTED : EmojiPackStatus.ACTIVE;
   }
 }
