@@ -62,3 +62,6 @@ reservation-dev.json
 reservation-prod.json
 file-dev.json
 file-prod.json
+
+# 각 도메인의 세부 명세서
+/emoji/AGENTS.md

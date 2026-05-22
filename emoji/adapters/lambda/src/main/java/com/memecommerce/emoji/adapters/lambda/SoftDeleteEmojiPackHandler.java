@@ -4,6 +4,8 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
@@ -51,6 +53,12 @@ public class SoftDeleteEmojiPackHandler
 
       // 6) Emoji SoftDelete 성공 응답을 반환한다.
       return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
+    } catch (BusinessException be) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
+          be.getErrorCode(),
+          be.getMessage(),
+          t0);
     } catch (Exception e) {
       // 7) Emoji SoftDelete 처리 중 발생한 예외를 BadRequest 응답으로 변환한다.
       return ApiErrorResponses.badRequest(

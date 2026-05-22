@@ -5,7 +5,9 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
@@ -80,6 +82,12 @@ public class PatchEmojiPackHandler
       // 8) Emoji 수정 결과를 표준 응답으로 감싸 반환한다.
       StandardResponse<PatchEmojiResponse> payload = StandardResponse.ok(patchEmojiResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+    } catch (BusinessException be) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
+          be.getErrorCode(),
+          be.getMessage(),
+          t0);
     } catch (Exception e) {
       // 9) Emoji 수정 처리 중 발생한 예외를 BadRequest 응답으로 변환한다.
       return ApiErrorResponses.badRequest(
