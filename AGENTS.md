@@ -1,0 +1,1152 @@
+# Back AGENTS.md
+
+## Project Overview
+
+이 디렉토리는 `multi-module-project`의 백엔드 영역이다.
+
+```text
+/multi-module-project
+  └─ AGENTS.md
+```
+
+`/multi-module-project` 사용 기술
+- Java 17
+- Gradle
+- AWS Lambda
+- API Gateway HTTP API v2
+- DynamoDB
+- SQS
+- S3
+
+AWS Infra 기반의 서버리스 백엔드 프로젝트이다.
+
+---
+
+## Language & Build
+
+- Java 17을 사용한다.
+- Gradle 기반 멀티 모듈 구조를 사용한다.
+- AWS SDK v2를 사용한다.
+- Lambda adapters 모듈은 fatJar 또는 shadowJar 형태로 배포한다.
+- `api`, `wiring` 모듈은 보통 adapters에 포함되어 배포되며 별도 라이브러리 publish 대상으로 보지 않는다.
+- `domain`, `port`, `app`, `infra`는 재사용 가능한 라이브러리 성격으로 관리할 수 있다.
+
+---
+
+## Module Responsibility
+
+일반적인 도메인 모듈 구조는 다음과 같다.
+
+```text
+domain
+  - Entity
+  - Enum
+  - Domain policy
+  - Domain-specific assert
+
+port
+  - InboundPort
+  - OutboundPort
+  - Query / Command / Result 계약
+
+app
+  - ApplicationService
+  - Policy orchestration
+  - 도메인 흐름 조립
+  - 외부 BC port 조합
+
+infra
+  - Repository 구현체
+  - AWS DynamoDB / SQS / S3 구현
+  - 외부 시스템 adapter
+
+api
+  - Request DTO
+  - Response DTO
+  - API converter
+
+adapters/lambda
+  - Lambda Handler
+  - API Gateway request parsing
+  - StandardResponse 반환
+
+wiring
+  - DI 구성
+  - Service / Repository / Client 조립
+```
+
+---
+
+## Layer Communication Rules
+
+### clients -> adapters
+
+clients는 백엔드 API에 JSON 요청을 보내고, adapters는 이를 각 도메인의 `api` 모듈에 정의된 Request DTO 계약에 맞게 파싱한다.
+
+```text
+client JSON 요청 -> Handler
+Request DTO로 파싱 / 변환
+
+Handler 응답 -> client
+StandardResponse 형태의 JSON 응답 수신
+```
+
+예시:
+
+```java
+EmojiRequestDto.CreateOneDto
+StandardResponse<PromotionResponseDto>
+```
+
+### adapters -> app
+
+adapters layer에서 app layer로 전달할 때는 `api` 모듈의 Request DTO 또는 app 계층 입력 객체를 사용한다.
+app layer는 client-facing 응답 포맷인 `StandardResponse`를 알지 않는다.
+
+```text
+Handler -> ApplicationService
+Request DTO 또는 변환된 입력 객체 전달
+
+ApplicationService -> Handler
+도메인 Response DTO 또는 Result 반환
+```
+
+예시:
+
+```java
+EmojiApiConverter.toCreateEmojiRequest(request)
+GetEmojiResponse
+GetEmojiResult
+```
+
+### adapters -> client response
+
+Handler는 app layer의 반환값을 표준 응답 객체로 감싸 client에 반환한다.
+
+```text
+Success
+ApiSuccessResponses.ok(response)
+
+Failure
+ApiErrorResponses.from(exception)
+```
+
+예시:
+
+```java
+ApiSuccessResponses.ok(GetEmojiResponse)
+ApiErrorResponses.from(exception)
+```
+
+---
+
+### app -> infra / service
+
+ApplicationServiceImplV1에서 infra ServiceImplV1 또는 repository로 이동할 때는 상황에 따라 Request, Query, Command, TxnCommand를 사용한다.
+
+```text
+- adapters에서 받은 Request를 app -> infra service로 그대로 전달할 수 있다.
+- repository로 전달할 때는 Query / Command / TxnCommand를 우선 사용한다.
+- 전체 엔티티 저장 계열은 Domain 객체를 직접 넘겨도 된다.
+```
+
+---
+
+### service -> repository
+
+service와 repository 사이 요청 객체는 다음 규칙을 따른다.
+
+```text
+Simple Get / List        -> Query
+Create / Update / Delete -> Command
+Atomic Update            -> Command
+TransactWrite            -> TxnCommand
+Projection Response      -> Result
+Pure Response            -> Domain
+```
+
+---
+
+## Query / Command / Result Naming Rules
+
+권장 형식은 다음과 같다.
+
+```text
+동사 + 도메인 + Query
+동사 + 도메인 + Command
+동사 + 도메인 + TxnCommand
+동사 + 도메인 + Result
+동사 + 도메인 + Request
+동사 + 도메인 + Response
+```
+
+요청 예시:
+
+```java
+CreateSessionQuery
+GetSessionQuery
+PatchSessionQuery
+DeleteSessionQuery
+RefreshSessionQuery
+UpsertSessionCommand
+CreateOrderTxnCommand
+GetEmojiResult
+PatchEmojiResponse
+```
+
+응답 예시:
+
+```java
+GetEmojiSummaryResult
+Emoji
+```
+
+`Find`보다는 `Get`을 우선 사용한다.
+
+```java
+// Prefer
+GetEmojiQuery
+
+// Avoid
+FindEmojiQuery
+```
+
+---
+
+## Repository Rules
+
+Repository는 책임에 따라 분리한다.
+
+### QueryRepository
+
+조회성 Repository이다.
+
+```text
+- low-level DynamoDbClient 사용을 한다.
+- 단순 get / list / query / page 조회를 담당한다.
+- 복잡한 UpdateExpression은 담당하지 않는다.
+- 단, 도메인 책임이 작으면 단순히 `DomainRepository`로 통합해도 된다.
+```
+
+예시:
+
+```java
+EmojiQueryRepository
+ProductQueryRepository
+ReactionQueryRepository
+```
+
+---
+
+### AtomicRepository
+
+조건부 업데이트, 카운터 증가, 상태 전이, 부분 필드 수정처럼 원자성이 필요한 처리를 담당한다.
+
+```text
+- low-level DynamoDbClient 사용을 한다.
+- UpdateExpression, ConditionExpression을 직접 제어한다.
+- ReturnValues, ReturnValuesOnConditionCheckFailure를 활용할 수 있다.
+```
+
+예시:
+
+```java
+EmojiAtomicRepository
+InventoryAtomicRepository
+ReactionAtomicRepository
+PromotionAtomicRepository
+```
+
+---
+
+### TxnRepository
+
+TransactWriteItems가 필요한 멀티 아이템 트랜잭션 처리를 담당한다.
+
+```text
+- low-level DynamoDbClient 사용을 선호한다.
+- 여러 도메인의 상태를 한 번에 변경해야 하는 경우 사용한다.
+```
+
+예시:
+
+```java
+OrderTxnRepository
+PaymentTxnRepository
+InventoryReservationTxnRepository
+```
+
+---
+
+## OutboundPort Rules
+
+OutboundPort는 책임에 따라 나눈다.
+
+조회성 포트는 다음처럼 작성한다.
+
+```java
+EmojiQueryOutboundPort
+ProductQueryOutboundPort
+SessionQueryOutboundPort
+```
+
+명령성 포트는 트랜잭션 또는 명령성 처리가 명확할 때만 둔다.
+
+```java
+OrderCommandOutboundPortV1
+PaymentCommandOutboundPortV1
+```
+
+도메인 책임이 작고 Query / Command 분리가 과하면 단일 포트로 처리할 수 있다.
+
+```java
+NotificationOutboundPort
+```
+
+---
+
+## DynamoDB Client Rules
+
+### DynamoDbClient low-level 사용
+
+다음 경우에 사용한다.
+
+```text
+- 간단한 CRUD 직접 구성
+- Projection 객체가 필요한 구성
+- PageResult 반환이 필요한 구성
+- UpdateExpression 직접 구성
+- ConditionExpression 직접 구성
+- Atomic counter 증가 / 감소
+- 특정 attribute만 projection
+- TransactWriteItems
+- ReturnValuesOnConditionCheckFailure
+- 복잡한 상태 전이 처리
+```
+
+---
+
+## Versioning Rule
+
+`@DynamoDbVersionAttribute`는 EnhancedClient를 통해 저장 / 수정할 때 적용된다.
+
+low-level DynamoDbClient에는 자동 적용되지 않는다.
+
+따라서 low-level update에서는 직접 version condition / update를 작성한다.
+
+예시:
+
+```text
+ConditionExpression: ver = :expectedVer
+UpdateExpression: SET ver = ver + :one
+```
+
+---
+
+## Request / Query / Command Validation Rules
+
+Request, Query, Command 생성자에서는 기본 검증을 수행한다.
+
+공통 검증은 `ValidationAssert`를 사용한다.
+
+도메인 특화 검증은 각 도메인별 Assert 클래스를 사용한다.
+
+```text
+ValidationAssert
+  - null 검증
+  - blank 검증
+  - positive 검증
+  - range 검증
+  - collection empty 검증
+
+PaymentAssert
+  - provider 검증
+  - currency 검증
+  - paymentKey 검증
+
+ProductAssert
+  - 판매 기간 검증
+  - 상품 상태 검증
+
+OrderAssert
+  - 주문 상태 전이 검증
+  
+UseCaseSupport
+  - Instants -> String 변환
+```
+
+`ValidationAssert` 사용 시 인자 순서는 다음을 따른다.
+
+```java
+ValidationAssert.requireNonBlank("fieldName", value);
+ValidationAssert.requireNonNull("fieldName", value);
+ValidationAssert.requirePositive("fieldName", value);
+```
+
+즉, `fieldName`을 먼저 쓰고, 실제 값을 두 번째로 둔다.
+
+---
+
+## Request / Query / Command Object Style
+
+전달 객체는 다음 스타일을 선호한다.
+
+```text
+- private final 필드 필수 사용
+- 생성자에서 검증
+- static of(...) 제공
+- static from(...) 제공
+- 필요하면 Builder 제공
+- getter 제공
+- setter 사용 금지
+```
+
+예시:
+
+```java
+public final class GetEmojiQuery {
+
+  private final String id;
+
+  private GetEmojiQuery(String id) {
+    ValidationAssert.requireNonBlank("id", id);
+    this.id = id;
+  }
+
+  public static GetEmojiQuery of(String id) {
+    return new GetEmojiQuery(id);
+  }
+
+  public String getId() {
+    return id;
+  }
+}
+```
+
+---
+
+## API Route Path Rules
+
+Route Path는 다음 규칙을 따른다.
+
+기본 형식은 다음과 같다.
+
+```text
+/v1/my-domains
+```
+
+도메인은 기본적으로 복수형을 사용한다.
+
+```text
+/v1/emojis
+/v1/products
+/v1/orders
+/v1/reactions
+/v1/comments
+```
+
+복수형이 부자연스러운 경우에만 단수형을 허용한다.
+
+```text
+/v1/reservation
+```
+
+단건 리소스는 `{id}`를 사용한다.
+
+```text
+GET /v1/emojis/{id}
+PATCH /v1/emojis/{id}
+DELETE /v1/emojis/{id}
+```
+
+`{emojiId}`처럼 도메인명을 반복하지 않는다.
+
+행위성 API가 필요하면 `{id}` 뒤에 동사형 하위 경로를 붙인다.
+
+```text
+PATCH /v1/emojis/{id}/approve
+PATCH /v1/emojis/{id}/reject
+PATCH /v1/emojis/{id}/restore
+PATCH /v1/emojis/{id}/soft-delete
+```
+
+`approved`가 아니라 `approve`처럼 동사형을 사용한다.
+
+중첩 리소스는 명확한 소유 관계가 있을 때만 사용한다.
+
+```text
+PATCH /v1/emojis/{id}/images/{emojiImageId}
+GET /v1/posts/{id}/comments
+GET /v1/comments/{id}/reactions
+```
+
+단, 다른 BC의 책임을 과하게 침범하면 `/v1/reactions` 같은 독립 route를 우선 검토한다.
+
+---
+
+## Lambda Function Naming Rules
+
+Lambda Function Name은 다음 형식을 사용한다.
+
+```text
+동사-도메인-adapters
+```
+
+도메인은 route와 마찬가지로 복수형을 우선 사용한다.
+
+예시:
+
+```text
+create-emoji-adapters
+get-emoji-adapters
+patch-emoji-adapters
+approve-emoji-adapters
+restore-emoji-adapters
+soft-delete-emoji-adapters
+get-summarized-emojis-adapters
+health-check-emoji-adapters
+```
+
+복합 동사가 필요하면 의미를 유지한다.
+
+```text
+get-posts-summary-adapters
+patch-emoji-image-adapters
+```
+
+---
+
+## Handler Naming Rules
+
+Handler는 다음 형식을 사용한다.
+
+```text
+동사 + 도메인 + Handler
+```
+
+예시:
+
+```java
+CreateEmojiHandler
+GetEmojiHandler
+PatchEmojiHandler
+ApproveEmojiHandler
+RejectEmojiHandler
+RestoreEmojiHandler
+SoftDeleteEmojiHandler
+PatchEmojiImageHandler
+GetSummarizedPostPageHandler
+```
+
+---
+
+## ApplicationService Naming Rules
+
+ApplicationService는 다음 형식을 우선 사용한다.
+
+```text
+행위 + 도메인 + ApplicationService
+행위 + 도메인 + ApplicationServiceImplV1
+```
+
+또는 단일 유스케이스가 명확하면 다음도 허용한다.
+
+```text
+CreateEmojiApplicationService
+CreateEmojiApplicationServiceImplV1
+```
+
+정리성 / 스케줄러성 작업은 다음 형식을 허용한다.
+
+```java
+PromotionCleanupApplicationServiceV1
+PromotionCleanupApplicationServiceImplV1
+```
+
+---
+
+## Comment Style Rules
+
+코드 주석은 짧은 단계형 주석을 선호한다.
+
+선호 스타일은 다음과 같다.
+
+```java
+// 1) 사용자 검증
+// 2) 상품 스냅샷 조회
+// 3) 상태 전이 가능 여부 확인
+// 4) 저장 요청 생성
+// 5) 결과 응답 변환
+```
+
+피해야 할 스타일은 다음과 같다.
+
+```java
+// ========================================
+// Validate User
+// ========================================
+```
+
+`#=====` 같은 구분선 주석은 사용하지 않는다.
+
+영어 주석보다 한글 주석을 선호한다.
+
+단, 클래스명, 메서드명, 필드명은 영어를 사용한다.
+
+---
+
+## Error Message Rules
+
+사용자에게 노출되는 exception message는 한글을 우선 사용한다.
+
+예시:
+
+```java
+CREATE_POST_ACCESS_FORBIDDEN("게시글에 접근할 권한이 없습니다.")
+```
+
+에러 코드는 의미가 명확해야 하며, message는 코드 의미와 일치해야 한다.
+
+---
+
+## Standard Response Rules
+
+Handler 응답은 `StandardResponse` 형태로 감싼다.
+
+성공 응답과 실패 응답은 공통 응답 유틸을 사용한다.
+
+예시:
+
+```java
+ApiSuccessResponses.ok(response)
+ApiErrorResponses.from(exception)
+```
+
+Page 조회는 다음 형태를 허용한다.
+
+```java
+PageResult<GetMemeListResponse>
+PageResult<GetPostSummaryResponse>
+```
+
+---
+
+## Page Handler Rules
+
+Page 조회 Handler는 다음 흐름을 따른다.
+
+```text
+1. ApiGwV2RequestAdapter로 query string 파싱
+2. PageQueryParamNames 사용
+3. PageRequest 생성
+4. Domain Request로 변환
+5. QueryService 호출
+6. PageResult<Response> 반환
+7. StandardResponse로 감싸기
+```
+
+---
+
+## Clock Usage Rules
+
+시간 생성과 비교는 `Clock`을 주입해서 처리한다.
+
+```text
+- app layer에서 정책 판단에 시간이 필요하면 Clock 주입 허용
+- infra 내부에서 AWS timestamp 저장용으로만 필요하면 infra에서 처리
+- updatedAt 기반 정책 판단은 app / policy에 두는 것을 우선 검토
+- 단순 저장 시점 기록은 repository / infra에서 처리할 수 있다
+```
+
+---
+
+## Policy Rules
+
+복잡한 도메인 흐름은 ApplicationService에 직접 조건문을 과하게 넣지 말고 Policy로 분리한다.
+
+예시:
+
+```java
+PrepareOrderPolicy
+ConfirmPaymentPolicy
+PromotionRegistrationPolicy
+HardDeletePromotionPolicy
+```
+
+Policy는 다음 책임을 가진다.
+
+```text
+1. 입력 검증
+2. 스냅샷 검증
+3. 상태 전이 가능 여부 확인
+4. Command 또는 Plan 생성
+```
+
+---
+
+## Plan Object Rules
+
+복잡한 유스케이스에서는 Plan 객체 사용을 허용한다.
+
+예시:
+
+```java
+PrepareOrderPlan
+CheckoutOrderPlan
+CancelOrderPlan
+ConfirmPaymentPlan
+```
+
+Plan은 ApplicationService가 여러 Command / TxnCommand를 만들기 전에 중간 의사결정 결과를 담는다.
+
+---
+
+## Domain Snapshot Rules
+
+다른 BC의 Entity 전체를 직접 의존하지 말고 Snapshot을 사용할 수 있다.
+
+예시:
+
+```java
+UserSnapshot
+ProductSnapshot
+OrderSnapshot
+InventoryReservationSnapshot
+```
+
+Snapshot은 현재 유스케이스에 필요한 최소 필드만 가진다.
+
+---
+
+## Outbox Rules
+
+비동기 처리는 Outbox 패턴을 사용한다.
+
+기본 흐름은 다음과 같다.
+
+```text
+1. 동기 요청에서 도메인 상태와 outbox item 저장
+2. DynamoDB Stream이 outbox item 감지
+3. StreamHandler가 outbox를 SQS로 publish
+4. SQS ConsumerHandler가 메시지 consume
+5. ApplicationService가 후속 도메인 처리
+6. outbox processed 처리
+```
+
+Outbox 예시:
+
+```java
+OrderOutbox
+PaymentOutbox
+NotificationOutbox
+```
+
+---
+
+## Outbox Application / Processor Responsibility
+
+infra ProcessorService는 AWS / SQS / DynamoDB stream 처리와 serialization 중심으로 둔다.
+
+app ApplicationService는 도메인 orchestration을 담당한다.
+
+예시:
+
+```text
+PaymentOutboxProcessorServiceImplV1
+  - outbox 조회
+  - SQS publish
+  - 메시지 직렬화
+  - infra 처리
+
+PaymentOutboxConsumeApplicationServiceImplV1
+  - consume orchestration
+  - inventory release / consume
+  - order status update
+  - payment status update
+```
+
+infra가 다른 BC port를 직접 알게 되는 경우를 피함. 단, 서로의 영역이 유사 관계가 적절할 때는 사용 
+
+```text
+Product <-> Inventory
+Post    <-> Comment
+```
+
+---
+
+## Transaction / Compensation Rules
+
+Spring `@Transactional`이 없는 Lambda / serverless 구조에서는 다음을 고려한다.
+
+```text
+- 단일 DynamoDB 트랜잭션이면 TxnRepository에서 TransactWrite 사용
+- 외부 API가 포함되면 Outbox 또는 보상 트랜잭션 사용
+- try-catch만으로 모든 보상을 처리하려 하지 말고, 실패 후 재처리 가능한 상태를 남긴다
+- 결제 / 재고 / 주문처럼 외부 시스템이 섞이면 idempotencyKey를 반드시 고려한다
+```
+
+---
+
+## Idempotency Rules
+
+결제, 주문, 재고 예약, 환불, outbox consume에는 idempotencyKey를 사용한다.
+
+예시:
+
+```text
+CHECK_OUT#<uuid>
+REFUND_SYNC#<uuid>
+REFUND_ASYNC#<outboxId>
+```
+
+동일 요청 재시도 시 중복 차감 / 중복 환불 / 중복 상태 전이가 발생하지 않도록 한다.
+
+---
+
+## Inventory / Order / Payment Flow Rules
+
+결제 확정 이후 일반적인 비동기 후속 처리 흐름은 다음과 같다.
+
+```text
+1. inventoryReservation status HELD -> RELEASED or CONSUMED
+2. inventory qty decrease
+3. product status ON_SALE -> SOLD_OUT if needed
+4. order status PREPARE -> PAID
+5. payment status PENDING -> SUCCEEDED
+```
+
+환불 / 거절 흐름에서는 다음을 고려한다.
+
+```text
+1. payment refund 요청
+2. inventoryReservation release
+3. order status REFUNDING -> REFUNDED
+4. payment status REFUNDED
+5. outbox processed 처리
+```
+
+---
+
+## S3 Key Strategy Rules
+
+S3 key 생성은 Strategy 클래스로 분리한다.
+
+예시:
+
+```java
+EmojiDraftImageKeyStrategy
+ProductImageKeyStrategy
+ProfileImageKeyStrategy
+```
+
+구체 Strategy 안에서는 path constant를 `private static final`로 둔다.
+
+외부에는 필요한 key 생성 메서드만 public으로 노출한다.
+
+---
+
+## Private / Public Asset Rules
+
+S3 asset은 private / public 성격을 구분한다.
+
+```text
+private asset
+  - role_doc
+  - product_certificate
+  - emoji draft image
+  - 승인 전 파일
+
+public asset
+  - product image
+  - profile image
+  - post asset
+  - 승인 후 emoji image
+```
+
+public asset은 CloudFront + OAC 구성을 우선 고려한다.
+
+---
+
+## GitHub Actions Workflow Rules
+
+workflow 파일은 반드시 다음 경로에 둔다.
+
+```text
+.github/workflows/*.yml
+```
+
+다음과 같은 하위 디렉토리 구조는 사용하지 않는다.
+
+```text
+.github/workflows/emojis/*.yml
+```
+
+GitHub Actions에서 `.github/workflows` 하위 디렉토리를 찾지 못하는 문제를 피하기 위함이다.
+
+---
+
+## GitHub Actions AWS OIDC Rules
+
+AWS 배포는 GitHub OIDC 기반 assume role을 사용한다.
+
+workflow에는 다음 권한이 필요하다.
+
+```yaml
+permissions:
+  id-token: write
+  contents: read
+```
+
+trust policy에는 다음 조건을 고려한다.
+
+```text
+aud = sts.amazonaws.com
+sub = repo:<org>/<repo>:ref:refs/heads/<branch>
+```
+
+---
+
+## CloudFormation Rules
+
+CloudFormation 템플릿은 도메인별로 관리한다.
+
+예시:
+
+```text
+infra/cfn/emoji/emoji.yml
+infra/cfn/order/order.yml
+infra/cfn/payment/payment.yml
+infra/cfn/product/product.yml
+```
+
+배포 전에는 다음을 수행한다.
+
+```text
+1. deploy parameter 검증
+2. ValidateTemplate
+3. Deploy CloudFormation stack
+4. 실패 시 DescribeStackEvents 출력
+```
+
+IAM 관련 리소스를 만들 때는 다음 capability를 사용한다.
+
+```text
+CAPABILITY_NAMED_IAM
+```
+
+---
+
+## API Gateway / Lambda Permission Rules
+
+API Gateway Lambda integration에는 alias 대상 permission을 명확히 둔다.
+
+Route별 인증 여부를 구분한다.
+
+```text
+GET /health
+  - AuthorizationType: NONE
+
+일반 사용자 API
+  - JWT authorizer 또는 session 인증 사용
+
+공개 조회 API
+  - 필요 시 AuthorizationType: NONE 허용
+```
+
+---
+
+## Auth / Session Rules
+
+인증은 Cognito Hosted UI와 자체 session cookie 흐름을 함께 고려한다.
+
+주요 환경 변수 예시:
+
+```text
+COGNITO_DOMAIN
+COGNITO_CLIENT_ID
+COGNITO_CLIENT_SECRET
+REDIRECT_URI
+REDIRECT_AFTER_LOGIN
+REDIRECT_AFTER_LOGOUT
+COOKIE_DOMAIN
+```
+
+세션 쿠키 이름은 기본적으로 다음을 사용한다.
+
+```text
+sessionId
+```
+
+Swagger UI 테스트 시 다음 인증 방식을 고려한다.
+
+```text
+SessionCookie
+  - apiKey
+  - in: cookie
+  - name: sessionId
+
+BearerAuth
+  - http bearer
+```
+
+---
+
+## DTO Route Parameter Rules
+
+Route path의 `{id}`와 body DTO의 필드는 Handler에서 하나의 Request로 합쳐 app layer에 전달한다.
+
+예시:
+
+```text
+PATCH /v1/emojis/{id}/images/{emojiImageId}
+```
+
+Request DTO 예시:
+
+```java
+PatchEmojiImageRequest
+  - id
+  - emojiImageId
+  - imageKey
+  - altText
+```
+
+path parameter와 body를 따로 app layer에 넘기기보다 Request DTO로 합쳐 전달한다.
+
+---
+
+## Reaction / Comment / Post Responsibility Rules
+
+Reaction BC는 post / comment에 대한 reaction을 처리할 수 있다.
+
+다만 Comment BC가 Reaction BC를 직접 강하게 아는 구조와 Reaction BC가 Comment BC를 강하게 아는 구조는 모두 신중히 검토한다.
+
+권장 방향은 다음과 같다.
+
+```text
+Reaction은 독립 BC로 둔다.
+Post / Comment는 reaction summary를 조회할 때 필요한 최소 계약만 사용한다.
+상위 reaction 목록은 별도 API로 분리할 수 있다.
+```
+
+예시:
+
+```text
+GET /v1/posts/{id}
+  - post 기본 정보
+  - topReactions 일부 포함 가능
+
+GET /v1/reactions?targetType=POST&targetId=...
+  - reaction 상세 페이지 조회
+
+GET /v1/comments/{id}/reactions
+  - comment reaction 조회
+```
+
+---
+
+## Frontend Integration Rules
+
+프론트엔드 연동 시 back 확인 순서는 다음과 같다.
+
+```text
+1. Handler route path 확인
+2. Request DTO 확인
+3. Response DTO 확인
+4. StandardResponse wrapper 확인
+5. 인증 필요 여부 확인
+6. CORS / Cookie 설정 확인
+7. front API client / service 수정
+```
+
+back은 기본적으로 수정하지 않는다.
+
+프론트 연동 중 계약 불일치가 있으면 다음 형식으로 보고한다.
+
+```text
+Mismatch:
+- API:
+- Back expects:
+- Front currently sends:
+- Recommended fix:
+- Back change needed:
+```
+
+---
+
+## Do Not Rules
+
+다음은 피한다.
+
+```text
+- common rule
+  1. back API 계약 확인 없이 front 타입을 임의 생성하지 않는다.
+  2. front 연동 중 back 코드를 무단 수정하지 않는다.
+  3. AGENTS.md 없이 Codex가 임의 스타일로 코드를 작성하게 두지 않는다.
+  4. #===== 형태의 구분선 주석을 사용하지 않는다.
+  5. 모든 영역에 setter를 절대 사용하지 않는다.
+- adpater layer rule
+  1. route path에서 {emojiId}, {productId}처럼 도메인명을 반복하지 않는다.
+  2. 다른 BC와의 영역과의 의존성 관계를 가지지 않는다.
+  3. 자신의 영역의 app 모듈의 의존성은 허용하나, infra, domain 모듈의 의존성은 허용하지 않는다.
+  4. Request 요청은 api layer의 DomainConverter를 통해 이루어진다.
+  5. try-catch 블록의 Exception 처리에 BusinessException의 catch 블록이 필수로 등록되어야한다. 
+- api layer rule
+  1. app layer로 전달하는 Request 요청은 해당 레이어의 변환 계층에서 일어난다.
+  2. Client에서 전달 받는 RequestDto의 검증을 import jakarta.validation.constraints를 통해 진행한다.
+- port layer rule
+  1. app, infra 모듈의 인터페이스를 구성한다.
+  2. 외부 BC와의 연결을 위해 OutboundPort 인터페이스를 구성한다.
+  3. Query/Commnad/TxnCommand/Result/Request/Response를 구성할 수 있는 usecase를 활용한다.
+- app layer rule
+  1. 상관 관계가 있는 BC와의 연결을 조율하는 레이어의 역할을 한다.
+  2. 해당 메서드에 맞는 규칙을 처리한다.
+- wiring layer rule
+  1. 최소한의 DI로 구성한다.
+  2. 공통적으로 Clock 또는 AWS Infra는 상위 모듈에서 의존받아 처리한다. 
+- infra layer rule
+  1. ServiceImplV1는 [Query/Command/Txn] + [ServiceImplV1]만 허용한다. 단, 역할이 적으면 DomainService 형태를 허용한다. ex) InventoryService
+  2. RepositoryImplV1는 [Query/Atomic/Txn] + [RepositoryImplV1]의 네이밍만 허용한다. 단, 역할이 적으면 DomainRepository 형태를 허용한다. ex) InventoryRepository
+  3. RepositoryImplV1는 low-level DynamoDbClient 사용만 가능하다.
+  4. RepositoryImplV1의 검증은 모두 DomainValidator가 수행한다. ex) EmojiValidator
+  5. QueryRepository에서는 무조건 조회만 일어나게 한다.
+  6. QueryRepository에서는 full table scan이 일어나지 않게 한다.
+  7. AtomicRepository에서 단순 조회 로직을 처리하지 않고 app layer에서 조회한다.
+  8. 여러 BC의 port를 의존하지 않는다.
+- domain layer rule
+  1. 도메인만의 Exception 처리를 구성한다.
+  2. 조회가 자주 일어날 필드에 GSI를 구성한다.
+  3. 
+```
+
+---
+
+## Preferred Work Process For Codex
+
+Codex는 back 작업 시 다음 순서를 따른다.
+
+```text
+1. 관련 Handler 확인
+2. Route path 확인
+3. Request DTO 확인
+4. Response DTO 확인
+5. ApplicationService 계약 확인
+6. Repository / infra 수정 필요 여부 확인
+7. 실제 수정 범위 산정
+8. 최소 변경으로 구현
+9. compile / test 가능한지 확인
+10. 변경 요약 제공
+```
+
+프론트 연동 작업에서는 다음 순서를 따른다.
+
+```text
+1. back API 계약 확인
+2. front API client 구조 확인
+3. front type / interface 확인
+4. service 함수 추가
+5. page / component 연결
+6. env base URL 확인
+7. build / test 실행
+8. mismatch 또는 TODO 정리
+```
