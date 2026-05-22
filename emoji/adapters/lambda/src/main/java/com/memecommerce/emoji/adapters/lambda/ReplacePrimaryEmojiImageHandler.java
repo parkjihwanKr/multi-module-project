@@ -5,6 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -82,9 +83,12 @@ public class ReplacePrimaryEmojiImageHandler
       // 8) Emoji 수정 결과를 표준 응답으로 감싸 반환한다.
       StandardResponse<ReplacePrimaryEmojiImageResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    } catch (BusinessException e) {
+    } catch (BusinessException be) {
       return ApiErrorResponses.customError(
-          e.getStatus(), e.getErrorCode(), e.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
+          be.getErrorCode(),
+          be.getMessage(),
+          t0);
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest(
           ErrorCode.VALID_ERROR.getCode(), e.getMessage(), t0);

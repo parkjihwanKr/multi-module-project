@@ -5,6 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -80,9 +81,12 @@ public class PatchEmojiImageHandler
       StandardResponse<PatchEmojiImageResponse> payload
           = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    } catch (BusinessException e) {
+    } catch (BusinessException be) {
       return ApiErrorResponses.customError(
-          e.getStatus(), e.getErrorCode(), e.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
+          be.getErrorCode(),
+          be.getMessage(),
+          t0);
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest(
           ErrorCode.VALID_ERROR.getCode(), e.getMessage(), t0);

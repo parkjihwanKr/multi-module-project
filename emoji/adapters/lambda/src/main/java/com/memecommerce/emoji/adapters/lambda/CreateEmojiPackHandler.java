@@ -5,7 +5,9 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
@@ -76,6 +78,12 @@ public class CreateEmojiPackHandler
       // 7) EmojiPack 생성 결과를 표준 응답으로 감싸 반환한다.
       StandardResponse<CreateEmojiPackResponse> payload = StandardResponse.ok(createEmojiResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+    } catch (BusinessException be) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
+          be.getErrorCode(),
+          be.getMessage(),
+          t0);
     } catch (Exception e) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), "EmojiPack 생성 처리 중 오류가 발생했습니다.", t0);
