@@ -37,6 +37,10 @@ public class MemeEmojiValidator {
     requireNonBlank(MemeEmojiDdbConstants.FIELD_OWNER_SUB, ownerSub);
   }
 
+  public void validateEmojiIllustrator(String emojiIllustrator) {
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_EMOJI_ILLUSTRATOR, emojiIllustrator);
+  }
+
   public void validateStatus(MemeEmojiStatus status) {
     requireNonNull(MemeEmojiDdbConstants.FIELD_STATUS, status);
   }

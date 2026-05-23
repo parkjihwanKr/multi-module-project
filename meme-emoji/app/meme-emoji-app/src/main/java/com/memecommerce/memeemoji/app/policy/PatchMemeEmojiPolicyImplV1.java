@@ -1,10 +1,11 @@
-package com.memecommerce.memeemoji.policy;
+package com.memecommerce.memeemoji.app.policy;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
+import com.memecommerce.memeemoji.policy.PatchMemeEmojiPolicy;
 
-public class PatchMemeEmojiPolicyImplV1 implements PatchMemeEmojiPolicy{
+public class PatchMemeEmojiPolicyImplV1 implements PatchMemeEmojiPolicy {
 
   @Override
   public void validateCanPatch(boolean isOwner, boolean isDeleted, MemeEmojiStatus status) {

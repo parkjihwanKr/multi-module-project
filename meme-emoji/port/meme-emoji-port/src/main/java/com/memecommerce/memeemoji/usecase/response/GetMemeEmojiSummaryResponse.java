@@ -1,14 +1,14 @@
 package com.memecommerce.memeemoji.usecase.response;
 
 import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.memeemoji.usecase.result.GetSummarizedMemeEmojiResult;
 import java.time.Instant;
-import java.time.format.DateTimeFormatter;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class GetSummarizedMemeEmojiResponse {
+public class GetMemeEmojiSummaryResponse {
   private final String id;
   private final String memeId;
   private final String emojiId;
@@ -18,7 +18,7 @@ public class GetSummarizedMemeEmojiResponse {
   private final String createdAt;
 
   @Builder
-  private GetSummarizedMemeEmojiResponse(
+  private GetMemeEmojiSummaryResponse(
       String id, String memeId, String emojiId, String name,
       String description, String status, Instant createdAt) {
     this.id = ValidationAssert.requireNonBlank("id", id);
@@ -27,13 +27,13 @@ public class GetSummarizedMemeEmojiResponse {
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.description = ValidationAssert.trimToNull(description);
     this.status = ValidationAssert.requireNonBlank("status", status);
-    this.createdAt = toIsoInstantString(createdAt);
+    this.createdAt = UseCaseSupport.isoInstant(createdAt);
   }
 
-  public static GetSummarizedMemeEmojiResponse from(GetSummarizedMemeEmojiResult result) {
+  public static GetMemeEmojiSummaryResponse from(GetSummarizedMemeEmojiResult result) {
     ValidationAssert.requireNonNull("result", result);
 
-    return GetSummarizedMemeEmojiResponse.builder()
+    return GetMemeEmojiSummaryResponse.builder()
         .id(result.getId())
         .memeId(result.getMemeId())
         .emojiId(result.getEmojiId())
@@ -42,9 +42,5 @@ public class GetSummarizedMemeEmojiResponse {
         .status(result.getStatus().getCode())
         .createdAt(result.getCreatedAt())
         .build();
-  }
-
-  private static String toIsoInstantString(Instant instant) {
-    return instant == null ? null : DateTimeFormatter.ISO_INSTANT.format(instant);
   }
 }

@@ -10,7 +10,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class CreateMemeEmojiResponse {
+public class SubmitMemeEmojiFinalsResponse {
 
   private final String id;
   private final String memeId;
@@ -29,7 +29,7 @@ public class CreateMemeEmojiResponse {
   private final List<ImageFileResponse> imageFiles;
 
   @Builder
-  private CreateMemeEmojiResponse(
+  private SubmitMemeEmojiFinalsResponse(
       String id, String memeId, String emojiId, String name,
       String description, String details, String ownerSub, String emojiIllustrator,
       MemeEmojiStatus status, BigDecimal amount, BigDecimal price, BigDecimal fee,
@@ -51,10 +51,10 @@ public class CreateMemeEmojiResponse {
     this.imageFiles = imageFiles == null ? List.of() : List.copyOf(imageFiles);
   }
 
-  public static CreateMemeEmojiResponse from(
+  public static SubmitMemeEmojiFinalsResponse from(
       MemeEmoji memeEmoji,
       List<ImageFileResponse> imageFiles) {
-    return CreateMemeEmojiResponse.builder()
+    return SubmitMemeEmojiFinalsResponse.builder()
         .id(memeEmoji.getId())
         .memeId(memeEmoji.getMemeId())
         .emojiId(memeEmoji.getEmojiId())

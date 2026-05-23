@@ -23,10 +23,14 @@ public final class RejectMemeEmojiItemMapper extends MemeEmojiItemMapper {
   }
 
   public static Map<String, AttributeValue> toValues(
-      String fromStatus, MemeEmojiReason reason, Instant updatedAt) {
+      String fromStatus, MemeEmojiReason reason, Instant updatedAt, boolean isDraftStage) {
     Map<String, AttributeValue> values = new HashMap<>();
     values.put(MemeEmojiDdbConstants.VALUE_FROM_STATUS, stringAttr(fromStatus));
-    values.put(MemeEmojiDdbConstants.VALUE_REJECTED, stringAttr(MemeEmojiDdbConstants.STATUS_REJECTED));
+    values.put(
+        MemeEmojiDdbConstants.VALUE_REJECTED,
+        stringAttr(isDraftStage
+            ? MemeEmojiDdbConstants.STATUS_DRAFT_REJECTED
+            : MemeEmojiDdbConstants.STATUS_FINAL_REJECTED));
     values.put(MemeEmojiDdbConstants.VALUE_REASON, stringAttr(reason.getCode()));
     values.put(MemeEmojiDdbConstants.VALUE_FALSE, boolAttr(false));
     values.put(MemeEmojiDdbConstants.VALUE_TRUE, boolAttr(true));

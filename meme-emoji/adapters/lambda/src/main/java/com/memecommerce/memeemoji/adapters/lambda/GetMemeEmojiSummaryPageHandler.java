@@ -13,8 +13,8 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.usecase.request.GetSummarizedMemeEmojiPageRequest;
-import com.memecommerce.memeemoji.usecase.response.GetSummarizedMemeEmojiResponse;
+import com.memecommerce.memeemoji.usecase.request.GetMemeEmojiSummaryPageRequest;
+import com.memecommerce.memeemoji.usecase.response.GetMemeEmojiSummaryResponse;
 import com.memecommerce.memeemoji.usecase.sort.MemeEmojiSortType;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
@@ -25,29 +25,29 @@ import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 /*
- * Lambda Func name : get-summarized-meme-emoji-page-adapters
+ * Lambda Func name : get-meme-emoji-summary-page-adapters
  * Route Path : GET /v1/meme-emojis/summarized?cursor=xxx&size=20&sort=LATEST&status=ACTIVE&mine=true
  * */
 @Slf4j
-public class GetSummarizedMemeEmojiPageHandler
+public class GetMemeEmojiSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
 
-  public GetSummarizedMemeEmojiPageHandler() {
+  public GetMemeEmojiSummaryPageHandler() {
     this(PlatformWiring.memeEmojiApplicationService());
   }
 
-  public GetSummarizedMemeEmojiPageHandler(MemeEmojiApplicationServiceV1 memeApplicationService) {
+  public GetMemeEmojiSummaryPageHandler(MemeEmojiApplicationServiceV1 memeApplicationService) {
     this.memeEmojiApplicationService = Objects.requireNonNull(memeApplicationService);
   }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    // 1) ?占쎄컙 痢≪젙
+    // 1) 시간 측정
     long t0 = System.nanoTime();
 
-    // 2) ?占쎌슜???占쎈퀎占?異붿텧
+    // 2) sub 추출
     var httpRequest = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(httpRequest);
 
@@ -59,28 +59,24 @@ public class GetSummarizedMemeEmojiPageHandler
       String statusRaw = httpRequest.queryParam(PageQueryParamNames.STATUS);
       String mineRaw = httpRequest.queryParam(PageQueryParamNames.MINE);
 
-      // 4) page request ?占쎌꽦
+      // 4) page request 구성
       int size = PageRequestDefaults.DEFAULT_SIZE;
-      if (sizeRaw != null && !sizeRaw.isBlank()) {
-        size = Integer.parseInt(sizeRaw.trim());
-      }
+      if (sizeRaw != null && !sizeRaw.isBlank()) size = Integer.parseInt(sizeRaw.trim());
+
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
-      // 5) app request ?占쎌꽦
-      GetSummarizedMemeEmojiPageRequest request = GetSummarizedMemeEmojiPageRequest.of(
-          pageRequest,
-          MemeEmojiSortType.from(sortRaw),
-          sub,
-          statusRaw,
-          Boolean.parseBoolean(mineRaw)
-      );
+      // 5) app request 구성
+      GetMemeEmojiSummaryPageRequest request
+          = GetMemeEmojiSummaryPageRequest.of(
+              pageRequest, MemeEmojiSortType.from(sortRaw),
+          sub, statusRaw, Boolean.parseBoolean(mineRaw));
 
-      // 6) ?占쎌빟 紐⑸줉 議고쉶
-      PageResult<GetSummarizedMemeEmojiResponse> response =
-          memeEmojiApplicationService.getSummarized(request);
+      // 6) 밈모지 요약 페이지 요청
+      PageResult<GetMemeEmojiSummaryResponse> response =
+          memeEmojiApplicationService.getSummaryPage(request);
 
-      // 7) ?占쎈떟 諛섑솚
-      StandardResponse<PageResult<GetSummarizedMemeEmojiResponse>> payload =
+      // 7) 밈모지 요약 페이지 성공 응답 반환
+      StandardResponse<PageResult<GetMemeEmojiSummaryResponse>> payload =
           StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException iae) {

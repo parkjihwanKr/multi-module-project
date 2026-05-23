@@ -1,9 +1,10 @@
-package com.memecommerce.memeemoji.policy;
+package com.memecommerce.memeemoji.app.policy;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
+import com.memecommerce.memeemoji.policy.RejectMemeEmojiFinalPolicy;
 import java.util.Set;
 
 public class RejectMemeEmojiFinalPolicyImplV1 implements RejectMemeEmojiFinalPolicy {

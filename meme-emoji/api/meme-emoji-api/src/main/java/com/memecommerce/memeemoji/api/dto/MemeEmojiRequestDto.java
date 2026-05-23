@@ -115,6 +115,10 @@ public class MemeEmojiRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class ConfirmPaymentDto {
+    @NotBlank(message = "orderId is required")
+    @Size(max = 64, message = "orderId must be 64 chars or less")
+    private String orderId;
+
     @NotBlank(message = "paymentKey is required")
     @Size(max = 128, message = "paymentKey must be 128 chars or less")
     private String paymentKey;

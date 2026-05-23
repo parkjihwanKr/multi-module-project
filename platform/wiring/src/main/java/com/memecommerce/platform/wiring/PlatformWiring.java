@@ -531,14 +531,22 @@ public final class PlatformWiring {
 
     synchronized (PlatformWiring.class) {
       if (cachedMemeEmojiApplicationService == null) {
+        var memeQueryOutboundPort = MemeWiring.queryOutboundPort();
+        var emojiQueryOutboundPort = EmojiWiring.queryOutboundPort();
+        var userQueryOutboundPort = userQueryOutboundPort();
+        var fileOutboundPort = fileOutboundPort();
+        var paymentCommandOutboundPort = paymentCommandOutboundPort();
+        var paymentProviderGatewayService = paymentProviderGatewayService();
+        var notificationCommandOutboundPort = notificationCommandOutboundPort();
+
         cachedMemeEmojiApplicationService = MemeEmojiWiring.applicationService(
-            MemeWiring.queryOutboundPort(),
-            EmojiWiring.queryOutboundPort(),
-            userQueryOutboundPort(),
-            fileOutboundPort(),
-            paymentCommandOutboundPort(),
-            paymentProviderGatewayService(),
-            notificationCommandOutboundPort());
+            memeQueryOutboundPort,
+            emojiQueryOutboundPort,
+            userQueryOutboundPort,
+            fileOutboundPort,
+            paymentCommandOutboundPort,
+            paymentProviderGatewayService,
+            notificationCommandOutboundPort);
       }
       return cachedMemeEmojiApplicationService;
     }

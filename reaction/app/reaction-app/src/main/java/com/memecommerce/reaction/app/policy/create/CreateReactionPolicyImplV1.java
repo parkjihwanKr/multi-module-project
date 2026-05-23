@@ -1,7 +1,7 @@
 package com.memecommerce.reaction.app.policy.create;
 
 import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
-import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
+import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackImageSnapshot;
 import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
 import com.memecommerce.post.port.policy.PostAccessPolicy;
 import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
@@ -20,8 +20,9 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
       PostSnapshot postSnapshot,
       CommentSnapshot commentSnapshot,
       MemeEmojiSnapshot memeEmojiSnapshot,
-      EmojiPackSnapshot emojiPackSnapshot,
-      CreateReactionRequest request) {
+      EmojiPackImageSnapshot emojiImageSnapshot,
+      CreateReactionRequest request,
+      boolean reactionAlreadyExists) {
     if (userIdentitySnapshot == null || request == null)
       throw new ReactionCustomException(ReactionExceptionCode.CREATE_CONTEXT_REQUIRED);
 
@@ -29,7 +30,8 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
       throw new ReactionCustomException(ReactionExceptionCode.CREATE_REQUESTER_MISMATCH);
 
     validateTargetContext(postSnapshot, commentSnapshot, request, userIdentitySnapshot);
-    validateEmojiContext(memeEmojiSnapshot, emojiPackSnapshot, request);
+    validateEmojiContext(memeEmojiSnapshot, emojiImageSnapshot, request);
+    validateDuplicate(reactionAlreadyExists);
   }
 
   private void validateTargetContext(
@@ -57,20 +59,21 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
 
   private void validateEmojiContext(
       MemeEmojiSnapshot memeEmojiSnapshot,
-      EmojiPackSnapshot emojiPackSnapshot,
+      EmojiPackImageSnapshot emojiImageSnapshot,
       CreateReactionRequest request) {
     if (request.getEmojiType() == ReactionEmojiType.MEME_EMOJI) {
       if (memeEmojiSnapshot == null
           || !request.getReactionEmojiId().equals(memeEmojiSnapshot.getId())
-          || emojiPackSnapshot != null) {
+          || emojiImageSnapshot != null) {
         throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
       }
       return;
     }
 
     if (request.getEmojiType() == ReactionEmojiType.EMOJI) {
-      if (emojiPackSnapshot == null
-          || !request.getReactionEmojiId().equals(emojiPackSnapshot.getId())
+      if (emojiImageSnapshot == null
+          || !request.getReactionEmojiId().equals(emojiImageSnapshot.getId())
+          || !emojiImageSnapshot.isAvailableForReaction()
           || memeEmojiSnapshot != null) {
         throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
       }
@@ -82,6 +85,12 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
 
   private void validatePostAccess(String accessLevel, String role) {
     PostAccessPolicy.validateAccess(accessLevel, role, this::toReactionException);
+  }
+
+  private void validateDuplicate(boolean reactionAlreadyExists) {
+    if (reactionAlreadyExists) {
+      throw new ReactionCustomException(ReactionExceptionCode.ALREADY_EXISTS);
+    }
   }
 
   private ReactionCustomException toReactionException(PostAccessPolicy.Failure failure) {

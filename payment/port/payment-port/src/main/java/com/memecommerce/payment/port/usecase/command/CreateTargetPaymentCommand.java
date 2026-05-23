@@ -60,4 +60,35 @@ public class CreateTargetPaymentCommand {
     this.approvedAt = approvedAt;
     this.rawReceipt = rawReceipt;
   }
+
+  public static CreateTargetPaymentCommand of(
+      String targetType,
+      String targetId,
+      String productId,
+      String idempotencyKey,
+      Long productQty,
+      String provider,
+      BigDecimal amount,
+      String currency,
+      String providerPaymentKey,
+      String providerStatus,
+      String paymentMethod,
+      String approvedAt,
+      String rawReceipt) {
+    return CreateTargetPaymentCommand.builder()
+        .targetType(targetType)
+        .targetId(targetId)
+        .productId(productId)
+        .idempotencyKey(idempotencyKey)
+        .productQty(productQty)
+        .provider(provider)
+        .amount(amount)
+        .currency(currency)
+        .providerPaymentKey(providerPaymentKey)
+        .providerStatus(providerStatus)
+        .paymentMethod(paymentMethod)
+        .approvedAt(approvedAt)
+        .rawReceipt(rawReceipt)
+        .build();
+  }
 }

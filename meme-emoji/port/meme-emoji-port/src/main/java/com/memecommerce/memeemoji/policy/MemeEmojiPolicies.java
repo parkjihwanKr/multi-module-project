@@ -11,4 +11,5 @@ public interface MemeEmojiPolicies {
   ModerateMemeEmojiDraftPolicy moderateDraft();
   PatchMemeEmojiPolicy patch();
   SoftDeleteMemeEmojiPolicy softDelete();
+  ConfirmPaymentPolicy confirmPayment();
 }

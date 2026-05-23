@@ -8,13 +8,14 @@ public enum MemeEmojiStatus {
   PENDING("PENDING"),
   DRAFT_ADMIN_APPROVED("DRAFT_ADMIN_APPROVED"),
   DRAFT_ILLUSTRATOR_APPROVED("DRAFT_ILLUSTRATOR_APPROVED"),
-  APPROVED("APPROVED"),
+  DRAFT_APPROVED("DRAFT_APPROVED"),
   FINAL_PENDING("FINAL_PENDING"),
   FINAL_ADMIN_APPROVED("FINAL_ADMIN_APPROVED"),
   FINAL_OWNER_APPROVED("FINAL_OWNER_APPROVED"),
   ACTIVE("ACTIVE"),
   DELETED("DELETED"),
-  REJECTED("REJECTED");
+  DRAFT_REJECTED("DRAFT_REJECTED"),
+  FINAL_REJECTED("FINAL_REJECTED");
 
   private final String code;
 
@@ -45,7 +46,7 @@ public enum MemeEmojiStatus {
         PENDING,
         DRAFT_ADMIN_APPROVED,
         DRAFT_ILLUSTRATOR_APPROVED,
-        APPROVED,
+        DRAFT_APPROVED,
         FINAL_PENDING,
         FINAL_ADMIN_APPROVED,
         FINAL_OWNER_APPROVED,
@@ -58,5 +59,9 @@ public enum MemeEmojiStatus {
     throw new MemeEmojiCustomException(
         MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS,
         beforeStatus == null ? null : beforeStatus.getCode());
+  }
+
+  public static boolean isRejected(MemeEmojiStatus status) {
+    return DRAFT_REJECTED.equals(status) || FINAL_REJECTED.equals(status);
   }
 }

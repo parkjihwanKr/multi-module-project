@@ -13,7 +13,7 @@ import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.usecase.response.CreateMemeEmojiResponse;
+import com.memecommerce.memeemoji.usecase.response.SubmitMemeEmojiFinalsResponse;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
@@ -27,11 +27,11 @@ import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
 /*
- * Lambda Func name : create-meme-emoji-final-adapters
+ * Lambda Func name : submit-meme-emoji-final-adapters
  * Route Path : PATCH /v1/meme-emojis/{id}/finals
  * */
 @Slf4j
-public class CreateMemeEmojiFinalHandler
+public class SubmitMemeEmojiFinalHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
@@ -39,11 +39,11 @@ public class CreateMemeEmojiFinalHandler
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
 
-  public CreateMemeEmojiFinalHandler() {
+  public SubmitMemeEmojiFinalHandler() {
     this(PlatformWiring.memeEmojiApplicationService());
   }
 
-  public CreateMemeEmojiFinalHandler(MemeEmojiApplicationServiceV1 memeApplicationService) {
+  public SubmitMemeEmojiFinalHandler(MemeEmojiApplicationServiceV1 memeApplicationService) {
     this.memeEmojiApplicationService = Objects.requireNonNull(memeApplicationService);
   }
 
@@ -69,11 +69,11 @@ public class CreateMemeEmojiFinalHandler
       String id = GatewayRequestParams.requireQueryParam(httpRequest, "id");
 
       // 5) API DTO占?usecase request占?蹂?????占쎌꽦 ?占쎌껌
-      CreateMemeEmojiResponse response =
-          memeEmojiApplicationService.create(MemeEmojiApiConverter.toCreateRequest(sub, id, dto));
+      SubmitMemeEmojiFinalsResponse response =
+          memeEmojiApplicationService.submitFinals(MemeEmojiApiConverter.toCreateRequest(sub, id, dto));
 
       // 6) ?占쏙옙? ?占쎄났 ?占쎈떟 諛섑솚
-      StandardResponse<CreateMemeEmojiResponse> payload = StandardResponse.ok(response);
+      StandardResponse<SubmitMemeEmojiFinalsResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {
       return ApiErrorResponses.serverError(

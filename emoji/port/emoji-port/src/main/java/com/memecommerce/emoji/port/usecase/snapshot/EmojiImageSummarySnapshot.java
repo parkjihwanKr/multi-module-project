@@ -17,6 +17,14 @@ public class EmojiImageSummarySnapshot {
     this.imageKey = imageKey;
   }
 
+  public static EmojiImageSummarySnapshot of(String id, String name, String imageKey) {
+    return EmojiImageSummarySnapshot.builder()
+        .id(id)
+        .name(name)
+        .imageKey(imageKey)
+        .build();
+  }
+
   public static EmojiImageSummarySnapshot from(EmojiPack emojiPack) {
     return EmojiImageSummarySnapshot.builder()
         .id(emojiPack.getId())

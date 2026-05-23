@@ -7,7 +7,7 @@ import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiFinalRequest;
 import com.memecommerce.memeemoji.usecase.request.ConfirmMemeEmojiPaymentRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiDraftRequest;
-import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiRequest;
+import com.memecommerce.memeemoji.usecase.request.SubmitMemeEmojiFinalsRequest;
 import com.memecommerce.memeemoji.usecase.request.DeleteMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.GetMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.PatchMemeEmojiRequest;
@@ -50,14 +50,15 @@ public class MemeEmojiApiConverter {
     return ConfirmMemeEmojiPaymentRequest.of(
         sub,
         id,
+        dto.getOrderId(),
         dto.getPaymentKey(),
         dto.getAmount(),
         dto.getIdempotencyKey(),
         dto.getCurrency());
   }
 
-  public static CreateMemeEmojiRequest toCreateRequest(String sub, String id, CreateOneDto dto) {
-    return CreateMemeEmojiRequest.of(sub, id, toImageRequests(dto.getImageOneDtoList()));
+  public static SubmitMemeEmojiFinalsRequest toCreateRequest(String sub, String id, CreateOneDto dto) {
+    return SubmitMemeEmojiFinalsRequest.of(sub, id, toImageRequests(dto.getImageOneDtoList()));
   }
 
   public static PatchMemeEmojiRequest toPatchRequest(

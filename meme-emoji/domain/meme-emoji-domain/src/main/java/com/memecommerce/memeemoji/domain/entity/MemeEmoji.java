@@ -3,6 +3,7 @@ package com.memecommerce.memeemoji.domain.entity;
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
@@ -42,6 +43,7 @@ public final class MemeEmoji {
   private final boolean finalApprovedByOwner;
   private final boolean finalRejected;
   private final MemeEmojiReason reason;
+  private final List<MemeEmojiImageRef> memeEmojiImageRefs;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
@@ -61,6 +63,22 @@ public final class MemeEmoji {
 
   @DynamoDbAttribute("details")
   public String getDetails() { return details; }
+
+  @DynamoDbAttribute("memeEmojiImageRefs")
+  public List<MemeEmojiImageRef> getMemeEmojiImageRefs() {
+    return memeEmojiImageRefs == null ? List.of() : List.copyOf(memeEmojiImageRefs);
+  }
+
+  public MemeEmojiImageRef getPrimaryImageRef() {
+    if (memeEmojiImageRefs == null || memeEmojiImageRefs.isEmpty()) {
+      return null;
+    }
+
+    return memeEmojiImageRefs.stream()
+        .filter(MemeEmojiImageRef::isPrimary)
+        .findFirst()
+        .orElse(null);
+  }
 
   @DynamoDbAttribute("amount")
   public BigDecimal getAmount() { return amount; }
@@ -131,6 +149,7 @@ public final class MemeEmoji {
     private String name;
     private String description;
     private String details;
+    private List<MemeEmojiImageRef> memeEmojiImageRefs = List.of();
     private BigDecimal amount;
     private BigDecimal price;
     private BigDecimal fee;
@@ -158,6 +177,10 @@ public final class MemeEmoji {
     public Builder name(String v) { this.name = v; return this; }
     public Builder description(String v) { this.description = v; return this; }
     public Builder details(String v) { this.details = v; return this; }
+    public Builder memeEmojiImageRefs(List<MemeEmojiImageRef> v) {
+      this.memeEmojiImageRefs = v == null ? List.of() : List.copyOf(v);
+      return this;
+    }
     public Builder amount(BigDecimal v) { this.amount = v; return this; }
     public Builder price(BigDecimal v) { this.price = v; return this; }
     public Builder fee(BigDecimal v) { this.fee = v; return this; }
@@ -183,7 +206,8 @@ public final class MemeEmoji {
           status, createdAt, updatedAt,
           isDeleted, deletedAt, ver, ownerSub, emojiIllustrator,
           draftApprovedByAdmin, draftApprovedByIllustrator, draftRejected,
-          finalApprovedByAdmin, finalApprovedByOwner, finalRejected, reason);
+          finalApprovedByAdmin, finalApprovedByOwner, finalRejected, reason,
+          memeEmojiImageRefs);
     }
   }
 
@@ -195,6 +219,7 @@ public final class MemeEmoji {
         .name(name)
         .description(description)
         .details(details)
+        .memeEmojiImageRefs(memeEmojiImageRefs)
         .amount(amount)
         .price(price)
         .fee(fee)

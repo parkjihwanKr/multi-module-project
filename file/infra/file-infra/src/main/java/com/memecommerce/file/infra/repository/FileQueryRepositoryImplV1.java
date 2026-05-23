@@ -176,7 +176,7 @@ public class FileQueryRepositoryImplV1 implements FileQueryRepositoryV1 {
       QueryResponse response = dynamoDbClient.query(pageRequest);
       for (Map<String, AttributeValue> item : response.items()) {
         UploadFile file = toDomain(item);
-        if (file != null && !Boolean.TRUE.equals(file.getIsDeleted())) {
+        if (file != null) {
           return Optional.of(file);
         }
       }

@@ -22,8 +22,7 @@ public final class PaymentAssert {
 
     if (!"KRW".equals(normalized)) {
       throw new PaymentCustomException(
-          PaymentExceptionCode.REQUIRED_FIELDS,
-          fieldName + "는(은) KRW만 허용됩니다.");
+          PaymentExceptionCode.REQUIRED_FIELDS, fieldName + "는(은) KRW만 허용됩니다.");
     }
 
     return normalized;

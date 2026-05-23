@@ -257,21 +257,21 @@ public class MemeEmojiNotificationOrchestrator {
   }
 
   private boolean isDraftTerminalStatus(MemeEmojiStatus status) {
-    return MemeEmojiStatus.APPROVED.equals(status) || MemeEmojiStatus.REJECTED.equals(status);
+    return MemeEmojiStatus.DRAFT_APPROVED.equals(status) || MemeEmojiStatus.isRejected(status);
   }
 
   private boolean isFinalTerminalStatus(MemeEmojiStatus status) {
-    return MemeEmojiStatus.ACTIVE.equals(status) || MemeEmojiStatus.REJECTED.equals(status);
+    return MemeEmojiStatus.ACTIVE.equals(status) || MemeEmojiStatus.isRejected(status);
   }
 
   private String resolveDraftDecisionTitle(MemeEmojiStatus status) {
-    return MemeEmojiStatus.APPROVED.equals(status)
+    return MemeEmojiStatus.DRAFT_APPROVED.equals(status)
         ? "밈모지 초안 승인 완료"
         : "밈모지 초안 반려";
   }
 
   private String resolveDraftDecisionMessage(MemeEmoji memeEmoji) {
-    if (MemeEmojiStatus.APPROVED.equals(memeEmoji.getStatus())) {
+    if (MemeEmojiStatus.DRAFT_APPROVED.equals(memeEmoji.getStatus())) {
       return "\"" + memeEmoji.getName() + "\" 초안이 최종안 제작 단계로 승인되었습니다.";
     }
 

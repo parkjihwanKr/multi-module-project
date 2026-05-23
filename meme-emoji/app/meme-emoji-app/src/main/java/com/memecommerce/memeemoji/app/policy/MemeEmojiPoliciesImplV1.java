@@ -1,5 +1,17 @@
-package com.memecommerce.memeemoji.policy;
+package com.memecommerce.memeemoji.app.policy;
 
+import com.memecommerce.memeemoji.policy.ApproveMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.policy.ApproveMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.policy.ConfirmPaymentPolicy;
+import com.memecommerce.memeemoji.policy.CreateMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.policy.CreateMemeEmojiPolicy;
+import com.memecommerce.memeemoji.policy.GetMemeEmojiPolicy;
+import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.policy.ModerateMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.policy.PatchMemeEmojiPolicy;
+import com.memecommerce.memeemoji.policy.RejectMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.policy.RejectMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.policy.SoftDeleteMemeEmojiPolicy;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -14,6 +26,7 @@ public class MemeEmojiPoliciesImplV1 implements MemeEmojiPolicies {
   private final ModerateMemeEmojiDraftPolicy moderateDraft;
   private final PatchMemeEmojiPolicy patch;
   private final SoftDeleteMemeEmojiPolicy softDelete;
+  private final ConfirmPaymentPolicy confirmPayment;
 
   @Override
   public CreateMemeEmojiDraftPolicy createDraft() {
@@ -63,5 +76,10 @@ public class MemeEmojiPoliciesImplV1 implements MemeEmojiPolicies {
   @Override
   public SoftDeleteMemeEmojiPolicy softDelete() {
     return softDelete;
+  }
+
+  @Override
+  public ConfirmPaymentPolicy confirmPayment() {
+    return confirmPayment;
   }
 }

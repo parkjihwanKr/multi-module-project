@@ -4,6 +4,7 @@ import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public class MemeEmojiFactory {
@@ -27,6 +28,7 @@ public class MemeEmojiFactory {
         .name(name)
         .description(description)
         .details(details)
+        .memeEmojiImageRefs(List.of())
         .amount(amount)
         .price(price)
         .fee(null)

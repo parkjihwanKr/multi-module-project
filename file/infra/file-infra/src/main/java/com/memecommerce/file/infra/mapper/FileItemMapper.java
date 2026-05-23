@@ -3,9 +3,7 @@ package com.memecommerce.file.infra.mapper;
 import static com.memecommerce.file.infra.constants.FileDdbConstants.BUCKET;
 import static com.memecommerce.file.infra.constants.FileDdbConstants.CONTENT_TYPE;
 import static com.memecommerce.file.infra.constants.FileDdbConstants.CREATED_AT;
-import static com.memecommerce.file.infra.constants.FileDdbConstants.DELETED_AT;
 import static com.memecommerce.file.infra.constants.FileDdbConstants.FILE_TYPE;
-import static com.memecommerce.file.infra.constants.FileDdbConstants.IS_DELETED;
 import static com.memecommerce.file.infra.constants.FileDdbConstants.KEY;
 import static com.memecommerce.file.infra.constants.FileDdbConstants.NICKNAME;
 import static com.memecommerce.file.infra.constants.FileDdbConstants.PK;
@@ -36,9 +34,7 @@ public class FileItemMapper {
     putN(item, SIZE, file.getSize());
     putInstant(item, CREATED_AT, file.getCreatedAt());
     putS(item, NICKNAME, file.getNickname());
-    if (file.getIsDeleted() != null) item.put(IS_DELETED, AttributeValue.fromBool(file.getIsDeleted()));
     putS(item, PRODUCT_ID, file.getProductId());
-    putInstant(item, DELETED_AT, file.getDeletedAt());
     return item;
   }
 
@@ -56,9 +52,7 @@ public class FileItemMapper {
         .size(readLong(item, SIZE))
         .createdAt(readInstant(item, CREATED_AT))
         .nickname(readS(item, NICKNAME))
-        .isDeleted(readBool(item, IS_DELETED))
         .productId(readS(item, PRODUCT_ID))
-        .deletedAt(readInstant(item, DELETED_AT))
         .build();
   }
 
@@ -99,8 +93,4 @@ public class FileItemMapper {
     return epochMillis == null ? null : Instant.ofEpochMilli(epochMillis);
   }
 
-  private static Boolean readBool(Map<String, AttributeValue> item, String name) {
-    AttributeValue value = item.get(name);
-    return value == null ? null : value.bool();
-  }
 }

@@ -1,8 +1,10 @@
 package com.memecommerce.memeemoji.usecase.command;
 
 import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import java.math.BigDecimal;
+import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -10,26 +12,41 @@ import lombok.Getter;
 public class CreateMemeEmojiCommand {
 
   private final String id;
-  private final String ownerSub;
+  private final String emojiIllustrator;
   private final MemeEmojiStatus fromStatus;
   private final BigDecimal fee;
+  private final List<MemeEmojiImageRef> memeEmojiImageRefs;
 
   @Builder
   private CreateMemeEmojiCommand(
-      String id, String ownerSub, MemeEmojiStatus fromStatus, BigDecimal fee) {
+      String id,
+      String emojiIllustrator,
+      MemeEmojiStatus fromStatus,
+      BigDecimal fee,
+      List<MemeEmojiImageRef> memeEmojiImageRefs) {
     this.id = ValidationAssert.requireNonBlank("id", id);
-    this.ownerSub = ValidationAssert.requireNonBlank("ownerSub", ownerSub);
+    this.emojiIllustrator = ValidationAssert.requireNonBlank("emojiIllustrator", emojiIllustrator);
     this.fromStatus = ValidationAssert.requireNonNull("fromStatus", fromStatus);
     this.fee = ValidationAssert.requireNonNegative("fee", fee);
+    ValidationAssert.requireNonNull("memeEmojiImageRefs", memeEmojiImageRefs);
+    if (memeEmojiImageRefs.isEmpty()) {
+      throw new IllegalArgumentException("memeEmojiImageRefs must not be empty");
+    }
+    this.memeEmojiImageRefs = List.copyOf(memeEmojiImageRefs);
   }
 
   public static CreateMemeEmojiCommand of(
-      String id, String ownerSub, MemeEmojiStatus fromStatus, BigDecimal fee) {
+      String id,
+      String emojiIllustrator,
+      MemeEmojiStatus fromStatus,
+      BigDecimal fee,
+      List<MemeEmojiImageRef> memeEmojiImageRefs) {
     return CreateMemeEmojiCommand.builder()
         .id(id)
-        .ownerSub(ownerSub)
+        .emojiIllustrator(emojiIllustrator)
         .fromStatus(fromStatus)
         .fee(fee)
+        .memeEmojiImageRefs(memeEmojiImageRefs)
         .build();
   }
 }

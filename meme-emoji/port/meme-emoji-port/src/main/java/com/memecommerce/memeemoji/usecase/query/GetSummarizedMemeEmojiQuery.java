@@ -3,7 +3,7 @@ package com.memecommerce.memeemoji.usecase.query;
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
-import com.memecommerce.memeemoji.usecase.request.GetSummarizedMemeEmojiPageRequest;
+import com.memecommerce.memeemoji.usecase.request.GetMemeEmojiSummaryPageRequest;
 import com.memecommerce.memeemoji.usecase.sort.MemeEmojiSortType;
 import lombok.Builder;
 import lombok.Getter;
@@ -31,7 +31,7 @@ public final class GetSummarizedMemeEmojiQuery {
     }
   }
 
-  public static GetSummarizedMemeEmojiQuery from(GetSummarizedMemeEmojiPageRequest request) {
+  public static GetSummarizedMemeEmojiQuery from(GetMemeEmojiSummaryPageRequest request) {
     ValidationAssert.requireNonNull("request", request);
 
     return GetSummarizedMemeEmojiQuery.builder()

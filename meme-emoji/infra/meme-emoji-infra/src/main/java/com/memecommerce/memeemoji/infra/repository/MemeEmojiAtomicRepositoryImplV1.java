@@ -18,10 +18,12 @@ import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.S
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.STATUS_FINAL_PENDING;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_DESCRIPTION;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_DETAILS;
+import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_EMOJI_ILLUSTRATOR;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_FALSE;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_FEE;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_FINAL_PENDING;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_FROM_STATUS;
+import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_MEME_EMOJI_IMAGE_REFS;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_NAME;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_NULL;
 import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.VALUE_OWNER_SUB;
@@ -106,6 +108,9 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
         command.getDetails() == null
             ? MemeEmojiItemMapper.nullAttr()
             : MemeEmojiItemMapper.stringAttr(command.getDetails()));
+    values.put(
+        VALUE_MEME_EMOJI_IMAGE_REFS,
+        MemeEmojiItemMapper.imageRefsAttr(command.getMemeEmojiImageRefs()));
     values.put(VALUE_TO_STATUS, MemeEmojiItemMapper.stringAttr("PENDING"));
     values.put(VALUE_NULL, MemeEmojiItemMapper.nullAttr());
     values.put(VALUE_FALSE, MemeEmojiItemMapper.boolAttr(false));
@@ -162,16 +167,21 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
   public MemeEmoji create(CreateMemeEmojiCommand command, Instant now) {
     // 1) final 승인 대기 전환에 필요한 id/owner/status를 먼저 검증
     validator.validateId(command.getId());
-    validator.validateOwnerSub(command.getOwnerSub());
+    validator.validateEmojiIllustrator(command.getEmojiIllustrator());
     validator.validateStatus(command.getFromStatus());
 
     // 2) owner와 이전 상태 조건을 포함한 key/변경 값을 구성
     Map<String, AttributeValue> key = buildKey(command.getId());
     Map<String, AttributeValue> values = new java.util.HashMap<>();
-    values.put(VALUE_OWNER_SUB, MemeEmojiItemMapper.stringAttr(command.getOwnerSub()));
+    values.put(
+        VALUE_EMOJI_ILLUSTRATOR,
+        MemeEmojiItemMapper.stringAttr(command.getEmojiIllustrator()));
     values.put(VALUE_FROM_STATUS, MemeEmojiItemMapper.stringAttr(command.getFromStatus().getCode()));
     values.put(VALUE_FINAL_PENDING, MemeEmojiItemMapper.stringAttr(STATUS_FINAL_PENDING));
     values.put(VALUE_UPDATED_AT, MemeEmojiItemMapper.instantAttr(now));
+    values.put(
+        VALUE_MEME_EMOJI_IMAGE_REFS,
+        MemeEmojiItemMapper.imageRefsAttr(command.getMemeEmojiImageRefs()));
     values.put(VALUE_FEE, MemeEmojiItemMapper.decimalAttr(command.getFee()));
     values.put(VALUE_NULL, MemeEmojiItemMapper.nullAttr());
     values.put(VALUE_FALSE, MemeEmojiItemMapper.boolAttr(false));
@@ -326,7 +336,7 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
     // 2) 공통 key/값과 반려 값을 구성
     Map<String, AttributeValue> key = buildKey(id);
     Map<String, AttributeValue> values =
-        RejectMemeEmojiItemMapper.toValues(fromStatus, reason, now);
+        RejectMemeEmojiItemMapper.toValues(fromStatus, reason, now, isDraftStage);
 
     // 3) 아직 반려되지 않은 경우에만 REJECTED 전이를 원자적으로 수행
     UpdateItemRequest request =

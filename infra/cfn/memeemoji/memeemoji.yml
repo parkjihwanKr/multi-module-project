@@ -225,11 +225,11 @@ Resources:
   GetSummarizedMemeEmojiPageFunction:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "get-summarized-meme-emoji-page-adapters-${DeployEnv}"
+      FunctionName: !Sub "get-meme-emoji-summary-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.memeemoji.adapters.lambda.GetSummarizedMemeEmojiPageHandler::handleRequest
+      Handler: com.memecommerce.memeemoji.adapters.lambda.GetMemeEmojiSummaryPageHandler::handleRequest
       Role: !GetAtt MemeEmojiLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -263,11 +263,11 @@ Resources:
   CreateMemeEmojiFinalFunction:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "create-meme-emoji-final-adapters-${DeployEnv}"
+      FunctionName: !Sub "submit-meme-emoji-final-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.memeemoji.adapters.lambda.CreateMemeEmojiFinalHandler::handleRequest
+      Handler: com.memecommerce.memeemoji.adapters.lambda.SubmitMemeEmojiFinalHandler::handleRequest
       Role: !GetAtt MemeEmojiLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout

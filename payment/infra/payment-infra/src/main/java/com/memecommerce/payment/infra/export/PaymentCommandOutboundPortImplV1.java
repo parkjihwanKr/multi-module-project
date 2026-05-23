@@ -2,6 +2,7 @@ package com.memecommerce.payment.infra.export;
 
 import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.entity.PaymentStatus;
+import com.memecommerce.payment.domain.entity.PaymentTargetType;
 import com.memecommerce.payment.domain.entity.RefundStatus;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
@@ -73,7 +74,14 @@ public class PaymentCommandOutboundPortImplV1 implements PaymentCommandOutboundP
 
   @Override
   public PaymentSnapshot createTarget(CreateTargetPaymentCommand command) {
-    return PaymentSnapshot.from(paymentCommandService.createTarget(command));
+    try {
+      return PaymentSnapshot.from(paymentCommandService.createTarget(command));
+    } catch (PaymentCustomException e) {
+      if (e.getCode() != PaymentExceptionCode.CONFLICT) {
+        throw e;
+      }
+      return handleCreateTargetConflict(command);
+    }
   }
 
   @Override
@@ -101,6 +109,32 @@ public class PaymentCommandOutboundPortImplV1 implements PaymentCommandOutboundP
             || current.getRefundStatus() == RefundStatus.SUCCEEDED;
 
     if (sameIdempotencyKey && alreadyRefunding) {
+      return PaymentSnapshot.from(current);
+    }
+
+    throw new PaymentCustomException(PaymentExceptionCode.CONFLICT);
+  }
+
+  private PaymentSnapshot handleCreateTargetConflict(CreateTargetPaymentCommand command) {
+    PaymentTargetType targetType = PaymentTargetType.from(command.getTargetType());
+    Payment current =
+        paymentQueryRepository
+            .getPaymentWithVerByTarget(targetType, command.getTargetId())
+            .orElseThrow(() -> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
+
+    boolean sameIdempotencyKey =
+        command.getIdempotencyKey() != null
+            && command.getIdempotencyKey().equals(current.getPaymentIntentId());
+    boolean samePaymentKey =
+        command.getProviderPaymentKey() != null
+            && command.getProviderPaymentKey().equals(current.getPaymentKeyId());
+    boolean sameAmount =
+        command.getAmount() != null
+            && current.getAmount() != null
+            && command.getAmount().compareTo(current.getAmount()) == 0;
+    boolean alreadySucceeded = current.getStatus() == PaymentStatus.SUCCEEDED;
+
+    if (sameIdempotencyKey && samePaymentKey && sameAmount && alreadySucceeded) {
       return PaymentSnapshot.from(current);
     }
 

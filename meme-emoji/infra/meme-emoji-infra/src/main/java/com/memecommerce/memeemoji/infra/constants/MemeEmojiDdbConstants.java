@@ -13,6 +13,7 @@ public final class MemeEmojiDdbConstants {
   public static final String FIELD_NAME = "name";
   public static final String FIELD_DESCRIPTION = "description";
   public static final String FIELD_DETAILS = "details";
+  public static final String FIELD_MEME_EMOJI_IMAGE_REFS = "memeEmojiImageRefs";
   public static final String FIELD_AMOUNT = "amount";
   public static final String FIELD_PRICE = "price";
   public static final String FIELD_FEE = "fee";
@@ -38,6 +39,7 @@ public final class MemeEmojiDdbConstants {
   public static final String NAME_NAME = "#name";
   public static final String NAME_DESCRIPTION = "#description";
   public static final String NAME_DETAILS = "#details";
+  public static final String NAME_MEME_EMOJI_IMAGE_REFS = "#memeEmojiImageRefs";
   public static final String NAME_FEE = "#fee";
   public static final String NAME_REASON = "#reason";
   public static final String NAME_STATUS = "#status";
@@ -54,6 +56,7 @@ public final class MemeEmojiDdbConstants {
   public static final String NAME_FINAL_REJECTED = "#finalRejected";
 
   public static final String VALUE_OWNER_SUB = ":ownerSub";
+  public static final String VALUE_EMOJI_ILLUSTRATOR = ":emojiIllustrator";
   public static final String VALUE_FROM_STATUS = ":fromStatus";
   public static final String VALUE_TO_STATUS = ":toStatus";
   public static final String VALUE_REJECTED = ":rejected";
@@ -61,6 +64,7 @@ public final class MemeEmojiDdbConstants {
   public static final String VALUE_NAME = ":name";
   public static final String VALUE_DESCRIPTION = ":description";
   public static final String VALUE_DETAILS = ":details";
+  public static final String VALUE_MEME_EMOJI_IMAGE_REFS = ":memeEmojiImageRefs";
   public static final String VALUE_FEE = ":fee";
   public static final String VALUE_UPDATED_AT = ":updatedAt";
   public static final String VALUE_NULL = ":null";
@@ -81,15 +85,26 @@ public final class MemeEmojiDdbConstants {
       NAME_STATUS + " = " + VALUE_STATUS + " AND " + NAME_IS_DELETED + " = " + VALUE_IS_DELETED;
 
   public static final String PROJECTION_SUMMARY =
-      String.join(", ", NAME_ID, NAME_MEME_ID, NAME_EMOJI_ID, NAME_NAME, NAME_DESCRIPTION, NAME_STATUS, NAME_CREATED_AT);
+      String.join(
+          ", ",
+          NAME_ID,
+          NAME_MEME_ID,
+          NAME_EMOJI_ID,
+          NAME_NAME,
+          NAME_DESCRIPTION,
+          NAME_MEME_EMOJI_IMAGE_REFS,
+          NAME_STATUS,
+          NAME_CREATED_AT);
 
-  public static final String STATUS_REJECTED = "REJECTED";
+  public static final String STATUS_DRAFT_REJECTED = "DRAFT_REJECTED";
+  public static final String STATUS_FINAL_REJECTED = "FINAL_REJECTED";
   public static final String STATUS_FINAL_PENDING = "FINAL_PENDING";
 
   public static final String CREATE_MEME_EMOJI =
       "SET "
           + NAME_STATUS + " = " + VALUE_FINAL_PENDING + ", "
           + NAME_UPDATED_AT + " = " + VALUE_UPDATED_AT + ", "
+          + NAME_MEME_EMOJI_IMAGE_REFS + " = " + VALUE_MEME_EMOJI_IMAGE_REFS + ", "
           + NAME_FEE + " = " + VALUE_FEE + ", "
           + NAME_REASON + " = " + VALUE_NULL + ", "
           + NAME_IS_DELETED + " = " + VALUE_FALSE + ", "
@@ -104,6 +119,7 @@ public final class MemeEmojiDdbConstants {
           + NAME_NAME + " = " + VALUE_NAME + ", "
           + NAME_DESCRIPTION + " = " + VALUE_DESCRIPTION + ", "
           + NAME_DETAILS + " = " + VALUE_DETAILS + ", "
+          + NAME_MEME_EMOJI_IMAGE_REFS + " = " + VALUE_MEME_EMOJI_IMAGE_REFS + ", "
           + NAME_REASON + " = " + VALUE_NULL + ", "
           + NAME_STATUS + " = " + VALUE_TO_STATUS + ", "
           + NAME_DRAFT_APPROVED_BY_ADMIN + " = " + VALUE_FALSE + ", "
@@ -131,7 +147,7 @@ public final class MemeEmojiDdbConstants {
 
   public static final String CONDITION_CREATE_MEME_EMOJI =
       "attribute_exists(" + FIELD_ID + ") AND "
-          + NAME_OWNER_SUB + " = " + VALUE_OWNER_SUB + " AND "
+          + NAME_EMOJI_ILLUSTRATOR + " = " + VALUE_EMOJI_ILLUSTRATOR + " AND "
           + NAME_STATUS + " = " + VALUE_FROM_STATUS + " AND "
           + NAME_FINAL_REJECTED + " = " + VALUE_FALSE;
 
@@ -154,6 +170,7 @@ public final class MemeEmojiDdbConstants {
       NAME_EMOJI_ID, FIELD_EMOJI_ID,
       NAME_NAME, FIELD_NAME,
       NAME_DESCRIPTION, FIELD_DESCRIPTION,
+      NAME_MEME_EMOJI_IMAGE_REFS, FIELD_MEME_EMOJI_IMAGE_REFS,
       NAME_OWNER_SUB, FIELD_OWNER_SUB,
       NAME_STATUS, FIELD_STATUS,
       NAME_CREATED_AT, FIELD_CREATED_AT,
@@ -162,7 +179,9 @@ public final class MemeEmojiDdbConstants {
 
   public static final Map<String, String> CREATE_EXPRESSION_ATTRIBUTE_NAMES = Map.ofEntries(
       Map.entry(NAME_OWNER_SUB, FIELD_OWNER_SUB),
+      Map.entry(NAME_EMOJI_ILLUSTRATOR, FIELD_EMOJI_ILLUSTRATOR),
       Map.entry(NAME_UPDATED_AT, FIELD_UPDATED_AT),
+      Map.entry(NAME_MEME_EMOJI_IMAGE_REFS, FIELD_MEME_EMOJI_IMAGE_REFS),
       Map.entry(NAME_FEE, FIELD_FEE),
       Map.entry(NAME_REASON, FIELD_REASON),
       Map.entry(NAME_IS_DELETED, FIELD_IS_DELETED),
@@ -178,6 +197,7 @@ public final class MemeEmojiDdbConstants {
       Map.entry(NAME_NAME, FIELD_NAME),
       Map.entry(NAME_DESCRIPTION, FIELD_DESCRIPTION),
       Map.entry(NAME_DETAILS, FIELD_DETAILS),
+      Map.entry(NAME_MEME_EMOJI_IMAGE_REFS, FIELD_MEME_EMOJI_IMAGE_REFS),
       Map.entry(NAME_REASON, FIELD_REASON),
       Map.entry(NAME_STATUS, FIELD_STATUS),
       Map.entry(NAME_UPDATED_AT, FIELD_UPDATED_AT),

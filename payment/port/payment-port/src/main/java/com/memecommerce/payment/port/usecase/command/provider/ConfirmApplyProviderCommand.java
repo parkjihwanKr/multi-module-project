@@ -3,6 +3,7 @@ package com.memecommerce.payment.port.usecase.command.provider;
 import com.memecommerce.common.contract.ValidationAssert;
 
 import com.memecommerce.payment.domain.support.PaymentAssert;
+import com.memecommerce.payment.port.usecase.PaymentOutboundConstants;
 import com.memecommerce.payment.port.usecase.request.ConfirmPaymentRequest;
 import java.math.BigDecimal;
 import lombok.Builder;
@@ -25,12 +26,12 @@ public class ConfirmApplyProviderCommand {
       String orderId, String productId, String provider, String paymentKey,
       String idempotencyKey, BigDecimal productPrice, Long productQty,
       BigDecimal totalPrice, String currency) {
-    ValidationAssert.requireNonBlank("paymentKey", paymentKey);
-    PaymentAssert.requireProvider("provider", provider);
-    ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
-    ValidationAssert.requireNonBlank("orderId", orderId);
-    ValidationAssert.requireNonBlank("productId", productId);
-    ValidationAssert.requireNonBlank("currency", currency);
+    this.paymentKey = ValidationAssert.requireNonBlank("paymentKey", paymentKey);
+    this.provider = PaymentAssert.requireProvider("provider", provider);
+    this.idempotencyKey = ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    this.orderId = ValidationAssert.requireNonBlank("orderId", orderId);
+    this.productId = ValidationAssert.requireNonBlank("productId", productId);
+    this.currency = PaymentAssert.requireCurrency("currency", currency);
 
     PaymentAssert.requireNonNegativeAmount("productPrice", productPrice);
     PaymentAssert.requirePositiveQuantity("productQty", productQty);
@@ -38,15 +39,9 @@ public class ConfirmApplyProviderCommand {
 
     PaymentAssert.requireTotalAmount("totalPrice", productPrice, productQty, totalPrice);
 
-    this.orderId = orderId;
-    this.productId = productId;
-    this.provider = provider;
-    this.paymentKey = paymentKey;
-    this.idempotencyKey = idempotencyKey;
     this.productPrice = productPrice;
     this.productQty = productQty;
     this.totalPrice = totalPrice;
-    this.currency = currency;
   }
 
   public static ConfirmApplyProviderCommand from(
@@ -77,6 +72,23 @@ public class ConfirmApplyProviderCommand {
         .productPrice(productPrice)
         .productQty(productQty)
         .totalPrice(productPrice.multiply(BigDecimal.valueOf(productQty)))
+        .currency(currency)
+        .build();
+  }
+
+  public static ConfirmApplyProviderCommand of(
+      String orderId, String productId, String paymentKey,
+      String idempotencyKey, Long productPrice, Long totalPrice,
+      String currency){
+    return ConfirmApplyProviderCommand.builder()
+        .orderId(orderId)
+        .productId(productId)
+        .provider(PaymentOutboundConstants.PROVIDER_TOSS)
+        .paymentKey(paymentKey)
+        .idempotencyKey(idempotencyKey)
+        .productPrice(BigDecimal.valueOf(productPrice))
+        .productQty(1L)
+        .totalPrice(BigDecimal.valueOf(totalPrice))
         .currency(currency)
         .build();
   }

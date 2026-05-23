@@ -1,9 +1,12 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public abstract class MemeEmojiItemMapper {
@@ -31,6 +34,28 @@ public abstract class MemeEmojiItemMapper {
 
   public static AttributeValue nullAttr(){
     return AttributeValue.builder().nul(true).build();
+  }
+
+  public static AttributeValue imageRefsAttr(List<MemeEmojiImageRef> refs) {
+    if (refs == null || refs.isEmpty()) {
+      return AttributeValue.builder().l(List.of()).build();
+    }
+
+    return AttributeValue.builder()
+        .l(refs.stream().map(MemeEmojiItemMapper::imageRefAttr).toList())
+        .build();
+  }
+
+  private static AttributeValue imageRefAttr(MemeEmojiImageRef ref) {
+    Map<String, AttributeValue> value = new LinkedHashMap<>();
+    value.put("fileId", stringAttr(ref.getFileId()));
+    value.put("bucket", stringAttr(ref.getBucket()));
+    value.put("key", stringAttr(ref.getKey()));
+    value.put("contentType", stringAttr(ref.getContentType()));
+    value.put("size", ref.getSize() == null ? nullAttr() : numberAttr(ref.getSize()));
+    value.put("primary", boolAttr(ref.isPrimary()));
+    value.put("createdAt", ref.getCreatedAt() == null ? nullAttr() : instantAttr(ref.getCreatedAt()));
+    return AttributeValue.builder().m(value).build();
   }
 
   protected static String stringValue(Map<String, AttributeValue> item, String fieldName){
@@ -89,5 +114,32 @@ public abstract class MemeEmojiItemMapper {
     String value = stringValue(item, fieldName);
     if (value == null) return null;
     return MemeEmojiStatus.valueOf(value);
+  }
+
+  protected static List<MemeEmojiImageRef> imageRefsValue(
+      Map<String, AttributeValue> item,
+      String fieldName) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || attributeValue.l() == null || attributeValue.l().isEmpty()) {
+      return List.of();
+    }
+
+    return attributeValue.l().stream()
+        .map(AttributeValue::m)
+        .filter(map -> map != null && !map.isEmpty())
+        .map(MemeEmojiItemMapper::imageRefValue)
+        .toList();
+  }
+
+  private static MemeEmojiImageRef imageRefValue(Map<String, AttributeValue> item) {
+    return MemeEmojiImageRef.of(
+        stringValue(item, "fileId"),
+        stringValue(item, "bucket"),
+        stringValue(item, "key"),
+        stringValue(item, "contentType"),
+        longValue(item, "size"),
+        Boolean.TRUE.equals(boolValue(item, "primary")),
+        nullableInstantValue(item, "createdAt"),
+        nullableInstantValue(item, "createdAt"));
   }
 }

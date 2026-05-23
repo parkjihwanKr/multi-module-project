@@ -18,6 +18,8 @@ public class MemeEmojiRecordMapper extends MemeEmojiItemMapper {
         .name(stringValue(item, MemeEmojiDdbConstants.FIELD_NAME))
         .description(stringValue(item, MemeEmojiDdbConstants.FIELD_DESCRIPTION))
         .details(stringValue(item, MemeEmojiDdbConstants.FIELD_DETAILS))
+        .memeEmojiImageRefs(
+            imageRefsValue(item, MemeEmojiDdbConstants.FIELD_MEME_EMOJI_IMAGE_REFS))
         .amount(decimalValue(item, MemeEmojiDdbConstants.FIELD_AMOUNT))
         .price(decimalValue(item, MemeEmojiDdbConstants.FIELD_PRICE))
         .fee(decimalValue(item, MemeEmojiDdbConstants.FIELD_FEE))
