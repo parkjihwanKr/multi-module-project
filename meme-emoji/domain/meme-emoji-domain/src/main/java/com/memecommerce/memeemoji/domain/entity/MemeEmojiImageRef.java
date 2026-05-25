@@ -15,6 +15,8 @@ public final class MemeEmojiImageRef {
   private final String contentType;
   private final Long size;
   private final boolean primary;
+  private final MemeEmojiImageRefStatus status;
+  private final String rejectReason;
   private final Instant createdAt;
   private final Instant updatedAt;
   @DynamoDbAttribute("fileId")
@@ -35,13 +37,43 @@ public final class MemeEmojiImageRef {
   @DynamoDbAttribute("primary")
   public boolean isPrimary() { return primary; }
 
+  @DynamoDbAttribute("status")
+  public MemeEmojiImageRefStatus getStatus() { return status == null ? MemeEmojiImageRefStatus.PENDING : status; }
+
+  @DynamoDbAttribute("rejectReason")
+  public String getRejectReason() { return rejectReason; }
+
   @DynamoDbAttribute("createdAt")
   public Instant getCreatedAt() { return createdAt; }
-  @DynamoDbAttribute("createdAt")
+  @DynamoDbAttribute("updatedAt")
   public Instant getUpdatedAt() { return updatedAt; }
   public static MemeEmojiImageRef of(
       String fileId, String bucket, String key, String contentType,
       Long size, boolean primary, Instant createdAt, Instant updatedAt) {
+    return of(
+        fileId,
+        bucket,
+        key,
+        contentType,
+        size,
+        primary,
+        MemeEmojiImageRefStatus.PENDING,
+        null,
+        createdAt,
+        updatedAt);
+  }
+
+  public static MemeEmojiImageRef of(
+      String fileId,
+      String bucket,
+      String key,
+      String contentType,
+      Long size,
+      boolean primary,
+      MemeEmojiImageRefStatus status,
+      String rejectReason,
+      Instant createdAt,
+      Instant updatedAt) {
     return Builder.builder()
         .fileId(fileId)
         .bucket(bucket)
@@ -49,6 +81,8 @@ public final class MemeEmojiImageRef {
         .contentType(contentType)
         .size(size)
         .primary(primary)
+        .status(status)
+        .rejectReason(rejectReason)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
         .build();
@@ -61,6 +95,8 @@ public final class MemeEmojiImageRef {
     private String contentType;
     private Long size;
     private boolean primary;
+    private MemeEmojiImageRefStatus status = MemeEmojiImageRefStatus.PENDING;
+    private String rejectReason;
     private Instant createdAt;
     private Instant updatedAt;
     public Builder() {}
@@ -79,12 +115,49 @@ public final class MemeEmojiImageRef {
 
     public Builder primary(boolean v) { this.primary = v; return this; }
 
+    public Builder status(MemeEmojiImageRefStatus v) {
+      this.status = v == null ? MemeEmojiImageRefStatus.PENDING : v;
+      return this;
+    }
+
+    public Builder rejectReason(String v) { this.rejectReason = v; return this; }
+
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
 
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public MemeEmojiImageRef build() {
       return new MemeEmojiImageRef(
-          fileId, bucket, key, contentType, size, primary, createdAt, updatedAt);
+          fileId, bucket, key, contentType, size, primary, status, rejectReason, createdAt, updatedAt);
     }
+  }
+
+  public MemeEmojiImageRef withDecision(MemeEmojiImageRefStatus status, String rejectReason) {
+    return Builder.builder()
+        .fileId(fileId)
+        .bucket(bucket)
+        .key(key)
+        .contentType(contentType)
+        .size(size)
+        .primary(primary)
+        .status(status)
+        .rejectReason(rejectReason)
+        .createdAt(createdAt)
+        .updatedAt(updatedAt)
+        .build();
+  }
+
+  public MemeEmojiImageRef withPrimary(boolean primary) {
+    return Builder.builder()
+        .fileId(fileId)
+        .bucket(bucket)
+        .key(key)
+        .contentType(contentType)
+        .size(size)
+        .primary(primary)
+        .status(status)
+        .rejectReason(rejectReason)
+        .createdAt(createdAt)
+        .updatedAt(updatedAt)
+        .build();
   }
 }

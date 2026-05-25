@@ -365,10 +365,8 @@ public class MemeEmojiWiring {
     synchronized (MemeEmojiWiring.class) {
       if (cachedCreateApplicationService == null) {
         cachedCreateApplicationService = new CreateMemeEmojiApplicationServiceImplV1(
-            queryService(),
             commandService(),
             memeEmojiPolicy(),
-            fileOutboundPort,
             memeQueryOutboundPort,
             emojiQueryOutboundPort,
             userQueryOutboundPort,

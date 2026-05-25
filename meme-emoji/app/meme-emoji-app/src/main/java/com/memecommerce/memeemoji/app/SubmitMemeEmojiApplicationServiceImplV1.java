@@ -10,9 +10,7 @@ import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiImageRefAssembler;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
 import com.memecommerce.memeemoji.constant.MemeEmojiRoleAuthorities;
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
-import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
-import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
@@ -21,8 +19,6 @@ import com.memecommerce.memeemoji.usecase.request.SubmitMemeEmojiFinalsRequest;
 import com.memecommerce.memeemoji.usecase.response.SubmitMemeEmojiFinalsResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
@@ -50,7 +46,7 @@ public class SubmitMemeEmojiApplicationServiceImplV1 implements SubmitMemeEmojiA
 
     // 2) 기존 meme-emoji 상태를 조회하고 생성 가능 여부를 검증
     MemeEmojiTargetSnapshot memeEmojiTargetSnapshot = getTargetSnapshot(request.getId());
-    MemeEmoji before = memeEmojiTargetSnapshot.getMemeEmoji();
+    MemeEmojiPack before = memeEmojiTargetSnapshot.getMemeEmojiPack();
 
     boolean isIllustrator = MemeEmojiRoleAuthorities.ILLUSTRATOR.equals(userIdentitySnapshot.getRole());
     boolean isEmojiIllustrator =
@@ -75,12 +71,12 @@ public class SubmitMemeEmojiApplicationServiceImplV1 implements SubmitMemeEmojiA
                 .toList()));
 
     // 5) draft 승인 완료 상태를 final 대기 상태로 넘기기 위해 create command 를 수행
-    MemeEmoji created = memeEmojiCommandService.create(
+    MemeEmojiPack created = memeEmojiCommandService.create(
         CreateMemeEmojiCommand.of(
             request.getId(),
             before.getEmojiIllustrator(),
             before.getStatus(),
-            calculateDefaultFee(before.getPrice()),
+            before.getPrice(),
             MemeEmojiImageRefAssembler.from(fileSnapshots, request.getImageRequests())));
 
     // 6) 최종안 이미지가 등록되었음을 밈모지 생성자에게 알림
@@ -107,17 +103,10 @@ public class SubmitMemeEmojiApplicationServiceImplV1 implements SubmitMemeEmojiA
   }
 
   private MemeEmojiTargetSnapshot getTargetSnapshot(String id) {
-    MemeEmoji memeEmoji = memeEmojiQueryService.getById(id);
-    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(memeEmoji.getMemeId());
-    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(memeEmoji.getEmojiId());
+    MemeEmojiPack memeEmojiPack = memeEmojiQueryService.getById(id);
+    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(memeEmojiPack.getMemeId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(memeEmojiPack.getEmojiId());
 
-    return MemeEmojiTargetSnapshot.of(memeSnapshot, emojiPackSnapshot, memeEmoji);
-  }
-
-  private BigDecimal calculateDefaultFee(BigDecimal price) {
-    if (price == null) {
-      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_FIELDS, "price");
-    }
-    return price.multiply(new BigDecimal("0.10")).setScale(0, RoundingMode.HALF_UP);
+    return MemeEmojiTargetSnapshot.of(memeSnapshot, emojiPackSnapshot, memeEmojiPack);
   }
 }

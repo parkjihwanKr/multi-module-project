@@ -4,6 +4,7 @@ import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import com.memecommerce.memeemoji.usecase.sort.MemeEmojiSortType;
+import com.memecommerce.memeemoji.usecase.support.MemeEmojiAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -24,8 +25,7 @@ public final class GetMemeEmojiSummaryPageRequest {
     this.ownerSub = ValidationAssert.trimToNull(ownerSub);
     this.status = MemeEmojiStatus.fromCode(status);
     this.mine = mine != null && mine;
-    if (this.mine)
-      ValidationAssert.requireNonBlank("ownerSub", this.ownerSub);
+    MemeEmojiAssert.requireOwnerSubWhenMine(this.mine, this.ownerSub);
   }
 
   public static GetMemeEmojiSummaryPageRequest of(

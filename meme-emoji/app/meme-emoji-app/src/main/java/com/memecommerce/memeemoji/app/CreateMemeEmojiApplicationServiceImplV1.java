@@ -2,14 +2,12 @@ package com.memecommerce.memeemoji.app;
 
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
-import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.constant.MemeEmojiRoleAuthorities;
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
-import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.response.CreateMemeEmojiDraftResponse;
@@ -19,12 +17,10 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class CreateMemeEmojiApplicationServiceImplV1 implements CreateMemeEmojiApplicationServiceV1 {
-  private final MemeEmojiQueryServiceV1 memeEmojiQueryService;
   private final MemeEmojiCommandServiceV1 memeEmojiCommandService;
   private final MemeEmojiPolicies policies;
 
   // 외부 BC
-  private final FileOutboundPortV1 fileOutboundPort;
   private final MemeQueryOutboundPortV1 memeQueryOutboundPort;
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
@@ -54,13 +50,13 @@ public class CreateMemeEmojiApplicationServiceImplV1 implements CreateMemeEmojiA
         emojiPackSnapshot.getId(), emojiIllustrator,
         request.getName(), request.getDescription(),
         request.getDetails(), request.getAmount(), request.getPrice());
-    MemeEmoji memeEmoji = memeEmojiCommandService.createDraft(command);
+    MemeEmojiPack memeEmojiPack = memeEmojiCommandService.createDraft(command);
 
     // 6) draft 생성 이후 emoji 담당자와 관리자에게 작업 요청 알림을 전송
     memeEmojiNotificationOrchestrator.sendCreateDraftNotifications(
-        userIdentitySnapshot, memeSnapshot, emojiPackSnapshot, memeEmoji);
+        userIdentitySnapshot, memeSnapshot, emojiPackSnapshot, memeEmojiPack);
 
     // 7) 생성 결과를 응답 모델로 변환해 반환
-    return CreateMemeEmojiDraftResponse.from(memeEmoji);
+    return CreateMemeEmojiDraftResponse.from(memeEmojiPack);
   }
 }

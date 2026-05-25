@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.app.policy;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
@@ -14,25 +14,25 @@ public class RejectMemeEmojiDraftPolicyImplV1 implements RejectMemeEmojiDraftPol
       MemeEmojiStatus.DRAFT_ILLUSTRATOR_APPROVED);
 
   @Override
-  public void validateCanRejectDraft(boolean isAdmin, boolean isIllustrator, MemeEmoji memeEmoji) {
-    // 1) ADMIN 또는 ILLUSTRATOR만 draft 반려에 참여할 수 있도록 체크
+  public void validateCanRejectDraft(boolean isAdmin, boolean isIllustrator, MemeEmojiPack memeEmojiPack) {
+    // 1) ADMIN ?먮뒗 ILLUSTRATOR留?draft 諛섎젮??李몄뿬?????덈룄濡?泥댄겕
     if (!isAdmin && !isIllustrator) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }
-    // 2) 현재 상태가 draft 반려 흐름에서 허용되는 상태인지 체크
-    if (!REJECTABLE.contains(memeEmoji.getStatus())) {
+    // 2) ?꾩옱 ?곹깭媛 draft 諛섎젮 ?먮쫫?먯꽌 ?덉슜?섎뒗 ?곹깭?몄? 泥댄겕
+    if (!REJECTABLE.contains(memeEmojiPack.getStatus())) {
       throw new MemeEmojiCustomException(
-          MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS, memeEmoji.getStatus().getCode());
+          MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS, memeEmojiPack.getStatus().getCode());
     }
-    // 3) 누군가 이미 반려한 뒤에는 중복 반려나 후속 승인을 허용하지 않도록 막기
-    if (memeEmoji.getDraftRejected()) {
+    // 3) ?꾧뎔媛 ?대? 諛섎젮???ㅼ뿉??以묐났 諛섎젮???꾩냽 ?뱀씤???덉슜?섏? ?딅룄濡?留됯린
+    if (memeEmojiPack.getDraftRejected()) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }
-    // 4) 媛숈? ??븷???대? ?뱀씤?덈떎硫?諛섎젮濡?諛붽퓞 ???놁쓬
-    if (isAdmin && memeEmoji.getDraftApprovedByAdmin()) {
+    // 4) 揶쏆늿? ??釉????? ?諭???덈뼄筌?獄쏆꼶??에?獄쏅떽??????곸벉
+    if (isAdmin && memeEmojiPack.getDraftApprovedByAdmin()) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }
-    if (isIllustrator && memeEmoji.getDraftApprovedByIllustrator()) {
+    if (isIllustrator && memeEmojiPack.getDraftApprovedByIllustrator()) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }
   }

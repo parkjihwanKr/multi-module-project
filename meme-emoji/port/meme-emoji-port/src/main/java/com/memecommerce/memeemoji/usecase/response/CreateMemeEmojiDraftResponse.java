@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.usecase.response;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -36,15 +36,15 @@ public class CreateMemeEmojiDraftResponse {
     this.createdAt = createdAt == null ? null : DateTimeFormatter.ISO_INSTANT.format(createdAt);
   }
 
-  public static CreateMemeEmojiDraftResponse from(MemeEmoji memeEmoji) {
+  public static CreateMemeEmojiDraftResponse from(MemeEmojiPack memeEmojiPack) {
     return CreateMemeEmojiDraftResponse.builder()
-        .id(memeEmoji.getId())
-        .ownerSub(memeEmoji.getOwnerSub())
-        .emojiIllustrator(memeEmoji.getEmojiIllustrator())
-        .status(memeEmoji.getStatus())
-        .amount(memeEmoji.getAmount())
-        .price(memeEmoji.getPrice())
-        .createdAt(memeEmoji.getCreatedAt())
+        .id(memeEmojiPack.getId())
+        .ownerSub(memeEmojiPack.getOwnerSub())
+        .emojiIllustrator(memeEmojiPack.getEmojiIllustrator())
+        .status(memeEmojiPack.getStatus())
+        .amount(memeEmojiPack.getAmount())
+        .price(memeEmojiPack.getPrice())
+        .createdAt(memeEmojiPack.getCreatedAt())
         .build();
   }
 }

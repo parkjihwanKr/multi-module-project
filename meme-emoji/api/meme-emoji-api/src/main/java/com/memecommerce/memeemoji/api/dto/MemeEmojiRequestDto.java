@@ -142,4 +142,63 @@ public class MemeEmojiRequestDto {
     @NotBlank(message = "reason is required")
     private String reason;
   }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class FinalReviewDto {
+    @Valid
+    @NotNull(message = "imageDecisions is required")
+    @Size(min = 1, max = 10, message = "imageDecisions must contain 1 to 10 items")
+    private List<FinalImageDecisionDto> imageDecisions;
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class FinalImageDecisionDto {
+    @NotBlank(message = "imageId is required")
+    private String imageId;
+
+    @NotNull(message = "approve is required")
+    private Boolean approve;
+
+    private String rejectReason;
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class PatchImageDecisionDto {
+    @NotBlank(message = "fileId is required")
+    @Size(max = 64, message = "fileId must be 64 chars or less")
+    private String fileId;
+
+    @NotBlank(message = "bucket is required")
+    @Size(max = 255, message = "bucket must be 255 chars or less")
+    private String bucket;
+
+    @NotBlank(message = "key is required")
+    @Size(max = 500, message = "key must be 500 chars or less")
+    private String key;
+
+    @NotBlank(message = "contentType is required")
+    @Pattern(
+        regexp = "(?i)^image/(png|jpeg|jpg|webp|gif)$",
+        message = "unsupported image content type")
+    @JsonAlias({"contentType", "mimeType"})
+    private String contentType;
+
+    @NotNull(message = "size is required")
+    @Min(value = 1, message = "size must be greater than 0")
+    @Max(value = 10 * 1024 * 1024, message = "size must be 10MB or less")
+    private Long size;
+
+    @NotNull(message = "primary is required")
+    @JsonAlias({"primary", "isPrimary"})
+    private Boolean primary;
+  }
 }

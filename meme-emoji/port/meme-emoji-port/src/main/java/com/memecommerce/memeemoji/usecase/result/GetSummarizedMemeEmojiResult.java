@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.usecase.result;
 
 import com.memecommerce.common.contract.ValidationAssert;
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import java.time.Instant;
 import lombok.Builder;
@@ -30,17 +30,17 @@ public class GetSummarizedMemeEmojiResult {
     this.createdAt = ValidationAssert.requireNonNull("createdAt", createdAt);
   }
 
-  public static GetSummarizedMemeEmojiResult from(MemeEmoji memeEmoji) {
-    ValidationAssert.requireNonNull("memeEmoji", memeEmoji);
+  public static GetSummarizedMemeEmojiResult from(MemeEmojiPack memeEmojiPack) {
+    ValidationAssert.requireNonNull("memeEmojiPack", memeEmojiPack);
 
     return GetSummarizedMemeEmojiResult.builder()
-        .id(memeEmoji.getId())
-        .memeId(memeEmoji.getMemeId())
-        .emojiId(memeEmoji.getEmojiId())
-        .name(memeEmoji.getName())
-        .description(memeEmoji.getDescription())
-        .status(memeEmoji.getStatus())
-        .createdAt(memeEmoji.getCreatedAt())
+        .id(memeEmojiPack.getId())
+        .memeId(memeEmojiPack.getMemeId())
+        .emojiId(memeEmojiPack.getEmojiId())
+        .name(memeEmojiPack.getName())
+        .description(memeEmojiPack.getDescription())
+        .status(memeEmojiPack.getStatus())
+        .createdAt(memeEmojiPack.getCreatedAt())
         .build();
   }
 }

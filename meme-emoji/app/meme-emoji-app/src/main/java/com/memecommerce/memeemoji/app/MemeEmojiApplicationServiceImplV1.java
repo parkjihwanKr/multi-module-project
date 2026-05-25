@@ -8,6 +8,7 @@ import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.DeleteMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.GetMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.GetMemeEmojiSummaryPageRequest;
+import com.memecommerce.memeemoji.usecase.request.PatchMemeEmojiFinalImageRequest;
 import com.memecommerce.memeemoji.usecase.request.PatchMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.RejectMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.RejectMemeEmojiFinalRequest;
@@ -18,6 +19,7 @@ import com.memecommerce.memeemoji.usecase.response.ConfirmMemeEmojiPaymentRespon
 import com.memecommerce.memeemoji.usecase.response.CreateMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.usecase.response.GetMemeEmojiResponse;
 import com.memecommerce.memeemoji.usecase.response.GetMemeEmojiSummaryResponse;
+import com.memecommerce.memeemoji.usecase.response.PatchMemeEmojiFinalImageResponse;
 import com.memecommerce.memeemoji.usecase.response.PatchMemeEmojiResponse;
 import com.memecommerce.memeemoji.usecase.response.RejectMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.usecase.response.RejectMemeEmojiFinalResponse;
@@ -91,5 +93,11 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
   public SubmitMemeEmojiFinalsResponse submitFinals(
       SubmitMemeEmojiFinalsRequest request){
     return submitMemeEmojiApplicationService.submitFinals(request);
+  }
+
+  @Override
+  public PatchMemeEmojiFinalImageResponse patchFinalImage(
+      PatchMemeEmojiFinalImageRequest request) {
+    return patchMemeEmojiApplicationService.patchFinalImage(request);
   }
 }

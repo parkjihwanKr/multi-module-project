@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.usecase.snapshot;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import java.util.List;
 import lombok.Builder;
@@ -33,15 +33,15 @@ public class MemeEmojiSnapshot {
     this.primaryImageKey = primaryImageKey;
   }
   
-  public static MemeEmojiSnapshot from(MemeEmoji memeEmoji){
-    MemeEmojiImageRef primaryImageRef = memeEmoji.getPrimaryImageRef();
+  public static MemeEmojiSnapshot from(MemeEmojiPack memeEmojiPack){
+    MemeEmojiImageRef primaryImageRef = memeEmojiPack.getPrimaryImageRef();
 
     return MemeEmojiSnapshot.builder()
-        .id(memeEmoji.getId())
-        .emojiId(memeEmoji.getEmojiId())
-        .name(memeEmoji.getName())
-        .description(memeEmoji.getDescription())
-        .memeEmojiImageRefs(memeEmoji.getMemeEmojiImageRefs())
+        .id(memeEmojiPack.getId())
+        .emojiId(memeEmojiPack.getEmojiId())
+        .name(memeEmojiPack.getName())
+        .description(memeEmojiPack.getDescription())
+        .memeEmojiImageRefs(memeEmojiPack.getMemeEmojiImageRefs())
         .primaryImageKey(primaryImageRef == null ? null : primaryImageRef.getKey())
         .build();
   }

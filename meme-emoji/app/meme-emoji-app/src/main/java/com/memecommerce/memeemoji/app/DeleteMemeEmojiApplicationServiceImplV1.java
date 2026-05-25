@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.app;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
@@ -30,19 +30,16 @@ public class DeleteMemeEmojiApplicationServiceImplV1 implements DeleteMemeEmojiA
     userQueryOutboundPort.getIdentitySnapshot(sub);
 
     // 2) 대상 밈모지를 조회
-    MemeEmoji memeEmoji = memeEmojiQueryService.getById(id);
+    MemeEmojiPack memeEmojiPack = memeEmojiQueryService.getById(id);
 
     // 3) 삭제/복구 정책을 검증
-    boolean isOwner = memeEmoji.getOwnerSub().equals(sub);
-    boolean allowDeleted = memeEmoji.getIsDeleted() != flag;
+    boolean isOwner = memeEmojiPack.getOwnerSub().equals(sub);
+    boolean allowDeleted = memeEmojiPack.getIsDeleted() != flag;
     policies.softDelete().validateCanSoftDelete(isOwner, allowDeleted);
 
     // 4) 삭제 플래그에 따라 soft delete 또는 restore 처리
     DeleteMemeEmojiCommand command = DeleteMemeEmojiCommand.of(id, flag);
-    if (flag) {
-      memeEmojiCommandService.softDelete(command);
-    } else {
-      memeEmojiCommandService.restore(command);
-    }
+    if (flag)  memeEmojiCommandService.softDelete(command);
+    else       memeEmojiCommandService.restore(command);
   }
 }

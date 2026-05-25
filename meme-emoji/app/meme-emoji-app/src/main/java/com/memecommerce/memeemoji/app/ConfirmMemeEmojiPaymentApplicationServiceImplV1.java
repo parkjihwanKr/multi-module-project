@@ -5,7 +5,7 @@ import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
@@ -41,20 +41,20 @@ public class ConfirmMemeEmojiPaymentApplicationServiceImplV1
     userQueryOutboundPort.getIdentitySnapshot(request.getSub());
 
     MemeEmojiTargetSnapshot memeEmojiTargetSnapshot = getTargetSnapshot(request.getId());
-    MemeEmoji memeEmoji = memeEmojiTargetSnapshot.getMemeEmoji();
+    MemeEmojiPack memeEmojiPack = memeEmojiTargetSnapshot.getMemeEmojiPack();
     policies.confirmPayment().validate(
-        memeEmoji.getIsDeleted(), memeEmoji.getStatus(),
-        memeEmoji.getAmount(), request.getAmount());
+        memeEmojiPack.getIsDeleted(), memeEmojiPack.getStatus(),
+        memeEmojiPack.getAmount(), request.getAmount());
 
     ConfirmProviderResult providerResult =
         paymentProviderGatewayService.confirmAndApply(
             ConfirmApplyProviderCommand.of(
                 request.getOrderId(),
-                memeEmoji.getId(),
+                memeEmojiPack.getId(),
                 PaymentOutboundConstants.PROVIDER_TOSS,
                 request.getPaymentKey(),
                 request.getIdempotencyKey(),
-                memeEmoji.getAmount(),
+                memeEmojiPack.getAmount(),
                 1L,
                 request.getCurrency()));
 
@@ -65,7 +65,7 @@ public class ConfirmMemeEmojiPaymentApplicationServiceImplV1
     BigDecimal confirmedAmount = toConfirmedAmount(providerResult.getAmount(), request.getAmount());
 
     String paymentTargetId = request.getOrderId();
-    String paymentProductId = memeEmoji.getId();
+    String paymentProductId = memeEmojiPack.getId();
 
     paymentCommandOutboundPort.createTarget(
         CreateTargetPaymentCommand.of(
@@ -83,23 +83,22 @@ public class ConfirmMemeEmojiPaymentApplicationServiceImplV1
             providerResult.getApprovedAt(),
             providerResult.getRawReceipt()));
 
-    return ConfirmMemeEmojiPaymentResponse.from(memeEmoji);
+    return ConfirmMemeEmojiPaymentResponse.from(memeEmojiPack);
   }
 
 
   private BigDecimal toConfirmedAmount(Long providerAmount, Long requestAmount) {
-    if (providerAmount == null || !providerAmount.equals(requestAmount)) {
-      throw new MemeEmojiCustomException(
-          MemeEmojiExceptionCode.REQUIRED_FIELDS, "寃곗젣 湲덉븸??怨듬??낅땲??");
-    }
+    if (providerAmount == null || !providerAmount.equals(requestAmount))
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_FIELDS);
+
     return BigDecimal.valueOf(providerAmount);
   }
 
   private MemeEmojiTargetSnapshot getTargetSnapshot(String id) {
-    MemeEmoji memeEmoji = memeEmojiQueryService.getById(id);
-    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(memeEmoji.getMemeId());
-    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(memeEmoji.getEmojiId());
+    MemeEmojiPack memeEmojiPack = memeEmojiQueryService.getById(id);
+    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(memeEmojiPack.getMemeId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(memeEmojiPack.getEmojiId());
 
-    return MemeEmojiTargetSnapshot.of(memeSnapshot, emojiPackSnapshot, memeEmoji);
+    return MemeEmojiTargetSnapshot.of(memeSnapshot, emojiPackSnapshot, memeEmojiPack);
   }
 }

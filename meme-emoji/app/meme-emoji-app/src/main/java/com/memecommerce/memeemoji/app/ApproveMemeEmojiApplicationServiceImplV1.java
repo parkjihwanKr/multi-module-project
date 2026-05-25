@@ -6,8 +6,11 @@ import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
 import com.memecommerce.memeemoji.constant.MemeEmojiRoleAuthorities;
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
@@ -16,23 +19,27 @@ import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.memeemoji.usecase.command.ApproveMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.usecase.command.ApproveMemeEmojiFinalCommand;
+import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiFinalCommand;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiFinalRequest;
+import com.memecommerce.memeemoji.usecase.request.FinalMemeEmojiImageDecisionRequest;
 import com.memecommerce.memeemoji.usecase.response.ApproveMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.usecase.response.ApproveMemeEmojiFinalResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class ApproveMemeEmojiApplicationServiceImplV1
-    implements ApproveMemeEmojiApplicationServiceV1{
-  // 내부 BC
+    implements ApproveMemeEmojiApplicationServiceV1 {
   private final MemeEmojiQueryServiceV1 memeEmojiQueryService;
   private final MemeEmojiCommandServiceV1 memeEmojiCommandService;
   private final MemeEmojiPolicies policies;
 
-  // 외부 BC
   private final MemeQueryOutboundPortV1 memeQueryOutboundPort;
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
@@ -41,24 +48,21 @@ public class ApproveMemeEmojiApplicationServiceImplV1
   @Override
   public ApproveMemeEmojiDraftResponse approveDraft(ApproveMemeEmojiDraftRequest request) {
     // 1) 요청 사용자의 신원과 대상 draft 엔티티를 조회
-    UserIdentitySnapshot identity
-        = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+    UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+    MemeEmojiTargetSnapshot targetSnapshot = getTargetSnapshot(request.getId());
+    MemeEmojiPack before = targetSnapshot.getMemeEmojiPack();
 
     // 2) 밈/이모지/밈모지를 모두 검증 및 보유한 객체로 리턴
-    MemeEmojiTargetSnapshot memeEmojiTargetSnapshot = getTargetSnapshot(request.getId());
-    MemeEmoji before = memeEmojiTargetSnapshot.getMemeEmoji();
-
-    // 3) draft 승인 정책 기준으로 역할과 상태를 검증
     boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
     boolean isIllustrator = MemeEmojiRoleAuthorities.ILLUSTRATOR.equals(identity.getRole());
     policies.approveDraft().validateCanApproveDraft(isAdmin, isIllustrator, before);
 
-    // 4) 이번 승인 주체와 다음 상태를 계산
+    // 3) draft 승인 정책 기준으로 역할과 상태를 검증
     MemeEmojiApprovalActor actor = resolveDraftApprovalActor(isAdmin, isIllustrator);
     MemeEmojiStatus nextStatus = resolveDraftApproveStatus(actor, before);
 
     // 5) command 로 승인 상태를 반영
-    MemeEmoji after = memeEmojiCommandService.approveDraft(
+    MemeEmojiPack after = memeEmojiCommandService.approveDraft(
         ApproveMemeEmojiDraftCommand.of(before.getId(), actor, before.getStatus(), nextStatus));
 
     // 6) 초안 심사 결과 알림은 승인 플로우가 최종 확정된 경우에만 생성자에게 전송
@@ -67,8 +71,8 @@ public class ApproveMemeEmojiApplicationServiceImplV1
     //    - 중간 상태(DRAFT_ADMIN_APPROVED, DRAFT_ILLUSTRATOR_APPROVED) 에서는 알림을 보내지 않음
     memeEmojiNotificationOrchestrator.sendDraftDecisionNotification(
         identity,
-        memeEmojiTargetSnapshot.getMemeSnapshot(),
-        memeEmojiTargetSnapshot.getEmojiPackSnapshot(),
+        targetSnapshot.getMemeSnapshot(),
+        targetSnapshot.getEmojiPackSnapshot(),
         after);
 
     // 7) 승인 결과를 응답 모델로 변환해 반환
@@ -79,8 +83,8 @@ public class ApproveMemeEmojiApplicationServiceImplV1
   public ApproveMemeEmojiFinalResponse approveFinal(ApproveMemeEmojiFinalRequest request) {
     // 1) 요청 사용자의 신원과 최종 승인 대상 엔티티를 조회
     UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
-    MemeEmojiTargetSnapshot memeEmojiTargetSnapshot = getTargetSnapshot(request.getId());
-    MemeEmoji before = memeEmojiTargetSnapshot.getMemeEmoji();
+    MemeEmojiTargetSnapshot targetSnapshot = getTargetSnapshot(request.getId());
+    MemeEmojiPack before = targetSnapshot.getMemeEmojiPack();
 
     // 2) final 승인 정책 기준으로 역할과 상태를 검증
     boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
@@ -89,88 +93,130 @@ public class ApproveMemeEmojiApplicationServiceImplV1
 
     // 3) 이번 승인 주체와 다음 상태를 계산
     MemeEmojiApprovalActor actor = resolveFinalApprovalActor(isAdmin, isOwner);
-    MemeEmojiStatus nextStatus = resolveFinalApproveStatus(actor, before);
+    List<MemeEmojiImageRef> decidedImageRefs = applyFinalImageDecisions(
+        before,
+        request.getImageDecisions());
 
     // 4) command 로 승인 상태를 반영
-    MemeEmoji after = memeEmojiCommandService.approveFinal(
-        ApproveMemeEmojiFinalCommand.of(before.getId(), actor, before.getStatus(), nextStatus));
+    MemeEmojiPack after;
+    if (hasRejectedImage(request.getImageDecisions())) {
+      after = memeEmojiCommandService.rejectFinal(
+          RejectMemeEmojiFinalCommand.of(
+              before.getId(),
+              actor,
+              before.getStatus(),
+              resolveFirstRejectReason(request.getImageDecisions()),
+              decidedImageRefs));
+    } else {
+      MemeEmojiStatus nextStatus = resolveFinalApproveStatus(actor, before);
+      after = memeEmojiCommandService.approveFinal(
+          ApproveMemeEmojiFinalCommand.of(
+              before.getId(),
+              actor,
+              before.getStatus(),
+              nextStatus,
+              decidedImageRefs));
+    }
 
     // 5) 최종안 승인 알림은 실제 최종 상태가 확정된 경우에만 이모지 담당자에게 전송
     //    - ACTIVE 로 끝난 경우 최종 승인 완료 알림 전송
     //    - 중간 상태(FINAL_ADMIN_APPROVED, FINAL_OWNER_APPROVED) 에서는 알림을 보내지 않음
     memeEmojiNotificationOrchestrator.sendFinalDecisionNotification(
         identity,
-        memeEmojiTargetSnapshot.getMemeSnapshot(),
-        memeEmojiTargetSnapshot.getEmojiPackSnapshot(),
+        targetSnapshot.getMemeSnapshot(),
+        targetSnapshot.getEmojiPackSnapshot(),
         after);
 
     // 6) 승인 결과를 응답 모델로 변환해 반환
     return ApproveMemeEmojiFinalResponse.from(after);
   }
 
-  private MemeEmojiApprovalActor resolveDraftApprovalActor(
-      boolean isAdmin, boolean isIllustrator) {
-    // 1) ADMIN 은 draft 승인/반려 주체를 ADMIN 으로 고정
+  private MemeEmojiApprovalActor resolveDraftApprovalActor(boolean isAdmin, boolean isIllustrator) {
     if (isAdmin) return MemeEmojiApprovalActor.ADMIN;
-    // 2) 그 외에는 ILLUSTRATOR 가 draft 승인/반려 주체
     if (isIllustrator) return MemeEmojiApprovalActor.ILLUSTRATOR;
-    // 3) 허용되지 않은 경우 방어적으로 예외 처리
     throw new MemeEmojiCustomException(MemeEmojiExceptionCode.ACTOR_REQUIRED);
   }
 
   private MemeEmojiStatus resolveDraftApproveStatus(
-      MemeEmojiApprovalActor actor, MemeEmoji memeEmoji) {
-    // 1) ADMIN 승인 시 illustrator 승인 여부를 기준으로 다음 상태를 계산
+      MemeEmojiApprovalActor actor, MemeEmojiPack memeEmojiPack) {
     if (MemeEmojiApprovalActor.ADMIN.equals(actor)) {
-      return Boolean.TRUE.equals(memeEmoji.getDraftApprovedByIllustrator())
+      return Boolean.TRUE.equals(memeEmojiPack.getDraftApprovedByIllustrator())
           ? MemeEmojiStatus.DRAFT_APPROVED
           : MemeEmojiStatus.DRAFT_ADMIN_APPROVED;
     }
-
-    // 2) ILLUSTRATOR 승인 시 admin 승인 여부를 기준으로 다음 상태를 계산
     if (MemeEmojiApprovalActor.ILLUSTRATOR.equals(actor)) {
-      return Boolean.TRUE.equals(memeEmoji.getDraftApprovedByAdmin())
+      return Boolean.TRUE.equals(memeEmojiPack.getDraftApprovedByAdmin())
           ? MemeEmojiStatus.DRAFT_APPROVED
           : MemeEmojiStatus.DRAFT_ILLUSTRATOR_APPROVED;
     }
-
-    // 3) 지원하지 않는 주체는 예외 처리
     throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNSUPPORTED_ACTOR);
   }
 
   private MemeEmojiApprovalActor resolveFinalApprovalActor(boolean isAdmin, boolean isOwner) {
-    // 1) ADMIN 은 final 승인/반려 주체를 ADMIN 으로 고정
     if (isAdmin) return MemeEmojiApprovalActor.ADMIN;
-    // 2) 그 외에는 생성자(OWNER)가 final 승인/반려 주체
     if (isOwner) return MemeEmojiApprovalActor.OWNER;
-    // 3) 허용되지 않은 경우 방어적으로 예외 처리
     throw new MemeEmojiCustomException(MemeEmojiExceptionCode.ACTOR_REQUIRED);
   }
 
   private MemeEmojiStatus resolveFinalApproveStatus(
-      MemeEmojiApprovalActor actor, MemeEmoji memeEmoji) {
-    // 1) ADMIN 승인 시 owner 승인 여부를 기준으로 다음 상태를 계산
+      MemeEmojiApprovalActor actor, MemeEmojiPack memeEmojiPack) {
     if (MemeEmojiApprovalActor.ADMIN.equals(actor)) {
-      return Boolean.TRUE.equals(memeEmoji.getFinalApprovedByOwner())
+      return Boolean.TRUE.equals(memeEmojiPack.getFinalApprovedByOwner())
           ? MemeEmojiStatus.ACTIVE
           : MemeEmojiStatus.FINAL_ADMIN_APPROVED;
     }
-    // 2) OWNER 승인 시 admin 승인 여부를 기준으로 다음 상태를 계산
     if (MemeEmojiApprovalActor.OWNER.equals(actor)) {
-      return Boolean.TRUE.equals(memeEmoji.getFinalApprovedByAdmin())
+      return Boolean.TRUE.equals(memeEmojiPack.getFinalApprovedByAdmin())
           ? MemeEmojiStatus.ACTIVE
           : MemeEmojiStatus.FINAL_OWNER_APPROVED;
     }
-
-    // 3) 지원하지 않는 주체는 예외 처리
     throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNSUPPORTED_ACTOR);
   }
 
-  private MemeEmojiTargetSnapshot getTargetSnapshot(String id) {
-    MemeEmoji memeEmoji = memeEmojiQueryService.getById(id);
-    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(memeEmoji.getMemeId());
-    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(memeEmoji.getEmojiId());
+  private boolean hasRejectedImage(List<FinalMemeEmojiImageDecisionRequest> decisions) {
+    return decisions.stream().anyMatch(decision -> !decision.isApprove());
+  }
 
-    return MemeEmojiTargetSnapshot.of(memeSnapshot, emojiPackSnapshot, memeEmoji);
+  private MemeEmojiReason resolveFirstRejectReason(
+      List<FinalMemeEmojiImageDecisionRequest> decisions) {
+    return decisions.stream()
+        .filter(decision -> !decision.isApprove())
+        .map(FinalMemeEmojiImageDecisionRequest::getRejectReason)
+        .map(MemeEmojiReason::fromCode)
+        .findFirst()
+        .orElse(MemeEmojiReason.OTHER);
+  }
+
+  private List<MemeEmojiImageRef> applyFinalImageDecisions(
+      MemeEmojiPack memeEmojiPack,
+      List<FinalMemeEmojiImageDecisionRequest> decisions) {
+    Map<String, FinalMemeEmojiImageDecisionRequest> decisionByImageId = decisions.stream()
+        .collect(Collectors.toMap(
+            FinalMemeEmojiImageDecisionRequest::getImageId,
+            Function.identity()));
+
+    return memeEmojiPack.getMemeEmojiImageRefs().stream()
+        .map(ref -> applyFinalImageDecision(ref, decisionByImageId.get(ref.getFileId())))
+        .toList();
+  }
+
+  private MemeEmojiImageRef applyFinalImageDecision(
+      MemeEmojiImageRef ref, FinalMemeEmojiImageDecisionRequest decision) {
+    if (decision == null)
+      throw new MemeEmojiCustomException(
+          MemeEmojiExceptionCode.NOT_EXIST_REQUESTED_IMAGE_DECISION);
+
+    MemeEmojiImageRefStatus status = decision.isApprove()
+        ? MemeEmojiImageRefStatus.APPROVED
+        : MemeEmojiImageRefStatus.REJECTED;
+    String rejectReason = decision.isApprove() ? null : decision.getRejectReason();
+    return ref.withDecision(status, rejectReason);
+  }
+
+  private MemeEmojiTargetSnapshot getTargetSnapshot(String id) {
+    MemeEmojiPack memeEmojiPack = memeEmojiQueryService.getById(id);
+    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(memeEmojiPack.getMemeId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(memeEmojiPack.getEmojiId());
+    return MemeEmojiTargetSnapshot.of(memeSnapshot, emojiPackSnapshot, memeEmojiPack);
   }
 }

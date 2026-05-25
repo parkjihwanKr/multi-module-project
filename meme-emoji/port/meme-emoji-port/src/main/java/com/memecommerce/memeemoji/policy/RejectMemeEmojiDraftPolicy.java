@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.policy;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 
 public interface RejectMemeEmojiDraftPolicy {
-  void validateCanRejectDraft(boolean isAdmin, boolean isIllustrator, MemeEmoji memeEmoji);
+  void validateCanRejectDraft(boolean isAdmin, boolean isIllustrator, MemeEmojiPack memeEmojiPack);
 }

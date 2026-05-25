@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.usecase.response;
 
 import com.memecommerce.common.utils.UseCaseSupport;
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -52,23 +52,23 @@ public class SubmitMemeEmojiFinalsResponse {
   }
 
   public static SubmitMemeEmojiFinalsResponse from(
-      MemeEmoji memeEmoji,
+      MemeEmojiPack memeEmojiPack,
       List<ImageFileResponse> imageFiles) {
     return SubmitMemeEmojiFinalsResponse.builder()
-        .id(memeEmoji.getId())
-        .memeId(memeEmoji.getMemeId())
-        .emojiId(memeEmoji.getEmojiId())
-        .name(memeEmoji.getName())
-        .description(memeEmoji.getDescription())
-        .details(memeEmoji.getDetails())
-        .ownerSub(memeEmoji.getOwnerSub())
-        .emojiIllustrator(memeEmoji.getEmojiIllustrator())
-        .status(memeEmoji.getStatus())
-        .amount(memeEmoji.getAmount())
-        .price(memeEmoji.getPrice())
-        .fee(memeEmoji.getFee())
-        .createdAt(memeEmoji.getCreatedAt())
-        .updatedAt(memeEmoji.getUpdatedAt())
+        .id(memeEmojiPack.getId())
+        .memeId(memeEmojiPack.getMemeId())
+        .emojiId(memeEmojiPack.getEmojiId())
+        .name(memeEmojiPack.getName())
+        .description(memeEmojiPack.getDescription())
+        .details(memeEmojiPack.getDetails())
+        .ownerSub(memeEmojiPack.getOwnerSub())
+        .emojiIllustrator(memeEmojiPack.getEmojiIllustrator())
+        .status(memeEmojiPack.getStatus())
+        .amount(memeEmojiPack.getAmount())
+        .price(memeEmojiPack.getPrice())
+        .fee(memeEmojiPack.getFee())
+        .createdAt(memeEmojiPack.getCreatedAt())
+        .updatedAt(memeEmojiPack.getUpdatedAt())
         .imageFiles(imageFiles)
         .build();
   }

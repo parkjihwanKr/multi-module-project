@@ -49,8 +49,9 @@ public class ApproveMemeEmojiDraftHandler
       String id = GatewayRequestParams.requireQueryParam(httpRequest, "id");
 
       // 3) 밈모지 초안 승인 요청
-      ApproveMemeEmojiDraftResponse response = memeEmojiApplicationService.approveDraft(
-          MemeEmojiApiConverter.toApproveDraftRequest(sub, id));
+      ApproveMemeEmojiDraftResponse response
+          = memeEmojiApplicationService.approveDraft(
+              MemeEmojiApiConverter.toApproveDraftRequest(sub, id));
 
       // 3) 밈모지 초안 최종 응답 구성
       StandardResponse<ApproveMemeEmojiDraftResponse> payload = StandardResponse.ok(response);

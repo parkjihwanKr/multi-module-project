@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.usecase.response;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -33,14 +33,14 @@ public class PatchMemeEmojiResponse {
     this.updatedAt = toIsoInstantString(updatedAt);
   }
 
-  public static PatchMemeEmojiResponse from(MemeEmoji memeEmoji) {
+  public static PatchMemeEmojiResponse from(MemeEmojiPack memeEmojiPack) {
     return PatchMemeEmojiResponse.builder()
-        .id(memeEmoji.getId())
-        .name(memeEmoji.getName())
-        .description(memeEmoji.getDescription())
-        .details(memeEmoji.getDetails())
-        .status(memeEmoji.getStatus())
-        .updatedAt(memeEmoji.getUpdatedAt())
+        .id(memeEmojiPack.getId())
+        .name(memeEmojiPack.getName())
+        .description(memeEmojiPack.getDescription())
+        .details(memeEmojiPack.getDetails())
+        .status(memeEmojiPack.getStatus())
+        .updatedAt(memeEmojiPack.getUpdatedAt())
         .build();
   }
 

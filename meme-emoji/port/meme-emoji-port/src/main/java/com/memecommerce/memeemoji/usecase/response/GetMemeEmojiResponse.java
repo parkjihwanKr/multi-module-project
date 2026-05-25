@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.usecase.response;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -48,22 +48,22 @@ public class GetMemeEmojiResponse {
     this.status = status.getCode();
   }
 
-  public static GetMemeEmojiResponse from(MemeEmoji memeEmoji, String memeName, String emojiName){
+  public static GetMemeEmojiResponse from(MemeEmojiPack memeEmojiPack, String memeName, String emojiName){
     return GetMemeEmojiResponse.builder()
-        .id(memeEmoji.getId())
-        .name(memeEmoji.getName())
-        .description(memeEmoji.getDescription())
-        .details(memeEmoji.getDetails())
+        .id(memeEmojiPack.getId())
+        .name(memeEmojiPack.getName())
+        .description(memeEmojiPack.getDescription())
+        .details(memeEmojiPack.getDetails())
         .memeName(memeName)
         .emojiName(emojiName)
-        .ownerSub(memeEmoji.getOwnerSub())
-        .emojiIllustrator(memeEmoji.getEmojiIllustrator())
-        .amount(memeEmoji.getAmount())
-        .price(memeEmoji.getPrice())
-        .fee(memeEmoji.getFee())
-        .createdAt(memeEmoji.getCreatedAt())
-        .updatedAt(memeEmoji.getUpdatedAt())
-        .status(memeEmoji.getStatus())
+        .ownerSub(memeEmojiPack.getOwnerSub())
+        .emojiIllustrator(memeEmojiPack.getEmojiIllustrator())
+        .amount(memeEmojiPack.getAmount())
+        .price(memeEmojiPack.getPrice())
+        .fee(memeEmojiPack.getFee())
+        .createdAt(memeEmojiPack.getCreatedAt())
+        .updatedAt(memeEmojiPack.getUpdatedAt())
+        .status(memeEmojiPack.getStatus())
         .build();
   }
 

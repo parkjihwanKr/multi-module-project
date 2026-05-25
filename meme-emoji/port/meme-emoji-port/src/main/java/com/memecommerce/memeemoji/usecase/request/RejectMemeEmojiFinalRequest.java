@@ -1,6 +1,8 @@
 package com.memecommerce.memeemoji.usecase.request;
 
 import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.memeemoji.usecase.support.MemeEmojiAssert;
+import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -8,20 +10,23 @@ import lombok.Getter;
 public class RejectMemeEmojiFinalRequest {
   private final String sub;
   private final String id;
-  private final String reason;
+  private final List<FinalMemeEmojiImageDecisionRequest> imageDecisions;
 
   @Builder
-  private RejectMemeEmojiFinalRequest(String sub, String id, String reason) {
+  private RejectMemeEmojiFinalRequest(
+      String sub, String id, List<FinalMemeEmojiImageDecisionRequest> imageDecisions) {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.id = ValidationAssert.requireNonBlank("id", id);
-    this.reason = ValidationAssert.requireNonBlank("reason", reason);
+    this.imageDecisions = MemeEmojiAssert.requireRejectedFinalImageDecisions(imageDecisions);
   }
 
-  public static RejectMemeEmojiFinalRequest of(String sub, String id, String reason) {
+  public static RejectMemeEmojiFinalRequest of(
+      String sub, String id, List<FinalMemeEmojiImageDecisionRequest> imageDecisions) {
     return RejectMemeEmojiFinalRequest.builder()
         .sub(sub)
         .id(id)
-        .reason(reason)
+        .imageDecisions(imageDecisions)
         .build();
   }
+
 }

@@ -9,13 +9,21 @@ import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiImageRefAssembler;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.constant.MemeEmojiRoleAuthorities;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
+import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
+import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.memeemoji.usecase.command.PatchMemeEmojiFinalImageCommand;
 import com.memecommerce.memeemoji.usecase.command.PatchMemeEmojiCommand;
+import com.memecommerce.memeemoji.usecase.request.PatchMemeEmojiFinalImageRequest;
 import com.memecommerce.memeemoji.usecase.request.PatchMemeEmojiRequest;
+import com.memecommerce.memeemoji.usecase.response.PatchMemeEmojiFinalImageResponse;
 import com.memecommerce.memeemoji.usecase.response.PatchMemeEmojiResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
@@ -42,7 +50,7 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
     UserIdentitySnapshot userIdentitySnapshot =
         userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     MemeEmojiTargetSnapshot memeEmojiTargetSnapshot = getTargetSnapshot(request.getId());
-    MemeEmoji before = memeEmojiTargetSnapshot.getMemeEmoji();
+    MemeEmojiPack before = memeEmojiTargetSnapshot.getMemeEmojiPack();
 
     // 2) patch 정책 기준으로 소유권과 상태를 검증
     boolean isOwner = userIdentitySnapshot.getSub().equals(before.getOwnerSub());
@@ -65,7 +73,7 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
                 .toList()));
 
     // 4) patch command 를 수행해 수정 내용과 상태를 반영
-    MemeEmoji patched = memeEmojiCommandService.patch(
+    MemeEmojiPack patched = memeEmojiCommandService.patch(
         PatchMemeEmojiCommand.of(
             request.getId(),
             userIdentitySnapshot.getSub(),
@@ -78,11 +86,92 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
     return PatchMemeEmojiResponse.from(patched);
   }
 
-  private MemeEmojiTargetSnapshot getTargetSnapshot(String id) {
-    MemeEmoji memeEmoji = memeEmojiQueryService.getById(id);
-    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(memeEmoji.getMemeId());
-    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(memeEmoji.getEmojiId());
+  @Override
+  public PatchMemeEmojiFinalImageResponse patchFinalImage(
+      PatchMemeEmojiFinalImageRequest request) {
+    UserIdentitySnapshot identity = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+    MemeEmojiTargetSnapshot targetSnapshot = getTargetSnapshot(request.getMemeEmojiId());
+    MemeEmojiPack before = targetSnapshot.getMemeEmojiPack();
 
-    return MemeEmojiTargetSnapshot.of(memeSnapshot, emojiPackSnapshot, memeEmoji);
+    validateCanPatchFinalImage(identity, before);
+
+    List<MemeEmojiImageRef> patchedImageRefs =
+        patchRejectedImageRef(before.getMemeEmojiImageRefs(), request);
+    boolean hasRejectedImage = patchedImageRefs.stream()
+        .anyMatch(ref -> MemeEmojiImageRefStatus.REJECTED.equals(ref.getStatus()));
+    MemeEmojiStatus nextStatus = hasRejectedImage
+        ? MemeEmojiStatus.FINAL_REJECTED
+        : MemeEmojiStatus.FINAL_PENDING;
+
+    MemeEmojiPack patched = memeEmojiCommandService.patchFinalImage(
+        PatchMemeEmojiFinalImageCommand.of(
+            before.getId(),
+            before.getStatus(),
+            nextStatus,
+            hasRejectedImage ? before.getReason() : null,
+            hasRejectedImage,
+            patchedImageRefs));
+
+    return PatchMemeEmojiFinalImageResponse.from(patched);
+  }
+
+  private void validateCanPatchFinalImage(UserIdentitySnapshot identity, MemeEmojiPack before) {
+    boolean isAdmin = MemeEmojiRoleAuthorities.ADMIN.equals(identity.getRole());
+    boolean isIllustrator = MemeEmojiRoleAuthorities.ILLUSTRATOR.equals(identity.getRole());
+    boolean isEmojiIllustrator = before.getEmojiIllustrator() != null
+        && before.getEmojiIllustrator().equals(identity.getNickname());
+
+    if (!isAdmin && !(isIllustrator && isEmojiIllustrator)) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
+    }
+    if (before.getIsDeleted()) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.ALREADY_DELETED_ITEM);
+    }
+    if (!MemeEmojiStatus.FINAL_REJECTED.equals(before.getStatus())) {
+      throw new MemeEmojiCustomException(
+          MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS,
+          before.getStatus() == null ? null : before.getStatus().getCode());
+    }
+  }
+
+  private List<MemeEmojiImageRef> patchRejectedImageRef(
+      List<MemeEmojiImageRef> imageRefs,
+      PatchMemeEmojiFinalImageRequest request) {
+    boolean[] patched = {false};
+    List<MemeEmojiImageRef> updatedRefs = imageRefs.stream()
+        .map(ref -> {
+          if (!ref.getFileId().equals(request.getMemeEmojiImageId())) {
+            return request.isPrimary() ? ref.withPrimary(false) : ref;
+          }
+          if (!MemeEmojiImageRefStatus.REJECTED.equals(ref.getStatus())) {
+            throw new MemeEmojiCustomException(MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS);
+          }
+          patched[0] = true;
+          return MemeEmojiImageRef.of(
+              request.getFileId(),
+              request.getBucket(),
+              request.getKey(),
+              request.getContentType(),
+              request.getSize(),
+              request.isPrimary(),
+              MemeEmojiImageRefStatus.PENDING,
+              null,
+              ref.getCreatedAt(),
+              ref.getUpdatedAt());
+        })
+        .toList();
+
+    if (!patched[0]) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_IMAGE_FILE);
+    }
+    return updatedRefs;
+  }
+
+  private MemeEmojiTargetSnapshot getTargetSnapshot(String id) {
+    MemeEmojiPack memeEmojiPack = memeEmojiQueryService.getById(id);
+    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(memeEmojiPack.getMemeId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(memeEmojiPack.getEmojiId());
+
+    return MemeEmojiTargetSnapshot.of(memeSnapshot, emojiPackSnapshot, memeEmojiPack);
   }
 }

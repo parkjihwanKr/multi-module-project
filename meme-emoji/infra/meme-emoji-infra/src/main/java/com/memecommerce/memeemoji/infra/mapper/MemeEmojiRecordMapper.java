@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
 import java.util.Map;
@@ -9,9 +9,9 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 public class MemeEmojiRecordMapper extends MemeEmojiItemMapper {
   private MemeEmojiRecordMapper() {}
 
-  public static MemeEmoji toDomain(Map<String, AttributeValue> item) {
+  public static MemeEmojiPack toDomain(Map<String, AttributeValue> item) {
     if (item == null || item.isEmpty()) return null;
-    return MemeEmoji.Builder.builder()
+    return MemeEmojiPack.Builder.builder()
         .id(stringValue(item, MemeEmojiDdbConstants.FIELD_ID))
         .memeId(stringValue(item, MemeEmojiDdbConstants.FIELD_MEME_ID))
         .emojiId(stringValue(item, MemeEmojiDdbConstants.FIELD_EMOJI_ID))

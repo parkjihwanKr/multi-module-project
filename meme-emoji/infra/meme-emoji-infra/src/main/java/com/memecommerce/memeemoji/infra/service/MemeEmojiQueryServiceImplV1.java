@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.infra.service;
 
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
@@ -15,8 +15,8 @@ public class MemeEmojiQueryServiceImplV1 implements MemeEmojiQueryServiceV1 {
   private final MemeEmojiQueryRepositoryV1 memeEmojiQueryRepository;
 
   @Override
-  public MemeEmoji getById(String id) {
-    // 1) MemeEmoji 단건 조회
+  public MemeEmojiPack getById(String id) {
+    // 1) MemeEmojiPack ?④굔 議고쉶
     return memeEmojiQueryRepository.findById(id).orElseThrow(
         () -> new MemeEmojiCustomException(MemeEmojiExceptionCode.NOT_FOUND));
   }
@@ -24,7 +24,7 @@ public class MemeEmojiQueryServiceImplV1 implements MemeEmojiQueryServiceV1 {
   @Override
   public PageResult<GetSummarizedMemeEmojiResult> getSummaries(
       GetSummarizedMemeEmojiQuery query) {
-    // 1) 요약 조회 query를 그대로 repository에 위임
+    // 1) ?붿빟 議고쉶 query瑜?洹몃?濡?repository???꾩엫
     return memeEmojiQueryRepository.getSummaries(query);
   }
 }

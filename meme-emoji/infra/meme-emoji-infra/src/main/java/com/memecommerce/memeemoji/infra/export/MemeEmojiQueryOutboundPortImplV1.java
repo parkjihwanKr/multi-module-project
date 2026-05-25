@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.infra.export;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.export.MemeEmojiQueryOutboundPortV1;
@@ -20,18 +20,18 @@ public class MemeEmojiQueryOutboundPortImplV1 implements MemeEmojiQueryOutboundP
 
   @Override
   public MemeEmojiSnapshot getSnapshotById(String id) {
-    // 1) memeEmoji 조회
-    MemeEmoji memeEmoji = queryRepository.findById(id).orElseThrow(
+    // 1) MemeEmojiPack 議고쉶
+    MemeEmojiPack memeEmojiPack = queryRepository.findById(id).orElseThrow(
         ()-> new MemeEmojiCustomException(MemeEmojiExceptionCode.NOT_FOUND));
 
-    // 2) memeEmoji 스냅샷 응답
-    return MemeEmojiSnapshot.from(memeEmoji);
+    // 2) MemeEmojiPack ?ㅻ깄???묐떟
+    return MemeEmojiSnapshot.from(memeEmojiPack);
   }
 
   @Override
   public Map<String, MemeEmojiSnapshot> getSnapshotsByIds(Set<String> ids) {
     return queryRepository.findByIds(ids).values().stream()
-        .collect(Collectors.toMap(MemeEmoji::getId, MemeEmojiSnapshot::from));
+        .collect(Collectors.toMap(MemeEmojiPack::getId, MemeEmojiSnapshot::from));
   }
 
   @Override

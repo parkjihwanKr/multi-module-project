@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
@@ -15,26 +16,26 @@ import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.usecase.response.RejectMemeEmojiFinalResponse;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
-import java.util.Objects;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import java.util.Objects;
 
 /*
- * Lambda Func name : approve-meme-emoji-final-adapters
+ * Lambda Func name : reject-meme-emoji-final-adapters
  * Route Path : PATCH /v1/meme-emojis/{id}/final/reject
  * */
 public class RejectMemeEmojiFinalHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
+
+  private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
 
   public RejectMemeEmojiFinalHandler() {
     this(PlatformWiring.memeEmojiApplicationService());
@@ -50,16 +51,17 @@ public class RejectMemeEmojiFinalHandler
     var httpRequest = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(httpRequest);
     try {
-      MemeEmojiRequestDto.RejectOneDto dto =
-          OM.readValue(httpRequest.body(), MemeEmojiRequestDto.RejectOneDto.class);
+      String id = GatewayRequestParams.queryParamOrEmpty(httpRequest, "id");
+      MemeEmojiRequestDto.FinalReviewDto dto =
+          OM.readValue(httpRequest.body(), MemeEmojiRequestDto.FinalReviewDto.class);
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty()) {
         return ApiErrorResponses.badRequest(
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
       }
-      String id = GatewayRequestParams.queryParamOrEmpty(httpRequest, "id");
+
       RejectMemeEmojiFinalResponse response = memeEmojiApplicationService.rejectFinal(
-          MemeEmojiApiConverter.toRejectFinalRequest(sub, id, dto.getReason()));
+          MemeEmojiApiConverter.toRejectFinalRequest(sub, id, dto));
       return ApiSuccessResponses.ok(StandardResponse.ok(response), t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {
       return ApiErrorResponses.serverError(
@@ -77,4 +79,3 @@ public class RejectMemeEmojiFinalHandler
     }
   }
 }
-

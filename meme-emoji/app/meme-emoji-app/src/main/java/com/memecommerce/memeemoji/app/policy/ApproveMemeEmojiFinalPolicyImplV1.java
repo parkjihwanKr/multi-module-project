@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.app.policy;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
@@ -14,25 +14,25 @@ public class ApproveMemeEmojiFinalPolicyImplV1 implements ApproveMemeEmojiFinalP
       MemeEmojiStatus.FINAL_OWNER_APPROVED);
 
   @Override
-  public void validateCanApproveFinal(boolean isAdmin, boolean isOwner, MemeEmoji memeEmoji) {
-    // 1) ADMIN 또는 초안 소유자만 final 승인에 참여할 수 있도록 체크
+  public void validateCanApproveFinal(boolean isAdmin, boolean isOwner, MemeEmojiPack memeEmojiPack) {
+    // 1) ADMIN ?먮뒗 珥덉븞 ?뚯쑀?먮쭔 final ?뱀씤??李몄뿬?????덈룄濡?泥댄겕
     if (!isAdmin && !isOwner) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }
-    // 2) 현재 상태가 final 승인 흐름에서 허용되는 상태인지 체크
-    if (!APPROVABLE.contains(memeEmoji.getStatus())) {
+    // 2) ?꾩옱 ?곹깭媛 final ?뱀씤 ?먮쫫?먯꽌 ?덉슜?섎뒗 ?곹깭?몄? 泥댄겕
+    if (!APPROVABLE.contains(memeEmojiPack.getStatus())) {
       throw new MemeEmojiCustomException(
-          MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS, memeEmoji.getStatus().getCode());
+          MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS, memeEmojiPack.getStatus().getCode());
     }
-    // 3) 누군가 이미 final을 거절한 경우에는 이후 승인을 막기
-    if (memeEmoji.getFinalRejected()) {
+    // 3) ?꾧뎔媛 ?대? final??嫄곗젅??寃쎌슦?먮뒗 ?댄썑 ?뱀씤??留됯린
+    if (memeEmojiPack.getFinalRejected()) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }
-    // 4) 같은 역할이 이미 승인한 상태라면 중복 승인을 막기
-    if (isAdmin && memeEmoji.getFinalApprovedByAdmin()) {
+    // 4) 媛숈? ??븷???대? ?뱀씤???곹깭?쇰㈃ 以묐났 ?뱀씤??留됯린
+    if (isAdmin && memeEmojiPack.getFinalApprovedByAdmin()) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }
-    if (isOwner && memeEmoji.getFinalApprovedByOwner()) {
+    if (isOwner && memeEmojiPack.getFinalApprovedByOwner()) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }
   }

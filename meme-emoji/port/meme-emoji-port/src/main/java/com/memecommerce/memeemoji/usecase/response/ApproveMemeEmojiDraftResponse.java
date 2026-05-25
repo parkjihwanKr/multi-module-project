@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.usecase.response;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -12,7 +12,7 @@ public class ApproveMemeEmojiDraftResponse {
 
   }
 
-  public static ApproveMemeEmojiDraftResponse from(MemeEmoji memeEmoji){
+  public static ApproveMemeEmojiDraftResponse from(MemeEmojiPack memeEmojiPack){
     return ApproveMemeEmojiDraftResponse.builder().build();
   }
 }

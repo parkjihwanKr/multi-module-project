@@ -3,10 +3,13 @@ package com.memecommerce.memeemoji.api.converter;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.CreateOneDto;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.CreateOneDto.ImageOneDto;
+import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.PatchImageDecisionDto;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.usecase.request.ApproveMemeEmojiFinalRequest;
 import com.memecommerce.memeemoji.usecase.request.ConfirmMemeEmojiPaymentRequest;
 import com.memecommerce.memeemoji.usecase.request.CreateMemeEmojiDraftRequest;
+import com.memecommerce.memeemoji.usecase.request.FinalMemeEmojiImageDecisionRequest;
+import com.memecommerce.memeemoji.usecase.request.PatchMemeEmojiFinalImageRequest;
 import com.memecommerce.memeemoji.usecase.request.SubmitMemeEmojiFinalsRequest;
 import com.memecommerce.memeemoji.usecase.request.DeleteMemeEmojiRequest;
 import com.memecommerce.memeemoji.usecase.request.GetMemeEmojiRequest;
@@ -33,12 +36,14 @@ public class MemeEmojiApiConverter {
     return RejectMemeEmojiDraftRequest.of(sub, id, reason);
   }
 
-  public static ApproveMemeEmojiFinalRequest toApproveFinalRequest(String sub, String id) {
-    return ApproveMemeEmojiFinalRequest.of(sub, id);
+  public static ApproveMemeEmojiFinalRequest toApproveFinalRequest(
+      String sub, String id, MemeEmojiRequestDto.FinalReviewDto dto) {
+    return ApproveMemeEmojiFinalRequest.of(sub, id, toFinalImageDecisionRequests(dto));
   }
 
-  public static RejectMemeEmojiFinalRequest toRejectFinalRequest(String sub, String id, String reason) {
-    return RejectMemeEmojiFinalRequest.of(sub, id, reason);
+  public static RejectMemeEmojiFinalRequest toRejectFinalRequest(
+      String sub, String id, MemeEmojiRequestDto.FinalReviewDto dto) {
+    return RejectMemeEmojiFinalRequest.of(sub, id, toFinalImageDecisionRequests(dto));
   }
 
   public static GetMemeEmojiRequest toGetRequest(String sub, String id) {
@@ -72,6 +77,20 @@ public class MemeEmojiApiConverter {
         toImageRequests(dto.getImageOneDtoList()));
   }
 
+  public static PatchMemeEmojiFinalImageRequest toPatchFinalImageRequest(
+      String sub, String id, String imageId, PatchImageDecisionDto dto) {
+    return PatchMemeEmojiFinalImageRequest.of(
+        sub,
+        id,
+        imageId,
+        dto.getFileId(),
+        dto.getBucket(),
+        dto.getKey(),
+        dto.getContentType(),
+        dto.getSize(),
+        dto.getPrimary());
+  }
+
   private static List<ImageOneRequest> toImageRequests(List<ImageOneDto> imageOneDtoList) {
     return imageOneDtoList.stream().map(MemeEmojiApiConverter::toImageRequest).toList();
   }
@@ -83,6 +102,21 @@ public class MemeEmojiApiConverter {
         imageOneDto.getFileKey(),
         imageOneDto.getOriginalFilename(),
         imageOneDto.getIsPrimary());
+  }
+
+  private static List<FinalMemeEmojiImageDecisionRequest> toFinalImageDecisionRequests(
+      MemeEmojiRequestDto.FinalReviewDto dto) {
+    return dto.getImageDecisions().stream()
+        .map(MemeEmojiApiConverter::toFinalImageDecisionRequest)
+        .toList();
+  }
+
+  private static FinalMemeEmojiImageDecisionRequest toFinalImageDecisionRequest(
+      MemeEmojiRequestDto.FinalImageDecisionDto dto) {
+    return FinalMemeEmojiImageDecisionRequest.of(
+        dto.getImageId(),
+        dto.getApprove(),
+        dto.getRejectReason());
   }
 
   public static DeleteMemeEmojiRequest toDeleteRequest(String id, String sub, boolean isDeleted){

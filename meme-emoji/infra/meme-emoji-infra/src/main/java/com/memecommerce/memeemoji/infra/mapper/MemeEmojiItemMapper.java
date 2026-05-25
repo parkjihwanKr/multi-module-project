@@ -1,6 +1,7 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -54,13 +55,16 @@ public abstract class MemeEmojiItemMapper {
     value.put("contentType", stringAttr(ref.getContentType()));
     value.put("size", ref.getSize() == null ? nullAttr() : numberAttr(ref.getSize()));
     value.put("primary", boolAttr(ref.isPrimary()));
+    value.put("status", stringAttr(ref.getStatus().getCode()));
+    value.put("rejectReason", ref.getRejectReason() == null ? nullAttr() : stringAttr(ref.getRejectReason()));
     value.put("createdAt", ref.getCreatedAt() == null ? nullAttr() : instantAttr(ref.getCreatedAt()));
+    value.put("updatedAt", ref.getUpdatedAt() == null ? nullAttr() : instantAttr(ref.getUpdatedAt()));
     return AttributeValue.builder().m(value).build();
   }
 
   protected static String stringValue(Map<String, AttributeValue> item, String fieldName){
     AttributeValue attributeValue = item.get(fieldName);
-    if (attributeValue == null || attributeValue.s() == null) {
+    if (attributeValue == null || Boolean.TRUE.equals(attributeValue.nul()) || attributeValue.s() == null) {
       return null;
     }
     return attributeValue.s();
@@ -139,7 +143,9 @@ public abstract class MemeEmojiItemMapper {
         stringValue(item, "contentType"),
         longValue(item, "size"),
         Boolean.TRUE.equals(boolValue(item, "primary")),
+        MemeEmojiImageRefStatus.from(stringValue(item, "status")),
+        stringValue(item, "rejectReason"),
         nullableInstantValue(item, "createdAt"),
-        nullableInstantValue(item, "createdAt"));
+        nullableInstantValue(item, "updatedAt"));
   }
 }

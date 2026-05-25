@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.usecase.response;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
@@ -23,13 +23,13 @@ public class ConfirmMemeEmojiPaymentResponse {
     this.fee = fee;
   }
 
-  public static ConfirmMemeEmojiPaymentResponse from(MemeEmoji memeEmoji) {
+  public static ConfirmMemeEmojiPaymentResponse from(MemeEmojiPack memeEmojiPack) {
     return ConfirmMemeEmojiPaymentResponse.builder()
-        .id(memeEmoji.getId())
-        .status(memeEmoji.getStatus() == null ? null : memeEmoji.getStatus().getCode())
-        .amount(memeEmoji.getAmount())
-        .price(memeEmoji.getPrice())
-        .fee(memeEmoji.getFee())
+        .id(memeEmojiPack.getId())
+        .status(memeEmojiPack.getStatus() == null ? null : memeEmojiPack.getStatus().getCode())
+        .amount(memeEmojiPack.getAmount())
+        .price(memeEmojiPack.getPrice())
+        .fee(memeEmojiPack.getFee())
         .build();
   }
 }

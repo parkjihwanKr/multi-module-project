@@ -62,7 +62,10 @@ public enum MemeEmojiExceptionCode {
       "이미 초안이 완료된 상태입니다."),
   IMAGE_MAX_SIZE(
       HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-018",
-      "이미지는 최대 10개까지 요청 가능합니다."
+      "이미지는 최대 10개까지 요청 가능합니다."),
+  NOT_EXIST_REQUESTED_IMAGE_DECISION(
+      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-019",
+      "요청된 이미지 평가를 받지 못했습니다."
   ),
   ;
   private final int status;

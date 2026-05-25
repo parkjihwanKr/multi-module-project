@@ -7,7 +7,7 @@ import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
 import com.memecommerce.memeemoji.constant.MemeEmojiRoleAuthorities;
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.memeemoji.usecase.query.GetSummarizedMemeEmojiQuery;
@@ -36,7 +36,7 @@ public class GetMemeEmojiApplicationServiceImplV1 implements GetMemeEmojiApplica
   public GetMemeEmojiResponse get(GetMemeEmojiRequest request) {
     // 1) 대상 meme-emoji 를 먼저 조회
     MemeEmojiTargetSnapshot memeEmojiTargetSnapshot = getTargetSnapshot(request.getId());
-    MemeEmoji memeEmoji = memeEmojiTargetSnapshot.getMemeEmoji();
+    MemeEmojiPack memeEmojiPack = memeEmojiTargetSnapshot.getMemeEmojiPack();
 
     // 2) 요청자의 역할 정보를 해석
     String sub = request.getSub();
@@ -51,11 +51,11 @@ public class GetMemeEmojiApplicationServiceImplV1 implements GetMemeEmojiApplica
     }
 
     // 3) 조회 정책 기준으로 상세 조회 가능 여부를 검증
-    policies.get().validateCanGet(isAdmin, isSeller, sub, memeEmoji);
+    policies.get().validateCanGet(isAdmin, isSeller, sub, memeEmojiPack);
 
     // 5) 최종 상세 응답을 반환
     return GetMemeEmojiResponse.from(
-        memeEmoji, memeEmojiTargetSnapshot.getMemeSnapshot().getName(),
+        memeEmojiPack, memeEmojiTargetSnapshot.getMemeSnapshot().getName(),
         memeEmojiTargetSnapshot.getEmojiPackSnapshot().getName());
   }
 
@@ -74,10 +74,10 @@ public class GetMemeEmojiApplicationServiceImplV1 implements GetMemeEmojiApplica
   }
 
   private MemeEmojiTargetSnapshot getTargetSnapshot(String id) {
-    MemeEmoji memeEmoji = memeEmojiQueryService.getById(id);
-    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(memeEmoji.getMemeId());
-    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(memeEmoji.getEmojiId());
+    MemeEmojiPack memeEmojiPack = memeEmojiQueryService.getById(id);
+    MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(memeEmojiPack.getMemeId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(memeEmojiPack.getEmojiId());
 
-    return MemeEmojiTargetSnapshot.of(memeSnapshot, emojiPackSnapshot, memeEmoji);
+    return MemeEmojiTargetSnapshot.of(memeSnapshot, emojiPackSnapshot, memeEmojiPack);
   }
 }

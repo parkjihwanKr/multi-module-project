@@ -14,8 +14,8 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 
 @AllArgsConstructor
-@DynamoDbImmutable(builder = MemeEmoji.Builder.class)
-public final class MemeEmoji {
+@DynamoDbImmutable(builder = MemeEmojiPack.Builder.class)
+public final class MemeEmojiPack {
   public static final String STATUS_CREATED_AT_INDEX = "StatusCreatedAtIndex";
   public static final String OWNER_SUB_CREATED_AT_INDEX = "OwnerSubCreatedAtIndex";
 
@@ -200,8 +200,8 @@ public final class MemeEmoji {
     public Builder finalRejected(boolean v) { this.finalRejected = v; return this; }
     public Builder reason(MemeEmojiReason v) { this.reason = v; return this; }
 
-    public MemeEmoji build() {
-      return new MemeEmoji(
+    public MemeEmojiPack build() {
+      return new MemeEmojiPack(
           id, memeId, emojiId, name, description, details, amount, price, fee,
           status, createdAt, updatedAt,
           isDeleted, deletedAt, ver, ownerSub, emojiIllustrator,

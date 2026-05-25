@@ -2,6 +2,7 @@ package com.memecommerce.memeemoji.usecase.command;
 
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
+import com.memecommerce.memeemoji.usecase.support.MemeEmojiAssert;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -29,11 +30,7 @@ public class PatchMemeEmojiCommand {
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.description = ValidationAssert.requireNonBlank("description", description);
     this.details = ValidationAssert.trimToNull(details);
-    ValidationAssert.requireNonNull("memeEmojiImageRefs", memeEmojiImageRefs);
-    if (memeEmojiImageRefs.isEmpty()) {
-      throw new IllegalArgumentException("memeEmojiImageRefs must not be empty");
-    }
-    this.memeEmojiImageRefs = List.copyOf(memeEmojiImageRefs);
+    this.memeEmojiImageRefs = MemeEmojiAssert.requireMemeEmojiImageRefs(memeEmojiImageRefs);
   }
 
   public static PatchMemeEmojiCommand of(

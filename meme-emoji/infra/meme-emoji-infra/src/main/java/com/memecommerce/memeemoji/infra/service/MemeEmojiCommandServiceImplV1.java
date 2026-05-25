@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.infra.service;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.factory.MemeEmojiFactory;
 import com.memecommerce.memeemoji.repository.MemeEmojiAtomicRepositoryV1;
 import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
@@ -9,6 +9,7 @@ import com.memecommerce.memeemoji.usecase.command.ApproveMemeEmojiFinalCommand;
 import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiCommand;
 import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.usecase.command.DeleteMemeEmojiCommand;
+import com.memecommerce.memeemoji.usecase.command.PatchMemeEmojiFinalImageCommand;
 import com.memecommerce.memeemoji.usecase.command.PatchMemeEmojiCommand;
 import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiFinalCommand;
@@ -23,12 +24,12 @@ public class MemeEmojiCommandServiceImplV1 implements MemeEmojiCommandServiceV1 
   private final MemeEmojiAtomicRepositoryV1 memeEmojiAtomicRepository;
 
   @Override
-  public MemeEmoji createDraft(CreateMemeEmojiDraftCommand command) {
-    // 1) 현재 시각을 기록
+  public MemeEmojiPack createDraft(CreateMemeEmojiDraftCommand command) {
+    // 1) ?꾩옱 ?쒓컖??湲곕줉
     Instant now = Instant.now(clock);
 
-    // 2) MemeEmoji 앤티티 초안 정의
-    MemeEmoji memeEmoji = memeEmojiFactory.of(
+    // 2) MemeEmojiPack ?ㅽ떚??珥덉븞 ?뺤쓽
+    MemeEmojiPack memeEmojiPack = memeEmojiFactory.of(
         command.getOwnerSub(),
         command.getMemeId(),
         command.getEmojiId(),
@@ -40,46 +41,51 @@ public class MemeEmojiCommandServiceImplV1 implements MemeEmojiCommandServiceV1 
         command.getPrice(),
         now);
 
-    // 3) 생성된 초안을 저장
-    memeEmojiAtomicRepository.createDraft(memeEmoji);
+    // 3) ?앹꽦??珥덉븞?????
+    memeEmojiAtomicRepository.createDraft(memeEmojiPack);
 
-    // 4) 반환
-    return memeEmoji;
+    // 4) 諛섑솚
+    return memeEmojiPack;
   }
 
   @Override
-  public MemeEmoji patch(PatchMemeEmojiCommand command) {
-    // 1) 현재 시각 기준으로 patch update를 위임
+  public MemeEmojiPack patch(PatchMemeEmojiCommand command) {
+    // 1) ?꾩옱 ?쒓컖 湲곗??쇰줈 patch update瑜??꾩엫
     return memeEmojiAtomicRepository.patch(command, Instant.now(clock));
   }
 
   @Override
-  public MemeEmoji approveDraft(ApproveMemeEmojiDraftCommand command) {
-    // 1) 현재 시각 기준으로 초안 승인 update를 위임
+  public MemeEmojiPack patchFinalImage(PatchMemeEmojiFinalImageCommand command) {
+    return memeEmojiAtomicRepository.patchFinalImage(command, Instant.now(clock));
+  }
+
+  @Override
+  public MemeEmojiPack approveDraft(ApproveMemeEmojiDraftCommand command) {
+    // 1) ?꾩옱 ?쒓컖 湲곗??쇰줈 珥덉븞 ?뱀씤 update瑜??꾩엫
     return memeEmojiAtomicRepository.approveDraft(command, Instant.now(clock));
   }
 
   @Override
-  public MemeEmoji rejectDraft(RejectMemeEmojiDraftCommand command) {
-    // 1) 현재 시각 기준으로 초안 반려 update를 위임
+  public MemeEmojiPack rejectDraft(RejectMemeEmojiDraftCommand command) {
+    // 1) ?꾩옱 ?쒓컖 湲곗??쇰줈 珥덉븞 諛섎젮 update瑜??꾩엫
     return memeEmojiAtomicRepository.rejectDraft(command, Instant.now(clock));
   }
 
   @Override
-  public MemeEmoji create(CreateMemeEmojiCommand command) {
-    // 1) 현재 시각 기준으로 최종안 승인 대기 전환 update를 위임
+  public MemeEmojiPack create(CreateMemeEmojiCommand command) {
+    // 1) ?꾩옱 ?쒓컖 湲곗??쇰줈 理쒖쥌???뱀씤 ?湲??꾪솚 update瑜??꾩엫
     return memeEmojiAtomicRepository.create(command, Instant.now(clock));
   }
 
   @Override
-  public MemeEmoji approveFinal(ApproveMemeEmojiFinalCommand command) {
-    // 1) 현재 시각 기준으로 최종안 승인 update를 위임
+  public MemeEmojiPack approveFinal(ApproveMemeEmojiFinalCommand command) {
+    // 1) ?꾩옱 ?쒓컖 湲곗??쇰줈 理쒖쥌???뱀씤 update瑜??꾩엫
     return memeEmojiAtomicRepository.approveFinal(command, Instant.now(clock));
   }
 
   @Override
-  public MemeEmoji rejectFinal(RejectMemeEmojiFinalCommand command) {
-    // 1) 현재 시각 기준으로 final 반려 update를 위임
+  public MemeEmojiPack rejectFinal(RejectMemeEmojiFinalCommand command) {
+    // 1) ?꾩옱 ?쒓컖 湲곗??쇰줈 final 諛섎젮 update瑜??꾩엫
     return memeEmojiAtomicRepository.rejectFinal(command, Instant.now(clock));
   }
 
