@@ -380,6 +380,7 @@ public final class CommentWiring {
   }
 
   public static ReplyApplicationServiceV1 replyApplicationService(
+      PostQueryOutboundPortV1 postQueryOutboundPort,
       PostCommandOutboundPortV1 postCommandOutboundPort,
       UserQueryOutboundPortV1 userQueryOutboundPort){
     ReplyApplicationServiceV1 local = cachedReplyApplicationService;
@@ -391,6 +392,7 @@ public final class CommentWiring {
             txnService(),
             queryService(),
             policies(),
+            postQueryOutboundPort,
             postCommandOutboundPort,
             userQueryOutboundPort);
       }

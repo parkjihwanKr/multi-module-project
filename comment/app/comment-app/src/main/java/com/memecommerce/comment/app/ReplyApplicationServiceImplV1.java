@@ -21,6 +21,8 @@ import com.memecommerce.comment.port.usecase.response.GetReplyPageResponse;
 import com.memecommerce.comment.port.usecase.response.PatchReplyResponse;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
+import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
+import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
   private final CommentTxnServiceV1 txnService;
   private final CommentQueryServiceV1 queryService;
   private final CommentPolicies policies;
+  private final PostQueryOutboundPortV1 postQueryOutboundPort;
   private final PostCommandOutboundPortV1 postCommandOutboundPort;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
 
@@ -43,9 +46,11 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
 
     // 2) 부모 댓글 조회
     Comment parentComment = queryService.getById(request.getCommentId());
+    PostSnapshot postSnapshot =
+        postQueryOutboundPort.getSnapshotById(parentComment.getPostId());
 
     // 3) 답글 생성 가능 여부 검증
-    policies.validateCreateReply(userIdentitySnapshot, parentComment, request);
+    policies.validateCreateReply(userIdentitySnapshot, parentComment, request, postSnapshot);
 
     // 4) 답글 생성
     Comment reply = txnService.createReply(
@@ -72,9 +77,11 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
 
     // 2) 수정 대상 답글 조회
     Comment before = queryService.getById(request.getId());
+    PostSnapshot postSnapshot =
+        postQueryOutboundPort.getSnapshotById(before.getPostId());
 
     // 3) 답글 수정 가능 여부 검증
-    policies.validatePatchReply(userIdentitySnapshot, before, request);
+    policies.validatePatchReply(userIdentitySnapshot, before, request, postSnapshot);
 
     // 4) 답글 수정
     Comment after = txnService.patchReply(PatchReplyCommand.from(request));
@@ -91,10 +98,12 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
 
     // 2) 삭제 대상 답글 조회
     Comment reply = queryService.getById(request.getId());
+    PostSnapshot postSnapshot =
+        postQueryOutboundPort.getSnapshotById(reply.getPostId());
 
     // 3) 답글 삭제 가능 여부 검증
     policies.validateSoftDeleteReply(
-        reply, request, userIdentitySnapshot, request.getRole());
+        reply, request, userIdentitySnapshot, request.getRole(), postSnapshot);
 
     // 4) 삭제 주체에 맞는 기본 삭제 메시지 생성 후 softDelete 처리
     txnService.softDelete(
@@ -111,10 +120,12 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
 
     // 2) 부모 댓글 조회
     Comment comment = queryService.getById(request.getCommentId());
+    PostSnapshot postSnapshot =
+        postQueryOutboundPort.getSnapshotById(comment.getPostId());
 
     // 3) 답글 페이지 조회 가능 여부 검증
     policies.validateGetReplyPage(
-        userIdentitySnapshot, comment, request);
+        userIdentitySnapshot, comment, request, postSnapshot);
 
     // 4) 부모 댓글 기준 답글 페이지 조회
     PageResult<Comment> commentPage =
@@ -133,9 +144,11 @@ public class ReplyApplicationServiceImplV1 implements ReplyApplicationServiceV1 
 
     // 2) 답글 조회
     Comment reply = queryService.getById(request.getReplyId());
+    PostSnapshot postSnapshot =
+        postQueryOutboundPort.getSnapshotById(reply.getPostId());
 
     // 3) 답글 완전 삭제 정책 검증
-    policies.validateHardDeleteReply(userIdentitySnapshot, reply, request);
+    policies.validateHardDeleteReply(userIdentitySnapshot, reply, request, postSnapshot);
 
     // 4) 대댓글 삭제 및 게시물 댓글 수 감소
     txnService.deleteReply(reply);

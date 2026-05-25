@@ -25,7 +25,6 @@ import jakarta.validation.Validator;
 
 public class CreatePostHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
   private final PostApplicationServiceV1 postApplicationService;
 
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();

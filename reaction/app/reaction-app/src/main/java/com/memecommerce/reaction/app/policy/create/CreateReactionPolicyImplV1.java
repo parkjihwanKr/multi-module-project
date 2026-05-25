@@ -29,9 +29,16 @@ public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
     if (!request.getSub().equals(userIdentitySnapshot.getSub()))
       throw new ReactionCustomException(ReactionExceptionCode.CREATE_REQUESTER_MISMATCH);
 
+    validatePostAvailable(postSnapshot);
     validateTargetContext(postSnapshot, commentSnapshot, request, userIdentitySnapshot);
     validateEmojiContext(memeEmojiPackSnapshot, emojiImageSnapshot, request);
     validateDuplicate(reactionAlreadyExists);
+  }
+
+  private void validatePostAvailable(PostSnapshot postSnapshot) {
+    if (postSnapshot == null || postSnapshot.isDeleted()) {
+      throw new ReactionCustomException(ReactionExceptionCode.POST_DELETED_REQUEST_FORBIDDEN);
+    }
   }
 
   private void validateTargetContext(

@@ -47,6 +47,8 @@ public class PatchReactionPolicyImplV1 implements PatchReactionPolicy{
       throw new ReactionCustomException(ReactionExceptionCode.NOT_MATCH_SUB);
     }
 
+    validatePostAvailable(postSnapshot);
+
     if (reaction.getTargetType() != request.getTargetType()
         || !Objects.equals(reaction.getTargetId(), request.getTargetId())) {
       throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
@@ -60,8 +62,7 @@ public class PatchReactionPolicyImplV1 implements PatchReactionPolicy{
       }
     } else if (request.getTargetType() == ReactionTargetType.COMMENT) {
       if (commentSnapshot == null
-          || !Objects.equals(commentSnapshot.getId(), request.getTargetId())
-          || postSnapshot != null) {
+          || !Objects.equals(commentSnapshot.getId(), request.getTargetId())) {
         throw new ReactionCustomException(ReactionExceptionCode.CREATE_COMMENT_MISMATCH);
       }
     } else {
@@ -88,6 +89,12 @@ public class PatchReactionPolicyImplV1 implements PatchReactionPolicy{
     }
 
     throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
+  }
+
+  private void validatePostAvailable(PostSnapshot postSnapshot) {
+    if (postSnapshot == null || postSnapshot.isDeleted()) {
+      throw new ReactionCustomException(ReactionExceptionCode.POST_DELETED_REQUEST_FORBIDDEN);
+    }
   }
 
   private boolean isBlank(String value) {

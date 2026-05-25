@@ -13,6 +13,7 @@ dependencies {
     implementation project(":comment:port:comment-port")
     implementation project(":comment:wiring:comment-wiring")
     implementation project(":platform:core")
+    implementation project(":platform:aws:sqs")
     implementation project(":platform:lambda:ddb")
     implementation project(":platform:wiring")
     implementation project(":platform:lambda:http")

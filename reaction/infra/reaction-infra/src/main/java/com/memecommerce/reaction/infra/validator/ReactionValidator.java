@@ -48,6 +48,12 @@ public class ReactionValidator {
     }
   }
 
+  public void validateTarget(ReactionTargetType targetType, String targetId) {
+    if (targetType == null || isBlank(targetId)) {
+      throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
+    }
+  }
+
   public void validateGetSummaryPage(GetReactionSummaryPageQuery query) {
     if (query == null
         || query.getTargetType() == null

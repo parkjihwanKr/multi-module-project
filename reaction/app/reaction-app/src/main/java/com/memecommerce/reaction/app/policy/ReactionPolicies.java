@@ -43,8 +43,8 @@ public class ReactionPolicies {
 
   public void validateCancel(
       UserIdentitySnapshot userIdentitySnapshot, Reaction reaction,
-      CancelReactionRequest request) {
-    cancel.validate(userIdentitySnapshot, reaction, request);
+      CancelReactionRequest request, PostSnapshot postSnapshot) {
+    cancel.validate(userIdentitySnapshot, reaction, request, postSnapshot);
   }
 
   public void validateGetSummaryPage(
