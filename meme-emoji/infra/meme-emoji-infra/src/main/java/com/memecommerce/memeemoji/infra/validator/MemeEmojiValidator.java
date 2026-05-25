@@ -1,9 +1,9 @@
 package com.memecommerce.memeemoji.infra.validator;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
@@ -11,22 +11,22 @@ import java.time.Instant;
 
 public class MemeEmojiValidator {
 
-  public void validateCreate(MemeEmoji memeEmoji) {
-    requireNonNull("memeEmoji", memeEmoji);
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_ID, memeEmoji.getId());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_OWNER_SUB, memeEmoji.getOwnerSub());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_MEME_ID, memeEmoji.getMemeId());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_EMOJI_ID, memeEmoji.getEmojiId());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_EMOJI_ILLUSTRATOR, memeEmoji.getEmojiIllustrator());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_NAME, memeEmoji.getName());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_DESCRIPTION, memeEmoji.getDescription());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_DETAILS, memeEmoji.getDetails());
-    requireNonNull(MemeEmojiDdbConstants.FIELD_CREATED_AT, memeEmoji.getCreatedAt());
-    requireNonNull(MemeEmojiDdbConstants.FIELD_UPDATED_AT, memeEmoji.getUpdatedAt());
-    requireNonNull(MemeEmojiDdbConstants.FIELD_VER, memeEmoji.getVer());
-    requireNonNull(MemeEmojiDdbConstants.FIELD_STATUS, memeEmoji.getStatus());
-    requirePositive(MemeEmojiDdbConstants.FIELD_VER, memeEmoji.getVer());
-    validateDeletedFields(memeEmoji.getDeletedAt(), memeEmoji.getIsDeleted());
+  public void validateCreate(MemeEmojiPack memeEmojiPack) {
+    requireNonNull("memeEmojiPack", memeEmojiPack);
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_ID, memeEmojiPack.getId());
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_OWNER_SUB, memeEmojiPack.getOwnerSub());
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_MEME_ID, memeEmojiPack.getMemeId());
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_EMOJI_ID, memeEmojiPack.getEmojiId());
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_EMOJI_ILLUSTRATOR, memeEmojiPack.getEmojiIllustrator());
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_NAME, memeEmojiPack.getName());
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_DESCRIPTION, memeEmojiPack.getDescription());
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_DETAILS, memeEmojiPack.getDetails());
+    requireNonNull(MemeEmojiDdbConstants.FIELD_CREATED_AT, memeEmojiPack.getCreatedAt());
+    requireNonNull(MemeEmojiDdbConstants.FIELD_UPDATED_AT, memeEmojiPack.getUpdatedAt());
+    requireNonNull(MemeEmojiDdbConstants.FIELD_VER, memeEmojiPack.getVer());
+    requireNonNull(MemeEmojiDdbConstants.FIELD_STATUS, memeEmojiPack.getStatus());
+    requirePositive(MemeEmojiDdbConstants.FIELD_VER, memeEmojiPack.getVer());
+    validateDeletedFields(memeEmojiPack.getDeletedAt(), memeEmojiPack.getIsDeleted());
   }
 
   public void validateId(String id) {
@@ -37,14 +37,18 @@ public class MemeEmojiValidator {
     requireNonBlank(MemeEmojiDdbConstants.FIELD_OWNER_SUB, ownerSub);
   }
 
-  public void validateStatus(MemeEmojiStatus status) {
+  public void validateEmojiIllustrator(String emojiIllustrator) {
+    requireNonBlank(MemeEmojiDdbConstants.FIELD_EMOJI_ILLUSTRATOR, emojiIllustrator);
+  }
+
+  public void validateStatus(MemeEmojiPackStatus status) {
     requireNonNull(MemeEmojiDdbConstants.FIELD_STATUS, status);
   }
 
   public void validateApprove(
       String id,
-      MemeEmojiStatus fromStatus,
-      MemeEmojiStatus toStatus,
+      MemeEmojiPackStatus fromStatus,
+      MemeEmojiPackStatus toStatus,
       Instant now) {
     validateId(id);
     validateStatus(fromStatus);
@@ -67,8 +71,8 @@ public class MemeEmojiValidator {
 
   public void validateReject(
       String id,
-      MemeEmojiStatus fromStatus,
-      MemeEmojiReason reason,
+      MemeEmojiPackStatus fromStatus,
+      MemeEmojiPackCancelReason reason,
       Instant now) {
     validateId(id);
     validateStatus(fromStatus);

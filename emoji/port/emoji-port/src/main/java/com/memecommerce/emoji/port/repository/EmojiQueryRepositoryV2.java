@@ -11,5 +11,6 @@ import java.util.Set;
 public interface EmojiQueryRepositoryV2 {
   Optional<EmojiPack> findById(String id);
   Map<String, EmojiPack> findByIds(Set<String> ids);
+  Map<String, EmojiPack> findActivePacksByImageIds(Set<String> ids);
   PageResult<GetSummarizedEmojiResult> getSummaryPage(GetEmojiSummaryQuery query);
 }

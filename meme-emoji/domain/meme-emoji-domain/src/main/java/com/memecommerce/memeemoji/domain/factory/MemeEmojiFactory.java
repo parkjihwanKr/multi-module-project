@@ -1,13 +1,14 @@
 package com.memecommerce.memeemoji.domain.factory;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public class MemeEmojiFactory {
-  public MemeEmoji of(
+  public MemeEmojiPack of(
       String ownerSub,
       String memeId,
       String emojiId,
@@ -18,7 +19,7 @@ public class MemeEmojiFactory {
       BigDecimal amount,
       BigDecimal price,
       Instant now) {
-    return MemeEmoji.Builder.builder()
+    return MemeEmojiPack.Builder.builder()
         .id(UUID.randomUUID().toString())
         .ownerSub(ownerSub)
         .memeId(memeId)
@@ -27,6 +28,7 @@ public class MemeEmojiFactory {
         .name(name)
         .description(description)
         .details(details)
+        .memeEmojiImageRefs(List.of())
         .amount(amount)
         .price(price)
         .fee(null)
@@ -42,7 +44,7 @@ public class MemeEmojiFactory {
         .finalRejected(false)
         .reason(null)
         .ver(1L)
-        .status(MemeEmojiStatus.PENDING)
+        .status(MemeEmojiPackStatus.PENDING)
         .build();
   }
 }

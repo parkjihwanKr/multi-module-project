@@ -1,8 +1,8 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
-import com.memecommerce.memeemoji.usecase.query.GetSummarizedMemeEmojiQuery;
+import com.memecommerce.memeemoji.port.usecase.query.GetSummarizedMemeEmojiQuery;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
@@ -40,7 +40,7 @@ public final class MemeEmojiSummaryQueryMapper {
     return MemeEmojiDdbConstants.FILTER_MINE_WITH_STATUS;
   }
 
-  public static Map<String, AttributeValue> buildPublicValues(MemeEmojiStatus status) {
+  public static Map<String, AttributeValue> buildPublicValues(MemeEmojiPackStatus status) {
     return Map.of(
         MemeEmojiDdbConstants.VALUE_STATUS,
         AttributeValue.builder().s(status.getCode()).build(),

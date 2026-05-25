@@ -3,7 +3,7 @@ package com.memecommerce.reaction.wiring;
 import com.memecommerce.comment.port.export.CommentCommandOutboundPortV1;
 import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.memeemoji.export.MemeEmojiQueryOutboundPortV1;
+import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;

@@ -9,8 +9,8 @@ import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
-import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.usecase.response.ApproveMemeEmojiDraftResponse;
+import com.memecommerce.memeemoji.port.app.MemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.port.usecase.response.ApproveMemeEmojiDraftResponse;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
@@ -41,11 +41,19 @@ public class ApproveMemeEmojiDraftHandler
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     long t0 = System.nanoTime();
     var httpRequest = new ApiGwV2RequestAdapter(event);
+    // 1) sub 추출
     String sub = AuthClaims.extractSub(httpRequest);
     try {
+
+      // 2) Route Path id 추출
       String id = GatewayRequestParams.requireQueryParam(httpRequest, "id");
-      ApproveMemeEmojiDraftResponse response = memeEmojiApplicationService.approveDraft(
-          MemeEmojiApiConverter.toApproveDraftRequest(sub, id));
+
+      // 3) 밈모지 초안 승인 요청
+      ApproveMemeEmojiDraftResponse response
+          = memeEmojiApplicationService.approveDraft(
+              MemeEmojiApiConverter.toApproveDraftRequest(sub, id));
+
+      // 3) 밈모지 초안 최종 응답 구성
       StandardResponse<ApproveMemeEmojiDraftResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {
@@ -54,10 +62,10 @@ public class ApproveMemeEmojiDraftHandler
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
-    } catch (BusinessException de) {
+    } catch (BusinessException be) {
       return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
-          de.getErrorCode(), de.getMessage(), t0);
+          DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),
+          be.getErrorCode(), be.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.serverError(
           ErrorCode.SERVER_ERROR.getCode(), e.getMessage(), t0);

@@ -54,6 +54,19 @@ public enum MemeEmojiExceptionCode {
   DERIVATIVE_NOT_ALLOWED(
       HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-015",
       "이모지 소유자가 2차 가공을 허용하지 않았습니다. "),
+  NOT_COMPLETED_PAYMENT(
+      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-016",
+      "아직 결제가 완료되지 않았습니다."),
+  ALREADY_DRAFT_COMPLETED_STATUS(
+      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-017",
+      "이미 초안이 완료된 상태입니다."),
+  IMAGE_MAX_SIZE(
+      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-018",
+      "이미지는 최대 10개까지 요청 가능합니다."),
+  NOT_EXIST_REQUESTED_IMAGE_DECISION(
+      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-019",
+      "요청된 이미지 평가를 받지 못했습니다."
+  ),
   ;
   private final int status;
   private final String code;

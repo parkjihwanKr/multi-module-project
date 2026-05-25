@@ -1,47 +1,65 @@
 package com.memecommerce.memeemoji.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.memeemoji.export.MemeEmojiQueryOutboundPortV1;
+import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.infra.export.MemeEmojiQueryOutboundPortImplV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
+import com.memecommerce.memeemoji.app.ApproveMemeEmojiApplicationServiceImplV1;
+import com.memecommerce.memeemoji.port.app.ApproveMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.port.app.ConfirmMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.app.ConfirmMemeEmojiPaymentApplicationServiceImplV1;
+import com.memecommerce.memeemoji.app.CreateMemeEmojiApplicationServiceImplV1;
+import com.memecommerce.memeemoji.port.app.CreateMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.app.DeleteMemeEmojiApplicationServiceImplV1;
+import com.memecommerce.memeemoji.port.app.DeleteMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.app.GetMemeEmojiApplicationServiceImplV1;
+import com.memecommerce.memeemoji.port.app.GetMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceImplV1;
-import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.port.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.app.MemeEmojiNotificationOrchestrator;
+import com.memecommerce.memeemoji.app.PatchMemeEmojiApplicationServiceImplV1;
+import com.memecommerce.memeemoji.port.app.PatchMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.app.RejectMemeEmojiApplicationServiceImplV1;
+import com.memecommerce.memeemoji.port.app.RejectMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.app.SubmitMemeEmojiApplicationServiceImplV1;
+import com.memecommerce.memeemoji.port.app.SubmitMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.domain.factory.MemeEmojiFactory;
 import com.memecommerce.memeemoji.infra.repository.MemeEmojiAtomicRepositoryImplV1;
 import com.memecommerce.memeemoji.infra.repository.MemeEmojiQueryRepositoryImplV1;
 import com.memecommerce.memeemoji.infra.service.MemeEmojiCommandServiceImplV1;
 import com.memecommerce.memeemoji.infra.service.MemeEmojiQueryServiceImplV1;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
-import com.memecommerce.memeemoji.policy.ApproveMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.policy.ApproveMemeEmojiDraftPolicyImplV1;
-import com.memecommerce.memeemoji.policy.ApproveMemeEmojiFinalPolicy;
-import com.memecommerce.memeemoji.policy.ApproveMemeEmojiFinalPolicyImplV1;
-import com.memecommerce.memeemoji.policy.CreateMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.policy.CreateMemeEmojiDraftPolicyImplV1;
-import com.memecommerce.memeemoji.policy.CreateMemeEmojiPolicy;
-import com.memecommerce.memeemoji.policy.CreateMemeEmojiPolicyImplV1;
-import com.memecommerce.memeemoji.policy.GetMemeEmojiPolicy;
-import com.memecommerce.memeemoji.policy.GetMemeEmojiPolicyImplV1;
-import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
-import com.memecommerce.memeemoji.policy.MemeEmojiPoliciesImplV1;
-import com.memecommerce.memeemoji.policy.ModerateMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.policy.ModerateMemeEmojiDraftPolicyImplV1;
-import com.memecommerce.memeemoji.policy.PatchMemeEmojiPolicy;
-import com.memecommerce.memeemoji.policy.PatchMemeEmojiPolicyImplV1;
-import com.memecommerce.memeemoji.policy.RejectMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.policy.RejectMemeEmojiDraftPolicyImplV1;
-import com.memecommerce.memeemoji.policy.RejectMemeEmojiFinalPolicy;
-import com.memecommerce.memeemoji.policy.RejectMemeEmojiFinalPolicyImplV1;
-import com.memecommerce.memeemoji.policy.SoftDeleteMemeEmojiPolicy;
-import com.memecommerce.memeemoji.policy.SoftDeleteMemeEmojiPolicyImplV1;
-import com.memecommerce.memeemoji.repository.MemeEmojiAtomicRepositoryV1;
-import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
-import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
-import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.memeemoji.port.policy.ApproveMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.app.policy.ApproveMemeEmojiDraftPolicyImplV1;
+import com.memecommerce.memeemoji.port.policy.ApproveMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.app.policy.ApproveMemeEmojiFinalPolicyImplV1;
+import com.memecommerce.memeemoji.port.policy.ConfirmPaymentPolicy;
+import com.memecommerce.memeemoji.app.policy.ConfirmPaymentPolicyImplV1;
+import com.memecommerce.memeemoji.port.policy.CreateMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.app.policy.CreateMemeEmojiDraftPolicyImplV1;
+import com.memecommerce.memeemoji.port.policy.CreateMemeEmojiPolicy;
+import com.memecommerce.memeemoji.app.policy.CreateMemeEmojiPolicyImplV1;
+import com.memecommerce.memeemoji.port.policy.GetMemeEmojiPolicy;
+import com.memecommerce.memeemoji.app.policy.GetMemeEmojiPolicyImplV1;
+import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.app.policy.MemeEmojiPoliciesImplV1;
+import com.memecommerce.memeemoji.port.policy.ModerateMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.app.policy.ModerateMemeEmojiDraftPolicyImplV1;
+import com.memecommerce.memeemoji.port.policy.PatchMemeEmojiPolicy;
+import com.memecommerce.memeemoji.app.policy.PatchMemeEmojiPolicyImplV1;
+import com.memecommerce.memeemoji.port.policy.RejectMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.app.policy.RejectMemeEmojiDraftPolicyImplV1;
+import com.memecommerce.memeemoji.port.policy.RejectMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.app.policy.RejectMemeEmojiFinalPolicyImplV1;
+import com.memecommerce.memeemoji.port.policy.SoftDeleteMemeEmojiPolicy;
+import com.memecommerce.memeemoji.app.policy.SoftDeleteMemeEmojiPolicyImplV1;
+import com.memecommerce.memeemoji.port.repository.MemeEmojiAtomicRepositoryV1;
+import com.memecommerce.memeemoji.port.repository.MemeEmojiQueryRepositoryV1;
+import com.memecommerce.memeemoji.port.service.MemeEmojiCommandServiceV1;
+import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
@@ -64,6 +82,14 @@ public class MemeEmojiWiring {
   private static volatile ObjectMapper cachedObjectMapper;
   private static volatile MemeEmojiFactory cachedMemeFactory;
   private static volatile MemeEmojiApplicationServiceV1 cachedApplicationService;
+  private static volatile ApproveMemeEmojiApplicationServiceV1 cachedApproveApplicationService;
+  private static volatile ConfirmMemeEmojiApplicationServiceV1 cachedConfirmApplicationService;
+  private static volatile CreateMemeEmojiApplicationServiceV1 cachedCreateApplicationService;
+  private static volatile DeleteMemeEmojiApplicationServiceV1 cachedDeleteApplicationService;
+  private static volatile GetMemeEmojiApplicationServiceV1 cachedGetApplicationService;
+  private static volatile PatchMemeEmojiApplicationServiceV1 cachedPatchApplicationService;
+  private static volatile RejectMemeEmojiApplicationServiceV1 cachedRejectApplicationService;
+  private static volatile SubmitMemeEmojiApplicationServiceV1 cachedSubmitApplicationService;
   private static volatile MemeEmojiPolicies cachedMemeEmojiPolicies;
   private static volatile CreateMemeEmojiDraftPolicy cachedCreateDraftPolicy;
   private static volatile ApproveMemeEmojiDraftPolicy cachedApproveDraftPolicy;
@@ -75,6 +101,7 @@ public class MemeEmojiWiring {
   private static volatile ModerateMemeEmojiDraftPolicy cachedModerateMemeEmojiDraftPolicy;
   private static volatile PatchMemeEmojiPolicy cachedPatchMemeEmojiPolicy;
   private static volatile SoftDeleteMemeEmojiPolicy cachedSoftDeleteMemeEmojiPolicy;
+  private static volatile ConfirmPaymentPolicy cachedConfirmPaymentPolicy;
   private static volatile MemeEmojiQueryServiceV1 cachedQueryService;
   private static volatile MemeEmojiCommandServiceV1 cachedCommandService;
   private static volatile MemeEmojiQueryOutboundPortV1 cachedQueryOutboundPort;
@@ -159,9 +186,20 @@ public class MemeEmojiWiring {
             getMemeEmojiPolicy(),
             moderateMemeEmojiDraftPolicy(),
             patchMemeEmojiPolicy(),
-            softDeleteMemeEmojiPolicy());
+            softDeleteMemeEmojiPolicy(),
+            confirmPaymentPolicy());
       }
       return cachedMemeEmojiPolicies;
+    }
+  }
+
+  public static ConfirmPaymentPolicy confirmPaymentPolicy() {
+    if (cachedConfirmPaymentPolicy != null) return cachedConfirmPaymentPolicy;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedConfirmPaymentPolicy == null) {
+        cachedConfirmPaymentPolicy = new ConfirmPaymentPolicyImplV1();
+      }
+      return cachedConfirmPaymentPolicy;
     }
   }
 
@@ -317,6 +355,168 @@ public class MemeEmojiWiring {
     }
   }
 
+  public static CreateMemeEmojiApplicationServiceV1 createApplicationService(
+      MemeQueryOutboundPortV1 memeQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      FileOutboundPortV1 fileOutboundPort,
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
+    if (cachedCreateApplicationService != null) return cachedCreateApplicationService;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedCreateApplicationService == null) {
+        cachedCreateApplicationService = new CreateMemeEmojiApplicationServiceImplV1(
+            commandService(),
+            memeEmojiPolicy(),
+            memeQueryOutboundPort,
+            emojiQueryOutboundPort,
+            userQueryOutboundPort,
+            notificationOrchestrator(userQueryOutboundPort, notificationCommandOutboundPort));
+      }
+      return cachedCreateApplicationService;
+    }
+  }
+
+  public static SubmitMemeEmojiApplicationServiceV1 submitApplicationService(
+      MemeQueryOutboundPortV1 memeQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      FileOutboundPortV1 fileOutboundPort,
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
+    if (cachedSubmitApplicationService != null) return cachedSubmitApplicationService;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedSubmitApplicationService == null) {
+        cachedSubmitApplicationService = new SubmitMemeEmojiApplicationServiceImplV1(
+            queryService(),
+            commandService(),
+            memeEmojiPolicy(),
+            memeQueryOutboundPort,
+            emojiQueryOutboundPort,
+            userQueryOutboundPort,
+            fileOutboundPort,
+            notificationOrchestrator(userQueryOutboundPort, notificationCommandOutboundPort));
+      }
+      return cachedSubmitApplicationService;
+    }
+  }
+
+  public static ApproveMemeEmojiApplicationServiceV1 approveApplicationService(
+      MemeQueryOutboundPortV1 memeQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
+    if (cachedApproveApplicationService != null) return cachedApproveApplicationService;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedApproveApplicationService == null) {
+        cachedApproveApplicationService = new ApproveMemeEmojiApplicationServiceImplV1(
+            queryService(),
+            commandService(),
+            memeEmojiPolicy(),
+            memeQueryOutboundPort,
+            emojiQueryOutboundPort,
+            userQueryOutboundPort,
+            notificationOrchestrator(userQueryOutboundPort, notificationCommandOutboundPort));
+      }
+      return cachedApproveApplicationService;
+    }
+  }
+
+  public static RejectMemeEmojiApplicationServiceV1 rejectApplicationService(
+      MemeQueryOutboundPortV1 memeQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
+    if (cachedRejectApplicationService != null) return cachedRejectApplicationService;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedRejectApplicationService == null) {
+        cachedRejectApplicationService = new RejectMemeEmojiApplicationServiceImplV1(
+            queryService(),
+            commandService(),
+            memeEmojiPolicy(),
+            memeQueryOutboundPort,
+            emojiQueryOutboundPort,
+            userQueryOutboundPort,
+            notificationOrchestrator(userQueryOutboundPort, notificationCommandOutboundPort));
+      }
+      return cachedRejectApplicationService;
+    }
+  }
+
+  public static PatchMemeEmojiApplicationServiceV1 patchApplicationService(
+      MemeQueryOutboundPortV1 memeQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      FileOutboundPortV1 fileOutboundPort) {
+    if (cachedPatchApplicationService != null) return cachedPatchApplicationService;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedPatchApplicationService == null) {
+        cachedPatchApplicationService = new PatchMemeEmojiApplicationServiceImplV1(
+            queryService(),
+            commandService(),
+            memeEmojiPolicy(),
+            memeQueryOutboundPort,
+            emojiQueryOutboundPort,
+            userQueryOutboundPort,
+            fileOutboundPort);
+      }
+      return cachedPatchApplicationService;
+    }
+  }
+
+  public static GetMemeEmojiApplicationServiceV1 getApplicationService(
+      MemeQueryOutboundPortV1 memeQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      UserQueryOutboundPortV1 userQueryOutboundPort) {
+    if (cachedGetApplicationService != null) return cachedGetApplicationService;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedGetApplicationService == null) {
+        cachedGetApplicationService = new GetMemeEmojiApplicationServiceImplV1(
+            queryService(),
+            memeEmojiPolicy(),
+            memeQueryOutboundPort,
+            emojiQueryOutboundPort,
+            userQueryOutboundPort);
+      }
+      return cachedGetApplicationService;
+    }
+  }
+
+  public static DeleteMemeEmojiApplicationServiceV1 deleteApplicationService(
+      UserQueryOutboundPortV1 userQueryOutboundPort) {
+    if (cachedDeleteApplicationService != null) return cachedDeleteApplicationService;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedDeleteApplicationService == null) {
+        cachedDeleteApplicationService = new DeleteMemeEmojiApplicationServiceImplV1(
+            queryService(),
+            commandService(),
+            memeEmojiPolicy(),
+            userQueryOutboundPort);
+      }
+      return cachedDeleteApplicationService;
+    }
+  }
+
+  public static ConfirmMemeEmojiApplicationServiceV1 confirmApplicationService(
+      MemeQueryOutboundPortV1 memeQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
+      PaymentProviderGatewayServiceV1 paymentProviderGatewayService) {
+    if (cachedConfirmApplicationService != null) return cachedConfirmApplicationService;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedConfirmApplicationService == null) {
+        cachedConfirmApplicationService = new ConfirmMemeEmojiPaymentApplicationServiceImplV1(
+            queryService(),
+            memeEmojiPolicy(),
+            memeQueryOutboundPort,
+            emojiQueryOutboundPort,
+            userQueryOutboundPort,
+            paymentCommandOutboundPort,
+            paymentProviderGatewayService);
+      }
+      return cachedConfirmApplicationService;
+    }
+  }
+
   public static MemeEmojiApplicationServiceV1 applicationService(
       MemeQueryOutboundPortV1 memeQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
@@ -329,16 +529,44 @@ public class MemeEmojiWiring {
     synchronized (MemeEmojiWiring.class) {
       if (cachedApplicationService == null) {
         cachedApplicationService = new MemeEmojiApplicationServiceImplV1(
-            queryService(),
-            commandService(),
-            memeEmojiPolicy(),
-            memeQueryOutboundPort,
-            emojiQueryOutboundPort,
-            userQueryOutboundPort,
-            fileOutboundPort,
-            paymentCommandOutboundPort,
-            paymentProviderGatewayService,
-            notificationOrchestrator(userQueryOutboundPort, notificationCommandOutboundPort));
+            approveApplicationService(
+                memeQueryOutboundPort,
+                emojiQueryOutboundPort,
+                userQueryOutboundPort,
+                notificationCommandOutboundPort),
+            confirmApplicationService(
+                memeQueryOutboundPort,
+                emojiQueryOutboundPort,
+                userQueryOutboundPort,
+                paymentCommandOutboundPort,
+                paymentProviderGatewayService),
+            createApplicationService(
+                memeQueryOutboundPort,
+                emojiQueryOutboundPort,
+                userQueryOutboundPort,
+                fileOutboundPort,
+                notificationCommandOutboundPort),
+            deleteApplicationService(userQueryOutboundPort),
+            getApplicationService(
+                memeQueryOutboundPort,
+                emojiQueryOutboundPort,
+                userQueryOutboundPort),
+            patchApplicationService(
+                memeQueryOutboundPort,
+                emojiQueryOutboundPort,
+                userQueryOutboundPort,
+                fileOutboundPort),
+            rejectApplicationService(
+                memeQueryOutboundPort,
+                emojiQueryOutboundPort,
+                userQueryOutboundPort,
+                notificationCommandOutboundPort),
+            submitApplicationService(
+                memeQueryOutboundPort,
+                emojiQueryOutboundPort,
+                userQueryOutboundPort,
+                fileOutboundPort,
+                notificationCommandOutboundPort));
       }
       return cachedApplicationService;
     }

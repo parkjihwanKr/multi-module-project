@@ -13,9 +13,7 @@ public class FileDdbConstants {
   public static final String SIZE = "size";
   public static final String CREATED_AT = "createdAt";
   public static final String NICKNAME = "nickname";
-  public static final String IS_DELETED = "isDeleted";
   public static final String PRODUCT_ID = "productId";
-  public static final String DELETED_AT = "deletedAt";
   public static final String FIELD_ID = "id";
   public static final int BATCH_WRITE_SIZE = 25;
   public static final int BATCH_GET_SIZE = 100;

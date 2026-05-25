@@ -28,9 +28,7 @@ public final class UploadFile {
   private final Instant createdAt;
 
   private final String nickname;
-  private final Boolean isDeleted;
   private final String productId;
-  private final Instant deletedAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("userSub")
@@ -68,15 +66,8 @@ public final class UploadFile {
   @DynamoDbAttribute("nickname")
   public String getNickname() { return nickname; }
 
-  @DynamoDbAttribute("isDeleted")
-  public Boolean getIsDeleted() { return isDeleted; }
-
   @DynamoDbAttribute("productId")
   public String getProductId() { return productId; }
-
-  @DynamoDbAttribute("deletedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
-  public Instant getDeletedAt() { return deletedAt; }
 
   public static final class Builder {
     private String userSub;
@@ -91,9 +82,7 @@ public final class UploadFile {
     private Instant createdAt;
 
     private String nickname;
-    private Boolean isDeleted;
     private String productId;
-    private Instant deletedAt;
 
     public Builder() {}
 
@@ -111,15 +100,13 @@ public final class UploadFile {
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
 
     public Builder nickname(String v) { this.nickname = v; return this; }
-    public Builder isDeleted(Boolean v) { this.isDeleted = v; return this; }
     public Builder productId(String v) { this.productId = v; return this; }
-    public Builder deletedAt(Instant v) { this.deletedAt = v; return this; }
 
     public UploadFile build() {
       return new UploadFile(
           userSub, fileId, pubId,
           fileType, bucket, key, contentType, size, createdAt,
-          nickname, isDeleted, productId, deletedAt
+          nickname, productId
       );
     }
   }
@@ -136,8 +123,6 @@ public final class UploadFile {
         .size(size)
         .createdAt(createdAt)
         .nickname(nickname)
-        .isDeleted(isDeleted)
-        .productId(productId)
-        .deletedAt(deletedAt);
+        .productId(productId);
   }
 }

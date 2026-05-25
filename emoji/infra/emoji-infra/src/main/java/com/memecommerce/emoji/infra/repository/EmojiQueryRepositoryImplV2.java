@@ -4,18 +4,22 @@ import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.INDEX_ALL
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.INDEX_OWNER_BY_CREATED_AT;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_CREATED_AT;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_DESCRIPTION;
+import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_EMOJI_IMAGE_REFS;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_ID;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_IS_DELETED;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_NAME;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_OWNER_SUB;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_PRIMARY_IMAGE_KEY;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_STATUS;
+import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_UPDATED_AT;
+import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.NAME_VER;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.PROJECTION_SUMMARY;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.VALUE_IS_DELETED;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.VALUE_OWNER_SUB;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.VALUE_STATUS;
 
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
@@ -121,6 +125,64 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
     }
 
     // 6) 조회 결과 반환
+    return result;
+  }
+
+  @Override
+  public Map<String, EmojiPack> findActivePacksByImageIds(Set<String> ids) {
+    emojiValidator.validateFindByIds(ids);
+    if (ids == null || ids.isEmpty()) return Map.of();
+
+    Set<String> targetIds = ids.stream()
+        .filter(id -> id != null && !id.isBlank())
+        .collect(java.util.stream.Collectors.toSet());
+    if (targetIds.isEmpty()) return Map.of();
+
+    Map<String, EmojiPack> result = new HashMap<>();
+    Map<String, AttributeValue> exclusiveStartKey = null;
+
+    do {
+      QueryRequest.Builder builder = QueryRequest.builder()
+          .tableName(emojiTable)
+          .indexName(INDEX_ALL_BY_CREATED_AT)
+          .keyConditionExpression(NAME_STATUS + " = " + VALUE_STATUS)
+          .filterExpression(NAME_IS_DELETED + " = " + VALUE_IS_DELETED)
+          .projectionExpression(createImageLookupProjectionExpression())
+          .expressionAttributeNames(createImageLookupExpressionAttributeNames())
+          .expressionAttributeValues(Map.of(
+              VALUE_STATUS, AttributeValue.builder()
+                  .s(EmojiPackStatus.ACTIVE.getCode())
+                  .build(),
+              VALUE_IS_DELETED, AttributeValue.builder()
+                  .bool(false)
+                  .build()));
+
+      if (exclusiveStartKey != null && !exclusiveStartKey.isEmpty()) {
+        builder.exclusiveStartKey(exclusiveStartKey);
+      }
+
+      QueryResponse response;
+      try {
+        // 1) ACTIVE 파티션만 조회하고, pack 내부 이미지 목록에서 요청 image id를 찾는다.
+        response = dynamoDbClient.query(builder.build());
+      } catch (DynamoDbException ddbException) {
+        throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
+      }
+
+      for (Map<String, AttributeValue> item : response.items()) {
+        EmojiPack emojiPack = EmojiItemMapper.toDomain(item);
+        for (EmojiImageRef imageRef : safeImageRefs(emojiPack)) {
+          if (targetIds.contains(imageRef.getId())) {
+            result.put(imageRef.getId(), emojiPack);
+          }
+        }
+      }
+
+      exclusiveStartKey = response.lastEvaluatedKey();
+    } while (result.size() < targetIds.size()
+        && exclusiveStartKey != null
+        && !exclusiveStartKey.isEmpty());
+
     return result;
   }
 
@@ -313,6 +375,41 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
     names.put(NAME_CREATED_AT, EmojiDdbConstants.CREATED_AT);
     names.put(NAME_IS_DELETED, EmojiDdbConstants.IS_DELETED);
     return names;
+  }
+
+  private String createImageLookupProjectionExpression() {
+    return NAME_ID + ", "
+        + NAME_NAME + ", "
+        + NAME_DESCRIPTION + ", "
+        + NAME_OWNER_SUB + ", "
+        + NAME_STATUS + ", "
+        + NAME_PRIMARY_IMAGE_KEY + ", "
+        + NAME_CREATED_AT + ", "
+        + NAME_UPDATED_AT + ", "
+        + NAME_IS_DELETED + ", "
+        + NAME_VER + ", "
+        + NAME_EMOJI_IMAGE_REFS;
+  }
+
+  private Map<String, String> createImageLookupExpressionAttributeNames() {
+    Map<String, String> names = new HashMap<>();
+    names.put(NAME_ID, EmojiDdbConstants.ID);
+    names.put(NAME_NAME, EmojiDdbConstants.NAME);
+    names.put(NAME_DESCRIPTION, EmojiDdbConstants.DESCRIPTION);
+    names.put(NAME_OWNER_SUB, EmojiDdbConstants.OWNER_SUB);
+    names.put(NAME_STATUS, EmojiDdbConstants.STATUS);
+    names.put(NAME_PRIMARY_IMAGE_KEY, EmojiDdbConstants.PRIMARY_IMAGE_KEY);
+    names.put(NAME_CREATED_AT, EmojiDdbConstants.CREATED_AT);
+    names.put(NAME_UPDATED_AT, EmojiDdbConstants.UPDATED_AT);
+    names.put(NAME_IS_DELETED, EmojiDdbConstants.IS_DELETED);
+    names.put(NAME_VER, EmojiDdbConstants.VER);
+    names.put(NAME_EMOJI_IMAGE_REFS, EmojiDdbConstants.EMOJI_IMAGE_REFS);
+    return names;
+  }
+
+  private List<EmojiImageRef> safeImageRefs(EmojiPack emojiPack) {
+    if (emojiPack == null || emojiPack.getEmojiImageRefs() == null) return List.of();
+    return emojiPack.getEmojiImageRefs();
   }
 
   private boolean isActiveOnly(GetEmojiSummaryQuery query) {

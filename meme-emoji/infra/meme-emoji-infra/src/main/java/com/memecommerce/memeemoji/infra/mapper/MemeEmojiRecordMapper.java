@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -9,15 +9,17 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 public class MemeEmojiRecordMapper extends MemeEmojiItemMapper {
   private MemeEmojiRecordMapper() {}
 
-  public static MemeEmoji toDomain(Map<String, AttributeValue> item) {
+  public static MemeEmojiPack toDomain(Map<String, AttributeValue> item) {
     if (item == null || item.isEmpty()) return null;
-    return MemeEmoji.Builder.builder()
+    return MemeEmojiPack.Builder.builder()
         .id(stringValue(item, MemeEmojiDdbConstants.FIELD_ID))
         .memeId(stringValue(item, MemeEmojiDdbConstants.FIELD_MEME_ID))
         .emojiId(stringValue(item, MemeEmojiDdbConstants.FIELD_EMOJI_ID))
         .name(stringValue(item, MemeEmojiDdbConstants.FIELD_NAME))
         .description(stringValue(item, MemeEmojiDdbConstants.FIELD_DESCRIPTION))
         .details(stringValue(item, MemeEmojiDdbConstants.FIELD_DETAILS))
+        .memeEmojiImageRefs(
+            imageRefsValue(item, MemeEmojiDdbConstants.FIELD_MEME_EMOJI_IMAGE_REFS))
         .amount(decimalValue(item, MemeEmojiDdbConstants.FIELD_AMOUNT))
         .price(decimalValue(item, MemeEmojiDdbConstants.FIELD_PRICE))
         .fee(decimalValue(item, MemeEmojiDdbConstants.FIELD_FEE))
@@ -35,7 +37,7 @@ public class MemeEmojiRecordMapper extends MemeEmojiItemMapper {
         .finalApprovedByAdmin(boolValue(item, MemeEmojiDdbConstants.FIELD_FINAL_APPROVED_BY_ADMIN))
         .finalApprovedByOwner(boolValue(item, MemeEmojiDdbConstants.FIELD_FINAL_APPROVED_BY_OWNER))
         .finalRejected(boolValue(item, MemeEmojiDdbConstants.FIELD_FINAL_REJECTED))
-        .reason(MemeEmojiReason.fromCode(stringValue(item, MemeEmojiDdbConstants.FIELD_REASON)))
+        .reason(MemeEmojiPackCancelReason.fromCode(stringValue(item, MemeEmojiDdbConstants.FIELD_REASON)))
         .build();
   }
 }

@@ -1,8 +1,8 @@
 package com.memecommerce.reaction.app.policy;
 
 import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
-import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
-import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
+import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackImageSnapshot;
+import com.memecommerce.memeemoji.port.usecase.snapshot.MemeEmojiPackSnapshot;
 import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
 import com.memecommerce.reaction.app.policy.cancel.CancelReactionPolicy;
 import com.memecommerce.reaction.app.policy.create.CreateReactionPolicy;
@@ -27,16 +27,18 @@ public class ReactionPolicies {
       UserIdentitySnapshot userIdentitySnapshot,
       PostSnapshot postSnapshot,
       CommentSnapshot commentSnapshot,
-      MemeEmojiSnapshot memeEmojiSnapshot,
-      EmojiPackSnapshot emojiPackSnapshot,
-      CreateReactionRequest request) {
+      MemeEmojiPackSnapshot memeEmojiPackSnapshot,
+      EmojiPackImageSnapshot emojiImageSnapshot,
+      CreateReactionRequest request,
+      boolean reactionAlreadyExists) {
     create.validate(
         userIdentitySnapshot,
         postSnapshot,
         commentSnapshot,
-        memeEmojiSnapshot,
-        emojiPackSnapshot,
-        request);
+        memeEmojiPackSnapshot,
+        emojiImageSnapshot,
+        request,
+        reactionAlreadyExists);
   }
 
   public void validateCancel(
@@ -57,15 +59,15 @@ public class ReactionPolicies {
       Reaction reaction,
       PatchReactionRequest request,
       PostSnapshot postSnapshot,
-      CommentSnapshot commentSnapshot, MemeEmojiSnapshot memeEmojiSnapshot,
-      EmojiPackSnapshot emojiPackSnapshot){
+      CommentSnapshot commentSnapshot, MemeEmojiPackSnapshot memeEmojiPackSnapshot,
+      EmojiPackImageSnapshot emojiImageSnapshot){
     patch.validate(
         userIdentitySnapshot,
         reaction,
         request,
         postSnapshot,
         commentSnapshot,
-        memeEmojiSnapshot,
-        emojiPackSnapshot);
+        memeEmojiPackSnapshot,
+        emojiImageSnapshot);
   }
 }

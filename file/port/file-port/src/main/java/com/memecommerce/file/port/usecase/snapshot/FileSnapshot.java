@@ -14,17 +14,19 @@ public class FileSnapshot {
   private final String key;
   private final String contentType;
   private final Instant createdAt;
+  private final Instant updatedAt;
   private final Long size;
 
   @Builder
   private FileSnapshot(
       String id, String bucket, String key,
-      String contentType, Instant createdAt, Long size) {
+      String contentType, Instant createdAt, Instant updatedAt, Long size) {
     this.id = id;
     this.bucket = bucket;
     this.key = key;
     this.contentType = contentType;
     this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
     this.size = size;
   }
 
@@ -40,6 +42,7 @@ public class FileSnapshot {
         .contentType(item.getContentType())
         .size(item.getSize())
         .createdAt(item.getCreatedAt())
+        .updatedAt(item.getCreatedAt())
         .build();
   }
 

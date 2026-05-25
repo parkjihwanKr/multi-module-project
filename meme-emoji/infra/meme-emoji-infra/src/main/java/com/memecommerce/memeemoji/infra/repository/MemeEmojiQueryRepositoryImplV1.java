@@ -5,16 +5,16 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.memeemoji.domain.entity.MemeEmoji;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiRecordMapper;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiSummaryQueryMapper;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
-import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
-import com.memecommerce.memeemoji.usecase.query.GetSummarizedMemeEmojiQuery;
-import com.memecommerce.memeemoji.usecase.result.GetSummarizedMemeEmojiResult;
-import com.memecommerce.memeemoji.usecase.sort.MemeEmojiSortType;
+import com.memecommerce.memeemoji.port.repository.MemeEmojiQueryRepositoryV1;
+import com.memecommerce.memeemoji.port.usecase.query.GetSummarizedMemeEmojiQuery;
+import com.memecommerce.memeemoji.port.usecase.result.GetSummarizedMemeEmojiResult;
+import com.memecommerce.memeemoji.port.usecase.sort.MemeEmojiSortType;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.HashMap;
@@ -42,15 +42,15 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
   private final MemeEmojiValidator validator;
 
   @Override
-  public Optional<MemeEmoji> findById(String id) {
-    // 1) ID 검증
+  public Optional<MemeEmojiPack> findById(String id) {
+    // 1) ID
     validator.validateId(id);
 
-    // 2) PK key 생성
+    // 2) PK key
     Map<String, AttributeValue> key =
         Map.of(MemeEmojiDdbConstants.FIELD_ID, AttributeValue.builder().s(id).build());
 
-    // 3) 단건 조회
+    // 3) GetItemRequest 조립
     GetItemRequest request =
         GetItemRequest.builder()
             .tableName(table)
@@ -58,19 +58,18 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
             .build();
 
     GetItemResponse response = dynamoDbClient.getItem(request);
-    if (!response.hasItem() || response.item().isEmpty()) {
+    if (!response.hasItem() || response.item().isEmpty())
       return Optional.empty();
-    }
 
-    // 4) Domain 변환
+    // 4) Optional 응답
     return Optional.of(MemeEmojiRecordMapper.toDomain(response.item()));
   }
 
   @Override
-  public Map<String, MemeEmoji> findByIds(Set<String> ids) {
+  public Map<String, MemeEmojiPack> findByIds(Set<String> ids) {
     if (ids == null || ids.isEmpty()) return Map.of();
 
-    Map<String, MemeEmoji> result = new HashMap<>();
+    Map<String, MemeEmojiPack> result = new HashMap<>();
     List<Map<String, AttributeValue>> keys = ids.stream()
         .filter(id -> id != null && !id.isBlank())
         .map(id -> Map.of(
@@ -87,13 +86,13 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
     return result;
   }
 
-  private List<MemeEmoji> batchGet(List<Map<String, AttributeValue>> keys) {
+  private List<MemeEmojiPack> batchGet(List<Map<String, AttributeValue>> keys) {
     if (keys == null || keys.isEmpty()) return List.of();
 
     Map<String, KeysAndAttributes> requestItems =
         Map.of(table, KeysAndAttributes.builder().keys(keys).build());
     BatchGetItemResponse response;
-    List<MemeEmoji> result = new ArrayList<>();
+    List<MemeEmojiPack> result = new ArrayList<>();
 
     do {
       response = dynamoDbClient.batchGetItem(
@@ -111,12 +110,12 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
   public PageResult<GetSummarizedMemeEmojiResult> getSummaries(
       GetSummarizedMemeEmojiQuery query) {
 
-    // 1) page/sort 계산
+    // 1) page/sort 怨꾩궛
     PageRequest pageRequest = query.getPageRequest();
     int size = pageRequest.clampSize(1, 100);
     boolean scanIndexForward = MemeEmojiSortType.OLDEST.equals(query.getSort());
 
-    // 2) mine 여부에 따라 index/query 구성
+    // 2) mine ?щ????곕씪 index/query 援ъ꽦
     QueryRequest.Builder builder =
         QueryRequest.builder()
             .tableName(table)
@@ -128,7 +127,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
     if (query.isMine()) {
       validator.validateOwnerSub(query.getOwnerSub());
 
-      builder.indexName(MemeEmoji.OWNER_SUB_CREATED_AT_INDEX)
+      builder.indexName(MemeEmojiPack.OWNER_SUB_CREATED_AT_INDEX)
           .keyConditionExpression(
               MemeEmojiDdbConstants.NAME_OWNER_SUB
                   + " = "
@@ -136,10 +135,10 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
           .expressionAttributeValues(MemeEmojiSummaryQueryMapper.buildMineValues(query))
           .filterExpression(MemeEmojiSummaryQueryMapper.buildMineFilterExpression(query));
     } else {
-      MemeEmojiStatus status =
-          query.getStatus() == null ? MemeEmojiStatus.ACTIVE : query.getStatus();
+      MemeEmojiPackStatus status =
+          query.getStatus() == null ? MemeEmojiPackStatus.ACTIVE : query.getStatus();
 
-      builder.indexName(MemeEmoji.STATUS_CREATED_AT_INDEX)
+      builder.indexName(MemeEmojiPack.STATUS_CREATED_AT_INDEX)
           .keyConditionExpression(
               MemeEmojiDdbConstants.NAME_STATUS
                   + " = "
@@ -148,28 +147,28 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
           .filterExpression(MemeEmojiSummaryQueryMapper.buildPublicFilterExpression());
     }
 
-    // 3) cursor 적용
+    // 3) cursor
     Map<String, AttributeValue> exclusiveStartKey = decodeCursor(pageRequest.getCursor());
     if (!exclusiveStartKey.isEmpty()) {
       builder.exclusiveStartKey(exclusiveStartKey);
     }
 
-    // 4) query 실행
+    // 4) query
     QueryResponse response = dynamoDbClient.query(builder.build());
 
-    // 5) item -> result 변환
+    // 5) item -> result
     List<GetSummarizedMemeEmojiResult> items = response.items().stream()
         .map(MemeEmojiRecordMapper::toDomain)
         .map(GetSummarizedMemeEmojiResult::from)
         .toList();
 
-    // 6) next cursor 계산
+    // 6) next cursor
     String nextCursor =
         response.lastEvaluatedKey() == null || response.lastEvaluatedKey().isEmpty()
             ? null
             : encodeCursor(response.lastEvaluatedKey());
 
-    // 7) page 반환
+    // 7) page
     return PageResult.of(items, nextCursor);
   }
 
