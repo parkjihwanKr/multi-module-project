@@ -257,6 +257,7 @@ Resources:
       Timeout: !Ref Timeout
       Environment:
         Variables:
+          USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
           COGNITO_CLIENT_SECRET: !Ref CognitoClientSecret
@@ -278,6 +279,9 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
 
   # Logout lambda
   LogoutAdaptersFn:
@@ -294,6 +298,7 @@ Resources:
       Timeout: !Ref Timeout
       Environment:
         Variables:
+          USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
           COGNITO_CLIENT_SECRET: !Ref CognitoClientSecret
@@ -313,6 +318,9 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
 
   # Patch role lambda
   PatchRoleAdaptersFn:
@@ -327,6 +335,9 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
 
   # Soft delete user lambda
   SoftDeleteUserAdaptersFn:
@@ -341,6 +352,9 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
 
   # Restore user lambda
   RestoreUserAdaptersFn:
@@ -355,6 +369,9 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
 
   # Refresh lambda
   RefreshAdaptersFn:
@@ -371,6 +388,7 @@ Resources:
       Timeout: !Ref Timeout
       Environment:
         Variables:
+          USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
           COGNITO_CLIENT_SECRET: !Ref CognitoClientSecret
@@ -389,6 +407,9 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
 
   # Auth callback integration
   IntegAuthCallback:
