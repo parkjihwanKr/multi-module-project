@@ -14,6 +14,10 @@ on:
         description: "CloudFormation stack name"
         required: false
         default: "memecommerce-comment-dev"
+      comment_reaction_cleanup_queue_name:
+        description: "Base SQS queue name for comment reaction cleanup"
+        required: false
+        default: "memecommerce-comment-reaction-cleanup"
   workflow_call:
     inputs:
       artifact_key:
@@ -27,6 +31,10 @@ on:
         required: false
         type: string
         default: "memecommerce-comment-dev"
+      comment_reaction_cleanup_queue_name:
+        required: false
+        type: string
+        default: "memecommerce-comment-reaction-cleanup"
 
 permissions:
   contents: read
@@ -82,6 +90,7 @@ jobs:
       COMMENT_TABLE_NAME: memecommerce-comments
       POST_TABLE_NAME: memecommerce-posts
       USERS_TABLE_NAME: memecommerce-users
+      COMMENT_REACTION_CLEANUP_QUEUE_NAME: ${{ inputs.comment_reaction_cleanup_queue_name || github.event.inputs.comment_reaction_cleanup_queue_name || 'memecommerce-comment-reaction-cleanup' }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
@@ -115,6 +124,7 @@ jobs:
           : "${COMMENT_TABLE_NAME:?COMMENT_TABLE_NAME is required}"
           : "${POST_TABLE_NAME:?POST_TABLE_NAME is required}"
           : "${USERS_TABLE_NAME:?USERS_TABLE_NAME is required}"
+          : "${COMMENT_REACTION_CLEANUP_QUEUE_NAME:?COMMENT_REACTION_CLEANUP_QUEUE_NAME is required}"
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -125,6 +135,7 @@ jobs:
             "CommentTableName=${COMMENT_TABLE_NAME}"
             "PostTableName=${POST_TABLE_NAME}"
             "UsersTableName=${USERS_TABLE_NAME}"
+            "CommentReactionCleanupQueueName=${COMMENT_REACTION_CLEANUP_QUEUE_NAME}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
             "Runtime=${RUNTIME}"

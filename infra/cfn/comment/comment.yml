@@ -17,6 +17,9 @@ Parameters:
   UsersTableName:
     Type: String
     Default: "memecommerce-users"
+  CommentReactionCleanupQueueName:
+    Type: String
+    Default: "memecommerce-comment-reaction-cleanup"
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing comment adapters jar"
@@ -72,6 +75,34 @@ Resources:
         SSEEnabled: true
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
+      StreamSpecification:
+        StreamViewType: OLD_IMAGE
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: comment
+
+  CommentReactionCleanupDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "${CommentReactionCleanupQueueName}-dlq-${DeployEnv}"
+      MessageRetentionPeriod: 1209600
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: comment
+
+  CommentReactionCleanupQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "${CommentReactionCleanupQueueName}-${DeployEnv}"
+      VisibilityTimeout: 180
+      MessageRetentionPeriod: 1209600
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt CommentReactionCleanupDlq.Arn
+        maxReceiveCount: 5
       Tags:
         - Key: Project
           Value: memecommerce
@@ -128,6 +159,21 @@ Resources:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PostTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+              - Sid: CommentTableStreamRead
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource:
+                  - !GetAtt CommentsTable.StreamArn
+              - Sid: PublishCommentReactionCleanupQueue
+                Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                Resource:
+                  - !GetAtt CommentReactionCleanupQueue.Arn
 
   CommentHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -301,6 +347,29 @@ Resources:
           COMMENT_TABLE: !Ref CommentsTable
           POST_TABLE: !Ref PostTableName
           USERS_TABLE: !Ref UsersTableName
+
+  CommentHardDeleteReactionCleanupStreamFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "comment-hard-delete-reaction-cleanup-stream-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.comment.adapters.lambda.CommentHardDeleteReactionCleanupStreamHandler::handleRequest"
+      Role: !GetAtt CommentLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COMMENT_REACTION_CLEANUP_QUEUE_URL: !Ref CommentReactionCleanupQueue
+
+  CommentHardDeleteReactionCleanupStreamMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt CommentsTable.StreamArn
+      FunctionName: !Ref CommentHardDeleteReactionCleanupStreamFn
+      StartingPosition: LATEST
+      BatchSize: 100
+      MaximumRetryAttempts: 3
 
   IntegCreateComment:
     Type: AWS::ApiGatewayV2::Integration
@@ -545,3 +614,9 @@ Outputs:
   CommentTableArn:
     Description: "Comment DynamoDB table ARN"
     Value: !GetAtt CommentsTable.Arn
+  CommentReactionCleanupQueueUrl:
+    Description: "SQS queue URL for comment reaction cleanup"
+    Value: !Ref CommentReactionCleanupQueue
+  CommentReactionCleanupQueueArn:
+    Description: "SQS queue ARN for comment reaction cleanup"
+    Value: !GetAtt CommentReactionCleanupQueue.Arn
