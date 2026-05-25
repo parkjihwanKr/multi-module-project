@@ -1,17 +1,17 @@
 package com.memecommerce.memeemoji.app.policy;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.policy.RejectMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.port.policy.RejectMemeEmojiFinalPolicy;
 import java.util.Set;
 
 public class RejectMemeEmojiFinalPolicyImplV1 implements RejectMemeEmojiFinalPolicy {
-  private static final Set<MemeEmojiStatus> REJECTABLE = Set.of(
-      MemeEmojiStatus.FINAL_PENDING,
-      MemeEmojiStatus.FINAL_ADMIN_APPROVED,
-      MemeEmojiStatus.FINAL_OWNER_APPROVED);
+  private static final Set<MemeEmojiPackStatus> REJECTABLE = Set.of(
+      MemeEmojiPackStatus.FINAL_PENDING,
+      MemeEmojiPackStatus.FINAL_ADMIN_APPROVED,
+      MemeEmojiPackStatus.FINAL_OWNER_APPROVED);
 
   @Override
   public void validateCanRejectFinal(boolean isAdmin, boolean isOwner, MemeEmojiPack memeEmojiPack) {

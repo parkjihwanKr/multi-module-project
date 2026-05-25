@@ -28,7 +28,7 @@ public final class MemeEmojiPack {
   private final BigDecimal amount;
   private final BigDecimal price;
   private final BigDecimal fee;
-  private final MemeEmojiStatus status;
+  private final MemeEmojiPackStatus status;
   private final Instant createdAt;
   private final Instant updatedAt;
   private final boolean isDeleted;
@@ -42,7 +42,7 @@ public final class MemeEmojiPack {
   private final boolean finalApprovedByAdmin;
   private final boolean finalApprovedByOwner;
   private final boolean finalRejected;
-  private final MemeEmojiReason reason;
+  private final MemeEmojiPackCancelReason reason;
   private final List<MemeEmojiImageRef> memeEmojiImageRefs;
 
   @DynamoDbPartitionKey
@@ -91,8 +91,8 @@ public final class MemeEmojiPack {
 
   @DynamoDbSecondaryPartitionKey(indexNames = STATUS_CREATED_AT_INDEX)
   @DynamoDbAttribute("status")
-  @DynamoDbConvertedBy(MemeEmojiStatusConverter.class)
-  public MemeEmojiStatus getStatus() { return status; }
+  @DynamoDbConvertedBy(MemeEmojiPackStatusConverter.class)
+  public MemeEmojiPackStatus getStatus() { return status; }
 
   @DynamoDbSecondarySortKey(indexNames = {STATUS_CREATED_AT_INDEX, OWNER_SUB_CREATED_AT_INDEX})
   @DynamoDbAttribute("createdAt")
@@ -139,8 +139,8 @@ public final class MemeEmojiPack {
   public boolean getFinalRejected() { return finalRejected; }
 
   @DynamoDbAttribute("reason")
-  @DynamoDbConvertedBy(MemeEmojiReasonConverter.class)
-  public MemeEmojiReason getReason() { return reason; }
+  @DynamoDbConvertedBy(MemeEmojiPackCancelReasonConverter.class)
+  public MemeEmojiPackCancelReason getReason() { return reason; }
 
   public static final class Builder {
     private String id;
@@ -153,7 +153,7 @@ public final class MemeEmojiPack {
     private BigDecimal amount;
     private BigDecimal price;
     private BigDecimal fee;
-    private MemeEmojiStatus status;
+    private MemeEmojiPackStatus status;
     private Instant createdAt;
     private Instant updatedAt;
     private boolean isDeleted;
@@ -167,7 +167,7 @@ public final class MemeEmojiPack {
     private boolean finalApprovedByAdmin;
     private boolean finalApprovedByOwner;
     private boolean finalRejected;
-    private MemeEmojiReason reason;
+    private MemeEmojiPackCancelReason reason;
 
     public Builder() {}
     public static Builder builder() { return new Builder(); }
@@ -184,7 +184,7 @@ public final class MemeEmojiPack {
     public Builder amount(BigDecimal v) { this.amount = v; return this; }
     public Builder price(BigDecimal v) { this.price = v; return this; }
     public Builder fee(BigDecimal v) { this.fee = v; return this; }
-    public Builder status(MemeEmojiStatus v) { this.status = v; return this; }
+    public Builder status(MemeEmojiPackStatus v) { this.status = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder isDeleted(boolean v) { this.isDeleted = v; return this; }
@@ -198,7 +198,7 @@ public final class MemeEmojiPack {
     public Builder finalApprovedByAdmin(boolean v) { this.finalApprovedByAdmin = v; return this; }
     public Builder finalApprovedByOwner(boolean v) { this.finalApprovedByOwner = v; return this; }
     public Builder finalRejected(boolean v) { this.finalRejected = v; return this; }
-    public Builder reason(MemeEmojiReason v) { this.reason = v; return this; }
+    public Builder reason(MemeEmojiPackCancelReason v) { this.reason = v; return this; }
 
     public MemeEmojiPack build() {
       return new MemeEmojiPack(

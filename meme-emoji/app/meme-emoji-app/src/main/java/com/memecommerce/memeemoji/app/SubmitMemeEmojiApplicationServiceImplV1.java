@@ -9,21 +9,23 @@ import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiImageRefAssembler;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
-import com.memecommerce.memeemoji.constant.MemeEmojiRoleAuthorities;
+import com.memecommerce.memeemoji.port.app.SubmitMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
-import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
-import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
-import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiCommand;
-import com.memecommerce.memeemoji.usecase.request.SubmitMemeEmojiFinalsRequest;
-import com.memecommerce.memeemoji.usecase.response.SubmitMemeEmojiFinalsResponse;
+import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.port.service.MemeEmojiCommandServiceV1;
+import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiCommand;
+import com.memecommerce.memeemoji.port.usecase.request.SubmitMemeEmojiFinalsRequest;
+import com.memecommerce.memeemoji.port.usecase.response.SubmitMemeEmojiFinalsResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class SubmitMemeEmojiApplicationServiceImplV1 implements SubmitMemeEmojiApplicationServiceV1{
+public class SubmitMemeEmojiApplicationServiceImplV1 implements
+    SubmitMemeEmojiApplicationServiceV1 {
 
   // 내부 BC
   private final MemeEmojiQueryServiceV1 memeEmojiQueryService;

@@ -1,16 +1,18 @@
 package com.memecommerce.memeemoji.app;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
-import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
-import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
-import com.memecommerce.memeemoji.usecase.command.DeleteMemeEmojiCommand;
-import com.memecommerce.memeemoji.usecase.request.DeleteMemeEmojiRequest;
+import com.memecommerce.memeemoji.port.app.DeleteMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.port.service.MemeEmojiCommandServiceV1;
+import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.memeemoji.port.usecase.command.DeleteMemeEmojiCommand;
+import com.memecommerce.memeemoji.port.usecase.request.DeleteMemeEmojiRequest;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class DeleteMemeEmojiApplicationServiceImplV1 implements DeleteMemeEmojiApplicationServiceV1 {
+public class DeleteMemeEmojiApplicationServiceImplV1 implements
+    DeleteMemeEmojiApplicationServiceV1 {
 
   // 내부 BC
   private final MemeEmojiQueryServiceV1 memeEmojiQueryService;

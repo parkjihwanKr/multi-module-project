@@ -1,10 +1,10 @@
 package com.memecommerce.memeemoji.app.policy;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.policy.GetMemeEmojiPolicy;
+import com.memecommerce.memeemoji.port.policy.GetMemeEmojiPolicy;
 
 public class GetMemeEmojiPolicyImplV1 implements GetMemeEmojiPolicy {
 
@@ -18,7 +18,7 @@ public class GetMemeEmojiPolicyImplV1 implements GetMemeEmojiPolicy {
     if (isSeller && isOwner(requesterSub, memeEmojiPack)) return;
 
     // 3) 洹??몄뿉??ACTIVE ?곹깭留?議고쉶 媛??
-    if (!MemeEmojiStatus.ACTIVE.equals(memeEmojiPack.getStatus()))
+    if (!MemeEmojiPackStatus.ACTIVE.equals(memeEmojiPack.getStatus()))
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
   }
 

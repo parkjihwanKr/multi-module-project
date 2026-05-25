@@ -17,8 +17,8 @@ import com.memecommerce.inventory.wiring.InventoryWiring;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.wiring.MemeWiring;
-import com.memecommerce.memeemoji.app.MemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.export.MemeEmojiQueryOutboundPortV1;
+import com.memecommerce.memeemoji.port.app.MemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
 import com.memecommerce.notifcation.adapters.lambda.wiring.NotificationWiring;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
@@ -49,6 +49,7 @@ import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PromotionRetentionApplicationServiceV1;
 import com.memecommerce.promotion.wiring.PromotionWiring;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
+import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
 import com.memecommerce.reaction.wiring.ReactionWiring;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
@@ -244,6 +245,7 @@ public final class PlatformWiring {
 
   // Reaction BC
   private static volatile ReactionApplicationServiceV1 cachedReactionApplicationService;
+  private static volatile ReactionQueryServiceV1 cachedReactionQueryService;
 
   public static ProductApplicationServiceV1 productApplicationService() {
     if (cachedProductApp != null) return cachedProductApp;
@@ -644,7 +646,9 @@ public final class PlatformWiring {
                 userQueryOutboundPort(),
                 fileOutboundPort(),
                 CommentWiring.queryService(),
-                reactionApplicationService());
+                reactionQueryService(),
+                memeEmojiQueryOutboundPort(),
+                emojiQueryOutboundPort());
       }
       return cachedPostApplicationService;
     }
@@ -704,6 +708,19 @@ public final class PlatformWiring {
       return cachedCommentQueryOutboundPort;
     }
   }
+
+  public static ReactionQueryServiceV1 reactionQueryService() {
+    if (cachedReactionQueryService != null)
+      return cachedReactionQueryService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedReactionQueryService == null) {
+        cachedReactionQueryService = ReactionWiring.queryService();
+      }
+      return cachedReactionQueryService;
+    }
+  }
+
   public static ReactionApplicationServiceV1 reactionApplicationService() {
     if (cachedReactionApplicationService != null)
       return cachedReactionApplicationService;

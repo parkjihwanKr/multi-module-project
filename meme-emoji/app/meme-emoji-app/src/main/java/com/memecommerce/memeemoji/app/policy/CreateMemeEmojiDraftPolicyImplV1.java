@@ -2,7 +2,7 @@ package com.memecommerce.memeemoji.app.policy;
 
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.policy.CreateMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.port.policy.CreateMemeEmojiDraftPolicy;
 
 public class CreateMemeEmojiDraftPolicyImplV1 implements CreateMemeEmojiDraftPolicy {
   @Override

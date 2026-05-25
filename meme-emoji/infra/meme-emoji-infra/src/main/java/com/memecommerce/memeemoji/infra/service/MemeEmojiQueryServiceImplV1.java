@@ -4,10 +4,10 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
-import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
-import com.memecommerce.memeemoji.usecase.query.GetSummarizedMemeEmojiQuery;
-import com.memecommerce.memeemoji.usecase.result.GetSummarizedMemeEmojiResult;
+import com.memecommerce.memeemoji.port.repository.MemeEmojiQueryRepositoryV1;
+import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.memeemoji.port.usecase.query.GetSummarizedMemeEmojiQuery;
+import com.memecommerce.memeemoji.port.usecase.result.GetSummarizedMemeEmojiResult;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

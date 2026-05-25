@@ -2,7 +2,7 @@ package com.memecommerce.reaction.app.policy.patch;
 
 import com.memecommerce.comment.port.usecase.snapshot.CommentSnapshot;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackImageSnapshot;
-import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
+import com.memecommerce.memeemoji.port.usecase.snapshot.MemeEmojiPackSnapshot;
 import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
 import com.memecommerce.reaction.domain.entity.Reaction;
 import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
@@ -21,7 +21,7 @@ public class PatchReactionPolicyImplV1 implements PatchReactionPolicy{
       Reaction reaction,
       PatchReactionRequest request,
       PostSnapshot postSnapshot,
-      CommentSnapshot commentSnapshot, MemeEmojiSnapshot memeEmojiSnapshot,
+      CommentSnapshot commentSnapshot, MemeEmojiPackSnapshot memeEmojiPackSnapshot,
       EmojiPackImageSnapshot emojiImageSnapshot){
     if (userIdentitySnapshot == null
         || reaction == null
@@ -69,8 +69,8 @@ public class PatchReactionPolicyImplV1 implements PatchReactionPolicy{
     }
 
     if (request.getEmojiType() == ReactionEmojiType.MEME_EMOJI) {
-      if (memeEmojiSnapshot == null
-          || !Objects.equals(memeEmojiSnapshot.getId(), request.getReactionEmojiId())
+      if (memeEmojiPackSnapshot == null
+          || !Objects.equals(memeEmojiPackSnapshot.getId(), request.getReactionEmojiId())
           || emojiImageSnapshot != null) {
         throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
       }
@@ -81,7 +81,7 @@ public class PatchReactionPolicyImplV1 implements PatchReactionPolicy{
       if (emojiImageSnapshot == null
           || !Objects.equals(emojiImageSnapshot.getId(), request.getReactionEmojiId())
           || !emojiImageSnapshot.isAvailableForReaction()
-          || memeEmojiSnapshot != null) {
+          || memeEmojiPackSnapshot != null) {
         throw new ReactionCustomException(ReactionExceptionCode.CREATE_EMOJI_CONTEXT_MISMATCH);
       }
       return;

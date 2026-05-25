@@ -8,10 +8,11 @@ import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
-import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
-import com.memecommerce.memeemoji.usecase.request.ConfirmMemeEmojiPaymentRequest;
-import com.memecommerce.memeemoji.usecase.response.ConfirmMemeEmojiPaymentResponse;
+import com.memecommerce.memeemoji.port.app.ConfirmMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.memeemoji.port.usecase.request.ConfirmMemeEmojiPaymentRequest;
+import com.memecommerce.memeemoji.port.usecase.response.ConfirmMemeEmojiPaymentResponse;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.port.usecase.PaymentOutboundConstants;
@@ -24,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class ConfirmMemeEmojiPaymentApplicationServiceImplV1
-    implements ConfirmMemeEmojiApplicationServiceV1{
+    implements ConfirmMemeEmojiApplicationServiceV1 {
   // 내부 BC
   private final MemeEmojiQueryServiceV1 memeEmojiQueryService;
   private final MemeEmojiPolicies policies;

@@ -2,7 +2,7 @@ package com.memecommerce.memeemoji.app.policy;
 
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.policy.SoftDeleteMemeEmojiPolicy;
+import com.memecommerce.memeemoji.port.policy.SoftDeleteMemeEmojiPolicy;
 
 public class SoftDeleteMemeEmojiPolicyImplV1 implements SoftDeleteMemeEmojiPolicy {
 

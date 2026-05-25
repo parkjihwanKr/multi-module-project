@@ -5,24 +5,25 @@ import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
-import com.memecommerce.memeemoji.constant.MemeEmojiRoleAuthorities;
+import com.memecommerce.memeemoji.port.app.RejectMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
-import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
-import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
-import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiDraftCommand;
-import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiFinalCommand;
-import com.memecommerce.memeemoji.usecase.request.FinalMemeEmojiImageDecisionRequest;
-import com.memecommerce.memeemoji.usecase.request.RejectMemeEmojiDraftRequest;
-import com.memecommerce.memeemoji.usecase.request.RejectMemeEmojiFinalRequest;
-import com.memecommerce.memeemoji.usecase.response.RejectMemeEmojiDraftResponse;
-import com.memecommerce.memeemoji.usecase.response.RejectMemeEmojiFinalResponse;
+import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.port.service.MemeEmojiCommandServiceV1;
+import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiDraftCommand;
+import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiFinalCommand;
+import com.memecommerce.memeemoji.port.usecase.request.FinalMemeEmojiImageDecisionRequest;
+import com.memecommerce.memeemoji.port.usecase.request.RejectMemeEmojiDraftRequest;
+import com.memecommerce.memeemoji.port.usecase.request.RejectMemeEmojiFinalRequest;
+import com.memecommerce.memeemoji.port.usecase.response.RejectMemeEmojiDraftResponse;
+import com.memecommerce.memeemoji.port.usecase.response.RejectMemeEmojiFinalResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.util.List;
@@ -62,7 +63,7 @@ public class RejectMemeEmojiApplicationServiceImplV1
             before.getId(),
             actor,
             before.getStatus(),
-            MemeEmojiReason.fromCode(request.getReason())));
+            MemeEmojiPackCancelReason.fromCode(request.getReason())));
 
     // 4) 초안 심사 결과 알림은 반려/승인이 최종 확정된 경우에만 생성자에게 전송
     //    - reject 는 즉시 최종 상태가 되므로 REJECTED 결과 알림이 발송됨
@@ -128,14 +129,14 @@ public class RejectMemeEmojiApplicationServiceImplV1
     throw new MemeEmojiCustomException(MemeEmojiExceptionCode.ACTOR_REQUIRED);
   }
 
-  private MemeEmojiReason resolveFirstRejectReason(
+  private MemeEmojiPackCancelReason resolveFirstRejectReason(
       List<FinalMemeEmojiImageDecisionRequest> decisions) {
     return decisions.stream()
         .filter(decision -> !decision.isApprove())
         .map(FinalMemeEmojiImageDecisionRequest::getRejectReason)
-        .map(MemeEmojiReason::fromCode)
+        .map(MemeEmojiPackCancelReason::fromCode)
         .findFirst()
-        .orElse(MemeEmojiReason.OTHER);
+        .orElse(MemeEmojiPackCancelReason.OTHER);
   }
 
   private List<MemeEmojiImageRef> applyFinalImageDecisions(

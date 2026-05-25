@@ -9,29 +9,30 @@ import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiImageRefAssembler;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
-import com.memecommerce.memeemoji.constant.MemeEmojiRoleAuthorities;
+import com.memecommerce.memeemoji.port.app.PatchMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
-import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
-import com.memecommerce.memeemoji.service.MemeEmojiCommandServiceV1;
-import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
-import com.memecommerce.memeemoji.usecase.command.PatchMemeEmojiFinalImageCommand;
-import com.memecommerce.memeemoji.usecase.command.PatchMemeEmojiCommand;
-import com.memecommerce.memeemoji.usecase.request.PatchMemeEmojiFinalImageRequest;
-import com.memecommerce.memeemoji.usecase.request.PatchMemeEmojiRequest;
-import com.memecommerce.memeemoji.usecase.response.PatchMemeEmojiFinalImageResponse;
-import com.memecommerce.memeemoji.usecase.response.PatchMemeEmojiResponse;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
+import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.port.service.MemeEmojiCommandServiceV1;
+import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiFinalImageCommand;
+import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiCommand;
+import com.memecommerce.memeemoji.port.usecase.request.PatchMemeEmojiFinalImageRequest;
+import com.memecommerce.memeemoji.port.usecase.request.PatchMemeEmojiRequest;
+import com.memecommerce.memeemoji.port.usecase.response.PatchMemeEmojiFinalImageResponse;
+import com.memecommerce.memeemoji.port.usecase.response.PatchMemeEmojiResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApplicationServiceV1{
+public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApplicationServiceV1 {
 
   // 내부 BC
   private final MemeEmojiQueryServiceV1 memeEmojiQueryService;
@@ -55,7 +56,7 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
     // 2) patch 정책 기준으로 소유권과 상태를 검증
     boolean isOwner = userIdentitySnapshot.getSub().equals(before.getOwnerSub());
     boolean isDeleted = before.getIsDeleted();
-    MemeEmojiStatus status = before.getStatus();
+    MemeEmojiPackStatus status = before.getStatus();
     policies.patch().validateCanPatch(isOwner, isDeleted, status);
 
     // 3) 기존 meme-emoji 이미지 파일을 요청 기준으로 교체
@@ -99,9 +100,9 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
         patchRejectedImageRef(before.getMemeEmojiImageRefs(), request);
     boolean hasRejectedImage = patchedImageRefs.stream()
         .anyMatch(ref -> MemeEmojiImageRefStatus.REJECTED.equals(ref.getStatus()));
-    MemeEmojiStatus nextStatus = hasRejectedImage
-        ? MemeEmojiStatus.FINAL_REJECTED
-        : MemeEmojiStatus.FINAL_PENDING;
+    MemeEmojiPackStatus nextStatus = hasRejectedImage
+        ? MemeEmojiPackStatus.FINAL_REJECTED
+        : MemeEmojiPackStatus.FINAL_PENDING;
 
     MemeEmojiPack patched = memeEmojiCommandService.patchFinalImage(
         PatchMemeEmojiFinalImageCommand.of(
@@ -127,7 +128,7 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
     if (before.getIsDeleted()) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.ALREADY_DELETED_ITEM);
     }
-    if (!MemeEmojiStatus.FINAL_REJECTED.equals(before.getStatus())) {
+    if (!MemeEmojiPackStatus.FINAL_REJECTED.equals(before.getStatus())) {
       throw new MemeEmojiCustomException(
           MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS,
           before.getStatus() == null ? null : before.getStatus().getCode());

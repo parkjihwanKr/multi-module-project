@@ -1,9 +1,9 @@
 package com.memecommerce.memeemoji.app.policy;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.policy.CreateMemeEmojiPolicy;
+import com.memecommerce.memeemoji.port.policy.CreateMemeEmojiPolicy;
 
 public class CreateMemeEmojiPolicyImplV1 implements CreateMemeEmojiPolicy {
 
@@ -12,7 +12,7 @@ public class CreateMemeEmojiPolicyImplV1 implements CreateMemeEmojiPolicy {
       boolean isIllustrator,
       boolean isEmojiIllustrator,
       boolean isDeleted,
-      MemeEmojiStatus status) {
+      MemeEmojiPackStatus status) {
     // 1) Illustrator 권한을 가진 사용자만 create를 진행할 수 있도록 체크
     if (!isIllustrator) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
@@ -26,7 +26,7 @@ public class CreateMemeEmojiPolicyImplV1 implements CreateMemeEmojiPolicy {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.ALREADY_DELETED_ITEM);
     }
     // 4) draft 승인 단계가 모두 끝난 DRAFT_APPROVED 상태에서만 final 단계로 넘길 수 있도록 제한
-    if (!MemeEmojiStatus.DRAFT_APPROVED.equals(status)) {
+    if (!MemeEmojiPackStatus.DRAFT_APPROVED.equals(status)) {
       throw new MemeEmojiCustomException(
           MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS, status.getCode());
     }

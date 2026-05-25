@@ -2,7 +2,9 @@ package com.memecommerce.post.wiring;
 
 import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.common.utils.ProfanityFilter;
+import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
+import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.post.app.PostApplicationServiceImplV1;
@@ -24,23 +26,23 @@ import com.memecommerce.post.app.softdelete.SoftDeleteOrRestorePostApplicationSe
 import com.memecommerce.post.domain.factory.PostFactory;
 import com.memecommerce.post.infra.export.PostCommandOutboundPortImplV1;
 import com.memecommerce.post.infra.export.PostQueryOutboundPortImplV1;
-import com.memecommerce.post.infra.repository.PostTxnRepositoryImplV1;
 import com.memecommerce.post.infra.repository.PostQueryRepositoryImplV1;
-import com.memecommerce.post.infra.service.PostTxnServiceImplV1;
+import com.memecommerce.post.infra.repository.PostTxnRepositoryImplV1;
 import com.memecommerce.post.infra.service.PostQueryServiceImplV1;
+import com.memecommerce.post.infra.service.PostTxnServiceImplV1;
 import com.memecommerce.post.infra.validator.PostValidator;
-import com.memecommerce.post.port.app.PatchPostApplicationServiceV1;
-import com.memecommerce.post.port.app.PostApplicationServiceV1;
 import com.memecommerce.post.port.app.CreatePostApplicationServiceV1;
 import com.memecommerce.post.port.app.GetPostApplicationServiceV1;
+import com.memecommerce.post.port.app.PatchPostApplicationServiceV1;
+import com.memecommerce.post.port.app.PostApplicationServiceV1;
 import com.memecommerce.post.port.app.SoftDeleteOrRestorePostApplicationServiceV1;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
-import com.memecommerce.post.port.repository.PostTxnRepositoryV1;
 import com.memecommerce.post.port.repository.PostQueryRepositoryV1;
-import com.memecommerce.post.port.service.PostTxnServiceV1;
+import com.memecommerce.post.port.repository.PostTxnRepositoryV1;
 import com.memecommerce.post.port.service.PostQueryServiceV1;
-import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
+import com.memecommerce.post.port.service.PostTxnServiceV1;
+import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -269,7 +271,9 @@ public final class PostWiring {
       UserQueryOutboundPortV1 userQueryOutboundPort,
       FileOutboundPortV1 fileOutboundPort,
       CommentQueryServiceV1 commentQueryService,
-      ReactionApplicationServiceV1 reactionApplicationService) {
+      ReactionQueryServiceV1 reactionQueryService,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort) {
     PostApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -280,8 +284,10 @@ public final class PostWiring {
                 createApplicationService(userQueryOutboundPort, fileOutboundPort),
                 getApplicationService(
                     userQueryOutboundPort,
+                    emojiQueryOutboundPort,
+                    memeEmojiQueryOutboundPort,
                     commentQueryService,
-                    reactionApplicationService),
+                    reactionQueryService),
                 softDeleteOrRestoreApplicationService(userQueryOutboundPort),
                 patchApplicationService(userQueryOutboundPort, fileOutboundPort));
       }
@@ -310,8 +316,10 @@ public final class PostWiring {
 
   public static GetPostApplicationServiceV1 getApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryBoundOutboundPort,
       CommentQueryServiceV1 commentQueryService,
-      ReactionApplicationServiceV1 reactionApplicationService
+      ReactionQueryServiceV1 reactionQueryService
   ) {
     GetPostApplicationServiceV1 local = cachedGetApplicationService;
     if (local != null) return local;
@@ -321,10 +329,12 @@ public final class PostWiring {
         cachedGetApplicationService
             = new GetPostApplicationServiceImplV1(
                 queryService(),
-                commentQueryService,
                 policies(),
                 userQueryOutboundPort,
-                reactionApplicationService);
+                emojiQueryOutboundPort,
+                memeEmojiQueryBoundOutboundPort,
+                commentQueryService,
+                reactionQueryService);
       }
       return cachedGetApplicationService;
     }

@@ -2,8 +2,8 @@ package com.memecommerce.memeemoji.infra.validator;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
@@ -41,14 +41,14 @@ public class MemeEmojiValidator {
     requireNonBlank(MemeEmojiDdbConstants.FIELD_EMOJI_ILLUSTRATOR, emojiIllustrator);
   }
 
-  public void validateStatus(MemeEmojiStatus status) {
+  public void validateStatus(MemeEmojiPackStatus status) {
     requireNonNull(MemeEmojiDdbConstants.FIELD_STATUS, status);
   }
 
   public void validateApprove(
       String id,
-      MemeEmojiStatus fromStatus,
-      MemeEmojiStatus toStatus,
+      MemeEmojiPackStatus fromStatus,
+      MemeEmojiPackStatus toStatus,
       Instant now) {
     validateId(id);
     validateStatus(fromStatus);
@@ -71,8 +71,8 @@ public class MemeEmojiValidator {
 
   public void validateReject(
       String id,
-      MemeEmojiStatus fromStatus,
-      MemeEmojiReason reason,
+      MemeEmojiPackStatus fromStatus,
+      MemeEmojiPackCancelReason reason,
       Instant now) {
     validateId(id);
     validateStatus(fromStatus);

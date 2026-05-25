@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.domain.factory;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -44,7 +44,7 @@ public class MemeEmojiFactory {
         .finalRejected(false)
         .reason(null)
         .ver(1L)
-        .status(MemeEmojiStatus.PENDING)
+        .status(MemeEmojiPackStatus.PENDING)
         .build();
   }
 }

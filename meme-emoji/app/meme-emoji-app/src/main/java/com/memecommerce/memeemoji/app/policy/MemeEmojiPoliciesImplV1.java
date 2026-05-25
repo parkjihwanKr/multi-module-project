@@ -1,17 +1,17 @@
 package com.memecommerce.memeemoji.app.policy;
 
-import com.memecommerce.memeemoji.policy.ApproveMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.policy.ApproveMemeEmojiFinalPolicy;
-import com.memecommerce.memeemoji.policy.ConfirmPaymentPolicy;
-import com.memecommerce.memeemoji.policy.CreateMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.policy.CreateMemeEmojiPolicy;
-import com.memecommerce.memeemoji.policy.GetMemeEmojiPolicy;
-import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
-import com.memecommerce.memeemoji.policy.ModerateMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.policy.PatchMemeEmojiPolicy;
-import com.memecommerce.memeemoji.policy.RejectMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.policy.RejectMemeEmojiFinalPolicy;
-import com.memecommerce.memeemoji.policy.SoftDeleteMemeEmojiPolicy;
+import com.memecommerce.memeemoji.port.policy.ApproveMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.port.policy.ApproveMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.port.policy.ConfirmPaymentPolicy;
+import com.memecommerce.memeemoji.port.policy.CreateMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.port.policy.CreateMemeEmojiPolicy;
+import com.memecommerce.memeemoji.port.policy.GetMemeEmojiPolicy;
+import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.port.policy.ModerateMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.port.policy.PatchMemeEmojiPolicy;
+import com.memecommerce.memeemoji.port.policy.RejectMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.port.policy.RejectMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.port.policy.SoftDeleteMemeEmojiPolicy;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

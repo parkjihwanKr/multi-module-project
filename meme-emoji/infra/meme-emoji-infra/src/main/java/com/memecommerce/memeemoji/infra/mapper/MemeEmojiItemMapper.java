@@ -2,7 +2,7 @@ package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -113,11 +113,11 @@ public abstract class MemeEmojiItemMapper {
     return Instant.parse(attributeValue.s());
   }
 
-  protected static MemeEmojiStatus statusValue(
+  protected static MemeEmojiPackStatus statusValue(
       Map<String, AttributeValue> item, String fieldName){
     String value = stringValue(item, fieldName);
     if (value == null) return null;
-    return MemeEmojiStatus.valueOf(value);
+    return MemeEmojiPackStatus.valueOf(value);
   }
 
   protected static List<MemeEmojiImageRef> imageRefsValue(

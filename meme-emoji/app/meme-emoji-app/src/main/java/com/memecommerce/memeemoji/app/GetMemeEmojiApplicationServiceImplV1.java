@@ -6,22 +6,23 @@ import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
-import com.memecommerce.memeemoji.constant.MemeEmojiRoleAuthorities;
+import com.memecommerce.memeemoji.port.app.GetMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.policy.MemeEmojiPolicies;
-import com.memecommerce.memeemoji.service.MemeEmojiQueryServiceV1;
-import com.memecommerce.memeemoji.usecase.query.GetSummarizedMemeEmojiQuery;
-import com.memecommerce.memeemoji.usecase.request.GetMemeEmojiRequest;
-import com.memecommerce.memeemoji.usecase.request.GetMemeEmojiSummaryPageRequest;
-import com.memecommerce.memeemoji.usecase.response.GetMemeEmojiResponse;
-import com.memecommerce.memeemoji.usecase.response.GetMemeEmojiSummaryResponse;
-import com.memecommerce.memeemoji.usecase.result.GetSummarizedMemeEmojiResult;
+import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.memeemoji.port.usecase.query.GetSummarizedMemeEmojiQuery;
+import com.memecommerce.memeemoji.port.usecase.request.GetMemeEmojiRequest;
+import com.memecommerce.memeemoji.port.usecase.request.GetMemeEmojiSummaryPageRequest;
+import com.memecommerce.memeemoji.port.usecase.response.GetMemeEmojiResponse;
+import com.memecommerce.memeemoji.port.usecase.response.GetMemeEmojiSummaryResponse;
+import com.memecommerce.memeemoji.port.usecase.result.GetSummarizedMemeEmojiResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class GetMemeEmojiApplicationServiceImplV1 implements GetMemeEmojiApplicationServiceV1{
+public class GetMemeEmojiApplicationServiceImplV1 implements GetMemeEmojiApplicationServiceV1 {
 
   // 내부 BC
   private final MemeEmojiQueryServiceV1 memeEmojiQueryService;

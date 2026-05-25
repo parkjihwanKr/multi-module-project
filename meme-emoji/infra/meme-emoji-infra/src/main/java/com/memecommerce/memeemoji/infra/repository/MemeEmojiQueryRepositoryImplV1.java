@@ -6,15 +6,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiRecordMapper;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiSummaryQueryMapper;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
-import com.memecommerce.memeemoji.repository.MemeEmojiQueryRepositoryV1;
-import com.memecommerce.memeemoji.usecase.query.GetSummarizedMemeEmojiQuery;
-import com.memecommerce.memeemoji.usecase.result.GetSummarizedMemeEmojiResult;
-import com.memecommerce.memeemoji.usecase.sort.MemeEmojiSortType;
+import com.memecommerce.memeemoji.port.repository.MemeEmojiQueryRepositoryV1;
+import com.memecommerce.memeemoji.port.usecase.query.GetSummarizedMemeEmojiQuery;
+import com.memecommerce.memeemoji.port.usecase.result.GetSummarizedMemeEmojiResult;
+import com.memecommerce.memeemoji.port.usecase.sort.MemeEmojiSortType;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.HashMap;
@@ -43,14 +43,14 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
 
   @Override
   public Optional<MemeEmojiPack> findById(String id) {
-    // 1) ID 寃利?
+    // 1) ID
     validator.validateId(id);
 
-    // 2) PK key ?앹꽦
+    // 2) PK key
     Map<String, AttributeValue> key =
         Map.of(MemeEmojiDdbConstants.FIELD_ID, AttributeValue.builder().s(id).build());
 
-    // 3) ?④굔 議고쉶
+    // 3) GetItemRequest 조립
     GetItemRequest request =
         GetItemRequest.builder()
             .tableName(table)
@@ -58,11 +58,10 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
             .build();
 
     GetItemResponse response = dynamoDbClient.getItem(request);
-    if (!response.hasItem() || response.item().isEmpty()) {
+    if (!response.hasItem() || response.item().isEmpty())
       return Optional.empty();
-    }
 
-    // 4) Domain 蹂??
+    // 4) Optional 응답
     return Optional.of(MemeEmojiRecordMapper.toDomain(response.item()));
   }
 
@@ -136,8 +135,8 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
           .expressionAttributeValues(MemeEmojiSummaryQueryMapper.buildMineValues(query))
           .filterExpression(MemeEmojiSummaryQueryMapper.buildMineFilterExpression(query));
     } else {
-      MemeEmojiStatus status =
-          query.getStatus() == null ? MemeEmojiStatus.ACTIVE : query.getStatus();
+      MemeEmojiPackStatus status =
+          query.getStatus() == null ? MemeEmojiPackStatus.ACTIVE : query.getStatus();
 
       builder.indexName(MemeEmojiPack.STATUS_CREATED_AT_INDEX)
           .keyConditionExpression(
@@ -148,28 +147,28 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
           .filterExpression(MemeEmojiSummaryQueryMapper.buildPublicFilterExpression());
     }
 
-    // 3) cursor ?곸슜
+    // 3) cursor
     Map<String, AttributeValue> exclusiveStartKey = decodeCursor(pageRequest.getCursor());
     if (!exclusiveStartKey.isEmpty()) {
       builder.exclusiveStartKey(exclusiveStartKey);
     }
 
-    // 4) query ?ㅽ뻾
+    // 4) query
     QueryResponse response = dynamoDbClient.query(builder.build());
 
-    // 5) item -> result 蹂??
+    // 5) item -> result
     List<GetSummarizedMemeEmojiResult> items = response.items().stream()
         .map(MemeEmojiRecordMapper::toDomain)
         .map(GetSummarizedMemeEmojiResult::from)
         .toList();
 
-    // 6) next cursor 怨꾩궛
+    // 6) next cursor
     String nextCursor =
         response.lastEvaluatedKey() == null || response.lastEvaluatedKey().isEmpty()
             ? null
             : encodeCursor(response.lastEvaluatedKey());
 
-    // 7) page 諛섑솚
+    // 7) page
     return PageResult.of(items, nextCursor);
   }
 

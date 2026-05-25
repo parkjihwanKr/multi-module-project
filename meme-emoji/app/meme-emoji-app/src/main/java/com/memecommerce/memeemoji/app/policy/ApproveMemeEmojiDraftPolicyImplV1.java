@@ -1,17 +1,17 @@
 package com.memecommerce.memeemoji.app.policy;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.policy.ApproveMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.port.policy.ApproveMemeEmojiDraftPolicy;
 import java.util.Set;
 
 public class ApproveMemeEmojiDraftPolicyImplV1 implements ApproveMemeEmojiDraftPolicy {
-  private static final Set<MemeEmojiStatus> APPROVABLE = Set.of(
-      MemeEmojiStatus.PENDING,
-      MemeEmojiStatus.DRAFT_ADMIN_APPROVED,
-      MemeEmojiStatus.DRAFT_ILLUSTRATOR_APPROVED);
+  private static final Set<MemeEmojiPackStatus> APPROVABLE = Set.of(
+      MemeEmojiPackStatus.PENDING,
+      MemeEmojiPackStatus.DRAFT_ADMIN_APPROVED,
+      MemeEmojiPackStatus.DRAFT_ILLUSTRATOR_APPROVED);
 
   @Override
   public void validateCanApproveDraft(boolean isAdmin, boolean isIllustrator, MemeEmojiPack memeEmojiPack) {

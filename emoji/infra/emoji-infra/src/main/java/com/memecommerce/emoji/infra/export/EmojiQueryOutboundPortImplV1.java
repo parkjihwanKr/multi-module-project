@@ -11,6 +11,7 @@ import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackImageSnapshot;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -56,7 +57,7 @@ public class EmojiQueryOutboundPortImplV1 implements EmojiQueryOutboundPortV1 {
 
     return ids.stream()
         .map(snapshots::get)
-        .filter(snapshot -> snapshot != null)
+        .filter(Objects::nonNull)
         .map(snapshot -> EmojiImageSummarySnapshot.of(
             snapshot.getId(),
             snapshot.getEmojiPackName(),

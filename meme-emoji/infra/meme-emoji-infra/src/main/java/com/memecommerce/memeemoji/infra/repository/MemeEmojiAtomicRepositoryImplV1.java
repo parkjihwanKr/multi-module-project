@@ -40,7 +40,7 @@ import static com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants.V
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
 import com.memecommerce.memeemoji.infra.mapper.ApproveMemeEmojiItemMapper;
 import com.memecommerce.memeemoji.infra.mapper.CreateMemeEmojiItemMapper;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiItemMapper;
@@ -48,15 +48,15 @@ import com.memecommerce.memeemoji.infra.mapper.MemeEmojiRecordMapper;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiUpdateExpression;
 import com.memecommerce.memeemoji.infra.mapper.RejectMemeEmojiItemMapper;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
-import com.memecommerce.memeemoji.repository.MemeEmojiAtomicRepositoryV1;
-import com.memecommerce.memeemoji.usecase.command.ApproveMemeEmojiDraftCommand;
-import com.memecommerce.memeemoji.usecase.command.ApproveMemeEmojiFinalCommand;
-import com.memecommerce.memeemoji.usecase.command.CreateMemeEmojiCommand;
-import com.memecommerce.memeemoji.usecase.command.DeleteMemeEmojiCommand;
-import com.memecommerce.memeemoji.usecase.command.PatchMemeEmojiFinalImageCommand;
-import com.memecommerce.memeemoji.usecase.command.PatchMemeEmojiCommand;
-import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiDraftCommand;
-import com.memecommerce.memeemoji.usecase.command.RejectMemeEmojiFinalCommand;
+import com.memecommerce.memeemoji.port.repository.MemeEmojiAtomicRepositoryV1;
+import com.memecommerce.memeemoji.port.usecase.command.ApproveMemeEmojiDraftCommand;
+import com.memecommerce.memeemoji.port.usecase.command.ApproveMemeEmojiFinalCommand;
+import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiCommand;
+import com.memecommerce.memeemoji.port.usecase.command.DeleteMemeEmojiCommand;
+import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiFinalImageCommand;
+import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiCommand;
+import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiDraftCommand;
+import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiFinalCommand;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -383,7 +383,7 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
       String id,
       MemeEmojiApprovalActor actor,
       String fromStatus,
-      MemeEmojiReason reason,
+      MemeEmojiPackCancelReason reason,
       Instant now,
       boolean isDraftStage) {
     return updateRejection(id, actor, fromStatus, reason, now, isDraftStage, null);
@@ -393,7 +393,7 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
       String id,
       MemeEmojiApprovalActor actor,
       String fromStatus,
-      MemeEmojiReason reason,
+      MemeEmojiPackCancelReason reason,
       Instant now,
       boolean isDraftStage,
       List<MemeEmojiImageRef> imageRefs) {

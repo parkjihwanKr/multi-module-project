@@ -2,10 +2,10 @@ package com.memecommerce.memeemoji.app;
 
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
-import com.memecommerce.memeemoji.constant.MemeEmojiRoleAuthorities;
+import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiReason;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiStatus;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.notifcation.domain.entity.NotificationAudienceType;
 import com.memecommerce.notifcation.domain.entity.NotificationChannel;
 import com.memecommerce.notifcation.domain.entity.NotificationSeverity;
@@ -258,40 +258,40 @@ public class MemeEmojiNotificationOrchestrator {
     }
   }
 
-  private boolean isDraftTerminalStatus(MemeEmojiStatus status) {
-    return MemeEmojiStatus.DRAFT_APPROVED.equals(status) || MemeEmojiStatus.isRejected(status);
+  private boolean isDraftTerminalStatus(MemeEmojiPackStatus status) {
+    return MemeEmojiPackStatus.DRAFT_APPROVED.equals(status) || MemeEmojiPackStatus.isRejected(status);
   }
 
-  private boolean isFinalTerminalStatus(MemeEmojiStatus status) {
-    return MemeEmojiStatus.ACTIVE.equals(status) || MemeEmojiStatus.isRejected(status);
+  private boolean isFinalTerminalStatus(MemeEmojiPackStatus status) {
+    return MemeEmojiPackStatus.ACTIVE.equals(status) || MemeEmojiPackStatus.isRejected(status);
   }
 
-  private String resolveDraftDecisionTitle(MemeEmojiStatus status) {
-    return MemeEmojiStatus.DRAFT_APPROVED.equals(status)
+  private String resolveDraftDecisionTitle(MemeEmojiPackStatus status) {
+    return MemeEmojiPackStatus.DRAFT_APPROVED.equals(status)
         ? "밈모지 초안 승인 완료"
         : "밈모지 초안 반려";
   }
 
   private String resolveDraftDecisionMessage(MemeEmojiPack memeEmojiPack) {
-    if (MemeEmojiStatus.DRAFT_APPROVED.equals(memeEmojiPack.getStatus())) {
+    if (MemeEmojiPackStatus.DRAFT_APPROVED.equals(memeEmojiPack.getStatus())) {
       return "\"" + memeEmojiPack.getName() + "\" 초안이 최종안 제작 단계로 승인되었습니다.";
     }
 
     return "\"" + memeEmojiPack.getName() + "\" 초안이 반려되었습니다.";
   }
 
-  private String resolveFinalDecisionTitle(MemeEmojiStatus status) {
-    return MemeEmojiStatus.ACTIVE.equals(status)
+  private String resolveFinalDecisionTitle(MemeEmojiPackStatus status) {
+    return MemeEmojiPackStatus.ACTIVE.equals(status)
         ? "밈모지 최종안 승인 완료"
         : "밈모지 최종안 반려";
   }
 
   private String resolveFinalDecisionMessage(MemeEmojiPack memeEmojiPack) {
-    if (MemeEmojiStatus.ACTIVE.equals(memeEmojiPack.getStatus())) {
+    if (MemeEmojiPackStatus.ACTIVE.equals(memeEmojiPack.getStatus())) {
       return "\"" + memeEmojiPack.getName() + "\" 최종안이 승인되어 밈모지 생성이 완료되었습니다.";
     }
 
-    MemeEmojiReason reason = memeEmojiPack.getReason();
+    MemeEmojiPackCancelReason reason = memeEmojiPack.getReason();
     String suffix = reason == null ? "" : " 반려 사유: " + reason.getCode();
     return "\"" + memeEmojiPack.getName() + "\" 최종안이 반려되었습니다." + suffix;
   }

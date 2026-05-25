@@ -5,8 +5,8 @@ import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackImageSnapshot;
-import com.memecommerce.memeemoji.export.MemeEmojiQueryOutboundPortV1;
-import com.memecommerce.memeemoji.usecase.snapshot.MemeEmojiSnapshot;
+import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
+import com.memecommerce.memeemoji.port.usecase.snapshot.MemeEmojiPackSnapshot;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
 import com.memecommerce.reaction.app.policy.ReactionPolicies;
@@ -320,7 +320,7 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
         .collect(Collectors.toCollection(LinkedHashSet::new));
 
     // 4) 밈 이모지와 기본 이모지 이미지 스냅샷 일괄 조회
-    Map<String, MemeEmojiSnapshot> memeEmojiSnapshots =
+    Map<String, MemeEmojiPackSnapshot> memeEmojiSnapshots =
         getMemeEmojiSnapshotsById(memeEmojiIds);
     Map<String, EmojiPackImageSnapshot> emojiImageSnapshots =
         getEmojiImageSnapshotsById(defaultEmojiIds);
@@ -339,14 +339,14 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
         .toList();
   }
 
-  private Map<String, MemeEmojiSnapshot> getMemeEmojiSnapshotsById(Set<String> memeEmojiIds) {
+  private Map<String, MemeEmojiPackSnapshot> getMemeEmojiSnapshotsById(Set<String> memeEmojiIds) {
     // 1) 조회할 밈 이모지 ID가 없으면 빈 Map 반환
     if (memeEmojiIds == null || memeEmojiIds.isEmpty()) {
       return Map.of();
     }
 
     // 2) 밈 이모지 스냅샷 일괄 조회
-    Map<String, MemeEmojiSnapshot> snapshots =
+    Map<String, MemeEmojiPackSnapshot> snapshots =
         memeEmojiQueryOutboundPort.getSnapshotsByIds(memeEmojiIds);
 
     // 3) 조회 결과가 null이면 빈 Map으로 정규화
@@ -374,7 +374,7 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
     // 3) 조회 결과가 null이면 빈 Map으로 정규화
   private ReactionSummaryResult.EmojiCount enrichEmojiCount(
       ReactionSummaryResult.EmojiCount emojiCount,
-      Map<String, MemeEmojiSnapshot> memeEmojiSnapshots,
+      Map<String, MemeEmojiPackSnapshot> memeEmojiSnapshots,
       Map<String, EmojiPackImageSnapshot> emojiImageSnapshots) {
     // 1) 보강 대상이 없으면 null 반환
     if (emojiCount == null) {
@@ -397,14 +397,14 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
 
     // 3) 밈 이모지 타입이면 밈 이모지와 원본 이모지팩 기준으로 이름/이미지 보강
     if (ReactionEmojiType.MEME_EMOJI.getCode().equals(emojiCount.getEmojiType())) {
-      MemeEmojiSnapshot memeEmojiSnapshot =
+      MemeEmojiPackSnapshot memeEmojiPackSnapshot =
           memeEmojiSnapshots.get(emojiCount.getReactionEmojiId());
 
       return ReactionSummaryResult.EmojiCount.builder()
           .emojiType(emojiCount.getEmojiType())
           .reactionEmojiId(emojiCount.getReactionEmojiId())
-          .name(memeEmojiSnapshot == null ? null : memeEmojiSnapshot.getName())
-          .imageKey(memeEmojiSnapshot == null ? null : memeEmojiSnapshot.getPrimaryImageKey())
+          .name(memeEmojiPackSnapshot == null ? null : memeEmojiPackSnapshot.getName())
+          .imageKey(memeEmojiPackSnapshot == null ? null : memeEmojiPackSnapshot.getPrimaryImageKey())
           .count(emojiCount.getCount())
           .build();
     }
