@@ -49,6 +49,7 @@ import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PromotionRetentionApplicationServiceV1;
 import com.memecommerce.promotion.wiring.PromotionWiring;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
+import com.memecommerce.reaction.port.app.ReactionCleanupApplicationServiceV1;
 import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
 import com.memecommerce.reaction.wiring.ReactionWiring;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
@@ -245,6 +246,7 @@ public final class PlatformWiring {
 
   // Reaction BC
   private static volatile ReactionApplicationServiceV1 cachedReactionApplicationService;
+  private static volatile ReactionCleanupApplicationServiceV1 cachedReactionCleanupApplicationService;
   private static volatile ReactionQueryServiceV1 cachedReactionQueryService;
 
   public static ProductApplicationServiceV1 productApplicationService() {
@@ -690,6 +692,7 @@ public final class PlatformWiring {
       if (cachedReplyApplicationService == null) {
         cachedReplyApplicationService =
             CommentWiring.replyApplicationService(
+                PostWiring.queryOutboundPort(),
                 PostWiring.commandOutboundPort(),
                 userQueryOutboundPort());
       }
@@ -718,6 +721,18 @@ public final class PlatformWiring {
         cachedReactionQueryService = ReactionWiring.queryService();
       }
       return cachedReactionQueryService;
+    }
+  }
+
+  public static ReactionCleanupApplicationServiceV1 reactionCleanupApplicationService() {
+    if (cachedReactionCleanupApplicationService != null)
+      return cachedReactionCleanupApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedReactionCleanupApplicationService == null) {
+        cachedReactionCleanupApplicationService = ReactionWiring.cleanupApplicationService();
+      }
+      return cachedReactionCleanupApplicationService;
     }
   }
 

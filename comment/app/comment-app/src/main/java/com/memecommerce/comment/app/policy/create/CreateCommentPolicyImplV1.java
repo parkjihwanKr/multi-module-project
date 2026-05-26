@@ -4,6 +4,7 @@ import com.memecommerce.comment.app.policy.CommentContentPolicy;
 import com.memecommerce.comment.domain.exception.CommentCustomException;
 import com.memecommerce.comment.domain.exception.CommentExceptionCode;
 import com.memecommerce.post.port.policy.PostAccessPolicy;
+import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -12,9 +13,16 @@ public class CreateCommentPolicyImplV1 implements CreateCommentPolicy {
   private final CommentContentPolicy commentContentPolicy;
 
   @Override
-  public void validate(String accessLevel, String role, String content) {
-    validateAccess(accessLevel, role);
+  public void validate(PostSnapshot postSnapshot, String role, String content) {
+    validatePostAvailable(postSnapshot);
+    validateAccess(postSnapshot.getAccessLevel(), role);
     commentContentPolicy.validateContent(content);
+  }
+
+  private void validatePostAvailable(PostSnapshot postSnapshot) {
+    if (postSnapshot == null || postSnapshot.isDeleted()) {
+      throw new CommentCustomException(CommentExceptionCode.POST_DELETED_REQUEST_FORBIDDEN);
+    }
   }
 
   private void validateAccess(String accessLevel, String role){

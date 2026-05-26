@@ -99,6 +99,28 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
   }
 
   @Override
+  public List<Reaction> findByTarget(ReactionTargetType targetType, String targetId) {
+    validator.validateTarget(targetType, targetId);
+
+    List<Reaction> reactions = new ArrayList<>();
+    Map<String, AttributeValue> lastEvaluatedKey = Map.of();
+
+    do {
+      QueryResponse response =
+          dynamoDbClient.query(findByTargetQueryRequest(targetType, targetId, lastEvaluatedKey));
+
+      response.items().stream()
+          .map(ReactionItemMapper::toDomain)
+          .filter(Objects::nonNull)
+          .forEach(reactions::add);
+
+      lastEvaluatedKey = response.lastEvaluatedKey();
+    } while (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty());
+
+    return reactions;
+  }
+
+  @Override
   public PageResult<ReactionSummaryResult.EmojiCount> getSummaryPage(
       GetReactionSummaryPageQuery query) {
     validator.validateGetSummaryPage(query);
@@ -189,6 +211,30 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
                     Reaction.buildTargetKey(query.getTargetType(), query.getTargetId())),
                 ReactionDdbConstants.VALUE_EMOJI_TYPE,
                 AttributeValue.fromS(query.getEmojiType().getCode())));
+
+    if (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty()) {
+      builder.exclusiveStartKey(lastEvaluatedKey);
+    }
+
+    return builder.build();
+  }
+
+  private QueryRequest findByTargetQueryRequest(
+      ReactionTargetType targetType,
+      String targetId,
+      Map<String, AttributeValue> lastEvaluatedKey) {
+    QueryRequest.Builder builder = QueryRequest.builder()
+        .tableName(table)
+        .indexName(Reaction.TARGET_CREATED_AT_INDEX)
+        .keyConditionExpression(ReactionDdbConstants.NAME_TARGET_KEY
+            + " = " + ReactionDdbConstants.VALUE_TARGET_KEY)
+        .expressionAttributeNames(
+            Map.of(
+                ReactionDdbConstants.NAME_TARGET_KEY, ReactionDdbConstants.FIELD_TARGET_KEY))
+        .expressionAttributeValues(
+            Map.of(
+                ReactionDdbConstants.VALUE_TARGET_KEY,
+                AttributeValue.fromS(Reaction.buildTargetKey(targetType, targetId))));
 
     if (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty()) {
       builder.exclusiveStartKey(lastEvaluatedKey);

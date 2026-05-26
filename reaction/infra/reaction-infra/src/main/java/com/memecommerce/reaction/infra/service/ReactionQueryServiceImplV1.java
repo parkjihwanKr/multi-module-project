@@ -52,6 +52,11 @@ public class ReactionQueryServiceImplV1 implements ReactionQueryServiceV1 {
   }
 
   @Override
+  public List<Reaction> findByTarget(ReactionTargetType targetType, String targetId) {
+    return queryRepository.findByTarget(targetType, targetId);
+  }
+
+  @Override
   public PageResult<ReactionSummaryResult.EmojiCount> getSummaryPage(
       GetReactionSummaryPageQuery query) {
     return queryRepository.getSummaryPage(query);

@@ -193,6 +193,7 @@ Resources:
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
+          EMOJIS_TABLE: !Ref EmojiTable
 
   GetEmojiAdaptersFn:
     Type: AWS::Lambda::Function
@@ -209,6 +210,7 @@ Resources:
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
+          EMOJIS_TABLE: !Ref EmojiTable
 
   GetSummarizedEmojiListAdaptersFn:
     Type: AWS::Lambda::Function
@@ -225,6 +227,7 @@ Resources:
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
+          EMOJIS_TABLE: !Ref EmojiTable
 
   PatchEmojiAdaptersFn:
     Type: AWS::Lambda::Function
@@ -241,6 +244,7 @@ Resources:
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
+          EMOJIS_TABLE: !Ref EmojiTable
 
   PatchEmojiImageAdaptersFn:
     Type: AWS::Lambda::Function
@@ -257,6 +261,7 @@ Resources:
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
+          EMOJIS_TABLE: !Ref EmojiTable
 
   ReplacePrimaryEmojiImageAdaptersFn:
     Type: AWS::Lambda::Function
@@ -273,6 +278,7 @@ Resources:
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
+          EMOJIS_TABLE: !Ref EmojiTable
 
   ApproveEmojiAdaptersFn:
     Type: AWS::Lambda::Function
@@ -289,6 +295,7 @@ Resources:
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
+          EMOJIS_TABLE: !Ref EmojiTable
 
   RestoreEmojiAdaptersFn:
     Type: AWS::Lambda::Function
@@ -305,6 +312,7 @@ Resources:
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
+          EMOJIS_TABLE: !Ref EmojiTable
 
   SoftDeleteEmojiAdaptersFn:
     Type: AWS::Lambda::Function
@@ -321,6 +329,7 @@ Resources:
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
+          EMOJIS_TABLE: !Ref EmojiTable
 
   HealthCheckEmojiAdaptersFn:
     Type: AWS::Lambda::Function
@@ -337,6 +346,7 @@ Resources:
       Environment:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
+          EMOJIS_TABLE: !Ref EmojiTable
 
   IntegCreateEmoji:
     Type: AWS::ApiGatewayV2::Integration

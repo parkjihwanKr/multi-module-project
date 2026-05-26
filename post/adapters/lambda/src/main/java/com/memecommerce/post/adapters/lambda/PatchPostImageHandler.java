@@ -30,11 +30,9 @@ import jakarta.validation.Validator;
  */
 public class PatchPostImageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
-
   private final PostApplicationServiceV1 postApplicationService;
 
   public PatchPostImageHandler() {

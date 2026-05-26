@@ -299,6 +299,9 @@ Resources:
       Timeout: 30
       Environment:
         Variables:
+          ENV_TABLE: !Ref PaymentsTable
+          ENV_OUT_BOX: !Ref PaymentsOutboxTable
+          PAYMENT_PROVIDER: "toss"
           PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
           PAYMENT_OUTBOX_QUEUE_URL: !Ref PaymentOutboxQueue
           PAYMENT_OUTBOX_QUEUE_ARN: !GetAtt PaymentOutboxQueue.Arn
@@ -331,6 +334,9 @@ Resources:
       Timeout: 60
       Environment:
         Variables:
+          ENV_TABLE: !Ref PaymentsTable
+          ENV_OUT_BOX: !Ref PaymentsOutboxTable
+          PAYMENT_PROVIDER: "toss"
           PAYMENT_TABLE_NAME: !Ref PaymentsTable
           PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
           PAYMENT_OUTBOX_QUEUE_URL: !Ref PaymentOutboxQueue

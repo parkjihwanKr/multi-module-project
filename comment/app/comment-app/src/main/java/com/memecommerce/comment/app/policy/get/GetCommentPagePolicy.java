@@ -1,5 +1,7 @@
 package com.memecommerce.comment.app.policy.get;
 
+import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
+
 public interface GetCommentPagePolicy {
-  void validate(String accessLevel, String role);
+  void validate(PostSnapshot postSnapshot, String role);
 }

@@ -26,6 +26,9 @@ Parameters:
   EmojisTableName:
     Type: String
     Default: "memecommerce-emojis"
+  CommentReactionCleanupQueueName:
+    Type: String
+    Default: "memecommerce-comment-reaction-cleanup"
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing reaction adapters jar"
@@ -155,6 +158,15 @@ Resources:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}/index/*"
+              - Sid: ConsumeCommentReactionCleanupQueue
+                Effect: Allow
+                Action:
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:ChangeMessageVisibility
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:${CommentReactionCleanupQueueName}-${DeployEnv}"
 
   ReactionHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -225,6 +237,29 @@ Resources:
           USERS_TABLE: !Ref UsersTableName
           MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
           EMOJIS_TABLE: !Ref EmojisTableName
+
+  CommentReactionCleanupConsumerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "comment-reaction-cleanup-consumer-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.reaction.adapters.lambda.CommentReactionCleanupConsumerHandler::handleRequest"
+      Role: !GetAtt ReactionLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          REACTION_TABLE: !Ref ReactionsTable
+
+  CommentReactionCleanupQueueMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:${CommentReactionCleanupQueueName}-${DeployEnv}"
+      FunctionName: !Ref CommentReactionCleanupConsumerFn
+      BatchSize: 10
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
 
   IntegCreateReaction:
     Type: AWS::ApiGatewayV2::Integration
@@ -308,3 +343,6 @@ Outputs:
   ReactionTableArn:
     Description: "Reaction DynamoDB table ARN"
     Value: !GetAtt ReactionsTable.Arn
+  CommentReactionCleanupConsumerName:
+    Description: "Lambda function name for comment reaction cleanup consumer"
+    Value: !Ref CommentReactionCleanupConsumerFn

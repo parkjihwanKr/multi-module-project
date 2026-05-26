@@ -21,6 +21,11 @@ public final class ReactionTargetSnapshots {
     return new ReactionTargetSnapshots(null, commentSnapshot);
   }
 
+  public static ReactionTargetSnapshots comment(
+      PostSnapshot postSnapshot, CommentSnapshot commentSnapshot) {
+    return new ReactionTargetSnapshots(postSnapshot, commentSnapshot);
+  }
+
   public PostSnapshot getPostSnapshot() {
     return postSnapshot;
   }

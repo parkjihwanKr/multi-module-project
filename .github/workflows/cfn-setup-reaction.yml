@@ -14,6 +14,10 @@ on:
         description: "CloudFormation stack name"
         required: false
         default: "memecommerce-reaction-dev"
+      comment_reaction_cleanup_queue_name:
+        description: "Base SQS queue name for comment reaction cleanup"
+        required: false
+        default: "memecommerce-comment-reaction-cleanup"
   workflow_call:
     inputs:
       artifact_key:
@@ -27,6 +31,10 @@ on:
         required: false
         type: string
         default: "memecommerce-reaction-dev"
+      comment_reaction_cleanup_queue_name:
+        required: false
+        type: string
+        default: "memecommerce-comment-reaction-cleanup"
 
 permissions:
   contents: read
@@ -75,6 +83,7 @@ jobs:
       USERS_TABLE_NAME: memecommerce-users
       MEME_EMOJIS_TABLE_NAME: memecommerce-meme-emojis
       EMOJIS_TABLE_NAME: memecommerce-emojis
+      COMMENT_REACTION_CLEANUP_QUEUE_NAME: ${{ inputs.comment_reaction_cleanup_queue_name || github.event.inputs.comment_reaction_cleanup_queue_name || 'memecommerce-comment-reaction-cleanup' }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
@@ -91,6 +100,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          : "${DEPLOY_ENV:?DEPLOY_ENV is required}"
+          : "${STACK_NAME:?STACK_NAME is required}"
+          : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
+          : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
+          : "${REACTION_TABLE_NAME:?REACTION_TABLE_NAME is required}"
+          : "${COMMENT_REACTION_CLEANUP_QUEUE_NAME:?COMMENT_REACTION_CLEANUP_QUEUE_NAME is required}"
           PARAMETER_OVERRIDES=(
             "ApiName=${API_NAME}"
             "DeployEnv=${DEPLOY_ENV}"
@@ -100,6 +115,7 @@ jobs:
             "UsersTableName=${USERS_TABLE_NAME}"
             "MemeEmojisTableName=${MEME_EMOJIS_TABLE_NAME}"
             "EmojisTableName=${EMOJIS_TABLE_NAME}"
+            "CommentReactionCleanupQueueName=${COMMENT_REACTION_CLEANUP_QUEUE_NAME}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
             "Runtime=${RUNTIME}"
@@ -112,3 +128,19 @@ jobs:
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides "${PARAMETER_OVERRIDES[@]}"
+      - name: Print stack status on failure
+        if: failure()
+        shell: bash
+        run: |
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
+            --output table || true
+      - name: Print stack outputs
+        if: success()
+        shell: bash
+        run: |
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query "Stacks[0].Outputs" \
+            --output table

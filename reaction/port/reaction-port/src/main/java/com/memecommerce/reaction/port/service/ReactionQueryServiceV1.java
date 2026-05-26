@@ -29,6 +29,7 @@ public interface ReactionQueryServiceV1 {
       String reactionEmojiId);
 
   Reaction getById(String id);
+  List<Reaction> findByTarget(ReactionTargetType targetType, String targetId);
   PageResult<ReactionSummaryResult.EmojiCount> getSummaryPage(
       GetReactionSummaryPageQuery query);
   List<GetPostReactionSummaryResult> getTop10PostSummaryList(

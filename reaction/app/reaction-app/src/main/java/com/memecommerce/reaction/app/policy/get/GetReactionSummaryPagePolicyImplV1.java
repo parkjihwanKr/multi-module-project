@@ -23,6 +23,8 @@ public class GetReactionSummaryPagePolicyImplV1 implements GetReactionSummaryPag
       throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
     }
 
+    validatePostAvailable(postSnapshot);
+
     if (request.getTargetType() == ReactionTargetType.POST) {
       if (postSnapshot == null
           || !request.getTargetId().equals(postSnapshot.getId())
@@ -34,13 +36,18 @@ public class GetReactionSummaryPagePolicyImplV1 implements GetReactionSummaryPag
 
     if (request.getTargetType() == ReactionTargetType.COMMENT) {
       if (commentSnapshot == null
-          || !request.getTargetId().equals(commentSnapshot.getId())
-          || postSnapshot != null) {
+          || !request.getTargetId().equals(commentSnapshot.getId())) {
         throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
       }
       return;
     }
 
     throw new ReactionCustomException(ReactionExceptionCode.INVALID_ARGUMENT);
+  }
+
+  private void validatePostAvailable(PostSnapshot postSnapshot) {
+    if (postSnapshot == null || postSnapshot.isDeleted()) {
+      throw new ReactionCustomException(ReactionExceptionCode.POST_DELETED_REQUEST_FORBIDDEN);
+    }
   }
 }

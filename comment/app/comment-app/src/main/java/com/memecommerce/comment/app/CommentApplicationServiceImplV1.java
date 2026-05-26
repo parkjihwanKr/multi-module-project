@@ -50,7 +50,7 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
 
     // 3) 게시글 접근 권한과 댓글 내용 검증
     policies.validateCreate(
-        postSnapshot.getAccessLevel(), userIdentitySnapshot.getRole(),
+        postSnapshot, userIdentitySnapshot.getRole(),
         request.getContent());
 
     // 4) 댓글 생성
@@ -81,10 +81,12 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
 
     // 2) 삭제 대상 댓글 조회
     Comment comment = queryService.getById(request.getId());
+    PostSnapshot postSnapshot =
+        postQueryOutboundPort.getSnapshotById(comment.getPostId());
 
     // 3) 댓글 삭제 가능 여부 검증
     policies.validateSoftDelete(
-        comment, request, userIdentitySnapshot, request.getRole());
+        comment, request, userIdentitySnapshot, request.getRole(), postSnapshot);
 
     // 4) 삭제 주체에 맞는 기본 삭제 메시지 생성 후 softDelete 처리
     txnService.softDelete(
@@ -101,9 +103,11 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
 
     // 2) 수정 대상 댓글 조회
     Comment before = queryService.getById(request.getId());
+    PostSnapshot postSnapshot =
+        postQueryOutboundPort.getSnapshotById(before.getPostId());
 
     // 3) 댓글 수정 가능 여부 검증
-    policies.validatePatch(userIdentitySnapshot, before, request);
+    policies.validatePatch(userIdentitySnapshot, before, request, postSnapshot);
 
     // 4) 댓글 수정
     Comment after = txnService.patch(
@@ -125,7 +129,7 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
 
     // 3) 게시글 접근 권한 기준 댓글 페이지 조회 가능 여부 검증
     policies.validateGetPage(
-        postSnapshot.getAccessLevel(), userIdentitySnapshot.getRole());
+        postSnapshot, userIdentitySnapshot.getRole());
 
     // 4) 게시글 기준 댓글 페이지 조회
     PageResult<Comment> commentPage =
@@ -145,9 +149,11 @@ public class CommentApplicationServiceImplV1 implements CommentApplicationServic
 
     // 2) 댓글 조회
     Comment comment = queryService.getById(request.getId());
+    PostSnapshot postSnapshot =
+        postQueryOutboundPort.getSnapshotById(comment.getPostId());
 
     // 3) 댓글 완전 삭제 검증
-    policies.validateHardDelete(userIdentitySnapshot, comment, request);
+    policies.validateHardDelete(userIdentitySnapshot, comment, request, postSnapshot);
 
     // 4) 댓글 완전 삭제 요청 및 게시물 댓글 수 감소
     txnService.deleteById(request.getId());

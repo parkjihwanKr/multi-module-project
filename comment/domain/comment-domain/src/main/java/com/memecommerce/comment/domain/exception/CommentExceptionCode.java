@@ -103,6 +103,9 @@ public enum CommentExceptionCode {
   GET_REPLY_PAGE_REQUESTER_MISMATCH(
       HttpStatusCode.FORBIDDEN, "COMMENT-032",
       "답글 페이지 조회 요청자와 인증된 사용자가 일치하지 않습니다."),
+  POST_DELETED_REQUEST_FORBIDDEN(
+      HttpStatusCode.FORBIDDEN, "COMMENT-033",
+      "삭제된 게시글에는 댓글 요청을 수행할 수 없습니다."),
   ;
 
   private final int httpStatus;

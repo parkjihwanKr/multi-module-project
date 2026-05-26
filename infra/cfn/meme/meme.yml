@@ -189,6 +189,7 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
+          MEMES_TABLE: !Ref MemeTable
 
   GetMemeListFunction:
     Type: AWS::Lambda::Function
@@ -208,6 +209,7 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
+          MEMES_TABLE: !Ref MemeTable
 
   HealthCheckMemeFunction:
     Type: AWS::Lambda::Function
@@ -245,6 +247,7 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
+          MEMES_TABLE: !Ref MemeTable
 
   SoftDeleteMemeFunction:
     Type: AWS::Lambda::Function
@@ -264,6 +267,7 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
+          MEMES_TABLE: !Ref MemeTable
 
   RestoreMemeFunction:
     Type: AWS::Lambda::Function
@@ -283,6 +287,7 @@ Resources:
         Variables:
           DEPLOY_ENV: !Ref DeployEnv
           MEME_TABLE_NAME: !Ref MemeTable
+          MEMES_TABLE: !Ref MemeTable
 
   CreateMemeIntegration:
     Type: AWS::ApiGatewayV2::Integration

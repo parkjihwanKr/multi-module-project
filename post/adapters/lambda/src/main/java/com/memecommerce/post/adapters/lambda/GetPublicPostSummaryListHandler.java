@@ -21,7 +21,6 @@ import java.util.List;
  */
 public class GetPublicPostSummaryListHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
   private final PostApplicationServiceV1 postApplicationService;
 
   public GetPublicPostSummaryListHandler() {

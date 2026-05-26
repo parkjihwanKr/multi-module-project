@@ -10,6 +10,7 @@ import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
 import com.memecommerce.reaction.app.ReactionApplicationServiceImplV1;
 import com.memecommerce.reaction.app.ReactionCompensateApplicationServiceImplV1;
+import com.memecommerce.reaction.app.ReactionCleanupApplicationServiceImplV1;
 import com.memecommerce.reaction.app.policy.ReactionPolicies;
 import com.memecommerce.reaction.app.policy.cancel.CancelReactionPolicyImplV1;
 import com.memecommerce.reaction.app.policy.create.CreateReactionPolicyImplV1;
@@ -23,6 +24,7 @@ import com.memecommerce.reaction.infra.service.ReactionTxnServiceImplV1;
 import com.memecommerce.reaction.infra.validator.ReactionValidator;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
 import com.memecommerce.reaction.port.app.ReactionCompensateApplicationServiceV1;
+import com.memecommerce.reaction.port.app.ReactionCleanupApplicationServiceV1;
 import com.memecommerce.reaction.port.respository.ReactionQueryRepositoryV1;
 import com.memecommerce.reaction.port.respository.ReactionTxnRepositoryV1;
 import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
@@ -47,6 +49,7 @@ public class ReactionWiring {
   private static volatile ReactionTxnServiceV1 cachedTxnService;
   private static volatile ReactionQueryServiceV1 cachedQueryService;
   private static volatile ReactionCompensateApplicationServiceV1 cachedCompensateApplicationService;
+  private static volatile ReactionCleanupApplicationServiceV1 cachedCleanupApplicationService;
   private static volatile ReactionPolicies cachedPolicies;
   private static volatile ReactionApplicationServiceV1 cachedApplicationService;
   
@@ -164,6 +167,19 @@ public class ReactionWiring {
                 commentCommandOutboundPort);
       }
       return cachedCompensateApplicationService;
+    }
+  }
+
+  public static ReactionCleanupApplicationServiceV1 cleanupApplicationService() {
+    ReactionCleanupApplicationServiceV1 local = cachedCleanupApplicationService;
+    if (local != null) return local;
+
+    synchronized (ReactionWiring.class) {
+      if (cachedCleanupApplicationService == null) {
+        cachedCleanupApplicationService =
+            new ReactionCleanupApplicationServiceImplV1(queryService(), txnService());
+      }
+      return cachedCleanupApplicationService;
     }
   }
 

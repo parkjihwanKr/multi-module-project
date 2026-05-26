@@ -3,11 +3,19 @@ package com.memecommerce.comment.app.policy.get;
 import com.memecommerce.comment.domain.exception.CommentCustomException;
 import com.memecommerce.comment.domain.exception.CommentExceptionCode;
 import com.memecommerce.post.port.policy.PostAccessPolicy;
+import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
 
 public class GetCommentPagePolicyImplV1 implements GetCommentPagePolicy{
 
-  public void validate(String accessLevel, String role) {
-    PostAccessPolicy.validateAccess(accessLevel, role, this::toCommentException);
+  public void validate(PostSnapshot postSnapshot, String role) {
+    validatePostAvailable(postSnapshot);
+    PostAccessPolicy.validateAccess(postSnapshot.getAccessLevel(), role, this::toCommentException);
+  }
+
+  private void validatePostAvailable(PostSnapshot postSnapshot) {
+    if (postSnapshot == null || postSnapshot.isDeleted()) {
+      throw new CommentCustomException(CommentExceptionCode.POST_DELETED_REQUEST_FORBIDDEN);
+    }
   }
 
   private CommentCustomException toCommentException(PostAccessPolicy.Failure failure) {

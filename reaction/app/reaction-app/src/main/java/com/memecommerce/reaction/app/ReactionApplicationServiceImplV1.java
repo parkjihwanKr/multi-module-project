@@ -120,9 +120,12 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
     UserIdentitySnapshot userIdentitySnapshot =
         userQueryOutboundPort.getIdentitySnapshot(request.getSub());
     Reaction reaction = queryService.getById(request.getId());
+    ReactionTargetSnapshots targetSnapshots =
+        getTargetSnapshots(reaction.getTargetType(), reaction.getTargetId());
 
     // 3) 리액션 취소 가능 여부 검증
-    policies.validateCancel(userIdentitySnapshot, reaction, request);
+    policies.validateCancel(
+        userIdentitySnapshot, reaction, request, targetSnapshots.getPostSnapshot());
 
     // 4) 대상 카운트 감소 이후 삭제 실패 시 보상 여부를 판단하기 위한 플래그 준비
     boolean reactionCountDecreased = false;
@@ -270,7 +273,10 @@ public class ReactionApplicationServiceImplV1 implements ReactionApplicationServ
 
     // 2) 댓글 대상이면 댓글 스냅샷 조회
     if (targetType == ReactionTargetType.COMMENT) {
-      return ReactionTargetSnapshots.comment(commentQueryOutboundPort.getSnapshotById(targetId));
+      var commentSnapshot = commentQueryOutboundPort.getSnapshotById(targetId);
+      return ReactionTargetSnapshots.comment(
+          postQueryOutboundPort.getSnapshotById(commentSnapshot.getPostId()),
+          commentSnapshot);
     }
 
     // 3) 지원하지 않는 대상 타입이면 예외 처리

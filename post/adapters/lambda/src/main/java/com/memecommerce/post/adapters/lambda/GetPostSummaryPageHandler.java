@@ -28,7 +28,6 @@ import com.memecommerce.post.port.usecase.response.GetPostSummaryPageResponse;
  */
 public class GetPostSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
   private final PostApplicationServiceV1 postApplicationService;
 
   public GetPostSummaryPageHandler() {

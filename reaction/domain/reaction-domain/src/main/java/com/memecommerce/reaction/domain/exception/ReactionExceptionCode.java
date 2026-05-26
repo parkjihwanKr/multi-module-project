@@ -62,6 +62,9 @@ public enum ReactionExceptionCode {
       HttpStatusCode.BAD_REQUEST, "REACTION-018",
       "리액션 이모지 타입은 이모지 타입으로만 반환 가능합니다."
   ),
+  POST_DELETED_REQUEST_FORBIDDEN(
+      HttpStatusCode.FORBIDDEN, "REACTION-019",
+      "삭제된 게시글에는 리액션 요청을 수행할 수 없습니다."),
   ;
 
   private final int httpStatus;
