@@ -19,6 +19,7 @@ dependencies {
     implementation project(":post:wiring:post-wiring")
     implementation project(":comment:wiring:comment-wiring")
     implementation project(":reaction:wiring:reaction-wiring")
+    implementation project(":cart:wiring:cart-wiring")
 
     implementation project(":user:port:user-port")
     implementation project(":product:port:product-port")
@@ -36,6 +37,7 @@ dependencies {
     implementation project(":post:port:post-port")
     implementation project(":comment:port:comment-port")
     implementation project(":reaction:port:reaction-port")
+    implementation project(":cart:port:cart-port")
 
     implementation project(":common:domain")
     implementation project(":platform:aws:ddb")

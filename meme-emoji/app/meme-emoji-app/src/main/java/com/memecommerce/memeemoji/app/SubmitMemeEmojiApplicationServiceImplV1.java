@@ -107,7 +107,7 @@ public class SubmitMemeEmojiApplicationServiceImplV1 implements
   private MemeEmojiTargetSnapshot getTargetSnapshot(String id) {
     MemeEmojiPack memeEmojiPack = memeEmojiQueryService.getById(id);
     MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(memeEmojiPack.getMemeId());
-    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(memeEmojiPack.getEmojiId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getSnapshotById(memeEmojiPack.getEmojiId());
 
     return MemeEmojiTargetSnapshot.of(memeSnapshot, emojiPackSnapshot, memeEmojiPack);
   }

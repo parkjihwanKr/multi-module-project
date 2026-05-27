@@ -1,5 +1,7 @@
 package com.memecommerce.cart.port.repository;
 
-public interface CartAtomicRepositoryV1 {
+import com.memecommerce.cart.domain.entity.Cart;
 
+public interface CartAtomicRepositoryV1 {
+  void create(Cart cart);
 }

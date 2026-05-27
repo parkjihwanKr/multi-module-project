@@ -2,7 +2,7 @@ dependencies {
     implementation project(":cart:port:cart-port")
     implementation project(":cart:domain:cart-domain")
 
-    implementation project(":post:port:post-port")
+    implementation project(":product:port:product-port")
     implementation project(":user:port:user-port")
     implementation project(":file:port:file-port")
     implementation project(":emoji:port:emoji-port")

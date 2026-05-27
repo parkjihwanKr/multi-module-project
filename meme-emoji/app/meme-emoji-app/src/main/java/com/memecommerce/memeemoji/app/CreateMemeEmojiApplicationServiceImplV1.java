@@ -36,7 +36,7 @@ public class CreateMemeEmojiApplicationServiceImplV1 implements
 
     // 2) 연결된 meme/emoji 가 실제로 존재하는지 확인
     MemeSnapshot memeSnapshot = memeQueryOutboundPort.getById(request.getMemeId());
-    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getById(request.getEmojiId());
+    EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getSnapshotById(request.getEmojiId());
     boolean isDerivative = emojiPackSnapshot.isDerivative();
 
     // 3) draft 생성 정책 기준으로 권한과 파생 여부를 검증

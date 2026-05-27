@@ -1138,6 +1138,18 @@ Codex는 back 작업 시 다음 순서를 따른다.
 10. 변경 요약 제공
 ```
 
+### Back 작업 1,2번 상세
+
+1. 관련 Handler 확인
+   - 사용자가 특정 모듈을 말하면 해당 Gradle module의 `:adapters:lambda` 모듈을 먼저 확인한다.
+   - 예: `user` 모듈이면 Gradle path는 `:user:adapters:lambda`이고, `settings.gradle`의 project name 기준 예시는 `user-adapters-lambda`이다.
+   - Handler는 해당 `:adapters:lambda` 모듈 안의 `*Handler.class`를 기준으로 확인한다.
+   - 예외: `user`의 로그인 프로세스는 AWS Cognito와 연결되어 있으므로, 일반 `:user:adapters:lambda`가 아니라 Cognito UserPool trigger 모듈을 우선 확인한다. 현재 `settings.gradle` 기준 Gradle path는 `:user:triggers:cognito-userpool`이다.
+
+2. Route path 확인
+   - Route path는 각 `:adapters:lambda` 모듈 안의 `*Handler.class` 선언 위 주석에 적힌 내용을 확인한다.
+   - Handler 클래스 주석에 적힌 route를 우선 신뢰하고, 필요할 때만 추가 설정 파일을 좁게 확인한다.
+
 프론트 연동 작업에서는 다음 순서를 따른다.
 
 ```text

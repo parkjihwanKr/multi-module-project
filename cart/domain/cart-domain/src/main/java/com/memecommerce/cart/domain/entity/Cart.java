@@ -1,6 +1,5 @@
 package com.memecommerce.cart.domain.entity;
 
-import com.memecommerce.cart.domain.CartItemType;
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -22,7 +21,6 @@ public final class Cart {
   private final CartItemType itemType;
   private final String itemId;
   private final String title;
-  private final String description;
   private final String thumbnailImageKey;
   private final long quantity;
   private final BigDecimal unitPrice;
@@ -38,7 +36,6 @@ public final class Cart {
       CartItemType itemType,
       String itemId,
       String title,
-      String description,
       String thumbnailImageKey,
       long quantity,
       BigDecimal unitPrice,
@@ -52,7 +49,6 @@ public final class Cart {
     this.itemType = itemType;
     this.itemId = itemId;
     this.title = title;
-    this.description = description;
     this.thumbnailImageKey = thumbnailImageKey;
     this.quantity = quantity;
     this.unitPrice = unitPrice;
@@ -93,11 +89,6 @@ public final class Cart {
   @DynamoDbAttribute("title")
   public String getTitle() {
     return title;
-  }
-
-  @DynamoDbAttribute("description")
-  public String getDescription() {
-    return description;
   }
 
   @DynamoDbAttribute("thumbnailImageKey")
@@ -150,7 +141,6 @@ public final class Cart {
         .itemType(itemType)
         .itemId(itemId)
         .title(title)
-        .description(description)
         .thumbnailImageKey(thumbnailImageKey)
         .quantity(quantity)
         .unitPrice(unitPrice)
@@ -205,7 +195,6 @@ public final class Cart {
           itemType,
           itemId,
           title,
-          description,
           thumbnailImageKey,
           quantity,
           unitPrice,
