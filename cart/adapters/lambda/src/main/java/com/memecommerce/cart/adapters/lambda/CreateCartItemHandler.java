@@ -76,6 +76,9 @@ public class CreateCartItemHandler
           be.getErrorCode(),
           be.getMessage(),
           t0);
+    }catch (IllegalArgumentException iae) {
+      return ApiErrorResponses.badRequest(
+          ErrorCode.VALID_ERROR.getCode(), iae.getMessage(), t0);
     }catch (Exception e) {
       return ApiErrorResponses.serverError(
           ErrorCode.SERVER_ERROR.getCode(), "SERVER-ERROR", t0);

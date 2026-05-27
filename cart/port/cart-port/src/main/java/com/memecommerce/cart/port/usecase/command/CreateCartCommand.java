@@ -26,8 +26,8 @@ public class CreateCartCommand {
     this.title = ValidationAssert.requireNonBlank("title", title);
     this.thumbnailImageKey
         = ValidationAssert.requireNonBlank("thumbnailImageKey", thumbnailImageKey);
-    this.unitPrice = unitPrice;
-    this.quantity = quantity;
+    this.unitPrice = ValidationAssert.requireNonNegative("unitPrice", unitPrice);
+    this.quantity = ValidationAssert.requirePositive("quantity", quantity);
   }
 
   public static CreateCartCommand of(

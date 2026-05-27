@@ -2,6 +2,7 @@ package com.memecommerce.memeemoji.port.usecase.snapshot;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,6 +16,7 @@ public class MemeEmojiPackSnapshot {
   private final String description;
   private final List<MemeEmojiImageRef> memeEmojiImageRefs;
   private final String primaryImageKey;
+  private final BigDecimal price;
 
   @Builder
   private MemeEmojiPackSnapshot(
@@ -23,7 +25,8 @@ public class MemeEmojiPackSnapshot {
       String name,
       String description,
       List<MemeEmojiImageRef> memeEmojiImageRefs,
-      String primaryImageKey) {
+      String primaryImageKey,
+      BigDecimal price) {
     this.id = id;
     this.emojiId = emojiId;
     this.name = name;
@@ -31,6 +34,7 @@ public class MemeEmojiPackSnapshot {
     this.memeEmojiImageRefs =
         memeEmojiImageRefs == null ? List.of() : List.copyOf(memeEmojiImageRefs);
     this.primaryImageKey = primaryImageKey;
+    this.price = price;
   }
   
   public static MemeEmojiPackSnapshot from(MemeEmojiPack memeEmojiPack){
@@ -43,6 +47,7 @@ public class MemeEmojiPackSnapshot {
         .description(memeEmojiPack.getDescription())
         .memeEmojiImageRefs(memeEmojiPack.getMemeEmojiImageRefs())
         .primaryImageKey(primaryImageRef == null ? null : primaryImageRef.getKey())
+        .price(memeEmojiPack.getPrice())
         .build();
   }
 }

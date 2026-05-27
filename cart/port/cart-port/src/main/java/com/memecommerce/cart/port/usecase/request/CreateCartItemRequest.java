@@ -1,6 +1,7 @@
 package com.memecommerce.cart.port.usecase.request;
 
 import com.memecommerce.cart.domain.entity.CartItemType;
+import com.memecommerce.common.contract.ValidationAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -14,10 +15,11 @@ public class CreateCartItemRequest {
   @Builder
   public CreateCartItemRequest(
       String sub, String itemId, String itemType, Long quantity) {
-    this.sub = sub;
-    this.itemId = itemId;
-    this.itemType = CartItemType.from(itemType);
-    this.quantity = quantity;
+    this.sub = ValidationAssert.requireNonBlank("sub", sub);
+    this.itemId = ValidationAssert.requireNonBlank("itemId", itemId);
+    this.itemType = CartItemType.from(
+        ValidationAssert.requireNonBlank("itemType", itemType));
+    this.quantity = ValidationAssert.requirePositive("quantity", quantity);
   }
 
   public static CreateCartItemRequest of(

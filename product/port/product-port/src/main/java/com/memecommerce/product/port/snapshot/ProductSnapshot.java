@@ -14,17 +14,19 @@ public final class ProductSnapshot {
   private final String description;
   private final BigDecimal price;
   private final String status;
+  private final String coverImageKey;
 
   @Builder
   private ProductSnapshot(
       String id, String ownerSub, String name,
-      String description, BigDecimal price, String status) {
+      String description, BigDecimal price, String status, String coverImageKey) {
     this.id = id;
     this.ownerSub = ownerSub;
     this.name = name;
     this.description = description;
     this.price = price;
     this.status = status;
+    this.coverImageKey = coverImageKey;
   }
 
   public static ProductSnapshot from(Product product){
@@ -35,6 +37,7 @@ public final class ProductSnapshot {
         .description(product.getDescription())
         .status(product.getStatus().getCode())
         .price(product.getPrice())
+        .coverImageKey(product.getCoverImageKey())
         .build();
   }
 }

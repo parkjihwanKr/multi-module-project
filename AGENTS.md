@@ -629,6 +629,27 @@ PageResult<GetMemeListResponse>
 PageResult<GetPostSummaryResponse>
 ```
 
+### Response DTO Serialization Rules
+
+`StandardResponse<T>` 안의 `T`는 client-facing Response 객체이므로, JSON 직렬화 결과가 명확한 타입만 노출한다.
+
+- `Instant`, `LocalDateTime`, `ZonedDateTime` 등 시간 타입은 Response 객체에서 `String`으로 변환한다.
+  - `:common:utils` 모듈의 `UseCaseSupport`를 이용하여 `String`으로 변환한다.
+  - `Instant`는 `UseCaseSupport#isoInstant`를 사용한다.
+  - 권장 형식은 ISO-8601 문자열이다.
+  - 예: `createdAt: "2026-05-27T12:34:56Z"`
+
+- `BigDecimal`은 프론트 사용 목적에 따라 변환한다.
+  - KRW 금액처럼 정수 단위가 보장되는 값은 `long` 또는 `int` amount로 변환한다.
+    - 예: `priceAmount: 12900`
+  - 소수 정밀도가 중요한 값은 `String`으로 변환한다.
+    - 예: `discountRate: "0.125"`, `exchangeRate: "1391.45"`
+  - client-facing Response에서 `BigDecimal`을 그대로 노출하지 않는다.
+
+- `Enum` 형태는 Response 객체에서 `String`으로 변환하여 응답한다.
+
+- Response 객체는 domain/entity를 그대로 노출하지 않고, 필요한 필드만 명시적으로 구성한다.
+
 ---
 
 ## Page Handler Rules

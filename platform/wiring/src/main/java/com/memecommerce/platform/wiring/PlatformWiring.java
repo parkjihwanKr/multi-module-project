@@ -768,7 +768,12 @@ public final class PlatformWiring {
     synchronized (PlatformWiring.class) {
       if (cachedCartApplicationService == null) {
         cachedCartApplicationService =
-            CartWiring.applicationService();
+            CartWiring.applicationService(
+                userQueryOutboundPort(),
+                productQueryOutboundPort(),
+                emojiQueryOutboundPort(),
+                memeEmojiQueryOutboundPort()
+            );
       }
       return cachedCartApplicationService;
     }

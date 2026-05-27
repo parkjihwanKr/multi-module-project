@@ -3,7 +3,6 @@ package com.memecommerce.cart.port.usecase.response;
 import com.memecommerce.cart.domain.entity.Cart;
 import com.memecommerce.cart.domain.entity.CartItemType;
 import com.memecommerce.common.utils.UseCaseSupport;
-import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
@@ -13,13 +12,13 @@ public class CreateCartItemResponse {
 
   private final String id;
   private final String userSub;
-  private final CartItemType itemType;
+  private final String itemType;
   private final String itemId;
   private final String title;
   private final String thumbnailImageKey;
   private final long quantity;
-  private final BigDecimal unitPrice;
-  private final BigDecimal totalPrice;
+  private final String unitPrice;
+  private final String totalPrice;
   private final boolean selected;
   private final String createdAt;
   private final String updatedAt;
@@ -33,14 +32,14 @@ public class CreateCartItemResponse {
       String title,
       String thumbnailImageKey,
       long quantity,
-      BigDecimal unitPrice,
-      BigDecimal totalPrice,
+      String unitPrice,
+      String totalPrice,
       boolean selected,
       Instant createdAt,
       Instant updatedAt) {
     this.id = id;
     this.userSub = userSub;
-    this.itemType = itemType;
+    this.itemType = itemType.getCode();
     this.itemId = itemId;
     this.title = title;
     this.thumbnailImageKey = thumbnailImageKey;
@@ -61,8 +60,8 @@ public class CreateCartItemResponse {
         .title(cart.getTitle())
         .thumbnailImageKey(cart.getThumbnailImageKey())
         .quantity(cart.getQuantity())
-        .unitPrice(cart.getUnitPrice())
-        .totalPrice(cart.getTotalPrice())
+        .unitPrice(cart.getUnitPrice().toPlainString())
+        .totalPrice(cart.getTotalPrice().toPlainString())
         .selected(cart.isSelected())
         .createdAt(cart.getCreatedAt())
         .updatedAt(cart.getUpdatedAt())
