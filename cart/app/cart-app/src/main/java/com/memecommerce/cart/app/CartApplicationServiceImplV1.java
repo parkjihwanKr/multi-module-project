@@ -7,11 +7,14 @@ import com.memecommerce.cart.port.app.CartApplicationServiceV1;
 import com.memecommerce.cart.port.service.CartCommandServiceV1;
 import com.memecommerce.cart.port.service.CartQueryServiceV1;
 import com.memecommerce.cart.port.usecase.command.CreateCartCommand;
+import com.memecommerce.cart.port.usecase.command.PatchCartItemQuantityCommand;
 import com.memecommerce.cart.port.usecase.query.GetCartSummaryPageQuery;
 import com.memecommerce.cart.port.usecase.request.CreateCartItemRequest;
 import com.memecommerce.cart.port.usecase.request.GetCartSummaryPageRequest;
+import com.memecommerce.cart.port.usecase.request.PatchCartItemQuantityRequest;
 import com.memecommerce.cart.port.usecase.response.CreateCartItemResponse;
 import com.memecommerce.cart.port.usecase.response.GetCartSummaryPageResponse;
+import com.memecommerce.cart.port.usecase.response.PatchCartItemQuantityResponse;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
@@ -79,5 +82,31 @@ public class CartApplicationServiceImplV1 implements CartApplicationServiceV1 {
             request.getPageRequest()));
 
     return GetCartSummaryPageResponse.listOf(cartPageResult);
+  }
+
+  @Override
+  public PatchCartItemQuantityResponse patchItemQuantity(
+      PatchCartItemQuantityRequest request) {
+    // 1) 사용자 식별 스냅샷 조회
+    UserIdentitySnapshot userIdentitySnapshot =
+        userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+
+    // 2) 변경 대상 장바구니 항목 조회
+    Cart before = queryService.getById(request.getId());
+
+    // 3) 장바구니 항목 수량 변경 정책 검증
+    policies.validatePatchItemQuantity(
+        request, userIdentitySnapshot, before);
+
+    // 4) 장바구니 항목 수량 변경
+    Cart after = commandService.patchItemQuantity(
+        PatchCartItemQuantityCommand.of(
+            before.getId(),
+            request.getQuantity(),
+            before.getUnitPrice(),
+            before.getVer()));
+
+    // 5) 최종 응답 변환
+    return PatchCartItemQuantityResponse.from(after);
   }
 }

@@ -26,6 +26,6 @@ final class CartRepositorySupport {
   static Map<String, AttributeValue> pk(String id) {
     if (id == null || id.isBlank())
       throw new CartCustomException(CartExceptionCode.NOT_FOUND);
-    return Map.of(CartDdbConstants.FILED_ID, AttributeValue.fromS(id));
+    return Map.of(CartDdbConstants.FIELD_ID, AttributeValue.fromS(id));
   }
 }

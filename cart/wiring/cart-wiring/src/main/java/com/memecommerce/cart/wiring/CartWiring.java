@@ -4,8 +4,8 @@ import com.memecommerce.cart.app.CartApplicationServiceImplV1;
 import com.memecommerce.cart.app.policy.CartPolicies;
 import com.memecommerce.cart.app.policy.create.CreateCartPolicy;
 import com.memecommerce.cart.app.policy.create.CreateCartPolicyImplV1;
-import com.memecommerce.cart.app.policy.patch.PatchCartPolicy;
-import com.memecommerce.cart.app.policy.patch.PatchCartPolicyImplV1;
+import com.memecommerce.cart.app.policy.patch.PatchCartItemQuantityPolicy;
+import com.memecommerce.cart.app.policy.patch.PatchCartItemQuantityPolicyImplV1;
 import com.memecommerce.cart.domain.factory.CartFactory;
 import com.memecommerce.cart.infra.repository.CartAtomicRepositoryImplV1;
 import com.memecommerce.cart.infra.repository.CartQueryRepositoryImplV1;
@@ -37,7 +37,7 @@ public class CartWiring {
   private static volatile CartFactory cachedFactory;
   private static volatile CartValidator cachedValidator;
   private static volatile CreateCartPolicy cachedCreatePolicy;
-  private static volatile PatchCartPolicy cachedPatchPolicy;
+  private static volatile PatchCartItemQuantityPolicy cachedPatchPolicy;
   private static volatile CartPolicies cachedPolicies;
   private static volatile CartApplicationServiceV1 cachedCartApplicationService;
   private static volatile CartQueryServiceV1 cachedQueryService;
@@ -97,13 +97,13 @@ public class CartWiring {
     }
   }
 
-  private static PatchCartPolicy patchPolicy() {
-    PatchCartPolicy local = cachedPatchPolicy;
+  private static PatchCartItemQuantityPolicy patchPolicy() {
+    PatchCartItemQuantityPolicy local = cachedPatchPolicy;
     if (local != null) return local;
 
     synchronized (CartWiring.class) {
       if (cachedPatchPolicy == null) {
-        cachedPatchPolicy = new PatchCartPolicyImplV1();
+        cachedPatchPolicy = new PatchCartItemQuantityPolicyImplV1();
       }
       return cachedPatchPolicy;
     }

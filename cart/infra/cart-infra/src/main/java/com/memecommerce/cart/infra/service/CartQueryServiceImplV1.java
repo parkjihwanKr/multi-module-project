@@ -1,6 +1,8 @@
 package com.memecommerce.cart.infra.service;
 
 import com.memecommerce.cart.domain.entity.Cart;
+import com.memecommerce.cart.domain.exception.CartCustomException;
+import com.memecommerce.cart.domain.exception.CartExceptionCode;
 import com.memecommerce.cart.port.repository.CartQueryRepositoryV1;
 import com.memecommerce.cart.port.service.CartQueryServiceV1;
 import com.memecommerce.cart.port.usecase.query.GetCartSummaryPageQuery;
@@ -10,6 +12,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class CartQueryServiceImplV1 implements CartQueryServiceV1 {
   private final CartQueryRepositoryV1 queryRepository;
+
+  @Override
+  public Cart getById(String id) {
+    return queryRepository.findById(id).orElseThrow(
+        () -> new CartCustomException(CartExceptionCode.NOT_FOUND));
+  }
 
   @Override
   public PageResult<Cart> getSummaryPage(GetCartSummaryPageQuery query) {

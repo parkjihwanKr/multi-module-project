@@ -5,6 +5,7 @@ import com.memecommerce.cart.domain.factory.CartFactory;
 import com.memecommerce.cart.port.repository.CartAtomicRepositoryV1;
 import com.memecommerce.cart.port.service.CartCommandServiceV1;
 import com.memecommerce.cart.port.usecase.command.CreateCartCommand;
+import com.memecommerce.cart.port.usecase.command.PatchCartItemQuantityCommand;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,11 @@ public class CartCommandServiceImplV1 implements CartCommandServiceV1 {
     atomicRepository.create(cart);
 
     return cart;
+  }
+
+  @Override
+  public Cart patchItemQuantity(PatchCartItemQuantityCommand command) {
+    return atomicRepository.patchItemQuantity(command, getNow());
   }
 
   private Instant getNow(){

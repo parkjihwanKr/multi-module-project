@@ -12,26 +12,32 @@ public enum CartExceptionCode {
       HttpStatusCode.NOT_FOUND, "CART-001",
       "해당 장바구니를 찾을 수 없습니다."),
   REQUIRED_DYNAMO_CLIENT(
-      HttpStatusCode.BAD_REQUEST, "CART-002",
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "CART-002",
       "해당 장바구니가 DynamoDb와 연결되지 않았습니다."),
   REQUIRED_TABLE(
-      HttpStatusCode.BAD_REQUEST, "CART-003",
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "CART-003",
       "해당 장바구니 테이블이 구성되지 않았습니다."),
-  REQUIRED_FILED(
+  REQUIRED_FIELD(
       HttpStatusCode.BAD_REQUEST, "CART-004",
       "특정 필드가 누락되었습니다."),
   CONFLICT(
       409, "CART-005",
       "해당 장바구니 API 요청 도중, 동시 요청 건이 많아 충돌하였습니다."),
   NOT_EXIST_TARGET_SNAPSHOT(
-      HttpStatusCode.BAD_REQUEST, "CART-006",
+      HttpStatusCode.NOT_FOUND, "CART-006",
       "장바구니에 등록할 상품/이모지/밈모지가 존재하지 않습니다."),
   NOT_EXIST_VALIDATE_FILE(
       HttpStatusCode.BAD_REQUEST, "CART-007",
       "검증을 해야할 파일들 중 하나 이상이 없습니다."),
   DDB_ERROR(
-      HttpStatusCode.BAD_REQUEST, "CART-008",
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "CART-008",
       "장바구니 데이터 처리 중 오류가 발생했습니다."),
+  PATCH_CART_ITEM_QUANTITY_SAME_AS_CURRENT(
+      HttpStatusCode.BAD_REQUEST, "CART-009",
+      "현재 장바구니에 담긴 수량과 요청하신 상품의 수량이 같습니다."),
+  CART_ITEM_OWNER_MISMATCH(
+      HttpStatusCode.FORBIDDEN, "CART-010",
+      "현재 장바구니의 소유자가 아닙니다."),
   ;
 
   private final int httpStatus;

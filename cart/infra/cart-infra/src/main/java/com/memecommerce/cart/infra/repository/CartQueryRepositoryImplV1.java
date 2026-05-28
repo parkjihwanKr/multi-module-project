@@ -15,9 +15,12 @@ import com.memecommerce.platform.aws.ddb.codec.CursorCodec;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
+import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
@@ -31,6 +34,36 @@ public class CartQueryRepositoryImplV1 implements CartQueryRepositoryV1 {
     this.dynamoDbClient = CartRepositorySupport.requireDynamoDbClient(dynamoDbClient);
     this.table = CartRepositorySupport.requireTable(table);
     this.validator = Objects.requireNonNull(validator);
+  }
+
+  @Override
+  public Optional<Cart> findById(String id) {
+    // 1) id 검증
+    validator.validateId(id);
+
+    // 2) DynamoDB 단건 조회 Key 생성
+    Map<String, AttributeValue> key = Map.of(
+        CartDdbConstants.FIELD_ID, AttributeValue.builder().s(id).build());
+
+    GetItemResponse response;
+    try {
+      // 3) PK 기반으로 이모지 팩 단건 조회
+      response = dynamoDbClient.getItem(
+          GetItemRequest.builder()
+              .tableName(table)
+              .key(key)
+              .build());
+    } catch (DynamoDbException ddbException) {
+      // 4) DynamoDB 처리 실패를 도메인 예외로 변환
+      throw new CartCustomException(CartExceptionCode.DDB_ERROR);
+    }
+
+    // 5) 조회 결과가 없으면 Optional.empty 반환
+    if (response.item() == null || response.item().isEmpty())
+      return Optional.empty();
+
+    // 6) 조회된 Item을 도메인 객체로 변환
+    return Optional.of(CartItemMapper.toDomain(response.item()));
   }
 
   @Override

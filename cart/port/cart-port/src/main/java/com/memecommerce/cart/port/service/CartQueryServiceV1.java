@@ -5,6 +5,6 @@ import com.memecommerce.cart.port.usecase.query.GetCartSummaryPageQuery;
 import com.memecommerce.common.pagination.PageResult;
 
 public interface CartQueryServiceV1 {
-
+  Cart getById(String id);
   PageResult<Cart> getSummaryPage(GetCartSummaryPageQuery query);
 }
