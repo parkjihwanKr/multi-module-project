@@ -2,7 +2,6 @@ package com.memecommerce.cart.infra.constant;
 
 public class CartDdbConstants {
   private CartDdbConstants() {}
-
   public static final String FIELD_ID = "id";
   public static final String FIELD_USER_SUB = "userSub";
   public static final String FIELD_ITEM_TYPE = "itemType";
@@ -12,7 +11,6 @@ public class CartDdbConstants {
   public static final String FIELD_QUANTITY = "quantity";
   public static final String FIELD_UNIT_PRICE = "unitPrice";
   public static final String FIELD_TOTAL_PRICE = "totalPrice";
-  public static final String FIELD_SELECTED = "selected";
   public static final String FIELD_CREATED_AT = "createdAt";
   public static final String FIELD_UPDATED_AT = "updatedAt";
   public static final String FIELD_VER = "ver";
@@ -26,7 +24,6 @@ public class CartDdbConstants {
   public static final String NAME_QUANTITY = "#quantity";
   public static final String NAME_UNIT_PRICE = "#unitPrice";
   public static final String NAME_TOTAL_PRICE = "#totalPrice";
-  public static final String NAME_SELECTED = "#selected";
   public static final String NAME_CREATED_AT = "#createdAt";
   public static final String NAME_UPDATED_AT = "#updatedAt";
   public static final String NAME_VER = "#ver";
@@ -48,7 +45,6 @@ public class CartDdbConstants {
           + NAME_QUANTITY + ", "
           + NAME_UNIT_PRICE + ", "
           + NAME_TOTAL_PRICE + ", "
-          + NAME_SELECTED + ", "
           + NAME_CREATED_AT + ", "
           + NAME_UPDATED_AT + ", "
           + NAME_VER;

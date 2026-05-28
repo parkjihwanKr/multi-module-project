@@ -38,6 +38,12 @@ public enum CartExceptionCode {
   CART_ITEM_OWNER_MISMATCH(
       HttpStatusCode.FORBIDDEN, "CART-010",
       "현재 장바구니의 소유자가 아닙니다."),
+  REQUIRED_DELETE_ITEM_IDS(
+      HttpStatusCode.BAD_REQUEST, "CART-011",
+      "삭제할 아이템 아이디를 요청 받지 못했습니다."),
+  DELETE_ITEM_REQUEST_SIZE_MAX(
+      HttpStatusCode.BAD_REQUEST, "CART-012",
+      "한 요청에 삭제할 수 있는 장바구니의 갯수는 20개가 최대입니다."),
   ;
 
   private final int httpStatus;

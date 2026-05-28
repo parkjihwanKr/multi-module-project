@@ -9,18 +9,25 @@ import com.memecommerce.cart.infra.validator.CartValidator;
 import com.memecommerce.cart.port.repository.CartAtomicRepositoryV1;
 import com.memecommerce.cart.port.usecase.command.PatchCartItemQuantityCommand;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.BatchWriteItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.BatchWriteItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.DeleteRequest;
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
+import software.amazon.awssdk.services.dynamodb.model.WriteRequest;
 
 public class CartAtomicRepositoryImplV1 implements CartAtomicRepositoryV1 {
+  private static final int BATCH_GET_THRESHOLD = 5;
   private final DynamoDbClient dynamoDbClient;
   private final String table;
   private final CartValidator validator;
@@ -109,6 +116,96 @@ public class CartAtomicRepositoryImplV1 implements CartAtomicRepositoryV1 {
     } catch (DynamoDbException ddbException) {
       // 6) DynamoDB 처리 실패를 도메인 예외로 변환
       throw new CartCustomException(CartExceptionCode.DDB_ERROR);
+    }
+  }
+
+  @Override
+  public void hardDeleteByIdList(List<String> idList) {
+    // 1) 삭제 대상 ID 목록 검증
+    validator.validateIdList(idList);
+
+    // 2) 삭제 대상이 많으면 BatchWriteItem으로 삭제
+    if (idList.size() >= BATCH_GET_THRESHOLD) {
+      hardDeleteByIdListWithBatch(idList);
+      return;
+    }
+
+    // 3) 삭제 대상이 적으면 DeleteItemRequest 반복 삭제
+    hardDeleteByIdListWithDeleteItem(idList);
+  }
+
+  private void hardDeleteByIdListWithDeleteItem(List<String> idList) {
+    for (String id : idList) {
+      // 1) 삭제 대상이 존재할 때만 삭제되도록 DeleteItem 요청 생성
+      DeleteItemRequest request = DeleteItemRequest.builder()
+          .tableName(table)
+          .key(CartRepositorySupport.pk(id))
+          .conditionExpression(CartDdbConstants.CONDITION_EXISTS_ID)
+          .expressionAttributeNames(
+              Map.of(
+                  CartDdbConstants.NAME_ID,
+                  CartDdbConstants.FIELD_ID
+              )
+          )
+          .build();
+
+      try {
+        // 2) 장바구니 항목 단건 삭제
+        dynamoDbClient.deleteItem(request);
+      } catch (ConditionalCheckFailedException ccfe) {
+        // 3) 삭제 대상이 없으면 충돌 예외로 변환
+        throw new CartCustomException(CartExceptionCode.CONFLICT);
+      } catch (DynamoDbException ddbException) {
+        // 4) DynamoDB 처리 실패를 도메인 예외로 변환
+        throw new CartCustomException(CartExceptionCode.DDB_ERROR);
+      }
+    }
+  }
+
+  private void hardDeleteByIdListWithBatch(List<String> idList) {
+    // 1) BatchWriteItem 삭제 요청 목록 생성
+    List<WriteRequest> writeRequests = idList.stream()
+        .map(this::deleteWriteRequest)
+        .toList();
+
+    // 2) BatchWriteItem 요청 생성
+    BatchWriteItemRequest request = BatchWriteItemRequest.builder()
+        .requestItems(Map.of(table, writeRequests))
+        .build();
+
+    try {
+      // 3) 장바구니 항목 일괄 삭제
+      BatchWriteItemResponse response = dynamoDbClient.batchWriteItem(request);
+
+      // 4) 처리되지 않은 삭제 요청 재시도
+      retryUnprocessedDeleteRequests(response);
+    } catch (DynamoDbException ddbException) {
+      // 5) DynamoDB 처리 실패를 도메인 예외로 변환
+      throw new CartCustomException(CartExceptionCode.DDB_ERROR);
+    }
+  }
+
+  private WriteRequest deleteWriteRequest(String id) {
+    return WriteRequest.builder()
+        .deleteRequest(
+            DeleteRequest.builder()
+                .key(CartRepositorySupport.pk(id))
+                .build())
+        .build();
+  }
+
+  private void retryUnprocessedDeleteRequests(BatchWriteItemResponse response) {
+    // 1) 처리되지 않은 삭제 요청 추출
+    Map<String, List<WriteRequest>> unprocessedItems = response.unprocessedItems();
+
+    // 2) DynamoDB가 처리하지 못한 요청이 없을 때까지 재시도
+    while (unprocessedItems != null && !unprocessedItems.isEmpty()) {
+      BatchWriteItemResponse retryResponse = dynamoDbClient.batchWriteItem(
+          BatchWriteItemRequest.builder()
+              .requestItems(unprocessedItems)
+              .build());
+
+      unprocessedItems = retryResponse.unprocessedItems();
     }
   }
 }

@@ -2,6 +2,7 @@ package com.memecommerce.cart.port.app;
 
 import com.memecommerce.cart.port.usecase.request.CreateCartItemRequest;
 import com.memecommerce.cart.port.usecase.request.GetCartSummaryPageRequest;
+import com.memecommerce.cart.port.usecase.request.HardDeleteCartRequest;
 import com.memecommerce.cart.port.usecase.request.PatchCartItemQuantityRequest;
 import com.memecommerce.cart.port.usecase.response.CreateCartItemResponse;
 import com.memecommerce.cart.port.usecase.response.GetCartSummaryPageResponse;
@@ -14,4 +15,5 @@ public interface CartApplicationServiceV1 {
       GetCartSummaryPageRequest request);
   PatchCartItemQuantityResponse patchItemQuantity(
       PatchCartItemQuantityRequest request);
+  void hardDelete(HardDeleteCartRequest request);
 }

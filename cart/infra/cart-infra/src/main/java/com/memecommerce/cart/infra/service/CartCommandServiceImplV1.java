@@ -8,6 +8,7 @@ import com.memecommerce.cart.port.usecase.command.CreateCartCommand;
 import com.memecommerce.cart.port.usecase.command.PatchCartItemQuantityCommand;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -39,6 +40,10 @@ public class CartCommandServiceImplV1 implements CartCommandServiceV1 {
     return atomicRepository.patchItemQuantity(command, getNow());
   }
 
+  @Override
+  public void hardDeleteByIdList(List<String> idList) {
+    atomicRepository.hardDeleteByIdList(idList);
+  }
   private Instant getNow(){
     return Instant.now(clock);
   }

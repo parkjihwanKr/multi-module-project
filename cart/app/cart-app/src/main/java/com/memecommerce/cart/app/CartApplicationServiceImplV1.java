@@ -8,9 +8,11 @@ import com.memecommerce.cart.port.service.CartCommandServiceV1;
 import com.memecommerce.cart.port.service.CartQueryServiceV1;
 import com.memecommerce.cart.port.usecase.command.CreateCartCommand;
 import com.memecommerce.cart.port.usecase.command.PatchCartItemQuantityCommand;
+import com.memecommerce.cart.port.usecase.query.GetCartQuery;
 import com.memecommerce.cart.port.usecase.query.GetCartSummaryPageQuery;
 import com.memecommerce.cart.port.usecase.request.CreateCartItemRequest;
 import com.memecommerce.cart.port.usecase.request.GetCartSummaryPageRequest;
+import com.memecommerce.cart.port.usecase.request.HardDeleteCartRequest;
 import com.memecommerce.cart.port.usecase.request.PatchCartItemQuantityRequest;
 import com.memecommerce.cart.port.usecase.response.CreateCartItemResponse;
 import com.memecommerce.cart.port.usecase.response.GetCartSummaryPageResponse;
@@ -21,6 +23,7 @@ import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -37,11 +40,11 @@ public class CartApplicationServiceImplV1 implements CartApplicationServiceV1 {
 
   @Override
   public CreateCartItemResponse createItem(CreateCartItemRequest request) {
-    // 1) 사용자 조회
+    // 1) 사용자 식별 스냅샷 조회
     UserIdentitySnapshot userIdentitySnapshot =
         userQueryOutboundPort.getIdentitySnapshot(request.getSub());
 
-    // 2) 장바구니 대상 스냅샷 조회
+    // 2) 장바구니에 담을 대상 유형에 맞는 스냅샷 조회
     CartTargetSnapshot targetSnapshot;
     if (request.getItemType().isProduct()) {
       targetSnapshot = CartTargetSnapshot.productOf(
@@ -54,9 +57,10 @@ public class CartApplicationServiceImplV1 implements CartApplicationServiceV1 {
           memeEmojiQueryOutboundPort.getSnapshotById(request.getItemId()));
     }
 
+    // 3) 장바구니 항목 생성 정책 검증
     policies.validateCreate(request, userIdentitySnapshot, targetSnapshot);
 
-    // 4) 장바구니 생성
+    // 4) 장바구니 항목 생성
     Cart cart = commandService.create(
         CreateCartCommand.of(
             userIdentitySnapshot.getSub(),
@@ -67,20 +71,23 @@ public class CartApplicationServiceImplV1 implements CartApplicationServiceV1 {
             targetSnapshot.getUnitPrice(),
             request.getQuantity()));
 
-    // 5) 응답 변환
+    // 5) 생성된 장바구니 항목 응답 변환
     return CreateCartItemResponse.from(cart);
   }
 
   @Override
   public PageResult<GetCartSummaryPageResponse> getSummaryPage(GetCartSummaryPageRequest request) {
+    // 1) 사용자 식별 스냅샷 조회
     UserIdentitySnapshot userIdentitySnapshot =
         userQueryOutboundPort.getIdentitySnapshot(request.getSub());
 
+    // 2) 사용자 기준 장바구니 요약 페이지 조회
     PageResult<Cart> cartPageResult = queryService.getSummaryPage(
         GetCartSummaryPageQuery.of(
             userIdentitySnapshot.getSub(),
             request.getPageRequest()));
 
+    // 3) 장바구니 요약 페이지 응답 변환
     return GetCartSummaryPageResponse.listOf(cartPageResult);
   }
 
@@ -106,7 +113,27 @@ public class CartApplicationServiceImplV1 implements CartApplicationServiceV1 {
             before.getUnitPrice(),
             before.getVer()));
 
-    // 5) 최종 응답 변환
+    // 5) 변경된 장바구니 항목 응답 변환
     return PatchCartItemQuantityResponse.from(after);
+  }
+
+  @Override
+  public void hardDelete(HardDeleteCartRequest request) {
+    // 1) 사용자 식별 스냅샷 조회
+    UserIdentitySnapshot userIdentitySnapshot =
+        userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+
+    // 2) 삭제 요청된 장바구니 항목 목록 조회
+    List<Cart> carts = queryService.getAll(
+        GetCartQuery.of(request.getItemIdList(), request.getSub()));
+
+    // 3) 장바구니 항목 삭제 정책 검증
+    policies.validateHardDelete(request, userIdentitySnapshot, carts);
+
+    // 4) 검증된 장바구니 항목 ID 목록으로 삭제 처리
+    commandService.hardDeleteByIdList(
+        carts.stream()
+            .map(Cart::getId)
+            .toList());
   }
 }

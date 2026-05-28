@@ -4,6 +4,8 @@ import com.memecommerce.cart.app.CartApplicationServiceImplV1;
 import com.memecommerce.cart.app.policy.CartPolicies;
 import com.memecommerce.cart.app.policy.create.CreateCartPolicy;
 import com.memecommerce.cart.app.policy.create.CreateCartPolicyImplV1;
+import com.memecommerce.cart.app.policy.delete.HardDeleteCartPolicy;
+import com.memecommerce.cart.app.policy.delete.HardDeleteCartPolicyImplV1;
 import com.memecommerce.cart.app.policy.patch.PatchCartItemQuantityPolicy;
 import com.memecommerce.cart.app.policy.patch.PatchCartItemQuantityPolicyImplV1;
 import com.memecommerce.cart.domain.factory.CartFactory;
@@ -38,6 +40,7 @@ public class CartWiring {
   private static volatile CartValidator cachedValidator;
   private static volatile CreateCartPolicy cachedCreatePolicy;
   private static volatile PatchCartItemQuantityPolicy cachedPatchPolicy;
+  private static volatile HardDeleteCartPolicy cachedHardDeletePolicy;
   private static volatile CartPolicies cachedPolicies;
   private static volatile CartApplicationServiceV1 cachedCartApplicationService;
   private static volatile CartQueryServiceV1 cachedQueryService;
@@ -109,13 +112,26 @@ public class CartWiring {
     }
   }
 
+  private static HardDeleteCartPolicy hardDeletePolicy() {
+    HardDeleteCartPolicy local = cachedHardDeletePolicy;
+    if (local != null) return local;
+
+    synchronized (CartWiring.class) {
+      if (cachedHardDeletePolicy == null) {
+        cachedHardDeletePolicy = new HardDeleteCartPolicyImplV1();
+      }
+      return cachedHardDeletePolicy;
+    }
+  }
+
   public static CartPolicies policies() {
     CartPolicies local = cachedPolicies;
     if (local != null) return local;
 
     synchronized (CartWiring.class) {
       if (cachedPolicies == null) {
-        cachedPolicies = new CartPolicies(createPolicy(), patchPolicy());
+        cachedPolicies = new CartPolicies(
+            createPolicy(), patchPolicy(), hardDeletePolicy());
       }
       return cachedPolicies;
     }

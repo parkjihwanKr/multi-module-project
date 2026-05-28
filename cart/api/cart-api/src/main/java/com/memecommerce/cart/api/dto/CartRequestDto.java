@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -55,20 +56,8 @@ public class CartRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
-  public static class ClearDto {
-
-    @NotNull(message = "장바구니 전체 비우기 확인 값은 필수입니다.")
-    private Boolean confirm;
-  }
-
-  @Getter
-  @Builder
-  @AllArgsConstructor
-  @NoArgsConstructor
-  public static class GetDeletedListDto {
-
-    @NotNull(message = "조회 개수는 필수입니다.")
-    @Positive(message = "조회 개수는 1 이상이어야 합니다.")
-    private Integer limit;
+  public static class DeletedListDto {
+    @NotNull(message = "삭제할 아이디 리스트는 필수입니다.")
+    private List<String> itemIdList;
   }
 }

@@ -7,6 +7,7 @@ import com.memecommerce.cart.port.usecase.command.PatchCartItemQuantityCommand;
 import com.memecommerce.cart.port.usecase.query.GetCartSummaryPageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 public class CartValidator {
 
@@ -45,7 +46,51 @@ public class CartValidator {
       PatchCartItemQuantityCommand command, Instant now){
     // if (command == null)
   }
-  
+
+  public void validateIdList(List<String> idList) {
+    // 1) ID 목록 존재 여부 검증
+    if (idList == null || idList.isEmpty()) {
+      throw new CartCustomException(CartExceptionCode.REQUIRED_DELETE_ITEM_IDS);
+    }
+
+    // 2) ID 목록 내부의 빈 값 검증
+    boolean hasBlank = idList.stream()
+        .anyMatch(id -> id == null || id.isBlank());
+
+    if (hasBlank) {
+      throw new CartCustomException(CartExceptionCode.REQUIRED_FIELD, "idList");
+    }
+
+    // 3) 장바구니 페이지 최대 개수 기준 검증
+    if (idList.size() > 20) {
+      throw new CartCustomException(CartExceptionCode.DELETE_ITEM_REQUEST_SIZE_MAX);
+    }
+  }
+
+  public void validateFindAll(List<String> idList, String sub){
+    // 1) ID 목록 존재 여부 검증
+    if (idList == null || idList.isEmpty()) {
+      throw new CartCustomException(CartExceptionCode.REQUIRED_DELETE_ITEM_IDS);
+    }
+
+    // 2) ID 목록 내부의 빈 값 검증
+    boolean hasBlank = idList.stream()
+        .anyMatch(id -> id == null || id.isBlank());
+
+    if (hasBlank) {
+      throw new CartCustomException(CartExceptionCode.REQUIRED_FIELD, "idList");
+    }
+
+    // 3) 장바구니 페이지 최대 개수 기준 검증
+    if (idList.size() > 20) {
+      throw new CartCustomException(CartExceptionCode.DELETE_ITEM_REQUEST_SIZE_MAX);
+    }
+
+    if(isBlank(sub)){
+      throw new CartCustomException(CartExceptionCode.CART_ITEM_OWNER_MISMATCH);
+    }
+  }
+
   private boolean isBlank(String value) {
     return value == null || value.isBlank();
   }

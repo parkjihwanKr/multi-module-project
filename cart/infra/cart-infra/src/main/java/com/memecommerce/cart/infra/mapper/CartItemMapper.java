@@ -23,7 +23,6 @@ public class CartItemMapper {
     putNumber(item, CartDdbConstants.FIELD_QUANTITY, cart.getQuantity());
     putDecimal(item, CartDdbConstants.FIELD_UNIT_PRICE, cart.getUnitPrice());
     putDecimal(item, CartDdbConstants.FIELD_TOTAL_PRICE, cart.getTotalPrice());
-    item.put(CartDdbConstants.FIELD_SELECTED, AttributeValue.fromBool(cart.isSelected()));
     putInstant(item, CartDdbConstants.FIELD_CREATED_AT, cart.getCreatedAt());
     putInstant(item, CartDdbConstants.FIELD_UPDATED_AT, cart.getUpdatedAt());
     putNumber(item, CartDdbConstants.FIELD_VER, cart.getVer());
@@ -41,7 +40,6 @@ public class CartItemMapper {
         .quantity(longValue(item, CartDdbConstants.FIELD_QUANTITY))
         .unitPrice(decimalValue(item, CartDdbConstants.FIELD_UNIT_PRICE))
         .totalPrice(decimalValue(item, CartDdbConstants.FIELD_TOTAL_PRICE))
-        .selected(booleanValue(item, CartDdbConstants.FIELD_SELECTED))
         .createdAt(instantValue(item, CartDdbConstants.FIELD_CREATED_AT))
         .updatedAt(instantValue(item, CartDdbConstants.FIELD_UPDATED_AT))
         .ver(longObjectValue(item, CartDdbConstants.FIELD_VER))

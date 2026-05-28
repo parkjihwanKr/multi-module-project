@@ -25,7 +25,6 @@ public final class Cart {
   private final long quantity;
   private final BigDecimal unitPrice;
   private final BigDecimal totalPrice;
-  private final boolean selected;
   private final Instant createdAt;
   private final Instant updatedAt;
   private final Long ver;
@@ -40,7 +39,6 @@ public final class Cart {
       long quantity,
       BigDecimal unitPrice,
       BigDecimal totalPrice,
-      boolean selected,
       Instant createdAt,
       Instant updatedAt,
       Long ver) {
@@ -53,7 +51,6 @@ public final class Cart {
     this.quantity = quantity;
     this.unitPrice = unitPrice;
     this.totalPrice = totalPrice;
-    this.selected = selected;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
     this.ver = ver;
@@ -111,11 +108,6 @@ public final class Cart {
     return totalPrice;
   }
 
-  @DynamoDbAttribute("selected")
-  public boolean isSelected() {
-    return selected;
-  }
-
   @DynamoDbAttribute("createdAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   @DynamoDbSecondarySortKey(indexNames = USER_SUB_CREATED_AT_INDEX)
@@ -145,7 +137,6 @@ public final class Cart {
         .quantity(quantity)
         .unitPrice(unitPrice)
         .totalPrice(totalPrice)
-        .selected(selected)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
         .ver(ver);
@@ -199,7 +190,6 @@ public final class Cart {
           quantity,
           unitPrice,
           totalPrice,
-          selected,
           createdAt,
           updatedAt,
           ver);
