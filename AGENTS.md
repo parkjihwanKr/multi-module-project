@@ -629,6 +629,27 @@ PageResult<GetMemeListResponse>
 PageResult<GetPostSummaryResponse>
 ```
 
+### Response DTO Serialization Rules
+
+`StandardResponse<T>` 안의 `T`는 client-facing Response 객체이므로, JSON 직렬화 결과가 명확한 타입만 노출한다.
+
+- `Instant`, `LocalDateTime`, `ZonedDateTime` 등 시간 타입은 Response 객체에서 `String`으로 변환한다.
+  - `:common:utils` 모듈의 `UseCaseSupport`를 이용하여 `String`으로 변환한다.
+  - `Instant`는 `UseCaseSupport#isoInstant`를 사용한다.
+  - 권장 형식은 ISO-8601 문자열이다.
+  - 예: `createdAt: "2026-05-27T12:34:56Z"`
+
+- `BigDecimal`은 프론트 사용 목적에 따라 변환한다.
+  - KRW 금액처럼 정수 단위가 보장되는 값은 `long` 또는 `int` amount로 변환한다.
+    - 예: `priceAmount: 12900`
+  - 소수 정밀도가 중요한 값은 `String`으로 변환한다.
+    - 예: `discountRate: "0.125"`, `exchangeRate: "1391.45"`
+  - client-facing Response에서 `BigDecimal`을 그대로 노출하지 않는다.
+
+- `Enum` 형태는 Response 객체에서 `String`으로 변환하여 응답한다.
+
+- Response 객체는 domain/entity를 그대로 노출하지 않고, 필요한 필드만 명시적으로 구성한다.
+
 ---
 
 ## Page Handler Rules
@@ -1137,6 +1158,18 @@ Codex는 back 작업 시 다음 순서를 따른다.
 9. compile / test 가능한지 확인
 10. 변경 요약 제공
 ```
+
+### Back 작업 1,2번 상세
+
+1. 관련 Handler 확인
+   - 사용자가 특정 모듈을 말하면 해당 Gradle module의 `:adapters:lambda` 모듈을 먼저 확인한다.
+   - 예: `user` 모듈이면 Gradle path는 `:user:adapters:lambda`이고, `settings.gradle`의 project name 기준 예시는 `user-adapters-lambda`이다.
+   - Handler는 해당 `:adapters:lambda` 모듈 안의 `*Handler.class`를 기준으로 확인한다.
+   - 예외: `user`의 로그인 프로세스는 AWS Cognito와 연결되어 있으므로, 일반 `:user:adapters:lambda`가 아니라 Cognito UserPool trigger 모듈을 우선 확인한다. 현재 `settings.gradle` 기준 Gradle path는 `:user:triggers:cognito-userpool`이다.
+
+2. Route path 확인
+   - Route path는 각 `:adapters:lambda` 모듈 안의 `*Handler.class` 선언 위 주석에 적힌 내용을 확인한다.
+   - Handler 클래스 주석에 적힌 route를 우선 신뢰하고, 필요할 때만 추가 설정 파일을 좁게 확인한다.
 
 프론트 연동 작업에서는 다음 순서를 따른다.
 

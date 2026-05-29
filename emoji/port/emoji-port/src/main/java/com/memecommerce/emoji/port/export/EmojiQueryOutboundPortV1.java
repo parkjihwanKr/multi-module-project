@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 public interface EmojiQueryOutboundPortV1 {
-  EmojiPackSnapshot getById(String id);
+  EmojiPackSnapshot getSnapshotById(String id);
   Map<String, EmojiPackSnapshot> getByIds(Set<String> ids);
   EmojiPackImageSnapshot getImageSnapshotById(String id);
   Map<String, EmojiPackImageSnapshot> getImageSnapshotsByIds(Set<String> ids);

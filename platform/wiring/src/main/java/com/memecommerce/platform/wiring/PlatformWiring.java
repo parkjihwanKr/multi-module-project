@@ -1,5 +1,7 @@
 package com.memecommerce.platform.wiring;
 
+import com.memecommerce.cart.port.app.CartApplicationServiceV1;
+import com.memecommerce.cart.wiring.CartWiring;
 import com.memecommerce.comment.port.app.CommentApplicationServiceV1;
 import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
 import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
@@ -248,6 +250,9 @@ public final class PlatformWiring {
   private static volatile ReactionApplicationServiceV1 cachedReactionApplicationService;
   private static volatile ReactionCleanupApplicationServiceV1 cachedReactionCleanupApplicationService;
   private static volatile ReactionQueryServiceV1 cachedReactionQueryService;
+
+  // Cart BC
+  private static volatile CartApplicationServiceV1 cachedCartApplicationService;
 
   public static ProductApplicationServiceV1 productApplicationService() {
     if (cachedProductApp != null) return cachedProductApp;
@@ -753,6 +758,24 @@ public final class PlatformWiring {
                 emojiQueryOutboundPort());
       }
       return cachedReactionApplicationService;
+    }
+  }
+
+  public static CartApplicationServiceV1 cartApplicationService() {
+    if (cachedCartApplicationService != null)
+      return cachedCartApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedCartApplicationService == null) {
+        cachedCartApplicationService =
+            CartWiring.applicationService(
+                userQueryOutboundPort(),
+                productQueryOutboundPort(),
+                emojiQueryOutboundPort(),
+                memeEmojiQueryOutboundPort()
+            );
+      }
+      return cachedCartApplicationService;
     }
   }
 }

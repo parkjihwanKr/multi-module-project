@@ -11,8 +11,24 @@ include(
         ":common:utils",
         ":common:warmup",
         ":common:web",
-        ":common:wiring",
+        ":common:wiring"
+)
 
+include(
+        ":platform",
+        ":platform:core",
+        ":platform:lambda",
+        ":platform:lambda:ddb",
+        ":platform:lambda:http",
+        ":platform:wiring",
+        ":platform:aws",
+        ":platform:aws:s3",
+        ":platform:aws:sqs",
+        ":platform:aws:ddb",
+        ":platform:aws:scheduler"
+)
+
+include(
         ":file",
         ":file:adapters",
         ":file:adapters:lambda",
@@ -27,8 +43,10 @@ include(
         ":file:port",
         ":file:port:file-port",
         ":file:wiring",
-        ":file:wiring:file-wiring",
+        ":file:wiring:file-wiring"
+)
 
+include(
         ":inventory",
         ":inventory:domain",
         ":inventory:domain:inventory-domain",
@@ -37,8 +55,10 @@ include(
         ":inventory:port",
         ":inventory:port:inventory-port",
         ":inventory:wiring",
-        ":inventory:wiring:inventory-wiring",
+        ":inventory:wiring:inventory-wiring"
+)
 
+include(
         ":order",
         ":order:adapters",
         ":order:adapters:lambda",
@@ -53,8 +73,10 @@ include(
         ":order:port",
         ":order:port:order-port",
         ":order:wiring",
-        ":order:wiring:order-wiring",
+        ":order:wiring:order-wiring"
+)
 
+include(
         ":payment",
         ":payment:adapters",
         ":payment:adapters:lambda",
@@ -70,20 +92,10 @@ include(
         ":payment:port",
         ":payment:port:payment-port",
         ":payment:wiring",
-        ":payment:wiring:payment-wiring",
+        ":payment:wiring:payment-wiring"
+)
 
-        ":platform",
-        ":platform:core",
-        ":platform:lambda",
-        ":platform:lambda:ddb",
-        ":platform:lambda:http",
-        ":platform:wiring",
-        ":platform:aws",
-        ":platform:aws:s3",
-        ":platform:aws:sqs",
-        ":platform:aws:ddb",
-        ":platform:aws:scheduler",
-
+include(
         ":product",
         ":product:adapters",
         ":product:adapters:lambda",
@@ -98,8 +110,10 @@ include(
         ":product:port",
         ":product:port:product-port",
         ":product:wiring",
-        ":product:wiring:product-wiring",
+        ":product:wiring:product-wiring"
+)
 
+include(
         ":promotion",
         ":promotion:adapters",
         ":promotion:adapters:lambda",
@@ -114,8 +128,10 @@ include(
         ":promotion:port",
         ":promotion:port:promotion-port",
         ":promotion:wiring",
-        ":promotion:wiring:promotion-wiring",
+        ":promotion:wiring:promotion-wiring"
+)
 
+include(
         ":reservation",
         ":reservation:domain",
         ":reservation:domain:reservation-domain",
@@ -124,8 +140,10 @@ include(
         ":reservation:port",
         ":reservation:port:reservation-port",
         ":reservation:wiring",
-        ":reservation:wiring:reservation-wiring",
+        ":reservation:wiring:reservation-wiring"
+)
 
+include(
         ":session",
         ":session:domain",
         ":session:domain:session-domain",
@@ -134,8 +152,10 @@ include(
         ":session:port",
         ":session:port:session-port",
         ":session:wiring",
-        ":session:wiring:session-wiring",
+        ":session:wiring:session-wiring"
+)
 
+include(
         ":user",
         ":user:adapters",
         ":user:adapters:lambda",
@@ -152,8 +172,10 @@ include(
         ":user:triggers",
         ":user:triggers:cognito-userpool",
         ":user:wiring",
-        ":user:wiring:user-wiring",
+        ":user:wiring:user-wiring"
+)
 
+include(
         ":meme",
         ":meme:adapters",
         ":meme:adapters:lambda",
@@ -168,8 +190,10 @@ include(
         ":meme:port",
         ":meme:port:meme-port",
         ":meme:wiring",
-        ":meme:wiring:meme-wiring",
+        ":meme:wiring:meme-wiring"
+)
 
+include(
         ":emoji",
         ":emoji:adapters",
         ":emoji:adapters:lambda",
@@ -184,8 +208,10 @@ include(
         ":emoji:port",
         ":emoji:port:emoji-port",
         ":emoji:wiring",
-        ":emoji:wiring:emoji-wiring",
+        ":emoji:wiring:emoji-wiring"
+)
 
+include(
         ":meme-emoji",
         ":meme-emoji:adapters",
         ":meme-emoji:adapters:lambda",
@@ -200,8 +226,10 @@ include(
         ":meme-emoji:port",
         ":meme-emoji:port:meme-emoji-port",
         ":meme-emoji:wiring",
-        ":meme-emoji:wiring:meme-emoji-wiring",
+        ":meme-emoji:wiring:meme-emoji-wiring"
+)
 
+include(
         ":notification",
         ":notification:adapters",
         ":notification:adapters:lambda",
@@ -216,8 +244,10 @@ include(
         ":notification:port",
         ":notification:port:notification-port",
         ":notification:wiring",
-        ":notification:wiring:notification-wiring",
+        ":notification:wiring:notification-wiring"
+)
 
+include(
         ":post",
         ":post:adapters",
         ":post:adapters:lambda",
@@ -232,8 +262,10 @@ include(
         ":post:port",
         ":post:port:post-port",
         ":post:wiring",
-        ":post:wiring:post-wiring",
+        ":post:wiring:post-wiring"
+)
 
+include(
         ":comment",
         ":comment:adapters",
         ":comment:adapters:lambda",
@@ -248,8 +280,10 @@ include(
         ":comment:port",
         ":comment:port:comment-port",
         ":comment:wiring",
-        ":comment:wiring:comment-wiring",
+        ":comment:wiring:comment-wiring"
+)
 
+include(
         ":reaction",
         ":reaction:adapters",
         ":reaction:adapters:lambda",
@@ -264,7 +298,25 @@ include(
         ":reaction:port",
         ":reaction:port:reaction-port",
         ":reaction:wiring",
-        ":reaction:wiring:reaction-wiring",
+        ":reaction:wiring:reaction-wiring"
+)
+
+include(
+        ":cart",
+        ":cart:adapters",
+        ":cart:adapters:lambda",
+        ":cart:api",
+        ":cart:api:cart-api",
+        ":cart:app",
+        ":cart:app:cart-app",
+        ":cart:domain",
+        ":cart:domain:cart-domain",
+        ":cart:infra",
+        ":cart:infra:cart-infra",
+        ":cart:port",
+        ":cart:port:cart-port",
+        ":cart:wiring",
+        ":cart:wiring:cart-wiring"
 )
 
 // adapters:lambda leaf name 충돌 방지
@@ -281,3 +333,4 @@ project(":notification:adapters:lambda").name = "notification-adapters-lambda"
 project(":post:adapters:lambda").name = "post-adapters-lambda"
 project(":comment:adapters:lambda").name = "comment-adapters-lambda"
 project(":reaction:adapters:lambda").name = "reaction-adapters-lambda"
+project(":cart:adapters:lambda").name = "cart-adapters-lambda"

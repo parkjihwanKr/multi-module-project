@@ -21,7 +21,7 @@ public class EmojiQueryOutboundPortImplV1 implements EmojiQueryOutboundPortV1 {
   private final EmojiQueryRepositoryV2 emojiQueryRepository;
 
   @Override
-  public EmojiPackSnapshot getById(String id){
+  public EmojiPackSnapshot getSnapshotById(String id){
     EmojiPack emojiPack = emojiQueryRepository.findById(id).orElseThrow(
         ()-> new EmojiCustomException(EmojiExceptionCode.NOT_FOUND));
     return EmojiPackSnapshot.from(emojiPack);
