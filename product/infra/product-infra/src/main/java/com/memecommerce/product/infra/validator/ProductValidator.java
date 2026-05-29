@@ -5,6 +5,7 @@ import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.infra.constants.ProductDdbConstants;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
 import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
 import java.time.Instant;
 
@@ -38,6 +39,13 @@ public class ProductValidator {
     requireNonNull("command", command);
     requireNonBlank(ProductDdbConstants.FIELD_ID, command.getId());
     requireNonBlank(ProductDdbConstants.FIELD_USER_SUB, command.getSub());
+    requireNonNull(ProductDdbConstants.FIELD_UPDATED_AT, now);
+  }
+
+  public void validateSoftDelete(
+      SoftDeleteRestoreProductCommand command, Instant now) {
+    requireNonNull("command", command);
+    requireNonBlank(ProductDdbConstants.FIELD_ID, command.getId());
     requireNonNull(ProductDdbConstants.FIELD_UPDATED_AT, now);
   }
 

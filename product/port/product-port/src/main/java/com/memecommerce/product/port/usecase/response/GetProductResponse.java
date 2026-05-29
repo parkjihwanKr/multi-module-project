@@ -1,4 +1,4 @@
-package com.memecommerce.product.port.usecase.result;
+package com.memecommerce.product.port.usecase.response;
 
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
@@ -10,7 +10,7 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class GetProductResult {
+public class GetProductResponse {
   private String id;
   private String name;
   private String description;
@@ -25,8 +25,8 @@ public class GetProductResult {
   private List<String> imageKeyList;
   private boolean certVisibility;
 
-  public static GetProductResult fromOwner(Product product) {
-    return GetProductResult.builder()
+  public static GetProductResponse fromOwner(Product product) {
+    return GetProductResponse.builder()
         .id(product.getId())
         .name(product.getName())
         .description(product.getDescription())
@@ -43,8 +43,8 @@ public class GetProductResult {
         .build();
   }
 
-  public static GetProductResult fromPublic(Product product) {
-    return GetProductResult.builder()
+  public static GetProductResponse fromPublic(Product product) {
+    return GetProductResponse.builder()
         .id(product.getId())
         .name(product.getName())
         .description(product.getDescription())

@@ -3,7 +3,7 @@ package com.memecommerce.product.port.usecase.command;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
+import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -31,7 +31,7 @@ public class UpdateTxnCommand {
   private final Instant createdAt;
 
   public static UpdateTxnCommand from(
-      Product before, UpdateProductCommand command, UpdateProductRequest request) {
+      Product before, UpdateProductCommand command, PatchProductRequest request) {
     return UpdateTxnCommand.builder()
         .id(command.getId())
         .userSub(command.getUserSub())

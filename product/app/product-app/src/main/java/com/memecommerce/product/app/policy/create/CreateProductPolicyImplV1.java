@@ -1,5 +1,6 @@
-package com.memecommerce.product.app.policy;
+package com.memecommerce.product.app.policy.create;
 
+import com.memecommerce.product.app.policy.ProductContentPolicy;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
 import lombok.RequiredArgsConstructor;
 

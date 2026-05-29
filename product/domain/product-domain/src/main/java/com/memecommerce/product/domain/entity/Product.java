@@ -20,6 +20,11 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
  * - DynamoDB에는 오직 S3 key 문자열(coverImageKey, imageKeyList, certificateKeyList)만 저장한다.
  * - FileRef/파일 메타 조립은 조회 응답(View) 계층에서 필요 시 수행한다.
  *
+ * 검색 확장:
+ * - tags: OpenSearch 검색 키워드 확장용 태그 목록
+ * - searchable: 검색 노출 여부
+ * - searchBoostScore: 검색/노출 가중치 점수
+ *
  * - 기본 테이블 키:
  *   - PK: id (HASH)
  * - GSI 매핑:
@@ -52,6 +57,10 @@ public final class Product {
   private final BigDecimal price;          // GSI: StatusPriceIndex SK
   private final ProductCategory categories;
 
+  private final List<ProductTag> tags;
+  private final boolean searchable;
+  private final Long searchBoostScore;
+
   private final ProductStatus status;      // 여러 GSI의 PK (Status* 계열, UpdatedAtIndex 등)
   private final Instant createdAt;         // 여러 GSI의 SK
   private final Instant updatedAt;         // GSI: UpdatedAtIndex SK
@@ -76,6 +85,9 @@ public final class Product {
       String description,
       BigDecimal price,
       ProductCategory categories,
+      List<ProductTag> tags,
+      boolean searchable,
+      Long searchBoostScore,
       ProductStatus status,
       Instant createdAt,
       Instant updatedAt,
@@ -96,6 +108,9 @@ public final class Product {
     this.description = description;
     this.price = price;
     this.categories = categories;
+    this.tags = tags;
+    this.searchable = searchable;
+    this.searchBoostScore = searchBoostScore;
     this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
@@ -113,86 +128,143 @@ public final class Product {
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
-  public String getId() { return id; }
+  public String getId() {
+    return id;
+  }
 
   @DynamoDbAttribute("userSub")
   @DynamoDbSecondaryPartitionKey(indexNames = { "UserSubCreatedAtIndex", "UserSubIndex" })
-  public String getUserSub() { return userSub; }
+  public String getUserSub() {
+    return userSub;
+  }
 
   @DynamoDbAttribute("statusCreatedAt")
   @DynamoDbSecondarySortKey(indexNames = { "UserSubIndex" })
-  public String getStatusCreatedAt() { return statusCreatedAt; }
+  public String getStatusCreatedAt() {
+    return statusCreatedAt;
+  }
 
   @DynamoDbAttribute("name")
   @DynamoDbSecondaryPartitionKey(indexNames = { "NameIndex" })
-  public String getName() { return name; }
+  public String getName() {
+    return name;
+  }
 
   @DynamoDbAttribute("createdAt")
   @DynamoDbSecondarySortKey(indexNames = { "UserSubCreatedAtIndex", "StatusCreatedAtIndex" })
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
-  public Instant getCreatedAt() { return createdAt; }
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 
   @DynamoDbAttribute("status")
   @DynamoDbConvertedBy(ProductStatusConverter.class)
   @DynamoDbSecondaryPartitionKey(indexNames = {
       "StatusCreatedAtIndex", "StatusPriceIndex", "UpdatedAtIndex"
   })
-  public ProductStatus getStatus() { return status; }
+  public ProductStatus getStatus() {
+    return status;
+  }
 
   @DynamoDbAttribute("categories")
   @DynamoDbConvertedBy(ProductCategoryConverter.class)
-  public ProductCategory getCategories() { return categories; }
+  public ProductCategory getCategories() {
+    return categories;
+  }
+
+  @DynamoDbAttribute("tags")
+  @DynamoDbConvertedBy(ProductTagListConverter.class)
+  public List<ProductTag> getTags() {
+    return tags;
+  }
+
+  @DynamoDbAttribute("searchable")
+  public boolean isSearchable() {
+    return searchable;
+  }
+
+  @DynamoDbAttribute("searchBoostScore")
+  public Long getSearchBoostScore() {
+    return searchBoostScore;
+  }
 
   @DynamoDbAttribute("previousStatus")
   @DynamoDbConvertedBy(ProductStatusConverter.class)
-  public ProductStatus getPreviousStatus() { return previousStatus; }
+  public ProductStatus getPreviousStatus() {
+    return previousStatus;
+  }
 
   @DynamoDbAttribute("price")
   @DynamoDbSecondarySortKey(indexNames = { "StatusPriceIndex" })
-  public BigDecimal getPrice() { return price; }
+  public BigDecimal getPrice() {
+    return price;
+  }
 
   @DynamoDbAttribute("updatedAt")
   @DynamoDbSecondarySortKey(indexNames = { "UpdatedAtIndex" })
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
-  public Instant getUpdatedAt() { return updatedAt; }
+  public Instant getUpdatedAt() {
+    return updatedAt;
+  }
 
   @DynamoDbAttribute("saleStartAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
-  public Instant getSaleStartAt() { return saleStartAt; }
+  public Instant getSaleStartAt() {
+    return saleStartAt;
+  }
 
   @DynamoDbAttribute("saleEndAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
-  public Instant getSaleEndAt() { return saleEndAt; }
+  public Instant getSaleEndAt() {
+    return saleEndAt;
+  }
 
   @DynamoDbAttribute("description")
-  public String getDescription() { return description; }
+  public String getDescription() {
+    return description;
+  }
 
   @DynamoDbAttribute("certVisibility")
-  public boolean isCertVisibility() { return certVisibility; }
+  public boolean isCertVisibility() {
+    return certVisibility;
+  }
 
   @DynamoDbAttribute("coverImageKey")
-  public String getCoverImageKey() { return coverImageKey; }
+  public String getCoverImageKey() {
+    return coverImageKey;
+  }
 
   @DynamoDbAttribute("imageKeyList")
-  public List<String> getImageKeyList() { return imageKeyList; }
+  public List<String> getImageKeyList() {
+    return imageKeyList;
+  }
 
   @DynamoDbAttribute("certificateKeyList")
-  public List<String> getCertificateKeyList() { return certificateKeyList; }
+  public List<String> getCertificateKeyList() {
+    return certificateKeyList;
+  }
 
   @DynamoDbVersionAttribute
-  public Long getVer() { return this.ver; }
+  public Long getVer() {
+    return this.ver;
+  }
 
   @DynamoDbAttribute("ownerNickname")
-  public String getOwnerNickname() { return ownerNickname; }
+  public String getOwnerNickname() {
+    return ownerNickname;
+  }
 
   public static final class Builder {
     private String id, userSub, name, description, statusCreatedAt;
     private ProductStatus status;
     private ProductStatus previousStatus;
     private ProductCategory categories;
+    private List<ProductTag> tags;
     private BigDecimal price;
+    private Long searchBoostScore;
     private Long ver;
     private Instant createdAt, updatedAt, saleStartAt, saleEndAt;
+    private boolean searchable;
     private boolean certVisibility;
 
     private String coverImageKey;
@@ -203,44 +275,155 @@ public final class Product {
 
     public Builder() {}
 
-    public Builder id(String v) { this.id = v; return this; }
-    public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder name(String v) { this.name = v; return this; }
-    public Builder description(String v) { this.description = v; return this; }
-    public Builder price(BigDecimal v) { this.price = v; return this; }
-    public Builder categories(ProductCategory v) { this.categories = v; return this; }
-    public Builder status(ProductStatus v) { this.status = v; return this; }
-    public Builder previousStatus(ProductStatus v) { this.previousStatus = v; return this; }
-    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
-    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
-    public Builder saleStartAt(Instant v) { this.saleStartAt = v; return this; }
-    public Builder saleEndAt(Instant v) { this.saleEndAt = v; return this; }
-    public Builder certVisibility(boolean v) { this.certVisibility = v; return this; }
+    public Builder id(String v) {
+      this.id = v;
+      return this;
+    }
 
-    public Builder coverImageKey(String v) { this.coverImageKey = v; return this; }
-    public Builder imageKeyList(List<String> v) { this.imageKeyList = v; return this; }
-    public Builder certificateKeyList(List<String> v) { this.certificateKeyList = v; return this; }
+    public Builder userSub(String v) {
+      this.userSub = v;
+      return this;
+    }
 
-    public Builder statusCreatedAt(String v) { this.statusCreatedAt = v; return this; }
-    public Builder ver(Long v) { this.ver = v; return this; }
-    public Builder ownerNickname(String v) { this.ownerNickname = v; return this; }
+    public Builder name(String v) {
+      this.name = v;
+      return this;
+    }
+
+    public Builder description(String v) {
+      this.description = v;
+      return this;
+    }
+
+    public Builder price(BigDecimal v) {
+      this.price = v;
+      return this;
+    }
+
+    public Builder categories(ProductCategory v) {
+      this.categories = v;
+      return this;
+    }
+
+    public Builder tags(List<ProductTag> v) {
+      this.tags = v;
+      return this;
+    }
+
+    public Builder searchable(boolean v) {
+      this.searchable = v;
+      return this;
+    }
+
+    public Builder searchBoostScore(Long v) {
+      this.searchBoostScore = v;
+      return this;
+    }
+
+    public Builder status(ProductStatus v) {
+      this.status = v;
+      return this;
+    }
+
+    public Builder previousStatus(ProductStatus v) {
+      this.previousStatus = v;
+      return this;
+    }
+
+    public Builder createdAt(Instant v) {
+      this.createdAt = v;
+      return this;
+    }
+
+    public Builder updatedAt(Instant v) {
+      this.updatedAt = v;
+      return this;
+    }
+
+    public Builder saleStartAt(Instant v) {
+      this.saleStartAt = v;
+      return this;
+    }
+
+    public Builder saleEndAt(Instant v) {
+      this.saleEndAt = v;
+      return this;
+    }
+
+    public Builder certVisibility(boolean v) {
+      this.certVisibility = v;
+      return this;
+    }
+
+    public Builder coverImageKey(String v) {
+      this.coverImageKey = v;
+      return this;
+    }
+
+    public Builder imageKeyList(List<String> v) {
+      this.imageKeyList = v;
+      return this;
+    }
+
+    public Builder certificateKeyList(List<String> v) {
+      this.certificateKeyList = v;
+      return this;
+    }
+
+    public Builder statusCreatedAt(String v) {
+      this.statusCreatedAt = v;
+      return this;
+    }
+
+    public Builder ver(Long v) {
+      this.ver = v;
+      return this;
+    }
+
+    public Builder ownerNickname(String v) {
+      this.ownerNickname = v;
+      return this;
+    }
 
     private String buildStatusCreatedAt() {
-      if (status == null || createdAt == null) return statusCreatedAt;
+      if (status == null || createdAt == null) {
+        return statusCreatedAt;
+      }
+
       long ts = createdAt.toEpochMilli();
       return status.getCode() + "#" + ts;
     }
 
-    public static Builder builder() { return new Builder(); }
+    public static Builder builder() {
+      return new Builder();
+    }
 
     public Product build() {
       String derived = (this.statusCreatedAt != null) ? this.statusCreatedAt : buildStatusCreatedAt();
+
       return new Product(
-          id, userSub, name, description, price,
-          categories, status, createdAt, updatedAt, saleStartAt, saleEndAt,
+          id,
+          userSub,
+          name,
+          description,
+          price,
+          categories,
+          tags,
+          searchable,
+          searchBoostScore,
+          status,
+          createdAt,
+          updatedAt,
+          saleStartAt,
+          saleEndAt,
           certVisibility,
-          coverImageKey, imageKeyList, certificateKeyList,
-          derived, previousStatus, ver, ownerNickname
+          coverImageKey,
+          imageKeyList,
+          certificateKeyList,
+          derived,
+          previousStatus,
+          ver,
+          ownerNickname
       );
     }
   }

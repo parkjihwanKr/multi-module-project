@@ -6,17 +6,16 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
-import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.port.app.ProductApplicationServiceV1;
-import com.memecommerce.product.port.usecase.result.GetProductResult;
+import com.memecommerce.product.port.usecase.response.GetProductResponse;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 
@@ -36,26 +35,23 @@ public class GetProductDetailsHandler implements
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
       APIGatewayV2HTTPEvent event, Context context) {
-    // 1) ?占쎌슜???占쎌쬆
+    // 1) sub 추출
     long t0 = System.nanoTime();
     var request = new ApiGwV2RequestAdapter(event);
     String sub = AuthClaims.extractSub(request);
 
     try {
       // 2) PathParam 추출
-      String productId = Optional.ofNullable(event.getPathParameters())
+      String id = Optional.ofNullable(event.getPathParameters())
           .map(m -> m.get("id")).map(String::trim).orElse("");
-      if (productId.isEmpty())
-        throw new IllegalArgumentException("productId占??占쎈떖 諛쏉옙? 紐삵뻽?占쎈땲??");
-
-      // 3) ?占쏀뭹 媛?占쎌삤占?
-      GetProductResult productResult = productApplicationService.getDetails(productId, sub);
-
-      // 4) 占??占쎌꽦
-      ProductView view = ProductApiConverter.toView(productResult);
+      
+      // 3) 상품 조회 요청
+      GetProductResponse response 
+          = productApplicationService.getDetails(
+              ProductApiConverter.toGetDetailsRequest(sub, id));
 
       // 5) ?占쎈떟 諛섑솚
-      StandardResponse<ProductView> payload = StandardResponse.ok(view);
+      StandardResponse<GetProductResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (SecurityException forbidden) {
       return ApiErrorResponses.forbidden(

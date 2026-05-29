@@ -20,7 +20,7 @@ import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import java.util.Map;
 
 // Lambda Func name : api-check-product-name-availability
-// GET /v1/products/name/duplicate?name="?占쎈Т占?
+// GET /v1/products/name/duplicate?name=productName
 public class CheckProductNameAvailabilityHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -47,14 +47,11 @@ public class CheckProductNameAvailabilityHandler
         return ApiErrorResponses.forbidden(
             ErrorCode.FORBIDDEN.getCode(), "인증 정보가 jwt token 안에 존재하지 않습니다.", t0);
 
-      // 2) ?占쎈씪誘명꽣 異붿텧 占?寃占?
+      // 2) 상품 productName
       Map<String, String> qs = event.getQueryStringParameters();
-      String name = null;
-      if (qs == null || qs.isEmpty())
-        throw new IllegalArgumentException("荑쇰━?占쏀듃占??占쎈씪誘명꽣 異붿텧 ?占쏀뙣");
-      name = qs.get("name");
+      String name = qs.get("productName");
 
-      // 3) 以묐났 ?占쎌씤
+      // 3) 상품 명 체크
       productApplicationService.checkDuplicateName(name);
 
       ProductView view = ProductApiConverter.toAvailNameView(name, true);

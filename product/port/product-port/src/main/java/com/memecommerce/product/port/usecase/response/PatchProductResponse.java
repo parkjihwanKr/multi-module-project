@@ -1,7 +1,8 @@
-package com.memecommerce.product.port.usecase.result;
+package com.memecommerce.product.port.usecase.response;
 
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.port.usecase.result.UpdateTxnResult;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -10,7 +11,7 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class UpdateProductResult {
+public class PatchProductResponse {
   private final String id;
   private final String name;
   private final String description;
@@ -26,8 +27,8 @@ public class UpdateProductResult {
   private final long availableQty;
   private final long totalQty;
 
-  public static UpdateProductResult from(Product updated, long availableQty, long totalQty) {
-    return UpdateProductResult.builder()
+  public static PatchProductResponse from(Product updated, long availableQty, long totalQty) {
+    return PatchProductResponse.builder()
         .id(updated.getId())
         .name(updated.getName())
         .description(updated.getDescription())
@@ -45,8 +46,8 @@ public class UpdateProductResult {
         .build();
   }
 
-  public static UpdateProductResult from(UpdateTxnResult updated, long availableQty, long totalQty) {
-    return UpdateProductResult.builder()
+  public static PatchProductResponse from(UpdateTxnResult updated, long availableQty, long totalQty) {
+    return PatchProductResponse.builder()
         .id(updated.getId())
         .name(updated.getName())
         .description(updated.getDescription())

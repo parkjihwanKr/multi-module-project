@@ -1,6 +1,6 @@
 package com.memecommerce.product.port.usecase.request;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import java.math.BigDecimal;
@@ -9,9 +9,10 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class UpdateProductRequest {
+public class PatchProductRequest {
   private final String id;
   private final String userSub;
+  private final String role;
   private final String name;
   private final String description;
   private final Long quantity;
@@ -25,9 +26,10 @@ public class UpdateProductRequest {
   private final Boolean certVisibility;
 
   @Builder
-  private UpdateProductRequest(
+  private PatchProductRequest(
       String id,
       String userSub,
+      String role,
       String name,
       String description,
       Long quantity,
@@ -39,8 +41,9 @@ public class UpdateProductRequest {
       List<S3ObjectMeta> certificates,
       List<S3ObjectMeta> images,
       Boolean certVisibility) {
-    this.id = DomainAssert.requireNonBlank("id", id);
-    this.userSub = DomainAssert.requireNonBlank("userSub", userSub);
+    this.id = ValidationAssert.requireNonBlank("id", id);
+    this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
+    this.role = ValidationAssert.requireNonBlank("role", role);
     this.name = normalizeBlankToNull(name);
     this.description = normalizeBlankToNull(description);
     this.coverImageKey = normalizeBlankToNull(coverImageKey);

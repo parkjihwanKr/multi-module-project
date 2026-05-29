@@ -4,16 +4,12 @@ import com.memecommerce.common.types.S3ObjectMeta;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Future;
-import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,7 +23,7 @@ public class ProductRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class CreateDraftDto {
-    @Size(min = 1, max = 80, message = "상품명은 1자 이상 80자 이하여야 합니다.")
+    @Size(min = 1, max = 30, message = "상품명은 1자 이상 30자 이하여야 합니다.")
     private String name;
 
     @Size(max = 1000, message = "상품 설명은 1000자 이하여야 합니다.")
@@ -60,6 +56,13 @@ public class ProductRequestDto {
     private List<S3ObjectMeta> certificates;
 
     private boolean isCertificateVisible;
+
+    @Valid
+    @Size(min = 1, message = "최소 한 개의 tag를 지정해야합니다.")
+    @Size(max = 3, message = "최대 세 개까지 tag를 지정할 수 있습니다.")
+    private List<String> productTags;
+
+    private boolean searchable;
   }
 
   @Getter
@@ -81,7 +84,7 @@ public class ProductRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
-  public static class UpdateOneDto {
+  public static class PatchOneDto {
     @Size(min = 1, max = 80, message = "상품명은 1자 이상 80자 이하여야 합니다.")
     private String name;
 
@@ -143,46 +146,7 @@ public class ProductRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
-  public static class CreateHotDealDto {
-    @NotNull(message = "핫딜 시작 일시는 필수입니다.")
-    @FutureOrPresent(message = "핫딜 시작 일시는 현재 또는 미래여야 합니다.")
-    private Instant hotDealStartAt;
+  public static class SearchOneDto {
 
-    @NotNull(message = "핫딜 종료 일시는 필수입니다.")
-    @Future(message = "핫딜 종료 일시는 미래여야 합니다.")
-    private Instant hotDealEndAt;
-
-    @AssertTrue(message = "핫딜 시작 일시는 종료 일시보다 이전이어야 합니다.")
-    public boolean isValidHotDealPeriod() {
-      if (hotDealStartAt == null || hotDealEndAt == null) {
-        return true;
-      }
-      return hotDealStartAt.isBefore(hotDealEndAt);
-    }
-  }
-
-  @Getter
-  @Builder
-  @AllArgsConstructor
-  @NoArgsConstructor
-  public static class PatchHotDealDto {
-    @FutureOrPresent(message = "핫딜 시작 일시는 현재 또는 미래여야 합니다.")
-    private Instant hotDealStartAt;
-
-    @Future(message = "핫딜 종료 일시는 미래여야 합니다.")
-    private Instant hotDealEndAt;
-
-    @AssertTrue(message = "수정할 핫딜 필드가 최소 1개 이상 필요합니다.")
-    public boolean hasPatchField() {
-      return hotDealStartAt != null || hotDealEndAt != null;
-    }
-
-    @AssertTrue(message = "핫딜 시작 일시는 종료 일시보다 이전이어야 합니다.")
-    public boolean isValidHotDealPeriod() {
-      if (hotDealStartAt == null || hotDealEndAt == null) {
-        return true;
-      }
-      return hotDealStartAt.isBefore(hotDealEndAt);
-    }
   }
 }

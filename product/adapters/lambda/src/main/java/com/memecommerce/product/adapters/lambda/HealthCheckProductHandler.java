@@ -16,14 +16,8 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * HealthCheckProductHandler
- *
- * - Route Path : GET v1/products/health
- * - 목적: product ?�메??"?�스 체크(bootstrap)" ?�용 ?�들??
- * - ?�칙:
- *   1) ?��? ?�존???�출 금�?(DB/Redis/?� ?�비??SSM ??
- *   2) DI/무거??초기??금�? (cold start 비용 최소??
- *   3) 빠르�?200 OK + ?��? ?�답 ?�맷 ?��?
+ * Lambda func name : "health-check-product-adapters"
+ * Route Path : GET v1/products/health
  */
 
 @Slf4j

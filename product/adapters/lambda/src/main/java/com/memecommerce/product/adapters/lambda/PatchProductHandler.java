@@ -11,23 +11,25 @@ import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
+import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.api.converter.ProductApiConverter;
-import com.memecommerce.product.api.dto.ProductRequestDto.UpdateOneDto;
-import com.memecommerce.product.api.view.ProductView;
+import com.memecommerce.product.api.dto.ProductRequestDto.PatchOneDto;
 import com.memecommerce.product.port.app.ProductApplicationServiceV1;
-import com.memecommerce.product.port.usecase.result.UpdateProductResult;
+import com.memecommerce.product.port.usecase.response.PatchProductResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import java.util.Locale;
 import java.util.NoSuchElementException;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
+// Lambda Func name : "patch-product-handler"
+// Route Path : PATCH v1/products/{id}
 @Slf4j
 public class PatchProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -39,9 +41,9 @@ public class PatchProductHandler
   public PatchProductHandler(ProductApplicationServiceV1 productApplicationService){
     this.productApplicationService = productApplicationService;
   }
-  private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
+  private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
@@ -51,35 +53,28 @@ public class PatchProductHandler
     String requestId = context.getAwsRequestId();
 
     try {
-      // 1) ?�증
+      // 1) sub/role 추출
       ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
-      String userSub = AuthClaims.extractSub(req);
-      if (userSub == null || userSub.isBlank()) {
-        return ApiErrorResponses.forbidden("UNAUTHORIZED", "로그?�이 ?�요?�니??", t0);
-      }
+      String sub = AuthClaims.extractSub(req);
+      String role = AuthClaims.extractRole(req);
+      validateAccess(sub, role, t0);
 
-      // 2) path?�서 productId 추출
-      String productId = Optional.ofNullable(event.getPathParameters())
-          .map(m -> m.get("id")).map(String::trim).orElse("");
-      if (productId.isBlank()) {
-        return ApiErrorResponses.badRequest("INVALID_PATH", "?�품 ID가 ?�습?�다.", t0);
-      }
+      // 2) Route Path id 추출
+      String id = GatewayRequestParams.requirePathParam(req, "id");
 
-      // 3) Body ?�싱
-      UpdateOneDto dto
-          = OM.readValue(req.body(), UpdateOneDto.class);
+      PatchOneDto dto
+          = OM.readValue(req.body(), PatchOneDto.class);
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty()) {
         return ApiErrorResponses.badRequest(
             "VALIDATION_ERROR", joinMessages(violations), t0);
       }
 
-      UpdateProductResult productResult
-          = productApplicationService.update(
-              ProductApiConverter.toUpdateCommand(dto, productId, userSub));
-
-      ProductView view = ProductApiConverter.toView(productResult);
-      StandardResponse<ProductView> payload = StandardResponse.ok(view);
+      PatchProductResponse response
+          = productApplicationService.patch(
+              ProductApiConverter.toPatchRequest(dto, id, sub, role));
+      
+      StandardResponse<PatchProductResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, requestId);
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
@@ -96,9 +91,31 @@ public class PatchProductHandler
     }
   }
 
-  private static String joinMessages(Set<ConstraintViolation<UpdateOneDto>> v) {
+  private static String joinMessages(Set<ConstraintViolation<PatchOneDto>> v) {
     return v.stream()
         .map(cv -> cv.getPropertyPath() + " " + cv.getMessage())
         .collect(Collectors.joining("; "));
+  }
+
+  private void validateAccess(String sub, String role, long t0){
+    final String SELLER = "SELLER";
+    if (sub == null || sub.isBlank())
+      ApiErrorResponses.forbidden(
+          "UNAUTHORIZED", "로그인을 하지 않아, 인증 정보를 확인할 수 없습니다.", t0);
+
+    if (role == null || role.isBlank())
+      ApiErrorResponses.forbidden(
+          "UNAUTHORIZED", "Product 생성 권한이 없습니다.", t0);
+
+    // 이미지는 illustractor만 가능
+    if (SELLER.equals(normalizeRole(role)))
+      throw new IllegalArgumentException("Product를 생성할 권한이 없습니다.");
+  }
+
+  private String normalizeRole(String authority){
+    String prefix = "ROLE_";
+    String normalizedAuthority = authority.toUpperCase(Locale.ROOT);
+    if (!normalizedAuthority.startsWith(prefix)) return normalizedAuthority;
+    return normalizedAuthority.substring(prefix.length());
   }
 }

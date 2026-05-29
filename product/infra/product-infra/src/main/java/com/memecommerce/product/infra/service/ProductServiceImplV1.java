@@ -21,7 +21,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -68,30 +67,10 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
   }
 
   @Override
-  public ProductSnapshot findSnapshotById(String productId) {
-    ProductAssert.requireNonBlank("productId", productId);
-    Product product = productRepository.getOne(productId)
-        .orElseThrow(() -> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
-    return ProductSnapshot.from(product);
-  }
-
-  @Override
   public ProductSnapshot findOnSaleSnapshotById(String productId) {
     ProductAssert.requireNonBlank("productId", productId);
     Product product = productRepository.getOne(productId)
         .orElseThrow(() -> new ProductCustomException(ProductExceptionCode.NOT_FOUND));
-    ProductStatus.isOnSale(product.getStatus());
-    return ProductSnapshot.from(product);
-  }
-
-  @Override
-  public List<Product> findByIds(Set<String> ids) {
-    return productRepository.findByIds(ids);
-  }
-
-  @Override
-  public ProductSnapshot findOnSaleById(String productId) {
-    Product product = findById(productId);
     ProductStatus.isOnSale(product.getStatus());
     return ProductSnapshot.from(product);
   }
@@ -164,34 +143,11 @@ public class ProductServiceImplV1 implements ProductServiceV1 {
   }
 
   @Override
-  public void deleteById(String productId) {
-    ProductAssert.requireNonBlank("productId", productId);
-    findById(productId);
-    productRepository.deleteById(productId);
-  }
-
-  @Override
-  public void checkDuplicateName(String name) {
-    productRepository.assertNameNotDuplicated(name);
-  }
-
-  @Override
   public Product existAndValidById(String productId, String ownerSub) {
     Product product = findById(productId);
     if (product.getUserSub().equals(ownerSub))
       return product;
     throw new ProductCustomException(ProductExceptionCode.NOT_MATCH_OWNER);
-  }
-
-  @Override
-  public void deleteOwnedById(String productId, String ownerSub) {
-    ProductAssert.requireNonBlank("productId", productId);
-    ProductAssert.requireNonBlank("ownerSub", ownerSub);
-
-    Product product = findById(productId);
-    if (!product.getUserSub().equals(ownerSub))
-      throw new ProductCustomException(ProductExceptionCode.NOT_MATCH_OWNER);
-    productRepository.deleteById(productId);
   }
 
   private static List<String> dedupPreserveOrder(List<String> in) {

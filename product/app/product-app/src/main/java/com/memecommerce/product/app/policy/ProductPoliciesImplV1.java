@@ -1,10 +1,18 @@
 package com.memecommerce.product.app.policy;
 
+import com.memecommerce.product.app.policy.approve.ApproveRejectProductPolicy;
+import com.memecommerce.product.app.policy.create.CreateProductPolicy;
+import com.memecommerce.product.app.policy.patch.UpdateProductPolicy;
+import com.memecommerce.product.app.policy.softdelete.DeleteProductPolicy;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
+import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
-import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
+import com.memecommerce.product.port.usecase.request.PatchProductRequest;
+import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.usecase.general.request.SoftDeleteOrRestoreRequest;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -21,13 +29,16 @@ public class ProductPoliciesImplV1 implements ProductPolicies{
   }
 
   @Override
-  public void validateUpdate(Product before, UpdateProductRequest request) {
+  public void validateUpdate(Product before, PatchProductRequest request) {
     update.validate(before, request);
   }
 
   @Override
-  public void validateDelete(Product product, String userSub) {
-    delete.validate(product, userSub);
+  public void validateDelete(
+      DeleteProductRequest request,
+      Instant now, UserIdentitySnapshot userIdentitySnapshot,
+      Product product) {
+    delete.validate(request, now, userIdentitySnapshot, product);
   }
 
   @Override

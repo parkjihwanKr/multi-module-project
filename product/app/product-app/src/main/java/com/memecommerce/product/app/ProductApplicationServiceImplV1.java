@@ -23,14 +23,15 @@ import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
+import com.memecommerce.product.port.usecase.request.GetProductDetailsRequest;
 import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
-import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
+import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
 import com.memecommerce.product.port.usecase.response.CreateProductDraftResponse;
 import com.memecommerce.product.port.usecase.response.GetSummarizedProductResponse;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
-import com.memecommerce.product.port.usecase.result.GetProductResult;
-import com.memecommerce.product.port.usecase.result.UpdateProductResult;
+import com.memecommerce.product.port.usecase.response.GetProductResponse;
+import com.memecommerce.product.port.usecase.response.PatchProductResponse;
 import com.memecommerce.product.port.usecase.result.UpdateTxnResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
@@ -81,7 +82,7 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
   }
 
   @Override
-  public UpdateProductResult update(UpdateProductRequest request) {
+  public PatchProductResponse patch(PatchProductRequest request) {
     // 1) 호출자와 현재 상품 스냅샷을 먼저 조회한다.
     String userSub = request.getUserSub();
     String nickname = userQueryOutboundPort.isAllowedRoleAndGetNickname(userSub);
@@ -111,7 +112,7 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
 
       // 5) 트랜잭션 완료 후 최종 재고를 다시 조회한다.
       InventorySnapshot inventorySnapshot = inventoryQueryOutboundPort.getById(updated.getId());
-      return UpdateProductResult.from(
+      return PatchProductResponse.from(
           updated, inventorySnapshot.getAvailableQty(), inventorySnapshot.getTotalQty());
     } catch (RuntimeException e) {
       // 6) 실패 시 파일 정리는 outbox 로 넘긴다.
@@ -127,14 +128,11 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
     userQueryOutboundPort.validateUserOrThrow(userSub);
 
     Product product = productService.existAndValidById(request.getId(), userSub);
-    policies.validateDelete(product, userSub);
+    // policies.validateDelete(product, userSub);
     ApproveRejectProductCommand command = ApproveRejectProductCommand.of(userSub, request.getId());
 
     // 2) 상품 상태를 먼저 변경한다.
-    Product after =
-        request.isFlags()
-            ? productCommandService.softDelete(command)
-            : productCommandService.restore(command);
+    Product after = null;
 
     // 3) 알림 실패가 이미 반영된 상태 변경을 되돌리지는 않게 한다.
     sendProductStatusQuietly(
@@ -146,11 +144,11 @@ public class ProductApplicationServiceImplV1 implements ProductApplicationServic
   }
 
   @Override
-  public GetProductResult getDetails(String productId, String sub) {
-    Product product = productService.findById(productId);
-    boolean isOwner = policies.isOwner(product, sub);
-    validateDeletedAccess(product, sub);
-    return isOwner ? GetProductResult.fromOwner(product) : GetProductResult.fromPublic(product);
+  public GetProductResponse getDetails(GetProductDetailsRequest request) {
+    Product product = productService.findById(request.getId());
+    boolean isOwner = policies.isOwner(product, request.getSub());
+    validateDeletedAccess(product, request.getSub());
+    return isOwner ? GetProductResponse.fromOwner(product) : GetProductResponse.fromPublic(product);
   }
 
   @Override

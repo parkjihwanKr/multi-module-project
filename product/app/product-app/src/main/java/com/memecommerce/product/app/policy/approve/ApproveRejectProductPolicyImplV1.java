@@ -1,4 +1,4 @@
-package com.memecommerce.product.app.policy;
+package com.memecommerce.product.app.policy.approve;
 
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.exception.ProductCustomException;

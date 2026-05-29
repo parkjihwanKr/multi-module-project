@@ -6,7 +6,7 @@ import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
-import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
+import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
@@ -67,7 +67,7 @@ public class UpdateProductCommand {
     assertNoBlankElements("certificateKeyList", this.certificateKeyList);
   }
 
-  public static UpdateProductCommand of(Product before, UpdateProductRequest req, String nickname) {
+  public static UpdateProductCommand of(Product before, PatchProductRequest req, String nickname) {
     if (before == null || req == null) {
       throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
     }
