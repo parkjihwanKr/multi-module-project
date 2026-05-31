@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import java.util.Locale;
+import java.util.Set;
 
 public enum ProductStatus {
   // 판매 중
@@ -69,5 +70,33 @@ public enum ProductStatus {
     if(!ON_SALE.equals(currentStatus))
       throw new ProductCustomException(
           ProductExceptionCode.NOT_MATCH_ON_SALE_STATUS);
+  }
+
+  public static boolean isAvailableRestore(ProductStatus previousStatus){
+    // 1) 삭제된 상태 확인
+    if (!previousStatus.equals(DELETED))
+      throw new ProductCustomException(ProductExceptionCode.PRODUCT_IS_NOT_DELETED);
+
+    // 2) 복원할 수 있는지 확인
+    Set<ProductStatus> availableSet = Set.of(ACTIVE, ON_SALE);
+    for (ProductStatus status : availableSet) {
+      if (previousStatus.equals(status))
+        return true;
+    }
+    return false;
+  }
+
+  public static boolean isAvailableDelete(ProductStatus requestStatus){
+    // 1) 삭제된 상태 확인
+    if (requestStatus.equals(DELETED))
+      throw new ProductCustomException(ProductExceptionCode.PRODUCT_IS_DELETED);
+
+    // 2) 삭제 할 수 있는지 확인
+    Set<ProductStatus> availableSet = Set.of(ACTIVE, ON_SALE);
+    for (ProductStatus status : availableSet) {
+      if (requestStatus.equals(status))
+        return true;
+    }
+    return false;
   }
 }

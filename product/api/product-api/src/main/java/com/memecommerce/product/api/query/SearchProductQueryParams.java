@@ -1,0 +1,50 @@
+package com.memecommerce.product.api.query;
+
+import java.math.BigDecimal;
+import java.util.List;
+import lombok.Builder;
+import lombok.Getter;
+
+@Getter
+public final class SearchProductQueryParams {
+
+  private final String title;
+  private final String category;
+  private final List<String> tags;
+  private final BigDecimal minPrice;
+  private final BigDecimal maxPrice;
+  private final String sort;
+  private final int limit;
+  private final String nextToken;
+
+  @Builder
+  private SearchProductQueryParams(
+      String title, String category, List<String> tags,
+      BigDecimal minPrice, BigDecimal maxPrice, String sort,
+      int limit, String nextToken) {
+    this.title = title;
+    this.category = category;
+    this.tags = tags == null ? List.of() : List.copyOf(tags);
+    this.minPrice = minPrice;
+    this.maxPrice = maxPrice;
+    this.sort = sort;
+    this.limit = limit;
+    this.nextToken = nextToken;
+  }
+
+  public static SearchProductQueryParams of(
+      String title, String category, List<String> tags,
+      BigDecimal minPrice, BigDecimal maxPrice, String sort,
+      int limit, String nextToken) {
+    return SearchProductQueryParams.builder()
+        .title(title)
+        .category(category)
+        .tags(tags)
+        .minPrice(minPrice)
+        .maxPrice(maxPrice)
+        .sort(sort)
+        .limit(limit)
+        .nextToken(nextToken)
+        .build();
+  }
+}

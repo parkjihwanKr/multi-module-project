@@ -2,6 +2,7 @@ package com.memecommerce.product.infra.repository;
 
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.infra.mapper.ProductTxnRequestMapper;
+import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
@@ -10,23 +11,33 @@ import com.memecommerce.product.port.usecase.result.UpdateTxnResult;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
 
-@RequiredArgsConstructor
 public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
 
   private final DynamoDbClient dynamoDb;
   private final String productTable;
   private final String inventoryTable;
+  private final ProductValidator validator;
+
+  public ProductTxnRepositoryImplV1(
+      DynamoDbClient dynamoDb, String productTable,
+      String inventoryTable, ProductValidator validator) {
+    this.dynamoDb = ProductRepositorySupport.requireDynamoDbClient(dynamoDb);
+    this.productTable = ProductRepositorySupport.requireTable(productTable);
+    this.inventoryTable = ProductRepositorySupport.requireTable(inventoryTable);
+    this.validator = Objects.requireNonNull(validator);
+  }
 
   @Override
   public CreateTxnResult create(CreateTxnCommand cmd, Instant now) {
-    String productId = UUID.randomUUID().toString();
+    String productId = generateId();
     ProductStatus status = ProductStatus.REVIEW_PENDING;
+    validator.validateCreateTxn(cmd, productId, now);
 
     dynamoDb.transactWriteItems(
         TransactWriteItemsRequest.builder()
@@ -52,6 +63,9 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
         cmd.getCoverImageKey(),
         ProductTxnRequestMapper.safeList(cmd.getImageKeyList()),
         ProductTxnRequestMapper.safeList(cmd.getCertificateKeyList()),
+        ProductTxnRequestMapper.safeList(cmd.getTags()),
+        cmd.isSearchable(),
+        cmd.getSearchBoostScore(),
         cmd.isCertVisibility(),
         now,
         cmd.getQuantity(),
@@ -61,6 +75,8 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
 
   @Override
   public UpdateTxnResult update(UpdateTxnCommand cmd, Instant now) {
+    validator.validateUpdateTxn(cmd, now);
+
     List<TransactWriteItem> txItems = new ArrayList<>();
     txItems.add(
         TransactWriteItem.builder()
@@ -107,7 +123,14 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
         cmd.getCoverImageKey(),
         ProductTxnRequestMapper.safeList(cmd.getImageKeyList()),
         ProductTxnRequestMapper.safeList(cmd.getCertificateKeyList()),
+        ProductTxnRequestMapper.safeList(cmd.getTags()),
+        cmd.isSearchable(),
+        cmd.getSearchBoostScore(),
         cmd.isCertVisibility(),
         cmd.getCreatedAt());
+  }
+
+  private String generateId(){
+    return UUID.randomUUID().toString();
   }
 }

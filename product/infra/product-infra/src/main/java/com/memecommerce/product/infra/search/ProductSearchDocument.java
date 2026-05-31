@@ -1,0 +1,60 @@
+package com.memecommerce.product.infra.search;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import lombok.Builder;
+import lombok.Getter;
+
+@Getter
+public class ProductSearchDocument {
+
+  private final String id;
+  private final String title;
+  private final String description;
+
+  private final BigDecimal price;
+  private final String category;
+  private final List<String> tags;
+
+  private final String status;
+  private final boolean searchable;
+  private final Long searchBoostScore;
+
+  private final String coverImageKey;
+  private final String ownerNickname;
+
+  private final Instant createdAt;
+  private final Instant updatedAt;
+
+  @Builder
+  private ProductSearchDocument(
+      String id,
+      String title,
+      String description,
+      BigDecimal price,
+      String category,
+      List<String> tags,
+      String status,
+      boolean searchable,
+      Long searchBoostScore,
+      String coverImageKey,
+      String ownerNickname,
+      Instant createdAt,
+      Instant updatedAt
+  ) {
+    this.id = id;
+    this.title = title;
+    this.description = description;
+    this.price = price;
+    this.category = category;
+    this.tags = tags == null ? List.of() : List.copyOf(tags);
+    this.status = status;
+    this.searchable = searchable;
+    this.searchBoostScore = searchBoostScore;
+    this.coverImageKey = coverImageKey;
+    this.ownerNickname = ownerNickname;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
+}

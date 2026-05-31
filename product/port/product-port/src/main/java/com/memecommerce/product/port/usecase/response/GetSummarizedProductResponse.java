@@ -3,6 +3,7 @@ package com.memecommerce.product.port.usecase.response;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.port.usecase.result.GetProductSummaryResult;
 import com.memecommerce.product.port.usecase.result.GetSummarizedProductResult;
 import java.math.BigDecimal;
 import java.util.List;
@@ -81,6 +82,22 @@ public class GetSummarizedProductResponse {
         .ownerNickname(result.getOwnerNickname())
         .createdAt(result.getCreatedAt() == null ? null : result.getCreatedAt().toString())
         .certificateKeyList(result.getCertificatesToString())
+        .imageKeyList(result.getImageKeyList())
+        .coverImageKey(result.getCoverImageKey())
+        .certVisibility(result.isCertVisibility())
+        .build();
+  }
+
+  public static GetSummarizedProductResponse from(GetProductSummaryResult result) {
+    return GetSummarizedProductResponse.builder()
+        .id(result.getId())
+        .name(result.getName())
+        .description(result.getDescription())
+        .price(result.getPrice())
+        .categories(result.getCategories())
+        .ownerNickname(result.getOwnerNickname())
+        .createdAt(result.getCreatedAt() == null ? null : result.getCreatedAt().toString())
+        .certificateKeyList(result.getCertificateKeyList())
         .imageKeyList(result.getImageKeyList())
         .coverImageKey(result.getCoverImageKey())
         .certVisibility(result.isCertVisibility())

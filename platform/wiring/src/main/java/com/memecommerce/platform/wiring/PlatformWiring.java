@@ -45,7 +45,6 @@ import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
-import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.wiring.ProductWiring;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PromotionRetentionApplicationServiceV1;
@@ -189,7 +188,6 @@ public final class PlatformWiring {
   }
 
   // Product BC
-  private static volatile ProductServiceV1 cachedProductService;
   private static volatile ProductApplicationServiceV1 cachedProductApp;
   private static volatile ProductEventApplicationServiceV1 cachedProductEventApp;
 
@@ -263,9 +261,8 @@ public final class PlatformWiring {
             ProductWiring.productApplicationService(
                 userQueryOutboundPort(),
                 fileOutboundPort(),
-                inventoryCommandOutboundPort(),
-                inventoryQueryOutboundPort(),
-                notificationCommandOutboundPort()
+                notificationCommandOutboundPort(),
+                inventoryQueryOutboundPort()
             );
       }
       return cachedProductApp;
@@ -428,17 +425,6 @@ public final class PlatformWiring {
         cachedAuthService = UserWiring.authService();
       }
       return cachedAuthService;
-    }
-  }
-
-  public static ProductServiceV1 productService(){
-    if (cachedProductService != null) return cachedProductService;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedProductService == null) {
-        cachedProductService = ProductWiring.service();
-      }
-      return cachedProductService;
     }
   }
 

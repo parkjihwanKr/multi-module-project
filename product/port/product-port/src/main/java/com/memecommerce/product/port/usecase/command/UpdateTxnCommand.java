@@ -3,7 +3,8 @@ package com.memecommerce.product.port.usecase.command;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
+import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -27,11 +28,14 @@ public class UpdateTxnCommand {
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final boolean isCertVisibility;
+  private final List<ProductTag> tags;
+  private final boolean searchable;
+  private final Long searchBoostScore;
   private final String previousNormalizedName;
   private final Instant createdAt;
 
   public static UpdateTxnCommand from(
-      Product before, UpdateProductCommand command, UpdateProductRequest request) {
+      Product before, UpdateProductCommand command, PatchProductRequest request) {
     return UpdateTxnCommand.builder()
         .id(command.getId())
         .userSub(command.getUserSub())
@@ -46,6 +50,9 @@ public class UpdateTxnCommand {
         .imageKeyList(command.getImageKeyList())
         .certificateKeyList(command.getCertificateKeyList())
         .isCertVisibility(Boolean.TRUE.equals(command.getCertVisibility()))
+        .tags(command.getTags())
+        .searchable(command.isSearchable())
+        .searchBoostScore(command.getSearchBoostScore())
         .previousNormalizedName(normalizeName(before.getName()))
         .createdAt(before.getCreatedAt())
         .build();

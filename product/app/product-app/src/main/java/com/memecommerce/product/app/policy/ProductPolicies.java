@@ -3,16 +3,32 @@ package com.memecommerce.product.app.policy;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
-import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
-import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
+import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
+import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
+import com.memecommerce.product.port.usecase.request.PatchProductRequest;
+import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
+import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import java.time.Instant;
 
 public interface ProductPolicies {
-  void validateCreateDraft(CreateProductDraftRequest request);
-  void validateUpdate(Product before, UpdateProductRequest request);
-  void validateDelete(Product product, String userSub);
+  void validateCreateDraft(
+      CreateProductDraftRequest request,
+      UserIdentitySnapshot userIdentitySnapshot);
+  void validateUpdate(
+      PatchProductRequest request,
+      UserIdentitySnapshot userIdentitySnapshot,
+      Product before);
+  void validateDelete(
+      DeleteProductRequest request,
+      Instant now, UserIdentitySnapshot userIdentitySnapshot,
+      Product product);
   boolean isOwner(Product product, String sub);
-  void validateGetSummarizedProductPage(GetSummarizedProductPageRequest request);
+  void validateGetSummarizedProductPage(GetProductSummaryPageRequest request);
   void validateCheckDuplicateName(String name);
   void validateApprove(ProductStatus status);
   void validateReject(ProductStatus status);
+  void validatePatchTags(
+      PatchProductTagsRequest request,
+      UserIdentitySnapshot userIdentitySnapshot,
+      Product before);
 }

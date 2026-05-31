@@ -18,8 +18,7 @@ import java.util.NoSuchElementException;
 import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : "soft-delete-product-adapters"
-// Route Path :
-//   PATCH /v1/products/{id}/soft-delete
+// Route Path : PATCH /v1/products/{id}/soft-delete
 @Slf4j
 public class SoftDeleteProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -39,7 +38,7 @@ public class SoftDeleteProductHandler
     var req = new ApiGwV2RequestAdapter(event);
     String userSub = AuthClaims.extractSub(req);
     try {
-      String id = GatewayRequestParams.requireQueryParam(req, "id");
+      String id = GatewayRequestParams.requirePathParam(req, "id");
 
       // 1) ?�품 ??��
       productApplicationService.softDeleteOfRestore(

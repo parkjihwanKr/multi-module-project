@@ -4,9 +4,10 @@ import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductTag;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
-import com.memecommerce.product.port.usecase.request.UpdateProductRequest;
+import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
@@ -28,6 +29,9 @@ public class UpdateProductCommand {
   private final Boolean certVisibility;
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
+  private final List<ProductTag> tags;
+  private final boolean searchable;
+  private final Long searchBoostScore;
 
   @Builder
   private UpdateProductCommand(
@@ -43,7 +47,10 @@ public class UpdateProductCommand {
       List<String> certificateKeyList,
       Boolean certVisibility,
       List<S3ObjectMeta> certificates,
-      List<S3ObjectMeta> images) {
+      List<S3ObjectMeta> images,
+      List<ProductTag> tags,
+      boolean searchable,
+      Long searchBoostScore) {
     this.userSub = DomainAssert.requireNonBlank("userSub", userSub);
     this.ownerNickname = DomainAssert.requireNonBlank("ownerNickname", ownerNickname);
     this.id = DomainAssert.requireNonBlank("id", id);
@@ -61,13 +68,16 @@ public class UpdateProductCommand {
     this.certVisibility = certVisibility;
     this.certificates = normalizeList(certificates);
     this.images = normalizeList(images);
+    this.tags = normalizeList(tags);
+    this.searchable = searchable;
+    this.searchBoostScore = searchBoostScore;
 
     validateCoverImageRule();
     assertNoBlankElements("imageKeyList", this.imageKeyList);
     assertNoBlankElements("certificateKeyList", this.certificateKeyList);
   }
 
-  public static UpdateProductCommand of(Product before, UpdateProductRequest req, String nickname) {
+  public static UpdateProductCommand of(Product before, PatchProductRequest req, String nickname) {
     if (before == null || req == null) {
       throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
     }
@@ -85,6 +95,11 @@ public class UpdateProductCommand {
         req.getCoverImageKey() == null ? before.getCoverImageKey() : req.getCoverImageKey();
     Boolean certVisibility =
         req.getCertVisibility() == null ? before.isCertVisibility() : req.getCertVisibility();
+    List<ProductTag> tags = req.getTags() == null ? before.getTags() : req.getTags();
+    boolean searchable =
+        req.getSearchable() == null ? before.isSearchable() : req.getSearchable();
+    Long searchBoostScore =
+        req.getSearchBoostScore() == null ? before.getSearchBoostScore() : req.getSearchBoostScore();
 
     boolean imageFieldsProvided = req.getImageKeyList() != null || req.getImages() != null;
     if (imageFieldsProvided) {
@@ -115,6 +130,9 @@ public class UpdateProductCommand {
         .certVisibility(certVisibility)
         .certificates(req.getCertificates())
         .images(req.getImages())
+        .tags(tags)
+        .searchable(searchable)
+        .searchBoostScore(searchBoostScore)
         .build();
   }
 

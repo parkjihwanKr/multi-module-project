@@ -6,8 +6,9 @@ import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
-import com.memecommerce.product.port.usecase.command.CreateProductDraftCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
 import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
 import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
@@ -25,71 +26,45 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
   private final ProductTxnRepositoryV1 productTxnRepository;
 
   @Override
-  public Product createDraft(CreateProductDraftCommand command){
-    // 1) 현재 시간 측정
-    Instant now = Instant.now(clock);
-
-    // 2) Product 조립
-    Product product = factory.of(
-        command.getUserSub(), command.getOwnerNickname(), command.getName(),
-        command.getDescription(), command.getPrice(), command.getCoverImageKey(),
-        command.getImageKeyList(), command.getCertificateKeyList(),
-        now, command.isCertificateVisible());
-
-    // 3) Product 저장 요청
-    productAtomicRepository.createDraft(product);
-
-    // 4) 응답
-    return product;
-  }
-
-  @Override
   public Product update(UpdateProductCommand command) {
-    // 1) 현재 시간 측정
-    Instant now = Instant.now(clock);
-
-    // 2) 상품 승인 및 반환
-    return productAtomicRepository.update(command, now);
+    return productAtomicRepository.update(command, getNow());
   }
 
   @Override
   public Product approve(ApproveRejectProductCommand command) {
-    // 1) 현재 시간 측정
-    Instant now = Instant.now(clock);
-
-    // 2) 상품 승인 및 반환
-    return productAtomicRepository.approve(command, now);
+    return productAtomicRepository.approve(command, getNow());
   }
 
   @Override
   public Product reject(ApproveRejectProductCommand command) {
-    // 1) 현재 시간 측정
-    Instant now = Instant.now(clock);
-
-    // 2) 상품 승인 및 반환
-    return productAtomicRepository.reject(command, now);
+    return productAtomicRepository.reject(command, getNow());
   }
   @Override
-  public Product softDelete(ApproveRejectProductCommand command) {
-    Instant now = Instant.now(clock);
-    return productAtomicRepository.softDelete(command, now);
+  public Product softDelete(SoftDeleteRestoreProductCommand command) {
+    return productAtomicRepository.softDelete(command, getNow());
   }
 
   @Override
-  public Product restore(ApproveRejectProductCommand command) {
-    Instant now = Instant.now(clock);
-    return productAtomicRepository.restore(command, now);
+  public Product restore(SoftDeleteRestoreProductCommand command) {
+    return productAtomicRepository.restore(command, getNow());
   }
 
   @Override
   public CreateTxnResult create(CreateTxnCommand txnCommand){
-    Instant now = Instant.now(clock);
-    return productTxnRepository.create(txnCommand, now);
+    return productTxnRepository.create(txnCommand, getNow());
   }
 
   @Override
   public UpdateTxnResult update(UpdateTxnCommand txnCommand) {
-    Instant now = Instant.now(clock);
-    return productTxnRepository.update(txnCommand, now);
+    return productTxnRepository.update(txnCommand, getNow());
+  }
+
+  @Override
+  public Product patchTag(PatchProductTagsCommand command) {
+    return productAtomicRepository.patchTags(command, getNow());
+  }
+
+  private Instant getNow(){
+    return Instant.now(clock);
   }
 }

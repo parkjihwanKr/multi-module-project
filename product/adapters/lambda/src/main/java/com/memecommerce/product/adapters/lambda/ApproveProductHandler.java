@@ -6,9 +6,9 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -19,37 +19,53 @@ import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
 import lombok.extern.slf4j.Slf4j;
 
+// Lambda Func name : "approve-product-adapters"
+// Route Path : PATCH /v1/products/{id}/approve
 @Slf4j
-public class ApproveProductHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+public class ApproveProductHandler
+    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+
   private final ProductApplicationServiceV1 productApplicationService;
 
-  public ApproveProductHandler(){
+  public ApproveProductHandler() {
     this(PlatformWiring.productApplicationService());
   }
 
-  public ApproveProductHandler(ProductApplicationServiceV1 productApplicationService){
+  public ApproveProductHandler(
+      ProductApplicationServiceV1 productApplicationService) {
     this.productApplicationService = productApplicationService;
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    // 1) ?占쎄컙 痢≪젙
+  public APIGatewayV2HTTPResponse handleRequest(
+      APIGatewayV2HTTPEvent event, Context context) {
+    // 1) 응답 처리 시간을 측정하기 위한 시작 시간을 기록한다.
     long t0 = System.nanoTime();
 
-    // 2) sub 추출
+    // 2) API Gateway 요청을 공통 요청 어댑터로 변환한다.
     var httpRequest = new ApiGwV2RequestAdapter(event);
+
+    // 3) 인증 토큰에서 사용자 식별자 sub를 추출한다.
     String sub = AuthClaims.extractSub(httpRequest);
+    if (sub == null || sub.isBlank())
+      return ApiErrorResponses.forbidden(
+          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 jwt token 안에 존재하지 않습니다.", t0);
+
     try {
-      // 3) ?占쏀뭹 ?占쎌씤 id 異붿텧
-      String id = GatewayRequestParams.requireQueryParam(httpRequest, "id");
+      // 4) 승인 대상 상품 id를 QueryString에서 추출한다.
+      String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
-      // 4) ?占쏀뭹 ?占쎌씤 ?占쎌껌
-      ApproveRejectProductResponse response = productApplicationService.approveOrReject(
-          ProductApiConverter.toApproveRejectRequest(sub, id, true));
+      // 5) 상품 승인 요청 객체를 생성하고 ApplicationService에 위임한다.
+      ApproveRejectProductResponse response =
+          productApplicationService.approveOrReject(
+              ProductApiConverter.toApproveRejectRequest(sub, id, true));
 
-      // 5) 理쒖쥌 ?占쎈떟
-      StandardResponse<ApproveRejectProductResponse> payload = StandardResponse.ok(response);
+      // 6) 상품 승인 결과를 표준 응답으로 감싸 반환한다.
+      StandardResponse<ApproveRejectProductResponse> payload =
+          StandardResponse.ok(response);
+
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+
     } catch (IllegalStateException ise) {
       return ApiErrorResponses.serverError(
           ErrorCode.INVALID_JSON.getCode(), ise.getMessage(), t0);
@@ -68,4 +84,3 @@ public class ApproveProductHandler implements RequestHandler<APIGatewayV2HTTPEve
     }
   }
 }
-

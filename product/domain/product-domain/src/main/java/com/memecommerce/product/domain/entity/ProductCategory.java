@@ -17,7 +17,7 @@ public enum ProductCategory {
 
   @JsonValue
   public String getCode() {
-    return code;
+    return this.code;
   }
 
   @JsonCreator

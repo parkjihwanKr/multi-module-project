@@ -1,0 +1,64 @@
+package com.memecommerce.product.app;
+
+import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notifcation.port.usecase.command.SendProductStatusCommand;
+import com.memecommerce.product.app.policy.ProductPolicies;
+import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.port.app.ApproveRejectProductApplicationServiceV1;
+import com.memecommerce.product.port.service.ProductCommandServiceV1;
+import com.memecommerce.product.port.service.ProductQueryServiceV1;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
+import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
+import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
+import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public class ApproveRejectProductApplicationServiceImplV1
+    implements ApproveRejectProductApplicationServiceV1 {
+  private final ProductQueryServiceV1 productQueryService;
+  private final ProductCommandServiceV1 productCommandService;
+  private final ProductPolicies policies;
+
+  private final UserQueryOutboundPortV1 userQueryOutboundPort;
+  private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
+
+  @Override
+  public ApproveRejectProductResponse approveOrReject(
+      ApproveRejectProductRequest request) {
+    // 1) 관리자 권한과 현재 상품 상태를 검증한다.
+    final String id = request.getId();
+    final String sub = request.getSub();
+    final boolean flags = request.isFlags();
+
+    userQueryOutboundPort.validAdminRole(sub);
+
+    Product before = productQueryService.getById(id);
+    policies.validateApprove(before.getStatus());
+
+    // 2) 승인 또는 반려 상태 변경을 먼저 반영한다.
+    Product after =
+        flags
+            ? productCommandService.approve(ApproveRejectProductCommand.of(sub, id))
+            : productCommandService.reject(ApproveRejectProductCommand.of(sub, id));
+
+    // 3) 상태 저장 이후의 알림 실패는 허용한다.
+    sendProductStatusQuietly(
+        flags
+            ? SendProductStatusCommand.approved(
+            after.getUserSub(), sub, after.getId(), after.getName(), after.getOwnerNickname())
+            : SendProductStatusCommand.rejected(
+                after.getUserSub(), sub, after.getId(), after.getName(), after.getOwnerNickname()));
+
+    // 4) 최종 상태를 응답으로 반환한다.
+    return ApproveRejectProductResponse.from(after, flags);
+  }
+
+  private void sendProductStatusQuietly(SendProductStatusCommand command) {
+    try {
+      notificationCommandOutboundPort.sendProductStatus(command);
+    } catch (RuntimeException ignore) {
+      // 상태 변경은 이미 반영되었고, 알림 재시도는 바깥 경계에서 처리한다.
+    }
+  }
+}

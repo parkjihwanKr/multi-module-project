@@ -1,77 +1,131 @@
 package com.memecommerce.product.infra.mapper;
 
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.infra.constants.ProductDdbConstants;
+import com.memecommerce.product.infra.constants.ProductDdbExpressions;
+import com.memecommerce.product.infra.constants.ProductDdbSchema;
 import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
-public class PatchProductItemMapper extends ProductItemMapper{
+public class PatchProductItemMapper extends ProductItemMapper {
+
+  private PatchProductItemMapper() {}
+
+  public static String updateExpression() {
+    return ProductDdbExpressions.updateSetProductFields();
+  }
+
+  public static String ownerConditionExpression() {
+    return ProductDdbExpressions.conditionExistsIdAndMatchUserSub();
+  }
+
   public static Map<String, String> updateAttributeNames() {
-    return Map.ofEntries(
-        Map.entry(ProductDdbConstants.NAME_ID, ProductDdbConstants.FIELD_ID),
-        Map.entry(ProductDdbConstants.NAME_USER_SUB, ProductDdbConstants.FIELD_USER_SUB),
-        Map.entry(ProductDdbConstants.NAME_NAME, ProductDdbConstants.FIELD_NAME),
-        Map.entry(ProductDdbConstants.NAME_DESCRIPTION, ProductDdbConstants.FIELD_DESCRIPTION),
-        Map.entry(ProductDdbConstants.NAME_PRICE, ProductDdbConstants.FIELD_PRICE),
-        Map.entry(ProductDdbConstants.NAME_CATEGORIES, ProductDdbConstants.FIELD_CATEGORIES),
-        Map.entry(ProductDdbConstants.NAME_STATUS, ProductDdbConstants.FIELD_STATUS),
-        Map.entry(ProductDdbConstants.NAME_COVER_IMAGE_KEY, ProductDdbConstants.FIELD_COVER_IMAGE_KEY),
-        Map.entry(ProductDdbConstants.NAME_IMAGE_KEY_LIST, ProductDdbConstants.FIELD_IMAGE_KEY_LIST),
-        Map.entry(ProductDdbConstants.NAME_CERTIFICATE_KEY_LIST, ProductDdbConstants.FIELD_CERTIFICATE_KEY_LIST),
-        Map.entry(ProductDdbConstants.NAME_CERT_VISIBILITY, ProductDdbConstants.FIELD_CERT_VISIBILITY),
-        Map.entry(ProductDdbConstants.NAME_UPDATED_AT, ProductDdbConstants.FIELD_UPDATED_AT),
-        Map.entry(ProductDdbConstants.NAME_STATUS_CREATED_AT, ProductDdbConstants.FIELD_STATUS_CREATED_AT)
+    return namesOf(
+        ProductDdbSchema.FIELD_ID,
+        ProductDdbSchema.FIELD_USER_SUB,
+        ProductDdbSchema.FIELD_NAME,
+        ProductDdbSchema.FIELD_DESCRIPTION,
+        ProductDdbSchema.FIELD_PRICE,
+        ProductDdbSchema.FIELD_CATEGORIES,
+        ProductDdbSchema.FIELD_TAGS,
+        ProductDdbSchema.FIELD_SEARCHABLE,
+        ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE,
+        ProductDdbSchema.FIELD_STATUS,
+        ProductDdbSchema.FIELD_COVER_IMAGE_KEY,
+        ProductDdbSchema.FIELD_IMAGE_KEY_LIST,
+        ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST,
+        ProductDdbSchema.FIELD_CERT_VISIBILITY,
+        ProductDdbSchema.FIELD_UPDATED_AT,
+        ProductDdbSchema.FIELD_STATUS_CREATED_AT
     );
   }
 
   public static Map<String, AttributeValue> updateAttributeValues(
-      UpdateProductCommand command, Instant now) {
+      UpdateProductCommand command,
+      Instant now
+  ) {
     return Map.ofEntries(
-        Map.entry(ProductDdbConstants.VALUE_USER_SUB, ProductItemMapper.stringAttr(command.getUserSub())),
-        Map.entry(ProductDdbConstants.VALUE_NAME, ProductItemMapper.stringAttr(command.getName())),
+        Map.entry(ProductDdbExpressions.valueUserSub(), stringAttr(command.getUserSub())),
+        Map.entry(ProductDdbExpressions.valueName(), stringAttr(command.getName())),
         Map.entry(
-            ProductDdbConstants.VALUE_DESCRIPTION,
+            ProductDdbExpressions.valueDescription(),
             command.getDescription() == null
-                ? ProductItemMapper.nullAttr()
-                : ProductItemMapper.stringAttr(command.getDescription())),
-        Map.entry(ProductDdbConstants.VALUE_PRICE, ProductItemMapper.decimalAttr(command.getPrice())),
+                ? nullAttr()
+                : stringAttr(command.getDescription())),
+        Map.entry(ProductDdbExpressions.valuePrice(), decimalAttr(command.getPrice())),
         Map.entry(
-            ProductDdbConstants.VALUE_CATEGORIES,
+            ProductDdbExpressions.valueCategories(),
             command.getCategories() == null
-                ? ProductItemMapper.nullAttr()
-                : ProductItemMapper.stringAttr(command.getCategories().getCode())),
+                ? nullAttr()
+                : stringAttr(command.getCategories().getCode())),
         Map.entry(
-            ProductDdbConstants.VALUE_STATUS,
-            ProductItemMapper.stringAttr(ProductStatus.REVIEW_PENDING.getCode())),
+            ProductDdbExpressions.valueTags(),
+            productTagListAttr(command.getTags())),
         Map.entry(
-            ProductDdbConstants.VALUE_COVER_IMAGE_KEY,
+            ProductDdbExpressions.valueSearchable(),
+            boolAttr(command.isSearchable())),
+        Map.entry(
+            ProductDdbExpressions.valueSearchBoostScore(),
+            command.getSearchBoostScore() == null
+                ? nullAttr()
+                : numberAttr(command.getSearchBoostScore())),
+        Map.entry(
+            ProductDdbExpressions.valueStatus(),
+            stringAttr(ProductStatus.REVIEW_PENDING.getCode())),
+        Map.entry(
+            ProductDdbExpressions.valueCoverImageKey(),
             command.getCoverImageKey() == null
-                ? ProductItemMapper.nullAttr()
-                : ProductItemMapper.stringAttr(command.getCoverImageKey())),
+                ? nullAttr()
+                : stringAttr(command.getCoverImageKey())),
         Map.entry(
-            ProductDdbConstants.VALUE_IMAGE_KEY_LIST,
-            ProductItemMapper.stringListAttr(command.getImageKeyList())),
+            ProductDdbExpressions.valueImageKeyList(),
+            stringListAttr(command.getImageKeyList())),
         Map.entry(
-            ProductDdbConstants.VALUE_CERTIFICATE_KEY_LIST,
-            ProductItemMapper.stringListAttr(command.getCertificateKeyList())),
+            ProductDdbExpressions.valueCertificateKeyList(),
+            stringListAttr(command.getCertificateKeyList())),
         Map.entry(
-            ProductDdbConstants.VALUE_CERT_VISIBILITY,
-            ProductItemMapper.boolAttr(command.getCertVisibility())),
+            ProductDdbExpressions.valueCertVisibility(),
+            boolAttr(command.getCertVisibility())),
         Map.entry(
-            ProductDdbConstants.VALUE_UPDATED_AT,
-            ProductItemMapper.instantEpochMillisAttr(now)),
+            ProductDdbExpressions.valueUpdatedAt(),
+            instantEpochMillisAttr(now)),
         Map.entry(
-            ProductDdbConstants.VALUE_STATUS_CREATED_AT,
-            ProductItemMapper.stringAttr(statusCreatedAt(ProductStatus.REVIEW_PENDING, now))));
+            ProductDdbExpressions.valueStatusCreatedAt(),
+            stringAttr(statusCreatedAt(ProductStatus.REVIEW_PENDING, now)))
+    );
+  }
+
+  public static String getStatusCreatedAt(ProductStatus status, Instant now) {
+    return statusCreatedAt(status, now);
+  }
+
+  private static AttributeValue productTagListAttr(java.util.List<com.memecommerce.product.domain.entity.ProductTag> tags) {
+    java.util.List<AttributeValue> values = new java.util.ArrayList<>();
+    if (tags != null) {
+      for (com.memecommerce.product.domain.entity.ProductTag tag : tags) {
+        if (tag != null) {
+          values.add(stringAttr(tag.getCode()));
+        }
+      }
+    }
+    return AttributeValue.builder().l(values).build();
   }
 
   private static String statusCreatedAt(ProductStatus status, Instant now) {
     return status.getCode() + "#" + now.toEpochMilli();
   }
 
-  public static String getStatusCreatedAt(ProductStatus status, Instant now){
-    return statusCreatedAt(status, now);
+  private static Map<String, String> namesOf(String... fields) {
+    Set<String> targets = Set.of(fields);
+    Map<String, String> names = new LinkedHashMap<>();
+    for (Map.Entry<String, String> entry : ProductDdbExpressions.namesForProductFields().entrySet()) {
+      if (targets.contains(entry.getValue())) {
+        names.put(entry.getKey(), entry.getValue());
+      }
+    }
+    return names;
   }
 }

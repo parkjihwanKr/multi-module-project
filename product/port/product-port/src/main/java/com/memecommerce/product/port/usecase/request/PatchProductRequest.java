@@ -1,0 +1,128 @@
+package com.memecommerce.product.port.usecase.request;
+
+import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.types.S3ObjectMeta;
+import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductTag;
+import java.math.BigDecimal;
+import java.util.List;
+import lombok.Builder;
+import lombok.Getter;
+
+@Getter
+public class PatchProductRequest {
+  private final String id;
+  private final String userSub;
+  private final String role;
+  private final String name;
+  private final String description;
+  private final Long quantity;
+  private final BigDecimal price;
+  private final ProductCategory categories;
+  private final String coverImageKey;
+  private final List<String> imageKeyList;
+  private final List<String> certificateKeyList;
+  private final List<S3ObjectMeta> certificates;
+  private final List<S3ObjectMeta> images;
+  private final Boolean certVisibility;
+  private final List<ProductTag> tags;
+  private final Boolean searchable;
+  private final Long searchBoostScore;
+
+  @Builder
+  private PatchProductRequest(
+      String id,
+      String userSub,
+      String role,
+      String name,
+      String description,
+      Long quantity,
+      BigDecimal price,
+      ProductCategory categories,
+      String coverImageKey,
+      List<String> imageKeyList,
+      List<String> certificateKeyList,
+      List<S3ObjectMeta> certificates,
+      List<S3ObjectMeta> images,
+      Boolean certVisibility,
+      List<ProductTag> tags,
+      Boolean searchable,
+      Long searchBoostScore) {
+
+    this.id = ValidationAssert.requireNonBlank("id", id);
+    this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
+    this.role = ValidationAssert.requireNonBlank("role", role);
+
+    this.name = ValidationAssert.trimToNull(name);
+    this.description = ValidationAssert.trimToNull(description);
+    this.coverImageKey = ValidationAssert.trimToNull(coverImageKey);
+
+    this.quantity = ValidationAssert.requirePositiveIfPresent("quantity", quantity);
+    this.price = ValidationAssert.requirePositiveIfPresent("price", price);
+
+    this.categories = categories;
+    this.imageKeyList = imageKeyList;
+    this.certificateKeyList = certificateKeyList;
+    this.images = images;
+    this.certificates = certificates;
+    this.certVisibility = certVisibility;
+    this.tags = tags;
+    this.searchable = searchable;
+    this.searchBoostScore = searchBoostScore;
+
+    ValidationAssert.requireNoBlankElements("imageKeyList", this.imageKeyList);
+    ValidationAssert.requireNoBlankElements("certificateKeyList", this.certificateKeyList);
+
+    boolean imageFieldsProvided =
+        this.coverImageKey != null || this.imageKeyList != null || this.images != null;
+
+    if (imageFieldsProvided
+        && this.coverImageKey != null
+        && this.imageKeyList != null
+        && !this.imageKeyList.isEmpty()) {
+      ValidationAssert.requireTrue(
+          this.imageKeyList.contains(this.coverImageKey),
+          "coverImageKey는 imageKeyList에 포함되어야 합니다.");
+    }
+  }
+
+  public static PatchProductRequest of(
+      String id,
+      String userSub,
+      String role,
+      String name,
+      String description,
+      Long quantity,
+      BigDecimal price,
+      ProductCategory categories,
+      String coverImageKey,
+      List<String> imageKeyList,
+      List<String> certificateKeyList,
+      List<S3ObjectMeta> certificates,
+      List<S3ObjectMeta> images,
+      Boolean certVisibility,
+      List<ProductTag> tags,
+      Boolean searchable,
+      Long searchBoostScore) {
+
+    return PatchProductRequest.builder()
+        .id(id)
+        .userSub(userSub)
+        .role(role)
+        .name(name)
+        .description(description)
+        .quantity(quantity)
+        .price(price)
+        .categories(categories)
+        .coverImageKey(coverImageKey)
+        .imageKeyList(imageKeyList)
+        .certificateKeyList(certificateKeyList)
+        .certificates(certificates)
+        .images(images)
+        .certVisibility(certVisibility)
+        .tags(tags)
+        .searchable(searchable)
+        .searchBoostScore(searchBoostScore)
+        .build();
+  }
+}

@@ -1,10 +1,10 @@
 package com.memecommerce.product.port.usecase.request;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductTag;
 import java.math.BigDecimal;
-import java.util.Collections;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -22,6 +22,9 @@ public class CreateProductDraftRequest {
   private final List<String> certificateKeyList;
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
+  private final List<ProductTag> tags;
+  private final boolean searchable;
+  private final Long searchBoostScore;
 
   @Builder
   private CreateProductDraftRequest(
@@ -35,57 +38,72 @@ public class CreateProductDraftRequest {
       List<String> imageKeyList,
       List<String> certificateKeyList,
       List<S3ObjectMeta> certificates,
-      List<S3ObjectMeta> images) {
-    this.userSub = DomainAssert.requireNonBlank("userSub", userSub);
-    this.name = DomainAssert.requireNonBlank("name", name);
+      List<S3ObjectMeta> images,
+      List<ProductTag> tags,
+      boolean searchable,
+      Long searchBoostScore) {
 
-    this.quantity = DomainAssert.requireNonNull("quantity", quantity);
-    if (this.quantity <= 0) {
-      throw new IllegalArgumentException("quantity must be greater than zero");
-    }
-
-    this.price = DomainAssert.requireNonNull("price", price);
-    if (this.price.compareTo(BigDecimal.ZERO) <= 0) {
-      throw new IllegalArgumentException("price must be greater than zero");
-    }
-
+    this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
+    this.name = ValidationAssert.requireNonBlank("name", name);
+    this.quantity = ValidationAssert.requirePositive("quantity", quantity);
+    this.price = ValidationAssert.requirePositive("price", price);
     this.categories = categories;
-    this.description = normalizeBlankToNull(description);
-    this.imageKeyList = normalizeList(imageKeyList);
-    this.certificateKeyList = normalizeList(certificateKeyList);
-    this.images = normalizeList(images);
-    this.certificates = normalizeList(certificates);
+
+    this.description = ValidationAssert.trimToNull(description);
+    this.imageKeyList = ValidationAssert.normalizeList(imageKeyList);
+    this.certificateKeyList = ValidationAssert.normalizeList(certificateKeyList);
+    this.images = ValidationAssert.normalizeList(images);
+    this.certificates = ValidationAssert.normalizeList(certificates);
+    this.tags = ValidationAssert.normalizeList(tags);
+    this.searchable = searchable;
+    this.searchBoostScore = searchBoostScore;
 
     boolean hasAnyImages = !this.imageKeyList.isEmpty() || !this.images.isEmpty();
     if (hasAnyImages) {
-      this.coverImageKey = DomainAssert.requireNonBlank("coverImageKey", coverImageKey);
-      if (!this.imageKeyList.isEmpty() && !this.imageKeyList.contains(this.coverImageKey)) {
-        throw new IllegalArgumentException("coverImageKey must be included in imageKeyList");
-      }
+      this.coverImageKey = ValidationAssert.requireNonBlank("coverImageKey", coverImageKey);
+
+      ValidationAssert.requireTrue(
+          this.imageKeyList.isEmpty() || this.imageKeyList.contains(this.coverImageKey),
+          "coverImageKey는 imageKeyList에 포함되어야 합니다.");
     } else {
-      this.coverImageKey = normalizeBlankToNull(coverImageKey);
+      this.coverImageKey = ValidationAssert.trimToNull(coverImageKey);
     }
 
-    assertNoBlankElements("imageKeyList", this.imageKeyList);
-    assertNoBlankElements("certificateKeyList", this.certificateKeyList);
+    ValidationAssert.requireNoBlankElements("imageKeyList", this.imageKeyList);
+    ValidationAssert.requireNoBlankElements("certificateKeyList", this.certificateKeyList);
   }
 
-  private static String normalizeBlankToNull(String value) {
-    return value == null || value.isBlank() ? null : value;
-  }
+  public static CreateProductDraftRequest of(
+      String userSub,
+      String name,
+      String description,
+      Long quantity,
+      BigDecimal price,
+      ProductCategory categories,
+      String coverImageKey,
+      List<String> imageKeyList,
+      List<String> certificateKeyList,
+      List<S3ObjectMeta> certificates,
+      List<S3ObjectMeta> images,
+      List<ProductTag> tags,
+      boolean searchable,
+      Long searchBoostScore) {
 
-  private static <T> List<T> normalizeList(List<T> values) {
-    return values == null ? Collections.emptyList() : values;
-  }
-
-  private static void assertNoBlankElements(String fieldName, List<String> list) {
-    if (list == null || list.isEmpty()) {
-      return;
-    }
-    for (String value : list) {
-      if (value == null || value.isBlank()) {
-        throw new IllegalArgumentException(fieldName + " contains blank value");
-      }
-    }
+    return CreateProductDraftRequest.builder()
+        .userSub(userSub)
+        .name(name)
+        .description(description)
+        .quantity(quantity)
+        .price(price)
+        .categories(categories)
+        .coverImageKey(coverImageKey)
+        .imageKeyList(imageKeyList)
+        .certificateKeyList(certificateKeyList)
+        .certificates(certificates)
+        .images(images)
+        .tags(tags)
+        .searchable(searchable)
+        .searchBoostScore(searchBoostScore)
+        .build();
   }
 }
