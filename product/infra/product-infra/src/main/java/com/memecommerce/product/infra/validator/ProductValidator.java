@@ -5,9 +5,14 @@ import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.infra.constants.ProductDdbConstants;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
+import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
 import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
 import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
+import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 public class ProductValidator {
 
@@ -24,6 +29,46 @@ public class ProductValidator {
     requireNonBlank(ProductDdbConstants.FIELD_STATUS_CREATED_AT, product.getStatusCreatedAt());
     requirePositive(ProductDdbConstants.FIELD_VER, product.getVer());
     requireValidSalePeriod(product.getSaleStartAt(), product.getSaleEndAt());
+  }
+
+  public void validateCreateTxn(CreateTxnCommand command, String id, Instant now){
+    requireNonNull("command", command);
+    requireNonBlank(ProductDdbConstants.FIELD_ID, id);
+    requireNonBlank(ProductDdbConstants.FIELD_USER_SUB, command.getUserSub());
+    requireNonBlank(ProductDdbConstants.FIELD_OWNER_NICKNAME, command.getOwnerNickname());
+    requireNonBlank(ProductDdbConstants.FIELD_NAME, command.getName());
+    requireNonNull(ProductDdbConstants.FIELD_PRICE, command.getPrice());
+    requirePositive(ProductDdbConstants.FIELD_PRICE, command.getPrice());
+    requirePositive(ProductDdbConstants.FIELD_TOTAL_QTY, command.getQuantity());
+    requireNonNull(ProductDdbConstants.FIELD_CREATED_AT, now);
+    requireNoBlankElements(ProductDdbConstants.FIELD_IMAGE_KEY_LIST, command.getImageKeyList());
+    requireNoBlankElements(
+        ProductDdbConstants.FIELD_CERTIFICATE_KEY_LIST, command.getCertificateKeyList());
+    requireNoNullElements(ProductDdbConstants.FIELD_TAGS, command.getTags());
+    requireNonNegativeIfPresent(
+        ProductDdbConstants.FIELD_SEARCH_BOOST_SCORE, command.getSearchBoostScore());
+    requireCoverImage(command.getCoverImageKey(), command.getImageKeyList());
+  }
+
+  public void validateUpdateTxn(UpdateTxnCommand command, Instant now) {
+    requireNonNull("command", command);
+    requireNonBlank(ProductDdbConstants.FIELD_ID, command.getId());
+    requireNonBlank(ProductDdbConstants.FIELD_USER_SUB, command.getUserSub());
+    requireNonBlank(ProductDdbConstants.FIELD_OWNER_NICKNAME, command.getOwnerNickname());
+    requireNonBlank(ProductDdbConstants.FIELD_NAME, command.getName());
+    requireNonNull(ProductDdbConstants.FIELD_PRICE, command.getPrice());
+    requirePositive(ProductDdbConstants.FIELD_PRICE, command.getPrice());
+    requireNonBlank(ProductDdbConstants.FIELD_STATUS, command.getStatus());
+    requireNonNull(ProductDdbConstants.FIELD_UPDATED_AT, now);
+    requireNonNull(ProductDdbConstants.FIELD_CREATED_AT, command.getCreatedAt());
+    requirePositiveIfPresent(ProductDdbConstants.FIELD_TOTAL_QTY, command.getQuantity());
+    requireNoBlankElements(ProductDdbConstants.FIELD_IMAGE_KEY_LIST, command.getImageKeyList());
+    requireNoBlankElements(
+        ProductDdbConstants.FIELD_CERTIFICATE_KEY_LIST, command.getCertificateKeyList());
+    requireNoNullElements(ProductDdbConstants.FIELD_TAGS, command.getTags());
+    requireNonNegativeIfPresent(
+        ProductDdbConstants.FIELD_SEARCH_BOOST_SCORE, command.getSearchBoostScore());
+    requireCoverImage(command.getCoverImageKey(), command.getImageKeyList());
   }
 
   public void validateUpdate(UpdateProductCommand command, Instant now) {
@@ -49,6 +94,19 @@ public class ProductValidator {
     requireNonNull(ProductDdbConstants.FIELD_UPDATED_AT, now);
   }
 
+  public void validatePatchTags(PatchProductTagsCommand command, Instant now) {
+    requireNonNull("command", command);
+    requireNonBlank(ProductDdbConstants.FIELD_ID, command.getId());
+    requireNonNull(ProductDdbConstants.FIELD_UPDATED_AT, now);
+    requireNonNull(ProductDdbConstants.FIELD_TAGS, command.getProductTags());
+    if (command.getProductTags().isEmpty()) {
+      throw new ProductCustomException(
+          ProductExceptionCode.INVALID_ARGUMENT,
+          ProductDdbConstants.FIELD_TAGS);
+    }
+    requireNoNullElements(ProductDdbConstants.FIELD_TAGS, command.getProductTags());
+  }
+
   public void requireNonBlank(String fieldName, String value) {
     if (value == null || value.isBlank()) {
       throw new ProductCustomException(ProductExceptionCode.REQUIRED_FIELDS, fieldName);
@@ -64,6 +122,58 @@ public class ProductValidator {
   public void requirePositive(String fieldName, Long value) {
     if (value == null || value <= 0L) {
       throw new ProductCustomException(ProductExceptionCode.INVALID_ARGUMENT, fieldName);
+    }
+  }
+
+  public void requirePositiveIfPresent(String fieldName, Long value) {
+    if (value != null && value <= 0L) {
+      throw new ProductCustomException(ProductExceptionCode.INVALID_ARGUMENT, fieldName);
+    }
+  }
+
+  public void requirePositive(String fieldName, BigDecimal value) {
+    if (value == null || value.compareTo(BigDecimal.ZERO) <= 0) {
+      throw new ProductCustomException(ProductExceptionCode.INVALID_ARGUMENT, fieldName);
+    }
+  }
+
+  public void requireNonNegativeIfPresent(String fieldName, Long value) {
+    if (value != null && value < 0L) {
+      throw new ProductCustomException(ProductExceptionCode.INVALID_ARGUMENT, fieldName);
+    }
+  }
+
+  public void requireNoBlankElements(String fieldName, List<String> values) {
+    if (values == null || values.isEmpty()) {
+      return;
+    }
+    for (String value : values) {
+      if (value == null || value.isBlank()) {
+        throw new ProductCustomException(ProductExceptionCode.INVALID_ARGUMENT, fieldName);
+      }
+    }
+  }
+
+  public void requireNoNullElements(String fieldName, List<?> values) {
+    if (values == null || values.isEmpty()) {
+      return;
+    }
+    for (Object value : values) {
+      if (value == null) {
+        throw new ProductCustomException(ProductExceptionCode.INVALID_ARGUMENT, fieldName);
+      }
+    }
+  }
+
+  public void requireCoverImage(String coverImageKey, List<String> imageKeyList) {
+    if (imageKeyList == null || imageKeyList.isEmpty()) {
+      return;
+    }
+    requireNonBlank(ProductDdbConstants.FIELD_COVER_IMAGE_KEY, coverImageKey);
+    if (!imageKeyList.contains(coverImageKey)) {
+      throw new ProductCustomException(
+          ProductExceptionCode.INVALID_ARGUMENT,
+          ProductDdbConstants.FIELD_COVER_IMAGE_KEY);
     }
   }
 

@@ -34,6 +34,22 @@ Parameters:
   NotificationOutboxQueueUrl:
     Type: String
     Description: "Notification outbox queue url required by product lambdas"
+  ProductSearchIndexName:
+    Type: String
+    Default: "products"
+  AlgoliaApplicationId:
+    Type: String
+    Default: ""
+    NoEcho: true
+  AlgoliaSearchApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+
+Conditions:
+  IsProd: !Or
+    - !Equals [!Ref DeployEnv, "prod"]
+    - !Equals [!Ref DeployEnv, "production"]
 
 Resources:
   # 0) DynamoDB: memecommerce-products (Entity의 indexNames 그대로 반영)
@@ -141,6 +157,35 @@ Resources:
         deadLetterTargetArn: !GetAtt ProductDraftCreatedDlq.Arn
         maxReceiveCount: 5
 
+  ProductSearchEncryptionPolicy:
+    Type: AWS::OpenSearchServerless::SecurityPolicy
+    Condition: IsProd
+    Properties:
+      Name: !Sub "prod-search-enc-${DeployEnv}"
+      Type: encryption
+      Policy: !Sub >
+        {"Rules":[{"ResourceType":"collection","Resource":["collection/product-search-${DeployEnv}"]}],"AWSOwnedKey":true}
+
+  ProductSearchNetworkPolicy:
+    Type: AWS::OpenSearchServerless::SecurityPolicy
+    Condition: IsProd
+    Properties:
+      Name: !Sub "prod-search-net-${DeployEnv}"
+      Type: network
+      Policy: !Sub >
+        [{"Rules":[{"ResourceType":"collection","Resource":["collection/product-search-${DeployEnv}"]},{"ResourceType":"dashboard","Resource":["collection/product-search-${DeployEnv}"]}],"AllowFromPublic":true}]
+
+  ProductSearchCollection:
+    Type: AWS::OpenSearchServerless::Collection
+    Condition: IsProd
+    DependsOn:
+      - ProductSearchEncryptionPolicy
+      - ProductSearchNetworkPolicy
+    Properties:
+      Name: !Sub "product-search-${DeployEnv}"
+      Type: SEARCH
+      Description: !Sub "Product search collection for ${DeployEnv}"
+
   # 1) Lambda execution role
   ProductLambdaRole:
     Type: AWS::IAM::Role
@@ -243,6 +288,33 @@ Resources:
 #                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memecommerce-products"
 #                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memecommerce-products-outbox"
 
+  ProductSearchAccessPolicy:
+    Type: AWS::OpenSearchServerless::AccessPolicy
+    Condition: IsProd
+    Properties:
+      Name: !Sub "prod-search-access-${DeployEnv}"
+      Type: data
+      Policy: !Sub
+        - >
+          [{"Rules":[{"ResourceType":"collection","Resource":["collection/product-search-${DeployEnv}"],"Permission":["aoss:*"]},{"ResourceType":"index","Resource":["index/product-search-${DeployEnv}/*"],"Permission":["aoss:*"]}],"Principal":["${ProductLambdaRoleArn}"]}]
+        - ProductLambdaRoleArn: !GetAtt ProductLambdaRole.Arn
+
+  ProductOpenSearchServerlessPolicy:
+    Type: AWS::IAM::Policy
+    Condition: IsProd
+    Properties:
+      PolicyName: product-opensearch-serverless
+      Roles:
+        - !Ref ProductLambdaRole
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ProductOpenSearchServerlessAccess
+            Effect: Allow
+            Action:
+              - aoss:APIAccessAll
+            Resource: !GetAtt ProductSearchCollection.Arn
+
   # 2) HTTP API
   ProductHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -278,7 +350,7 @@ Resources:
   CreateProductFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "create-product-adapters"
+      FunctionName: "create-product-draft-adapters"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.product.adapters.lambda.CreateProductDraftHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
@@ -345,6 +417,46 @@ Resources:
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
+  PatchProductTagsFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "patch-product-tags-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.PatchProductTagsHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+
+  SearchProductsFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "search-products-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.SearchProductsHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          DEPLOY_ENV: !Ref DeployEnv
+          PRODUCT_SEARCH_PROVIDER: !If [IsProd, "opensearch", "algolia"]
+          PRODUCT_SEARCH_INDEX_NAME: !Ref ProductSearchIndexName
+          OPENSEARCH_ENDPOINT: !If [IsProd, !GetAtt ProductSearchCollection.CollectionEndpoint, ""]
+          ALGOLIA_APPLICATION_ID: !Ref AlgoliaApplicationId
+          ALGOLIA_SEARCH_API_KEY: !Ref AlgoliaSearchApiKey
+
   ApproveProductFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -379,12 +491,29 @@ Resources:
           NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
 
-  DeleteProductFn:
+  SoftDeleteProductFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "delete-product-adapters"
+      FunctionName: "soft-delete-product-adapters"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.DeleteProductHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapters.lambda.SoftDeleteProductHandler::handleRequest"
+      Role: !GetAtt ProductLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PRODUCTS_TABLE: !Ref ProductsTable
+          INVENTORY_TABLE: !Ref InventoryTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+
+  RestoreProductFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "restore-product-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.product.adapters.lambda.RestoreProductHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
@@ -416,9 +545,9 @@ Resources:
   GetSummarizedProductsFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "get-summarized-products-adapters"
+      FunctionName: "get-product-summary-page-adapters"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.GetSummarizedProductListHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapters.lambda.GetProductSummaryPageHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
       Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
       MemorySize: !Ref MemorySize
@@ -433,7 +562,7 @@ Resources:
   CheckProductNameAvailabilityFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: "api-check-product-name-availability"
+      FunctionName: "check-product-name-availability-adapters"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.product.adapters.lambda.CheckProductNameAvailabilityHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
@@ -477,7 +606,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "POST /v1/products"
+      RouteKey: "POST /v1/products/drafts"
       Target: !Sub "integrations/${IntegCreateProduct}"
 
   IntegPatchProduct:
@@ -495,6 +624,36 @@ Resources:
       RouteKey: "PATCH /v1/products/{id}"
       Target: !Sub "integrations/${IntegPatchProduct}"
 
+  IntegPatchProductTags:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchProductTagsFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RoutePatchProductTags:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      RouteKey: "PATCH /v1/products/{id}/tags"
+      Target: !Sub "integrations/${IntegPatchProductTags}"
+
+  IntegSearchProducts:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SearchProductsFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteSearchProducts:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      RouteKey: "GET /v1/products/search"
+      Target: !Sub "integrations/${IntegSearchProducts}"
+
   IntegApproveProduct:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -507,7 +666,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "POST /v1/products/approve"
+      RouteKey: "PATCH /v1/products/{id}/approve"
       Target: !Sub "integrations/${IntegApproveProduct}"
 
   IntegRejectProduct:
@@ -522,23 +681,38 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "POST /v1/products/reject"
+      RouteKey: "PATCH /v1/products/{id}/reject"
       Target: !Sub "integrations/${IntegRejectProduct}"
 
-  IntegDeleteProduct:
+  IntegSoftDeleteProduct:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
       ApiId: !Ref ProductHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${DeleteProductFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteProductFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  RouteDeleteProduct:
+  RouteSoftDeleteProduct:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ProductHttpApi
-      RouteKey: "DELETE /v1/products/{id}"
-      Target: !Sub "integrations/${IntegDeleteProduct}"
+      RouteKey: "PATCH /v1/products/{id}/soft-delete"
+      Target: !Sub "integrations/${IntegSoftDeleteProduct}"
+
+  IntegRestoreProduct:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestoreProductFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteRestoreProduct:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ProductHttpApi
+      RouteKey: "PATCH /v1/products/{id}/restore"
+      Target: !Sub "integrations/${IntegRestoreProduct}"
 
   IntegGetProductDetails:
     Type: AWS::ApiGatewayV2::Integration
@@ -610,6 +784,22 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
+  PermInvokePatchProductTags:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PatchProductTagsFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
+
+  PermInvokeSearchProducts:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SearchProductsFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
+
   PermInvokeApproveProduct:
     Type: AWS::Lambda::Permission
     Properties:
@@ -626,11 +816,19 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
-  PermInvokeDeleteProduct:
+  PermInvokeSoftDeleteProduct:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref DeleteProductFn
+      FunctionName: !Ref SoftDeleteProductFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
+
+  PermInvokeRestoreProduct:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RestoreProductFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ProductHttpApi}/*/*/*"
 
@@ -714,3 +912,8 @@ Outputs:
   ProductDraftCreatedConsumeFnName:
     Description: "Product draft created consume handler name"
     Value: !Ref ProductDraftCreatedConsumeFn
+
+  ProductSearchCollectionEndpoint:
+    Condition: IsProd
+    Description: "OpenSearch Serverless collection endpoint for product search"
+    Value: !GetAtt ProductSearchCollection.CollectionEndpoint

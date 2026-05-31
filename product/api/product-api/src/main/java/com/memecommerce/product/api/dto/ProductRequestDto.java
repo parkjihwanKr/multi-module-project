@@ -3,13 +3,9 @@ package com.memecommerce.product.api.dto;
 import com.memecommerce.common.types.S3ObjectMeta;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
-import java.math.BigDecimal;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -32,8 +28,8 @@ public class ProductRequestDto {
     @Positive(message = "수량은 0보다 커야 합니다.")
     private Long quantity;
 
-    @DecimalMin(value = "0.0", inclusive = false, message = "가격은 0보다 커야 합니다.")
-    private BigDecimal price;
+    @Size(min = 1, max = 32, message = "가격은 1자 이상 32자 이하여야 합니다.")
+    private String price;
 
     @Size(max = 32, message = "카테고리는 32자 이하여야 합니다.")
     private String categories;
@@ -63,21 +59,8 @@ public class ProductRequestDto {
     private List<String> productTags;
 
     private boolean searchable;
-  }
 
-  @Getter
-  @Builder
-  @AllArgsConstructor
-  @NoArgsConstructor
-  public static class GetListDto {
-    @Min(1)
-    private int page;
-
-    @Min(1)
-    @Max(100)
-    private int size;
-
-    private Boolean mine;
+    private Long searchBoostScore;
   }
 
   @Getter
@@ -94,8 +77,8 @@ public class ProductRequestDto {
     @Positive(message = "수량은 0보다 커야 합니다.")
     private Long quantity;
 
-    @DecimalMin(value = "0.0", inclusive = false, message = "가격은 0보다 커야 합니다.")
-    private BigDecimal price;
+    @Size(min = 1, max = 32, message = "가격은 1자 이상 32자 이하여야 합니다.")
+    private String price;
 
     @Size(max = 32, message = "카테고리는 32자 이하여야 합니다.")
     private String categories;
@@ -126,6 +109,26 @@ public class ProductRequestDto {
       }
       return imageKeyList != null && imageKeyList.contains(coverImageKey);
     }
+
+    @Valid
+    @Size(min = 1, message = "최소 한 개의 tag를 지정해야합니다.")
+    @Size(max = 3, message = "최대 세 개까지 tag를 지정할 수 있습니다.")
+    private List<String> productTags;
+
+    private Boolean searchable;
+
+    private Long searchBoostScore;
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class PatchTagsDto {
+    @Valid
+    @Size(min = 1, message = "최소 한 개의 tag를 지정해야합니다.")
+    @Size(max = 3, message = "최대 세 개까지 tag를 지정할 수 있습니다.")
+    private List<String> productTags;
   }
 
   @Getter
@@ -140,13 +143,5 @@ public class ProductRequestDto {
     @NotBlank(message = "fileRefSk는 필수입니다.")
     @Size(max = 256, message = "fileRefSk는 256자 이하여야 합니다.")
     private String fileRefSk;
-  }
-
-  @Getter
-  @Builder
-  @AllArgsConstructor
-  @NoArgsConstructor
-  public static class SearchOneDto {
-
   }
 }

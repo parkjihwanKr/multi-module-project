@@ -62,7 +62,6 @@ public class CreateCartItemResponse {
         .quantity(cart.getQuantity())
         .unitPrice(cart.getUnitPrice().toPlainString())
         .totalPrice(cart.getTotalPrice().toPlainString())
-        .selected(cart.isSelected())
         .createdAt(cart.getCreatedAt())
         .updatedAt(cart.getUpdatedAt())
         .build();

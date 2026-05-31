@@ -3,11 +3,16 @@ package com.memecommerce.product.domain.support;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
 public class ProductAssert {
   private ProductAssert() {}
+
+  // RELEVANCE, LATEST, PRICE_ASC, PRICE_DESC
+  private static final String DEFAULT_SORT = "RELEVANCE";
+  private static final Integer DEFAULT_LIMIT = 20;
 
   // 일반적인 검증(필수 여부 말고 범위/상태 등)
   public static void require(boolean cond, String msg) {
@@ -118,6 +123,61 @@ public class ProductAssert {
 
     // 3) GSI 정렬키 생성
     return validStatus.getCode() + "#" + now.toEpochMilli();
+  }
+
+  private static String resolveSort(String value) {
+    String normalized = normalize(value);
+    return normalized == null ? DEFAULT_SORT : normalized;
+  }
+
+  private static Integer resolveLimit(String value) {
+    if (value == null || value.isBlank()) {
+      return DEFAULT_LIMIT;
+    }
+
+    try {
+      return Integer.valueOf(value.trim());
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("limit은 숫자 형식이어야 합니다.");
+    }
+  }
+
+  private static BigDecimal parseBigDecimal(String value, String fieldName) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+
+    try {
+      return new BigDecimal(value.trim());
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException(fieldName + "는 숫자 형식이어야 합니다.");
+    }
+  }
+
+  private static List<String> parseTags(String value) {
+    if (value == null || value.isBlank()) {
+      return List.of();
+    }
+
+    return java.util.Arrays.stream(value.split(","))
+        .map(String::trim)
+        .filter(tag -> !tag.isBlank())
+        .toList();
+  }
+
+  private static boolean isAllowedSort(String sort) {
+    return "RELEVANCE".equals(sort)
+        || "LATEST".equals(sort)
+        || "PRICE_ASC".equals(sort)
+        || "PRICE_DESC".equals(sort);
+  }
+
+  private static String normalize(String value) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+
+    return value.trim();
   }
 
   // 기존 유틸들은 그대로 두기

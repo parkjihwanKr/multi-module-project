@@ -6,24 +6,20 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.common.web.gateway.GatewayHttpRequest;
-import com.memecommerce.common.web.response.StandardResponse;
-import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.common.web.gateway.GatewayHttpRequest;
+import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
-import com.memecommerce.product.api.converter.ProductApiConverter;
-import com.memecommerce.product.api.view.ProductView;
 import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import java.util.Map;
 
-// Lambda Func name : api-check-product-name-availability
-// GET /v1/products/name/duplicate?name=productName
+// Lambda Func name : "check-product-name-availability-adapters"
+// Route Path : GET /v1/products/name/duplicate?productName=productName
 public class CheckProductNameAvailabilityHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
   private final ProductApplicationServiceV1 productApplicationService;
 
   public CheckProductNameAvailabilityHandler(){
@@ -53,10 +49,8 @@ public class CheckProductNameAvailabilityHandler
 
       // 3) 상품 명 체크
       productApplicationService.checkDuplicateName(name);
-
-      ProductView view = ProductApiConverter.toAvailNameView(name, true);
-      StandardResponse<ProductView> payload = StandardResponse.ok(view);
-      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+      return ApiSuccessResponses.ok(
+          "해당 상품명을 사용할 수 있습니다.", t0, context.getAwsRequestId());
     } catch (BusinessException de) {
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),

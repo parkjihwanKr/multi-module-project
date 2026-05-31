@@ -19,6 +19,8 @@ import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
 import lombok.extern.slf4j.Slf4j;
 
+// Lambda Func name : "reject-product-adapters"
+// Route Path : PATCH /v1/products/{id}/reject
 @Slf4j
 public class RejectProductHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final ProductApplicationServiceV1 productApplicationService;
@@ -41,7 +43,7 @@ public class RejectProductHandler implements RequestHandler<APIGatewayV2HTTPEven
     String sub = AuthClaims.extractSub(httpRequest);
     try {
       // 3) ?占쏀뭹 ?占쎌씤 id 異붿텧
-      String id = GatewayRequestParams.requireQueryParam(httpRequest, "id");
+      String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
       // 4) ?占쏀뭹 ?占쎌씤 ?占쎌껌
       ApproveRejectProductResponse response = productApplicationService.approveOrReject(

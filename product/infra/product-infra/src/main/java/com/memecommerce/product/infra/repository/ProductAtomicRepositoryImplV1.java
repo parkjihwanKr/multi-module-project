@@ -2,20 +2,26 @@ package com.memecommerce.product.infra.repository;
 
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
+import com.memecommerce.product.domain.entity.ProductTag;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
-import com.memecommerce.product.infra.constants.ProductDdbConstants;
+import com.memecommerce.product.infra.constants.ProductDdbExpressions;
+import com.memecommerce.product.infra.constants.ProductDdbSchema;
 import com.memecommerce.product.infra.mapper.CreateProductMapper;
 import com.memecommerce.product.infra.mapper.PatchProductItemMapper;
 import com.memecommerce.product.infra.mapper.ProductItemMapper;
 import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
 import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
 import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
@@ -50,10 +56,8 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
         PutItemRequest.builder()
             .tableName(table)
             .item(CreateProductMapper.toItem(product))
-            .conditionExpression(ProductDdbConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID)
-            .expressionAttributeNames(
-                Map.of(ProductDdbConstants.NAME_PK, ProductDdbConstants.FIELD_ID)
-            )
+            .conditionExpression(ProductDdbExpressions.conditionAttributeNotExistsId())
+            .expressionAttributeNames(namesOf(ProductDdbSchema.FIELD_ID))
             .build();
 
     // 3) id 중복 없이 상품 초안 저장
@@ -70,8 +74,8 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
         UpdateItemRequest.builder()
             .tableName(table)
             .key(ProductRepositorySupport.pk(command.getId()))
-            .updateExpression(ProductDdbConstants.UPDATE_SET_UPDATE_FIELDS)
-            .conditionExpression(ProductDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB)
+            .updateExpression(PatchProductItemMapper.updateExpression())
+            .conditionExpression(PatchProductItemMapper.ownerConditionExpression())
             .expressionAttributeNames(PatchProductItemMapper.updateAttributeNames())
             .expressionAttributeValues(PatchProductItemMapper.updateAttributeValues(command, now))
             .returnValues(ReturnValue.ALL_NEW)
@@ -115,9 +119,18 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
         UpdateItemRequest.builder()
             .tableName(table)
             .key(ProductRepositorySupport.pk(command.getId()))
-            .updateExpression(ProductDdbConstants.UPDATE_SOFT_DELETE)
-            .conditionExpression(ProductDdbConstants.CONDITION_EXISTS_OWNER_STATUS_AND_VER)
-            .expressionAttributeNames(softDeleteRestoreAttributeNames())
+            .updateExpression(ProductDdbExpressions.updateSoftDelete())
+            .conditionExpression(ProductDdbExpressions.conditionExistsOwnerStatusAndVer())
+            .expressionAttributeNames(
+                namesOf(
+                    ProductDdbSchema.FIELD_ID,
+                    ProductDdbSchema.FIELD_USER_SUB,
+                    ProductDdbSchema.FIELD_STATUS,
+                    ProductDdbSchema.FIELD_PREVIOUS_STATUS,
+                    ProductDdbSchema.FIELD_UPDATED_AT,
+                    ProductDdbSchema.FIELD_STATUS_CREATED_AT,
+                    ProductDdbSchema.FIELD_SEARCHABLE,
+                    ProductDdbSchema.FIELD_VER))
             .expressionAttributeValues(softDeleteAttributeValues(command, now))
             .returnValues(ReturnValue.ALL_NEW)
             .build();
@@ -142,9 +155,18 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
         UpdateItemRequest.builder()
             .tableName(table)
             .key(ProductRepositorySupport.pk(command.getId()))
-            .updateExpression(ProductDdbConstants.UPDATE_RESTORE)
+            .updateExpression(ProductDdbExpressions.updateRestore())
             .conditionExpression(restoreConditionExpression())
-            .expressionAttributeNames(softDeleteRestoreAttributeNames())
+            .expressionAttributeNames(
+                namesOf(
+                    ProductDdbSchema.FIELD_ID,
+                    ProductDdbSchema.FIELD_USER_SUB,
+                    ProductDdbSchema.FIELD_STATUS,
+                    ProductDdbSchema.FIELD_PREVIOUS_STATUS,
+                    ProductDdbSchema.FIELD_UPDATED_AT,
+                    ProductDdbSchema.FIELD_STATUS_CREATED_AT,
+                    ProductDdbSchema.FIELD_SEARCHABLE,
+                    ProductDdbSchema.FIELD_VER))
             .expressionAttributeValues(restoreAttributeValues(command, now))
             .returnValues(ReturnValue.ALL_NEW)
             .build();
@@ -166,9 +188,10 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
         UpdateItemRequest.builder()
             .tableName(table)
             .key(ProductRepositorySupport.pk(id))
-            .updateExpression(ProductDdbConstants.UPDATE_SET_UPDATE_FIELDS)
-            .conditionExpression(ProductDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB)
-            .expressionAttributeNames(PatchProductItemMapper.updateAttributeNames())
+            .updateExpression(ProductDdbExpressions.updateSetStatusWithTimestamps())
+            .conditionExpression(ProductDdbExpressions.conditionAttributeExistsId())
+            .expressionAttributeNames(statusAttributeNames())
+            .expressionAttributeValues(statusAttributeValues(ProductStatus.SOLD_OUT, now))
             .returnValues(ReturnValue.ALL_NEW)
             .build();
 
@@ -177,9 +200,65 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
       UpdateItemResponse response = dynamoDbClient.updateItem(request);
       return ProductItemMapper.toDomain(response.attributes());
     } catch (ConditionalCheckFailedException e) {
-      // 3) 상품 미존재 또는 소유자 불일치 처리
-      throw new ProductCustomException(ProductExceptionCode.NOT_MATCH_OWNER);
+      // 3) 상품 미존재 처리
+      throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
     }
+  }
+
+  @Override
+  public Product patchTags(PatchProductTagsCommand command, Instant now) {
+    // 1) 상품 태그 수정 Command 검증
+    validator.validatePatchTags(command, now);
+
+    // 2) 상품 태그 수정 UpdateItem 요청 생성
+    UpdateItemRequest request =
+        UpdateItemRequest.builder()
+            .tableName(table)
+            .key(ProductRepositorySupport.pk(command.getId()))
+            .updateExpression(ProductDdbExpressions.updatePatchTags())
+            .conditionExpression(ProductDdbExpressions.conditionAttributeExistsId())
+            .expressionAttributeNames(
+                namesOf(
+                    ProductDdbSchema.FIELD_ID,
+                    ProductDdbSchema.FIELD_TAGS,
+                    ProductDdbSchema.FIELD_UPDATED_AT,
+                    ProductDdbSchema.FIELD_VER))
+            .expressionAttributeValues(patchTagsAttributeValues(command, now))
+            .returnValues(ReturnValue.ALL_NEW)
+            .build();
+
+    try {
+      // 3) 태그 수정 후 최신 상품 반환
+      UpdateItemResponse response = dynamoDbClient.updateItem(request);
+      return ProductItemMapper.toDomain(response.attributes());
+    } catch (ConditionalCheckFailedException e) {
+      // 4) 상품 미존재 처리
+      throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
+    }
+  }
+
+  private Map<String, AttributeValue> patchTagsAttributeValues(
+      PatchProductTagsCommand command,
+      Instant now
+  ) {
+    return Map.ofEntries(
+        Map.entry(ProductDdbExpressions.valueTags(), productTagListAttr(command.getProductTags())),
+        Map.entry(ProductDdbExpressions.valueUpdatedAt(), ProductItemMapper.instantEpochMillisAttr(now)),
+        Map.entry(ProductDdbExpressions.valueZero(), ProductItemMapper.numberAttr(0)),
+        Map.entry(ProductDdbExpressions.valueOne(), ProductItemMapper.numberAttr(1))
+    );
+  }
+
+  private AttributeValue productTagListAttr(List<ProductTag> tags) {
+    List<AttributeValue> values = new ArrayList<>();
+    if (tags != null) {
+      for (ProductTag tag : tags) {
+        if (tag != null) {
+          values.add(ProductItemMapper.stringAttr(tag.getCode()));
+        }
+      }
+    }
+    return AttributeValue.builder().l(values).build();
   }
 
   private Product updateReviewPendingStatus(
@@ -192,40 +271,10 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
         UpdateItemRequest.builder()
             .tableName(table)
             .key(ProductRepositorySupport.pk(command.getId()))
-            .updateExpression(ProductDdbConstants.UPDATE_SET_STATUS_WITH_TIMESTAMPS)
-            .conditionExpression(
-                ProductDdbConstants.CONDITION_ATTRIBUTE_EXISTS_ID
-                    + " AND "
-                    + ProductDdbConstants.NAME_STATUS
-                    + " = "
-                    + ProductDdbConstants.VALUE_EXPECTED_STATUS
-            )
-            .expressionAttributeNames(
-                Map.of(
-                    ProductDdbConstants.NAME_ID,
-                    ProductDdbConstants.FIELD_ID,
-                    ProductDdbConstants.NAME_STATUS,
-                    ProductDdbConstants.FIELD_STATUS,
-                    ProductDdbConstants.NAME_UPDATED_AT,
-                    ProductDdbConstants.FIELD_UPDATED_AT,
-                    ProductDdbConstants.NAME_STATUS_CREATED_AT,
-                    ProductDdbConstants.FIELD_STATUS_CREATED_AT
-                )
-            )
-            .expressionAttributeValues(
-                Map.of(
-                    ProductDdbConstants.VALUE_STATUS,
-                    ProductItemMapper.stringAttr(targetStatus.getCode()),
-                    ProductDdbConstants.VALUE_UPDATED_AT,
-                    ProductItemMapper.instantEpochMillisAttr(now),
-                    ProductDdbConstants.VALUE_STATUS_CREATED_AT,
-                    ProductItemMapper.stringAttr(
-                        PatchProductItemMapper.getStatusCreatedAt(targetStatus, now)
-                    ),
-                    ProductDdbConstants.VALUE_EXPECTED_STATUS,
-                    ProductItemMapper.stringAttr(ProductStatus.REVIEW_PENDING.getCode())
-                )
-            )
+            .updateExpression(ProductDdbExpressions.updateSetStatusWithTimestamps())
+            .conditionExpression(reviewPendingConditionExpression())
+            .expressionAttributeNames(statusAttributeNames())
+            .expressionAttributeValues(reviewPendingStatusAttributeValues(targetStatus, now))
             .returnValues(ReturnValue.ALL_NEW)
             .build();
 
@@ -239,24 +288,50 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
     }
   }
 
-  private String restoreConditionExpression() {
-    return ProductDdbConstants.CONDITION_EXISTS_OWNER_STATUS_AND_VER
+  private String reviewPendingConditionExpression() {
+    return ProductDdbExpressions.conditionAttributeExistsId()
         + " AND "
-        + ProductDdbConstants.NAME_PREVIOUS_STATUS
+        + tokenOf(ProductDdbSchema.FIELD_STATUS)
         + " = "
-        + ProductDdbConstants.VALUE_PREVIOUS_STATUS;
+        + ProductDdbExpressions.valueExpectedStatus();
   }
 
-  private Map<String, String> softDeleteRestoreAttributeNames() {
-    return Map.ofEntries(
-        Map.entry(ProductDdbConstants.NAME_ID, ProductDdbConstants.FIELD_ID),
-        Map.entry(ProductDdbConstants.NAME_USER_SUB, ProductDdbConstants.FIELD_USER_SUB),
-        Map.entry(ProductDdbConstants.NAME_STATUS, ProductDdbConstants.FIELD_STATUS),
-        Map.entry(ProductDdbConstants.NAME_PREVIOUS_STATUS, ProductDdbConstants.FIELD_PREVIOUS_STATUS),
-        Map.entry(ProductDdbConstants.NAME_UPDATED_AT, ProductDdbConstants.FIELD_UPDATED_AT),
-        Map.entry(ProductDdbConstants.NAME_STATUS_CREATED_AT, ProductDdbConstants.FIELD_STATUS_CREATED_AT),
-        Map.entry(ProductDdbConstants.NAME_SEARCHABLE, ProductDdbConstants.FIELD_SEARCHABLE),
-        Map.entry(ProductDdbConstants.NAME_VER, ProductDdbConstants.FIELD_VER)
+  private String restoreConditionExpression() {
+    return ProductDdbExpressions.conditionExistsOwnerStatusAndVer()
+        + " AND "
+        + tokenOf(ProductDdbSchema.FIELD_PREVIOUS_STATUS)
+        + " = "
+        + ProductDdbExpressions.valuePreviousStatus();
+  }
+
+  private Map<String, String> statusAttributeNames() {
+    return namesOf(
+        ProductDdbSchema.FIELD_ID,
+        ProductDdbSchema.FIELD_STATUS,
+        ProductDdbSchema.FIELD_UPDATED_AT,
+        ProductDdbSchema.FIELD_STATUS_CREATED_AT);
+  }
+
+  private Map<String, AttributeValue> reviewPendingStatusAttributeValues(
+      ProductStatus targetStatus,
+      Instant now
+  ) {
+    return Map.of(
+        ProductDdbExpressions.valueStatus(), ProductItemMapper.stringAttr(targetStatus.getCode()),
+        ProductDdbExpressions.valueUpdatedAt(), ProductItemMapper.instantEpochMillisAttr(now),
+        ProductDdbExpressions.valueStatusCreatedAt(),
+        ProductItemMapper.stringAttr(PatchProductItemMapper.getStatusCreatedAt(targetStatus, now)),
+        ProductDdbExpressions.valueExpectedStatus(),
+        ProductItemMapper.stringAttr(ProductStatus.REVIEW_PENDING.getCode())
+    );
+  }
+
+  private Map<String, AttributeValue> statusAttributeValues(ProductStatus targetStatus, Instant now) {
+    return Map.of(
+        ProductDdbExpressions.valueStatus(), ProductItemMapper.stringAttr(targetStatus.getCode()),
+        ProductDdbExpressions.valueUpdatedAt(), ProductItemMapper.instantEpochMillisAttr(now),
+        ProductDdbExpressions.valueStatusCreatedAt(),
+        ProductItemMapper.stringAttr(PatchProductItemMapper.getStatusCreatedAt(targetStatus, now))
     );
   }
 
@@ -265,42 +340,27 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
       Instant now
   ) {
     return Map.ofEntries(
+        Map.entry(ProductDdbExpressions.valueUserSub(), ProductItemMapper.stringAttr(command.getUserSub())),
         Map.entry(
-            ProductDdbConstants.VALUE_USER_SUB,
-            ProductItemMapper.stringAttr(command.getUserSub())
-        ),
-        Map.entry(
-            ProductDdbConstants.VALUE_PREVIOUS_STATUS,
+            ProductDdbExpressions.valuePreviousStatus(),
             ProductItemMapper.stringAttr(command.getPreviousStatus().getCode())
         ),
         Map.entry(
-            ProductDdbConstants.VALUE_STATUS,
+            ProductDdbExpressions.valueStatus(),
             ProductItemMapper.stringAttr(command.getTargetStatus().getCode())
         ),
+        Map.entry(ProductDdbExpressions.valueUpdatedAt(), ProductItemMapper.instantEpochMillisAttr(now)),
         Map.entry(
-            ProductDdbConstants.VALUE_UPDATED_AT,
-            ProductItemMapper.instantEpochMillisAttr(now)
-        ),
-        Map.entry(
-            ProductDdbConstants.VALUE_STATUS_CREATED_AT,
+            ProductDdbExpressions.valueStatusCreatedAt(),
             ProductItemMapper.stringAttr(command.getStatusCreatedAt())
         ),
+        Map.entry(ProductDdbExpressions.valueSearchable(), ProductItemMapper.boolAttr(command.isSearchable())),
         Map.entry(
-            ProductDdbConstants.VALUE_SEARCHABLE,
-            ProductItemMapper.boolAttr(command.isSearchable())
-        ),
-        Map.entry(
-            ProductDdbConstants.VALUE_EXPECTED_STATUS,
+            ProductDdbExpressions.valueExpectedStatus(),
             ProductItemMapper.stringAttr(command.getExpectedStatus().getCode())
         ),
-        Map.entry(
-            ProductDdbConstants.VALUE_EXPECTED_VER,
-            ProductItemMapper.numberAttr(command.getExpectedVer())
-        ),
-        Map.entry(
-            ProductDdbConstants.VALUE_ONE,
-            ProductItemMapper.numberAttr(1)
-        )
+        Map.entry(ProductDdbExpressions.valueExpectedVer(), ProductItemMapper.numberAttr(command.getExpectedVer())),
+        Map.entry(ProductDdbExpressions.valueOne(), ProductItemMapper.numberAttr(1))
     );
   }
 
@@ -309,42 +369,47 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
       Instant now
   ) {
     return Map.ofEntries(
+        Map.entry(ProductDdbExpressions.valueUserSub(), ProductItemMapper.stringAttr(command.getUserSub())),
         Map.entry(
-            ProductDdbConstants.VALUE_USER_SUB,
-            ProductItemMapper.stringAttr(command.getUserSub())
-        ),
-        Map.entry(
-            ProductDdbConstants.VALUE_STATUS,
+            ProductDdbExpressions.valueStatus(),
             ProductItemMapper.stringAttr(command.getTargetStatus().getCode())
         ),
         Map.entry(
-            ProductDdbConstants.VALUE_PREVIOUS_STATUS,
-            ProductItemMapper.stringAttr(command.getTargetStatus().getCode())
+            ProductDdbExpressions.valuePreviousStatus(),
+            ProductItemMapper.stringAttr(command.getPreviousStatus().getCode())
         ),
+        Map.entry(ProductDdbExpressions.valueUpdatedAt(), ProductItemMapper.instantEpochMillisAttr(now)),
         Map.entry(
-            ProductDdbConstants.VALUE_UPDATED_AT,
-            ProductItemMapper.instantEpochMillisAttr(now)
-        ),
-        Map.entry(
-            ProductDdbConstants.VALUE_STATUS_CREATED_AT,
+            ProductDdbExpressions.valueStatusCreatedAt(),
             ProductItemMapper.stringAttr(command.getStatusCreatedAt())
         ),
+        Map.entry(ProductDdbExpressions.valueSearchable(), ProductItemMapper.boolAttr(command.isSearchable())),
         Map.entry(
-            ProductDdbConstants.VALUE_SEARCHABLE,
-            ProductItemMapper.boolAttr(command.isSearchable())
-        ),
-        Map.entry(
-            ProductDdbConstants.VALUE_EXPECTED_STATUS,
+            ProductDdbExpressions.valueExpectedStatus(),
             ProductItemMapper.stringAttr(command.getExpectedStatus().getCode())
         ),
-        Map.entry(
-            ProductDdbConstants.VALUE_EXPECTED_VER,
-            ProductItemMapper.numberAttr(command.getExpectedVer())
-        ),
-        Map.entry(
-            ProductDdbConstants.VALUE_ONE,
-            ProductItemMapper.numberAttr(1)
-        )
+        Map.entry(ProductDdbExpressions.valueExpectedVer(), ProductItemMapper.numberAttr(command.getExpectedVer())),
+        Map.entry(ProductDdbExpressions.valueOne(), ProductItemMapper.numberAttr(1))
     );
+  }
+
+  private static Map<String, String> namesOf(String... fields) {
+    Set<String> targets = Set.of(fields);
+    Map<String, String> names = new java.util.LinkedHashMap<>();
+    for (Map.Entry<String, String> entry : ProductDdbExpressions.namesForProductFields().entrySet()) {
+      if (targets.contains(entry.getValue())) {
+        names.put(entry.getKey(), entry.getValue());
+      }
+    }
+    return names;
+  }
+
+  private static String tokenOf(String field) {
+    for (Map.Entry<String, String> entry : ProductDdbExpressions.namesForProductFields().entrySet()) {
+      if (Objects.equals(entry.getValue(), field)) {
+        return entry.getKey();
+      }
+    }
+    throw new IllegalArgumentException("Unsupported product field: " + field);
   }
 }

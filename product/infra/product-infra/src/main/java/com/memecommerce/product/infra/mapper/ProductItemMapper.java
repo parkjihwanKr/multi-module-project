@@ -3,6 +3,7 @@ package com.memecommerce.product.infra.mapper;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductStatus;
+import com.memecommerce.product.domain.entity.ProductTag;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.infra.constants.ProductDdbConstants;
@@ -70,6 +71,9 @@ public abstract class ProductItemMapper {
         .description(stringValue(attrs, ProductDdbConstants.FIELD_DESCRIPTION))
         .price(decimalValue(attrs, ProductDdbConstants.FIELD_PRICE))
         .categories(categoryValue(attrs, ProductDdbConstants.FIELD_CATEGORIES))
+        .tags(productTagListValue(attrs, ProductDdbConstants.FIELD_TAGS))
+        .searchable(boolValue(attrs, ProductDdbConstants.FIELD_SEARCHABLE, false))
+        .searchBoostScore(longValue(attrs, ProductDdbConstants.FIELD_SEARCH_BOOST_SCORE))
         .status(statusValue(attrs, ProductDdbConstants.FIELD_STATUS))
         .createdAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_CREATED_AT))
         .updatedAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_UPDATED_AT))
@@ -147,6 +151,23 @@ public abstract class ProductItemMapper {
         continue;
       }
       values.add(entry.s());
+    }
+    return values;
+  }
+
+  protected static List<ProductTag> productTagListValue(
+      Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || attributeValue.l() == null) {
+      return List.of();
+    }
+
+    List<ProductTag> values = new ArrayList<>();
+    for (AttributeValue entry : attributeValue.l()) {
+      if (entry == null || entry.s() == null || entry.s().isBlank()) {
+        continue;
+      }
+      values.add(ProductTag.fromCode(entry.s()));
     }
     return values;
   }

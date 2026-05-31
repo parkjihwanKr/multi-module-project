@@ -6,8 +6,8 @@ import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
-import com.memecommerce.product.port.usecase.command.CreateProductDraftCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
 import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
 import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
 import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
@@ -24,22 +24,6 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
   private final ProductFactoryV2 factory;
   private final ProductAtomicRepositoryV1 productAtomicRepository;
   private final ProductTxnRepositoryV1 productTxnRepository;
-
-  @Override
-  public Product createDraft(CreateProductDraftCommand command){
-    // 2) Product 조립
-    Product product = factory.of(
-        command.getUserSub(), command.getOwnerNickname(), command.getName(),
-        command.getDescription(), command.getPrice(), command.getCoverImageKey(),
-        command.getImageKeyList(), command.getCertificateKeyList(),
-        getNow(), command.isCertificateVisible());
-
-    // 3) Product 저장 요청
-    productAtomicRepository.createDraft(product);
-
-    // 4) 응답
-    return product;
-  }
 
   @Override
   public Product update(UpdateProductCommand command) {
@@ -74,7 +58,12 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
   public UpdateTxnResult update(UpdateTxnCommand txnCommand) {
     return productTxnRepository.update(txnCommand, getNow());
   }
-  
+
+  @Override
+  public Product patchTag(PatchProductTagsCommand command) {
+    return productAtomicRepository.patchTags(command, getNow());
+  }
+
   private Instant getNow(){
     return Instant.now(clock);
   }

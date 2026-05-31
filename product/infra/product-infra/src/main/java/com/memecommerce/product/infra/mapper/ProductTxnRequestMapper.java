@@ -1,7 +1,9 @@
 package com.memecommerce.product.infra.mapper;
 
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.infra.constants.ProductDdbConstants;
+import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.product.infra.constants.ProductDdbExpressions;
+import com.memecommerce.product.infra.constants.ProductDdbSchema;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
 import java.time.Instant;
@@ -16,165 +18,198 @@ import software.amazon.awssdk.services.dynamodb.model.Put;
 import software.amazon.awssdk.services.dynamodb.model.Update;
 
 public final class ProductTxnRequestMapper {
-  private ProductTxnRequestMapper() {}
+
+  private ProductTxnRequestMapper() {
+  }
 
   public static Put buildCreateProductPut(
-      String productTable, CreateTxnCommand cmd, String productId, Instant now, ProductStatus status) {
+      String productTable,
+      CreateTxnCommand command,
+      String productId,
+      Instant now,
+      ProductStatus status
+  ) {
     Map<String, AttributeValue> item = new HashMap<>();
-    item.put(ProductDdbConstants.FIELD_ID, AttributeValue.fromS(productId));
-    item.put(ProductDdbConstants.FIELD_USER_SUB, AttributeValue.fromS(cmd.getUserSub()));
-    item.put(ProductDdbConstants.FIELD_OWNER_NICKNAME, AttributeValue.fromS(cmd.getOwnerNickname()));
-    item.put(ProductDdbConstants.FIELD_NAME, AttributeValue.fromS(cmd.getName()));
-    putNullableString(item, ProductDdbConstants.FIELD_DESCRIPTION, cmd.getDescription());
-    item.put(ProductDdbConstants.FIELD_PRICE, AttributeValue.fromN(cmd.getPrice().toPlainString()));
+    item.put(ProductDdbSchema.FIELD_ID, AttributeValue.fromS(productId));
+    item.put(ProductDdbSchema.FIELD_USER_SUB, AttributeValue.fromS(command.getUserSub()));
+    item.put(ProductDdbSchema.FIELD_OWNER_NICKNAME, AttributeValue.fromS(command.getOwnerNickname()));
+    item.put(ProductDdbSchema.FIELD_NAME, AttributeValue.fromS(command.getName()));
+    putNullableString(item, ProductDdbSchema.FIELD_DESCRIPTION, command.getDescription());
+    item.put(ProductDdbSchema.FIELD_PRICE, AttributeValue.fromN(command.getPrice().toPlainString()));
     putNullableString(
         item,
-        ProductDdbConstants.FIELD_CATEGORIES,
-        cmd.getCategories() == null ? null : cmd.getCategories().getCode());
-    item.put(ProductDdbConstants.FIELD_STATUS, AttributeValue.fromS(status.getCode()));
-    item.put(
-        ProductDdbConstants.FIELD_STATUS_CREATED_AT,
-        AttributeValue.fromS(statusCreatedAt(status, now)));
-    item.put(ProductDdbConstants.FIELD_CERT_VISIBILITY, AttributeValue.fromBool(cmd.isCertVisibility()));
-    item.put(ProductDdbConstants.FIELD_CREATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
-    item.put(ProductDdbConstants.FIELD_UPDATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
-    putNullableString(item, ProductDdbConstants.FIELD_COVER_IMAGE_KEY, cmd.getCoverImageKey());
-    putStringList(item, ProductDdbConstants.FIELD_IMAGE_KEY_LIST, cmd.getImageKeyList());
-    putStringList(item, ProductDdbConstants.FIELD_CERTIFICATE_KEY_LIST, cmd.getCertificateKeyList());
-    item.put(ProductDdbConstants.FIELD_PREVIOUS_STATUS, AttributeValue.builder().nul(true).build());
+        ProductDdbSchema.FIELD_CATEGORIES,
+        command.getCategories() == null ? null : command.getCategories().getCode());
+    putProductTagList(item, ProductDdbSchema.FIELD_TAGS, command.getTags());
+    item.put(ProductDdbSchema.FIELD_SEARCHABLE, AttributeValue.fromBool(command.isSearchable()));
+    item.put(ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE, nullableNumber(command.getSearchBoostScore()));
+    item.put(ProductDdbSchema.FIELD_STATUS, AttributeValue.fromS(status.getCode()));
+    item.put(ProductDdbSchema.FIELD_STATUS_CREATED_AT, AttributeValue.fromS(statusCreatedAt(status, now)));
+    item.put(ProductDdbSchema.FIELD_CERT_VISIBILITY, AttributeValue.fromBool(command.isCertVisibility()));
+    item.put(ProductDdbSchema.FIELD_CREATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    item.put(ProductDdbSchema.FIELD_UPDATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    putNullableString(item, ProductDdbSchema.FIELD_COVER_IMAGE_KEY, command.getCoverImageKey());
+    putStringList(item, ProductDdbSchema.FIELD_IMAGE_KEY_LIST, command.getImageKeyList());
+    putStringList(item, ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST, command.getCertificateKeyList());
+    item.put(ProductDdbSchema.FIELD_PREVIOUS_STATUS, AttributeValue.builder().nul(true).build());
 
     return Put.builder()
         .tableName(productTable)
         .item(item)
-        .conditionExpression(ProductDdbConstants.CONDITION_TXN_ATTRIBUTE_NOT_EXISTS_ID)
-        .expressionAttributeNames(Map.of(ProductDdbConstants.NAME_ID, ProductDdbConstants.FIELD_ID))
+        .conditionExpression(ProductDdbExpressions.conditionAttributeNotExistsId())
+        .expressionAttributeNames(namesOfProduct(ProductDdbSchema.FIELD_ID))
         .build();
   }
 
   public static Put buildCreateInventoryPut(
-      String inventoryTable, String productId, Long quantity, Instant now) {
+      String inventoryTable,
+      String productId,
+      Long quantity,
+      Instant now
+  ) {
     Map<String, AttributeValue> item = new HashMap<>();
-    item.put(ProductDdbConstants.FIELD_PRODUCT_ID, AttributeValue.fromS(productId));
-    item.put(ProductDdbConstants.FIELD_AVAILABLE_QTY, AttributeValue.fromN(Long.toString(quantity)));
-    item.put(ProductDdbConstants.FIELD_RESERVED_QTY, AttributeValue.fromN("0"));
-    item.put(ProductDdbConstants.FIELD_TOTAL_QTY, AttributeValue.fromN(Long.toString(quantity)));
-    item.put(ProductDdbConstants.FIELD_CREATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
-    item.put(ProductDdbConstants.FIELD_UPDATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    item.put(ProductDdbSchema.FIELD_PRODUCT_ID, AttributeValue.fromS(productId));
+    item.put(ProductDdbSchema.FIELD_AVAILABLE_QTY, AttributeValue.fromN(Long.toString(quantity)));
+    item.put(ProductDdbSchema.FIELD_RESERVED_QTY, AttributeValue.fromN("0"));
+    item.put(ProductDdbSchema.FIELD_TOTAL_QTY, AttributeValue.fromN(Long.toString(quantity)));
+    item.put(ProductDdbSchema.FIELD_CREATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    item.put(ProductDdbSchema.FIELD_UPDATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
 
     return Put.builder()
         .tableName(inventoryTable)
         .item(item)
-        .conditionExpression(ProductDdbConstants.CONDITION_TXN_ATTRIBUTE_NOT_EXISTS_PRODUCT_ID)
-        .expressionAttributeNames(
-            Map.of(ProductDdbConstants.NAME_PRODUCT_ID, ProductDdbConstants.FIELD_PRODUCT_ID))
+        .conditionExpression(ProductDdbExpressions.conditionAttributeNotExistsProductId())
+        .expressionAttributeNames(namesOfInventory(ProductDdbSchema.FIELD_PRODUCT_ID))
         .build();
   }
 
   public static Put buildCreateUniqueNamePut(
-      String productTable, String productId, String name, Instant now) {
-    String uniqueId = ProductDdbConstants.UNIQUE_PRODUCT_NAME_PREFIX + normalizeName(name);
+      String productTable,
+      String productId,
+      String name,
+      Instant now
+  ) {
+    String uniqueId = ProductDdbSchema.UNIQUE_PRODUCT_NAME_PREFIX + normalizeName(name);
 
     Map<String, AttributeValue> item = new HashMap<>();
-    item.put(ProductDdbConstants.FIELD_ID, AttributeValue.fromS(uniqueId));
-    item.put(ProductDdbConstants.FIELD_PRODUCT_ID, AttributeValue.fromS(productId));
-    item.put(ProductDdbConstants.FIELD_NAME, AttributeValue.fromS(name));
-    item.put(ProductDdbConstants.FIELD_CREATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    item.put(ProductDdbSchema.FIELD_ID, AttributeValue.fromS(uniqueId));
+    item.put(ProductDdbSchema.FIELD_PRODUCT_ID, AttributeValue.fromS(productId));
+    item.put(ProductDdbSchema.FIELD_NAME, AttributeValue.fromS(name));
+    item.put(ProductDdbSchema.FIELD_CREATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
 
     return Put.builder()
         .tableName(productTable)
         .item(item)
-        .conditionExpression(ProductDdbConstants.CONDITION_TXN_ATTRIBUTE_NOT_EXISTS_ID)
-        .expressionAttributeNames(Map.of(ProductDdbConstants.NAME_ID, ProductDdbConstants.FIELD_ID))
+        .conditionExpression(ProductDdbExpressions.conditionAttributeNotExistsId())
+        .expressionAttributeNames(namesOfProduct(ProductDdbSchema.FIELD_ID))
         .build();
   }
 
-  public static Update buildUpdateProduct(String productTable, UpdateTxnCommand cmd, Instant now) {
-    Map<String, String> ean = new HashMap<>();
-    Map<String, AttributeValue> eav = new HashMap<>();
+  public static Update buildUpdateProduct(
+      String productTable,
+      UpdateTxnCommand command,
+      Instant now
+  ) {
+    Map<String, String> names =
+        namesOfProduct(
+            ProductDdbSchema.FIELD_ID,
+            ProductDdbSchema.FIELD_USER_SUB,
+            ProductDdbSchema.FIELD_NAME,
+            ProductDdbSchema.FIELD_DESCRIPTION,
+            ProductDdbSchema.FIELD_PRICE,
+            ProductDdbSchema.FIELD_CATEGORIES,
+            ProductDdbSchema.FIELD_TAGS,
+            ProductDdbSchema.FIELD_SEARCHABLE,
+            ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE,
+            ProductDdbSchema.FIELD_STATUS,
+            ProductDdbSchema.FIELD_COVER_IMAGE_KEY,
+            ProductDdbSchema.FIELD_IMAGE_KEY_LIST,
+            ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST,
+            ProductDdbSchema.FIELD_CERT_VISIBILITY,
+            ProductDdbSchema.FIELD_UPDATED_AT,
+            ProductDdbSchema.FIELD_STATUS_CREATED_AT,
+            ProductDdbSchema.FIELD_PREVIOUS_STATUS);
 
-    ean.put(ProductDdbConstants.NAME_ID, ProductDdbConstants.FIELD_ID);
-    ean.put(ProductDdbConstants.NAME_USER_SUB, ProductDdbConstants.FIELD_USER_SUB);
-    ean.put(ProductDdbConstants.NAME_NAME, ProductDdbConstants.FIELD_NAME);
-    ean.put(ProductDdbConstants.NAME_DESCRIPTION, ProductDdbConstants.FIELD_DESCRIPTION);
-    ean.put(ProductDdbConstants.NAME_PRICE, ProductDdbConstants.FIELD_PRICE);
-    ean.put(ProductDdbConstants.NAME_CATEGORIES, ProductDdbConstants.FIELD_CATEGORIES);
-    ean.put(ProductDdbConstants.NAME_STATUS, ProductDdbConstants.FIELD_STATUS);
-    ean.put(ProductDdbConstants.NAME_COVER_IMAGE_KEY, ProductDdbConstants.FIELD_COVER_IMAGE_KEY);
-    ean.put(ProductDdbConstants.NAME_IMAGE_KEY_LIST, ProductDdbConstants.FIELD_IMAGE_KEY_LIST);
-    ean.put(ProductDdbConstants.NAME_CERTIFICATE_KEY_LIST, ProductDdbConstants.FIELD_CERTIFICATE_KEY_LIST);
-    ean.put(ProductDdbConstants.NAME_CERT_VISIBILITY, ProductDdbConstants.FIELD_CERT_VISIBILITY);
-    ean.put(ProductDdbConstants.NAME_UPDATED_AT, ProductDdbConstants.FIELD_UPDATED_AT);
-    ean.put(ProductDdbConstants.NAME_STATUS_CREATED_AT, ProductDdbConstants.FIELD_STATUS_CREATED_AT);
-    ean.put(ProductDdbConstants.NAME_PREVIOUS_STATUS, ProductDdbConstants.FIELD_PREVIOUS_STATUS);
-
-    eav.put(ProductDdbConstants.VALUE_USER_SUB, AttributeValue.fromS(cmd.getUserSub()));
-    eav.put(ProductDdbConstants.VALUE_NAME, AttributeValue.fromS(cmd.getName()));
-    eav.put(ProductDdbConstants.VALUE_DESCRIPTION, nullableString(cmd.getDescription()));
-    eav.put(ProductDdbConstants.VALUE_PRICE, AttributeValue.fromN(cmd.getPrice().toPlainString()));
-    eav.put(
-        ProductDdbConstants.VALUE_CATEGORIES,
-        nullableString(cmd.getCategories() == null ? null : cmd.getCategories().getCode()));
-    eav.put(ProductDdbConstants.VALUE_STATUS, AttributeValue.fromS(cmd.getStatus()));
-    eav.put(ProductDdbConstants.VALUE_COVER_IMAGE_KEY, nullableString(cmd.getCoverImageKey()));
-    eav.put(ProductDdbConstants.VALUE_IMAGE_KEY_LIST, toStringList(cmd.getImageKeyList()));
-    eav.put(
-        ProductDdbConstants.VALUE_CERTIFICATE_KEY_LIST,
-        toStringList(cmd.getCertificateKeyList()));
-    eav.put(ProductDdbConstants.VALUE_CERT_VISIBILITY, AttributeValue.fromBool(cmd.isCertVisibility()));
-    eav.put(ProductDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
-    eav.put(
-        ProductDdbConstants.VALUE_STATUS_CREATED_AT,
-        AttributeValue.fromS(cmd.getStatus() + "#" + now.toEpochMilli()));
-    eav.put(ProductDdbConstants.VALUE_NULL, AttributeValue.builder().nul(true).build());
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(ProductDdbExpressions.valueUserSub(), AttributeValue.fromS(command.getUserSub()));
+    values.put(ProductDdbExpressions.valueName(), AttributeValue.fromS(command.getName()));
+    values.put(ProductDdbExpressions.valueDescription(), nullableString(command.getDescription()));
+    values.put(ProductDdbExpressions.valuePrice(), AttributeValue.fromN(command.getPrice().toPlainString()));
+    values.put(
+        ProductDdbExpressions.valueCategories(),
+        nullableString(command.getCategories() == null ? null : command.getCategories().getCode()));
+    values.put(ProductDdbExpressions.valueTags(), toProductTagList(command.getTags()));
+    values.put(ProductDdbExpressions.valueSearchable(), AttributeValue.fromBool(command.isSearchable()));
+    values.put(ProductDdbExpressions.valueSearchBoostScore(), nullableNumber(command.getSearchBoostScore()));
+    values.put(ProductDdbExpressions.valueStatus(), AttributeValue.fromS(command.getStatus()));
+    values.put(ProductDdbExpressions.valueCoverImageKey(), nullableString(command.getCoverImageKey()));
+    values.put(ProductDdbExpressions.valueImageKeyList(), toStringList(command.getImageKeyList()));
+    values.put(ProductDdbExpressions.valueCertificateKeyList(), toStringList(command.getCertificateKeyList()));
+    values.put(ProductDdbExpressions.valueCertVisibility(), AttributeValue.fromBool(command.isCertVisibility()));
+    values.put(ProductDdbExpressions.valueUpdatedAt(), AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    values.put(
+        ProductDdbExpressions.valueStatusCreatedAt(),
+        AttributeValue.fromS(command.getStatus() + "#" + now.toEpochMilli()));
+    values.put(ProductDdbExpressions.valueNull(), AttributeValue.builder().nul(true).build());
 
     return Update.builder()
         .tableName(productTable)
-        .key(Map.of(ProductDdbConstants.FIELD_ID, AttributeValue.fromS(cmd.getId())))
-        .updateExpression(ProductDdbConstants.UPDATE_SET_TXN_PRODUCT_FIELDS)
-        .conditionExpression(ProductDdbConstants.CONDITION_TXN_EXISTS_ID_AND_MATCH_USER_SUB)
-        .expressionAttributeNames(ean)
-        .expressionAttributeValues(eav)
+        .key(Map.of(ProductDdbSchema.FIELD_ID, AttributeValue.fromS(command.getId())))
+        .updateExpression(ProductDdbExpressions.updateSetTxnProductFields())
+        .conditionExpression(ProductDdbExpressions.conditionExistsIdAndMatchUserSub())
+        .expressionAttributeNames(names)
+        .expressionAttributeValues(values)
         .build();
   }
 
-  public static Update buildUpdateInventory(String inventoryTable, UpdateTxnCommand cmd, Instant now) {
-    Map<String, String> ean = Map.of(
-        ProductDdbConstants.NAME_PRODUCT_ID, ProductDdbConstants.FIELD_PRODUCT_ID,
-        ProductDdbConstants.NAME_AVAILABLE_QTY, ProductDdbConstants.FIELD_AVAILABLE_QTY,
-        ProductDdbConstants.NAME_RESERVED_QTY, ProductDdbConstants.FIELD_RESERVED_QTY,
-        ProductDdbConstants.NAME_TOTAL_QTY, ProductDdbConstants.FIELD_TOTAL_QTY,
-        ProductDdbConstants.NAME_UPDATED_AT, ProductDdbConstants.FIELD_UPDATED_AT);
+  public static Update buildUpdateInventory(
+      String inventoryTable,
+      UpdateTxnCommand command,
+      Instant now
+  ) {
+    Map<String, String> names =
+        namesOfInventory(
+            ProductDdbSchema.FIELD_PRODUCT_ID,
+            ProductDdbSchema.FIELD_AVAILABLE_QTY,
+            ProductDdbSchema.FIELD_RESERVED_QTY,
+            ProductDdbSchema.FIELD_TOTAL_QTY,
+            ProductDdbSchema.FIELD_UPDATED_AT);
 
-    Map<String, AttributeValue> eav = Map.of(
-        ProductDdbConstants.VALUE_QUANTITY, AttributeValue.fromN(Long.toString(cmd.getQuantity())),
-        ProductDdbConstants.VALUE_ZERO, AttributeValue.fromN("0"),
-        ProductDdbConstants.VALUE_UPDATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    Map<String, AttributeValue> values =
+        Map.of(
+            ProductDdbExpressions.valueQuantity(),
+            AttributeValue.fromN(Long.toString(command.getQuantity())),
+            ProductDdbExpressions.valueZero(),
+            AttributeValue.fromN("0"),
+            ProductDdbExpressions.valueUpdatedAt(),
+            AttributeValue.fromN(Long.toString(now.toEpochMilli())));
 
     return Update.builder()
         .tableName(inventoryTable)
-        .key(Map.of(ProductDdbConstants.FIELD_PRODUCT_ID, AttributeValue.fromS(cmd.getId())))
-        .updateExpression(ProductDdbConstants.UPDATE_SET_TXN_INVENTORY_FIELDS)
-        .conditionExpression(ProductDdbConstants.CONDITION_TXN_UPDATE_INVENTORY)
-        .expressionAttributeNames(ean)
-        .expressionAttributeValues(eav)
+        .key(Map.of(ProductDdbSchema.FIELD_PRODUCT_ID, AttributeValue.fromS(command.getId())))
+        .updateExpression(ProductDdbExpressions.updateSetTxnInventoryFields())
+        .conditionExpression(ProductDdbExpressions.conditionTxnUpdateInventory())
+        .expressionAttributeNames(names)
+        .expressionAttributeValues(values)
         .build();
   }
 
   public static Delete buildDeleteUniqueName(
-      String productTable, String previousNormalizedName, String productId) {
+      String productTable,
+      String previousNormalizedName,
+      String productId
+  ) {
     return Delete.builder()
         .tableName(productTable)
         .key(
             Map.of(
-                ProductDdbConstants.FIELD_ID,
-                AttributeValue.fromS(ProductDdbConstants.UNIQUE_PRODUCT_NAME_PREFIX + previousNormalizedName)))
-        .conditionExpression(ProductDdbConstants.CONDITION_TXN_DELETE_UNIQUE_NAME)
+                ProductDdbSchema.FIELD_ID,
+                AttributeValue.fromS(ProductDdbSchema.UNIQUE_PRODUCT_NAME_PREFIX + previousNormalizedName)))
+        .conditionExpression(ProductDdbExpressions.conditionExistsIdAndMatchProductId())
         .expressionAttributeNames(
-            Map.of(
-                ProductDdbConstants.NAME_ID, ProductDdbConstants.FIELD_ID,
-                ProductDdbConstants.NAME_PRODUCT_ID, ProductDdbConstants.FIELD_PRODUCT_ID))
+            namesOfProduct(ProductDdbSchema.FIELD_ID, ProductDdbSchema.FIELD_PRODUCT_ID))
         .expressionAttributeValues(
-            Map.of(ProductDdbConstants.VALUE_PRODUCT_ID, AttributeValue.fromS(productId)))
+            Map.of(ProductDdbExpressions.valueProductId(), AttributeValue.fromS(productId)))
         .build();
   }
 
@@ -190,7 +225,10 @@ public final class ProductTxnRequestMapper {
   }
 
   private static void putNullableString(
-      Map<String, AttributeValue> item, String key, String value) {
+      Map<String, AttributeValue> item,
+      String key,
+      String value
+  ) {
     item.put(key, nullableString(value));
   }
 
@@ -201,8 +239,18 @@ public final class ProductTxnRequestMapper {
     return AttributeValue.fromS(value);
   }
 
+  private static AttributeValue nullableNumber(Long value) {
+    if (value == null) {
+      return AttributeValue.builder().nul(true).build();
+    }
+    return AttributeValue.fromN(Long.toString(value));
+  }
+
   private static void putStringList(
-      Map<String, AttributeValue> item, String key, List<String> values) {
+      Map<String, AttributeValue> item,
+      String key,
+      List<String> values
+  ) {
     item.put(key, toStringList(values));
   }
 
@@ -219,7 +267,49 @@ public final class ProductTxnRequestMapper {
     return AttributeValue.fromL(items);
   }
 
+  private static AttributeValue toProductTagList(List<ProductTag> values) {
+    List<AttributeValue> items = new ArrayList<>();
+    if (values != null) {
+      for (ProductTag value : values) {
+        if (value != null) {
+          items.add(AttributeValue.fromS(value.getCode()));
+        }
+      }
+    }
+    return AttributeValue.fromL(items);
+  }
+
+  private static void putProductTagList(
+      Map<String, AttributeValue> item,
+      String key,
+      List<ProductTag> values
+  ) {
+    item.put(key, toProductTagList(values));
+  }
+
   private static String statusCreatedAt(ProductStatus status, Instant now) {
     return status.getCode() + "#" + now.toEpochMilli();
+  }
+
+  private static Map<String, String> namesOfProduct(String... fields) {
+    return filterNames(ProductDdbExpressions.namesForProductFields(), fields);
+  }
+
+  private static Map<String, String> namesOfInventory(String... fields) {
+    return filterNames(ProductDdbExpressions.namesForInventoryFields(), fields);
+  }
+
+  private static Map<String, String> filterNames(
+      Map<String, String> source,
+      String... fields
+  ) {
+    java.util.Set<String> targets = java.util.Set.of(fields);
+    Map<String, String> names = new java.util.LinkedHashMap<>();
+    for (Map.Entry<String, String> entry : source.entrySet()) {
+      if (targets.contains(entry.getValue())) {
+        names.put(entry.getKey(), entry.getValue());
+      }
+    }
+    return names;
   }
 }

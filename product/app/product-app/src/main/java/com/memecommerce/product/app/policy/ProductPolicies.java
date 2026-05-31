@@ -6,12 +6,18 @@ import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductRequest;
+import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.time.Instant;
 
 public interface ProductPolicies {
-  void validateCreateDraft(CreateProductDraftRequest request);
-  void validateUpdate(Product before, PatchProductRequest request);
+  void validateCreateDraft(
+      CreateProductDraftRequest request,
+      UserIdentitySnapshot userIdentitySnapshot);
+  void validateUpdate(
+      PatchProductRequest request,
+      UserIdentitySnapshot userIdentitySnapshot,
+      Product before);
   void validateDelete(
       DeleteProductRequest request,
       Instant now, UserIdentitySnapshot userIdentitySnapshot,
@@ -21,4 +27,8 @@ public interface ProductPolicies {
   void validateCheckDuplicateName(String name);
   void validateApprove(ProductStatus status);
   void validateReject(ProductStatus status);
+  void validatePatchTags(
+      PatchProductTagsRequest request,
+      UserIdentitySnapshot userIdentitySnapshot,
+      Product before);
 }

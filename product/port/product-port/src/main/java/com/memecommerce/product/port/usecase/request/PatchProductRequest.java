@@ -3,6 +3,7 @@ package com.memecommerce.product.port.usecase.request;
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductTag;
 import java.math.BigDecimal;
 import java.util.List;
 import lombok.Builder;
@@ -24,6 +25,9 @@ public class PatchProductRequest {
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
   private final Boolean certVisibility;
+  private final List<ProductTag> tags;
+  private final Boolean searchable;
+  private final Long searchBoostScore;
 
   @Builder
   private PatchProductRequest(
@@ -40,60 +44,85 @@ public class PatchProductRequest {
       List<String> certificateKeyList,
       List<S3ObjectMeta> certificates,
       List<S3ObjectMeta> images,
-      Boolean certVisibility) {
+      Boolean certVisibility,
+      List<ProductTag> tags,
+      Boolean searchable,
+      Long searchBoostScore) {
+
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
     this.role = ValidationAssert.requireNonBlank("role", role);
-    this.name = normalizeBlankToNull(name);
-    this.description = normalizeBlankToNull(description);
-    this.coverImageKey = normalizeBlankToNull(coverImageKey);
 
-    if (quantity != null && quantity <= 0) {
-      throw new IllegalArgumentException("quantity must be greater than zero");
-    }
-    this.quantity = quantity;
+    this.name = ValidationAssert.trimToNull(name);
+    this.description = ValidationAssert.trimToNull(description);
+    this.coverImageKey = ValidationAssert.trimToNull(coverImageKey);
 
-    if (price != null && price.compareTo(BigDecimal.ZERO) <= 0) {
-      throw new IllegalArgumentException("price must be greater than zero");
-    }
-    this.price = price;
+    this.quantity = ValidationAssert.requirePositiveIfPresent("quantity", quantity);
+    this.price = ValidationAssert.requirePositiveIfPresent("price", price);
+
     this.categories = categories;
     this.imageKeyList = imageKeyList;
     this.certificateKeyList = certificateKeyList;
     this.images = images;
     this.certificates = certificates;
     this.certVisibility = certVisibility;
+    this.tags = tags;
+    this.searchable = searchable;
+    this.searchBoostScore = searchBoostScore;
 
-    if (this.imageKeyList != null) {
-      assertNoBlankElements("imageKeyList", this.imageKeyList);
-    }
-    if (this.certificateKeyList != null) {
-      assertNoBlankElements("certificateKeyList", this.certificateKeyList);
-    }
+    ValidationAssert.requireNoBlankElements("imageKeyList", this.imageKeyList);
+    ValidationAssert.requireNoBlankElements("certificateKeyList", this.certificateKeyList);
 
     boolean imageFieldsProvided =
         this.coverImageKey != null || this.imageKeyList != null || this.images != null;
+
     if (imageFieldsProvided
         && this.coverImageKey != null
         && this.imageKeyList != null
-        && !this.imageKeyList.isEmpty()
-        && !this.imageKeyList.contains(this.coverImageKey)) {
-      throw new IllegalArgumentException("coverImageKey must be included in imageKeyList");
+        && !this.imageKeyList.isEmpty()) {
+      ValidationAssert.requireTrue(
+          this.imageKeyList.contains(this.coverImageKey),
+          "coverImageKey는 imageKeyList에 포함되어야 합니다.");
     }
   }
 
-  private static String normalizeBlankToNull(String value) {
-    return value == null || value.isBlank() ? null : value;
-  }
+  public static PatchProductRequest of(
+      String id,
+      String userSub,
+      String role,
+      String name,
+      String description,
+      Long quantity,
+      BigDecimal price,
+      ProductCategory categories,
+      String coverImageKey,
+      List<String> imageKeyList,
+      List<String> certificateKeyList,
+      List<S3ObjectMeta> certificates,
+      List<S3ObjectMeta> images,
+      Boolean certVisibility,
+      List<ProductTag> tags,
+      Boolean searchable,
+      Long searchBoostScore) {
 
-  private static void assertNoBlankElements(String fieldName, List<String> list) {
-    if (list == null || list.isEmpty()) {
-      return;
-    }
-    for (String value : list) {
-      if (value == null || value.isBlank()) {
-        throw new IllegalArgumentException(fieldName + " contains blank value");
-      }
-    }
+    return PatchProductRequest.builder()
+        .id(id)
+        .userSub(userSub)
+        .role(role)
+        .name(name)
+        .description(description)
+        .quantity(quantity)
+        .price(price)
+        .categories(categories)
+        .coverImageKey(coverImageKey)
+        .imageKeyList(imageKeyList)
+        .certificateKeyList(certificateKeyList)
+        .certificates(certificates)
+        .images(images)
+        .certVisibility(certVisibility)
+        .tags(tags)
+        .searchable(searchable)
+        .searchBoostScore(searchBoostScore)
+        .build();
   }
 }

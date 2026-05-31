@@ -16,8 +16,8 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Lambda func name : "health-check-product-adapters"
- * Route Path : GET v1/products/health
+ * Lambda Func name : "health-check-product-adapters"
+ * Route Path : GET /v1/products/health
  */
 
 @Slf4j

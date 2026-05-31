@@ -77,6 +77,34 @@ wiring
 
 ---
 
+## Module Dependency Rules
+
+모듈 간 의존 방향은 다음을 따른다.
+
+```text
+adapters -> api, app, wiring
+api      -> app request/response contract, common
+app      -> domain, port, common
+port     -> domain, common
+infra    -> domain, port, common
+wiring   -> app, infra, port, common
+domain   -> common
+```
+
+의존 금지 룰은 다음을 따른다.
+
+```text
+domain   -> app / port / infra / api / adapters
+app      -> infra implementation
+api      -> infra
+adapters -> infra 직접 의존
+adapters -> domain 직접 의존
+infra    -> adapters
+infra    -> api
+```
+
+---
+
 ## Layer Communication Rules
 
 ### clients -> adapters
@@ -609,6 +637,39 @@ CREATE_POST_ACCESS_FORBIDDEN("게시글에 접근할 권한이 없습니다.")
 
 ---
 
+## QueryString Request Rules
+
+GET / DELETE API 또는 QueryStringParameter 기반 API에서는 RequestDto를 사용하지 않는다.
+
+대신 Handler에서 QueryString을 직접 파싱하거나, api 모듈의 QueryParamConverter / ApiConverter를 통해 app 계층 Request로 변환한다.
+
+QueryString 값은 모두 String으로 들어오므로 Instant, Enum, BigDecimal, LocalDateTime, ZonedDateTime은 직접 받지 않는다.
+
+QueryString에서 받은 String 값은 Converter에서 다음 타입으로 변환한다.
+
+- Enum: String -> Enum
+- BigDecimal: String -> BigDecimal
+- Instant / LocalDateTime / ZonedDateTime: String 또는 Long -> 시간 타입
+- Page 값: String -> int / Integer
+
+QueryString 검증은 다음 중 하나를 사용한다.
+
+1. Handler에서 명시 검증
+2. QueryParamConverter에서 명시 검증
+3. app 계층 Request 생성자에서 ValidationAssert / DomainAssert로 최종 검증
+
+검색 API 예시:
+
+GET /v1/products/search?title=dddd&minPrice=1000&maxPrice=30000
+
+Handler:
+- queryParams 추출
+- ProductApiConverter.toSearchRequest(queryParams) 호출
+- ApplicationService 호출
+- StandardResponse 반환
+
+RequestDto:
+- 사용하지 않음
 ## Standard Response Rules
 
 Handler 응답은 `StandardResponse` 형태로 감싼다.

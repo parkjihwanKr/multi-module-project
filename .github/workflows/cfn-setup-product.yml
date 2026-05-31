@@ -94,6 +94,9 @@ jobs:
       TIMEOUT: "30"
       API_NAME: api-product
       INVENTORY_TABLE_NAME: memecommerce-inventories
+      PRODUCT_SEARCH_INDEX_NAME: products
+      ALGOLIA_APPLICATION_ID: ${{ secrets.ALGOLIA_APPLICATION_ID }}
+      ALGOLIA_SEARCH_API_KEY: ${{ secrets.ALGOLIA_SEARCH_API_KEY }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
       - name: Checkout
@@ -118,6 +121,10 @@ jobs:
           fi
           test -n "${NOTIFICATION_STACK_NAME}"
           test -n "${ARTIFACT_KEY}"
+          if [[ "${DEPLOY_ENV}" != "prod" && "${DEPLOY_ENV}" != "production" ]]; then
+            test -n "${ALGOLIA_APPLICATION_ID}"
+            test -n "${ALGOLIA_SEARCH_API_KEY}"
+          fi
           echo "NOTIFICATION_STACK_NAME=${NOTIFICATION_STACK_NAME}" >> "$GITHUB_ENV"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -168,7 +175,10 @@ jobs:
               ApiName="${API_NAME}" \
               InventoryTableName="${INVENTORY_TABLE_NAME}" \
               NotificationTableName="${NOTIFICATION_TABLE_NAME}" \
-              NotificationOutboxQueueUrl="${NOTIFICATION_OUTBOX_QUEUE_URL}"
+              NotificationOutboxQueueUrl="${NOTIFICATION_OUTBOX_QUEUE_URL}" \
+              ProductSearchIndexName="${PRODUCT_SEARCH_INDEX_NAME}" \
+              AlgoliaApplicationId="${ALGOLIA_APPLICATION_ID}" \
+              AlgoliaSearchApiKey="${ALGOLIA_SEARCH_API_KEY}"
       - name: Print stack status on failure
         if: failure()
         shell: bash

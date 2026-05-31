@@ -28,12 +28,18 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
-// Lambda Func name : "patch-product-handler"
-// Route Path : PATCH v1/products/{id}
+// Lambda Func name : "patch-product-adapters"
+// Route Path : PATCH /v1/products/{id}
 @Slf4j
 public class PatchProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+
+  private static final Validator VALIDATOR =
+      Validation.buildDefaultValidatorFactory().getValidator();
+  private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
+
   private final ProductApplicationServiceV1 productApplicationService;
+
   public PatchProductHandler(){
     this(PlatformWiring.productApplicationService());
   }
@@ -41,9 +47,6 @@ public class PatchProductHandler
   public PatchProductHandler(ProductApplicationServiceV1 productApplicationService){
     this.productApplicationService = productApplicationService;
   }
-  private static final Validator VALIDATOR =
-      Validation.buildDefaultValidatorFactory().getValidator();
-  private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
@@ -53,27 +56,28 @@ public class PatchProductHandler
     String requestId = context.getAwsRequestId();
 
     try {
-      // 1) sub/role 추출
+      // 1) 인증 정보 확인
       ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
       String sub = AuthClaims.extractSub(req);
       String role = AuthClaims.extractRole(req);
-      validateAccess(sub, role, t0);
+      validateAccess(sub, role);
 
       // 2) Route Path id 추출
       String id = GatewayRequestParams.requirePathParam(req, "id");
 
-      PatchOneDto dto
-          = OM.readValue(req.body(), PatchOneDto.class);
+      // 3) 요청 Body 파싱 및 검증
+      PatchOneDto dto = OM.readValue(req.body(), PatchOneDto.class);
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty()) {
         return ApiErrorResponses.badRequest(
             "VALIDATION_ERROR", joinMessages(violations), t0);
       }
 
-      PatchProductResponse response
-          = productApplicationService.patch(
+      // 4) 상품 수정 요청 처리
+      PatchProductResponse response =
+          productApplicationService.patch(
               ProductApiConverter.toPatchRequest(dto, id, sub, role));
-      
+
       StandardResponse<PatchProductResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, requestId);
     } catch (IllegalArgumentException e) {
@@ -91,31 +95,35 @@ public class PatchProductHandler
     }
   }
 
-  private static String joinMessages(Set<ConstraintViolation<PatchOneDto>> v) {
-    return v.stream()
+  private static String joinMessages(Set<ConstraintViolation<PatchOneDto>> violations) {
+    return violations.stream()
         .map(cv -> cv.getPropertyPath() + " " + cv.getMessage())
         .collect(Collectors.joining("; "));
   }
 
-  private void validateAccess(String sub, String role, long t0){
+  private void validateAccess(String sub, String role) {
     final String SELLER = "SELLER";
-    if (sub == null || sub.isBlank())
-      ApiErrorResponses.forbidden(
-          "UNAUTHORIZED", "로그인을 하지 않아, 인증 정보를 확인할 수 없습니다.", t0);
+    final String ADMIN = "ADMIN";
+    if (sub == null || sub.isBlank()) {
+      throw new IllegalArgumentException("인증 정보가 jwt token 안에 존재하지 않습니다.");
+    }
 
-    if (role == null || role.isBlank())
-      ApiErrorResponses.forbidden(
-          "UNAUTHORIZED", "Product 생성 권한이 없습니다.", t0);
+    if (role == null || role.isBlank()) {
+      throw new IllegalArgumentException("Product 수정 권한 정보가 없습니다.");
+    }
 
-    // 이미지는 illustractor만 가능
-    if (SELLER.equals(normalizeRole(role)))
-      throw new IllegalArgumentException("Product를 생성할 권한이 없습니다.");
+    String normalizedRole = normalizeRole(role);
+    if (!SELLER.equals(normalizedRole) && !ADMIN.equals(normalizedRole)) {
+      throw new IllegalArgumentException("Product를 수정할 권한이 없습니다.");
+    }
   }
 
-  private String normalizeRole(String authority){
+  private String normalizeRole(String authority) {
     String prefix = "ROLE_";
     String normalizedAuthority = authority.toUpperCase(Locale.ROOT);
-    if (!normalizedAuthority.startsWith(prefix)) return normalizedAuthority;
+    if (!normalizedAuthority.startsWith(prefix)) {
+      return normalizedAuthority;
+    }
     return normalizedAuthority.substring(prefix.length());
   }
 }

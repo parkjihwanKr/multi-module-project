@@ -9,11 +9,11 @@ import java.util.Map;
 /**
  * ?�당 ?�이로드
  * https://docs.aws.amazon.com/ko_kr/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html
- * HTTP API(v2) ?�벤????공통 HttpRequest ?�댑??
- * - 메서?? requestContext.http.method
- * - ?�더: getHeaders()
+ * HTTP API(v2)
+ * - 메서드 requestContext.http.method
+ * - 헤더: getHeaders()
  * - 바디: getBody()
- * - ?�레?? requestContext.authorizer.jwt.claims
+ * -  requestContext.authorizer.jwt.claims
  */
 public class ApiGwV2RequestAdapter implements GatewayHttpRequest {
   private final APIGatewayV2HTTPEvent ev;
@@ -47,7 +47,6 @@ public class ApiGwV2RequestAdapter implements GatewayHttpRequest {
     Map<String, ?> raw = ctx.getAuthorizer().getJwt().getClaims();
     if (raw == null || raw.isEmpty()) return Collections.emptyMap();
 
-    // String ?�로 ?�전 변??
     Map<String, Object> out = new HashMap<>();
     raw.forEach((k, v) -> out.put(String.valueOf(k), v));
     return out;

@@ -149,7 +149,29 @@ public enum ProductExceptionCode {
       HttpStatusCode.BAD_REQUEST,
       "PRODUCT-028",
       "상품 상태 정렬키 정보가 필요합니다."
-  );
+  ),
+  UNSUPPORTED_PRODUCT_SEARCH_PROVIDER(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-029",
+      "지원하지 않는 상품 검색 Provider입니다."
+  ),
+  REQUIRED_OBJECTS(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-030", null
+  ),
+  PRODUCT_SEARCH_FAILED(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-031", null
+  ),
+  CREATE_PRODUCT_FORBIDDEN(
+      HttpStatusCode.FORBIDDEN,
+      "PRODUCT-032", "상품을 생성할 권한이 없습니다."
+  ),
+  PATCH_PRODUCT_FORBIDDEN(
+      HttpStatusCode.FORBIDDEN,
+      "PRODUCT-033", "상품을 수정할 권한이 없습니다."
+  ),
+  ;
 
   private final int httpStatus;
   private final String errorCode;

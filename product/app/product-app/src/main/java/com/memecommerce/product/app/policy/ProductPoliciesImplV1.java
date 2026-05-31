@@ -10,8 +10,8 @@ import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductRequest;
+import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
-import com.memecommerce.user.port.usecase.general.request.SoftDeleteOrRestoreRequest;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 
@@ -24,13 +24,18 @@ public class ProductPoliciesImplV1 implements ProductPolicies{
   private final ApproveRejectProductPolicy approveReject;
 
   @Override
-  public void validateCreateDraft(CreateProductDraftRequest request) {
-    create.validate(request);
+  public void validateCreateDraft(
+      CreateProductDraftRequest request,
+      UserIdentitySnapshot userIdentitySnapshot) {
+    create.validate(request, userIdentitySnapshot);
   }
 
   @Override
-  public void validateUpdate(Product before, PatchProductRequest request) {
-    update.validate(before, request);
+  public void validateUpdate(
+      PatchProductRequest request,
+      UserIdentitySnapshot userIdentitySnapshot,
+      Product before) {
+    update.validate(request, userIdentitySnapshot, before);
   }
 
   @Override
@@ -64,5 +69,13 @@ public class ProductPoliciesImplV1 implements ProductPolicies{
   @Override
   public void validateReject(ProductStatus status) {
     approveReject.validate(status);
+  }
+
+  @Override
+  public void validatePatchTags(
+      PatchProductTagsRequest request,
+      UserIdentitySnapshot userIdentitySnapshot,
+      Product before) {
+    update.validateTags(request, userIdentitySnapshot, before);
   }
 }

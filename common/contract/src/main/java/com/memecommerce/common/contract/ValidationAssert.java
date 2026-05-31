@@ -46,6 +46,26 @@ public final class ValidationAssert {
     return value;
   }
 
+  public static Long requirePositiveIfPresent(String fieldName, Long value) {
+    if (value == null) {
+      return null;
+    }
+    if (value <= 0L) {
+      throw new IllegalArgumentException(fieldName + "는(은) 0보다 커야 합니다.");
+    }
+    return value;
+  }
+
+  public static BigDecimal requirePositiveIfPresent(String fieldName, BigDecimal value) {
+    if (value == null) {
+      return null;
+    }
+    if (value.signum() <= 0) {
+      throw new IllegalArgumentException(fieldName + "는(은) 0보다 커야 합니다.");
+    }
+    return value;
+  }
+
   public static BigDecimal requireNonNegative(String fieldName, BigDecimal value) {
     requireNonNull(fieldName, value);
     if (value.signum() < 0) {
@@ -86,10 +106,28 @@ public final class ValidationAssert {
   }
 
   public static String trimToNull(String value) {
-    if (value == null) return null;
+    if (value == null) {
+      return null;
+    }
 
     String trimmed = value.trim();
     return trimmed.isEmpty() ? null : trimmed;
+  }
+
+  public static <T> List<T> normalizeList(List<T> values) {
+    return values == null ? Collections.emptyList() : values;
+  }
+
+  public static void requireNoBlankElements(String fieldName, List<String> list) {
+    if (list == null || list.isEmpty()) {
+      return;
+    }
+
+    for (String value : list) {
+      if (value == null || value.isBlank()) {
+        throw new IllegalArgumentException(fieldName + "에는 빈 값이 포함될 수 없습니다.");
+      }
+    }
   }
 
   public static void requireTrue(boolean expression, String message) {

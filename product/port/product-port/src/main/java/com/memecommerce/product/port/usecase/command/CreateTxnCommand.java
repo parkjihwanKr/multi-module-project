@@ -1,6 +1,7 @@
 package com.memecommerce.product.port.usecase.command;
 
 import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductTag;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
 import java.math.BigDecimal;
 import java.util.List;
@@ -21,6 +22,9 @@ public class CreateTxnCommand {
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final boolean isCertVisibility;
+  private final List<ProductTag> tags;
+  private final boolean searchable;
+  private final Long searchBoostScore;
 
   public static CreateTxnCommand from(CreateProductDraftRequest request, String nickname) {
     return CreateTxnCommand.builder()
@@ -35,6 +39,9 @@ public class CreateTxnCommand {
         .imageKeyList(request.getImageKeyList())
         .certificateKeyList(request.getCertificateKeyList())
         .isCertVisibility(false)
+        .tags(request.getTags())
+        .searchable(request.isSearchable())
+        .searchBoostScore(request.getSearchBoostScore())
         .build();
   }
 }
