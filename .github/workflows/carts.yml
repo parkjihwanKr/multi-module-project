@@ -1,0 +1,34 @@
+name: Carts
+
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'cart/**'
+#      - 'infra/cfn/cart/cart.yml'
+#      - '.github/workflows/carts.yml'
+#      - '.github/workflows/cart-adapters.yml'
+#      - '.github/workflows/cart-libs.yml'
+#      - '.github/workflows/cfn-setup-cart.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  cart-libs:
+    uses: ./.github/workflows/cart-libs.yml
+    secrets: inherit
+
+  cart-adapters:
+    needs: cart-libs
+    uses: ./.github/workflows/cart-adapters.yml
+    secrets: inherit
+
+  cfn-setup-cart:
+    if: github.event_name == 'push'
+    needs: cart-adapters
+    uses: ./.github/workflows/cfn-setup-cart.yml
+    secrets: inherit
+    with:
+      artifact_key: ${{ needs.cart-adapters.outputs.artifact_key }}
