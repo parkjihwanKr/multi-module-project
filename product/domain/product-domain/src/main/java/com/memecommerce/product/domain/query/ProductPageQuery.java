@@ -16,7 +16,7 @@ public final class ProductPageQuery {
 
   private final ProductIndexHint index;
   private final boolean asc;
-  private final PageRequest<?> page;
+  private final PageRequest page;
   private final boolean mine;
   private final String userSub;
   private final String status;
@@ -180,7 +180,7 @@ public final class ProductPageQuery {
   public static final class Builder {
     private ProductIndexHint index;
     private boolean asc;
-    private PageRequest<?> page;
+    private PageRequest page;
     private boolean mine;
     private String userSub;
     private String status;
@@ -196,7 +196,7 @@ public final class ProductPageQuery {
 
     public Builder index(ProductIndexHint v) { this.index = v; return this; }
     public Builder asc(boolean v) { this.asc = v; return this; }
-    public Builder page(PageRequest<?> v) { this.page = v; return this; }
+    public Builder page(PageRequest v) { this.page = v; return this; }
     public Builder mine(boolean v) { this.mine = v; return this; }
     public Builder userSub(String v) { this.userSub = v; return this; }
     public Builder status(String v) { this.status = v; return this; }

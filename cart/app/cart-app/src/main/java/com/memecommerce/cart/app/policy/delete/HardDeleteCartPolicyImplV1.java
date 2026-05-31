@@ -7,16 +7,22 @@ import com.memecommerce.cart.port.usecase.request.HardDeleteCartRequest;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.util.List;
 
-public class HardDeleteCartPolicyImplV1 implements HardDeleteCartPolicy{
+public class HardDeleteCartPolicyImplV1 implements HardDeleteCartPolicy {
 
   @Override
   public void validate(
-      HardDeleteCartRequest request, UserIdentitySnapshot userIdentitySnapshot,
+      HardDeleteCartRequest request,
+      UserIdentitySnapshot userIdentitySnapshot,
       List<Cart> carts) {
     if (request == null || userIdentitySnapshot == null || carts == null)
-      throw new CartCustomException(CartExceptionCode.NOT_FOUND);
+      throw new CartCustomException(CartExceptionCode.NOT_EXIST_VALIDATE_FILE);
+
     if (request.getItemIdList().size() != carts.size())
       throw new CartCustomException(CartExceptionCode.NOT_FOUND);
-    // if ()
+
+    boolean hasOtherOwner = carts.stream()
+        .anyMatch(cart -> !userIdentitySnapshot.getSub().equals(cart.getUserSub()));
+    if (hasOtherOwner)
+      throw new CartCustomException(CartExceptionCode.CART_ITEM_OWNER_MISMATCH);
   }
 }

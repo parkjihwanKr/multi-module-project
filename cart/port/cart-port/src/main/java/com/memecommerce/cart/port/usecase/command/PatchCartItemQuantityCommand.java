@@ -17,11 +17,11 @@ public class PatchCartItemQuantityCommand {
   @Builder
   private PatchCartItemQuantityCommand(
       String id, long quantity, BigDecimal unitPrice, Long expectedVer) {
-    this.id = ValidationAssert.requireNonBlank(id, "id");
-    this.quantity = quantity;
-    this.unitPrice = unitPrice;
+    this.id = ValidationAssert.requireNonBlank("id", id);
+    this.quantity = ValidationAssert.requirePositive("quantity", quantity);
+    this.unitPrice = ValidationAssert.requireNonNegative("unitPrice", unitPrice);
     this.totalPrice = this.unitPrice.multiply(BigDecimal.valueOf(this.quantity));
-    this.expectedVer = expectedVer;
+    this.expectedVer = ValidationAssert.requireNonNull("expectedVer", expectedVer);
   }
 
   public static PatchCartItemQuantityCommand of(

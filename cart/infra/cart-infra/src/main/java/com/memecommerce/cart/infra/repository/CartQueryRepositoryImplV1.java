@@ -200,6 +200,7 @@ public class CartQueryRepositoryImplV1 implements CartQueryRepositoryV1 {
         Map.entry(CartDdbConstants.NAME_QUANTITY, CartDdbConstants.FIELD_QUANTITY),
         Map.entry(CartDdbConstants.NAME_UNIT_PRICE, CartDdbConstants.FIELD_UNIT_PRICE),
         Map.entry(CartDdbConstants.NAME_TOTAL_PRICE, CartDdbConstants.FIELD_TOTAL_PRICE),
+        Map.entry(CartDdbConstants.NAME_SELECTED, CartDdbConstants.FIELD_SELECTED),
         Map.entry(CartDdbConstants.NAME_CREATED_AT, CartDdbConstants.FIELD_CREATED_AT),
         Map.entry(CartDdbConstants.NAME_UPDATED_AT, CartDdbConstants.FIELD_UPDATED_AT),
         Map.entry(CartDdbConstants.NAME_VER, CartDdbConstants.FIELD_VER));

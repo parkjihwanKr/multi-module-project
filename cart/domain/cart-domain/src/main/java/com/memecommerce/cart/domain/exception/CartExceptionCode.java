@@ -44,6 +44,12 @@ public enum CartExceptionCode {
   DELETE_ITEM_REQUEST_SIZE_MAX(
       HttpStatusCode.BAD_REQUEST, "CART-012",
       "한 요청에 삭제할 수 있는 장바구니의 갯수는 20개가 최대입니다."),
+  REQUIRED_CART_ITEM_TYPE(
+      HttpStatusCode.BAD_REQUEST, "CART-013",
+      "장바구니 항목 타입은 필수입니다."),
+  UNSUPPORTED_CART_ITEM_TYPE(
+      HttpStatusCode.BAD_REQUEST, "CART-014",
+      "지원하지 않는 장바구니 항목 타입입니다."),
   ;
 
   private final int httpStatus;
