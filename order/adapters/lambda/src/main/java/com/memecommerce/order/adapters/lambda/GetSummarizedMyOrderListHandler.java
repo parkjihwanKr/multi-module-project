@@ -55,7 +55,7 @@ public class GetSummarizedMyOrderListHandler
 
       String status =
           qs == null ? null : PageRequest.trimToNull(qs.get(PageQueryParamNames.STATUS));
-      PageRequest<G> pageRequest = PageRequest.of(size, cursor);
+      PageRequest pageRequest = PageRequest.of(size, cursor);
 
       PageResult<GetMyOrderResult> result =
           orderApplicationService.getMySummarizedPage(

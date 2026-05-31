@@ -19,7 +19,7 @@ public class CartApiConverter {
   }
 
   public static GetCartSummaryPageRequest toGetSummaryPageRequest(
-      String sub, PageRequest<G> pageRequest){
+      String sub, PageRequest pageRequest){
     return GetCartSummaryPageRequest.of(sub, pageRequest);
   }
 

@@ -61,7 +61,7 @@ public class GetSummarizedNotificationListHandler
           PageRequestDefaults.DEFAULT_SIZE,
           PageRequestDefaults.MIN_SIZE,
           PageRequestDefaults.MAX_SIZE);
-      PageRequest<G> pageRequest = PageRequest.of(size, cursor);
+      PageRequest pageRequest = PageRequest.of(size, cursor);
 
       // 5) app request ?占쎌꽦 占?議고쉶
       PageResult<GetNotificationResponse> response = notificationApplicationService.getMyPage(

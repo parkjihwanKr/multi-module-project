@@ -9,17 +9,17 @@ import lombok.Getter;
 @Getter
 public class GetCartSummaryPageRequest {
   private final String sub;
-  private final PageRequest<G> pageRequest;
+  private final PageRequest pageRequest;
 
   @Builder
-  private GetCartSummaryPageRequest(String sub, PageRequest<G> pageRequest) {
+  private GetCartSummaryPageRequest(String sub, PageRequest pageRequest) {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.pageRequest = pageRequest == null
         ? PageRequest.of(PageRequestDefaults.DEFAULT_SIZE, null)
         : pageRequest;
   }
 
-  public static GetCartSummaryPageRequest of(String sub, PageRequest<G> pageRequest){
+  public static GetCartSummaryPageRequest of(String sub, PageRequest pageRequest){
     return GetCartSummaryPageRequest.builder()
         .sub(sub)
         .pageRequest(pageRequest)

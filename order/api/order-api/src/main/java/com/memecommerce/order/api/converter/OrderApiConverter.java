@@ -63,12 +63,12 @@ public class OrderApiConverter {
   }
 
   public static GetMyOrderPageRequest toGetMyOrderPageRequest(
-      String sub, String status, PageRequest<G> pageRequest) {
+      String sub, String status, PageRequest pageRequest) {
     return GetMyOrderPageRequest.of(sub, status, pageRequest);
   }
 
   public static GetMyProductOrderPageRequest toGetMyProductOrderPageCommand(
-      String sub, String status, PageRequest<G> pageRequest) {
+      String sub, String status, PageRequest pageRequest) {
     return GetMyProductOrderPageRequest.of(sub, status, pageRequest);
   }
 

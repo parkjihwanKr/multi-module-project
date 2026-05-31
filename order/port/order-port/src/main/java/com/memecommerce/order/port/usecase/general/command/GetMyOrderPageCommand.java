@@ -10,10 +10,10 @@ import lombok.Getter;
 public class GetMyOrderPageCommand {
   private final String sub;
   private final String status;
-  private final PageRequest<G> pageRequest;
+  private final PageRequest pageRequest;
 
   @Builder
-  private GetMyOrderPageCommand(String sub, String status, PageRequest<G> pageRequest) {
+  private GetMyOrderPageCommand(String sub, String status, PageRequest pageRequest) {
     DomainAssert.requireNonBlank("sub", sub);
     DomainAssert.requireNonNull("pageRequest", pageRequest);
 

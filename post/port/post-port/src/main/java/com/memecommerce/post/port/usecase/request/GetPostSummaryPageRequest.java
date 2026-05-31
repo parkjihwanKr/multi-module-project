@@ -7,7 +7,7 @@ import lombok.Getter;
 
 @Getter
 public final class GetPostSummaryPageRequest {
-  private final PageRequest<G> pageRequest;
+  private final PageRequest pageRequest;
   private final String sort;
   private final String ownerSub;
   private final String viewerRole;
@@ -16,7 +16,7 @@ public final class GetPostSummaryPageRequest {
 
   @Builder
   private GetPostSummaryPageRequest(
-      PageRequest<G> pageRequest,
+      PageRequest pageRequest,
       String sort,
       String ownerSub,
       String viewerRole,
@@ -35,7 +35,7 @@ public final class GetPostSummaryPageRequest {
   }
 
   public static GetPostSummaryPageRequest of(
-      PageRequest<G> pageRequest,
+      PageRequest pageRequest,
       String sort,
       String ownerSub,
       String viewerRole,

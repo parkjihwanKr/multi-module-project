@@ -4,7 +4,7 @@ import lombok.Builder;
 import lombok.Value;
 
 @Value
-public class PageRequest<G> {
+public class PageRequest {
   int size;
   String cursor;  // BASE64
 
@@ -45,8 +45,8 @@ public class PageRequest<G> {
     return t.isEmpty() ? null : t;
   }
 
-  public static <G> PageRequest<G> of(int size, String cursor) {
-    return PageRequest.<G>builder()
+  public static PageRequest of(int size, String cursor) {
+    return PageRequest.builder()
         .size(size)
         .cursor(cursor)
         .build();

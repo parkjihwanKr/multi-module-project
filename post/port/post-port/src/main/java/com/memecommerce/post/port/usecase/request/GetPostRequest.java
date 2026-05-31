@@ -11,10 +11,10 @@ public class GetPostRequest {
   private final String id;
   private final String sub;
   private final String role;
-  private final PageRequest<G> commentPageRequest;
+  private final PageRequest commentPageRequest;
 
   @Builder
-  private GetPostRequest(String id, String sub, String role, PageRequest<G> commentPageRequest) {
+  private GetPostRequest(String id, String sub, String role, PageRequest commentPageRequest) {
     this.id = id;
     this.sub = sub;
     this.role = role;
@@ -25,7 +25,7 @@ public class GetPostRequest {
   }
 
   public static GetPostRequest of(
-      String id, String sub, String role, PageRequest<G> commentPageRequest) {
+      String id, String sub, String role, PageRequest commentPageRequest) {
     return GetPostRequest.builder()
         .id(id)
         .sub(sub)

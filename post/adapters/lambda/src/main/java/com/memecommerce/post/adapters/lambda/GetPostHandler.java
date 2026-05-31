@@ -46,7 +46,7 @@ public class GetPostHandler
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
       String sub = AuthClaims.extractSub(httpRequest);
       String role = AuthClaims.extractRole(httpRequest);
-      PageRequest<G> commentPageRequest = commentPageRequest(httpRequest);
+      PageRequest commentPageRequest = commentPageRequest(httpRequest);
 
       GetPostResponse response = postApplicationService.get(
           PostApiConverter.toGetPostRequest(id, sub, role, commentPageRequest));
@@ -66,7 +66,7 @@ public class GetPostHandler
     }
   }
 
-  private static PageRequest<G> commentPageRequest(ApiGwV2RequestAdapter request) {
+  private static PageRequest commentPageRequest(ApiGwV2RequestAdapter request) {
     String cursor = request.queryParam(PageQueryParamNames.CURSOR);
     int size = PageRequest.parseIntOrClamp(
         request.queryParam(PageQueryParamNames.SIZE),

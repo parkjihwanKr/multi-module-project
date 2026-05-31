@@ -10,10 +10,10 @@ import lombok.Getter;
 @Getter
 public final class GetReplyPageQuery {
   private final String commentId;
-  private final PageRequest<G> pageRequest;
+  private final PageRequest pageRequest;
 
   @Builder
-  private GetReplyPageQuery(String commentId, PageRequest<G> pageRequest) {
+  private GetReplyPageQuery(String commentId, PageRequest pageRequest) {
     this.commentId = ValidationAssert.requireNonBlank("commentId", commentId);
     if (pageRequest == null)
       throw new CommentCustomException(
@@ -21,7 +21,7 @@ public final class GetReplyPageQuery {
     this.pageRequest = pageRequest;
   }
 
-  public static GetReplyPageQuery of(String commentId, PageRequest<G> pageRequest) {
+  public static GetReplyPageQuery of(String commentId, PageRequest pageRequest) {
     return GetReplyPageQuery.builder()
         .commentId(commentId)
         .pageRequest(pageRequest)

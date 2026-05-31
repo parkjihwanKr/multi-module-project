@@ -128,7 +128,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
   public PageResult<Order> findMyOrderPage(
       String orderedSub,
       String status,
-      PageRequest<G> pageRequest) {
+      PageRequest pageRequest) {
 
     // 1) 내 주문 목록 페이지 조회 요청값 검증
     validator.validatePageRequest("orderedSub", orderedSub, pageRequest);
@@ -149,7 +149,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
   public PageResult<Order> findMyProductOrderPage(
       String productOwnerSub,
       String status,
-      PageRequest<G> pageRequest) {
+      PageRequest pageRequest) {
 
     // 1) 내 상품 주문 목록 페이지 조회 요청값 검증
     validator.validatePageRequest("productOwnerSub", productOwnerSub, pageRequest);
@@ -172,7 +172,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
       String partitionKeyToken,
       String partitionValue,
       String status,
-      PageRequest<G> pageRequest,
+      PageRequest pageRequest,
       java.util.function.Function<String, Map<String, AttributeValue>> cursorDecoder,
       java.util.function.Function<Map<String, AttributeValue>, String> cursorEncoder) {
 

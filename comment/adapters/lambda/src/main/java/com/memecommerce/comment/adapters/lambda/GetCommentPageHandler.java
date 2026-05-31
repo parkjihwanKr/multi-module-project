@@ -64,7 +64,7 @@ public class GetCommentPageHandler
       String postId = GatewayRequestParams.requireQueryParam(httpRequest, "postId");
 
       // 7) 페이지 요청값 생성
-      PageRequest<G> pageRequest = pageRequest(httpRequest);
+      PageRequest pageRequest = pageRequest(httpRequest);
 
       // 8) 댓글 페이지 조회 요청 변환 후 ApplicationService 호출
       PageResult<GetCommentPageResponse> responsePage =
@@ -91,7 +91,7 @@ public class GetCommentPageHandler
     }
   }
 
-  private static PageRequest<G> pageRequest(ApiGwV2RequestAdapter request) {
+  private static PageRequest pageRequest(ApiGwV2RequestAdapter request) {
     // 1) 커서 값 추출
     String cursor = request.queryParam(PageQueryParamNames.CURSOR);
 

@@ -9,17 +9,17 @@ import lombok.Getter;
 public final class GetMemeListRequest {
   private final String status;
   private final MemeListOrder order;
-  private final PageRequest<G> pageRequest;
+  private final PageRequest pageRequest;
 
   @Builder
-  private GetMemeListRequest(String status, String order, PageRequest<G> pageRequest) {
+  private GetMemeListRequest(String status, String order, PageRequest pageRequest) {
     this.status = PageRequest.trimToNull(status);
     this.order = order == null ? MemeListOrder.LATEST : MemeListOrder.from(order);
     this.pageRequest = pageRequest;
   }
 
   public static GetMemeListRequest of(
-      String status, String order, PageRequest<G> pageRequest) {
+      String status, String order, PageRequest pageRequest) {
     return GetMemeListRequest.builder()
         .status(status)
         .order(order)

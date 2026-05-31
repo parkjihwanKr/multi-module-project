@@ -18,7 +18,7 @@ public class NotificationQueryServiceImplV1 implements NotificationQueryServiceV
   }
 
   @Override
-  public PageResult<Notification> getMyPage(String sub, PageRequest<G> pageRequest) {
+  public PageResult<Notification> getMyPage(String sub, PageRequest pageRequest) {
     return notificationQueryRepository.getMyPage(sub, pageRequest);
   }
 }

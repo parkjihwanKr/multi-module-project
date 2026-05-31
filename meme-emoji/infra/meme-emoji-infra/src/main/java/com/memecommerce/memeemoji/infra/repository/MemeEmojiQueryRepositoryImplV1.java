@@ -110,12 +110,10 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
   public PageResult<GetSummarizedMemeEmojiResult> getSummaries(
       GetSummarizedMemeEmojiQuery query) {
 
-    // 1) page/sort 怨꾩궛
-    PageRequest<G> pageRequest = query.getPageRequest();
+    PageRequest pageRequest = query.getPageRequest();
     int size = pageRequest.clampSize(1, 100);
     boolean scanIndexForward = MemeEmojiSortType.OLDEST.equals(query.getSort());
 
-    // 2) mine ?щ????곕씪 index/query 援ъ꽦
     QueryRequest.Builder builder =
         QueryRequest.builder()
             .tableName(table)
@@ -147,28 +145,23 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
           .filterExpression(MemeEmojiSummaryQueryMapper.buildPublicFilterExpression());
     }
 
-    // 3) cursor
     Map<String, AttributeValue> exclusiveStartKey = decodeCursor(pageRequest.getCursor());
     if (!exclusiveStartKey.isEmpty()) {
       builder.exclusiveStartKey(exclusiveStartKey);
     }
 
-    // 4) query
     QueryResponse response = dynamoDbClient.query(builder.build());
 
-    // 5) item -> result
     List<GetSummarizedMemeEmojiResult> items = response.items().stream()
         .map(MemeEmojiRecordMapper::toDomain)
         .map(GetSummarizedMemeEmojiResult::from)
         .toList();
 
-    // 6) next cursor
     String nextCursor =
         response.lastEvaluatedKey() == null || response.lastEvaluatedKey().isEmpty()
             ? null
             : encodeCursor(response.lastEvaluatedKey());
 
-    // 7) page
     return PageResult.of(items, nextCursor);
   }
 

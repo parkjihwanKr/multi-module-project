@@ -31,7 +31,7 @@ public class CommentApiConverter {
   }
 
   public static GetCommentPageRequest toGetPageRequest(
-      String postId, String sub, String role, PageRequest<G> pageRequest) {
+      String postId, String sub, String role, PageRequest pageRequest) {
     return GetCommentPageRequest.of(postId, sub, role, pageRequest);
   }
 
@@ -57,7 +57,7 @@ public class CommentApiConverter {
   }
 
   public static GetReplyPageRequest toGetReplyPageRequest(
-      String commentId, String sub, String role, PageRequest<G> pageRequest) {
+      String commentId, String sub, String role, PageRequest pageRequest) {
     return GetReplyPageRequest.of(commentId, sub, role, pageRequest);
   }
 

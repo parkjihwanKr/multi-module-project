@@ -29,7 +29,7 @@ public final class PostApiConverter {
   }
 
   public static GetPostRequest toGetPostRequest(
-      String id, String sub, String role, PageRequest<G> commentPageRequest){
+      String id, String sub, String role, PageRequest commentPageRequest){
     return GetPostRequest.of(id, sub, role, commentPageRequest);
   }
 

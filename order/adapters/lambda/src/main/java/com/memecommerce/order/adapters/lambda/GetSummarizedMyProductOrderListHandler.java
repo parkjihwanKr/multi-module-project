@@ -55,7 +55,7 @@ public class GetSummarizedMyProductOrderListHandler
 
       // status???占쎄린?占쎈뒗 trim占?
       String status = PageRequest.trimToNull(qs.get(PageQueryParamNames.STATUS));
-      PageRequest<G> pageRequest = PageRequest.of(size, cursor);
+      PageRequest pageRequest = PageRequest.of(size, cursor);
 
       // 3) ?占쏙옙??占쏀듃?占쎌씠??
       PageResult<GetMyProductOrderResult> myPageResult =

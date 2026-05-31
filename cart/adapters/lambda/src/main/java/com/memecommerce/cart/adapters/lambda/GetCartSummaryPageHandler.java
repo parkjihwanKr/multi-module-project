@@ -73,7 +73,7 @@ public class GetCartSummaryPageHandler
     }
   }
 
-  private PageRequest<G> toPageRequest(ApiGwV2RequestAdapter httpRequest) {
+  private PageRequest toPageRequest(ApiGwV2RequestAdapter httpRequest) {
     String cursor = PageRequest.trimToNull(
         httpRequest.queryParam(PageQueryParamNames.CURSOR));
     int size = PageRequest.parseIntOrClamp(

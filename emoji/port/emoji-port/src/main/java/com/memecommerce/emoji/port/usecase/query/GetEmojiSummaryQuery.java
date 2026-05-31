@@ -13,7 +13,7 @@ public final class GetEmojiSummaryQuery {
   private final EmojiIndexHint index;
   private final EmojiSortType sort;
   private final boolean asc;
-  private final PageRequest<G> pageRequest;
+  private final PageRequest pageRequest;
   private final boolean mine;
   private final String ownerSub;
   private final EmojiPackStatus status;
@@ -35,7 +35,7 @@ public final class GetEmojiSummaryQuery {
     EmojiSortType sort = request.getSort() == null ? EmojiSortType.LATEST : request.getSort();
     boolean asc = sort == EmojiSortType.OLDEST;
 
-    PageRequest<G> pageRequest = request.getPageRequest();
+    PageRequest pageRequest = request.getPageRequest();
     int size = pageRequest == null || pageRequest.getSize() <= 0 ? 20 : pageRequest.getSize();
     String cursor = pageRequest == null ? null : pageRequest.getCursor();
 
@@ -89,7 +89,7 @@ public final class GetEmojiSummaryQuery {
     private EmojiIndexHint index;
     private EmojiSortType sort;
     private boolean asc;
-    private PageRequest<G> pageRequest;
+    private PageRequest pageRequest;
     private boolean mine;
     private String ownerSub;
     private EmojiPackStatus status;
@@ -109,7 +109,7 @@ public final class GetEmojiSummaryQuery {
       return this;
     }
 
-    public Builder pageRequest(PageRequest<G> v) {
+    public Builder pageRequest(PageRequest v) {
       this.pageRequest = v;
       return this;
     }

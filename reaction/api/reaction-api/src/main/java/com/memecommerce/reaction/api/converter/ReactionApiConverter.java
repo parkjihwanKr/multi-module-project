@@ -33,7 +33,7 @@ public class ReactionApiConverter {
 
   public static GetReactionSummaryPageRequest toGetSummaryPageRequest(
       String targetType, String targetId, String emojiType,
-      String sort, PageRequest<G> pageRequest){
+      String sort, PageRequest pageRequest){
     ReactionTargetType parsedTargetType = ReactionTargetType.from(targetType);
     ReactionEmojiType parsedEmojiType = ReactionEmojiType.from(emojiType);
     ReactionPageSort parsedSort = ReactionPageSort.from(sort);

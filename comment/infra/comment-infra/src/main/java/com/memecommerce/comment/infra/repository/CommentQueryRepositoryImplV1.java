@@ -44,7 +44,7 @@ public class CommentQueryRepositoryImplV1 implements CommentQueryRepositoryV1 {
     validator.validateGetCommentPage(query);
 
     // 2) 페이지 요청값 추출
-    PageRequest<G> pageRequest = query.getPageRequest();
+    PageRequest pageRequest = query.getPageRequest();
 
     // 3) 허용 범위 안에서 페이지 크기 보정
     int size = pageRequest.clampSize(
@@ -107,7 +107,7 @@ public class CommentQueryRepositoryImplV1 implements CommentQueryRepositoryV1 {
     validator.validateGetReplyPage(query);
 
     // 2) 페이지 요청값 추출
-    PageRequest<G> pageRequest = query.getPageRequest();
+    PageRequest pageRequest = query.getPageRequest();
 
     // 3) 허용 범위 안에서 페이지 크기 보정
     int size = pageRequest.clampSize(

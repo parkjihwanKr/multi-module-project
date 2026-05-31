@@ -10,18 +10,18 @@ import lombok.Getter;
 public class GetMyOrderPageQuery {
   private final String orderedSub;
   private final String status;
-  private final PageRequest<G> pageRequest;
+  private final PageRequest pageRequest;
 
   @Builder
   private GetMyOrderPageQuery(
-      String orderedSub, String status, PageRequest<G> pageRequest) {
+      String orderedSub, String status, PageRequest pageRequest) {
     this.orderedSub = ValidationAssert.requireNonBlank("orderedSub", orderedSub).trim();
     this.status = OrderAssert.normalizeStatusOrNull(status);
     this.pageRequest = ValidationAssert.requireNonNull("pageRequest", pageRequest);
   }
 
   public static GetMyOrderPageQuery of(
-      String orderedSub, String status, PageRequest<G> pageRequest) {
+      String orderedSub, String status, PageRequest pageRequest) {
     return GetMyOrderPageQuery.builder()
         .orderedSub(orderedSub)
         .status(status)

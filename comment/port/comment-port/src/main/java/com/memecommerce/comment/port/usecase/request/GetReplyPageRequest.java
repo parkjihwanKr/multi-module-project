@@ -11,14 +11,14 @@ public class GetReplyPageRequest {
   private final String commentId;
   private final String sub;
   private final String role;
-  private final PageRequest<G> pageRequest;
+  private final PageRequest pageRequest;
 
   @Builder
   private GetReplyPageRequest(
       String commentId,
       String sub,
       String role,
-      PageRequest<G> pageRequest) {
+      PageRequest pageRequest) {
     this.commentId = ValidationAssert.requireNonBlank("commentId", commentId);
     this.sub = sub;
     this.role = role == null || role.isBlank() ? "USER" : role;
@@ -31,7 +31,7 @@ public class GetReplyPageRequest {
       String commentId,
       String sub,
       String role,
-      PageRequest<G> pageRequest) {
+      PageRequest pageRequest) {
     return GetReplyPageRequest.builder()
         .commentId(commentId)
         .sub(sub)
