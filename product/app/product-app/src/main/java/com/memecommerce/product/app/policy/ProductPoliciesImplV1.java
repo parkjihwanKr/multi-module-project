@@ -8,7 +8,7 @@ import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
-import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
+import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
@@ -52,7 +52,7 @@ public class ProductPoliciesImplV1 implements ProductPolicies{
   }
 
   @Override
-  public void validateGetSummarizedProductPage(GetSummarizedProductPageRequest request) {
+  public void validateGetSummarizedProductPage(GetProductSummaryPageRequest request) {
     this.query.validateGetSummarizedProductPage(request);
   }
 

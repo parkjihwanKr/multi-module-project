@@ -9,7 +9,7 @@ import com.memecommerce.product.app.policy.ProductPolicies;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.port.app.PatchProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
-import com.memecommerce.product.port.service.ProductServiceV1;
+import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
 import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
 import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
@@ -24,8 +24,8 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class PatchProductApplicationServiceImplV1 implements PatchProductApplicationServiceV1 {
-
-  private final ProductServiceV1 productService;
+  
+  private final ProductQueryServiceV1 queryService;
   private final ProductCommandServiceV1 productCommandService;
   private final ProductPolicies policies;
 
@@ -39,7 +39,7 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
     UserIdentitySnapshot userIdentitySnapshot
         = userQueryOutboundPort.getIdentitySnapshot(request.getUserSub());
 
-    Product before = productService.existAndValidById(
+    Product before = queryService.existAndValidById(
         request.getId(), userIdentitySnapshot.getSub());
     policies.validateUpdate(request, userIdentitySnapshot, before);
 
@@ -85,7 +85,7 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
         = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
 
     // 2) 상품 조회
-    Product before = productService.existAndValidById(
+    Product before = queryService.existAndValidById(
         request.getId(), userIdentitySnapshot.getSub());
 
     // 3) 태그 수정 가능한지 확인

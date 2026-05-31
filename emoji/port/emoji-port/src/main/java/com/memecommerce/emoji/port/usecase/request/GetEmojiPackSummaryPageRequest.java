@@ -8,7 +8,7 @@ import lombok.Getter;
 
 @Getter
 public final class GetEmojiPackSummaryPageRequest {
-  private final PageRequest pageRequest;
+  private final PageRequest<G> pageRequest;
   private final EmojiSortType sort;
   private final EmojiPackStatus status;
   private final String ownerSub;
@@ -16,7 +16,7 @@ public final class GetEmojiPackSummaryPageRequest {
 
   @Builder
   private GetEmojiPackSummaryPageRequest(
-      PageRequest pageRequest, EmojiSortType sort,
+      PageRequest<G> pageRequest, EmojiSortType sort,
       String ownerSub, String status, Boolean mine) {
     this.pageRequest = pageRequest;
     this.sort = sort == null ? EmojiSortType.LATEST : sort;
@@ -26,7 +26,7 @@ public final class GetEmojiPackSummaryPageRequest {
   }
 
   public static GetEmojiPackSummaryPageRequest of(
-      PageRequest pageRequest, EmojiSortType sort,
+      PageRequest<G> pageRequest, EmojiSortType sort,
       String ownerSub, String status, Boolean mine) {
     return GetEmojiPackSummaryPageRequest.builder()
         .pageRequest(pageRequest)

@@ -10,13 +10,10 @@ import java.util.List;
 
 public final class ProductSearchJsonReader {
 
-  public String readText(JsonNode node, String fieldName) {
-    JsonNode value = node.path(fieldName);
-    return value.isMissingNode() || value.isNull() ? null : value.asText();
+  public ProductSearchJsonReader() {
   }
 
-  public List<String> readStringList(JsonNode node) {
-    // 1) 배열 필드 처리
+  public static List<String> readStringList(JsonNode node) {
     if (node != null && node.isArray()) {
       List<String> values = new ArrayList<>();
       for (JsonNode item : node) {
@@ -27,7 +24,6 @@ public final class ProductSearchJsonReader {
       return values;
     }
 
-    // 2) 단일 문자열 필드 처리
     if (node != null && node.isTextual()) {
       return List.of(node.asText());
     }
@@ -35,54 +31,50 @@ public final class ProductSearchJsonReader {
     return List.of();
   }
 
-  public BigDecimal readBigDecimal(JsonNode node, String fieldName) {
+  public static String readText(JsonNode node, String fieldName) {
+    JsonNode value = node.path(fieldName);
+    return value.isMissingNode() || value.isNull() ? null : value.asText();
+  }
+
+  public static BigDecimal readBigDecimal(JsonNode node, String fieldName) {
     JsonNode value = node.path(fieldName);
     if (value.isMissingNode() || value.isNull()) {
       return null;
     }
-
     if (value.isNumber()) {
       return value.decimalValue();
     }
-
     if (value.isTextual() && ProductSearchPageSupport.hasText(value.asText())) {
       return new BigDecimal(value.asText());
     }
-
     return null;
   }
 
-  public Long readLong(JsonNode node, String fieldName) {
+  public static Long readLong(JsonNode node, String fieldName) {
     JsonNode value = node.path(fieldName);
     if (value.isMissingNode() || value.isNull()) {
       return null;
     }
-
     if (value.isNumber()) {
       return value.asLong();
     }
-
     if (value.isTextual() && ProductSearchPageSupport.hasText(value.asText())) {
       return Long.valueOf(value.asText());
     }
-
     return null;
   }
 
-  public Instant readInstant(JsonNode node, String fieldName) {
+  public static Instant readInstant(JsonNode node, String fieldName) {
     JsonNode value = node.path(fieldName);
     if (value.isMissingNode() || value.isNull()) {
       return null;
     }
-
     if (value.isNumber()) {
       return Instant.ofEpochSecond(value.asLong());
     }
-
     if (value.isTextual() && ProductSearchPageSupport.hasText(value.asText())) {
       return Instant.parse(value.asText());
     }
-
     return null;
   }
 

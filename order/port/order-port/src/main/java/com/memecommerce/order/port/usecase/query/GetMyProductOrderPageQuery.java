@@ -10,11 +10,11 @@ import lombok.Getter;
 public class GetMyProductOrderPageQuery {
   private final String productOwnerSub;
   private final String status;
-  private final PageRequest pageRequest;
+  private final PageRequest<G> pageRequest;
 
   @Builder
   private GetMyProductOrderPageQuery(
-      String productOwnerSub, String status, PageRequest pageRequest) {
+      String productOwnerSub, String status, PageRequest<G> pageRequest) {
     this.productOwnerSub =
         ValidationAssert.requireNonBlank("productOwnerSub", productOwnerSub).trim();
     this.status = OrderAssert.normalizeStatusOrNull(status);
@@ -22,7 +22,7 @@ public class GetMyProductOrderPageQuery {
   }
 
   public static GetMyProductOrderPageQuery of(
-      String productOwnerSub, String status, PageRequest pageRequest) {
+      String productOwnerSub, String status, PageRequest<G> pageRequest) {
     return GetMyProductOrderPageQuery.builder()
         .productOwnerSub(productOwnerSub)
         .status(status)

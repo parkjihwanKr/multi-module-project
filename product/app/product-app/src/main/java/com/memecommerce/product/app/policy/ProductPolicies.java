@@ -4,7 +4,7 @@ import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
-import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
+import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
@@ -23,7 +23,7 @@ public interface ProductPolicies {
       Instant now, UserIdentitySnapshot userIdentitySnapshot,
       Product product);
   boolean isOwner(Product product, String sub);
-  void validateGetSummarizedProductPage(GetSummarizedProductPageRequest request);
+  void validateGetSummarizedProductPage(GetProductSummaryPageRequest request);
   void validateCheckDuplicateName(String name);
   void validateApprove(ProductStatus status);
   void validateReject(ProductStatus status);

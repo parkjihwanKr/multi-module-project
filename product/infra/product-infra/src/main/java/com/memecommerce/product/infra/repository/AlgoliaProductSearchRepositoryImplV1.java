@@ -15,53 +15,49 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import lombok.RequiredArgsConstructor;
 
-@RequiredArgsConstructor
 public class AlgoliaProductSearchRepositoryImplV1 implements ProductSearchRepositoryV1 {
 
   private final HttpClient httpClient;
-  private final ObjectMapper objectMapper;
   private final String algoliaApplicationId;
   private final String algoliaSearchApiKey;
   private final String productSearchIndexName;
+  private final AlgoliaProductSearchRequestMapper requestMapper;
+  private final AlgoliaProductSearchResponseMapper responseMapper;
+
+  public AlgoliaProductSearchRepositoryImplV1(
+      HttpClient httpClient,
+      ObjectMapper objectMapper,
+      String algoliaApplicationId,
+      String algoliaSearchApiKey,
+      String productSearchIndexName
+  ) {
+    this.httpClient = httpClient;
+    this.algoliaApplicationId = algoliaApplicationId;
+    this.algoliaSearchApiKey = algoliaSearchApiKey;
+    this.productSearchIndexName = productSearchIndexName;
+    this.requestMapper =
+        new AlgoliaProductSearchRequestMapper(
+            objectMapper, algoliaApplicationId, algoliaSearchApiKey, productSearchIndexName);
+    this.responseMapper = new AlgoliaProductSearchResponseMapper(objectMapper, new ProductSearchJsonReader());
+  }
 
   @Override
   public PageResult<SearchProductResult> search(SearchProductsCommand command) {
-    // 1) 검색 Command 검증
     validateCommand(command);
 
-    AlgoliaProductSearchRequestMapper requestMapper =
-        new AlgoliaProductSearchRequestMapper(
-            objectMapper,
-            algoliaApplicationId,
-            algoliaSearchApiKey,
-            productSearchIndexName);
-
-    AlgoliaProductSearchResponseMapper responseMapper =
-        new AlgoliaProductSearchResponseMapper(objectMapper, new ProductSearchJsonReader());
-
-    // 2) Algolia 검색 요청 생성
-    HttpRequest request = toHttpRequest(requestMapper, command);
-
     try {
-      // 3) Algolia 검색 실행
       HttpResponse<String> response =
-          httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-
-      // 4) Algolia 응답 상태 검증
+          httpClient.send(
+              toHttpRequest(command),
+              HttpResponse.BodyHandlers.ofString());
       validateResponse(response);
-
-      // 5) Algolia 응답을 PageResult로 변환
       return responseMapper.toPageResult(response.body());
-
     } catch (IOException e) {
-      // 6) Algolia 통신 오류 처리
       throw new ProductCustomException(
           ProductExceptionCode.PRODUCT_SEARCH_FAILED,
           "상품 검색 처리 중 Algolia 통신 오류가 발생했습니다.");
     } catch (InterruptedException e) {
-      // 7) Thread interrupt 상태 복구
       Thread.currentThread().interrupt();
       throw new ProductCustomException(
           ProductExceptionCode.PRODUCT_SEARCH_FAILED,
@@ -69,18 +65,13 @@ public class AlgoliaProductSearchRepositoryImplV1 implements ProductSearchReposi
     } catch (ProductCustomException e) {
       throw e;
     } catch (RuntimeException e) {
-      // 8) Algolia 검색 처리 오류 처리
       throw new ProductCustomException(
           ProductExceptionCode.PRODUCT_SEARCH_FAILED,
           "상품 검색 처리 중 오류가 발생했습니다.");
     }
   }
 
-  private HttpRequest toHttpRequest(
-      AlgoliaProductSearchRequestMapper requestMapper,
-      SearchProductsCommand command
-  ) {
-    // 1) Algolia HTTP 요청 생성
+  private HttpRequest toHttpRequest(SearchProductsCommand command) {
     return HttpRequest.newBuilder(requestMapper.toUri())
         .header(requestMapper.applicationIdHeaderName(), requestMapper.getAlgoliaApplicationId())
         .header(requestMapper.apiKeyHeaderName(), requestMapper.getAlgoliaSearchApiKey())
@@ -90,43 +81,30 @@ public class AlgoliaProductSearchRepositoryImplV1 implements ProductSearchReposi
   }
 
   private void validateResponse(HttpResponse<String> response) {
-    // 1) HTTP 성공 여부 검증
     if (response.statusCode() >= 200 && response.statusCode() < 300) {
       return;
     }
-
     throw new ProductCustomException(
         ProductExceptionCode.PRODUCT_SEARCH_FAILED,
         "Algolia 상품 검색 요청에 실패했습니다.");
   }
 
   private void validateCommand(SearchProductsCommand command) {
-    // 1) Command 필수 여부 검증
     if (command == null) {
       throw new ProductCustomException(
           ProductExceptionCode.REQUIRED_OBJECTS,
-          "SearchProductsCommand의 객체가 들어오지 않았습니다.");
+          "SearchProductsCommand 객체가 필요합니다.");
     }
+    requireText("algoliaApplicationId", algoliaApplicationId);
+    requireText("algoliaSearchApiKey", algoliaSearchApiKey);
+    requireText("productSearchIndexName", productSearchIndexName);
+  }
 
-    // 2) Algolia Application ID 검증
-    if (!ProductSearchPageSupport.hasText(algoliaApplicationId)) {
+  private void requireText(String fieldName, String value) {
+    if (!ProductSearchPageSupport.hasText(value)) {
       throw new ProductCustomException(
           ProductExceptionCode.REQUIRED_FIELDS,
-          "algoliaApplicationId는 필수입니다.");
-    }
-
-    // 3) Algolia Search API Key 검증
-    if (!ProductSearchPageSupport.hasText(algoliaSearchApiKey)) {
-      throw new ProductCustomException(
-          ProductExceptionCode.REQUIRED_FIELDS,
-          "algoliaSearchApiKey는 필수입니다.");
-    }
-
-    // 4) Algolia Index 이름 검증
-    if (!ProductSearchPageSupport.hasText(productSearchIndexName)) {
-      throw new ProductCustomException(
-          ProductExceptionCode.REQUIRED_FIELDS,
-          "productSearchIndexName은 필수입니다.");
+          fieldName + "은 필수입니다.");
     }
   }
 }

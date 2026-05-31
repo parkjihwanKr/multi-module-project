@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public final class GetSummarizedProductPageRequest {
+public final class GetProductSummaryPageRequest {
   private final PageRequest pageRequest;
   private final String ownerSub;
   private final Boolean mine;
@@ -24,7 +24,7 @@ public final class GetSummarizedProductPageRequest {
   private final Long updatedTo;
 
   @Builder
-  private GetSummarizedProductPageRequest(
+  private GetProductSummaryPageRequest(
       PageRequest pageRequest,
       String ownerSub,
       Boolean mine,
@@ -57,7 +57,7 @@ public final class GetSummarizedProductPageRequest {
     this.updatedTo = updatedTo;
   }
 
-  public static GetSummarizedProductPageRequest of(
+  public static GetProductSummaryPageRequest of(
       String ownerSub,
       String cursor,
       String sizeRaw,
@@ -80,7 +80,7 @@ public final class GetSummarizedProductPageRequest {
       size = Integer.parseInt(sizeRaw.trim());
     }
 
-    return GetSummarizedProductPageRequest.builder()
+    return GetProductSummaryPageRequest.builder()
         .pageRequest(PageRequest.of(size, cursor))
         .ownerSub(ownerSub)
         .mine(Boolean.parseBoolean(mineRaw))

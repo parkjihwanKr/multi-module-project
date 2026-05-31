@@ -42,12 +42,10 @@ import com.memecommerce.product.infra.repository.AlgoliaProductSearchRepositoryI
 import com.memecommerce.product.infra.repository.OpenSearchProductSearchRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductAtomicRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductQueryRepositoryImplV1;
-import com.memecommerce.product.infra.repository.ProductRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductTxnRepositoryImplV1;
 import com.memecommerce.product.infra.service.ProductCommandServiceImplV1;
 import com.memecommerce.product.infra.service.ProductDraftEventProcessorServiceImplV1;
 import com.memecommerce.product.infra.service.ProductQueryServiceImplV1;
-import com.memecommerce.product.infra.service.ProductServiceImplV1;
 import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.app.ApproveRejectProductApplicationServiceV1;
 import com.memecommerce.product.port.app.CheckProductApplicationServiceV1;
@@ -62,14 +60,12 @@ import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.export.ProductSearchOutboundPortV1;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.repository.ProductQueryRepositoryV1;
-import com.memecommerce.product.port.repository.ProductRepositoryV1;
 import com.memecommerce.product.port.repository.ProductSearchRepositoryV1;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductDraftEventProcessorServiceV1;
 import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
-import com.memecommerce.product.port.service.ProductServiceV1;
 import com.memecommerce.product.port.usecase.provider.ProductSearchProvider;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.net.URI;
@@ -141,7 +137,6 @@ public final class ProductWiring {
     return PlatformClocks.utc();
   }
 
-  private static volatile ProductRepositoryV1 cachedRepository;
   private static volatile ProductTxnRepositoryV1 cachedTxnRepository;
   private static volatile ProductQueryRepositoryV1 cachedQueryRepository;
   private static volatile ProductAtomicRepositoryV1 cachedAtomicRepository;
@@ -163,7 +158,6 @@ public final class ProductWiring {
   private static volatile ApproveRejectProductPolicy cachedApproveProductPolicy;
   private static volatile ProductPolicies cachedProductPolicies;
 
-  private static volatile ProductServiceV1 cachedService;
   private static volatile ProductQueryServiceV1 cachedQueryService;
   private static volatile ProductCommandServiceV1 cachedCommandService;
 
@@ -217,17 +211,6 @@ public final class ProductWiring {
     }
   }
 
-  private static ProductRepositoryV1 productRepository() {
-    ProductRepositoryV1 local = cachedRepository;
-    if (local != null) return local;
-
-    synchronized (ProductWiring.class) {
-      if (cachedRepository != null) return cachedRepository;
-      cachedRepository = new ProductRepositoryImplV1(enhancedDdb(), PRODUCT_TABLE, ddb());
-      return cachedRepository;
-    }
-  }
-
   private static ProductTxnRepositoryV1 productTxnRepository() {
     ProductTxnRepositoryV1 local = cachedTxnRepository;
     if (local != null) return local;
@@ -259,17 +242,6 @@ public final class ProductWiring {
       if (cachedAtomicRepository != null) return cachedAtomicRepository;
       cachedAtomicRepository = new ProductAtomicRepositoryImplV1(PRODUCT_TABLE, ddb(), validator());
       return cachedAtomicRepository;
-    }
-  }
-
-  public static ProductServiceV1 service() {
-    ProductServiceV1 local = cachedService;
-    if (local != null) return local;
-
-    synchronized (ProductWiring.class) {
-      if (cachedService != null) return cachedService;
-      cachedService = new ProductServiceImplV1(productFactory(), productRepository());
-      return cachedService;
     }
   }
 
@@ -446,7 +418,7 @@ public final class ProductWiring {
       if (cachedGetApplicationService != null) return cachedGetApplicationService;
       cachedGetApplicationService =
           new GetProductApplicationServiceImplV1(
-              service(),
+              queryService(),
               productPolicies(),
               userQueryOutboundPort);
       return cachedGetApplicationService;
@@ -518,7 +490,7 @@ public final class ProductWiring {
       if (cachedPatchApplicationService != null) return cachedPatchApplicationService;
       cachedPatchApplicationService =
           new PatchProductApplicationServiceImplV1(
-              service(), commandService(), productPolicies(),
+              queryService(), commandService(), productPolicies(),
               userQueryOutboundPort, fileOutboundPort, inventoryQueryOutboundPort);
       return cachedPatchApplicationService;
     }

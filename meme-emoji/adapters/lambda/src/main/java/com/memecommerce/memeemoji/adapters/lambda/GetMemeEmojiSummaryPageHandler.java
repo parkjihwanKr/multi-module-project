@@ -63,7 +63,7 @@ public class GetMemeEmojiSummaryPageHandler
       int size = PageRequestDefaults.DEFAULT_SIZE;
       if (sizeRaw != null && !sizeRaw.isBlank()) size = Integer.parseInt(sizeRaw.trim());
 
-      PageRequest pageRequest = PageRequest.of(size, cursor);
+      PageRequest<G> pageRequest = PageRequest.of(size, cursor);
 
       // 5) app request 구성
       GetMemeEmojiSummaryPageRequest request

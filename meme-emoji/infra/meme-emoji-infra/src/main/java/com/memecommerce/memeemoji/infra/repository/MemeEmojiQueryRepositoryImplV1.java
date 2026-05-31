@@ -111,7 +111,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
       GetSummarizedMemeEmojiQuery query) {
 
     // 1) page/sort 怨꾩궛
-    PageRequest pageRequest = query.getPageRequest();
+    PageRequest<G> pageRequest = query.getPageRequest();
     int size = pageRequest.clampSize(1, 100);
     boolean scanIndexForward = MemeEmojiSortType.OLDEST.equals(query.getSort());
 

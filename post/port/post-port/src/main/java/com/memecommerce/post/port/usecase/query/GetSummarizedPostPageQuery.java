@@ -10,7 +10,7 @@ import lombok.Getter;
 
 @Getter
 public final class GetSummarizedPostPageQuery {
-  private final PageRequest pageRequest;
+  private final PageRequest<G> pageRequest;
   private final String sort;
   private final String ownerSub;
   private final String viewerRole;
@@ -20,7 +20,7 @@ public final class GetSummarizedPostPageQuery {
 
   @Builder
   private GetSummarizedPostPageQuery(
-      PageRequest pageRequest,
+      PageRequest<G> pageRequest,
       String sort,
       String ownerSub,
       String viewerRole,
@@ -40,7 +40,7 @@ public final class GetSummarizedPostPageQuery {
   }
 
   public static GetSummarizedPostPageQuery of(
-      PageRequest pageRequest, String sort,
+      PageRequest<G> pageRequest, String sort,
       String ownerSub, String viewerRole, String status, Boolean mine) {
     return GetSummarizedPostPageQuery.builder()
         .pageRequest(pageRequest)

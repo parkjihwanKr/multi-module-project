@@ -61,7 +61,7 @@ public class MemeQueryRepositoryImplV1 implements MemeQueryRepositoryV1 {
   @Override
   public PageResult<Meme> findList(GetMemeListQuery query) {
     // 1) 페이지 요청 계산
-    PageRequest pageRequest = query.getPageRequest();
+    PageRequest<G> pageRequest = query.getPageRequest();
     int size = pageRequest.clampSize(1, 100);
 
     // 2) 정렬 방향 계산

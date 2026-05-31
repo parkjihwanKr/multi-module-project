@@ -10,10 +10,10 @@ import lombok.Getter;
 public class GetMyOrderPageRequest {
   private final String sub;
   private final String status;
-  private final PageRequest pageRequest;
+  private final PageRequest<G> pageRequest;
 
   @Builder
-  private GetMyOrderPageRequest(String sub, String status, PageRequest pageRequest) {
+  private GetMyOrderPageRequest(String sub, String status, PageRequest<G> pageRequest) {
     DomainAssert.requireNonBlank("sub", sub);
     DomainAssert.requireNonNull("pageRequest", pageRequest);
 
@@ -22,7 +22,7 @@ public class GetMyOrderPageRequest {
     this.pageRequest = pageRequest;
   }
 
-  public static GetMyOrderPageRequest of(String sub, String status, PageRequest pageRequest) {
+  public static GetMyOrderPageRequest of(String sub, String status, PageRequest<G> pageRequest) {
     return new GetMyOrderPageRequest(sub, status, pageRequest);
   }
 }

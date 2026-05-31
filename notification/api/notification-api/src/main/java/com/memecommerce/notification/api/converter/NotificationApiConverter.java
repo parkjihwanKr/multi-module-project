@@ -19,7 +19,7 @@ public final class NotificationApiConverter {
     return GetNotificationRequest.of(sub, id);
   }
 
-  public static GetMyNotificationPageRequest toGetMyPageRequest(String sub, PageRequest pageRequest) {
+  public static GetMyNotificationPageRequest toGetMyPageRequest(String sub, PageRequest<G> pageRequest) {
     return GetMyNotificationPageRequest.of(sub, pageRequest);
   }
 

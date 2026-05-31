@@ -40,4 +40,5 @@ public final class ProductDdbSchema {
   public static final String INDEX_UPDATED_AT = "UpdatedAtIndex";
 
   public static final String UNIQUE_PRODUCT_NAME_PREFIX = "UNIQUE#PRODUCT_NAME#";
+
 }

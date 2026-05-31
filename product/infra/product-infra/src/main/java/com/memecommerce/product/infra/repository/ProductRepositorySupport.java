@@ -2,7 +2,7 @@ package com.memecommerce.product.infra.repository;
 
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
-import com.memecommerce.product.infra.constants.ProductDdbConstants;
+import com.memecommerce.product.infra.constants.ProductDdbSchema;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -24,6 +24,6 @@ public class ProductRepositorySupport {
   public static Map<String, AttributeValue> pk(String id) {
     if (id == null || id.isBlank())
       throw new ProductCustomException(ProductExceptionCode.INVALID_ARGUMENT, "id");
-    return Map.of(ProductDdbConstants.FIELD_ID, AttributeValue.fromS(id));
+    return Map.of(ProductDdbSchema.FIELD_ID, AttributeValue.fromS(id));
   }
 }

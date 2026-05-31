@@ -92,7 +92,7 @@ public class GetReactionSummaryPageHandler
     }
   }
 
-  private PageRequest toPageRequest(ApiGwV2RequestAdapter req) {
+  private PageRequest<G> toPageRequest(ApiGwV2RequestAdapter req) {
     // 1) cursor 기반 페이지 파라미터 추출
     String cursor = GatewayRequestParams.queryParamOrEmpty(
         req,

@@ -73,7 +73,7 @@ public class GetPostSummaryPageHandler
           PageRequestDefaults.MAX_SIZE);
 
       // 7) DDB 커서 기반 페이지 요청 객체 구성
-      PageRequest pageRequest = PageRequest.of(size, cursor);
+      PageRequest<G> pageRequest = PageRequest.of(size, cursor);
 
       // 8) 게시글 요약 페이지 조회 요청 객체 구성
       GetPostSummaryPageRequest request = GetPostSummaryPageRequest.of(

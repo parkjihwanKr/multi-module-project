@@ -7,5 +7,5 @@ import java.util.Optional;
 
 public interface NotificationQueryRepositoryV1 {
   Optional<Notification> getById(String id);
-  PageResult<Notification> getMyPage(String sub, PageRequest pageRequest);
+  PageResult<Notification> getMyPage(String sub, PageRequest<G> pageRequest);
 }

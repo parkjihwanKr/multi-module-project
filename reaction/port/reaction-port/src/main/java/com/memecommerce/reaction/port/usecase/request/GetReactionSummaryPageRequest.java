@@ -14,12 +14,12 @@ public class GetReactionSummaryPageRequest {
   private final String targetId;
   private final ReactionEmojiType emojiType;
   private final ReactionPageSort sort;
-  private final PageRequest pageRequest;
+  private final PageRequest<G> pageRequest;
 
   @Builder
   private GetReactionSummaryPageRequest(
       ReactionTargetType targetType, String targetId, ReactionEmojiType emojiType,
-      ReactionPageSort sort, PageRequest pageRequest) {
+      ReactionPageSort sort, PageRequest<G> pageRequest) {
 
     // 1) target 식별 값 검증
     ValidationAssert.requireNonNull("targetType", targetType);
@@ -40,7 +40,7 @@ public class GetReactionSummaryPageRequest {
 
   public static GetReactionSummaryPageRequest of(
       ReactionTargetType targetType, String targetId, ReactionEmojiType emojiType,
-      ReactionPageSort sort, PageRequest pageRequest) {
+      ReactionPageSort sort, PageRequest<G> pageRequest) {
     return GetReactionSummaryPageRequest.builder()
         .targetType(targetType)
         .targetId(targetId)

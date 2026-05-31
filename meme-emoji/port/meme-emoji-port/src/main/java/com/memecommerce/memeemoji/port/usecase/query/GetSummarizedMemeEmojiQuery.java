@@ -11,7 +11,7 @@ import lombok.Getter;
 
 @Getter
 public final class GetSummarizedMemeEmojiQuery {
-  private final PageRequest pageRequest;
+  private final PageRequest<G> pageRequest;
   private final MemeEmojiSortType sort;
   private final MemeEmojiPackStatus status;
   private final String ownerSub;
@@ -19,7 +19,7 @@ public final class GetSummarizedMemeEmojiQuery {
 
   @Builder
   private GetSummarizedMemeEmojiQuery(
-      PageRequest pageRequest, MemeEmojiSortType sort,
+      PageRequest<G> pageRequest, MemeEmojiSortType sort,
       MemeEmojiPackStatus status, String ownerSub, boolean mine) {
     this.pageRequest = ValidationAssert.requireNonNull("pageRequest", pageRequest);
     this.sort = ValidationAssert.requireNonNull("sort", sort);

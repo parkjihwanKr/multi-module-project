@@ -54,12 +54,12 @@ public class NotificationQueryRepositoryImplV1 implements NotificationQueryRepos
   }
 
   @Override
-  public PageResult<Notification> getMyPage(String sub, PageRequest pageRequest) {
+  public PageResult<Notification> getMyPage(String sub, PageRequest<G> pageRequest) {
     // 1) 조회 대상 사용자 sub 검증
     if (sub == null || sub.isBlank()) return PageResult.empty();
 
     // 2) PageRequest가 없으면 기본 페이지 요청으로 보정
-    PageRequest safeRequest =
+    PageRequest<G> safeRequest =
         pageRequest == null
             ? PageRequest.of(PageRequestDefaults.DEFAULT_SIZE, null)
             : pageRequest;

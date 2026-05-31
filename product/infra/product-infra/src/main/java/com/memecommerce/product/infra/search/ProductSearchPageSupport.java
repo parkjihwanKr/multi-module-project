@@ -5,56 +5,58 @@ import com.memecommerce.product.domain.exception.ProductExceptionCode;
 
 public final class ProductSearchPageSupport {
 
-  private ProductSearchPageSupport() {
-  }
-
   public static final int DEFAULT_PAGE = 0;
-  public static final int DEFAULT_FROM = 0;
-  public static final int DEFAULT_LIMIT = 20;
+  private static final int DEFAULT_LIMIT = 20;
 
-  public static boolean hasText(String value) {
-    return value != null && !value.isBlank();
-  }
-
-  public static String valueOrEmpty(String value) {
-    return hasText(value) ? value : "";
+  private ProductSearchPageSupport() {
   }
 
   public static int resolveLimit(Integer limit) {
     if (limit == null || limit <= 0) {
       return DEFAULT_LIMIT;
     }
-
     return limit;
   }
 
-  public static int resolveAlgoliaPage(String nextToken) {
+  public static int resolveOffset(String nextToken) {
     if (!hasText(nextToken)) {
-      return DEFAULT_PAGE;
+      return 0;
     }
-
-    return parsePositiveOrZero(
-        nextToken,
-        DEFAULT_PAGE,
-        "nextToken은 숫자 형태의 page 값이어야 합니다.");
+    try {
+      return Math.max(0, Integer.parseInt(nextToken));
+    } catch (NumberFormatException e) {
+      throw new ProductCustomException(
+          ProductExceptionCode.REQUIRED_FIELDS,
+          "nextToken은 숫자 offset 값이어야 합니다.");
+    }
   }
 
   public static int resolveOpenSearchFrom(String nextToken) {
-    if (!hasText(nextToken)) {
-      return DEFAULT_FROM;
-    }
-
-    return parsePositiveOrZero(
-        nextToken,
-        DEFAULT_FROM,
-        "nextToken은 숫자 offset 값이어야 합니다.");
+    return resolveOffset(nextToken);
   }
 
-  private static int parsePositiveOrZero(String value, int minimum, String message) {
-    try {
-      return Math.max(minimum, Integer.parseInt(value));
-    } catch (NumberFormatException e) {
-      throw new ProductCustomException(ProductExceptionCode.REQUIRED_FIELDS, message);
+  public static int resolvePage(String nextToken) {
+    if (!hasText(nextToken)) {
+      return 0;
     }
+    try {
+      return Math.max(0, Integer.parseInt(nextToken));
+    } catch (NumberFormatException e) {
+      throw new ProductCustomException(
+          ProductExceptionCode.REQUIRED_FIELDS,
+          "nextToken은 숫자 page 값이어야 합니다.");
+    }
+  }
+
+  public static int resolveAlgoliaPage(String nextToken) {
+    return resolvePage(nextToken);
+  }
+
+  public static String valueOrEmpty(String value) {
+    return hasText(value) ? value : "";
+  }
+
+  public static boolean hasText(String value) {
+    return value != null && !value.isBlank();
   }
 }

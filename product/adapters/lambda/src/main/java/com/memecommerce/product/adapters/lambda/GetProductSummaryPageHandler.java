@@ -18,7 +18,7 @@ import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.port.app.ProductApplicationServiceV1;
-import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
+import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
 import com.memecommerce.product.port.usecase.response.GetSummarizedProductResponse;
 import lombok.extern.slf4j.Slf4j;
 
@@ -78,11 +78,11 @@ public class GetProductSummaryPageHandler
       }
 
       // 6) DynamoDB 커서 기반 페이지 요청 객체를 생성한다.
-      PageRequest pageRequest = PageRequest.of(size, cursor);
+      PageRequest<?> pageRequest = PageRequest.of(size, cursor);
 
       // 7) Product 요약 목록 조회 요청 객체를 조립한다.
-      GetSummarizedProductPageRequest request =
-          GetSummarizedProductPageRequest.of(
+      GetProductSummaryPageRequest request =
+          GetProductSummaryPageRequest.of(
               sub, pageRequest.getCursor(), String.valueOf(pageRequest.getSize()),
               mineRaw, statusRaw, indexRaw, ascRaw, statusPrefixRaw, nameRaw,
               namePrefixRaw, priceFromRaw, priceToRaw, createdFromRaw,

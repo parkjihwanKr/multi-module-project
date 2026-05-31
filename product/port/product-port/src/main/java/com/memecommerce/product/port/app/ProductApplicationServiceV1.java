@@ -5,7 +5,7 @@ import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.port.usecase.request.GetProductDetailsRequest;
-import com.memecommerce.product.port.usecase.request.GetSummarizedProductPageRequest;
+import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
 import com.memecommerce.product.port.usecase.request.SearchProductsRequest;
@@ -23,7 +23,7 @@ public interface ProductApplicationServiceV1 {
   void softDeleteOfRestore(DeleteProductRequest request);
   GetProductResponse getDetails(GetProductDetailsRequest request);
   PageResult<GetSummarizedProductResponse> getSummaryPage(
-      GetSummarizedProductPageRequest request);
+      GetProductSummaryPageRequest request);
   ApproveRejectProductResponse approveOrReject(ApproveRejectProductRequest request);
   void checkDuplicateName(String name);
   PageResult<SearchProductsResponse> search(SearchProductsRequest request);

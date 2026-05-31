@@ -179,6 +179,15 @@ public final class ProductDdbExpressions {
     return names;
   }
 
+  public static String nameOfProductField(String field) {
+    for (Map.Entry<String, String> entry : namesForProductFields().entrySet()) {
+      if (entry.getValue().equals(field)) {
+        return entry.getKey();
+      }
+    }
+    throw new IllegalArgumentException("Unsupported product field: " + field);
+  }
+
   public static String valueName() {
     return ProductDdbTokens.VALUE_NAME;
   }

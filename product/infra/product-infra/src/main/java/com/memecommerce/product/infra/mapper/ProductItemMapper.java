@@ -6,7 +6,7 @@ import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.entity.ProductTag;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
-import com.memecommerce.product.infra.constants.ProductDdbConstants;
+import com.memecommerce.product.infra.constants.ProductDdbSchema;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -59,34 +59,34 @@ public abstract class ProductItemMapper {
       throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
     }
 
-    String id = stringValue(attrs, ProductDdbConstants.FIELD_ID);
+    String id = stringValue(attrs, ProductDdbSchema.FIELD_ID);
     if (id == null || id.isBlank()) {
       throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
     }
 
     return Product.Builder.builder()
         .id(id)
-        .userSub(stringValue(attrs, ProductDdbConstants.FIELD_USER_SUB))
-        .name(stringValue(attrs, ProductDdbConstants.FIELD_NAME))
-        .description(stringValue(attrs, ProductDdbConstants.FIELD_DESCRIPTION))
-        .price(decimalValue(attrs, ProductDdbConstants.FIELD_PRICE))
-        .categories(categoryValue(attrs, ProductDdbConstants.FIELD_CATEGORIES))
-        .tags(productTagListValue(attrs, ProductDdbConstants.FIELD_TAGS))
-        .searchable(boolValue(attrs, ProductDdbConstants.FIELD_SEARCHABLE, false))
-        .searchBoostScore(longValue(attrs, ProductDdbConstants.FIELD_SEARCH_BOOST_SCORE))
-        .status(statusValue(attrs, ProductDdbConstants.FIELD_STATUS))
-        .createdAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_CREATED_AT))
-        .updatedAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_UPDATED_AT))
-        .saleStartAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_SALE_START_AT))
-        .saleEndAt(instantEpochMillisValue(attrs, ProductDdbConstants.FIELD_SALE_END_AT))
-        .certVisibility(boolValue(attrs, ProductDdbConstants.FIELD_CERT_VISIBILITY, false))
-        .coverImageKey(stringValue(attrs, ProductDdbConstants.FIELD_COVER_IMAGE_KEY))
-        .imageKeyList(stringListValue(attrs, ProductDdbConstants.FIELD_IMAGE_KEY_LIST))
-        .certificateKeyList(stringListValue(attrs, ProductDdbConstants.FIELD_CERTIFICATE_KEY_LIST))
-        .statusCreatedAt(stringValue(attrs, ProductDdbConstants.FIELD_STATUS_CREATED_AT))
-        .previousStatus(statusValue(attrs, ProductDdbConstants.FIELD_PREVIOUS_STATUS))
-        .ver(longValue(attrs, ProductDdbConstants.FIELD_VER))
-        .ownerNickname(stringValue(attrs, ProductDdbConstants.FIELD_OWNER_NICKNAME))
+        .userSub(stringValue(attrs, ProductDdbSchema.FIELD_USER_SUB))
+        .name(stringValue(attrs, ProductDdbSchema.FIELD_NAME))
+        .description(stringValue(attrs, ProductDdbSchema.FIELD_DESCRIPTION))
+        .price(decimalValue(attrs, ProductDdbSchema.FIELD_PRICE))
+        .categories(categoryValue(attrs, ProductDdbSchema.FIELD_CATEGORIES))
+        .tags(productTagListValue(attrs, ProductDdbSchema.FIELD_TAGS))
+        .searchable(boolValue(attrs, ProductDdbSchema.FIELD_SEARCHABLE, false))
+        .searchBoostScore(longValue(attrs, ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE))
+        .status(statusValue(attrs, ProductDdbSchema.FIELD_STATUS))
+        .createdAt(instantEpochMillisValue(attrs, ProductDdbSchema.FIELD_CREATED_AT))
+        .updatedAt(instantEpochMillisValue(attrs, ProductDdbSchema.FIELD_UPDATED_AT))
+        .saleStartAt(instantEpochMillisValue(attrs, ProductDdbSchema.FIELD_SALE_START_AT))
+        .saleEndAt(instantEpochMillisValue(attrs, ProductDdbSchema.FIELD_SALE_END_AT))
+        .certVisibility(boolValue(attrs, ProductDdbSchema.FIELD_CERT_VISIBILITY, false))
+        .coverImageKey(stringValue(attrs, ProductDdbSchema.FIELD_COVER_IMAGE_KEY))
+        .imageKeyList(stringListValue(attrs, ProductDdbSchema.FIELD_IMAGE_KEY_LIST))
+        .certificateKeyList(stringListValue(attrs, ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST))
+        .statusCreatedAt(stringValue(attrs, ProductDdbSchema.FIELD_STATUS_CREATED_AT))
+        .previousStatus(statusValue(attrs, ProductDdbSchema.FIELD_PREVIOUS_STATUS))
+        .ver(longValue(attrs, ProductDdbSchema.FIELD_VER))
+        .ownerNickname(stringValue(attrs, ProductDdbSchema.FIELD_OWNER_NICKNAME))
         .build();
   }
 

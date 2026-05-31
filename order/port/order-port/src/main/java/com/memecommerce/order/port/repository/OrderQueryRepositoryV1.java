@@ -9,7 +9,7 @@ public interface OrderQueryRepositoryV1 {
   Optional<Order> existingOrderOpt(String productId, String orderedSub);
   Optional<Order> findById(String id);
   Optional<Order> findByIdempotencyKey(String idempotencyKey);
-  PageResult<Order> findMyOrderPage(String orderedSub, String status, PageRequest pageRequest);
+  PageResult<Order> findMyOrderPage(String orderedSub, String status, PageRequest<G> pageRequest);
   PageResult<Order> findMyProductOrderPage(
-      String productOwnerSub, String status, PageRequest pageRequest);
+      String productOwnerSub, String status, PageRequest<G> pageRequest);
 }

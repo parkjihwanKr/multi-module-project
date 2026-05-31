@@ -7,14 +7,12 @@ import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public class PatchProductItemMapper extends ProductItemMapper {
 
-  private PatchProductItemMapper() {
-  }
+  private PatchProductItemMapper() {}
 
   public static String updateExpression() {
     return ProductDdbExpressions.updateSetProductFields();
@@ -129,14 +127,5 @@ public class PatchProductItemMapper extends ProductItemMapper {
       }
     }
     return names;
-  }
-
-  private static String tokenOf(String field) {
-    for (Map.Entry<String, String> entry : ProductDdbExpressions.namesForProductFields().entrySet()) {
-      if (Objects.equals(entry.getValue(), field)) {
-        return entry.getKey();
-      }
-    }
-    throw new IllegalArgumentException("Unsupported product field: " + field);
   }
 }

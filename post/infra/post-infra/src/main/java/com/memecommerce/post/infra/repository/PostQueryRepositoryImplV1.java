@@ -93,7 +93,7 @@ public class PostQueryRepositoryImplV1 implements PostQueryRepositoryV1{
   public PageResult<Post> findSummarizedPage(GetSummarizedPostPageQuery query) {
     validator.validateGetSummarizedPage(query);
 
-    PageRequest pageRequest = query.getPageRequest();
+    PageRequest<G> pageRequest = query.getPageRequest();
     int size = pageRequest.clampSize(MIN_PAGE_SIZE, MAX_PAGE_SIZE);
     Map<String, AttributeValue> lastEvaluatedKey = CursorCodec.decode(pageRequest.getCursor());
     List<Post> fixedPosts = shouldShowFixedPosts(query, pageRequest)
@@ -150,7 +150,7 @@ public class PostQueryRepositoryImplV1 implements PostQueryRepositoryV1{
   }
 
   private static boolean shouldShowFixedPosts(
-      GetSummarizedPostPageQuery query, PageRequest pageRequest) {
+      GetSummarizedPostPageQuery query, PageRequest<G> pageRequest) {
     return query.canShowFixedPosts()
         && (pageRequest.getCursor() == null || pageRequest.getCursor().isBlank());
   }

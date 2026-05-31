@@ -76,7 +76,7 @@ public class CartQueryRepositoryImplV1 implements CartQueryRepositoryV1 {
   public PageResult<Cart> getSummaryPage(GetCartSummaryPageQuery query) {
     validator.validateGetSummaryPage(query);
 
-    PageRequest pageRequest = query.getPageRequest();
+    PageRequest<G> pageRequest = query.getPageRequest();
     int size = pageRequest.clampSize(
         PageRequestDefaults.MIN_SIZE,
         PageRequestDefaults.MAX_SIZE);
