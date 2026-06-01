@@ -291,11 +291,11 @@ Resources:
   GetSummarizedNotificationListFunction:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "get-summarized-notification-list-adapters-${DeployEnv}"
+      FunctionName: !Sub "get-notification-summary-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.notifcation.adapters.lambda.GetSummarizedNotificationListHandler::handleRequest
+      Handler: com.memecommerce.notifcation.adapters.lambda.GetNotificationSummaryPageHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout

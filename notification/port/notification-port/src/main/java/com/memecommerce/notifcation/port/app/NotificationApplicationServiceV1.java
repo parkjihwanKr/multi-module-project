@@ -10,7 +10,7 @@ import com.memecommerce.notifcation.port.usecase.response.SendBroadcastResponse;
 
 public interface NotificationApplicationServiceV1 {
   GetNotificationResponse get(GetNotificationRequest request);
-  PageResult<GetNotificationResponse> getMyPage(GetMyNotificationPageRequest request);
+  PageResult<GetNotificationResponse> getSummaryPage(GetMyNotificationPageRequest request);
   void delete(DeleteNotificationRequest request);
   SendBroadcastResponse send(SendBroadcastRequest request);
 }
