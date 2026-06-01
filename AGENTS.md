@@ -649,7 +649,7 @@ QueryString에서 받은 String 값은 Converter에서 다음 타입으로 변�
 
 - Enum: String -> Enum
 - BigDecimal: String -> BigDecimal
-- Instant / LocalDateTime / ZonedDateTime: String 또는 Long -> 시간 타입
+- Instant / LocalDateTime / ZonedDateTime: String -> 시간 타입
 - Page 값: String -> int / Integer
 
 QueryString 검증은 다음 중 하나를 사용한다.

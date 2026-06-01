@@ -78,7 +78,7 @@ public class GetProductSummaryPageHandler
       }
 
       // 6) DynamoDB 커서 기반 페이지 요청 객체를 생성한다.
-      PageRequest<?> pageRequest = PageRequest.of(size, cursor);
+      PageRequest pageRequest = PageRequest.of(size, cursor);
 
       // 7) Product 요약 목록 조회 요청 객체를 조립한다.
       GetProductSummaryPageRequest request =

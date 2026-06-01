@@ -23,6 +23,7 @@ public class CartItemMapper {
     putNumber(item, CartDdbConstants.FIELD_QUANTITY, cart.getQuantity());
     putDecimal(item, CartDdbConstants.FIELD_UNIT_PRICE, cart.getUnitPrice());
     putDecimal(item, CartDdbConstants.FIELD_TOTAL_PRICE, cart.getTotalPrice());
+    putBoolean(item, CartDdbConstants.FIELD_SELECTED, cart.isSelected());
     putInstant(item, CartDdbConstants.FIELD_CREATED_AT, cart.getCreatedAt());
     putInstant(item, CartDdbConstants.FIELD_UPDATED_AT, cart.getUpdatedAt());
     putNumber(item, CartDdbConstants.FIELD_VER, cart.getVer());
@@ -40,6 +41,7 @@ public class CartItemMapper {
         .quantity(longValue(item, CartDdbConstants.FIELD_QUANTITY))
         .unitPrice(decimalValue(item, CartDdbConstants.FIELD_UNIT_PRICE))
         .totalPrice(decimalValue(item, CartDdbConstants.FIELD_TOTAL_PRICE))
+        .selected(booleanValue(item, CartDdbConstants.FIELD_SELECTED, true))
         .createdAt(instantValue(item, CartDdbConstants.FIELD_CREATED_AT))
         .updatedAt(instantValue(item, CartDdbConstants.FIELD_UPDATED_AT))
         .ver(longObjectValue(item, CartDdbConstants.FIELD_VER))
@@ -63,6 +65,10 @@ public class CartItemMapper {
   private static void putDecimal(Map<String, AttributeValue> item, String key, BigDecimal value) {
     if (value == null) return;
     item.put(key, AttributeValue.fromN(value.toPlainString()));
+  }
+
+  private static void putBoolean(Map<String, AttributeValue> item, String key, boolean value) {
+    item.put(key, AttributeValue.fromBool(value));
   }
 
   private static void putInstant(Map<String, AttributeValue> item, String key, Instant value) {
@@ -92,9 +98,9 @@ public class CartItemMapper {
     return new BigDecimal(value.n());
   }
 
-  private static boolean booleanValue(Map<String, AttributeValue> item, String key) {
+  private static boolean booleanValue(Map<String, AttributeValue> item, String key, boolean fallback) {
     AttributeValue value = item.get(key);
-    return value != null && Boolean.TRUE.equals(value.bool());
+    return value == null || value.bool() == null ? fallback : Boolean.TRUE.equals(value.bool());
   }
 
   private static Instant instantValue(Map<String, AttributeValue> item, String key) {

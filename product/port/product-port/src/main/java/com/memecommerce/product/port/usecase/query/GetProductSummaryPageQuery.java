@@ -9,7 +9,7 @@ import lombok.Getter;
 @Getter
 public class GetProductSummaryPageQuery {
 
-  private final PageRequest<?> pageRequest;
+  private final PageRequest pageRequest;
   private final String ownerSub;
   private final boolean mine;
   private final String index;
@@ -26,7 +26,7 @@ public class GetProductSummaryPageQuery {
 
   @Builder
   private GetProductSummaryPageQuery(
-      PageRequest<?> pageRequest,
+      PageRequest pageRequest,
       String ownerSub,
       boolean mine,
       String index,

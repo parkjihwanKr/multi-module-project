@@ -10,12 +10,14 @@ public class PatchCartItemQuantityPolicyImplV1 implements PatchCartItemQuantityP
   @Override
   public void validate(
       PatchCartItemQuantityRequest request,
-      UserIdentitySnapshot userIdentitySnapshot, Cart cart){
-    // 1) 장바구니 사용자 검증
+      UserIdentitySnapshot userIdentitySnapshot,
+      Cart cart) {
+    if (request == null || userIdentitySnapshot == null || cart == null)
+      throw new CartCustomException(CartExceptionCode.NOT_EXIST_VALIDATE_FILE);
+
     if (!cart.getUserSub().equals(userIdentitySnapshot.getSub()))
       throw new CartCustomException(CartExceptionCode.CART_ITEM_OWNER_MISMATCH);
 
-    // 2) 요청한 상품 수량과 현재 장바구니의 상품 수량이 같은 경우
     if (request.getQuantity() == cart.getQuantity())
       throw new CartCustomException(CartExceptionCode.PATCH_CART_ITEM_QUANTITY_SAME_AS_CURRENT);
   }

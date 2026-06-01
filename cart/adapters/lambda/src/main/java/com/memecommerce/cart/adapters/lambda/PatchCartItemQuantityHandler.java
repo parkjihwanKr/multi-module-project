@@ -4,12 +4,12 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.cart.api.converter.CartApiConverter;
 import com.memecommerce.cart.api.dto.CartRequestDto;
 import com.memecommerce.cart.api.dto.CartRequestDto.PatchQuantityDto;
 import com.memecommerce.cart.port.app.CartApplicationServiceV1;
-import com.memecommerce.cart.port.usecase.response.CreateCartItemResponse;
 import com.memecommerce.cart.port.usecase.response.PatchCartItemQuantityResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
@@ -60,6 +60,11 @@ public class PatchCartItemQuantityHandler
       // 2) Route Path id 추출
       String id = GatewayRequestParams.requirePathParam(httpRequest,"id");
 
+      if (httpRequest.body() == null || httpRequest.body().isBlank()) {
+        return ApiErrorResponses.badRequest(
+            ErrorCode.VALID_ERROR.getCode(), "요청 본문은 필수입니다.", t0);
+      }
+
       // 3) 요청 바디 파싱
       CartRequestDto.PatchQuantityDto dto
           = OM.readValue(httpRequest.body(), PatchQuantityDto.class);
@@ -86,6 +91,9 @@ public class PatchCartItemQuantityHandler
     }catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.VALID_ERROR.getCode(), iae.getMessage(), t0);
+    }catch (JsonProcessingException jpe) {
+      return ApiErrorResponses.badRequest(
+          ErrorCode.VALID_ERROR.getCode(), "요청 본문 형식이 올바르지 않습니다.", t0);
     }catch (Exception e) {
       return ApiErrorResponses.serverError(
           ErrorCode.SERVER_ERROR.getCode(), "SERVER-ERROR", t0);

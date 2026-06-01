@@ -13,5 +13,9 @@ public class CreateCartPolicyImplV1 implements CreateCartPolicy{
       CartTargetSnapshot targetSnapshot){
     if (request == null || userIdentitySnapshot == null || targetSnapshot == null)
       throw new CartCustomException(CartExceptionCode.NOT_EXIST_VALIDATE_FILE);
+    if (!request.getSub().equals(userIdentitySnapshot.getSub()))
+      throw new CartCustomException(CartExceptionCode.CART_ITEM_OWNER_MISMATCH);
+    if (!targetSnapshot.matches(request.getItemType()))
+      throw new CartCustomException(CartExceptionCode.NOT_EXIST_TARGET_SNAPSHOT);
   }
 }

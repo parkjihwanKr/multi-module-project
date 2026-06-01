@@ -1,5 +1,6 @@
 package com.memecommerce.cart.port.usecase.request;
 
+import com.memecommerce.common.contract.ValidationAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -12,9 +13,9 @@ public class PatchCartItemQuantityRequest {
 
   @Builder
   private PatchCartItemQuantityRequest(String sub, String id, long quantity) {
-    this.sub = sub;
-    this.id = id;
-    this.quantity = quantity;
+    this.sub = ValidationAssert.requireNonBlank("sub", sub);
+    this.id = ValidationAssert.requireNonBlank("id", id);
+    this.quantity = ValidationAssert.requirePositive("quantity", quantity);
   }
 
   public static PatchCartItemQuantityRequest of(

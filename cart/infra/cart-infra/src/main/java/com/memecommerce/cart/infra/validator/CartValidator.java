@@ -44,7 +44,15 @@ public class CartValidator {
   }
   public void validatePatchItemQuantity(
       PatchCartItemQuantityCommand command, Instant now){
-    // if (command == null)
+    if (command == null
+        || isBlank(command.getId())
+        || command.getQuantity() <= 0L
+        || isNegative(command.getUnitPrice())
+        || isNegative(command.getTotalPrice())
+        || command.getExpectedVer() == null
+        || now == null) {
+      throw new CartCustomException(CartExceptionCode.REQUIRED_FIELD);
+    }
   }
 
   public void validateIdList(List<String> idList) {

@@ -4,6 +4,7 @@ import com.memecommerce.cart.domain.exception.CartCustomException;
 import com.memecommerce.cart.domain.exception.CartExceptionCode;
 import com.memecommerce.common.contract.ValidationAssert;
 import java.util.List;
+import java.util.Set;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -20,7 +21,10 @@ public class HardDeleteCartRequest {
       throw new CartCustomException(CartExceptionCode.REQUIRED_DELETE_ITEM_IDS);
     if (itemIdList.size() > 20)
       throw new CartCustomException(CartExceptionCode.DELETE_ITEM_REQUEST_SIZE_MAX);
-    this.itemIdList = itemIdList;
+    ValidationAssert.requireNoBlankElements("itemIdList", itemIdList);
+    if (Set.copyOf(itemIdList).size() != itemIdList.size())
+      throw new CartCustomException(CartExceptionCode.REQUIRED_FIELD, "중복된 장바구니 아이템 ID가 포함되어 있습니다.");
+    this.itemIdList = List.copyOf(itemIdList);
   }
 
   public static HardDeleteCartRequest of(

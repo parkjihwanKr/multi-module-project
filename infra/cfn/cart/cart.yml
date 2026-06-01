@@ -1,0 +1,331 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Cart - HTTP API + Lambda + DynamoDB"
+
+Parameters:
+  ApiName:
+    Type: String
+    Default: "api-cart"
+  DeployEnv:
+    Type: String
+    Default: "dev"
+  CartTableName:
+    Type: String
+    Default: "memecommerce-carts"
+  UsersTableName:
+    Type: String
+    Default: "memecommerce-users"
+  ProductsTableName:
+    Type: String
+    Default: "memecommerce-products"
+  EmojisTableName:
+    Type: String
+    Default: "memecommerce-emojis"
+  MemeEmojisTableName:
+    Type: String
+    Default: "memecommerce-meme-emojis"
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing cart adapters jar"
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing cart adapters jar"
+  Runtime:
+    Type: String
+    Default: "java17"
+  MemorySize:
+    Type: Number
+    Default: 1024
+  Timeout:
+    Type: Number
+    Default: 30
+
+Resources:
+  CartsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref CartTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: userSub
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
+        - AttributeName: itemType
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: UserSubCreatedAtIndex
+          KeySchema:
+            - AttributeName: userSub
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: UserSubItemTypeIndex
+          KeySchema:
+            - AttributeName: userSub
+              KeyType: HASH
+            - AttributeName: itemType
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: cart
+
+  CartLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-cart-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: cart-lambda-dynamodb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: CartTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchGetItem
+                  - dynamodb:BatchWriteItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:Query
+                  - dynamodb:UpdateItem
+                Resource:
+                  - !GetAtt CartsTable.Arn
+                  - !Sub "${CartsTable.Arn}/index/*"
+              - Sid: CartCrossDomainRead
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchGetItem
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}/index/*"
+
+  CartHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+
+  CartHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref CartHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  CreateCartItemFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "create-cart-item-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.cart.adapters.lambda.CreateCartItemHandler::handleRequest"
+      Role: !GetAtt CartLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          CARTS_TABLE: !Ref CartsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+
+  GetCartSummaryPageFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "get-cart-summary-page-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.cart.adapters.lambda.GetCartSummaryPageHandler::handleRequest"
+      Role: !GetAtt CartLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          CARTS_TABLE: !Ref CartsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+
+  PatchCartItemQuantityFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "patch-cart-item-quantity-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.cart.adapters.lambda.PatchCartItemQuantityHandler::handleRequest"
+      Role: !GetAtt CartLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          CARTS_TABLE: !Ref CartsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+
+  DeleteCartItemFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: "delete-cart-item-adapters"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.cart.adapters.lambda.HardDeleteCartHandler::handleRequest"
+      Role: !GetAtt CartLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          CARTS_TABLE: !Ref CartsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+
+  IntegCreateCartItem:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CartHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CreateCartItemFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteCreateCartItem:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CartHttpApi
+      RouteKey: "POST /v1/carts/items"
+      Target: !Sub "integrations/${IntegCreateCartItem}"
+
+  IntegGetCartSummaryPage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CartHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetCartSummaryPageFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetCartSummaryPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CartHttpApi
+      RouteKey: "GET /v1/carts/summary"
+      Target: !Sub "integrations/${IntegGetCartSummaryPage}"
+
+  IntegPatchCartItemQuantity:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CartHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchCartItemQuantityFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RoutePatchCartItemQuantity:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CartHttpApi
+      RouteKey: "PATCH /v1/carts/items/{id}/quantity"
+      Target: !Sub "integrations/${IntegPatchCartItemQuantity}"
+
+  IntegDeleteCartItem:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CartHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${DeleteCartItemFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteDeleteCartItem:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CartHttpApi
+      RouteKey: "DELETE /v1/carts/items"
+      Target: !Sub "integrations/${IntegDeleteCartItem}"
+
+  PermInvokeCreateCartItem:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CreateCartItemFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CartHttpApi}/*/*/*"
+
+  PermInvokeGetCartSummaryPage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetCartSummaryPageFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CartHttpApi}/*/*/*"
+
+  PermInvokePatchCartItemQuantity:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PatchCartItemQuantityFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CartHttpApi}/*/*/*"
+
+  PermInvokeDeleteCartItem:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref DeleteCartItemFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CartHttpApi}/*/*/*"
+
+Outputs:
+  CartApiId:
+    Description: "HTTP API id for cart"
+    Value: !Ref CartHttpApi
+  CartApiStage:
+    Description: "HTTP API stage name"
+    Value: !Ref DeployEnv
+  CartTableName:
+    Description: "Cart DynamoDB table name"
+    Value: !Ref CartsTable
+  CartTableArn:
+    Description: "Cart DynamoDB table ARN"
+    Value: !GetAtt CartsTable.Arn

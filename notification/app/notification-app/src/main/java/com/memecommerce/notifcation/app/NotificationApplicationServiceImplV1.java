@@ -46,7 +46,8 @@ public class NotificationApplicationServiceImplV1 implements NotificationApplica
   }
 
   @Override
-  public PageResult<GetNotificationResponse> getMyPage(GetMyNotificationPageRequest request) {
+  public PageResult<GetNotificationResponse> getSummaryPage(
+      GetMyNotificationPageRequest request) {
     userQueryOutboundPort.getUserSnapshot(request.getSub());
     return notificationQueryService.getMyPage(request.getSub(), request.getPageRequest())
         .mapItems(GetNotificationResponse::from);

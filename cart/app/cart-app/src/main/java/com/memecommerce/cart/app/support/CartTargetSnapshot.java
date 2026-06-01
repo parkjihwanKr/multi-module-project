@@ -1,6 +1,7 @@
 package com.memecommerce.cart.app.support;
 
 import java.math.BigDecimal;
+import com.memecommerce.cart.domain.entity.CartItemType;
 import com.memecommerce.cart.domain.exception.CartCustomException;
 import com.memecommerce.cart.domain.exception.CartExceptionCode;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
@@ -57,5 +58,12 @@ public class CartTargetSnapshot {
     if (productSnapshot != null) return productSnapshot.getPrice();
     if (memeEmojiPackSnapshot != null) return memeEmojiPackSnapshot.getPrice();
     return BigDecimal.ZERO;
+  }
+
+  public boolean matches(CartItemType itemType) {
+    if (itemType == null) return false;
+    return (itemType.isProduct() && productSnapshot != null)
+        || (itemType.isEmoji() && emojiPackSnapshot != null)
+        || (itemType.isMemeEmoji() && memeEmojiPackSnapshot != null);
   }
 }

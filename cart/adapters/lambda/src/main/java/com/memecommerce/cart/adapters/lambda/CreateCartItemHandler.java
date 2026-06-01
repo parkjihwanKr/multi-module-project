@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.cart.api.converter.CartApiConverter;
 import com.memecommerce.cart.api.dto.CartRequestDto;
@@ -56,6 +57,11 @@ public class CreateCartItemHandler
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
+      if (httpRequest.body() == null || httpRequest.body().isBlank()) {
+        return ApiErrorResponses.badRequest(
+            ErrorCode.VALID_ERROR.getCode(), "요청 본문은 필수입니다.", t0);
+      }
+
       // 3) 요청 바디 파싱
       CartRequestDto.CreateOneDto dto
           = OM.readValue(httpRequest.body(), CreateOneDto.class);
@@ -79,6 +85,9 @@ public class CreateCartItemHandler
     }catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(
           ErrorCode.VALID_ERROR.getCode(), iae.getMessage(), t0);
+    }catch (JsonProcessingException jpe) {
+      return ApiErrorResponses.badRequest(
+          ErrorCode.VALID_ERROR.getCode(), "요청 본문 형식이 올바르지 않습니다.", t0);
     }catch (Exception e) {
       return ApiErrorResponses.serverError(
           ErrorCode.SERVER_ERROR.getCode(), "SERVER-ERROR", t0);
