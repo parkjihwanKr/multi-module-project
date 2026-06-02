@@ -1,5 +1,6 @@
 package com.memecommerce.promotion.app;
 
+import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notifcation.port.usecase.command.SendPromotionDraftCommand;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
@@ -22,16 +23,19 @@ import com.memecommerce.promotion.port.usecase.command.CompensatePromotionPaymen
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
 import com.memecommerce.promotion.port.usecase.command.RegisterPromotionCommand;
 import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromotionCommand;
-import com.memecommerce.promotion.port.usecase.query.GetPromotionListQuery;
+import com.memecommerce.promotion.port.usecase.query.GetMyPromotionPageQuery;
+import com.memecommerce.promotion.port.usecase.query.GetPromotionSummaryPageQuery;
 import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
-import com.memecommerce.promotion.port.usecase.request.GetPromotionListRequest;
+import com.memecommerce.promotion.port.usecase.request.GetMyPromotionPageRequest;
+import com.memecommerce.promotion.port.usecase.request.GetPromotionSummaryPageRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RegisterPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RejectPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.SoftDeleteOrRestorePromotionRequest;
-import com.memecommerce.promotion.port.usecase.response.GetPromotionListResponse;
+import com.memecommerce.promotion.port.usecase.response.GetMyPromotionResponse;
 import com.memecommerce.promotion.port.usecase.response.GetPromotionResponse;
+import com.memecommerce.promotion.port.usecase.response.GetPromotionSummaryResponse;
 import com.memecommerce.promotion.port.usecase.response.PatchPromotionResponse;
 import com.memecommerce.promotion.port.usecase.response.RegisterPromotionResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
@@ -203,16 +207,12 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
   }
 
   @Override
-  public GetPromotionListResponse getPromotionList(GetPromotionListRequest request) {
-    // 1) 프로모션 목록 조회 대상 상품 검증
-    productQueryOutboundPort.getOnSalesSnapshot(request.getProductId());
+  public PageResult<GetPromotionSummaryResponse> getPromotionPage(
+      GetPromotionSummaryPageRequest request) {
+    PageResult<Promotion> promotionPage =
+        queryService.getPromotionSummaryPage(GetPromotionSummaryPageQuery.from(request));
 
-    // 2) 상품 기준 Promotion 목록 조회
-    List<Promotion> promotionList =
-        queryService.getList(GetPromotionListQuery.from(request));
-
-    // 3) Promotion 목록 응답 변환
-    return GetPromotionListResponse.from(promotionList);
+    return promotionPage.mapItems(GetPromotionSummaryResponse::from);
   }
 
   @Override
@@ -242,6 +242,26 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
     policies.validateGet(promotion);
 
     return GetPromotionResponse.from(promotion);
+  }
+
+  @Override
+  public List<GetPromotionResponse> getMyList(String sub) {
+    userQueryOutboundPort.validateSellerOrAdminOrThrow(sub);
+    List<Promotion> promotions = queryService.getMyList(sub);
+    return promotions.stream()
+        .map(GetPromotionResponse::from)
+        .toList();
+  }
+
+  @Override
+  public PageResult<GetMyPromotionResponse> getMyPromotionPage(GetMyPromotionPageRequest request) {
+    userQueryOutboundPort.validateSellerOrAdminOrThrow(request.getSub());
+
+    PageResult<Promotion> promotionPage =
+        queryService.getMyPromotionPage(
+            GetMyPromotionPageQuery.of(request.getSub(), request.getPageRequest()));
+
+    return promotionPage.mapItems(GetMyPromotionResponse::from);
   }
 
   private ConfirmApplyProviderCommand confirmApplyProviderCommand(

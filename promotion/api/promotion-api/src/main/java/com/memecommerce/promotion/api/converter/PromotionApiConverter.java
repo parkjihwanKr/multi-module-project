@@ -1,11 +1,14 @@
 package com.memecommerce.promotion.api.converter;
 
+import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.ConfirmPaymentDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.PatchDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.RegisterDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.RejectDto;
 import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
+import com.memecommerce.promotion.port.usecase.request.GetMyPromotionPageRequest;
+import com.memecommerce.promotion.port.usecase.request.GetPromotionSummaryPageRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RegisterPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RejectPromotionRequest;
@@ -63,5 +66,15 @@ public class PromotionApiConverter {
   public static SoftDeleteOrRestorePromotionRequest toSoftDeleteOrRestoreRequest(
       String sub, String id, boolean flags){
     return SoftDeleteOrRestorePromotionRequest.of(sub, id, flags);
+  }
+
+  public static GetMyPromotionPageRequest toGetMyPromotionPageRequest(
+      String sub, PageRequest pageRequest){
+    return GetMyPromotionPageRequest.of(sub, pageRequest);
+  }
+
+  public static GetPromotionSummaryPageRequest toGetPromotionSummaryPageRequest(
+      PageRequest pageRequest){
+    return GetPromotionSummaryPageRequest.of(pageRequest);
   }
 }
