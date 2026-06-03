@@ -171,6 +171,14 @@ public enum ProductExceptionCode {
       HttpStatusCode.FORBIDDEN,
       "PRODUCT-033", "상품을 수정할 권한이 없습니다."
   ),
+  GET_DELETED_PRODUCTS_FORBIDDEN(
+      HttpStatusCode.FORBIDDEN,
+      "PRODUCT-034", "상품을 조회/삭제할 권한이 없습니다."
+  ),
+  GET_PRODUCTS_FORBIDDEN(
+      HttpStatusCode.FORBIDDEN,
+      "PRODUCT-034", "상품을 조회할 권한이 없습니다."
+  ),
   ;
 
   private final int httpStatus;

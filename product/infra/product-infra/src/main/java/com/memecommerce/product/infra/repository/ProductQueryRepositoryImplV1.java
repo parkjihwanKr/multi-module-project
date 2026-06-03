@@ -62,9 +62,7 @@ public class ProductQueryRepositoryImplV1 implements ProductQueryRepositoryV1 {
             .item();
 
     // 3) 조회 결과가 없으면 Optional.empty 반환
-    if (item == null || item.isEmpty()) {
-      return Optional.empty();
-    }
+    if (item == null || item.isEmpty()) return Optional.empty();
 
     // 4) DynamoDB item을 Product 도메인으로 변환
     return Optional.of(ProductItemMapper.toDomain(item));

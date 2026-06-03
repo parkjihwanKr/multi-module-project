@@ -23,6 +23,7 @@ public interface ProductPolicies {
       Instant now, UserIdentitySnapshot userIdentitySnapshot,
       Product product);
   boolean isOwner(Product product, String sub);
+  void validateGetDetails(Product product, boolean canAccessDeletedProducts);
   void validateGetSummarizedProductPage(GetProductSummaryPageRequest request);
   void validateCheckDuplicateName(String name);
   void validateApprove(ProductStatus status);

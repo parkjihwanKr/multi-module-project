@@ -11,7 +11,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class GetSummarizedProductResponse {
+public class GetProductSummaryResponse {
   private final String id;
   private final String name;
   private final String description;
@@ -23,9 +23,10 @@ public class GetSummarizedProductResponse {
   private final List<String> imageKeyList;
   private final String coverImageKey;
   private final boolean certVisibility;
+  private final long viewCount;
 
   @Builder
-  private GetSummarizedProductResponse(
+  private GetProductSummaryResponse(
       String id,
       String name,
       String description,
@@ -36,7 +37,8 @@ public class GetSummarizedProductResponse {
       List<String> certificateKeyList,
       List<String> imageKeyList,
       String coverImageKey,
-      boolean certVisibility) {
+      boolean certVisibility,
+      long viewCount) {
     this.id = id;
     this.name = name;
     this.description = description;
@@ -48,16 +50,17 @@ public class GetSummarizedProductResponse {
     this.imageKeyList = imageKeyList;
     this.coverImageKey = coverImageKey;
     this.certVisibility = certVisibility;
+    this.viewCount = viewCount;
   }
 
-  public static PageResult<GetSummarizedProductResponse> listOf(
+  public static PageResult<GetProductSummaryResponse> listOf(
       List<Product> products, String nextCursor, boolean hasMore) {
     return PageResult.of(
-        products.stream().map(GetSummarizedProductResponse::from).toList(), nextCursor, hasMore);
+        products.stream().map(GetProductSummaryResponse::from).toList(), nextCursor, hasMore);
   }
 
-  public static GetSummarizedProductResponse from(Product product) {
-    return GetSummarizedProductResponse.builder()
+  public static GetProductSummaryResponse from(Product product) {
+    return GetProductSummaryResponse.builder()
         .id(product.getId())
         .name(product.getName())
         .description(product.getDescription())
@@ -69,11 +72,12 @@ public class GetSummarizedProductResponse {
         .imageKeyList(product.getImageKeyList())
         .coverImageKey(product.getCoverImageKey())
         .certVisibility(product.isCertVisibility())
+        .viewCount(ProductResponseSupport.defaultViewCount(product.getViewCount()))
         .build();
   }
 
-  public static GetSummarizedProductResponse from(GetSummarizedProductResult result) {
-    return GetSummarizedProductResponse.builder()
+  public static GetProductSummaryResponse from(GetSummarizedProductResult result) {
+    return GetProductSummaryResponse.builder()
         .id(result.getId())
         .name(result.getName())
         .description(result.getDescription())
@@ -85,11 +89,12 @@ public class GetSummarizedProductResponse {
         .imageKeyList(result.getImageKeyList())
         .coverImageKey(result.getCoverImageKey())
         .certVisibility(result.isCertVisibility())
+        .viewCount(ProductResponseSupport.defaultViewCount(result.getViewCount()))
         .build();
   }
 
-  public static GetSummarizedProductResponse from(GetProductSummaryResult result) {
-    return GetSummarizedProductResponse.builder()
+  public static GetProductSummaryResponse from(GetProductSummaryResult result) {
+    return GetProductSummaryResponse.builder()
         .id(result.getId())
         .name(result.getName())
         .description(result.getDescription())
@@ -101,6 +106,7 @@ public class GetSummarizedProductResponse {
         .imageKeyList(result.getImageKeyList())
         .coverImageKey(result.getCoverImageKey())
         .certVisibility(result.isCertVisibility())
+        .viewCount(ProductResponseSupport.defaultViewCount(result.getViewCount()))
         .build();
   }
 }

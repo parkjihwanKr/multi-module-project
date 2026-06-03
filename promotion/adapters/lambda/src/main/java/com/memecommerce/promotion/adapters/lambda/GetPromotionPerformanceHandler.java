@@ -18,7 +18,6 @@ import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.api.converter.PromotionApiConverter;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.usecase.response.GetPromotionPerformanceResponse;
-import com.memecommerce.promotion.port.usecase.response.GetPromotionResponse;
 
 // Lambda Function Name: get-promotion-performance-adapters
 // Route Path: GET /v1/promotions/{id}/performance

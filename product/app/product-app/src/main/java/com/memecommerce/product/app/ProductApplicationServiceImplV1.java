@@ -20,7 +20,7 @@ import com.memecommerce.product.port.usecase.request.SearchProductsRequest;
 import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
 import com.memecommerce.product.port.usecase.response.CreateProductDraftResponse;
 import com.memecommerce.product.port.usecase.response.GetProductResponse;
-import com.memecommerce.product.port.usecase.response.GetSummarizedProductResponse;
+import com.memecommerce.product.port.usecase.response.GetProductSummaryResponse;
 import com.memecommerce.product.port.usecase.response.PatchProductResponse;
 import com.memecommerce.product.port.usecase.response.PatchProductTagsResponse;
 import com.memecommerce.product.port.usecase.response.SearchProductsResponse;
@@ -57,7 +57,7 @@ public class ProductApplicationServiceImplV1
   }
 
   @Override
-  public PageResult<GetSummarizedProductResponse> getSummaryPage(
+  public PageResult<GetProductSummaryResponse> getSummaryPage(
       GetProductSummaryPageRequest request) {
     return getProductApplicationService.getSummaryPage(request);
   }

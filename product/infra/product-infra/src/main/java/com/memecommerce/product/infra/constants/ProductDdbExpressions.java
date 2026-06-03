@@ -116,6 +116,13 @@ public final class ProductDdbExpressions {
         + ProductDdbTokens.VALUE_ONE;
   }
 
+  public static String updateIncrementViewCount() {
+    return "SET "
+        + ProductDdbTokens.NAME_VIEW_COUNT + " = if_not_exists("
+        + ProductDdbTokens.NAME_VIEW_COUNT + ", " + ProductDdbTokens.VALUE_ZERO + ") + "
+        + ProductDdbTokens.VALUE_ONE;
+  }
+
   public static String updateSetTxnProductFields() {
     return "SET "
         + ProductDdbTokens.NAME_NAME + " = " + ProductDdbTokens.VALUE_NAME
@@ -156,6 +163,7 @@ public final class ProductDdbExpressions {
     names.put(ProductDdbTokens.NAME_TAGS, ProductDdbSchema.FIELD_TAGS);
     names.put(ProductDdbTokens.NAME_SEARCHABLE, ProductDdbSchema.FIELD_SEARCHABLE);
     names.put(ProductDdbTokens.NAME_SEARCH_BOOST_SCORE, ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE);
+    names.put(ProductDdbTokens.NAME_VIEW_COUNT, ProductDdbSchema.FIELD_VIEW_COUNT);
     names.put(ProductDdbTokens.NAME_STATUS, ProductDdbSchema.FIELD_STATUS);
     names.put(ProductDdbTokens.NAME_CREATED_AT, ProductDdbSchema.FIELD_CREATED_AT);
     names.put(ProductDdbTokens.NAME_UPDATED_AT, ProductDdbSchema.FIELD_UPDATED_AT);

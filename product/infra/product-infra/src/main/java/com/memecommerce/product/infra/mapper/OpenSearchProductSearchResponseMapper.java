@@ -46,6 +46,7 @@ public final class OpenSearchProductSearchResponseMapper {
         document.getPrice(),
         document.getCoverImageKey(),
         document.getSearchBoostScore(),
+        document.getViewCount(),
         document.getCreatedAt()
     );
   }
