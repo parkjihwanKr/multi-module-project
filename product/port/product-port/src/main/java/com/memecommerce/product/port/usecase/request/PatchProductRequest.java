@@ -18,7 +18,7 @@ public class PatchProductRequest {
   private final String description;
   private final Long quantity;
   private final BigDecimal price;
-  private final ProductCategory categories;
+  private final ProductCategory category;
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
@@ -38,14 +38,14 @@ public class PatchProductRequest {
       String description,
       Long quantity,
       BigDecimal price,
-      ProductCategory categories,
+      String category,
       String coverImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
       List<S3ObjectMeta> certificates,
       List<S3ObjectMeta> images,
       Boolean certVisibility,
-      List<ProductTag> tags,
+      List<String> tags,
       Boolean searchable,
       Long searchBoostScore) {
 
@@ -60,13 +60,13 @@ public class PatchProductRequest {
     this.quantity = ValidationAssert.requirePositiveIfPresent("quantity", quantity);
     this.price = ValidationAssert.requirePositiveIfPresent("price", price);
 
-    this.categories = categories;
+    this.category = ProductCategory.from(category);
     this.imageKeyList = imageKeyList;
     this.certificateKeyList = certificateKeyList;
     this.images = images;
     this.certificates = certificates;
     this.certVisibility = certVisibility;
-    this.tags = tags;
+    this.tags = ProductTag.listOf(tags);
     this.searchable = searchable;
     this.searchBoostScore = searchBoostScore;
 
@@ -94,14 +94,14 @@ public class PatchProductRequest {
       String description,
       Long quantity,
       BigDecimal price,
-      ProductCategory categories,
+      String category,
       String coverImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
       List<S3ObjectMeta> certificates,
       List<S3ObjectMeta> images,
       Boolean certVisibility,
-      List<ProductTag> tags,
+      List<String> tags,
       Boolean searchable,
       Long searchBoostScore) {
 
@@ -113,7 +113,7 @@ public class PatchProductRequest {
         .description(description)
         .quantity(quantity)
         .price(price)
-        .categories(categories)
+        .category(category)
         .coverImageKey(coverImageKey)
         .imageKeyList(imageKeyList)
         .certificateKeyList(certificateKeyList)

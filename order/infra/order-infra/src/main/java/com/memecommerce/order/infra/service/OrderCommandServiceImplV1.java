@@ -51,7 +51,9 @@ public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
         cmd.getRecipientName(),
         cmd.getRecipientAddress(),
         cmd.getRecipientPhoneNumber(),
-        cmd.getShippingMemo(), now);
+        cmd.getShippingMemo(),
+        cmd.getAmount(),
+        now);
   }
 
   @Override

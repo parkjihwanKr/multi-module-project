@@ -1,21 +1,22 @@
 package com.memecommerce.product.api.support;
 
-import com.memecommerce.product.domain.exception.ProductCustomException;
-import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import java.math.BigDecimal;
 
 public final class ProductApiParser {
   private ProductApiParser() {}
 
   public static BigDecimal requirePositivePrice(String price) {
-    if (price == null || price.isBlank())
+    if (price == null || price.isBlank()) {
       throw invalidArgument("price는 필수입니다.");
+    }
 
     return parsePositivePrice(price);
   }
 
   public static BigDecimal optionalPositivePrice(String price) {
-    if (price == null || price.isBlank()) return null;
+    if (price == null || price.isBlank()) {
+      return null;
+    }
 
     return parsePositivePrice(price);
   }
@@ -23,8 +24,9 @@ public final class ProductApiParser {
   private static BigDecimal parsePositivePrice(String price) {
     BigDecimal parsed = parsePrice(price);
 
-    if (parsed.compareTo(BigDecimal.ZERO) <= 0)
+    if (parsed.compareTo(BigDecimal.ZERO) <= 0) {
       throw invalidArgument("price는 0보다 커야 합니다.");
+    }
 
     return parsed;
   }
@@ -37,8 +39,7 @@ public final class ProductApiParser {
     }
   }
 
-  private static ProductCustomException invalidArgument(String message) {
-    return new ProductCustomException(
-        ProductExceptionCode.INVALID_ARGUMENT, message);
+  private static IllegalArgumentException invalidArgument(String message) {
+    return new IllegalArgumentException(message);
   }
 }

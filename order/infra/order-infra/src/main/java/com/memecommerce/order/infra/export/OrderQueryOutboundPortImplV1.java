@@ -1,5 +1,6 @@
 package com.memecommerce.order.infra.export;
 
+import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
@@ -16,8 +17,14 @@ public class OrderQueryOutboundPortImplV1 implements OrderQueryOutboundPortV1 {
   @Override
   public OrderSnapshot findByIdAndValidIdempotencyKey(String id, String idempotencyKey) {
     Order order = findById(id);
-    if (!order.getStatus().equals(OrderStatus.PREPARE))
+    if (!order.getStatus().equals(OrderStatus.PREPARE)) {
       throw new OrderCustomException(OrderExceptionCode.STATUS_IS_NOT_PREPARE);
+    }
+    OrderAssert.assertPrepareIdempotencyKey(order.getIdempotencyKey());
+    String normalizedIdempotencyKey = OrderAssert.normalizePrepareIdempotencyKey(idempotencyKey);
+    if (!order.getIdempotencyKey().equals(normalizedIdempotencyKey)) {
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_IDEMPOTENCY_KEY);
+    }
     return OrderSnapshot.from(order);
   }
 

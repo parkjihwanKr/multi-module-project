@@ -6,11 +6,14 @@ import com.memecommerce.order.app.plan.PrepareOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan.InventoryAction;
 import com.memecommerce.order.port.app.OrderCompensateApplicationServiceV1;
 import com.memecommerce.order.port.service.OrderOutboxCompensateServiceV1;
+import com.memecommerce.order.port.usecase.checkout.CheckoutOrderItem;
+import com.memecommerce.order.port.usecase.checkout.CheckoutReservationIds;
+import com.memecommerce.order.port.usecase.command.CompensateCartCheckoutFailureCommand;
 import com.memecommerce.order.port.usecase.command.CompensatePrepareFailureCommand;
 import com.memecommerce.order.port.usecase.command.ConfirmPaymentFailureCompensationCommand;
 import com.memecommerce.order.port.usecase.event.OrderOutboxConfirmPaymentFailureRequest;
 import com.memecommerce.order.port.usecase.event.OrderOutboxPrepareCompensateRequest;
-import com.memecommerce.order.port.usecase.general.request.PrepareOrderRequest;
+import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.PrepareMode;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
@@ -22,6 +25,7 @@ public class OrderCompensateApplicationServiceImplV1 implements OrderCompensateA
   private final InventoryReservationCommandOutboundPortV1 inventoryReservationCommandOutboundPort;
   private final InventoryCommandOutboundPortV1 inventoryCommandOutboundPort;
   private final OrderOutboxCompensateServiceV1 orderOutboxCompensateService;
+  private static final Duration CART_CHECKOUT_HOLD_TTL = Duration.ofMinutes(15);
 
   public void compensatePrepareFailure(
       PrepareOrderPlan plan,
@@ -45,6 +49,31 @@ public class OrderCompensateApplicationServiceImplV1 implements OrderCompensateA
             .holdDone(holdDone)
             .inventoryApplied(inventoryApplied)
             .build());
+  }
+
+  @Override
+  public void compensateCartCheckoutFailure(CompensateCartCheckoutFailureCommand command) {
+    for (CheckoutOrderItem item : command.getCheckoutItems()) {
+      try {
+        String reservationId =
+            CheckoutReservationIds.orderProduct(item.getProductId(), command.getOrderId());
+        inventoryReservationCommandOutboundPort.release(
+            HoldInventoryReservationCommand.of(
+                reservationId,
+                reservationId,
+                item.getProductId(),
+                item.getQuantity(),
+                CART_CHECKOUT_HOLD_TTL,
+                command.getOrderedSub(),
+                command.getIdempotencyKey()));
+      } catch (Exception ignored) {
+      }
+
+      try {
+        inventoryCommandOutboundPort.release(item.getProductId(), item.getQuantity());
+      } catch (Exception ignored) {
+      }
+    }
   }
 
   @Override

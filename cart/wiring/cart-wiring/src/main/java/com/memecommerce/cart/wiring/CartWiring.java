@@ -10,11 +10,13 @@ import com.memecommerce.cart.app.policy.patch.PatchCartItemQuantityPolicy;
 import com.memecommerce.cart.app.policy.patch.PatchCartItemQuantityPolicyImplV1;
 import com.memecommerce.cart.domain.factory.CartFactory;
 import com.memecommerce.cart.infra.repository.CartAtomicRepositoryImplV1;
+import com.memecommerce.cart.infra.export.CartQueryOutboundPortImplV1;
 import com.memecommerce.cart.infra.repository.CartQueryRepositoryImplV1;
 import com.memecommerce.cart.infra.service.CartQueryServiceImplV1;
 import com.memecommerce.cart.infra.service.CartCommandServiceImplV1;
 import com.memecommerce.cart.infra.validator.CartValidator;
 import com.memecommerce.cart.port.app.CartApplicationServiceV1;
+import com.memecommerce.cart.port.export.CartQueryOutboundPortV1;
 import com.memecommerce.cart.port.repository.CartAtomicRepositoryV1;
 import com.memecommerce.cart.port.repository.CartQueryRepositoryV1;
 import com.memecommerce.cart.port.service.CartCommandServiceV1;
@@ -47,6 +49,7 @@ public class CartWiring {
   private static volatile CartCommandServiceV1 cachedCommandService;
   private static volatile CartQueryRepositoryV1 cachedQueryRepository;
   private static volatile CartAtomicRepositoryV1 cachedAtomicRepository;
+  private static volatile CartQueryOutboundPortV1 cachedQueryOutboundPort;
 
   private static DynamoDbClient ddb() {
     DynamoDbClient local = cachedDdb;
@@ -162,6 +165,18 @@ public class CartWiring {
             validator());
       }
       return cachedQueryRepository;
+    }
+  }
+
+  public static CartQueryOutboundPortV1 queryOutboundPort() {
+    CartQueryOutboundPortV1 local = cachedQueryOutboundPort;
+    if (local != null) return local;
+
+    synchronized (CartWiring.class) {
+      if (cachedQueryOutboundPort == null) {
+        cachedQueryOutboundPort = new CartQueryOutboundPortImplV1(queryRepository());
+      }
+      return cachedQueryOutboundPort;
     }
   }
 

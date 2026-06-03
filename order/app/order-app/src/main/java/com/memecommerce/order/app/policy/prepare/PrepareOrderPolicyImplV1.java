@@ -7,7 +7,7 @@ import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.port.usecase.general.request.PrepareOrderRequest;
+import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.PrepareMode;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;

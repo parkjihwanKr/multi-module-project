@@ -1232,10 +1232,13 @@ Codex는 back 작업 시 다음 순서를 따른다.
    - Route path는 각 `:adapters:lambda` 모듈 안의 `*Handler.class` 선언 위 주석에 적힌 내용을 확인한다.
    - Handler 클래스 주석에 적힌 route를 우선 신뢰하고, 필요할 때만 추가 설정 파일을 좁게 확인한다.
 
-프론트 연동 작업에서는 다음 순서를 따른다.
+## Frontend Integration Work Process
+### 프론트 연동 작업 순서
 
 ```text
-1. back API 계약 확인
+1. back API 계약 확인 
+  - 도메인 모듈 안의 docs/domain-api-documentation.md 파일을 참고할 것 
+  - ex) order/docs/order-api-documentation.md
 2. front API client 구조 확인
 3. front type / interface 확인
 4. service 함수 추가

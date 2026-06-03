@@ -24,6 +24,11 @@ public class UserSnapshot {
     return new Builder();
   }
 
+  public static UserSnapshot of(
+      String id, String name, String nickname, String address, String phoneNumber) {
+    return new UserSnapshot(id, name, nickname, address, phoneNumber);
+  }
+
   public static final class Builder {
     private String id;
     private String name;
@@ -57,7 +62,7 @@ public class UserSnapshot {
     }
 
     public UserSnapshot build() {
-      return new UserSnapshot(id, name, nickname, phoneNumber, address);
+      return UserSnapshot.of(id, name, nickname, address, phoneNumber);
     }
   }
 

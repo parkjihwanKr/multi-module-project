@@ -46,16 +46,6 @@ public class CartRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
-  public static class PatchSelectedDto {
-
-    @NotNull(message = "선택 여부는 필수입니다.")
-    private Boolean selected;
-  }
-
-  @Getter
-  @Builder
-  @AllArgsConstructor
-  @NoArgsConstructor
   public static class DeletedListDto {
     @NotNull(message = "삭제할 아이디 리스트는 필수입니다.")
     private List<String> itemIdList;

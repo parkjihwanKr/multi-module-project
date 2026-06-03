@@ -1,4 +1,5 @@
 dependencies {
     api project(":common:contract")
     implementation project(':order:domain:order-domain')
+    implementation project(':cart:domain:cart-domain')
 }

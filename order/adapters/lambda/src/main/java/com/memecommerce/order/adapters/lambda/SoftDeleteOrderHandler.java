@@ -21,9 +21,6 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 // Lambda Func name : soft-delete-orders-adapters
 // Route Path : PATCH /v1/orders/{id}/soft-delete
 
-/**
- * 二쇰Ц???占쎈즺???占쏀깭??二쇰Ц??'?占쏀봽????占쏙옙'?占쎈뒗 硫붿꽌??
- * */
 @Slf4j
 public class SoftDeleteOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -43,7 +40,6 @@ public class SoftDeleteOrderHandler
     long t0 = System.nanoTime();
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
-    // 2) sub 추출
     String sub = AuthClaims.extractSub(httpRequest);
     if (sub == null || sub.isBlank())
       return ApiErrorResponses.forbidden(
@@ -59,9 +55,6 @@ public class SoftDeleteOrderHandler
     } catch (IllegalStateException ise) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), ise.getMessage(), t0);
-    } catch (IllegalArgumentException iae) {
-      return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
     } catch (ConditionalCheckFailedException e) {
       return ApiErrorResponses.conflict("ORDER_ALREADY_PROCESSED", e.getMessage(), t0);
     } catch (BusinessException de) {

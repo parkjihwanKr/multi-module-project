@@ -14,7 +14,7 @@ import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
-import com.memecommerce.order.port.usecase.general.response.PatchOrderResponse;
+import com.memecommerce.order.port.usecase.response.PatchOrderResponse;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;

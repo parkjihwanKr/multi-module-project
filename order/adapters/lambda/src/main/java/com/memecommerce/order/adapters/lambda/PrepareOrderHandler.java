@@ -14,7 +14,7 @@ import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
-import com.memecommerce.order.port.usecase.general.response.PrepareOrderResponse;
+import com.memecommerce.order.port.usecase.response.PrepareOrderResponse;
 import com.memecommerce.platform.core.http.HttpHeaders;
 import com.memecommerce.platform.core.idempotency.IdempotencyKeyValidator;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
@@ -63,7 +63,7 @@ public class PrepareOrderHandler
     try {
       String rawIdemKey =
           HttpHeaders.readIgnoreCase(event.getHeaders(), IdempotencyKeyValidator.HEADER);
-      String uuidIdemKey = IdempotencyKeyValidator.requireValid(rawIdemKey);
+      String uuidIdemKey = IdempotencyKeyValidator.requireValidRaw(rawIdemKey);
 
       OrderRequestDto.PrepareDto dto =
           OM.readValue(request.body(), OrderRequestDto.PrepareDto.class);
@@ -80,8 +80,6 @@ public class PrepareOrderHandler
       StandardResponse<PrepareOrderResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
 
-    } catch (JsonProcessingException jpe) {
-      return ApiErrorResponses.badRequest("BAD_REQUEST", "?占쎌껌 JSON ?占쎌떇???占쎈컮瑜댐옙? ?占쎌뒿?占쎈떎.", t0);
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", iae.getMessage(), t0);
     } catch (BusinessException de) {

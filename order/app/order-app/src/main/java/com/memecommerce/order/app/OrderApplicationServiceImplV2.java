@@ -2,25 +2,25 @@ package com.memecommerce.order.app;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
-import com.memecommerce.order.port.app.OrderCancelApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderConfirmPaymentApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderDeleteRestoreApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderPrepareApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderQueryApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderRefundApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderPatchApplicationServiceV1;
-import com.memecommerce.order.port.usecase.general.request.CancelOrderRequest;
-import com.memecommerce.order.port.usecase.general.request.GetMyOrderPageRequest;
-import com.memecommerce.order.port.usecase.general.request.GetMyProductOrderPageRequest;
-import com.memecommerce.order.port.usecase.general.request.PrepareOrderRequest;
-import com.memecommerce.order.port.usecase.general.request.RefundOrderRequest;
-import com.memecommerce.order.port.usecase.general.request.PatchOrderRequest;
-import com.memecommerce.order.port.usecase.general.response.CancelOrderResponse;
-import com.memecommerce.order.port.usecase.general.response.PrepareOrderResponse;
-import com.memecommerce.order.port.usecase.general.response.RefundOrderResponse;
-import com.memecommerce.order.port.usecase.general.response.PatchOrderResponse;
-import com.memecommerce.order.port.usecase.general.result.GetMyOrderResult;
-import com.memecommerce.order.port.usecase.general.result.GetMyProductOrderResult;
+import com.memecommerce.order.port.app.CancelOrderApplicationServiceV1;
+import com.memecommerce.order.port.app.ConfirmOrderPaymentApplicationServiceV1;
+import com.memecommerce.order.port.app.DeleteOrderApplicationServiceV1;
+import com.memecommerce.order.port.app.PrepareOrderApplicationServiceV1;
+import com.memecommerce.order.port.app.GetOrderApplicationServiceV1;
+import com.memecommerce.order.port.app.RefundOrderApplicationServiceV1;
+import com.memecommerce.order.port.app.PatchOrderApplicationServiceV1;
+import com.memecommerce.order.port.usecase.request.CancelOrderRequest;
+import com.memecommerce.order.port.usecase.request.GetMyOrderPageRequest;
+import com.memecommerce.order.port.usecase.request.GetMyProductOrderPageRequest;
+import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
+import com.memecommerce.order.port.usecase.request.RefundOrderRequest;
+import com.memecommerce.order.port.usecase.request.PatchOrderRequest;
+import com.memecommerce.order.port.usecase.response.CancelOrderResponse;
+import com.memecommerce.order.port.usecase.response.PrepareOrderResponse;
+import com.memecommerce.order.port.usecase.response.RefundOrderResponse;
+import com.memecommerce.order.port.usecase.response.PatchOrderResponse;
+import com.memecommerce.order.port.usecase.result.GetMyOrderResult;
+import com.memecommerce.order.port.usecase.result.GetMyProductOrderResult;
 import com.memecommerce.order.port.usecase.request.ConfirmOrderPaymentRequest;
 import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
 import com.memecommerce.order.port.usecase.request.GetOrderRequest;
@@ -31,13 +31,13 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2 {
 
-  private final OrderPrepareApplicationServiceV1 prepareApplicationService;
-  private final OrderCancelApplicationServiceV1 cancelApplicationService;
-  private final OrderQueryApplicationServiceV1 queryApplicationService;
-  private final OrderPatchApplicationServiceV1 patchApplicationService;
-  private final OrderRefundApplicationServiceV1 refundApplicationService;
-  private final OrderDeleteRestoreApplicationServiceV1 deleteRestoreApplicationService;
-  private final OrderConfirmPaymentApplicationServiceV1 orderConfirmPaymentApplicationService;
+  private final PrepareOrderApplicationServiceV1 prepareApplicationService;
+  private final CancelOrderApplicationServiceV1 cancelApplicationService;
+  private final GetOrderApplicationServiceV1 queryApplicationService;
+  private final PatchOrderApplicationServiceV1 patchApplicationService;
+  private final RefundOrderApplicationServiceV1 refundApplicationService;
+  private final DeleteOrderApplicationServiceV1 deleteRestoreApplicationService;
+  private final ConfirmOrderPaymentApplicationServiceV1 orderConfirmPaymentApplicationService;
 
   @Override
   public PrepareOrderResponse prepare(PrepareOrderRequest request) {

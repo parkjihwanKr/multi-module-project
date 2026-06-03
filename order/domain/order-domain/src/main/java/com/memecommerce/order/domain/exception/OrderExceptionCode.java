@@ -70,7 +70,7 @@ public enum OrderExceptionCode{
       "해당 주문은 이미 원하는 요청을 진행된 상태입니다."),
   NOT_MATCH_REQUEST_ORDER_AND_PRODUCT(
       400, "ORDER-021",
-          "요청한 나의 상품 주문 페이지와 해당 상품의 "),
+      "요청한 주문의 상품 정보와 저장된 주문의 상품 정보가 일치하지 않습니다."),
   CONFLICT(
       409, "ORDER-022", "Prepare Order Conflict"),
   NOT_ALLOWED_OVERWRITE(
@@ -128,12 +128,16 @@ public enum OrderExceptionCode{
       "요청하신 상태와 일치하지 않습니다. : "),
   ALREADY_DELETE_OR_RESTORE(
       HttpStatusCode.BAD_REQUEST, "ORDER-041",
-      "이미 요청한 주문은 삭제되었거나 재활성화되어있는 상태입니다. "
-  ),
+      "이미 요청한 주문은 삭제되었거나 재활성화되어있는 상태입니다. "),
   INVALID_CURSOR(
       HttpStatusCode.BAD_REQUEST, "ORDER-042",
-      "잘못된 페이지 커서입니다."
-  ),
+      "잘못된 페이지 커서입니다."),
+  NOT_MATCH_ORDER_QUANTITY(
+      HttpStatusCode.BAD_REQUEST, "ORDER-043",
+      "요청한 주문 수량과 저장된 주문 수량이 일치하지 않습니다."),
+  NOT_ALLOWED_TO_UPDATE_DELETED_ORDER(
+      HttpStatusCode.BAD_REQUEST, "ORDER-044",
+      "삭제된 주문은 수정할 수 없습니다."),
   ;
 
   private final int httpStatus;

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -17,12 +18,31 @@ public class OrderRequestDto {
   @Builder
   @AllArgsConstructor
   @NoArgsConstructor
+  public static class CreateFromCartDto {
+    @NotNull(message = "장바구니 항목 ID 목록은 필수입니다.")
+    @Size(min = 1, message = "장바구니 항목은 1개 이상이어야 합니다.")
+    private List<@NotBlank(message = "장바구니 항목 ID는 필수입니다.") String> cartItemIds;
+    @NotNull(message = "프로필 배송지 정보 사용 여부는 필수입니다.")
+    private Boolean useProfileShippingInfo;
+    @Size(max = 64, message = "수령자 이름은 64자 이하여야 합니다.")
+    private String recipientName;
+    @Size(max = 32, message = "수령자 전화번호는 32자 이하여야 합니다.")
+    private String recipientPhoneNumber;
+    @Size(max = 255, message = "수령자 주소는 255자 이하여야 합니다.")
+    private String recipientAddress;
+    @Size(max = 255, message = "배송 메모는 255자 이하여야 합니다.")
+    private String shippingMemo;
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
   public static class PrepareDto {
     @NotNull(message = "상품 ID는 필수입니다.")
     private String productId;
     @NotNull(message = "가격은 필수입니다.")
-    @Positive(message = "가격은 0보다 커야 합니다.")
-    private Long price;
+    private String price;
     @NotNull(message = "수량은 필수입니다.")
     @Positive(message = "수량은 0보다 커야 합니다.")
     private Long quantity;

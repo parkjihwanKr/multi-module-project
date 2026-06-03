@@ -49,11 +49,11 @@ public class RegisterPromotionHandler
     long t0 = System.nanoTime();
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
-    // 2) SUB ����
+    // 2) SUB 추출
     String sub = AuthClaims.extractSub(httpRequest);
     try {
 
-      // 3) DTO Validation ����
+      // 3) DTO Validation
       PromotionRequestDto.RegisterDto dto
           = OM.readValue(httpRequest.body(), PromotionRequestDto.RegisterDto.class);
       var violations = VALIDATOR.validate(dto);
@@ -62,7 +62,7 @@ public class RegisterPromotionHandler
             "VALIDATION_ERROR", joinMessages(violations), t0);
       }
 
-      // 4) ���θ�� ��û
+      // 4) 프로모션 초안 등록 요청
       RegisterPromotionResponse response
         = promotionApplicationService.register(
             PromotionApiConverter.toRegisterRequest(sub, dto));

@@ -13,7 +13,7 @@ import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
-import com.memecommerce.order.port.usecase.general.response.RefundOrderResponse;
+import com.memecommerce.order.port.usecase.response.RefundOrderResponse;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
@@ -40,15 +40,13 @@ public class RefundOrderHandler
 
     String sub = AuthClaims.extractSub(request);
     try {
-      // 1) PathParam?占쎌꽌 orderId 異붿텧 (PATCH /v1/orders/{orderId}/refund)
       String pathOrderId = null;
       if (event.getPathParameters() != null)
         pathOrderId = event.getPathParameters().get("orderId");
       if (pathOrderId == null || pathOrderId.isBlank())
         return ApiErrorResponses.badRequest(
-            ErrorCode.BAD_REQUEST.getCode(), "orderId(path parameter)媛 ?占쎈씫?占쎌뿀?占쎈땲??", t0);
+            ErrorCode.BAD_REQUEST.getCode(), "orderId(path parameter)가 전송되지 않았습니다.", t0);
 
-      // 2) DTO 寃占?
       OrderRequestDto.RefundDto dto =
           OM.readValue(request.body(), OrderRequestDto.RefundDto.class);
       var violations = VALIDATOR.validate(dto);
@@ -56,11 +54,9 @@ public class RefundOrderHandler
         return ApiErrorResponses.badRequest(
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
-      // 3) ?占쎈떟 諛섑솚
       RefundOrderResponse response = orderApplicationService.refundSync(
           OrderApiConverter.toRefundOrderCommand(dto, pathOrderId, sub));
 
-      // 4) ?占쎈떟 占?諛섑솚
       StandardResponse<RefundOrderResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (BusinessException de) {
