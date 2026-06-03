@@ -1,6 +1,7 @@
 package com.memecommerce.platform.wiring;
 
 import com.memecommerce.cart.port.app.CartApplicationServiceV1;
+import com.memecommerce.cart.port.export.CartQueryOutboundPortV1;
 import com.memecommerce.cart.wiring.CartWiring;
 import com.memecommerce.comment.port.app.CommentApplicationServiceV1;
 import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
@@ -25,6 +26,7 @@ import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
 import com.memecommerce.notifcation.adapters.lambda.wiring.NotificationWiring;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
+import com.memecommerce.order.port.app.CheckoutOrderApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
 import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
@@ -194,6 +196,7 @@ public final class PlatformWiring {
   // Order BC
   private static volatile OrderApplicationServiceV2 cachedOrderApp;
   private static volatile OrderEventApplicationServiceV1 cachedOrderEventApp;
+  private static volatile CheckoutOrderApplicationServiceV1 cachedOrderCheckoutApp;
   private static volatile OrderOutboxProcessorServiceV1 cachedOrderOutboxProcessorService;
 
   // User BC
@@ -251,6 +254,7 @@ public final class PlatformWiring {
 
   // Cart BC
   private static volatile CartApplicationServiceV1 cachedCartApplicationService;
+  private static volatile CartQueryOutboundPortV1 cachedCartQueryOutboundPort;
 
   public static ProductApplicationServiceV1 productApplicationService() {
     if (cachedProductApp != null) return cachedProductApp;
@@ -319,6 +323,23 @@ public final class PlatformWiring {
                 paymentQueryOutboundPort(), paymentCommandOutboundPort());
       }
       return cachedOrderEventApp;
+    }
+  }
+
+  public static CheckoutOrderApplicationServiceV1 orderCheckoutApplicationService() {
+    if (cachedOrderCheckoutApp != null) return cachedOrderCheckoutApp;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedOrderCheckoutApp == null) {
+        cachedOrderCheckoutApp =
+            OrderWiring.checkoutApplicationService(
+                cartQueryOutboundPort(),
+                userQueryOutboundPort(),
+                productQueryOutboundPort(),
+                inventoryReservationCommandOutboundPort(),
+                inventoryCommandOutboundPort());
+      }
+      return cachedOrderCheckoutApp;
     }
   }
 
@@ -762,6 +783,17 @@ public final class PlatformWiring {
             );
       }
       return cachedCartApplicationService;
+    }
+  }
+
+  public static CartQueryOutboundPortV1 cartQueryOutboundPort() {
+    if (cachedCartQueryOutboundPort != null) return cachedCartQueryOutboundPort;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedCartQueryOutboundPort == null) {
+        cachedCartQueryOutboundPort = CartWiring.queryOutboundPort();
+      }
+      return cachedCartQueryOutboundPort;
     }
   }
 }

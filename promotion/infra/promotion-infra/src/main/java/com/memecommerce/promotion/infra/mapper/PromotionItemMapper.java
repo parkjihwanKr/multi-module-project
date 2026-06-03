@@ -3,6 +3,7 @@ package com.memecommerce.promotion.infra.mapper;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
+import com.memecommerce.promotion.domain.entity.PromotionType;
 import com.memecommerce.promotion.infra.constants.PromotionDdbConstants;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -18,7 +19,9 @@ public final class PromotionItemMapper {
     putString(item, PromotionDdbConstants.FIELD_ID, promotion.getId());
     putString(item, PromotionDdbConstants.FIELD_PRODUCT_ID, promotion.getProductId());
     putString(item, PromotionDdbConstants.FIELD_USER_SUB, promotion.getUserSub());
-    putString(item, PromotionDdbConstants.FIELD_TYPE, promotion.getType());
+    if (promotion.getType() != null) {
+      putString(item, PromotionDdbConstants.FIELD_TYPE, promotion.getType().getCode());
+    }
     putStatus(item, PromotionDdbConstants.FIELD_STATUS, promotion.getStatus());
     putStatus(item, PromotionDdbConstants.FIELD_PREVIOUS_STATUS, promotion.getPreviousStatus());
     if (promotion.getCancelReason() != null) {
@@ -47,7 +50,7 @@ public final class PromotionItemMapper {
         .id(stringValue(item, PromotionDdbConstants.FIELD_ID))
         .productId(stringValue(item, PromotionDdbConstants.FIELD_PRODUCT_ID))
         .userSub(stringValue(item, PromotionDdbConstants.FIELD_USER_SUB))
-        .type(stringValue(item, PromotionDdbConstants.FIELD_TYPE))
+        .type(typeValue(item, PromotionDdbConstants.FIELD_TYPE))
         .status(statusValue(item, PromotionDdbConstants.FIELD_STATUS))
         .previousStatus(statusValue(item, PromotionDdbConstants.FIELD_PREVIOUS_STATUS))
         .cancelReason(cancelReasonValue(item, PromotionDdbConstants.FIELD_CANCEL_REASON))
@@ -146,5 +149,13 @@ public final class PromotionItemMapper {
   ) {
     String value = stringValue(item, fieldName);
     return value == null ? null : PromotionStatus.from(value);
+  }
+
+  private static PromotionType typeValue(
+      Map<String, AttributeValue> item,
+      String fieldName
+  ) {
+    String value = stringValue(item, fieldName);
+    return value == null ? null : PromotionType.from(value);
   }
 }

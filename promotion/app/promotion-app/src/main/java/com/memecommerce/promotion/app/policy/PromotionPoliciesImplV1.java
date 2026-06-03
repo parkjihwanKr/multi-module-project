@@ -7,10 +7,12 @@ import com.memecommerce.promotion.app.policy.harddelete.HardDeletePromotionPolic
 import com.memecommerce.promotion.app.policy.patch.PatchPromotionPolicy;
 import com.memecommerce.promotion.app.policy.register.RegisterPromotionPolicy;
 import com.memecommerce.promotion.app.policy.reject.RejectPromotionPolicy;
+import com.memecommerce.promotion.app.policy.registrationperiod.PromotionRegistrationPeriodPolicy;
 import com.memecommerce.promotion.app.policy.softdelete.SoftDeleteOrRestorePromotionPolicy;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
+import com.memecommerce.promotion.domain.entity.PromotionType;
 import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
 import java.time.Instant;
@@ -26,6 +28,7 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   private final ConfirmPromotionPaymentPolicy confirmPayment;
   private final SoftDeleteOrRestorePromotionPolicy softDeleteOrRestore;
   private final HardDeletePromotionPolicy hardDelete;
+  private final PromotionRegistrationPeriodPolicy registrationPeriod;
 
   @Override
   public void validateRegister(
@@ -75,8 +78,8 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   }
 
   @Override
-  public void validateSoftDeleteOrRestore(Instant deletedAt, boolean isFlags) {
-    softDeleteOrRestore.validate(deletedAt, isFlags);
+  public void validateSoftDeleteOrRestore(Promotion before, boolean isFlags) {
+    softDeleteOrRestore.validate(before, isFlags);
   }
 
   @Override
@@ -93,5 +96,21 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
 
   @Override
   public void validateGet(Promotion promotion) {
+  }
+
+  @Override
+  public void validateRegistrationPeriod(
+      PromotionType type, Instant startAt, Instant endAt, int registeredCount) {
+    registrationPeriod.validate(type, startAt, endAt, registeredCount);
+  }
+
+  @Override
+  public void validateRegistrationPeriodCapacity(PromotionType type, int registeredCount) {
+    registrationPeriod.validateCapacity(type, registeredCount);
+  }
+
+  @Override
+  public int registrationPeriodLimit(PromotionType type) {
+    return registrationPeriod.registrationLimit(type);
   }
 }

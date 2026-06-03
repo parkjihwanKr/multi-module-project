@@ -4,14 +4,13 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -48,28 +47,23 @@ public class PatchPromotionHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    // 1) ?占쎄컙 議고쉶
+    // 1)
     long t0 = System.nanoTime();
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
     try {
-      // 2) ?占쎌슜???占쎈낫 異붿텧
+      // 2) sub 추출
       String sub = AuthClaims.extractSub(httpRequest);
 
-      // 3) id ?占쎌씤
+      // 3) id 추출
       String id = GatewayRequestParams.requirePathParam(httpRequest,"id");
 
-      // 3) ?占쎌떛 + Bean Validation (?占쎌떇/踰붿쐞)
-      if (httpRequest.body() == null || httpRequest.body().isBlank()) {
-        return ApiErrorResponses.badRequest(
-            "VALIDATION_ERROR", "?占쎌젙???占쎈줈紐⑥뀡 ?占쎌껌 蹂몃Ц???占쎌슂?占쎈땲??", t0);
-      }
-
+      // 3) DTO, Validation 검증
       PromotionRequestDto.PatchDto dto
           = OM.readValue(httpRequest.body(), PromotionRequestDto.PatchDto.class);
       if (dto == null) {
         return ApiErrorResponses.badRequest(
-            "VALIDATION_ERROR", "?占쎌젙???占쎈줈紐⑥뀡 ?占쎌껌 蹂몃Ц???占쎌슂?占쎈땲??", t0);
+            "VALIDATION_ERROR", "RequestDto를 전달 받지 못했습니다.", t0);
       }
 
       var violations = VALIDATOR.validate(dto);
@@ -78,17 +72,14 @@ public class PatchPromotionHandler
             "VALIDATION_ERROR", joinMessages(violations), t0);
       }
 
-      // 4) ?占쏀뭹 ?占쎈뵜 ?占쎈줉 ?占쎌젙
+      // 4) 프로모션 수정 요청
       PatchPromotionResponse response
           = promotionApplicationService.patch(
           PromotionApiConverter.toPatchRequest(sub, id, dto));
 
-      // 5) 理쒖쥌 ?占쎈떟
+      // 5) 프로모션 수정 최종 응답
       StandardResponse<PatchPromotionResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
-    } catch (JsonProcessingException e) {
-      return ApiErrorResponses.badRequest(
-          ErrorCode.INVALID_JSON.getCode(), "?占쎌껌 蹂몃Ц??JSON ?占쎌떇???占쎈컮瑜댐옙? ?占쎌뒿?占쎈떎.", t0);
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), e.getMessage(), t0);

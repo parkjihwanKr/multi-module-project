@@ -2,7 +2,7 @@ package com.memecommerce.order.app.policy.prepare;
 
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.port.usecase.general.request.PrepareOrderRequest;
+import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.user.port.snapshot.UserSnapshot;
 import java.util.Optional;

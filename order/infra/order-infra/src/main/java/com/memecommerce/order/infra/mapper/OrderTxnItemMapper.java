@@ -34,6 +34,8 @@ public final class OrderTxnItemMapper {
     item.put(OrderDdbConstants.FIELD_PRODUCT_ID, s(command.getProductId()));
     item.put(OrderDdbConstants.FIELD_ORDERED_SUB, s(command.getOrderedSub()));
     item.put(OrderDdbConstants.FIELD_QUANTITY, n(command.getQuantity()));
+    item.put(OrderDdbConstants.FIELD_PRICE, n(command.getAmount()));
+    item.put(OrderDdbConstants.FIELD_TOTAL_PRICE, n(command.getAmount()));
     item.put(OrderDdbConstants.FIELD_RECIPIENT_NAME, s(command.getRecipientName()));
     item.put(OrderDdbConstants.FIELD_RECIPIENT_PHONE_NUMBER, s(command.getRecipientPhoneNumber()));
     item.put(OrderDdbConstants.FIELD_RECIPIENT_ADDRESS, s(command.getRecipientAddress()));

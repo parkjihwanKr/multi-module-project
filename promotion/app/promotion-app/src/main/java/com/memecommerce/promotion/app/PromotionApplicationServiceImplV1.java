@@ -1,17 +1,22 @@
 package com.memecommerce.promotion.app;
 
+import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notifcation.port.usecase.command.SendPromotionDraftCommand;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
+import com.memecommerce.payment.port.snapshot.PaymentSnapshot;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.port.usecase.command.CreateTargetPaymentCommand;
+import com.memecommerce.payment.port.usecase.command.RefundTargetPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.provider.ConfirmApplyProviderCommand;
+import com.memecommerce.payment.port.usecase.command.provider.RefundPromotionProviderCommand;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.snapshot.ProductSalesSnapshot;
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
 import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
@@ -22,18 +27,25 @@ import com.memecommerce.promotion.port.usecase.command.CompensatePromotionPaymen
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
 import com.memecommerce.promotion.port.usecase.command.RegisterPromotionCommand;
 import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromotionCommand;
-import com.memecommerce.promotion.port.usecase.query.GetPromotionListQuery;
+import com.memecommerce.promotion.port.usecase.query.GetMyPromotionPageQuery;
+import com.memecommerce.promotion.port.usecase.query.GetPromotionSummaryPageQuery;
 import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
-import com.memecommerce.promotion.port.usecase.request.GetPromotionListRequest;
+import com.memecommerce.promotion.port.usecase.request.GetMyPromotionPageRequest;
+import com.memecommerce.promotion.port.usecase.request.GetPromotionRegistrationPeriodRequest;
+import com.memecommerce.promotion.port.usecase.request.GetPromotionSummaryPageRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RegisterPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RejectPromotionRequest;
+import com.memecommerce.promotion.port.usecase.request.RefundPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.SoftDeleteOrRestorePromotionRequest;
-import com.memecommerce.promotion.port.usecase.response.GetPromotionListResponse;
+import com.memecommerce.promotion.port.usecase.response.GetMyPromotionResponse;
+import com.memecommerce.promotion.port.usecase.response.GetPromotionRegistrationPeriodResponse;
 import com.memecommerce.promotion.port.usecase.response.GetPromotionResponse;
+import com.memecommerce.promotion.port.usecase.response.GetPromotionSummaryResponse;
 import com.memecommerce.promotion.port.usecase.response.PatchPromotionResponse;
 import com.memecommerce.promotion.port.usecase.response.RegisterPromotionResponse;
+import com.memecommerce.promotion.port.usecase.response.RefundPromotionResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.math.BigDecimal;
@@ -44,6 +56,7 @@ import lombok.RequiredArgsConstructor;
 public class PromotionApplicationServiceImplV1 implements PromotionApplicationServiceV1 {
   private static final String PAYMENT_TARGET_TYPE_PROMOTION = "PROMOTION";
   private static final String PROVIDER_STATUS_DONE = "DONE";
+  private static final String ROLE_ADMIN = "ADMIN";
 
   private final PromotionQueryServiceV1 queryService;
   private final PromotionCommandServiceV1 commandService;
@@ -75,6 +88,13 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
         request.getEndAt());
 
     // 3) Promotion 등록 처리
+    int registeredCount =
+        queryService.countOverlappingRegistrationPeriod(
+            request.getType(), request.getStartAt(), request.getEndAt());
+    policies.validateRegistrationPeriod(
+        request.getType(), request.getStartAt(), request.getEndAt(), registeredCount);
+    policies.validateRegistrationPeriodCapacity(request.getType(), registeredCount);
+
     Promotion promotion = commandService.register(RegisterPromotionCommand.from(request));
 
     // 4) 등록 결과 응답 변환
@@ -156,7 +176,7 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
     ProductSalesSnapshot productSalesSnapshot =
         productQueryOutboundPort.getOnSalesSnapshot(before.getProductId());
 
-    // 3) Promotion 수정 정책 검증
+    // 3) Promotion 수정 정책 검증 - 등록 또는 거절 상태
     policies.validatePatch(before, request, productSalesSnapshot);
 
     // 4) Promotion 수정 처리
@@ -185,6 +205,37 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
   }
 
   @Override
+  public RefundPromotionResponse refund(RefundPromotionRequest request) {
+    // 1) 판매자 또는 관리자 권한 검증
+    userQueryOutboundPort.validateSellerOrAdminOrThrow(request.getSub());
+
+    // 2) 환불 대상 Promotion 조회
+    Promotion before = queryService.getById(request.getId());
+
+    // 3) 소유자 또는 관리자 검증
+    validateRefundRequester(request.getSub(), before);
+
+    // 4) 환불 가능 상태 검증
+    validateRefundable(before);
+
+    // 5) 결제 환불 처리
+    PaymentSnapshot refundingPayment =
+        refundPromotionPayment(
+            before,
+            request.getCancelReason().getCode(),
+            refundIdempotencyKey(request.getIdempotencyKey()));
+
+    // 6) Promotion 환불 완료 상태 반영
+    Promotion after = commandService.patch(PatchPromotionCommand.refund(request, before));
+
+    // 7) 환불 결과 응답 변환
+    return RefundPromotionResponse.of(
+        after,
+        refundIdempotencyKey(request.getIdempotencyKey()),
+        refundingPayment.getAmount());
+  }
+
+  @Override
   public PatchPromotionResponse apply(ApplyPromotionRequest request) {
     // 1) 관리자 권한 검증
     userQueryOutboundPort.validAdminRole(request.getSub());
@@ -203,16 +254,12 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
   }
 
   @Override
-  public GetPromotionListResponse getPromotionList(GetPromotionListRequest request) {
-    // 1) 프로모션 목록 조회 대상 상품 검증
-    productQueryOutboundPort.getOnSalesSnapshot(request.getProductId());
+  public PageResult<GetPromotionSummaryResponse> getPromotionPage(
+      GetPromotionSummaryPageRequest request) {
+    PageResult<Promotion> promotionPage =
+        queryService.getPromotionSummaryPage(GetPromotionSummaryPageQuery.from(request));
 
-    // 2) 상품 기준 Promotion 목록 조회
-    List<Promotion> promotionList =
-        queryService.getList(GetPromotionListQuery.from(request));
-
-    // 3) Promotion 목록 응답 변환
-    return GetPromotionListResponse.from(promotionList);
+    return promotionPage.mapItems(GetPromotionSummaryResponse::from);
   }
 
   @Override
@@ -224,7 +271,7 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
     Promotion before = queryService.getById(request.getId());
 
     // 3) Promotion 삭제/복원 정책 검증
-    policies.validateSoftDeleteOrRestore(before.getDeletedAt(), request.isFlags());
+    policies.validateSoftDeleteOrRestore(before, request.isFlags());
 
     // 4) 삭제/복원 Command 생성
     SoftDeleteOrRestorePromotionCommand command =
@@ -242,6 +289,48 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
     policies.validateGet(promotion);
 
     return GetPromotionResponse.from(promotion);
+  }
+
+  @Override
+  public List<GetPromotionResponse> getMyList(String sub) {
+    userQueryOutboundPort.validateSellerOrAdminOrThrow(sub);
+    List<Promotion> promotions = queryService.getMyList(sub);
+    return promotions.stream()
+        .map(GetPromotionResponse::from)
+        .toList();
+  }
+
+  @Override
+  public PageResult<GetMyPromotionResponse> getMyPromotionPage(GetMyPromotionPageRequest request) {
+    userQueryOutboundPort.validateSellerOrAdminOrThrow(request.getSub());
+
+    PageResult<Promotion> promotionPage =
+        queryService.getMyPromotionPage(
+            GetMyPromotionPageQuery.of(request.getSub(), request.getPageRequest()));
+
+    return promotionPage.mapItems(GetMyPromotionResponse::from);
+  }
+
+  @Override
+  public GetPromotionRegistrationPeriodResponse getRegistrationPeriod(
+      GetPromotionRegistrationPeriodRequest request) {
+    // 1) 조회 권한 검증
+    userQueryOutboundPort.validateSellerOrIllustratorOrAdminOrThrow(request.getSub());
+
+    // 2) 같은 기간 내 동일 타입 등록 수 조회
+    int registeredCount =
+        queryService.countOverlappingRegistrationPeriod(
+            request.getType(), request.getStartAt(), request.getEndAt());
+
+    // 3) 등록 기간 정책 검증
+    policies.validateRegistrationPeriod(
+        request.getType(), request.getStartAt(), request.getEndAt(), registeredCount);
+
+    // 4) 기간 조회 결과 응답 변환
+    return GetPromotionRegistrationPeriodResponse.of(
+        request.getType().name(),
+        policies.registrationPeriodLimit(request.getType()),
+        registeredCount);
   }
 
   private ConfirmApplyProviderCommand confirmApplyProviderCommand(
@@ -277,4 +366,61 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
         .rawReceipt(providerResult.getRawReceipt())
         .build();
   }
+
+  private PaymentSnapshot refundPromotionPayment(
+      Promotion promotion,
+      String cancelReason,
+      String refundIdempotencyKey) {
+    PaymentSnapshot refundingPayment =
+        paymentCommandOutboundPort.refundTarget(
+            RefundTargetPaymentCommand.of(
+                PAYMENT_TARGET_TYPE_PROMOTION,
+                promotion.getId(),
+                cancelReason,
+                refundIdempotencyKey));
+
+    if (refundingPayment.getPaymentKey() == null || refundingPayment.getAmount() == null) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "환불에 필요한 결제 정보가 없습니다.");
+    }
+
+    paymentProviderGatewayService.refundPromotion(
+        RefundPromotionProviderCommand.of(
+            promotion.getId(),
+            refundingPayment.getPaymentKey(),
+            cancelReason,
+            refundingPayment.getProvider(),
+            BigDecimal.valueOf(refundingPayment.getAmount()),
+            null,
+            refundIdempotencyKey));
+
+    return refundingPayment;
+  }
+
+  private void validateRefundRequester(String sub, Promotion promotion) {
+    if (promotion.getUserSub().equals(sub)) {
+      return;
+    }
+
+    UserIdentitySnapshot requester = userQueryOutboundPort.getIdentitySnapshot(sub);
+    if (!ROLE_ADMIN.equals(requester.getRole())) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "본인의 프로모션만 환불할 수 있습니다.");
+    }
+  }
+
+  private void validateRefundable(Promotion promotion) {
+    if (promotion.getStatus() != PromotionStatus.ACTIVE) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "결제가 완료된 활성 프로모션만 환불할 수 있습니다.");
+    }
+  }
+
+  private static String refundIdempotencyKey(String clientIdempotencyKey) {
+    return "REFUND_PROMOTION:" + clientIdempotencyKey;
+  }
+
 }

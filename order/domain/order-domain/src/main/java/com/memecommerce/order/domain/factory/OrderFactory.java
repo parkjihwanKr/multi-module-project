@@ -2,6 +2,7 @@ package com.memecommerce.order.domain.factory;
 
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
@@ -22,14 +23,17 @@ public class OrderFactory {
       String recipientAddress,
       String recipientPhoneNumber,
       String shippingMemo,
+      long totalAmount,
       Instant now
   ) {
     return Order.Builder.builder()
         .id(orderId)
         .idempotencyKey(idempotencyKey)
         .productId(productId)
+        .price(BigDecimal.valueOf(totalAmount))
         .status(OrderStatus.PREPARE)
         .quantity(quantity)
+        .totalPrice(BigDecimal.valueOf(totalAmount))
         .orderedSub(orderedSub)
         .recipientName(recipientName)
         .recipientAddress(recipientAddress)

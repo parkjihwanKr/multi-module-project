@@ -86,7 +86,7 @@ public class UpdateProductCommand {
     String description = req.getDescription() == null ? before.getDescription() : req.getDescription();
     BigDecimal price = req.getPrice() == null ? before.getPrice() : req.getPrice();
     ProductCategory categories =
-        req.getCategories() == null ? before.getCategories() : req.getCategories();
+        req.getCategory() == null ? before.getCategories() : req.getCategory();
     List<String> imageKeyList =
         req.getImageKeyList() == null ? before.getImageKeyList() : req.getImageKeyList();
     List<String> certificateKeyList =

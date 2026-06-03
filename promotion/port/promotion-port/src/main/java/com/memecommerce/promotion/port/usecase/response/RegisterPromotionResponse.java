@@ -25,7 +25,7 @@ public class RegisterPromotionResponse {
         .id(promotion.getId())
         .productId(promotion.getProductId())
         .userSub(promotion.getUserSub())
-        .type(promotion.getType())
+        .type(promotion.getType().getCode())
         .status(PromotionResponseSupport.statusCode(promotion.getStatus()))
         .title(promotion.getTitle())
         .description(promotion.getDescription())

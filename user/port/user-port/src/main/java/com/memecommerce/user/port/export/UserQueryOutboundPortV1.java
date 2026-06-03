@@ -8,6 +8,7 @@ public interface UserQueryOutboundPortV1 {
   void validateUserOrThrow(String sub);
   UserSnapshot getUserSnapshot(String sub);
   void validateSellerOrAdminOrThrow(String sub);
+  void validateSellerOrIllustratorOrAdminOrThrow(String sub);
   void validateSellerOrThrow(String sub);
   String isAllowedRoleAndGetNickname(String sub);
   String getPubId(String sub);

@@ -47,6 +47,18 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
   }
 
   @Override
+  public void validateSellerOrIllustratorOrAdminOrThrow(String sub) {
+    User user = userQueryRepository.findBySub(sub).orElseThrow(
+        () -> new UserCustomException(UserExceptionCode.NOT_FOUND));
+    if (user.getRole().equals(Role.SELLER)
+        || user.getRole().equals(Role.ILLUSTRATOR)
+        || user.getRole().equals(Role.ADMIN)) {
+      return;
+    }
+    throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
+  }
+
+  @Override
   public void validateSellerOrThrow(String sub){
     User admin = userQueryRepository.findBySub(sub).orElseThrow(
         () -> new UserCustomException(UserExceptionCode.NOT_FOUND));

@@ -16,6 +16,8 @@ import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.usecase.response.GetPromotionResponse;
 
+// Lambda Func name : get-promotion-adapters
+// Route Path : GET /v1/promotions/{id}
 public class GetPromotionHandler 
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 

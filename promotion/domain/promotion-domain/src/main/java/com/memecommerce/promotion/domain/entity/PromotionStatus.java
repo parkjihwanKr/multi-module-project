@@ -60,16 +60,6 @@ public enum PromotionStatus {
     return false;
   }
 
-  public static void isCompleted(PromotionStatus status){
-    Set<PromotionStatus> completedSet = Set.of(DELETED, REJECTED, ENDED);
-    for (PromotionStatus promotionStatus : completedSet) {
-      if (status.equals(promotionStatus))
-        return;
-    }
-    // throw로 처리가 되버리면, 에러
-    // throw new PromotionCustomException(PromotionExceptionCode.IS_NOT_COMPLETED_STATUS);
-  }
-
   public static void isDisplayStatus(PromotionStatus status){
     Set<PromotionStatus> completedSet = Set.of(ENDED, ACTIVE);
     for (PromotionStatus promotionStatus : completedSet) {
@@ -77,5 +67,27 @@ public enum PromotionStatus {
         return;
     }
     throw new PromotionCustomException(PromotionExceptionCode.IS_NOT_DISPLAY_STATUS);
+  }
+
+  public static boolean isAllowedPatchStatus(PromotionStatus status){
+    return Set.of(REQUESTED, REJECTED).contains(status);
+  }
+
+  public static boolean isAvailableSoftDelete(PromotionStatus status) {
+    Set<PromotionStatus> availableSet = Set.of(ENDED, REJECTED, DELETED);
+    for (PromotionStatus promotionStatus : availableSet) {
+      if (status.equals(promotionStatus))
+        return true;
+    }
+    return false;
+  }
+
+  public static boolean isAvailableRestore(PromotionStatus status) {
+    Set<PromotionStatus> availableSet = Set.of(DELETED);
+    for (PromotionStatus promotionStatus : availableSet) {
+      if (status.equals(promotionStatus))
+        return true;
+    }
+    return false;
   }
 }

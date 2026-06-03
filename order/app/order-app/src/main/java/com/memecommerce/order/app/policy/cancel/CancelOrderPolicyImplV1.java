@@ -8,7 +8,7 @@ import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.entity.OrderTerminationReason;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.port.usecase.general.request.CancelOrderRequest;
+import com.memecommerce.order.port.usecase.request.CancelOrderRequest;
 import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import lombok.RequiredArgsConstructor;
 

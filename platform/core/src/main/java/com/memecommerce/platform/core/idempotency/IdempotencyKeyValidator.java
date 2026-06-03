@@ -16,7 +16,7 @@ public final class IdempotencyKeyValidator {
    * Idempotency-Key policy:
    * - required
    * - length: 8-128
-   * - allowed characters: A-Za-z0-9 . _ : - #
+   * - allowed characters: A-Za-z0-9 . _ : -
    *
    * @return trimmed valid idempotency key
    * @throws IllegalArgumentException when the key is invalid
@@ -32,6 +32,19 @@ public final class IdempotencyKeyValidator {
     if (!PATTERN.matcher(v).matches()) {
       throw new IllegalArgumentException(
           HEADER + " only allows A-Za-z0-9 . _ : - #");
+    }
+    return v;
+  }
+
+  /**
+   * Validates a client-provided raw idempotency key.
+   * Domain process prefixes such as PREPARE# are added by the server.
+   */
+  public static String requireValidRaw(String raw) {
+    String v = requireValid(raw);
+    if (parsePrefixOrNull(v) != null) {
+      throw new IllegalArgumentException(
+          HEADER + " must be sent without a process prefix");
     }
     return v;
   }

@@ -293,7 +293,7 @@ Resources:
   HealthCheckOrderFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "health-check-order-handler-${DeployEnv}"
+      FunctionName: !Sub "health-check-order-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.order.adapters.lambda.HealthCheckOrderHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
@@ -309,7 +309,7 @@ Resources:
   PrepareOrderFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "prepare-order-handler-${DeployEnv}"
+      FunctionName: !Sub "prepare-order-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.order.adapters.lambda.PrepareOrderHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
@@ -326,7 +326,7 @@ Resources:
   ConfirmOrderTossPaymentFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "confirm-order-toss-payment-handler-${DeployEnv}"
+      FunctionName: !Sub "confirm-order-toss-payment-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.order.adapters.lambda.ConfirmOrderTossPaymentHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
@@ -350,7 +350,7 @@ Resources:
   GetOrderFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "get-order-handler-${DeployEnv}"
+      FunctionName: !Sub "get-order-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.order.adapters.lambda.GetOrderHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
@@ -367,9 +367,9 @@ Resources:
   GetMyOrdersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "get-my-orders-handler-${DeployEnv}"
+      FunctionName: !Sub "get-my-order-summary-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.GetSummarizedMyOrderListHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.GetMyOrderSummaryPageHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -384,9 +384,9 @@ Resources:
   GetMyProductOrdersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "get-my-product-orders-handler-${DeployEnv}"
+      FunctionName: !Sub "get-my-product-order-summary-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.GetSummarizedMyProductOrderListHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.GetMyProductOrderSummaryPageHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -401,7 +401,7 @@ Resources:
   PatchOrderFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "patch-order-handler-${DeployEnv}"
+      FunctionName: !Sub "patch-order-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.order.adapters.lambda.PatchMyOrderHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
@@ -418,7 +418,7 @@ Resources:
   CancelOrderFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "cancel-order-handler-${DeployEnv}"
+      FunctionName: !Sub "cancel-order-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.order.adapters.lambda.CancelOrderHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
@@ -435,7 +435,7 @@ Resources:
   RefundOrderFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "refund-order-handler-${DeployEnv}"
+      FunctionName: !Sub "refund-order-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.order.adapters.lambda.RefundOrderHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
@@ -452,7 +452,7 @@ Resources:
   RestoreOrderFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "restore-order-handler-${DeployEnv}"
+      FunctionName: !Sub "restore-order-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.order.adapters.lambda.RestoreOrderHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
@@ -469,7 +469,7 @@ Resources:
   SoftDeleteOrderFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "soft-delete-order-handler-${DeployEnv}"
+      FunctionName: !Sub "soft-delete-order-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.order.adapters.lambda.SoftDeleteOrderHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
@@ -486,7 +486,7 @@ Resources:
   OrderOutboxStreamFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "order-outbox-stream-handler-${DeployEnv}"
+      FunctionName: !Sub "order-outbox-stream-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.order.adapters.lambda.OrderOutboxStreamHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
@@ -505,7 +505,7 @@ Resources:
   OrderOutboxConsumerFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "order-outbox-consumer-handler-${DeployEnv}"
+      FunctionName: !Sub "order-outbox-consumer-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.order.adapters.lambda.OrderOutboxConsumerHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn

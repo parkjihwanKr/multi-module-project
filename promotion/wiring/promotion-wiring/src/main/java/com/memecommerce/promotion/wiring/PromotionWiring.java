@@ -21,6 +21,8 @@ import com.memecommerce.promotion.app.policy.confirm.ConfirmPromotionPaymentPoli
 import com.memecommerce.promotion.app.policy.confirm.ConfirmPromotionPaymentPolicyImplV1;
 import com.memecommerce.promotion.app.policy.reject.RejectPromotionPolicy;
 import com.memecommerce.promotion.app.policy.reject.RejectPromotionPolicyImplV1;
+import com.memecommerce.promotion.app.policy.registrationperiod.PromotionRegistrationPeriodPolicy;
+import com.memecommerce.promotion.app.policy.registrationperiod.PromotionRegistrationPeriodPolicyImplV1;
 import com.memecommerce.promotion.app.policy.register.RegisterPromotionPolicy;
 import com.memecommerce.promotion.app.policy.register.RegisterPromotionPolicyImplV1;
 import com.memecommerce.promotion.app.policy.softdelete.SoftDeleteOrRestorePromotionPolicy;
@@ -64,6 +66,7 @@ public final class PromotionWiring {
   private static volatile ConfirmPromotionPaymentPolicy cachedConfirmPaymentPolicy;
   private static volatile SoftDeleteOrRestorePromotionPolicy cachedSoftDeleteOrRestorePolicy;
   private static volatile HardDeletePromotionPolicy cachedHardDeletePolicy;
+  private static volatile PromotionRegistrationPeriodPolicy cachedRegistrationPeriodPolicy;
   private static volatile PromotionPolicies cachedPolicies;
   private static volatile PromotionCompensateApplicationServiceV1 cachedCompensateApplicationService;
   private static volatile PromotionApplicationServiceV1 cachedApplicationService;
@@ -217,6 +220,17 @@ public final class PromotionWiring {
     }
   }
 
+  private static PromotionRegistrationPeriodPolicy registrationPeriodPolicy() {
+    PromotionRegistrationPeriodPolicy local = cachedRegistrationPeriodPolicy;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedRegistrationPeriodPolicy != null) return cachedRegistrationPeriodPolicy;
+      cachedRegistrationPeriodPolicy = new PromotionRegistrationPeriodPolicyImplV1(clock());
+      return cachedRegistrationPeriodPolicy;
+    }
+  }
+
   private static PromotionPolicies policies() {
     PromotionPolicies local = cachedPolicies;
     if (local != null) return local;
@@ -231,7 +245,8 @@ public final class PromotionWiring {
               applyPolicy(),
               confirmPaymentPolicy(),
               softDeleteOrRestorePolicy(),
-              hardDeletePolicy());
+              hardDeletePolicy(),
+              registrationPeriodPolicy());
       return cachedPolicies;
     }
   }

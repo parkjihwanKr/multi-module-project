@@ -1,6 +1,7 @@
 package com.memecommerce.promotion.port.usecase.request;
 
 import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.promotion.domain.entity.PromotionType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.Builder;
@@ -11,7 +12,7 @@ public class RegisterPromotionRequest {
 
   private final String sub;
   private final String productId;
-  private final String type;
+  private final PromotionType type;
   private final String title;
   private final String description;
   private final BigDecimal promotionFee;
@@ -31,7 +32,7 @@ public class RegisterPromotionRequest {
   ) {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.productId = ValidationAssert.requireNonBlank("productId", productId);
-    this.type = ValidationAssert.requireNonBlank("type", type);
+    this.type = PromotionType.from(type);
     this.title = ValidationAssert.trimToNull(title);
     this.description = ValidationAssert.trimToNull(description);
     this.promotionFee = ValidationAssert.requireNonNull("promotionFee", promotionFee);

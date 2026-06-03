@@ -21,9 +21,6 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 // Lambda Func name : restore-orders-adapters
 // Route Path : PATCH /v1/orders/{id}/restore
 
-/**
- * 二쇰Ц???占쎈즺???占쏀깭??二쇰Ц??'?占쏀봽????占쏙옙'??二쇰Ц???占쎌떆 ?占쎌꽦?占쏀븯??硫붿꽌??
- * */
 @Slf4j
 public class RestoreOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -58,9 +55,6 @@ public class RestoreOrderHandler
     } catch (IllegalStateException ise) {
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), ise.getMessage(), t0);
-    } catch (IllegalArgumentException iae) {
-      return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), iae.getMessage(), t0);
     } catch (ConditionalCheckFailedException e) {
       return ApiErrorResponses.conflict("ORDER_ALREADY_PROCESSED", e.getMessage(), t0);
     } catch (BusinessException de) {

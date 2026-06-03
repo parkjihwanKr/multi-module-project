@@ -43,7 +43,7 @@ public class RegisterPromotionCommand {
     return RegisterPromotionCommand.builder()
         .sub(request.getSub())
         .productId(request.getProductId())
-        .type(request.getType())
+        .type(request.getType().getCode())
         .title(request.getTitle())
         .description(request.getDescription())
         .promotionFee(request.getPromotionFee())

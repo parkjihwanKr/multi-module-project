@@ -209,7 +209,7 @@ Resources:
   RegisterPromotionFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "register-promotion-handler-${DeployEnv}"
+      FunctionName: !Sub "register-promotion-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.promotion.adapters.lambda.RegisterPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
@@ -230,12 +230,60 @@ Resources:
           TOSS_BASE_URL: !Ref TossBaseUrl
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
-  GetPromotionListFn:
+  CheckPromotionRegistrationPeriodFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "get-promotion-list-handler-${DeployEnv}"
+      FunctionName: !Sub "check-promotion-registration-period-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.GetPromotionListHandler::handleRequest"
+      Handler: "com.memecommerce.promotion.adapters.lambda.CheckPromotionRegistrationPeriodHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  GetPromotionSummaryPageFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-promotion-summary-page-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.GetPromotionSummaryPageHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  GetMyPromotionPageFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-my-promotion-page-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.GetMyPromotionPageHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -257,7 +305,7 @@ Resources:
   GetPromotionFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "get-promotion-handler-${DeployEnv}"
+      FunctionName: !Sub "get-promotion-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.promotion.adapters.lambda.GetPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
@@ -281,7 +329,7 @@ Resources:
   PatchPromotionFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "patch-promotion-handler-${DeployEnv}"
+      FunctionName: !Sub "patch-promotion-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.promotion.adapters.lambda.PatchPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
@@ -305,7 +353,7 @@ Resources:
   ApplyPromotionFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "apply-promotion-handler-${DeployEnv}"
+      FunctionName: !Sub "apply-promotion-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.promotion.adapters.lambda.ApplyPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
@@ -329,9 +377,33 @@ Resources:
   RejectPromotionFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "reject-promotion-handler-${DeployEnv}"
+      FunctionName: !Sub "reject-promotion-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.promotion.adapters.lambda.RejectPromotionHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ENV_TABLE: !Ref PaymentTableName
+          ENV_OUT_BOX: !Ref PaymentOutboxTableName
+          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
+          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  RefundPromotionFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "refund-promotion-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.RefundPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -353,7 +425,7 @@ Resources:
   ConfirmPromotionTossPaymentFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "confirm-promotion-toss-payment-handler-${DeployEnv}"
+      FunctionName: !Sub "confirm-promotion-toss-payment-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.promotion.adapters.lambda.ConfirmPromotionTossPaymentHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
@@ -377,7 +449,7 @@ Resources:
   RestorePromotionFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "restore-promotion-handler-${DeployEnv}"
+      FunctionName: !Sub "restore-promotion-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.promotion.adapters.lambda.RestorePromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
@@ -401,7 +473,7 @@ Resources:
   SoftDeletePromotionFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "soft-delete-promotion-handler-${DeployEnv}"
+      FunctionName: !Sub "soft-delete-promotion-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.promotion.adapters.lambda.SoftDeletePromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
@@ -425,7 +497,7 @@ Resources:
   CleanupPromotionFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "cleanup-promotion-handler-${DeployEnv}"
+      FunctionName: !Sub "cleanup-promotion-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.promotion.adapters.lambda.CleanupPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
@@ -461,20 +533,50 @@ Resources:
       RouteKey: "POST /v1/promotions"
       Target: !Sub "integrations/${IntegRegisterPromotion}"
 
-  IntegGetPromotionList:
+  IntegCheckPromotionRegistrationPeriod:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
       ApiId: !Ref PromotionHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetPromotionListFn.Arn}/invocations"
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CheckPromotionRegistrationPeriodFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
 
-  RouteGetPromotionList:
+  RouteCheckPromotionRegistrationPeriod:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "GET /v1/promotions/period"
+      Target: !Sub "integrations/${IntegCheckPromotionRegistrationPeriod}"
+
+  IntegGetPromotionSummaryPage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetPromotionSummaryPageFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetPromotionSummaryPage:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref PromotionHttpApi
       RouteKey: "GET /v1/promotions"
-      Target: !Sub "integrations/${IntegGetPromotionList}"
+      Target: !Sub "integrations/${IntegGetPromotionSummaryPage}"
+
+  IntegGetMyPromotionPage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetMyPromotionPageFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetMyPromotionPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "GET /v1/promotions/my"
+      Target: !Sub "integrations/${IntegGetMyPromotionPage}"
 
   IntegGetPromotion:
     Type: AWS::ApiGatewayV2::Integration
@@ -536,6 +638,21 @@ Resources:
       RouteKey: "PATCH /v1/promotions/{id}/reject"
       Target: !Sub "integrations/${IntegRejectPromotion}"
 
+  IntegRefundPromotion:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RefundPromotionFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteRefundPromotion:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PromotionHttpApi
+      RouteKey: "PATCH /v1/promotions/{id}/refund"
+      Target: !Sub "integrations/${IntegRefundPromotion}"
+
   IntegConfirmPromotionTossPayment:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -589,11 +706,27 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
-  PermInvokeGetPromotionList:
+  PermInvokeCheckPromotionRegistrationPeriod:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetPromotionListFn
+      FunctionName: !Ref CheckPromotionRegistrationPeriodFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
+
+  PermInvokeGetPromotionSummaryPage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetPromotionSummaryPageFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
+
+  PermInvokeGetMyPromotionPage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetMyPromotionPageFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -626,6 +759,14 @@ Resources:
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref RejectPromotionFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
+
+  PermInvokeRefundPromotion:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RefundPromotionFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
@@ -688,6 +829,9 @@ Outputs:
   CleanupPromotionFunctionName:
     Description: "Promotion cleanup Lambda function name"
     Value: !Ref CleanupPromotionFn
+  CheckPromotionRegistrationPeriodFunctionName:
+    Description: "Promotion registration period check Lambda function name"
+    Value: !Ref CheckPromotionRegistrationPeriodFn
   CleanupPromotionScheduleArn:
     Description: "Promotion cleanup schedule rule ARN"
     Value: !GetAtt PromotionCleanupSchedule.Arn

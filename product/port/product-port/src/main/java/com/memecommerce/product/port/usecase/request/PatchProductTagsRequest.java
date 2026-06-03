@@ -15,15 +15,15 @@ public class PatchProductTagsRequest {
 
   @Builder
   private PatchProductTagsRequest(
-      String id, String sub, String role, List<ProductTag> productTags) {
+      String id, String sub, String role, List<String> productTags) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.role = ValidationAssert.requireNonBlank("role", role);
-    this.productTags = ValidationAssert.normalizeList(productTags);
+    this.productTags = ValidationAssert.normalizeList(ProductTag.listOf(productTags));
   }
 
   public static PatchProductTagsRequest of(
-      String id, String sub, String role, List<ProductTag> productTags) {
+      String id, String sub, String role, List<String> productTags) {
     return PatchProductTagsRequest.builder()
         .id(id)
         .sub(sub)

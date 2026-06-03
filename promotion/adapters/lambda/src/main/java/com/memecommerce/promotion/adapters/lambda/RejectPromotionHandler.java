@@ -7,10 +7,10 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -18,6 +18,7 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.api.converter.PromotionApiConverter;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto;
+import com.memecommerce.promotion.api.dto.PromotionRequestDto.RejectDto;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.usecase.response.PatchPromotionResponse;
 import jakarta.validation.ConstraintViolation;
@@ -25,17 +26,21 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : reject-promotion-adapters
 // Route Path : PATCH /v1/promotions/{id}/reject
+@Slf4j
 public class RejectPromotionHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final PromotionApplicationServiceV1 applicationService;
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
-  public RejectPromotionHandler(){
+
+  private final PromotionApplicationServiceV1 applicationService;
+
+  public RejectPromotionHandler() {
     this(PlatformWiring.promotionApplicationService());
   }
 
@@ -44,59 +49,47 @@ public class RejectPromotionHandler
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
+  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     long t0 = System.nanoTime();
     var httpRequest = new ApiGwV2RequestAdapter(event);
+
     try {
       String sub = AuthClaims.extractSub(httpRequest);
+      String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
-      // 3) id ?占쎌씤
-      String id = GatewayRequestParams.requirePathParam(httpRequest,"id");
-
-      // 4) ?占쎌떛 + Bean Validation (?占쎌떇/踰붿쐞)
       if (httpRequest.body() == null || httpRequest.body().isBlank()) {
-        return ApiErrorResponses.badRequest(
-            "VALIDATION_ERROR", "?占쎌젙???占쎈줈紐⑥뀡 ?占쎌껌 蹂몃Ц???占쎌슂?占쎈땲??", t0);
+        return ApiErrorResponses.badRequest("VALIDATION_ERROR", "요청 본문은 필수입니다.", t0);
       }
 
-      PromotionRequestDto.RejectDto dto
-          = OM.readValue(httpRequest.body(), PromotionRequestDto.RejectDto.class);
-      if (dto == null) {
-        return ApiErrorResponses.badRequest(
-            "VALIDATION_ERROR", "?占쎌젙???占쎈줈紐⑥뀡 ?占쎌껌 蹂몃Ц???占쎌슂?占쎈땲??", t0);
-      }
-
+      PromotionRequestDto.RejectDto dto =
+          OM.readValue(httpRequest.body(), PromotionRequestDto.RejectDto.class);
       var violations = VALIDATOR.validate(dto);
       if (!violations.isEmpty()) {
         return ApiErrorResponses.badRequest(
             ErrorCode.VALID_ERROR.getCode(), joinMessages(violations), t0);
       }
 
-      // 5) ?占쎈줈紐⑥뀡 嫄곗젅 ?占쎌껌
-      PatchPromotionResponse response = applicationService.reject(
-          PromotionApiConverter.toRejectRequest(sub, id, dto));
-
-      // 6) 理쒖쥌 ?占쎈떟
+      PatchPromotionResponse response =
+          applicationService.reject(PromotionApiConverter.toRejectRequest(sub, id, dto));
       StandardResponse<PatchPromotionResponse> payload = StandardResponse.ok(response);
-      return ApiSuccessResponses.ok(
-          payload, t0, context.getAwsRequestId());
+      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest(ErrorCode.BAD_REQUEST.getCode(), e.getMessage(), t0);
-    } catch (BusinessException de) {
+    } catch (BusinessException e) {
       return ApiErrorResponses.customError(
-          DomainErrorHttpMapper.toStatusCode(de.getErrorCode()),
-          de.getErrorCode(),
-          de.getMessage(),
+          DomainErrorHttpMapper.toStatusCode(e.getErrorCode()),
+          e.getErrorCode(),
+          e.getMessage(),
           t0);
     } catch (Exception e) {
-      return ApiErrorResponses.serverError("SERVER-ERROR", "?占쎈윭", t0);
+      log.error("Reject promotion failed.", e);
+      return ApiErrorResponses.serverError("SERVER-ERROR", "서버 오류", t0);
     }
   }
 
-  private static String joinMessages(Set<ConstraintViolation<PromotionRequestDto.RejectDto>> v) {
-    return v.stream()
+  private static String joinMessages(Set<ConstraintViolation<RejectDto>> violations) {
+    return violations.stream()
         .map(cv -> cv.getPropertyPath() + " " + cv.getMessage())
         .collect(Collectors.joining("; "));
   }
 }
-

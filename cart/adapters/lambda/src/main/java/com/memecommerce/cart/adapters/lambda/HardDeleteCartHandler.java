@@ -74,10 +74,7 @@ public class HardDeleteCartHandler
       cartApplicationService.hardDelete(
           CartApiConverter.toHardDeleteRequest(sub, dto.getItemIdList()));
 
-      return ApiSuccessResponses.ok(
-          "장바구니 아이템 삭제에 성공했습니다.",
-          t0,
-          context.getAwsRequestId());
+      return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
     } catch (BusinessException be) {
       return ApiErrorResponses.customError(
           DomainErrorHttpMapper.toStatusCode(be.getErrorCode()),

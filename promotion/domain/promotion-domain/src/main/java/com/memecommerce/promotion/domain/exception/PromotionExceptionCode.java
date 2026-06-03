@@ -45,6 +45,10 @@ public enum PromotionExceptionCode {
   IS_NOT_DISPLAY_STATUS(
       HttpStatusCode.BAD_REQUEST, "PROMOTION-012",
       "전시 될 수 있는 프로모션 상태가 아닙니다."),
+  NOT_EXIST_TYPE(
+      HttpStatusCode.BAD_REQUEST, "PROMOTION-013",
+      "존재하지 않는 프로모션 타입입니다."
+  ),
   ;
 
   private final int httpStatus;

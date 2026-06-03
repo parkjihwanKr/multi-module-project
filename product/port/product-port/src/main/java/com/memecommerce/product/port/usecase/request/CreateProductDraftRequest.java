@@ -33,13 +33,13 @@ public class CreateProductDraftRequest {
       String description,
       Long quantity,
       BigDecimal price,
-      ProductCategory categories,
+      String categories,
       String coverImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
       List<S3ObjectMeta> certificates,
       List<S3ObjectMeta> images,
-      List<ProductTag> tags,
+      List<String> tags,
       boolean searchable,
       Long searchBoostScore) {
 
@@ -47,14 +47,14 @@ public class CreateProductDraftRequest {
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.quantity = ValidationAssert.requirePositive("quantity", quantity);
     this.price = ValidationAssert.requirePositive("price", price);
-    this.categories = categories;
+    this.categories = ProductCategory.from(categories);
 
     this.description = ValidationAssert.trimToNull(description);
     this.imageKeyList = ValidationAssert.normalizeList(imageKeyList);
     this.certificateKeyList = ValidationAssert.normalizeList(certificateKeyList);
     this.images = ValidationAssert.normalizeList(images);
     this.certificates = ValidationAssert.normalizeList(certificates);
-    this.tags = ValidationAssert.normalizeList(tags);
+    this.tags = ValidationAssert.normalizeList(ProductTag.listOf(tags));
     this.searchable = searchable;
     this.searchBoostScore = searchBoostScore;
 
@@ -79,13 +79,13 @@ public class CreateProductDraftRequest {
       String description,
       Long quantity,
       BigDecimal price,
-      ProductCategory categories,
+      String categories,
       String coverImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
       List<S3ObjectMeta> certificates,
       List<S3ObjectMeta> images,
-      List<ProductTag> tags,
+      List<String> tags,
       boolean searchable,
       Long searchBoostScore) {
 

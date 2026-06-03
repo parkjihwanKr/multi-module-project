@@ -31,10 +31,15 @@ public final class OrderAssert {
   }
 
   public static String normalizePrepareIdempotencyKey(String rawIdempotencyKey) {
-    String idempotencyKey = DomainAssert.requireNonBlank("idempotencyKey", rawIdempotencyKey);
-    return idempotencyKey.startsWith(PREPARE_PREFIX+"#")
-        ? idempotencyKey
-        : PREPARE_PREFIX+"#" + idempotencyKey;
+    String idempotencyKey = DomainAssert.requireNonBlank("idempotencyKey", rawIdempotencyKey).trim();
+    if (idempotencyKey.startsWith(PREPARE_PREFIX + "#")) {
+      assertPrepareIdempotencyKey(idempotencyKey);
+      return idempotencyKey;
+    }
+    if (hasProcessPrefix(idempotencyKey)) {
+      throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_IDEMPOTENCY_KEY);
+    }
+    return PREPARE_PREFIX + "#" + idempotencyKey;
   }
 
   public static void assertRefundingIdempotencyKey(String idemKey) {
@@ -85,5 +90,15 @@ public final class OrderAssert {
     if (!expectedPrefix.equals(prefix) || suffix.isBlank()) {
       throw new OrderCustomException(exceptionCode);
     }
+  }
+
+  private static boolean hasProcessPrefix(String idempotencyKey) {
+    int hashIndex = idempotencyKey.indexOf('#');
+    int colonIndex = idempotencyKey.indexOf(':');
+
+    if (hashIndex > 0) {
+      return true;
+    }
+    return colonIndex > 0;
   }
 }

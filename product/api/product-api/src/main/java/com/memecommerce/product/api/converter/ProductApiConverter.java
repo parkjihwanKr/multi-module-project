@@ -5,8 +5,6 @@ import com.memecommerce.product.api.dto.ProductRequestDto.PatchOneDto;
 import com.memecommerce.product.api.dto.ProductRequestDto.PatchTagsDto;
 import com.memecommerce.product.api.query.SearchProductQueryParams;
 import com.memecommerce.product.api.support.ProductApiParser;
-import com.memecommerce.product.domain.entity.ProductCategory;
-import com.memecommerce.product.domain.entity.ProductTag;
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
@@ -25,13 +23,13 @@ public final class ProductApiConverter {
         dto.getDescription(),
         dto.getQuantity(),
         ProductApiParser.requirePositivePrice(dto.getPrice()),
-        ProductCategory.from(dto.getCategories()),
+        dto.getCategories(),
         dto.getCoverImageKey(),
         dto.getImageKeyList(),
         dto.getCertificateKeyList(),
         dto.getCertificates(),
         dto.getImages(),
-        ProductTag.listOf(dto.getProductTags()),
+        dto.getProductTags(),
         dto.isSearchable(),
         dto.getSearchBoostScore());
   }
@@ -61,14 +59,14 @@ public final class ProductApiConverter {
         dto.getDescription(),
         dto.getQuantity(),
         ProductApiParser.optionalPositivePrice(dto.getPrice()),
-        ProductCategory.from(dto.getCategories()),
+        dto.getCategories(),
         dto.getCoverImageKey(),
         dto.getImageKeyList(),
         dto.getCertificateKeyList(),
         dto.getCertificates(),
         dto.getImages(),
         dto.getIsCertVisibility(),
-        ProductTag.listOf(dto.getProductTags()),
+        dto.getProductTags(),
         dto.getSearchable(),
         dto.getSearchBoostScore());
   }
@@ -76,7 +74,7 @@ public final class ProductApiConverter {
   public static PatchProductTagsRequest toPatchTagsRequest(
       String id, String sub, String role, PatchTagsDto dto){
     return PatchProductTagsRequest.of(
-        id, sub, role, ProductTag.listOf(dto.getProductTags()));
+        id, sub, role, dto.getProductTags());
   }
 
   public static SearchProductsRequest toSearchRequest(
