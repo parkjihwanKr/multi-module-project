@@ -176,7 +176,7 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
     ProductSalesSnapshot productSalesSnapshot =
         productQueryOutboundPort.getOnSalesSnapshot(before.getProductId());
 
-    // 3) Promotion 수정 정책 검증
+    // 3) Promotion 수정 정책 검증 - 등록 또는 거절 상태
     policies.validatePatch(before, request, productSalesSnapshot);
 
     // 4) Promotion 수정 처리
@@ -197,16 +197,10 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
     // 3) Promotion 거절 정책 검증
     policies.validateReject(before.getStatus(), request.getCancelReason());
 
-    // 4) 결제 완료된 프로모션 환불
-    refundPromotionPayment(
-        before,
-        request.getCancelReason().getCode(),
-        rejectRefundIdempotencyKey(before.getId()));
-
-    // 5) Promotion 거절 상태 변경
+    // 4) Promotion 거절 상태 변경
     Promotion after = commandService.patch(PatchPromotionCommand.reject(request, before));
 
-    // 6) 거절 결과 응답 변환
+    // 5) 거절 결과 응답 변환
     return PatchPromotionResponse.from(after);
   }
 
@@ -418,10 +412,10 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
   }
 
   private void validateRefundable(Promotion promotion) {
-    if (promotion.getStatus() != PromotionStatus.REQUESTED) {
+    if (promotion.getStatus() != PromotionStatus.ACTIVE) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
-          "결제 완료 후 심사 대기 상태의 프로모션만 자동 환불할 수 있습니다.");
+          "결제가 완료된 활성 프로모션만 환불할 수 있습니다.");
     }
   }
 
@@ -429,7 +423,4 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
     return "REFUND_PROMOTION:" + clientIdempotencyKey;
   }
 
-  private static String rejectRefundIdempotencyKey(String promotionId) {
-    return "REFUND_PROMOTION_REJECT:" + promotionId;
-  }
 }

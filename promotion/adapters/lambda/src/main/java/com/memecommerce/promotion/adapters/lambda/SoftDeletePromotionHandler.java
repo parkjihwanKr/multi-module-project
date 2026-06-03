@@ -17,7 +17,7 @@ import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : soft-delete-promotion-adapters
-// Route Path : PATCH /v1/promotions/{id}/restore
+// Route Path : PATCH /v1/promotions/{id}/soft-delete
 @Slf4j
 public class SoftDeletePromotionHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
@@ -38,7 +38,7 @@ public class SoftDeletePromotionHandler
       var httpRequest = new ApiGwV2RequestAdapter(event);
       String sub = AuthClaims.extractSub(httpRequest);
 
-      String id = GatewayRequestParams.requireQueryParam(httpRequest,"id");
+      String id = GatewayRequestParams.requirePathParam(httpRequest,"id");
       promotionApplicationService.softDeleteOrRestore(
           PromotionApiConverter.toSoftDeleteOrRestoreRequest(sub, id, false));
       return ApiSuccessResponses.ok(null, t0, context.getAwsRequestId());

@@ -37,7 +37,7 @@ public class RestorePromotionHandler
       var httpRequest = new ApiGwV2RequestAdapter(event);
       String sub = AuthClaims.extractSub(httpRequest);
 
-      String id = GatewayRequestParams.requireQueryParam(httpRequest,"id");
+      String id = GatewayRequestParams.requirePathParam(httpRequest,"id");
       promotionApplicationService.softDeleteOrRestore(
           PromotionApiConverter.toSoftDeleteOrRestoreRequest(sub, id, true));
       return ApiSuccessResponses.ok(null, t0, context.getAwsRequestId());

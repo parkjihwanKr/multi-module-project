@@ -25,7 +25,7 @@ public class PromotionFactory {
         .productId(productId)
         .userSub(userSub)
         .type(PromotionType.from(type))
-        .status(PromotionStatus.PAYMENT_PENDING)
+        .status(PromotionStatus.REQUESTED)
         .title(title)
         .description(description)
         .promotionFee(promotionFee)
