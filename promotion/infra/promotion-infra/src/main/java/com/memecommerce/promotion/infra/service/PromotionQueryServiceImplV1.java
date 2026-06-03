@@ -3,6 +3,7 @@ package com.memecommerce.promotion.infra.service;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.entity.PromotionType;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
 import com.memecommerce.promotion.port.repository.PromotionQueryRepositoryV1;
@@ -52,5 +53,10 @@ public class PromotionQueryServiceImplV1 implements PromotionQueryServiceV1 {
   @Override
   public List<Promotion> getMyList(String sub) {
     return queryRepository.getMyList(sub);
+  }
+
+  @Override
+  public int countOverlappingRegistrationPeriod(PromotionType type, Instant startAt, Instant endAt) {
+    return queryRepository.countOverlappingRegistrationPeriod(type, startAt, endAt);
   }
 }

@@ -1,21 +1,19 @@
 package com.memecommerce.promotion.api.dto;
 
-import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Future;
-import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.math.BigDecimal;
-import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 public class PromotionRequestDto {
+  private static final String ISO_INSTANT_PATTERN =
+      "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$";
+  private static final String DECIMAL_PATTERN = "^(0|[1-9]\\d*)(\\.\\d+)?$";
 
   @Getter
   @Builder
@@ -36,25 +34,17 @@ public class PromotionRequestDto {
     @Size(max = 1000, message = "프로모션 설명은 1000자 이하여야 합니다.")
     private String description;
 
-    @NotNull(message = "프로모션 비용은 필수입니다.")
-    @DecimalMin(value = "0.0", inclusive = true, message = "프로모션 비용은 0 이상이어야 합니다.")
-    private BigDecimal promotionFee;
+    @NotBlank(message = "프로모션 비용은 필수입니다.")
+    @Pattern(regexp = DECIMAL_PATTERN, message = "프로모션 비용은 0 이상의 숫자 형식이어야 합니다.")
+    private String promotionFee;
 
-    @NotNull(message = "프로모션 시작 일시는 필수입니다.")
-    @FutureOrPresent(message = "프로모션 시작 일시는 현재 또는 미래여야 합니다.")
-    private Instant startAt;
+    @NotBlank(message = "프로모션 시작 일시는 필수입니다.")
+    @Pattern(regexp = ISO_INSTANT_PATTERN, message = "프로모션 시작 일시는 ISO-8601 UTC 형식이어야 합니다.")
+    private String startAt;
 
-    @NotNull(message = "프로모션 종료 일시는 필수입니다.")
-    @Future(message = "프로모션 종료 일시는 미래여야 합니다.")
-    private Instant endAt;
-
-    @AssertTrue(message = "프로모션 시작 일시는 종료 일시보다 이전이어야 합니다.")
-    public boolean isValidPromotionPeriod() {
-      if (startAt == null || endAt == null) {
-        return true;
-      }
-      return startAt.isBefore(endAt);
-    }
+    @NotBlank(message = "프로모션 종료 일시는 필수입니다.")
+    @Pattern(regexp = ISO_INSTANT_PATTERN, message = "프로모션 종료 일시는 ISO-8601 UTC 형식이어야 합니다.")
+    private String endAt;
   }
 
   @Getter
@@ -74,14 +64,14 @@ public class PromotionRequestDto {
     @Size(max = 1000, message = "프로모션 설명은 1000자 이하여야 합니다.")
     private String description;
 
-    @DecimalMin(value = "0.0", inclusive = true, message = "프로모션 비용은 0 이상이어야 합니다.")
-    private BigDecimal promotionFee;
+    @Pattern(regexp = DECIMAL_PATTERN, message = "프로모션 비용은 0 이상의 숫자 형식이어야 합니다.")
+    private String promotionFee;
 
-    @FutureOrPresent(message = "프로모션 시작 일시는 현재 또는 미래여야 합니다.")
-    private Instant startAt;
+    @Pattern(regexp = ISO_INSTANT_PATTERN, message = "프로모션 시작 일시는 ISO-8601 UTC 형식이어야 합니다.")
+    private String startAt;
 
-    @Future(message = "프로모션 종료 일시는 미래여야 합니다.")
-    private Instant endAt;
+    @Pattern(regexp = ISO_INSTANT_PATTERN, message = "프로모션 종료 일시는 ISO-8601 UTC 형식이어야 합니다.")
+    private String endAt;
 
     @AssertTrue(message = "수정할 프로모션 필드가 최소 1개 이상 필요합니다.")
     public boolean hasPatchField() {
@@ -93,14 +83,6 @@ public class PromotionRequestDto {
           || endAt != null
           || cancelReason != null;
     }
-
-    @AssertTrue(message = "프로모션 시작 일시는 종료 일시보다 이전이어야 합니다.")
-    public boolean isValidPromotionPeriod() {
-      if (startAt == null || endAt == null) {
-        return true;
-      }
-      return startAt.isBefore(endAt);
-    }
   }
 
   @Getter
@@ -108,8 +90,22 @@ public class PromotionRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class RejectDto {
-    @NotNull(message = "프로모션 거절 사유는 필수입니다.")
-    private PromotionCancelReason cancelReason;
+    @NotBlank(message = "프로모션 거절 사유는 필수입니다.")
+    private String cancelReason;
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class RefundDto {
+    @NotBlank(message = "환불 사유는 필수입니다.")
+    @Size(max = 32, message = "환불 사유는 32자 이하여야 합니다.")
+    private String cancelReason;
+
+    @NotBlank(message = "idempotencyKey는 필수입니다.")
+    @Size(min = 8, max = 128, message = "idempotencyKey는 8자 이상 128자 이하여야 합니다.")
+    private String idempotencyKey;
   }
 
   @Getter
@@ -117,18 +113,19 @@ public class PromotionRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class ConfirmPaymentDto {
-    @NotBlank(message = "paymentKey is required")
-    @Size(max = 128, message = "paymentKey must be 128 chars or less")
+    @NotBlank(message = "결제 키는 필수입니다.")
+    @Size(max = 128, message = "결제 키는 128자 이하여야 합니다.")
     private String paymentKey;
 
-    @NotNull(message = "amount is required")
-    private Long amount;
+    @NotBlank(message = "결제 금액은 필수입니다.")
+    @Pattern(regexp = DECIMAL_PATTERN, message = "결제 금액은 0 이상의 숫자 형식이어야 합니다.")
+    private String amount;
 
-    @NotBlank(message = "idempotencyKey is required")
-    @Size(min = 8, max = 128, message = "idempotencyKey must be between 8 and 128 chars")
+    @NotBlank(message = "멱등성 키는 필수입니다.")
+    @Size(min = 8, max = 128, message = "멱등성 키는 8자 이상 128자 이하여야 합니다.")
     private String idempotencyKey;
 
-    @Size(max = 3, message = "currency must be 3 chars or less")
+    @Size(max = 3, message = "통화 코드는 3자 이하여야 합니다.")
     private String currency;
   }
 }

@@ -3,7 +3,6 @@ plugins {
 }
 
 dependencies {
-    implementation project(':promotion:domain:promotion-domain')
     implementation project(':promotion:port:promotion-port')
     api project(':common:api')
     implementation project(':common:types')

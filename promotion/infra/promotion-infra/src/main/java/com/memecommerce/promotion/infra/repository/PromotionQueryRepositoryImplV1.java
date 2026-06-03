@@ -4,6 +4,7 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.platform.aws.ddb.codec.CursorCodec;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
+import com.memecommerce.promotion.domain.entity.PromotionType;
 import com.memecommerce.promotion.infra.constants.PromotionDdbConstants;
 import com.memecommerce.promotion.infra.mapper.PromotionItemMapper;
 import com.memecommerce.promotion.infra.validator.PromotionValidator;
@@ -365,6 +366,73 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
 
     // 7) 조회된 내 Promotion 목록을 반환한다.
     return promotions;
+  }
+
+  @Override
+  public int countOverlappingRegistrationPeriod(
+      PromotionType type, Instant startAt, Instant endAt) {
+    validator.requireNonNull("type", type);
+    validator.requireNonNull("startAt", startAt);
+    validator.requireNonNull("endAt", endAt);
+
+    Map<String, String> names =
+        Map.of(
+            PromotionDdbConstants.NAME_STATUS, PromotionDdbConstants.FIELD_STATUS,
+            PromotionDdbConstants.NAME_START_AT, PromotionDdbConstants.FIELD_START_AT,
+            PromotionDdbConstants.NAME_END_AT, PromotionDdbConstants.FIELD_END_AT,
+            PromotionDdbConstants.NAME_TYPE, PromotionDdbConstants.FIELD_TYPE,
+            PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+
+    int total = 0;
+    for (PromotionStatus status : registrationCandidateStatuses()) {
+      Map<String, AttributeValue> values =
+          Map.of(
+              PromotionDdbConstants.VALUE_STATUS,
+              PromotionItemMapper.statusAttr(status),
+              PromotionDdbConstants.VALUE_DISPLAY_AT,
+              PromotionItemMapper.instantEpochMillisAttr(endAt),
+              PromotionDdbConstants.VALUE_START_AT,
+              PromotionItemMapper.instantEpochMillisAttr(startAt),
+              PromotionDdbConstants.VALUE_TYPE,
+              stringAttr(type.getCode()));
+
+      Map<String, AttributeValue> lastEvaluatedKey = null;
+      do {
+        QueryRequest request =
+            QueryRequest.builder()
+                .tableName(table)
+                .indexName(PromotionDdbConstants.INDEX_STATUS_START_AT)
+                .keyConditionExpression(PromotionDdbConstants.KEY_CONDITION_STATUS_AND_START_AT_LTE)
+                .filterExpression(
+                    PromotionDdbConstants.NAME_END_AT
+                        + " >= "
+                        + PromotionDdbConstants.VALUE_START_AT
+                        + " AND "
+                        + PromotionDdbConstants.NAME_TYPE
+                        + " = "
+                        + PromotionDdbConstants.VALUE_TYPE
+                        + " AND attribute_not_exists("
+                        + PromotionDdbConstants.NAME_DELETED_AT
+                        + ")")
+                .expressionAttributeNames(names)
+                .expressionAttributeValues(values)
+                .exclusiveStartKey(lastEvaluatedKey)
+                .build();
+
+        QueryResponse response = dynamoDbClient.query(request);
+        total += response.count();
+        lastEvaluatedKey = response.lastEvaluatedKey();
+      } while (lastEvaluatedKey != null && !lastEvaluatedKey.isEmpty());
+    }
+
+    return total;
+  }
+
+  private static List<PromotionStatus> registrationCandidateStatuses() {
+    return List.of(
+        PromotionStatus.PAYMENT_PENDING,
+        PromotionStatus.REQUESTED,
+        PromotionStatus.ACTIVE);
   }
 
   private List<Promotion> queryRetentionTargets(

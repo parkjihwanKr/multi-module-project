@@ -13,21 +13,13 @@ public class RejectPromotionRequest {
   private final PromotionCancelReason cancelReason;
 
   @Builder
-  private RejectPromotionRequest(
-      String sub,
-      String id,
-      PromotionCancelReason cancelReason
-  ) {
+  private RejectPromotionRequest(String sub, String id, String cancelReason) {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.id = ValidationAssert.requireNonBlank("id", id);
-    this.cancelReason = ValidationAssert.requireNonNull("cancelReason", cancelReason);
+    this.cancelReason = PromotionCancelReason.from(cancelReason);
   }
 
-  public static RejectPromotionRequest of(
-      String sub,
-      String id,
-      PromotionCancelReason cancelReason
-  ) {
+  public static RejectPromotionRequest of(String sub, String id, String cancelReason) {
     return RejectPromotionRequest.builder()
         .sub(sub)
         .id(id)

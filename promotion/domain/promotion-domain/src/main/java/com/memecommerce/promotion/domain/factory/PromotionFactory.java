@@ -2,6 +2,7 @@ package com.memecommerce.promotion.domain.factory;
 
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
+import com.memecommerce.promotion.domain.entity.PromotionType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -23,7 +24,7 @@ public class PromotionFactory {
         .id(UUID.randomUUID().toString())
         .productId(productId)
         .userSub(userSub)
-        .type(type)
+        .type(PromotionType.from(type))
         .status(PromotionStatus.PAYMENT_PENDING)
         .title(title)
         .description(description)

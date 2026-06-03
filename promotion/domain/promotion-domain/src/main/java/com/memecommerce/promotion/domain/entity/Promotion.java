@@ -39,7 +39,7 @@ public final class Promotion {
   private final String id;
   private final String productId;
   private final String userSub;
-  private final String type;
+  private final PromotionType type;
   private final PromotionStatus status;
   private final PromotionStatus previousStatus;
   private final PromotionCancelReason cancelReason;
@@ -57,7 +57,7 @@ public final class Promotion {
       String id,
       String productId,
       String userSub,
-      String type,
+      PromotionType type,
       PromotionStatus status,
       PromotionStatus previousStatus,
       PromotionCancelReason cancelReason,
@@ -102,7 +102,8 @@ public final class Promotion {
   public String getUserSub() { return userSub; }
 
   @DynamoDbAttribute("type")
-  public String getType() { return type; }
+  @DynamoDbConvertedBy(PromotionTypeConverter.class)
+  public PromotionType getType() { return type; }
 
   @DynamoDbAttribute("status")
   @DynamoDbSecondaryPartitionKey(indexNames = { "StatusStartAtIndex", "UpdatedAtIndex" })
@@ -158,7 +159,7 @@ public final class Promotion {
     private String id;
     private String productId;
     private String userSub;
-    private String type;
+    private PromotionType type;
     private PromotionStatus status;
     private PromotionStatus previousStatus;
     private PromotionCancelReason cancelReason;
@@ -177,7 +178,7 @@ public final class Promotion {
     public Builder id(String v) { this.id = v; return this; }
     public Builder productId(String v) { this.productId = v; return this; }
     public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder type(String v) { this.type = v; return this; }
+    public Builder type(PromotionType v) { this.type = v; return this; }
     public Builder status(PromotionStatus v) { this.status = v; return this; }
     public Builder previousStatus(PromotionStatus v) { this.previousStatus = v; return this; }
     public Builder cancelReason(PromotionCancelReason v) { this.cancelReason = v; return this; }

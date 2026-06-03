@@ -1,12 +1,12 @@
 package com.memecommerce.promotion.port.usecase.command;
 
-import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
+import com.memecommerce.promotion.port.usecase.request.RefundPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RejectPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.SoftDeleteOrRestorePromotionRequest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.Builder;
@@ -84,6 +84,17 @@ public class PatchPromotionCommand {
         .build();
   }
 
+  public static PatchPromotionCommand refund(RefundPromotionRequest request, Promotion before) {
+    return PatchPromotionCommand.builder()
+        .sub(before.getUserSub())
+        .id(before.getId())
+        .status(PromotionStatus.REJECTED)
+        .expectedStatus(PromotionStatus.REQUESTED)
+        .previousStatus(before.getStatus())
+        .cancelReason(request.getCancelReason())
+        .build();
+  }
+
   public static PatchPromotionCommand apply(ApplyPromotionRequest request, Promotion before) {
     return PatchPromotionCommand.builder()
         .sub(before.getUserSub())
@@ -100,18 +111,6 @@ public class PatchPromotionCommand {
         .id(before.getId())
         .status(PromotionStatus.REQUESTED)
         .expectedStatus(PromotionStatus.PAYMENT_PENDING)
-        .previousStatus(before.getStatus())
-        .build();
-  }
-
-  public static PatchPromotionCommand softDeleteOrRestore(
-      Promotion before, SoftDeleteOrRestorePromotionRequest request){
-    return PatchPromotionCommand.builder()
-        .sub(request.getSub())
-        .id(request.getId())
-        .status(PromotionStatus.REQUESTED)
-        .expectedStatus(
-            request.isFlags() ? PromotionStatus.ACTIVE: PromotionStatus.DELETED)
         .previousStatus(before.getStatus())
         .build();
   }

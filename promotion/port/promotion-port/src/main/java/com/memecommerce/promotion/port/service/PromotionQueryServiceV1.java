@@ -2,6 +2,7 @@ package com.memecommerce.promotion.port.service;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.entity.PromotionType;
 import com.memecommerce.promotion.port.usecase.query.GetMyPromotionPageQuery;
 import com.memecommerce.promotion.port.usecase.query.GetPromotionListQuery;
 import com.memecommerce.promotion.port.usecase.query.GetPromotionSummaryPageQuery;
@@ -16,4 +17,5 @@ public interface PromotionQueryServiceV1 {
   List<Promotion> getSoftDeleteTargets(Instant now);
   List<Promotion> getHardDeleteTargets(Instant now);
   List<Promotion> getMyList(String sub);
+  int countOverlappingRegistrationPeriod(PromotionType type, Instant startAt, Instant endAt);
 }

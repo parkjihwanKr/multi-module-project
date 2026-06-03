@@ -1,5 +1,6 @@
 package com.memecommerce.promotion.app.policy.register;
 
+import com.memecommerce.promotion.app.policy.PromotionPeriodWindowValidator;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
 import java.time.Instant;
@@ -49,7 +50,10 @@ public class RegisterPromotionPolicyImplV1 implements RegisterPromotionPolicy {
           "프로모션 시작 일시는 종료 일시보다 이전이어야 합니다.");
     }
 
-    // 6) 프로모션 기간이 상품 판매 기간 안에 포함되는지 검증
+    // 6) 프로모션 기간 요일/시간 검증
+    PromotionPeriodWindowValidator.validate(startAt, endAt);
+
+    // 7) 프로모션 기간이 상품 판매 기간 안에 포함되는지 검증
     if (startAt.isBefore(productOnSalesStartAt) || endAt.isAfter(productOnSalesEndAt)) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,

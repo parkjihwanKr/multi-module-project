@@ -18,7 +18,7 @@ public class PromotionValidator {
     requireNonBlank(PromotionDdbConstants.FIELD_ID, promotion.getId());
     requireNonBlank(PromotionDdbConstants.FIELD_PRODUCT_ID, promotion.getProductId());
     requireNonBlank(PromotionDdbConstants.FIELD_USER_SUB, promotion.getUserSub());
-    requireNonBlank(PromotionDdbConstants.FIELD_TYPE, promotion.getType());
+    requireNonNull(PromotionDdbConstants.FIELD_TYPE, promotion.getType());
     requireNonNull(PromotionDdbConstants.FIELD_STATUS, promotion.getStatus());
     requireNonNull(PromotionDdbConstants.FIELD_PROMOTION_FEE, promotion.getPromotionFee());
     requireNonNull(PromotionDdbConstants.FIELD_START_AT, promotion.getStartAt());

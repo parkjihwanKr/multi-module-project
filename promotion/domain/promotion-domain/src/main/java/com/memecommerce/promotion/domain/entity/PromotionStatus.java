@@ -78,4 +78,22 @@ public enum PromotionStatus {
     }
     throw new PromotionCustomException(PromotionExceptionCode.IS_NOT_DISPLAY_STATUS);
   }
+
+  public static boolean isAvailableSoftDelete(PromotionStatus status) {
+    Set<PromotionStatus> availableSet = Set.of(ENDED, REJECTED, DELETED);
+    for (PromotionStatus promotionStatus : availableSet) {
+      if (status.equals(promotionStatus))
+        return true;
+    }
+    return false;
+  }
+
+  public static boolean isAvailableRestore(PromotionStatus status) {
+    Set<PromotionStatus> availableSet = Set.of(DELETED);
+    for (PromotionStatus promotionStatus : availableSet) {
+      if (status.equals(promotionStatus))
+        return true;
+    }
+    return false;
+  }
 }

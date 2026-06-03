@@ -49,7 +49,7 @@ public class GetPromotionListResponse {
           .id(promotion.getId())
           .productId(promotion.getProductId())
           .userSub(promotion.getUserSub())
-          .type(promotion.getType())
+          .type(promotion.getType().getCode())
           .status(PromotionResponseSupport.statusCode(promotion.getStatus()))
           .previousStatus(PromotionResponseSupport.statusCode(promotion.getPreviousStatus()))
           .cancelReason(PromotionResponseSupport.cancelReasonCode(promotion.getCancelReason()))

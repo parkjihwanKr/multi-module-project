@@ -28,7 +28,7 @@ public class GetMyPromotionResponse {
         .id(promotion.getId())
         .productId(promotion.getProductId())
         .userSub(promotion.getUserSub())
-        .type(promotion.getType())
+        .type(promotion.getType() == null ? null : promotion.getType().name())
         .status(PromotionResponseSupport.statusCode(promotion.getStatus()))
         .previousStatus(PromotionResponseSupport.statusCode(promotion.getPreviousStatus()))
         .cancelReason(PromotionResponseSupport.cancelReasonCode(promotion.getCancelReason()))
