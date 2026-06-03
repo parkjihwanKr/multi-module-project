@@ -1,5 +1,8 @@
 package com.memecommerce.promotion.port.app;
 
-public interface ApplyPromotionApplicationServiceV1 {
+import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
+import com.memecommerce.promotion.port.usecase.response.PatchPromotionResponse;
 
+public interface ApplyPromotionApplicationServiceV1 {
+  PatchPromotionResponse apply(ApplyPromotionRequest request);
 }

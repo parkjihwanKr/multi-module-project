@@ -627,7 +627,6 @@ public final class PlatformWiring {
             PromotionWiring.applicationService(
                 userQueryOutboundPort(),
                 productQueryOutboundPort(),
-                paymentQueryOutboundPort(),
                 paymentCommandOutboundPort(),
                 paymentProviderGatewayService(),
                 notificationCommandOutboundPort());

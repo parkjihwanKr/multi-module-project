@@ -3,19 +3,20 @@ package com.memecommerce.promotion.api.converter;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.ConfirmPaymentDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.PatchDto;
+import com.memecommerce.promotion.api.dto.PromotionRequestDto.RefundDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.RegisterDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.RejectDto;
-import com.memecommerce.promotion.api.dto.PromotionRequestDto.RefundDto;
 import com.memecommerce.promotion.api.parser.PromotionApiParser;
 import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.GetMyPromotionPageRequest;
+import com.memecommerce.promotion.port.usecase.request.GetPromotionPerformanceRequest;
 import com.memecommerce.promotion.port.usecase.request.GetPromotionRegistrationPeriodRequest;
 import com.memecommerce.promotion.port.usecase.request.GetPromotionSummaryPageRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
+import com.memecommerce.promotion.port.usecase.request.RefundPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RegisterPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RejectPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.RefundPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.SoftDeleteOrRestorePromotionRequest;
 import java.time.Instant;
 
@@ -92,5 +93,10 @@ public class PromotionApiConverter {
   public static GetPromotionRegistrationPeriodRequest toGetPromotionRegistrationPeriodRequest(
       String sub, String type, String startAt, String endAt){
     return GetPromotionRegistrationPeriodRequest.of(sub, type, startAt, endAt);
+  }
+
+  public static GetPromotionPerformanceRequest toGetPerformanceRequest(
+      String sub, String id){
+    return GetPromotionPerformanceRequest.of(sub, id);
   }
 }

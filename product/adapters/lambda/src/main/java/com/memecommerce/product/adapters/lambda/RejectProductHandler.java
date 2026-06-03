@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.response.StandardResponse;
@@ -35,21 +36,26 @@ public class RejectProductHandler implements RequestHandler<APIGatewayV2HTTPEven
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    // 1) ?占쎄컙 痢≪젙
+    // 1) 시간 조회
     long t0 = System.nanoTime();
-
-    // 2) sub 추출
     var httpRequest = new ApiGwV2RequestAdapter(event);
-    String sub = AuthClaims.extractSub(httpRequest);
+    
     try {
-      // 3) ?占쏀뭹 ?占쎌씤 id 異붿텧
+      // 2) sub 추출
+      String sub = AuthClaims.extractSub(httpRequest);
+      if (sub == null || sub.isBlank())
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+      
+      // 3) Route path id 추출
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
-      // 4) ?占쏀뭹 ?占쎌씤 ?占쎌껌
+      // 4) 상품 승인/거절 요청
       ApproveRejectProductResponse response = productApplicationService.approveOrReject(
           ProductApiConverter.toApproveRejectRequest(sub, id, false));
 
-      // 5) 理쒖쥌 ?占쎈떟
+      // 5) 상품 승인/거절 최종 응답
       StandardResponse<ApproveRejectProductResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {

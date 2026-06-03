@@ -5,6 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
@@ -55,10 +56,10 @@ public class CreateEmojiPackHandler
     try {
       // 3) 인증 토큰에서 사용자 식별자 sub를 추출한다.
       String sub = AuthClaims.extractSub(httpRequest);
-      if (sub == null || sub.isBlank()) {
+      if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
-            "UNAUTHORIZED", "EmojiPack 생성 권한이 없습니다.", t0);
-      }
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
       // 4) 요청 Body를 EmojiPack 생성 DTO로 역직렬화한다.
       EmojiRequestDto.CreateOneDto dto =

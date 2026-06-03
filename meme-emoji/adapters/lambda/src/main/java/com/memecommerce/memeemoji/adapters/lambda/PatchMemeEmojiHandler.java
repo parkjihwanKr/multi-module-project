@@ -5,6 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
@@ -44,15 +45,18 @@ public class PatchMemeEmojiHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    // 1) ?占쎈떟 ?占쎄컙 痢≪젙
+    // 1) 시간 조회
     long t0 = System.nanoTime();
-
-    // 2) ?占쎌쬆 二쇱껜(sub)?占?怨듯넻 HTTP ?占쎈뙌??以占?
     var httpRequest = new ApiGwV2RequestAdapter(event);
-    String sub = AuthClaims.extractSub(httpRequest);
-
     try {
-      // 3) PATCH body ?占쎌떛 占?DTO ?占쏀슚??寃占?
+      // 2) sub 추출
+      String sub = AuthClaims.extractSub(httpRequest);
+      if (sub == null || sub.isBlank())
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+
+      // 3) PATCH RequestDto 검증
       MemeEmojiRequestDto.PatchOneDto dto =
           OM.readValue(httpRequest.body(), MemeEmojiRequestDto.PatchOneDto.class);
       var violations = VALIDATOR.validate(dto);
@@ -61,14 +65,14 @@ public class PatchMemeEmojiHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
       }
 
-      // 4) ?占쎌젙 ?占??meme-emoji id 異붿텧
+      // 4) Route Path id 추출
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
-      // 5) API DTO -> usecase request 蹂????patch 泥섎━
+      // 5) 밈모지 수정 요청
       PatchMemeEmojiResponse response =
           memeEmojiApplicationService.patch(MemeEmojiApiConverter.toPatchRequest(sub, id, dto));
 
-      // 6) ?占쏙옙? ?占쎄났 ?占쎈떟 諛섑솚
+      // 6) 밈모지 수정 최종 응답
       StandardResponse<PatchMemeEmojiResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {

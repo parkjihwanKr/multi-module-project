@@ -48,7 +48,7 @@ public class GetPromotionSummaryPageHandler
       PageRequest pageRequest = toPageRequest(httpRequest);
 
       PageResult<GetPromotionSummaryResponse> responsePage =
-          promotionApplicationService.getPromotionPage(
+          promotionApplicationService.getSummaryPage(
               PromotionApiConverter.toGetPromotionSummaryPageRequest(pageRequest));
       StandardResponse<PageResult<GetPromotionSummaryResponse>> payload =
           StandardResponse.ok(responsePage);

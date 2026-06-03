@@ -1,5 +1,8 @@
 package com.memecommerce.promotion.port.app;
 
-public interface ConfirmPromotionPaymentApplicationServiceV1 {
+import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
+import com.memecommerce.promotion.port.usecase.response.PatchPromotionResponse;
 
+public interface ConfirmPromotionPaymentApplicationServiceV1 {
+  PatchPromotionResponse confirmPayment(ConfirmPromotionPaymentRequest request);
 }
