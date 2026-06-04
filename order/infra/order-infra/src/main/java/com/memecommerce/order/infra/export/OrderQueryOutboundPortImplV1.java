@@ -9,6 +9,7 @@ import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.order.port.repository.OrderQueryRepositoryV1;
 import com.memecommerce.order.port.snapshot.OrderSnapshot;
 import lombok.RequiredArgsConstructor;
+import java.time.Instant;
 
 @RequiredArgsConstructor
 public class OrderQueryOutboundPortImplV1 implements OrderQueryOutboundPortV1 {
@@ -32,6 +33,11 @@ public class OrderQueryOutboundPortImplV1 implements OrderQueryOutboundPortV1 {
   public OrderSnapshot getById(String id) {
     Order order = findById(id);
     return OrderSnapshot.from(order);
+  }
+
+  @Override
+  public long countPaidByProductIdUntil(String productId, Instant paidUntil) {
+    return orderQueryRepository.countPaidByProductIdUntil(productId, paidUntil);
   }
 
   private Order findById(String id){

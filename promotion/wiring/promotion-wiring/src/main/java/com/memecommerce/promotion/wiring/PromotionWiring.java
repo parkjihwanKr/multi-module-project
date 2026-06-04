@@ -2,6 +2,9 @@ package com.memecommerce.promotion.wiring;
 
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
+import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
+import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
@@ -13,6 +16,8 @@ import com.memecommerce.promotion.app.PatchPromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.PromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.PromotionCompensateApplicationServiceImplV1;
 import com.memecommerce.promotion.app.PromotionRetentionApplicationServiceImplV1;
+import com.memecommerce.promotion.app.ProcessPromotionScheduleApplicationServiceImplV1;
+import com.memecommerce.promotion.app.ProcessDailyPromotionPerformanceApplicationServiceImplV1;
 import com.memecommerce.promotion.app.RefundPromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.RegisterPromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.RejectPromotionApplicationServiceImplV1;
@@ -26,6 +31,8 @@ import com.memecommerce.promotion.app.policy.apply.ApplyPromotionPolicy;
 import com.memecommerce.promotion.app.policy.apply.ApplyPromotionPolicyImplV1;
 import com.memecommerce.promotion.app.policy.confirm.ConfirmPromotionPaymentPolicy;
 import com.memecommerce.promotion.app.policy.confirm.ConfirmPromotionPaymentPolicyImplV1;
+import com.memecommerce.promotion.app.policy.processschedule.ProcessPromotionSchedulePolicy;
+import com.memecommerce.promotion.app.policy.processschedule.ProcessPromotionSchedulePolicyImplV1;
 import com.memecommerce.promotion.app.policy.reject.RejectPromotionPolicy;
 import com.memecommerce.promotion.app.policy.reject.RejectPromotionPolicyImplV1;
 import com.memecommerce.promotion.app.policy.registrationperiod.PromotionRegistrationPeriodPolicy;
@@ -34,12 +41,20 @@ import com.memecommerce.promotion.app.policy.register.RegisterPromotionPolicy;
 import com.memecommerce.promotion.app.policy.register.RegisterPromotionPolicyImplV1;
 import com.memecommerce.promotion.app.policy.softdelete.SoftDeleteOrRestorePromotionPolicy;
 import com.memecommerce.promotion.app.policy.softdelete.SoftDeleteOrRestorePromotionPolicyImplV1;
+import com.memecommerce.promotion.app.support.PromotionTargetResolver;
+import com.memecommerce.promotion.domain.factory.DailyPromotionPerformanceFactory;
 import com.memecommerce.promotion.domain.factory.PromotionFactory;
 import com.memecommerce.promotion.infra.repository.PromotionAtomicRepositoryImplV1;
 import com.memecommerce.promotion.infra.repository.PromotionQueryRepositoryImplV1;
+import com.memecommerce.promotion.infra.repository.DailyPromotionPerformanceAtomicRepositoryImplV1;
+import com.memecommerce.promotion.infra.repository.DailyPromotionPerformanceQueryRepositoryImplV1;
 import com.memecommerce.promotion.infra.service.PromotionCommandServiceImplV1;
 import com.memecommerce.promotion.infra.service.PromotionQueryServiceImplV1;
+import com.memecommerce.promotion.infra.service.DailyPromotionPerformanceCommandServiceImplV1;
+import com.memecommerce.promotion.infra.service.DailyPromotionPerformanceQueryServiceImplV1;
+import com.memecommerce.promotion.infra.service.PromotionSchedulerServiceImplV1;
 import com.memecommerce.promotion.infra.validator.PromotionValidator;
+import com.memecommerce.promotion.infra.validator.DailyPromotionPerformanceValidator;
 import com.memecommerce.promotion.port.app.ApplyPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.ConfirmPromotionPaymentApplicationServiceV1;
 import com.memecommerce.promotion.port.app.DeletePromotionApplicationServiceV1;
@@ -48,14 +63,22 @@ import com.memecommerce.promotion.port.app.PatchPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PromotionCompensateApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PromotionRetentionApplicationServiceV1;
+import com.memecommerce.promotion.port.app.ProcessPromotionScheduleApplicationServiceV1;
+import com.memecommerce.promotion.port.app.ProcessDailyPromotionPerformanceApplicationServiceV1;
 import com.memecommerce.promotion.port.app.RefundPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.RegisterPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.RejectPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.repository.PromotionAtomicRepositoryV1;
 import com.memecommerce.promotion.port.repository.PromotionQueryRepositoryV1;
+import com.memecommerce.promotion.port.repository.DailyPromotionPerformanceAtomicRepositoryV1;
+import com.memecommerce.promotion.port.repository.DailyPromotionPerformanceQueryRepositoryV1;
 import com.memecommerce.promotion.port.service.PromotionCommandServiceV1;
 import com.memecommerce.promotion.port.service.PromotionQueryServiceV1;
+import com.memecommerce.promotion.port.service.PromotionSchedulerServiceV1;
+import com.memecommerce.promotion.port.service.DailyPromotionPerformanceCommandServiceV1;
+import com.memecommerce.promotion.port.service.DailyPromotionPerformanceQueryServiceV1;
 import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.platform.aws.scheduler.SchedulerClients;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -67,13 +90,25 @@ public final class PromotionWiring {
   private static final String PROMOTION_TABLE =
       Optional.ofNullable(System.getenv("PROMOTION_TABLE"))
           .orElse("memecommerce-promotions");
+  private static final String DAILY_PROMOTION_PERFORMANCE_TABLE =
+      Optional.ofNullable(System.getenv("DAILY_PROMOTION_PERFORMANCE_TABLE"))
+          .orElse("memecommerce-daily-promotion-performances");
 
   private static volatile PromotionFactory cachedFactory;
+  private static volatile DailyPromotionPerformanceFactory cachedDailyPerformanceFactory;
   private static volatile PromotionValidator cachedValidator;
+  private static volatile DailyPromotionPerformanceValidator cachedDailyPerformanceValidator;
   private static volatile PromotionAtomicRepositoryV1 cachedAtomicRepository;
   private static volatile PromotionQueryRepositoryV1 cachedQueryRepository;
+  private static volatile DailyPromotionPerformanceAtomicRepositoryV1
+      cachedDailyPerformanceAtomicRepository;
+  private static volatile DailyPromotionPerformanceQueryRepositoryV1
+      cachedDailyPerformanceQueryRepository;
   private static volatile PromotionCommandServiceV1 cachedCommandService;
   private static volatile PromotionQueryServiceV1 cachedQueryService;
+  private static volatile DailyPromotionPerformanceCommandServiceV1
+      cachedDailyPerformanceCommandService;
+  private static volatile DailyPromotionPerformanceQueryServiceV1 cachedDailyPerformanceQueryService;
   private static volatile RegisterPromotionPolicy cachedRegistrationPolicy;
   private static volatile PatchPromotionPolicy cachedPatchPolicy;
   private static volatile RejectPromotionPolicy cachedRejectPolicy;
@@ -82,6 +117,7 @@ public final class PromotionWiring {
   private static volatile SoftDeleteOrRestorePromotionPolicy cachedSoftDeleteOrRestorePolicy;
   private static volatile HardDeletePromotionPolicy cachedHardDeletePolicy;
   private static volatile PromotionRegistrationPeriodPolicy cachedRegistrationPeriodPolicy;
+  private static volatile ProcessPromotionSchedulePolicy cachedProcessPromotionSchedulePolicy;
   private static volatile PromotionPolicies cachedPolicies;
   private static volatile PromotionCompensateApplicationServiceV1 cachedCompensateApplicationService;
   private static volatile GetPromotionApplicationServiceV1 cachedGetApplicationService;
@@ -94,9 +130,36 @@ public final class PromotionWiring {
   private static volatile RefundPromotionApplicationServiceV1 cachedRefundApplicationService;
   private static volatile ApplyPromotionApplicationServiceV1 cachedApplyApplicationService;
   private static volatile PromotionApplicationServiceV1 cachedApplicationService;
+  private static volatile ProcessPromotionScheduleApplicationServiceV1 cachedScheduleApplicationService;
+  private static volatile ProcessDailyPromotionPerformanceApplicationServiceV1
+      cachedDailyPerformanceApplicationService;
+  private static volatile PromotionSchedulerServiceV1 cachedSchedulerService;
 
   private static DynamoDbClient ddb() { return AwsClients.DDB; }
   private static Clock clock() { return PlatformClocks.utc(); }
+
+  private static PromotionSchedulerServiceV1 schedulerService() {
+    PromotionSchedulerServiceV1 local = cachedSchedulerService;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedSchedulerService != null) return cachedSchedulerService;
+      cachedSchedulerService =
+          new PromotionSchedulerServiceImplV1(
+              SchedulerClients.scheduler(),
+              requireEnv("PROMOTION_SCHEDULE_TARGET_LAMBDA_ARN"),
+              requireEnv("PROMOTION_SCHEDULER_ROLE_ARN"));
+      return cachedSchedulerService;
+    }
+  }
+
+  private static String requireEnv(String name) {
+    String value = System.getenv(name);
+    if (value == null || value.isBlank()) {
+      throw new IllegalStateException("Missing required env: " + name);
+    }
+    return value;
+  }
 
   public static PromotionValidator validator() {
     PromotionValidator local = cachedValidator;
@@ -109,6 +172,17 @@ public final class PromotionWiring {
     }
   }
 
+  private static DailyPromotionPerformanceValidator dailyPerformanceValidator() {
+    DailyPromotionPerformanceValidator local = cachedDailyPerformanceValidator;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedDailyPerformanceValidator != null) return cachedDailyPerformanceValidator;
+      cachedDailyPerformanceValidator = new DailyPromotionPerformanceValidator();
+      return cachedDailyPerformanceValidator;
+    }
+  }
+
   private static PromotionFactory factory() {
     PromotionFactory local = cachedFactory;
     if (local != null) return local;
@@ -117,6 +191,17 @@ public final class PromotionWiring {
       if (cachedFactory != null) return cachedFactory;
       cachedFactory = new PromotionFactory();
       return cachedFactory;
+    }
+  }
+
+  private static DailyPromotionPerformanceFactory dailyPerformanceFactory() {
+    DailyPromotionPerformanceFactory local = cachedDailyPerformanceFactory;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedDailyPerformanceFactory != null) return cachedDailyPerformanceFactory;
+      cachedDailyPerformanceFactory = new DailyPromotionPerformanceFactory();
+      return cachedDailyPerformanceFactory;
     }
   }
 
@@ -143,6 +228,36 @@ public final class PromotionWiring {
     }
   }
 
+  private static DailyPromotionPerformanceAtomicRepositoryV1 dailyPerformanceAtomicRepository() {
+    DailyPromotionPerformanceAtomicRepositoryV1 local = cachedDailyPerformanceAtomicRepository;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedDailyPerformanceAtomicRepository != null) {
+        return cachedDailyPerformanceAtomicRepository;
+      }
+      cachedDailyPerformanceAtomicRepository =
+          new DailyPromotionPerformanceAtomicRepositoryImplV1(
+              DAILY_PROMOTION_PERFORMANCE_TABLE, ddb(), dailyPerformanceValidator());
+      return cachedDailyPerformanceAtomicRepository;
+    }
+  }
+
+  private static DailyPromotionPerformanceQueryRepositoryV1 dailyPerformanceQueryRepository() {
+    DailyPromotionPerformanceQueryRepositoryV1 local = cachedDailyPerformanceQueryRepository;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedDailyPerformanceQueryRepository != null) {
+        return cachedDailyPerformanceQueryRepository;
+      }
+      cachedDailyPerformanceQueryRepository =
+          new DailyPromotionPerformanceQueryRepositoryImplV1(
+              DAILY_PROMOTION_PERFORMANCE_TABLE, ddb(), dailyPerformanceValidator());
+      return cachedDailyPerformanceQueryRepository;
+    }
+  }
+
   public static PromotionCommandServiceV1 commandService() {
     PromotionCommandServiceV1 local = cachedCommandService;
     if (local != null) return local;
@@ -163,6 +278,35 @@ public final class PromotionWiring {
       if (cachedQueryService != null) return cachedQueryService;
       cachedQueryService = new PromotionQueryServiceImplV1(queryRepository());
       return cachedQueryService;
+    }
+  }
+
+  private static DailyPromotionPerformanceCommandServiceV1 dailyPerformanceCommandService() {
+    DailyPromotionPerformanceCommandServiceV1 local = cachedDailyPerformanceCommandService;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedDailyPerformanceCommandService != null) {
+        return cachedDailyPerformanceCommandService;
+      }
+      cachedDailyPerformanceCommandService =
+          new DailyPromotionPerformanceCommandServiceImplV1(
+              dailyPerformanceFactory(), dailyPerformanceAtomicRepository());
+      return cachedDailyPerformanceCommandService;
+    }
+  }
+
+  private static DailyPromotionPerformanceQueryServiceV1 dailyPerformanceQueryService() {
+    DailyPromotionPerformanceQueryServiceV1 local = cachedDailyPerformanceQueryService;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedDailyPerformanceQueryService != null) {
+        return cachedDailyPerformanceQueryService;
+      }
+      cachedDailyPerformanceQueryService =
+          new DailyPromotionPerformanceQueryServiceImplV1(dailyPerformanceQueryRepository());
+      return cachedDailyPerformanceQueryService;
     }
   }
 
@@ -255,6 +399,17 @@ public final class PromotionWiring {
     }
   }
 
+  private static ProcessPromotionSchedulePolicy processPromotionSchedulePolicy() {
+    ProcessPromotionSchedulePolicy local = cachedProcessPromotionSchedulePolicy;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedProcessPromotionSchedulePolicy != null) return cachedProcessPromotionSchedulePolicy;
+      cachedProcessPromotionSchedulePolicy = new ProcessPromotionSchedulePolicyImplV1();
+      return cachedProcessPromotionSchedulePolicy;
+    }
+  }
+
   private static PromotionPolicies policies() {
     PromotionPolicies local = cachedPolicies;
     if (local != null) return local;
@@ -270,7 +425,8 @@ public final class PromotionWiring {
               confirmPaymentPolicy(),
               softDeleteOrRestorePolicy(),
               hardDeletePolicy(),
-              registrationPeriodPolicy());
+              registrationPeriodPolicy(),
+              processPromotionSchedulePolicy());
       return cachedPolicies;
     }
   }
@@ -301,6 +457,9 @@ public final class PromotionWiring {
   public static PromotionApplicationServiceV1 applicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
       ProductQueryOutboundPortV1 productQueryOutboundPort,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      OrderQueryOutboundPortV1 orderQueryOutboundPort,
       PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
       PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
@@ -311,16 +470,25 @@ public final class PromotionWiring {
       if (cachedApplicationService != null) return cachedApplicationService;
       cachedApplicationService =
           new PromotionApplicationServiceImplV1(
-              getApplicationService(userQueryOutboundPort),
+              getApplicationService(
+                  userQueryOutboundPort,
+                  productQueryOutboundPort,
+                  memeEmojiQueryOutboundPort,
+                  emojiQueryOutboundPort,
+                  orderQueryOutboundPort),
               deleteApplicationService(userQueryOutboundPort),
-              registerApplicationService(productQueryOutboundPort),
+              registerApplicationService(
+                  productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
               confirmPaymentApplicationService(
                   userQueryOutboundPort,
                   productQueryOutboundPort,
+                  memeEmojiQueryOutboundPort,
+                  emojiQueryOutboundPort,
                   paymentCommandOutboundPort,
                   paymentProviderGatewayService,
                   notificationCommandOutboundPort),
-              patchApplicationService(productQueryOutboundPort),
+              patchApplicationService(
+                  productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
               rejectApplicationService(userQueryOutboundPort),
               refundApplicationService(
                   userQueryOutboundPort,
@@ -332,7 +500,11 @@ public final class PromotionWiring {
   }
 
   private static GetPromotionApplicationServiceV1 getApplicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort) {
+      UserQueryOutboundPortV1 userQueryOutboundPort,
+      ProductQueryOutboundPortV1 productQueryOutboundPort,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      OrderQueryOutboundPortV1 orderQueryOutboundPort) {
     GetPromotionApplicationServiceV1 local = cachedGetApplicationService;
     if (local != null) return local;
 
@@ -341,8 +513,13 @@ public final class PromotionWiring {
       cachedGetApplicationService =
           new GetPromotionApplicationServiceImplV1(
               queryService(),
+              dailyPerformanceQueryService(),
               policies(),
-              userQueryOutboundPort);
+              userQueryOutboundPort,
+              targetResolver(
+                  productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
+              orderQueryOutboundPort,
+              clock());
       return cachedGetApplicationService;
     }
   }
@@ -365,7 +542,9 @@ public final class PromotionWiring {
   }
 
   private static RegisterPromotionApplicationServiceV1 registerApplicationService(
-      ProductQueryOutboundPortV1 productQueryOutboundPort) {
+      ProductQueryOutboundPortV1 productQueryOutboundPort,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort) {
     RegisterPromotionApplicationServiceV1 local = cachedRegisterApplicationService;
     if (local != null) return local;
 
@@ -376,7 +555,8 @@ public final class PromotionWiring {
               queryService(),
               commandService(),
               policies(),
-              productQueryOutboundPort
+              targetResolver(
+                  productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort)
           );
       return cachedRegisterApplicationService;
     }
@@ -385,6 +565,8 @@ public final class PromotionWiring {
   private static ConfirmPromotionPaymentApplicationServiceV1 confirmPaymentApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
       ProductQueryOutboundPortV1 productQueryOutboundPort,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
       PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
       PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
@@ -405,16 +587,20 @@ public final class PromotionWiring {
                   paymentProviderGatewayService,
                   notificationCommandOutboundPort),
               userQueryOutboundPort,
-              productQueryOutboundPort,
+              targetResolver(
+                  productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
               paymentCommandOutboundPort,
               paymentProviderGatewayService,
-              notificationCommandOutboundPort);
+              notificationCommandOutboundPort,
+              schedulerService());
       return cachedConfirmPaymentApplicationService;
     }
   }
 
   private static PatchPromotionApplicationServiceV1 patchApplicationService(
-      ProductQueryOutboundPortV1 productQueryOutboundPort) {
+      ProductQueryOutboundPortV1 productQueryOutboundPort,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort) {
     PatchPromotionApplicationServiceV1 local = cachedPatchApplicationService;
     if (local != null) return local;
 
@@ -425,7 +611,8 @@ public final class PromotionWiring {
               queryService(),
               commandService(),
               policies(),
-              productQueryOutboundPort);
+              targetResolver(
+                  productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort));
       return cachedPatchApplicationService;
     }
   }
@@ -490,5 +677,65 @@ public final class PromotionWiring {
         queryService(),
         commandService(),
         policies());
+  }
+
+  public static ProcessPromotionScheduleApplicationServiceV1 processScheduleApplicationService(
+      ProductQueryOutboundPortV1 productQueryOutboundPort,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      OrderQueryOutboundPortV1 orderQueryOutboundPort,
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
+    ProcessPromotionScheduleApplicationServiceV1 local = cachedScheduleApplicationService;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedScheduleApplicationService != null) return cachedScheduleApplicationService;
+      cachedScheduleApplicationService =
+          new ProcessPromotionScheduleApplicationServiceImplV1(
+              clock(),
+              policies(),
+              queryService(),
+              commandService(),
+              targetResolver(
+                  productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
+              orderQueryOutboundPort,
+              notificationCommandOutboundPort);
+      return cachedScheduleApplicationService;
+    }
+  }
+
+  public static ProcessDailyPromotionPerformanceApplicationServiceV1
+      processDailyPerformanceApplicationService(
+          ProductQueryOutboundPortV1 productQueryOutboundPort,
+          MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
+          EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+          OrderQueryOutboundPortV1 orderQueryOutboundPort) {
+    ProcessDailyPromotionPerformanceApplicationServiceV1 local =
+        cachedDailyPerformanceApplicationService;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedDailyPerformanceApplicationService != null) {
+        return cachedDailyPerformanceApplicationService;
+      }
+      cachedDailyPerformanceApplicationService =
+          new ProcessDailyPromotionPerformanceApplicationServiceImplV1(
+              clock(),
+              queryService(),
+              dailyPerformanceQueryService(),
+              dailyPerformanceCommandService(),
+              targetResolver(
+                  productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
+              orderQueryOutboundPort);
+      return cachedDailyPerformanceApplicationService;
+    }
+  }
+
+  private static PromotionTargetResolver targetResolver(
+      ProductQueryOutboundPortV1 productQueryOutboundPort,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort) {
+    return new PromotionTargetResolver(
+        productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort);
   }
 }

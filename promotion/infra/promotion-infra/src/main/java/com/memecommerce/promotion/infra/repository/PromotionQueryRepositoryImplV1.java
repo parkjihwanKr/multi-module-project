@@ -5,7 +5,8 @@ import com.memecommerce.platform.aws.ddb.codec.CursorCodec;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.domain.entity.PromotionType;
-import com.memecommerce.promotion.infra.constants.PromotionDdbConstants;
+import com.memecommerce.promotion.infra.constants.PromotionDdbExpressions;
+import com.memecommerce.promotion.infra.constants.PromotionDdbSchema;
 import com.memecommerce.promotion.infra.mapper.PromotionItemMapper;
 import com.memecommerce.promotion.infra.validator.PromotionValidator;
 import com.memecommerce.promotion.port.repository.PromotionQueryRepositoryV1;
@@ -50,7 +51,7 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
         dynamoDbClient.getItem(
                 GetItemRequest.builder()
                     .tableName(table)
-                    .key(Map.of(PromotionDdbConstants.FIELD_ID, stringAttr(id)))
+                    .key(Map.of(PromotionDdbSchema.FIELD_ID, stringAttr(id)))
                     .build())
             .item();
 
@@ -72,39 +73,33 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
     List<String> filters = new ArrayList<>();
 
     // 3) 공통 조회 필드명을 매핑한다.
-    names.put(PromotionDdbConstants.NAME_STATUS, PromotionDdbConstants.FIELD_STATUS);
-    names.put(PromotionDdbConstants.NAME_START_AT, PromotionDdbConstants.FIELD_START_AT);
-    names.put(PromotionDdbConstants.NAME_END_AT, PromotionDdbConstants.FIELD_END_AT);
-    names.put(PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+    names.put(PromotionDdbExpressions.NAME_STATUS, PromotionDdbSchema.FIELD_STATUS);
+    names.put(PromotionDdbExpressions.NAME_START_AT, PromotionDdbSchema.FIELD_START_AT);
+    names.put(PromotionDdbExpressions.NAME_END_AT, PromotionDdbSchema.FIELD_END_AT);
+    names.put(PromotionDdbExpressions.NAME_DELETED_AT, PromotionDdbSchema.FIELD_DELETED_AT);
 
     // 4) 상태와 노출 기준 시각 조건 값을 매핑한다.
-    values.put(PromotionDdbConstants.VALUE_STATUS, PromotionItemMapper.statusAttr(query.getStatus()));
+    values.put(PromotionDdbExpressions.VALUE_STATUS, PromotionItemMapper.statusAttr(query.getStatus()));
     values.put(
-        PromotionDdbConstants.VALUE_DISPLAY_AT,
+        PromotionDdbExpressions.VALUE_DISPLAY_AT,
         PromotionItemMapper.instantEpochMillisAttr(query.getDisplayAt()));
 
     // 5) 노출 가능한 Promotion만 필터링한다.
-    filters.add(PromotionDdbConstants.NAME_END_AT + " >= " + PromotionDdbConstants.VALUE_DISPLAY_AT);
-    filters.add("attribute_not_exists(" + PromotionDdbConstants.NAME_DELETED_AT + ")");
+    filters.add(PromotionDdbExpressions.filterEndAtGteDisplayAt());
+    filters.add(PromotionDdbExpressions.filterNotDeleted());
 
     // 6) 상품 ID 조건이 있으면 필터를 추가한다.
     if (query.getProductId() != null && !query.getProductId().isBlank()) {
-      names.put(PromotionDdbConstants.NAME_PRODUCT_ID, PromotionDdbConstants.FIELD_PRODUCT_ID);
-      values.put(PromotionDdbConstants.VALUE_PRODUCT_ID, stringAttr(query.getProductId()));
-      filters.add(
-          PromotionDdbConstants.NAME_PRODUCT_ID
-              + " = "
-              + PromotionDdbConstants.VALUE_PRODUCT_ID);
+      names.put(PromotionDdbExpressions.NAME_PRODUCT_ID, PromotionDdbSchema.FIELD_PRODUCT_ID);
+      values.put(PromotionDdbExpressions.VALUE_PRODUCT_ID, stringAttr(query.getProductId()));
+      filters.add(PromotionDdbExpressions.filterProductIdEquals());
     }
 
     // 7) Promotion 타입 조건이 있으면 필터를 추가한다.
     if (query.getType() != null && !query.getType().isBlank()) {
-      names.put(PromotionDdbConstants.NAME_TYPE, PromotionDdbConstants.FIELD_TYPE);
-      values.put(PromotionDdbConstants.VALUE_TYPE, stringAttr(query.getType()));
-      filters.add(
-          PromotionDdbConstants.NAME_TYPE
-              + " = "
-              + PromotionDdbConstants.VALUE_TYPE);
+      names.put(PromotionDdbExpressions.NAME_TYPE, PromotionDdbSchema.FIELD_TYPE);
+      values.put(PromotionDdbExpressions.VALUE_TYPE, stringAttr(query.getType()));
+      filters.add(PromotionDdbExpressions.filterTypeEquals());
     }
 
     // 8) GSI 기반 페이지 조회를 수행한다.
@@ -114,8 +109,8 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
       QueryRequest request =
           QueryRequest.builder()
               .tableName(table)
-              .indexName(PromotionDdbConstants.INDEX_STATUS_START_AT)
-              .keyConditionExpression(PromotionDdbConstants.KEY_CONDITION_STATUS_AND_START_AT_LTE)
+              .indexName(PromotionDdbSchema.INDEX_STATUS_START_AT)
+              .keyConditionExpression(PromotionDdbExpressions.keyStatusAndStartAtLte())
               .filterExpression(String.join(" AND ", filters))
               .expressionAttributeNames(names)
               .expressionAttributeValues(values)
@@ -147,7 +142,7 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
     // 1) 조회 조건 검증
     validator.requireNonNull("query", query);
     validator.requireNonNull("pageRequest", query.getPageRequest());
-    validator.requireNonNull(PromotionDdbConstants.FIELD_STATUS, query.getStatus());
+    validator.requireNonNull(PromotionDdbSchema.FIELD_STATUS, query.getStatus());
     validator.requireNonNull("displayAt", query.getDisplayAt());
 
     int size =
@@ -157,20 +152,20 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
 
     // 2) ACTIVE Promotion 페이지 조회 조건 구성
     Map<String, String> names = new HashMap<>();
-    names.put(PromotionDdbConstants.NAME_STATUS, PromotionDdbConstants.FIELD_STATUS);
-    names.put(PromotionDdbConstants.NAME_START_AT, PromotionDdbConstants.FIELD_START_AT);
-    names.put(PromotionDdbConstants.NAME_END_AT, PromotionDdbConstants.FIELD_END_AT);
-    names.put(PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+    names.put(PromotionDdbExpressions.NAME_STATUS, PromotionDdbSchema.FIELD_STATUS);
+    names.put(PromotionDdbExpressions.NAME_START_AT, PromotionDdbSchema.FIELD_START_AT);
+    names.put(PromotionDdbExpressions.NAME_END_AT, PromotionDdbSchema.FIELD_END_AT);
+    names.put(PromotionDdbExpressions.NAME_DELETED_AT, PromotionDdbSchema.FIELD_DELETED_AT);
 
     Map<String, AttributeValue> values = new HashMap<>();
-    values.put(PromotionDdbConstants.VALUE_STATUS, PromotionItemMapper.statusAttr(query.getStatus()));
+    values.put(PromotionDdbExpressions.VALUE_STATUS, PromotionItemMapper.statusAttr(query.getStatus()));
     values.put(
-        PromotionDdbConstants.VALUE_DISPLAY_AT,
+        PromotionDdbExpressions.VALUE_DISPLAY_AT,
         PromotionItemMapper.instantEpochMillisAttr(query.getDisplayAt()));
 
     List<String> filters = new ArrayList<>();
-    filters.add(PromotionDdbConstants.NAME_END_AT + " >= " + PromotionDdbConstants.VALUE_DISPLAY_AT);
-    filters.add("attribute_not_exists(" + PromotionDdbConstants.NAME_DELETED_AT + ")");
+    filters.add(PromotionDdbExpressions.filterEndAtGteDisplayAt());
+    filters.add(PromotionDdbExpressions.filterNotDeleted());
 
     List<Promotion> promotions = new ArrayList<>();
     Map<String, AttributeValue> lastEvaluatedKey =
@@ -181,8 +176,8 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
       QueryRequest.Builder requestBuilder =
           QueryRequest.builder()
               .tableName(table)
-              .indexName(PromotionDdbConstants.INDEX_STATUS_START_AT)
-              .keyConditionExpression(PromotionDdbConstants.KEY_CONDITION_STATUS_AND_START_AT_LTE)
+              .indexName(PromotionDdbSchema.INDEX_STATUS_START_AT)
+              .keyConditionExpression(PromotionDdbExpressions.keyStatusAndStartAtLte())
               .filterExpression(String.join(" AND ", filters))
               .expressionAttributeNames(names)
               .expressionAttributeValues(values)
@@ -224,11 +219,11 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
 
     // 2) userSub GSI 조회 조건 구성
     Map<String, String> names = new HashMap<>();
-    names.put(PromotionDdbConstants.NAME_USER_SUB, PromotionDdbConstants.FIELD_USER_SUB);
-    names.put(PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+    names.put(PromotionDdbExpressions.NAME_USER_SUB, PromotionDdbSchema.FIELD_USER_SUB);
+    names.put(PromotionDdbExpressions.NAME_DELETED_AT, PromotionDdbSchema.FIELD_DELETED_AT);
 
     Map<String, AttributeValue> values = new HashMap<>();
-    values.put(PromotionDdbConstants.VALUE_USER_SUB, stringAttr(query.getSub()));
+    values.put(PromotionDdbExpressions.VALUE_USER_SUB, stringAttr(query.getSub()));
 
     List<Promotion> promotions = new ArrayList<>();
     Map<String, AttributeValue> lastEvaluatedKey
@@ -239,13 +234,9 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
       QueryRequest.Builder requestBuilder =
           QueryRequest.builder()
               .tableName(table)
-              .indexName(PromotionDdbConstants.INDEX_USER_SUB_CREATED_AT)
-              .keyConditionExpression(
-                  PromotionDdbConstants.NAME_USER_SUB
-                      + " = "
-                      + PromotionDdbConstants.VALUE_USER_SUB)
-              .filterExpression(
-                  "attribute_not_exists(" + PromotionDdbConstants.NAME_DELETED_AT + ")")
+              .indexName(PromotionDdbSchema.INDEX_USER_SUB_CREATED_AT)
+              .keyConditionExpression(PromotionDdbExpressions.keyUserSub())
+              .filterExpression(PromotionDdbExpressions.filterNotDeleted())
               .expressionAttributeNames(names)
               .expressionAttributeValues(values)
               .scanIndexForward(false)
@@ -285,15 +276,15 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
     // 3) retention 조회에 필요한 필드명을 매핑한다.
     Map<String, String> names =
         Map.of(
-            PromotionDdbConstants.NAME_STATUS, PromotionDdbConstants.FIELD_STATUS,
-            PromotionDdbConstants.NAME_UPDATED_AT, PromotionDdbConstants.FIELD_UPDATED_AT,
-            PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+            PromotionDdbExpressions.NAME_STATUS, PromotionDdbSchema.FIELD_STATUS,
+            PromotionDdbExpressions.NAME_UPDATED_AT, PromotionDdbSchema.FIELD_UPDATED_AT,
+            PromotionDdbExpressions.NAME_DELETED_AT, PromotionDdbSchema.FIELD_DELETED_AT);
 
     // 4) 아직 삭제되지 않은 Promotion만 소프트 삭제 후보로 조회한다.
     return queryRetentionTargets(
         updatedAtThreshold,
         names,
-        "attribute_not_exists(" + PromotionDdbConstants.NAME_DELETED_AT + ")");
+        PromotionDdbExpressions.filterNotDeleted());
   }
 
   @Override
@@ -307,17 +298,15 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
     // 3) retention 조회에 필요한 필드명을 매핑한다.
     Map<String, String> names =
         Map.of(
-            PromotionDdbConstants.NAME_STATUS, PromotionDdbConstants.FIELD_STATUS,
-            PromotionDdbConstants.NAME_UPDATED_AT, PromotionDdbConstants.FIELD_UPDATED_AT,
-            PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+            PromotionDdbExpressions.NAME_STATUS, PromotionDdbSchema.FIELD_STATUS,
+            PromotionDdbExpressions.NAME_UPDATED_AT, PromotionDdbSchema.FIELD_UPDATED_AT,
+            PromotionDdbExpressions.NAME_DELETED_AT, PromotionDdbSchema.FIELD_DELETED_AT);
 
     // 4) deletedAt이 임계 시각 이전인 Promotion만 하드 삭제 후보로 조회한다.
     return queryRetentionTargets(
         deletedAtThreshold,
         names,
-        PromotionDdbConstants.NAME_DELETED_AT
-            + " <= "
-            + PromotionDdbConstants.VALUE_DELETED_AT_THRESHOLD);
+        PromotionDdbExpressions.filterDeletedAtLte());
   }
 
   @Override
@@ -327,12 +316,12 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
 
     // 2) 내 Promotion 목록 조회에 필요한 필드명을 매핑한다.
     Map<String, String> names = new HashMap<>();
-    names.put(PromotionDdbConstants.NAME_USER_SUB, PromotionDdbConstants.FIELD_USER_SUB);
-    names.put(PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+    names.put(PromotionDdbExpressions.NAME_USER_SUB, PromotionDdbSchema.FIELD_USER_SUB);
+    names.put(PromotionDdbExpressions.NAME_DELETED_AT, PromotionDdbSchema.FIELD_DELETED_AT);
 
     // 3) 내 Promotion 목록 조회에 필요한 조건 값을 매핑한다.
     Map<String, AttributeValue> values = new HashMap<>();
-    values.put(PromotionDdbConstants.VALUE_USER_SUB, stringAttr(sub));
+    values.put(PromotionDdbExpressions.VALUE_USER_SUB, stringAttr(sub));
 
     // 4) userSub GSI 기반으로 삭제되지 않은 내 Promotion 목록을 조회한다.
     List<Promotion> promotions = new ArrayList<>();
@@ -341,13 +330,9 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
       QueryRequest request =
           QueryRequest.builder()
               .tableName(table)
-              .indexName(PromotionDdbConstants.INDEX_USER_SUB_CREATED_AT)
-              .keyConditionExpression(
-                  PromotionDdbConstants.NAME_USER_SUB
-                      + " = "
-                      + PromotionDdbConstants.VALUE_USER_SUB)
-              .filterExpression(
-                  "attribute_not_exists(" + PromotionDdbConstants.NAME_DELETED_AT + ")")
+              .indexName(PromotionDdbSchema.INDEX_USER_SUB_CREATED_AT)
+              .keyConditionExpression(PromotionDdbExpressions.keyUserSub())
+              .filterExpression(PromotionDdbExpressions.filterNotDeleted())
               .expressionAttributeNames(names)
               .expressionAttributeValues(values)
               .exclusiveStartKey(lastEvaluatedKey)
@@ -377,23 +362,23 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
 
     Map<String, String> names =
         Map.of(
-            PromotionDdbConstants.NAME_STATUS, PromotionDdbConstants.FIELD_STATUS,
-            PromotionDdbConstants.NAME_START_AT, PromotionDdbConstants.FIELD_START_AT,
-            PromotionDdbConstants.NAME_END_AT, PromotionDdbConstants.FIELD_END_AT,
-            PromotionDdbConstants.NAME_TYPE, PromotionDdbConstants.FIELD_TYPE,
-            PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+            PromotionDdbExpressions.NAME_STATUS, PromotionDdbSchema.FIELD_STATUS,
+            PromotionDdbExpressions.NAME_START_AT, PromotionDdbSchema.FIELD_START_AT,
+            PromotionDdbExpressions.NAME_END_AT, PromotionDdbSchema.FIELD_END_AT,
+            PromotionDdbExpressions.NAME_TYPE, PromotionDdbSchema.FIELD_TYPE,
+            PromotionDdbExpressions.NAME_DELETED_AT, PromotionDdbSchema.FIELD_DELETED_AT);
 
     int total = 0;
     for (PromotionStatus status : registrationCandidateStatuses()) {
       Map<String, AttributeValue> values =
           Map.of(
-              PromotionDdbConstants.VALUE_STATUS,
+              PromotionDdbExpressions.VALUE_STATUS,
               PromotionItemMapper.statusAttr(status),
-              PromotionDdbConstants.VALUE_DISPLAY_AT,
+              PromotionDdbExpressions.VALUE_DISPLAY_AT,
               PromotionItemMapper.instantEpochMillisAttr(endAt),
-              PromotionDdbConstants.VALUE_START_AT,
+              PromotionDdbExpressions.VALUE_START_AT,
               PromotionItemMapper.instantEpochMillisAttr(startAt),
-              PromotionDdbConstants.VALUE_TYPE,
+              PromotionDdbExpressions.VALUE_TYPE,
               stringAttr(type.getCode()));
 
       Map<String, AttributeValue> lastEvaluatedKey = null;
@@ -401,19 +386,9 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
         QueryRequest request =
             QueryRequest.builder()
                 .tableName(table)
-                .indexName(PromotionDdbConstants.INDEX_STATUS_START_AT)
-                .keyConditionExpression(PromotionDdbConstants.KEY_CONDITION_STATUS_AND_START_AT_LTE)
-                .filterExpression(
-                    PromotionDdbConstants.NAME_END_AT
-                        + " >= "
-                        + PromotionDdbConstants.VALUE_START_AT
-                        + " AND "
-                        + PromotionDdbConstants.NAME_TYPE
-                        + " = "
-                        + PromotionDdbConstants.VALUE_TYPE
-                        + " AND attribute_not_exists("
-                        + PromotionDdbConstants.NAME_DELETED_AT
-                        + ")")
+                .indexName(PromotionDdbSchema.INDEX_STATUS_START_AT)
+                .keyConditionExpression(PromotionDdbExpressions.keyStatusAndStartAtLte())
+                .filterExpression(PromotionDdbExpressions.filterRegistrationOverlap())
                 .expressionAttributeNames(names)
                 .expressionAttributeValues(values)
                 .exclusiveStartKey(lastEvaluatedKey)
@@ -446,11 +421,11 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
     for (PromotionStatus status : PromotionStatus.values()) {
       Map<String, AttributeValue> values =
           Map.of(
-              PromotionDdbConstants.VALUE_STATUS,
+              PromotionDdbExpressions.VALUE_STATUS,
               PromotionItemMapper.statusAttr(status),
-              PromotionDdbConstants.VALUE_UPDATED_AT_CANDIDATE_THRESHOLD,
+              PromotionDdbExpressions.VALUE_UPDATED_AT_CANDIDATE_THRESHOLD,
               PromotionItemMapper.instantEpochMillisAttr(updatedAtUpperBound),
-              PromotionDdbConstants.VALUE_DELETED_AT_THRESHOLD,
+              PromotionDdbExpressions.VALUE_DELETED_AT_THRESHOLD,
               PromotionItemMapper.instantEpochMillisAttr(updatedAtUpperBound));
 
       Map<String, AttributeValue> lastEvaluatedKey = null;
@@ -458,9 +433,8 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
         QueryRequest request =
             QueryRequest.builder()
                 .tableName(table)
-                .indexName(PromotionDdbConstants.INDEX_UPDATED_AT)
-                .keyConditionExpression(
-                    PromotionDdbConstants.KEY_CONDITION_STATUS_AND_UPDATED_AT_LTE)
+                .indexName(PromotionDdbSchema.INDEX_UPDATED_AT)
+                .keyConditionExpression(PromotionDdbExpressions.keyStatusAndUpdatedAtLte())
                 .filterExpression(filterExpression)
                 .expressionAttributeNames(names)
                 .expressionAttributeValues(values)

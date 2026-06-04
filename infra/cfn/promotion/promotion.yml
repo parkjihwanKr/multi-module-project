@@ -11,12 +11,19 @@ Parameters:
   PromotionTableName:
     Type: String
     Default: "memecommerce-promotions"
+  DailyPromotionPerformanceTableName:
+    Type: String
+    Default: "memecommerce-daily-promotion-performances"
   UsersTableName:
     Type: String
     Default: "memecommerce-users"
   ProductsTableName:
     Type: String
     Default: "memecommerce-products"
+  OrdersTableName:
+    Type: String
+    Default: "memecommerce-orders"
+    Description: "Order DynamoDB table name used by promotion performance aggregation"
   PaymentTableName:
     Type: String
     Default: "memecommerce-payments"
@@ -125,6 +132,31 @@ Resources:
         - Key: Domain
           Value: promotion
 
+  DailyPromotionPerformancesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref DailyPromotionPerformanceTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: promotionId
+          AttributeType: S
+        - AttributeName: aggregationDate
+          AttributeType: S
+      KeySchema:
+        - AttributeName: promotionId
+          KeyType: HASH
+        - AttributeName: aggregationDate
+          KeyType: RANGE
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: promotion
+
   PromotionLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -158,6 +190,7 @@ Resources:
                 Resource:
                   - !GetAtt PromotionsTable.Arn
                   - !Sub "${PromotionsTable.Arn}/index/*"
+                  - !GetAtt DailyPromotionPerformancesTable.Arn
               - Sid: PromotionCrossDomainTables
                 Effect: Allow
                 Action:
@@ -174,6 +207,8 @@ Resources:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentOutboxTableName}"
@@ -192,6 +227,46 @@ Resources:
                   - sqs:GetQueueUrl
                 Resource:
                   - !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:memecommerce-notification-*"
+        - PolicyName: promotion-scheduler-management
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - scheduler:CreateSchedule
+                Resource: !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/promotion/*"
+              - Effect: Allow
+                Action:
+                  - iam:PassRole
+                Resource: !GetAtt PromotionSchedulerInvokeRole.Arn
+
+  PromotionScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: promotion
+
+  PromotionSchedulerInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-promotion-scheduler-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - scheduler.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+      Policies:
+        - PolicyName: invoke-promotion-schedule-handler
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - lambda:InvokeFunction
+                Resource: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-promotion-schedule-adapters-${DeployEnv}"
 
   PromotionHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -445,6 +520,45 @@ Resources:
           NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
           TOSS_BASE_URL: !Ref TossBaseUrl
           TOSS_SECRET_KEY: !Ref TossSecretKey
+          PROMOTION_SCHEDULE_TARGET_LAMBDA_ARN: !GetAtt ProcessPromotionScheduleFn.Arn
+          PROMOTION_SCHEDULER_ROLE_ARN: !GetAtt PromotionSchedulerInvokeRole.Arn
+
+  ProcessPromotionScheduleFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "process-promotion-schedule-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.ProcessPromotionScheduleHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref CleanupMemorySize
+      Timeout: !Ref CleanupTimeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ORDERS_TABLE: !Ref OrdersTableName
+
+  ProcessDailyPromotionPerformanceFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "process-daily-promotion-performance-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.promotion.adapters.lambda.ProcessDailyPromotionPerformanceHandler::handleRequest"
+      Role: !GetAtt PromotionLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref CleanupMemorySize
+      Timeout: !Ref CleanupTimeout
+      Environment:
+        Variables:
+          PROMOTION_TABLE: !Ref PromotionsTable
+          DAILY_PROMOTION_PERFORMANCE_TABLE: !Ref DailyPromotionPerformancesTable
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          ORDERS_TABLE: !Ref OrdersTableName
 
   RestorePromotionFn:
     Type: AWS::Lambda::Function
@@ -826,6 +940,9 @@ Outputs:
   PromotionTableArn:
     Description: "Promotion DynamoDB table ARN"
     Value: !GetAtt PromotionsTable.Arn
+  DailyPromotionPerformanceTableName:
+    Description: "Daily promotion performance DynamoDB table name"
+    Value: !Ref DailyPromotionPerformancesTable
   CleanupPromotionFunctionName:
     Description: "Promotion cleanup Lambda function name"
     Value: !Ref CleanupPromotionFn
@@ -835,3 +952,12 @@ Outputs:
   CleanupPromotionScheduleArn:
     Description: "Promotion cleanup schedule rule ARN"
     Value: !GetAtt PromotionCleanupSchedule.Arn
+  ProcessPromotionScheduleFunctionName:
+    Description: "EventBridge Scheduler target Lambda function name"
+    Value: !Ref ProcessPromotionScheduleFn
+  ProcessDailyPromotionPerformanceFunctionName:
+    Description: "Daily promotion performance Lambda function name"
+    Value: !Ref ProcessDailyPromotionPerformanceFn
+  PromotionScheduleGroupName:
+    Description: "EventBridge Scheduler group name for promotion start and end schedules"
+    Value: !Ref PromotionScheduleGroup

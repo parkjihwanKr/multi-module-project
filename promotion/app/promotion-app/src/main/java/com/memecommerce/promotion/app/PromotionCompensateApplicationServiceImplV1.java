@@ -82,7 +82,8 @@ public class PromotionCompensateApplicationServiceImplV1
     return SendPromotionCommand.paymentCompensationRequired(
         adminSnapshot.getSub(),
         failurePromotion.getId(),
-        command.getProductId(),
+        command.getTargetType(),
+        command.getTargetId(),
         compensateFailure.getMessage());
   }
 

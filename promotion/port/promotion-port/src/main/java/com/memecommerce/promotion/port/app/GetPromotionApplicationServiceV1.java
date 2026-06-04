@@ -18,6 +18,5 @@ public interface GetPromotionApplicationServiceV1 {
   PageResult<GetMyPromotionResponse> getMyPromotionPage(GetMyPromotionPageRequest request);
   GetPromotionRegistrationPeriodResponse getRegistrationPeriod(
       GetPromotionRegistrationPeriodRequest request);
-  GetPromotionPerformanceResponse getPerformance(
-      GetPromotionPerformanceRequest request);
+  GetPromotionPerformanceResponse getPerformance(GetPromotionPerformanceRequest request);
 }

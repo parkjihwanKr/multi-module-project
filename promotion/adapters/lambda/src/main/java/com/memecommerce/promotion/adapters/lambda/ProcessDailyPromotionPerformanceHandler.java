@@ -31,7 +31,8 @@ public class ProcessDailyPromotionPerformanceHandler
 
     applicationService.process(request);
     context.getLogger().log(
-        "ProcessDailyPromotionPerformanceHandler completed. promotionId=" + request.getPromotionId()
+        "ProcessDailyPromotionPerformanceHandler 프로세스가 성공하였습니다."
+            + " promotionId=" + request.getPromotionId()
             + ", aggregationDate=" + request.getAggregationDate() + "\n");
     return null;
   }

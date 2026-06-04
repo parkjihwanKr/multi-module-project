@@ -1,6 +1,7 @@
 package com.memecommerce.promotion.app.policy;
 
-import com.memecommerce.product.port.snapshot.ProductSalesSnapshot;
+import com.memecommerce.promotion.app.policy.processschedule.ProcessPromotionSchedulePolicy;
+import com.memecommerce.promotion.port.snapshot.PromotionTargetSnapshot;
 import com.memecommerce.promotion.app.policy.apply.ApplyPromotionPolicy;
 import com.memecommerce.promotion.app.policy.confirm.ConfirmPromotionPaymentPolicy;
 import com.memecommerce.promotion.app.policy.harddelete.HardDeletePromotionPolicy;
@@ -15,6 +16,7 @@ import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.domain.entity.PromotionType;
 import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
+import com.memecommerce.promotion.port.usecase.request.ProcessPromotionScheduleRequest;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,7 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   private final SoftDeleteOrRestorePromotionPolicy softDeleteOrRestore;
   private final HardDeletePromotionPolicy hardDelete;
   private final PromotionRegistrationPeriodPolicy registrationPeriod;
+  private final ProcessPromotionSchedulePolicy promotionSchedule;
 
   @Override
   public void validateRegister(
@@ -61,8 +64,8 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   public void validatePatch(
       Promotion before,
       PatchPromotionRequest request,
-      ProductSalesSnapshot productSalesSnapshot) {
-    patch.validate(before, request, productSalesSnapshot);
+      PromotionTargetSnapshot targetSnapshot) {
+    patch.validate(before, request, targetSnapshot);
   }
 
   @Override
@@ -112,5 +115,11 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   @Override
   public int registrationPeriodLimit(PromotionType type) {
     return registrationPeriod.registrationLimit(type);
+  }
+
+  @Override
+  public void validateProcessScheduler(
+      ProcessPromotionScheduleRequest request, Promotion promotion) {
+    promotionSchedule.validate(request, promotion);
   }
 }

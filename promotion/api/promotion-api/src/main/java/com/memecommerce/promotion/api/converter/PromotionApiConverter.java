@@ -18,7 +18,10 @@ import com.memecommerce.promotion.port.usecase.request.RefundPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RegisterPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.RejectPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.SoftDeleteOrRestorePromotionRequest;
+import com.memecommerce.promotion.port.usecase.request.ProcessPromotionScheduleRequest;
+import com.memecommerce.promotion.port.usecase.request.ProcessDailyPromotionPerformanceRequest;
 import java.time.Instant;
+import java.util.Map;
 
 public class PromotionApiConverter {
   private PromotionApiConverter(){}
@@ -29,7 +32,8 @@ public class PromotionApiConverter {
     PromotionApiParser.validatePeriod(startAt, endAt);
     return RegisterPromotionRequest.of(
         sub,
-        dto.getProductId(),
+        dto.getTargetType(),
+        dto.getTargetId(),
         dto.getType(),
         dto.getTitle(),
         dto.getDescription(),
@@ -70,7 +74,7 @@ public class PromotionApiConverter {
         sub,
         id,
         dto.getPaymentKey(),
-        Long.parseLong(dto.getAmount()),
+        PromotionApiParser.parseLong(dto.getAmount()),
         dto.getIdempotencyKey(),
         dto.getCurrency());
   }
@@ -98,5 +102,29 @@ public class PromotionApiConverter {
   public static GetPromotionPerformanceRequest toGetPerformanceRequest(
       String sub, String id){
     return GetPromotionPerformanceRequest.of(sub, id);
+  }
+
+  public static ProcessPromotionScheduleRequest toProcessScheduleRequest(
+      Map<String, Object> event) {
+    if (event == null)
+      throw new IllegalArgumentException("프로모션 스케줄 이벤트가 필요합니다.");
+
+    String targetType = PromotionApiParser.stringValue(event, "targetType");
+    String targetId = PromotionApiParser.stringValue(event, "targetId");
+    return ProcessPromotionScheduleRequest.of(
+        PromotionApiParser.stringValue(event, "process"),
+        PromotionApiParser.stringValue(event, "promotionId"),
+        targetType == null ? "PRODUCT" : targetType,
+        targetId == null ? PromotionApiParser.stringValue(event, "productId") : targetId);
+  }
+
+  public static ProcessDailyPromotionPerformanceRequest toProcessDailyPerformanceRequest(
+      Map<String, Object> event) {
+    if (event == null) {
+      throw new IllegalArgumentException("프로모션 일별 성과 집계 이벤트가 필요합니다.");
+    }
+    return ProcessDailyPromotionPerformanceRequest.of(
+        PromotionApiParser.stringValue(event, "promotionId"),
+        PromotionApiParser.stringValue(event, "aggregationDate"));
   }
 }

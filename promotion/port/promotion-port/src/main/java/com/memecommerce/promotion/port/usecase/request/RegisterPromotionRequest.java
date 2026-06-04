@@ -2,6 +2,7 @@ package com.memecommerce.promotion.port.usecase.request;
 
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.promotion.domain.entity.PromotionType;
+import com.memecommerce.promotion.domain.entity.PromotionTargetType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.Builder;
@@ -11,7 +12,8 @@ import lombok.Getter;
 public class RegisterPromotionRequest {
 
   private final String sub;
-  private final String productId;
+  private final PromotionTargetType targetType;
+  private final String targetId;
   private final PromotionType type;
   private final String title;
   private final String description;
@@ -22,7 +24,8 @@ public class RegisterPromotionRequest {
   @Builder
   private RegisterPromotionRequest(
       String sub,
-      String productId,
+      String targetType,
+      String targetId,
       String type,
       String title,
       String description,
@@ -31,7 +34,8 @@ public class RegisterPromotionRequest {
       Instant endAt
   ) {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
-    this.productId = ValidationAssert.requireNonBlank("productId", productId);
+    this.targetType = PromotionTargetType.from(targetType);
+    this.targetId = ValidationAssert.requireNonBlank("targetId", targetId);
     this.type = PromotionType.from(type);
     this.title = ValidationAssert.trimToNull(title);
     this.description = ValidationAssert.trimToNull(description);
@@ -49,7 +53,8 @@ public class RegisterPromotionRequest {
 
   public static RegisterPromotionRequest of(
       String sub,
-      String productId,
+      String targetType,
+      String targetId,
       String type,
       String title,
       String description,
@@ -59,7 +64,8 @@ public class RegisterPromotionRequest {
   ) {
     return RegisterPromotionRequest.builder()
         .sub(sub)
-        .productId(productId)
+        .targetType(targetType)
+        .targetId(targetId)
         .type(type)
         .title(title)
         .description(description)

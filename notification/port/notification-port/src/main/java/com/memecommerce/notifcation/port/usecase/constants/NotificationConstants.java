@@ -45,6 +45,11 @@ public class NotificationConstants {
   public static final String EVENT_TYPE_PROMOTION_PAYMENT_COMPENSATION_REQUIRED =
       eventType(EVENT_DOMAIN_PROMOTION, "PAYMENT_COMPENSATION_REQUIRED");
   public static final String CATEGORY_PROMOTION_PAYMENT = "PROMOTION_PAYMENT";
+  public static final String EVENT_TYPE_PROMOTION_STARTED =
+      eventType(EVENT_DOMAIN_PROMOTION, "STARTED");
+  public static final String EVENT_TYPE_PROMOTION_ENDED =
+      eventType(EVENT_DOMAIN_PROMOTION, "ENDED");
+  public static final String CATEGORY_PROMOTION_SCHEDULE = "PROMOTION_SCHEDULE";
   public static final String SOURCE_DOMAIN_ORDER = "order";
   public static final String SOURCE_AGGREGATE_TYPE_ORDER = "Order";
   public static final String EVENT_TYPE_ORDER_PAYMENT_FAILURE =

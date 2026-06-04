@@ -17,11 +17,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.time.Instant;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
+import software.amazon.awssdk.services.dynamodb.model.Select;
 
 public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
 
@@ -122,6 +124,36 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
 
     // 4) 조회된 주문 Item을 도메인 객체로 변환
     return Optional.of(OrderItemMapper.toDomain(response.items().get(0)));
+  }
+
+  @Override
+  public long countPaidByProductIdUntil(String productId, Instant paidUntil) {
+    validator.validateProductPaidUntil(productId, paidUntil);
+
+    long count = 0L;
+    Map<String, AttributeValue> exclusiveStartKey = null;
+    do {
+      QueryRequest.Builder request =
+          QueryRequest.builder()
+              .tableName(table)
+              .indexName(OrderIndexHint.PRODUCT_ID_PAID_AT_INDEX)
+              .keyConditionExpression("productId = :productId AND paidAt <= :paidUntil")
+              .expressionAttributeValues(
+                  Map.of(
+                      ":productId", AttributeValue.fromS(productId),
+                      ":paidUntil", AttributeValue.fromN(Long.toString(paidUntil.toEpochMilli()))))
+              .select(Select.COUNT);
+
+      if (exclusiveStartKey != null && !exclusiveStartKey.isEmpty()) {
+        request.exclusiveStartKey(exclusiveStartKey);
+      }
+
+      QueryResponse response = dynamoDbClient.query(request.build());
+      count += response.count();
+      exclusiveStartKey = response.lastEvaluatedKey();
+    } while (exclusiveStartKey != null && !exclusiveStartKey.isEmpty());
+
+    return count;
   }
 
   @Override

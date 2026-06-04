@@ -1,7 +1,7 @@
 package com.memecommerce.promotion.port.service;
 
-import com.memecommerce.promotion.domain.entity.DailyPromotionPerformance;
+import com.memecommerce.promotion.port.usecase.command.DailyPromotionPerformanceCommand;
 
 public interface DailyPromotionPerformanceCommandServiceV1 {
-  boolean createIfAbsent(DailyPromotionPerformance performance);
+  boolean createIfAbsent(DailyPromotionPerformanceCommand command);
 }

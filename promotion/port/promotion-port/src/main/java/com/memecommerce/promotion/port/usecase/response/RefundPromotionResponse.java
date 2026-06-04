@@ -9,6 +9,8 @@ import lombok.Getter;
 public class RefundPromotionResponse {
   private final String id;
   private final String productId;
+  private final String targetType;
+  private final String targetId;
   private final String userSub;
   private final String status;
   private final String previousStatus;
@@ -23,6 +25,8 @@ public class RefundPromotionResponse {
     return RefundPromotionResponse.builder()
         .id(promotion.getId())
         .productId(promotion.getProductId())
+        .targetType(promotion.getTargetType().getCode())
+        .targetId(promotion.getTargetId())
         .userSub(promotion.getUserSub())
         .status(PromotionResponseSupport.statusCode(promotion.getStatus()))
         .previousStatus(PromotionResponseSupport.statusCode(promotion.getPreviousStatus()))

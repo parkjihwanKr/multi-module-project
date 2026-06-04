@@ -30,7 +30,7 @@ public class ProcessPromotionScheduleHandler
         PromotionApiConverter.toProcessScheduleRequest(event);
     applicationService.process(request);
     context.getLogger().log(
-        "ProcessPromotionScheduleHandler completed. process=" + request.getProcess()
+        "ProcessPromotionScheduleHandler 프로세스가 성공하였습니다. process=" + request.getProcess()
             + ", promotionId=" + request.getPromotionId() + "\n");
     return null;
   }

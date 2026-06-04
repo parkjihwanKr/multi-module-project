@@ -38,6 +38,8 @@ public final class Promotion {
 
   private final String id;
   private final String productId;
+  private final PromotionTargetType targetType;
+  private final String targetId;
   private final String userSub;
   private final PromotionType type;
   private final PromotionStatus status;
@@ -46,6 +48,12 @@ public final class Promotion {
   private final String title;
   private final String description;
   private final BigDecimal promotionFee;
+  private final Long beforePromotionViewCount;
+  private final Long beforePromotionOrderCount;
+  private final Long afterPromotionViewCount;
+  private final Long afterPromotionOrderCount;
+  private final Instant performanceStartedAt;     // 스케줄러가 시작 기준값 저장 완료 시각
+  private final Instant performanceEndedAt;       // 스케줄러가 종료 기준값 저장 완료 시각
   private final Instant startAt;
   private final Instant endAt;
   private final Instant createdAt;
@@ -56,6 +64,8 @@ public final class Promotion {
   public Promotion(
       String id,
       String productId,
+      PromotionTargetType targetType,
+      String targetId,
       String userSub,
       PromotionType type,
       PromotionStatus status,
@@ -64,6 +74,12 @@ public final class Promotion {
       String title,
       String description,
       BigDecimal promotionFee,
+      Long beforePromotionViewCount,
+      Long beforePromotionOrderCount,
+      Long afterPromotionViewCount,
+      Long afterPromotionOrderCount,
+      Instant performanceStartedAt,
+      Instant performanceEndedAt,
       Instant startAt,
       Instant endAt,
       Instant createdAt,
@@ -73,6 +89,8 @@ public final class Promotion {
   ) {
     this.id = id;
     this.productId = productId;
+    this.targetType = targetType;
+    this.targetId = targetId;
     this.userSub = userSub;
     this.type = type;
     this.status = status;
@@ -81,6 +99,12 @@ public final class Promotion {
     this.title = title;
     this.description = description;
     this.promotionFee = promotionFee;
+    this.beforePromotionViewCount = beforePromotionViewCount;
+    this.beforePromotionOrderCount = beforePromotionOrderCount;
+    this.afterPromotionViewCount = afterPromotionViewCount;
+    this.afterPromotionOrderCount = afterPromotionOrderCount;
+    this.performanceStartedAt = performanceStartedAt;
+    this.performanceEndedAt = performanceEndedAt;
     this.startAt = startAt;
     this.endAt = endAt;
     this.createdAt = createdAt;
@@ -96,6 +120,17 @@ public final class Promotion {
   @DynamoDbAttribute("productId")
   @DynamoDbSecondaryPartitionKey(indexNames = { "ProductIdIndex" })
   public String getProductId() { return productId; }
+
+  @DynamoDbAttribute("targetType")
+  @DynamoDbConvertedBy(PromotionTargetTypeConverter.class)
+  public PromotionTargetType getTargetType() {
+    return targetType == null ? PromotionTargetType.PRODUCT : targetType;
+  }
+
+  @DynamoDbAttribute("targetId")
+  public String getTargetId() {
+    return targetId == null ? productId : targetId;
+  }
 
   @DynamoDbAttribute("userSub")
   @DynamoDbSecondaryPartitionKey(indexNames = { "UserSubCreatedAtIndex" })
@@ -126,6 +161,26 @@ public final class Promotion {
 
   @DynamoDbAttribute("promotionFee")
   public BigDecimal getPromotionFee() { return promotionFee; }
+
+  @DynamoDbAttribute("beforePromotionViewCount")
+  public Long getBeforePromotionViewCount() { return beforePromotionViewCount; }
+
+  @DynamoDbAttribute("beforePromotionOrderCount")
+  public Long getBeforePromotionOrderCount() { return beforePromotionOrderCount; }
+
+  @DynamoDbAttribute("afterPromotionViewCount")
+  public Long getAfterPromotionViewCount() { return afterPromotionViewCount; }
+
+  @DynamoDbAttribute("afterPromotionOrderCount")
+  public Long getAfterPromotionOrderCount() { return afterPromotionOrderCount; }
+
+  @DynamoDbAttribute("performanceStartedAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getPerformanceStartedAt() { return performanceStartedAt; }
+
+  @DynamoDbAttribute("performanceEndedAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getPerformanceEndedAt() { return performanceEndedAt; }
 
   @DynamoDbAttribute("startAt")
   @DynamoDbSecondarySortKey(indexNames = { "StatusStartAtIndex" })
@@ -158,6 +213,8 @@ public final class Promotion {
   public static final class Builder {
     private String id;
     private String productId;
+    private PromotionTargetType targetType;
+    private String targetId;
     private String userSub;
     private PromotionType type;
     private PromotionStatus status;
@@ -166,6 +223,12 @@ public final class Promotion {
     private String title;
     private String description;
     private BigDecimal promotionFee;
+    private Long beforePromotionViewCount;
+    private Long beforePromotionOrderCount;
+    private Long afterPromotionViewCount;
+    private Long afterPromotionOrderCount;
+    private Instant performanceStartedAt;
+    private Instant performanceEndedAt;
     private Instant startAt;
     private Instant endAt;
     private Instant createdAt;
@@ -177,6 +240,8 @@ public final class Promotion {
 
     public Builder id(String v) { this.id = v; return this; }
     public Builder productId(String v) { this.productId = v; return this; }
+    public Builder targetType(PromotionTargetType v) { this.targetType = v; return this; }
+    public Builder targetId(String v) { this.targetId = v; return this; }
     public Builder userSub(String v) { this.userSub = v; return this; }
     public Builder type(PromotionType v) { this.type = v; return this; }
     public Builder status(PromotionStatus v) { this.status = v; return this; }
@@ -185,6 +250,12 @@ public final class Promotion {
     public Builder title(String v) { this.title = v; return this; }
     public Builder description(String v) { this.description = v; return this; }
     public Builder promotionFee(BigDecimal v) { this.promotionFee = v; return this; }
+    public Builder beforePromotionViewCount(Long v) { this.beforePromotionViewCount = v; return this; }
+    public Builder beforePromotionOrderCount(Long v) { this.beforePromotionOrderCount = v; return this; }
+    public Builder afterPromotionViewCount(Long v) { this.afterPromotionViewCount = v; return this; }
+    public Builder afterPromotionOrderCount(Long v) { this.afterPromotionOrderCount = v; return this; }
+    public Builder performanceStartedAt(Instant v) { this.performanceStartedAt = v; return this; }
+    public Builder performanceEndedAt(Instant v) { this.performanceEndedAt = v; return this; }
     public Builder startAt(Instant v) { this.startAt = v; return this; }
     public Builder endAt(Instant v) { this.endAt = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
@@ -196,6 +267,8 @@ public final class Promotion {
       return new Promotion(
           id,
           productId,
+          targetType,
+          targetId,
           userSub,
           type,
           status,
@@ -204,6 +277,12 @@ public final class Promotion {
           title,
           description,
           promotionFee,
+          beforePromotionViewCount,
+          beforePromotionOrderCount,
+          afterPromotionViewCount,
+          afterPromotionOrderCount,
+          performanceStartedAt,
+          performanceEndedAt,
           startAt,
           endAt,
           createdAt,

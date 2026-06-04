@@ -2,7 +2,8 @@ package com.memecommerce.promotion.infra.repository;
 
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
-import com.memecommerce.promotion.infra.constants.PromotionDdbConstants;
+import com.memecommerce.promotion.infra.constants.PromotionDdbExpressions;
+import com.memecommerce.promotion.infra.constants.PromotionDdbSchema;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -28,6 +29,6 @@ public class PromotionRepositorySupport {
     if (id == null || id.isBlank()) {
       throw new PromotionCustomException(PromotionExceptionCode.NOT_FOUND);
     }
-    return Map.of(PromotionDdbConstants.FIELD_ID, AttributeValue.fromS(id));
+    return Map.of(PromotionDdbSchema.FIELD_ID, AttributeValue.fromS(id));
   }
 }

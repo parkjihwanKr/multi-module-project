@@ -17,6 +17,7 @@ public class MemeEmojiPackSnapshot {
   private final List<MemeEmojiImageRef> memeEmojiImageRefs;
   private final String primaryImageKey;
   private final BigDecimal price;
+  private final String ownerSub;
 
   @Builder
   private MemeEmojiPackSnapshot(
@@ -26,7 +27,8 @@ public class MemeEmojiPackSnapshot {
       String description,
       List<MemeEmojiImageRef> memeEmojiImageRefs,
       String primaryImageKey,
-      BigDecimal price) {
+      BigDecimal price,
+      String ownerSub) {
     this.id = id;
     this.emojiId = emojiId;
     this.name = name;
@@ -35,6 +37,7 @@ public class MemeEmojiPackSnapshot {
         memeEmojiImageRefs == null ? List.of() : List.copyOf(memeEmojiImageRefs);
     this.primaryImageKey = primaryImageKey;
     this.price = price;
+    this.ownerSub = ownerSub;
   }
   
   public static MemeEmojiPackSnapshot from(MemeEmojiPack memeEmojiPack){
@@ -48,6 +51,7 @@ public class MemeEmojiPackSnapshot {
         .memeEmojiImageRefs(memeEmojiPack.getMemeEmojiImageRefs())
         .primaryImageKey(primaryImageRef == null ? null : primaryImageRef.getKey())
         .price(memeEmojiPack.getPrice())
+        .ownerSub(memeEmojiPack.getOwnerSub())
         .build();
   }
 }

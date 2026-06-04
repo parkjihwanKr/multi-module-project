@@ -1,10 +1,18 @@
 package com.memecommerce.promotion.app;
 
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.common.utils.UseCaseSupport;
+import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
+import com.memecommerce.promotion.app.support.PromotionTargetResolver;
 import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.entity.PromotionTargetType;
+import com.memecommerce.promotion.domain.exception.PromotionCustomException;
+import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
 import com.memecommerce.promotion.port.app.GetPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.service.PromotionQueryServiceV1;
+import com.memecommerce.promotion.port.service.DailyPromotionPerformanceQueryServiceV1;
+import com.memecommerce.promotion.port.snapshot.PromotionTargetSnapshot;
 import com.memecommerce.promotion.port.usecase.query.GetMyPromotionPageQuery;
 import com.memecommerce.promotion.port.usecase.query.GetPromotionSummaryPageQuery;
 import com.memecommerce.promotion.port.usecase.request.GetMyPromotionPageRequest;
@@ -17,14 +25,21 @@ import com.memecommerce.promotion.port.usecase.response.GetPromotionRegistration
 import com.memecommerce.promotion.port.usecase.response.GetPromotionResponse;
 import com.memecommerce.promotion.port.usecase.response.GetPromotionSummaryResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import java.time.Clock;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class GetPromotionApplicationServiceImplV1 implements GetPromotionApplicationServiceV1 {
   private final PromotionQueryServiceV1 queryService;
+  private final DailyPromotionPerformanceQueryServiceV1 dailyPerformanceQueryService;
   private final PromotionPolicies policies;
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
+  private final PromotionTargetResolver targetResolver;
+  private final OrderQueryOutboundPortV1 orderQueryOutboundPort;
+  private final Clock clock;
 
   @Override
   public PageResult<GetPromotionSummaryResponse> getSummaryPage(
@@ -78,8 +93,70 @@ public class GetPromotionApplicationServiceImplV1 implements GetPromotionApplica
   }
 
   @Override
-  public GetPromotionPerformanceResponse getPerformance(
-      GetPromotionPerformanceRequest request) {
-    return null;
+  public GetPromotionPerformanceResponse getPerformance(GetPromotionPerformanceRequest request) {
+    UserIdentitySnapshot userIdentitySnapshot
+        = userQueryOutboundPort.getIdentitySnapshot(request.getSub());
+
+    Promotion promotion = queryService.getById(request.getId());
+    if (!promotion.getUserSub().equals(userIdentitySnapshot.getSub())
+        && !"ADMIN".equalsIgnoreCase(userIdentitySnapshot.getRole())) {
+      throw new PromotionCustomException(PromotionExceptionCode.GET_PRODUCTS_FORBIDDEN);
+    }
+
+    PromotionTargetSnapshot target =
+        targetResolver.get(promotion.getTargetType(), promotion.getTargetId());
+
+    Instant capturedAt = Instant.now(clock);
+    long afterViewCount =
+        promotion.getAfterPromotionViewCount() == null
+            ? target.requireViewCount()
+            : promotion.getAfterPromotionViewCount();
+    long afterOrderCount =
+        promotion.getAfterPromotionOrderCount() == null
+            ? getOrderCount(target.getType(), target.getId(), capturedAt)
+            : promotion.getAfterPromotionOrderCount();
+    long beforeViewCount = defaultCount(promotion.getBeforePromotionViewCount());
+    long beforeOrderCount = defaultCount(promotion.getBeforePromotionOrderCount());
+    long promotionViewCount = Math.max(0L, afterViewCount - beforeViewCount);
+    long promotionOrderCount = Math.max(0L, afterOrderCount - beforeOrderCount);
+
+    String startedAt = UseCaseSupport.isoInstant(promotion.getStartAt());
+    String endedAt = UseCaseSupport.isoInstant(promotion.getEndAt());
+    return GetPromotionPerformanceResponse.of(
+        promotion.getId(),
+        target.getId(),
+        target.getType().getCode(),
+        target.getName(),
+        GetPromotionPerformanceResponse.PeriodPerformanceResponse.of(
+            startedAt,
+            endedAt,
+            promotionViewCount,
+            promotionOrderCount),
+        GetPromotionPerformanceResponse.ComparedPerformanceResponse.of(
+            startedAt,
+            endedAt,
+            promotionViewCount,
+            promotionOrderCount,
+            beforeViewCount,
+            beforeOrderCount),
+        dailyPerformanceQueryService.getList(promotion.getId()).stream()
+            .map(performance ->
+                GetPromotionPerformanceResponse.DailyPerformanceResponse.of(
+                    performance.getAggregationDate(),
+                    defaultCount(performance.getDailyViewCount()),
+                    defaultCount(performance.getDailyOrderCount())))
+            .toList());
+  }
+
+  private long defaultCount(Long value) {
+    return value == null ? 0L : value;
+  }
+
+  private long getOrderCount(PromotionTargetType targetType, String targetId, Instant capturedAt) {
+    if (targetType != PromotionTargetType.PRODUCT) {
+      throw new IllegalStateException(
+          targetType.getCode() + " 대상의 주문 집계 OutboundPort가 필요합니다.");
+    }
+    return orderQueryOutboundPort.countPaidByProductIdUntil(targetId, capturedAt);
   }
 }

@@ -1,5 +1,7 @@
 package com.memecommerce.promotion.port.usecase.command;
 
+import com.memecommerce.promotion.domain.entity.PromotionType;
+import com.memecommerce.promotion.domain.entity.PromotionTargetType;
 import com.memecommerce.promotion.port.usecase.request.RegisterPromotionRequest;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -10,8 +12,9 @@ import lombok.Getter;
 public class RegisterPromotionCommand {
 
   private final String sub;
-  private final String productId;
-  private final String type;
+  private final PromotionTargetType targetType;
+  private final String targetId;
+  private final PromotionType type;
   private final String title;
   private final String description;
   private final BigDecimal promotionFee;
@@ -21,8 +24,9 @@ public class RegisterPromotionCommand {
   @Builder
   private RegisterPromotionCommand(
       String sub,
-      String productId,
-      String type,
+      PromotionTargetType targetType,
+      String targetId,
+      PromotionType type,
       String title,
       String description,
       BigDecimal promotionFee,
@@ -30,7 +34,8 @@ public class RegisterPromotionCommand {
       Instant endAt
   ) {
     this.sub = sub;
-    this.productId = productId;
+    this.targetType = targetType;
+    this.targetId = targetId;
     this.type = type;
     this.title = title;
     this.description = description;
@@ -42,8 +47,9 @@ public class RegisterPromotionCommand {
   public static RegisterPromotionCommand from(RegisterPromotionRequest request){
     return RegisterPromotionCommand.builder()
         .sub(request.getSub())
-        .productId(request.getProductId())
-        .type(request.getType().getCode())
+        .targetType(request.getTargetType())
+        .targetId(request.getTargetId())
+        .type(request.getType())
         .title(request.getTitle())
         .description(request.getDescription())
         .promotionFee(request.getPromotionFee())

@@ -24,6 +24,7 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
   private final ProductQueryServiceV1 queryService;
   private final ProductCommandServiceV1 commandService;
   private final ProductPolicies policies;
+
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
 
   @Override

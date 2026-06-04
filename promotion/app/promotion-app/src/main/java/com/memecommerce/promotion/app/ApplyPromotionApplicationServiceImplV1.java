@@ -1,21 +1,8 @@
 package com.memecommerce.promotion.app;
 
-import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
-import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
-import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
-import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
-import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.port.app.ApplyPromotionApplicationServiceV1;
-import com.memecommerce.promotion.port.app.ConfirmPromotionPaymentApplicationServiceV1;
-import com.memecommerce.promotion.port.app.DeletePromotionApplicationServiceV1;
-import com.memecommerce.promotion.port.app.GetPromotionApplicationServiceV1;
-import com.memecommerce.promotion.port.app.PatchPromotionApplicationServiceV1;
-import com.memecommerce.promotion.port.app.PromotionCompensateApplicationServiceV1;
-import com.memecommerce.promotion.port.app.RefundPromotionApplicationServiceV1;
-import com.memecommerce.promotion.port.app.RegisterPromotionApplicationServiceV1;
-import com.memecommerce.promotion.port.app.RejectPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.service.PromotionCommandServiceV1;
 import com.memecommerce.promotion.port.service.PromotionQueryServiceV1;
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
@@ -26,11 +13,6 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class ApplyPromotionApplicationServiceImplV1 implements ApplyPromotionApplicationServiceV1 {
-
-  private static final String PAYMENT_TARGET_TYPE_PROMOTION = "PROMOTION";
-  private static final String PROVIDER_STATUS_DONE = "DONE";
-  private static final String ROLE_ADMIN = "ADMIN";
-
   private final PromotionQueryServiceV1 queryService;
   private final PromotionCommandServiceV1 commandService;
   private final PromotionPolicies policies;

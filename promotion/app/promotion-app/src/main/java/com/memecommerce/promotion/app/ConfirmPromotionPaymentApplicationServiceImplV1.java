@@ -7,9 +7,8 @@ import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.port.usecase.command.CreateTargetPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.provider.ConfirmApplyProviderCommand;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
-import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
-import com.memecommerce.product.port.snapshot.ProductSalesSnapshot;
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
+import com.memecommerce.promotion.app.support.PromotionTargetResolver;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
@@ -17,6 +16,8 @@ import com.memecommerce.promotion.port.app.ConfirmPromotionPaymentApplicationSer
 import com.memecommerce.promotion.port.app.PromotionCompensateApplicationServiceV1;
 import com.memecommerce.promotion.port.service.PromotionCommandServiceV1;
 import com.memecommerce.promotion.port.service.PromotionQueryServiceV1;
+import com.memecommerce.promotion.port.service.PromotionSchedulerServiceV1;
+import com.memecommerce.promotion.port.snapshot.PromotionTargetSnapshot;
 import com.memecommerce.promotion.port.usecase.command.CompensatePromotionPaymentCommand;
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
 import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
@@ -38,10 +39,11 @@ public class ConfirmPromotionPaymentApplicationServiceImplV1 implements
   private final PromotionCompensateApplicationServiceV1 compensateApplicationService;
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
-  private final ProductQueryOutboundPortV1 productQueryOutboundPort;
+  private final PromotionTargetResolver targetResolver;
   private final PaymentCommandOutboundPortV1 paymentCommandOutboundPort;
   private final PaymentProviderGatewayServiceV1 paymentProviderGatewayService;
   private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
+  private final PromotionSchedulerServiceV1 schedulerService;
 
   @Override
   public PatchPromotionResponse confirmPayment(ConfirmPromotionPaymentRequest request) {
@@ -78,17 +80,20 @@ public class ConfirmPromotionPaymentApplicationServiceImplV1 implements
       UserIdentitySnapshot seller = userQueryOutboundPort.getSeller(before.getUserSub());
 
       // 9) 알림에 사용할 상품 스냅샷 조회
-      ProductSalesSnapshot productSalesSnapshot =
-          productQueryOutboundPort.getOnSalesSnapshot(before.getProductId());
+      PromotionTargetSnapshot target =
+          targetResolver.get(before.getTargetType(), before.getTargetId());
 
       // 10) 관리자에게 프로모션 심사 요청 알림 발송
       notificationCommandOutboundPort.sendPromotionDraft(
           SendPromotionDraftCommand.of(
               adminIdentitySnapshot.getSub(),
               after.getId(),
-              productSalesSnapshot.getId(),
-              productSalesSnapshot.getName(),
+              target.getType().getCode(),
+              target.getId(),
+              target.getName(),
               seller.getNickname()));
+
+      schedulerService.schedule(after);
 
       // 11) 결제 확정 결과 응답 변환
       return PatchPromotionResponse.from(after);
@@ -113,7 +118,7 @@ public class ConfirmPromotionPaymentApplicationServiceImplV1 implements
       Promotion before, ConfirmPromotionPaymentRequest request) {
     return ConfirmApplyProviderCommand.builder()
         .orderId(before.getId())
-        .productId(before.getProductId())
+        .productId(before.getTargetId())
         .provider("TOSS")
         .paymentKey(request.getPaymentKey())
         .idempotencyKey(request.getIdempotencyKey())
@@ -129,7 +134,7 @@ public class ConfirmPromotionPaymentApplicationServiceImplV1 implements
     return CreateTargetPaymentCommand.builder()
         .targetType(PAYMENT_TARGET_TYPE_PROMOTION)
         .targetId(before.getId())
-        .productId(before.getProductId())
+        .productId(before.getTargetId())
         .idempotencyKey(request.getIdempotencyKey())
         .productQty(1L)
         .provider(providerResult.getProvider())

@@ -11,6 +11,8 @@ import software.amazon.awssdk.services.scheduler.model.CreateScheduleRequest;
 import software.amazon.awssdk.services.scheduler.model.FlexibleTimeWindow;
 import software.amazon.awssdk.services.scheduler.model.FlexibleTimeWindowMode;
 import software.amazon.awssdk.services.scheduler.model.Target;
+import software.amazon.awssdk.services.scheduler.SchedulerClient;
+import software.amazon.awssdk.services.scheduler.model.ActionAfterCompletion;
 
 @RequiredArgsConstructor
 public class PromotionSchedulerServiceImplV1 implements PromotionSchedulerServiceV1 {
@@ -18,16 +20,12 @@ public class PromotionSchedulerServiceImplV1 implements PromotionSchedulerServic
   private static final String START_PROCESS = "PROMOTION_START";
   private static final String END_PROCESS = "PROMOTION_END";
 
-  private final SchedulerClients schedulerClient;
+  private final SchedulerClient schedulerClient;
   private final String targetLambdaArn;
   private final String schedulerRoleArn;
 
   @Override
-  public void hardDelete(Promotion promotion){
-
-  }
-
-  public void softDelete(Promotion promotion){
+  public void schedule(Promotion promotion){
     createPromotionSchedule(
         scheduleName(START_PROCESS, promotion.getId()),
         promotion.getStartAt(),
@@ -60,10 +58,11 @@ public class PromotionSchedulerServiceImplV1 implements PromotionSchedulerServic
                     .mode(FlexibleTimeWindowMode.OFF)
                     .build())
             .target(target)
+            .actionAfterCompletion(ActionAfterCompletion.DELETE)
             .build();
 
     // 3) EventBridge Scheduler 스케줄 등록
-    // schedulerClient.createSchedule(request);
+    schedulerClient.createSchedule(request);
   }
 
   private String scheduleName(String process, String promotionId) {
@@ -88,14 +87,16 @@ public class PromotionSchedulerServiceImplV1 implements PromotionSchedulerServic
         {
           "process": "%s",
           "promotionId": "%s",
-          "productId": "%s",
-          "userSub": "%s"
+          "targetType": "%s",
+          "targetId": "%s",
+          "scheduledAt": "%s"
         }
         """
         .formatted(
             process,
             promotion.getId(),
-            promotion.getProductId(),
-            promotion.getUserSub());
+            promotion.getTargetType().getCode(),
+            promotion.getTargetId(),
+            START_PROCESS.equals(process) ? promotion.getStartAt() : promotion.getEndAt());
   }
 }

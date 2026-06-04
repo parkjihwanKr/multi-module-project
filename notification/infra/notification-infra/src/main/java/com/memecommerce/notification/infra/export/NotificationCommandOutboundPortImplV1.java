@@ -24,80 +24,77 @@ public class NotificationCommandOutboundPortImplV1 implements NotificationComman
 
   @Override
   public NotificationSnapshot sendMemeEmojiCommission(SendMemeEmojiCommissionCommand command) {
-    // 1) 현재 시간 측정
-    Instant now = Instant.now(clock);
-
-    // 2) 알림 도메인화
-    Notification notification = SendMemeEmojiCommissionCommand.toNotification(now, command);
-
-    // 3) 알림 생성 및 스냅샷 응답
+    Notification notification = SendMemeEmojiCommissionCommand.toNotification(getNow(), command);
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }
 
   @Override
   public NotificationSnapshot sendEmojiPack(SendEmojiPackCommand command) {
-    Instant now = Instant.now(clock);
-    Notification notification = SendEmojiPackCommand.toNotification(now, command);
+    Notification notification = SendEmojiPackCommand.toNotification(getNow(), command);
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }
 
   @Override
   public NotificationSnapshot sendBroadcast(SendBroadcastCommand command) {
-    // 1) 현재 시간 측정
-    Instant now = Instant.now(clock);
-
-    // 2) 알림 도메인화
-    Notification notification = SendBroadcastCommand.toNotification(now, command);
-
-    // 3) 알림 생성 및 스냅샷 응답
+    Notification notification = SendBroadcastCommand.toNotification(getNow(), command);
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }
 
   @Override
   public NotificationSnapshot sendProductDraft(SendProductDraftCommand command) {
-    // 1) 현재 시간 측정
-    Instant now = Instant.now(clock);
-
-    // 2) 알림 도메인화
-    Notification notification = SendProductDraftCommand.toNotification(now, command);
-
-    // 3) 알림 생성 및 스냅샷 응답
+    Notification notification = SendProductDraftCommand.toNotification(getNow(), command);
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }
 
   @Override
   public NotificationSnapshot sendProductStatus(SendProductStatusCommand command) {
-    Instant now = Instant.now(clock);
-    Notification notification = SendProductStatusCommand.toNotification(now, command);
+    Notification notification = SendProductStatusCommand.toNotification(getNow(), command);
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }
 
   @Override
   public NotificationSnapshot sendPromotionDraft(SendPromotionDraftCommand command) {
-    Instant now = Instant.now(clock);
-    Notification notification = SendPromotionDraftCommand.toNotification(now, command);
+    Notification notification = SendPromotionDraftCommand.toNotification(getNow(), command);
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }
 
   @Override
   public NotificationSnapshot sendPromotionPaymentFailure(SendPromotionCommand command){
-    Instant now = Instant.now(clock);
-    Notification notification = SendPromotionCommand.toNotification(now, command);
+    Notification notification = SendPromotionCommand.toNotification(getNow(), command);
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
   }
 
   @Override
   public NotificationSnapshot sendOrderPaymentFailure(SendOrderCommand command) {
-    Instant now = Instant.now(clock);
-    Notification notification = SendOrderCommand.toNotification(now, command);
+    Notification notification = SendOrderCommand.toNotification(getNow(), command);
     notificationAtomicRepository.create(notification);
     return NotificationSnapshot.from(notification);
+  }
+
+  @Override
+  public NotificationSnapshot sendPromotionStart(SendPromotionCommand command){
+    return sendPromotion(command);
+  }
+
+  @Override
+  public NotificationSnapshot sendPromotionEnd(SendPromotionCommand command) {
+    return sendPromotion(command);
+  }
+
+  private NotificationSnapshot sendPromotion(SendPromotionCommand command) {
+    Notification notification = SendPromotionCommand.toNotification(getNow(), command);
+    notificationAtomicRepository.create(notification);
+    return NotificationSnapshot.from(notification);
+  }
+
+  private Instant getNow(){
+    return Instant.now(clock);
   }
 }

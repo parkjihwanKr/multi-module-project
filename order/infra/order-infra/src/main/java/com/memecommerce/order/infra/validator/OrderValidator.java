@@ -48,6 +48,12 @@ public class OrderValidator {
     }
   }
 
+  public void validateProductPaidUntil(String productId, Instant paidUntil) {
+    if (productId == null || productId.isBlank() || paidUntil == null) {
+      throw new OrderCustomException(OrderExceptionCode.CONFLICT);
+    }
+  }
+
   public void validatePageRequest(String ownerFieldName, String ownerValue, Object pageRequest) {
     if (ownerValue == null || ownerValue.isBlank()) {
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
