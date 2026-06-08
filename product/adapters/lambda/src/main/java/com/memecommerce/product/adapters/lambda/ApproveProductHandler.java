@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -45,11 +46,12 @@ public class ApproveProductHandler
     // 2) API Gateway 요청을 공통 요청 어댑터로 변환한다.
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
-    // 3) 인증 토큰에서 사용자 식별자 sub를 추출한다.
+    // 3) sub 추출
     String sub = AuthClaims.extractSub(httpRequest);
     if (sub == null || sub.isBlank())
       return ApiErrorResponses.forbidden(
-          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 jwt token 안에 존재하지 않습니다.", t0);
+          GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+          GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
     try {
       // 4) 승인 대상 상품 id를 QueryString에서 추출한다.

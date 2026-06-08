@@ -1,12 +1,13 @@
 package com.memecommerce.promotion.app.policy;
 
-import com.memecommerce.product.port.snapshot.ProductSalesSnapshot;
+import com.memecommerce.promotion.port.snapshot.PromotionTargetSnapshot;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.domain.entity.PromotionType;
 import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
+import com.memecommerce.promotion.port.usecase.request.ProcessPromotionScheduleRequest;
 import java.time.Instant;
 import java.util.List;
 
@@ -25,7 +26,7 @@ public interface PromotionPolicies {
   void validatePatch(
       Promotion before,
       PatchPromotionRequest request,
-      ProductSalesSnapshot productSalesSnapshot);
+      PromotionTargetSnapshot targetSnapshot);
   void validateReject(
       PromotionStatus status, PromotionCancelReason reason);
   void validateApply(
@@ -38,4 +39,5 @@ public interface PromotionPolicies {
       PromotionType type, Instant startAt, Instant endAt, int registeredCount);
   void validateRegistrationPeriodCapacity(PromotionType type, int registeredCount);
   int registrationPeriodLimit(PromotionType type);
+  void validateProcessScheduler(ProcessPromotionScheduleRequest request, Promotion promotion);
 }

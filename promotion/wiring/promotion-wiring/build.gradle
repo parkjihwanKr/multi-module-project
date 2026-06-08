@@ -5,6 +5,9 @@ dependencies {
     implementation project(":promotion:domain:promotion-domain")
 
     implementation project(":product:port:product-port")
+    implementation project(":meme-emoji:port:meme-emoji-port")
+    implementation project(":emoji:port:emoji-port")
+    implementation project(":order:port:order-port")
     implementation project(":payment:port:payment-port")
     implementation project(":user:port:user-port")
     implementation project(":notification:port:notification-port")
@@ -13,4 +16,5 @@ dependencies {
     implementation project(":common:utils")
     implementation project(":platform:core")
     implementation project(":platform:aws:sqs")
+    implementation project(":platform:aws:scheduler")
 }

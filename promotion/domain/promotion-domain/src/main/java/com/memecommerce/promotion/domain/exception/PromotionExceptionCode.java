@@ -47,7 +47,13 @@ public enum PromotionExceptionCode {
       "전시 될 수 있는 프로모션 상태가 아닙니다."),
   NOT_EXIST_TYPE(
       HttpStatusCode.BAD_REQUEST, "PROMOTION-013",
-      "존재하지 않는 프로모션 타입입니다."
+      "존재하지 않는 프로모션 타입입니다."),
+  NOT_MATCH_PROMOTION(
+      HttpStatusCode.BAD_REQUEST, "PROMOTION-014",
+      "프로모션 대상이 일치하지 않습니다."),
+  GET_PRODUCTS_FORBIDDEN(
+      HttpStatusCode.FORBIDDEN, "PROMOTION-015",
+      "프로모션 성과를 조회할 권한이 없습니다."
   ),
   ;
 

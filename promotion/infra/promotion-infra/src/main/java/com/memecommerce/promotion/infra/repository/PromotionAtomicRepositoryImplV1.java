@@ -4,12 +4,14 @@ import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
-import com.memecommerce.promotion.infra.constants.PromotionDdbConstants;
+import com.memecommerce.promotion.infra.constants.PromotionDdbExpressions;
+import com.memecommerce.promotion.infra.constants.PromotionDdbSchema;
 import com.memecommerce.promotion.infra.mapper.PatchPromotionItemMapper;
 import com.memecommerce.promotion.infra.mapper.PromotionItemMapper;
 import com.memecommerce.promotion.infra.validator.PromotionValidator;
 import com.memecommerce.promotion.port.repository.PromotionAtomicRepositoryV1;
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
+import com.memecommerce.promotion.port.usecase.command.RecordPromotionPerformanceCommand;
 import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromotionCommand;
 import java.time.Instant;
 import java.util.List;
@@ -51,9 +53,9 @@ public class PromotionAtomicRepositoryImplV1 implements PromotionAtomicRepositor
         PutItemRequest.builder()
             .tableName(table)
             .item(PromotionItemMapper.toItem(promotion))
-            .conditionExpression(PromotionDdbConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID)
+            .conditionExpression(PromotionDdbExpressions.conditionAttributeNotExistsId())
             .expressionAttributeNames(
-                Map.of(PromotionDdbConstants.NAME_ID, PromotionDdbConstants.FIELD_ID))
+                Map.of(PromotionDdbExpressions.NAME_ID, PromotionDdbSchema.FIELD_ID))
             .build();
 
     try {
@@ -75,7 +77,7 @@ public class PromotionAtomicRepositoryImplV1 implements PromotionAtomicRepositor
         UpdateItemRequest.builder()
             .tableName(table)
             .key(Map.of(
-                PromotionDdbConstants.FIELD_ID, PromotionItemMapper.stringAttr(command.getId())))
+                PromotionDdbSchema.FIELD_ID, PromotionItemMapper.stringAttr(command.getId())))
             .updateExpression(PatchPromotionItemMapper.updateExpression(command))
             .conditionExpression(conditionExpression(command))
             .expressionAttributeNames(PatchPromotionItemMapper.updateAttributeNames(command))
@@ -105,7 +107,7 @@ public class PromotionAtomicRepositoryImplV1 implements PromotionAtomicRepositor
         UpdateItemRequest.builder()
             .tableName(table)
             .key(Map.of(
-                PromotionDdbConstants.FIELD_ID, PromotionItemMapper.stringAttr(command.getId())))
+                PromotionDdbSchema.FIELD_ID, PromotionItemMapper.stringAttr(command.getId())))
             .updateExpression(softDeleteUpdateExpression())
             .conditionExpression(softDeleteConditionExpression())
             .expressionAttributeNames(softDeleteAttributeNames())
@@ -131,7 +133,7 @@ public class PromotionAtomicRepositoryImplV1 implements PromotionAtomicRepositor
         UpdateItemRequest.builder()
             .tableName(table)
             .key(Map.of(
-                PromotionDdbConstants.FIELD_ID, PromotionItemMapper.stringAttr(command.getId())))
+                PromotionDdbSchema.FIELD_ID, PromotionItemMapper.stringAttr(command.getId())))
             .updateExpression(restoreUpdateExpression())
             .conditionExpression(restoreConditionExpression())
             .expressionAttributeNames(restoreAttributeNames())
@@ -150,7 +152,7 @@ public class PromotionAtomicRepositoryImplV1 implements PromotionAtomicRepositor
   @Override
   public int softDelete(List<Promotion> softDeleteTargets, Instant now) {
     validator.validateSoftDeleteTargets(softDeleteTargets);
-    validator.requireNonNull(PromotionDdbConstants.FIELD_UPDATED_AT, now);
+    validator.requireNonNull(PromotionDdbSchema.FIELD_UPDATED_AT, now);
 
     int softDeletedCount = 0;
     for (Promotion promotion : softDeleteTargets) {
@@ -159,7 +161,7 @@ public class PromotionAtomicRepositoryImplV1 implements PromotionAtomicRepositor
               .tableName(table)
               .key(
                   Map.of(
-                      PromotionDdbConstants.FIELD_ID,
+                      PromotionDdbSchema.FIELD_ID,
                       PromotionItemMapper.stringAttr(promotion.getId())))
               .updateExpression(retentionSoftDeleteUpdateExpression())
               .conditionExpression(retentionSoftDeleteConditionExpression())
@@ -185,7 +187,7 @@ public class PromotionAtomicRepositoryImplV1 implements PromotionAtomicRepositor
               .tableName(table)
               .key(
                   Map.of(
-                      PromotionDdbConstants.FIELD_ID,
+                      PromotionDdbSchema.FIELD_ID,
                       PromotionItemMapper.stringAttr(promotion.getId())))
               .build();
 
@@ -196,117 +198,162 @@ public class PromotionAtomicRepositoryImplV1 implements PromotionAtomicRepositor
     return deletedCount;
   }
 
+  @Override
+  public Promotion recordStartPerformance(
+      RecordPromotionPerformanceCommand command,
+      Instant now) {
+    return recordPerformance(command, now, true);
+  }
+
+  @Override
+  public Promotion recordEndPerformance(
+      RecordPromotionPerformanceCommand command,
+      Instant now) {
+    return recordPerformance(command, now, false);
+  }
+
+  private Promotion recordPerformance(
+      RecordPromotionPerformanceCommand command,
+      Instant now,
+      boolean start) {
+    String viewField =
+        start
+            ? PromotionDdbSchema.FIELD_BEFORE_PROMOTION_VIEW_COUNT
+            : PromotionDdbSchema.FIELD_AFTER_PROMOTION_VIEW_COUNT;
+    String orderField =
+        start
+            ? PromotionDdbSchema.FIELD_BEFORE_PROMOTION_ORDER_COUNT
+            : PromotionDdbSchema.FIELD_AFTER_PROMOTION_ORDER_COUNT;
+    String capturedAtField =
+        start
+            ? PromotionDdbSchema.FIELD_PERFORMANCE_STARTED_AT
+            : PromotionDdbSchema.FIELD_PERFORMANCE_ENDED_AT;
+
+    Map<String, String> names = new java.util.HashMap<>();
+    names.put(PromotionDdbExpressions.NAME_ID, PromotionDdbSchema.FIELD_ID);
+    names.put(PromotionDdbExpressions.NAME_STATUS, PromotionDdbSchema.FIELD_STATUS);
+    names.put(PromotionDdbExpressions.NAME_VIEW_COUNT, viewField);
+    names.put(PromotionDdbExpressions.NAME_ORDER_COUNT, orderField);
+    names.put(PromotionDdbExpressions.NAME_CAPTURED_AT, capturedAtField);
+    names.put(PromotionDdbExpressions.NAME_UPDATED_AT, PromotionDdbSchema.FIELD_UPDATED_AT);
+    if (!start) {
+      names.put(PromotionDdbExpressions.NAME_PREVIOUS_STATUS, PromotionDdbSchema.FIELD_PREVIOUS_STATUS);
+    }
+
+    Map<String, AttributeValue> values = new java.util.HashMap<>();
+    values.put(PromotionDdbExpressions.VALUE_ACTIVE, PromotionItemMapper.statusAttr(PromotionStatus.ACTIVE));
+    values.put(PromotionDdbExpressions.VALUE_VIEW_COUNT, AttributeValue.fromN(Long.toString(command.getViewCount())));
+    values.put(PromotionDdbExpressions.VALUE_ORDER_COUNT, AttributeValue.fromN(Long.toString(command.getOrderCount())));
+    values.put(PromotionDdbExpressions.VALUE_CAPTURED_AT, PromotionItemMapper.instantEpochMillisAttr(now));
+    values.put(PromotionDdbExpressions.VALUE_UPDATED_AT, PromotionItemMapper.instantEpochMillisAttr(now));
+    if (!start) {
+      values.put(PromotionDdbExpressions.VALUE_ENDED, PromotionItemMapper.statusAttr(PromotionStatus.ENDED));
+    }
+
+    try {
+      UpdateItemResponse response =
+          dynamoDbClient.updateItem(
+              UpdateItemRequest.builder()
+                  .tableName(table)
+                  .key(Map.of(
+                      PromotionDdbSchema.FIELD_ID,
+                      PromotionItemMapper.stringAttr(command.getPromotionId())))
+                  .updateExpression(PromotionDdbExpressions.updateRecordPerformance(start))
+                  .conditionExpression(PromotionDdbExpressions.conditionRecordPerformance())
+                  .expressionAttributeNames(names)
+                  .expressionAttributeValues(values)
+                  .returnValues(ReturnValue.ALL_NEW)
+                  .build());
+      return PromotionItemMapper.toDomain(response.attributes());
+    } catch (ConditionalCheckFailedException e) {
+      throw new PromotionCustomException(PromotionExceptionCode.INVALID_ARGUMENT, capturedAtField);
+    }
+  }
+
   private String conditionExpression(PatchPromotionCommand command) {
     // 1) 기대 상태가 있으면 사용자와 현재 상태를 함께 검증
     if (command.getExpectedStatus() != null)
-      return PromotionDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB_AND_STATUS;
+      return PromotionDdbExpressions.conditionExistsIdAndMatchUserSubAndStatus();
 
     // 2) 기대 상태가 없으면 사용자 소유 여부만 검증
-    return PromotionDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB;
+    return PromotionDdbExpressions.conditionExistsIdAndMatchUserSub();
   }
 
   private String softDeleteUpdateExpression() {
     // 1) soft delete 시 updatedAt과 deletedAt을 함께 갱신
-    return "SET "
-        + PromotionDdbConstants.NAME_UPDATED_AT
-        + " = "
-        + PromotionDdbConstants.VALUE_UPDATED_AT
-        + ", "
-        + PromotionDdbConstants.NAME_DELETED_AT
-        + " = "
-        + PromotionDdbConstants.VALUE_DELETED_AT;
+    return PromotionDdbExpressions.updateSoftDelete();
   }
 
   private String retentionSoftDeleteUpdateExpression() {
-    return "SET "
-        + PromotionDdbConstants.NAME_STATUS
-        + " = "
-        + PromotionDdbConstants.VALUE_STATUS
-        + ", "
-        + PromotionDdbConstants.NAME_UPDATED_AT
-        + " = "
-        + PromotionDdbConstants.VALUE_UPDATED_AT
-        + ", "
-        + PromotionDdbConstants.NAME_DELETED_AT
-        + " = "
-        + PromotionDdbConstants.VALUE_DELETED_AT;
+    return PromotionDdbExpressions.updateRetentionSoftDelete();
   }
 
   private String restoreUpdateExpression() {
     // 1) restore 시 updatedAt을 갱신하고 deletedAt을 제거
-    return "SET "
-        + PromotionDdbConstants.NAME_UPDATED_AT
-        + " = "
-        + PromotionDdbConstants.VALUE_UPDATED_AT
-        + " REMOVE "
-        + PromotionDdbConstants.NAME_DELETED_AT;
+    return PromotionDdbExpressions.updateRestore();
   }
 
   private String softDeleteConditionExpression() {
     // 1) 존재하고 요청자 소유이며 아직 삭제되지 않은 프로모션만 삭제 허용
-    return PromotionDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB_AND_NOT_DELETED;
+    return PromotionDdbExpressions.conditionExistsIdAndMatchUserSubAndNotDeleted();
   }
 
   private String retentionSoftDeleteConditionExpression() {
-    return "attribute_exists("
-        + PromotionDdbConstants.NAME_ID
-        + ") AND attribute_not_exists("
-        + PromotionDdbConstants.NAME_DELETED_AT
-        + ")";
+    return PromotionDdbExpressions.conditionExistsIdAndNotDeleted();
   }
 
   private String restoreConditionExpression() {
     // 1) 존재하고 요청자 소유이며 삭제된 프로모션만 복원 허용
-    return PromotionDdbConstants.CONDITION_EXISTS_ID_AND_MATCH_USER_SUB_AND_DELETED;
+    return PromotionDdbExpressions.conditionExistsIdAndMatchUserSubAndDeleted();
   }
 
   private Map<String, String> softDeleteAttributeNames() {
     // 1) soft delete update/condition expression에 사용할 attribute name 매핑
     return Map.of(
-        PromotionDdbConstants.NAME_ID, PromotionDdbConstants.FIELD_ID,
-        PromotionDdbConstants.NAME_USER_SUB, PromotionDdbConstants.FIELD_USER_SUB,
-        PromotionDdbConstants.NAME_UPDATED_AT, PromotionDdbConstants.FIELD_UPDATED_AT,
-        PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+        PromotionDdbExpressions.NAME_ID, PromotionDdbSchema.FIELD_ID,
+        PromotionDdbExpressions.NAME_USER_SUB, PromotionDdbSchema.FIELD_USER_SUB,
+        PromotionDdbExpressions.NAME_UPDATED_AT, PromotionDdbSchema.FIELD_UPDATED_AT,
+        PromotionDdbExpressions.NAME_DELETED_AT, PromotionDdbSchema.FIELD_DELETED_AT);
   }
 
   private Map<String, AttributeValue> softDeleteAttributeValues(
       SoftDeleteOrRestorePromotionCommand command, Instant now) {
     // 1) soft delete update/condition expression에 사용할 attribute value 매핑
     return Map.of(
-        PromotionDdbConstants.VALUE_USER_SUB, PromotionItemMapper.stringAttr(command.getSub()),
-        PromotionDdbConstants.VALUE_UPDATED_AT, PromotionItemMapper.stringAttr(now.toString()),
-        PromotionDdbConstants.VALUE_DELETED_AT, PromotionItemMapper.stringAttr(now.toString()));
+        PromotionDdbExpressions.VALUE_USER_SUB, PromotionItemMapper.stringAttr(command.getSub()),
+        PromotionDdbExpressions.VALUE_UPDATED_AT, PromotionItemMapper.stringAttr(now.toString()),
+        PromotionDdbExpressions.VALUE_DELETED_AT, PromotionItemMapper.stringAttr(now.toString()));
   }
 
   private Map<String, String> retentionSoftDeleteAttributeNames() {
     return Map.of(
-        PromotionDdbConstants.NAME_ID, PromotionDdbConstants.FIELD_ID,
-        PromotionDdbConstants.NAME_STATUS, PromotionDdbConstants.FIELD_STATUS,
-        PromotionDdbConstants.NAME_UPDATED_AT, PromotionDdbConstants.FIELD_UPDATED_AT,
-        PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+        PromotionDdbExpressions.NAME_ID, PromotionDdbSchema.FIELD_ID,
+        PromotionDdbExpressions.NAME_STATUS, PromotionDdbSchema.FIELD_STATUS,
+        PromotionDdbExpressions.NAME_UPDATED_AT, PromotionDdbSchema.FIELD_UPDATED_AT,
+        PromotionDdbExpressions.NAME_DELETED_AT, PromotionDdbSchema.FIELD_DELETED_AT);
   }
 
   private Map<String, AttributeValue> retentionSoftDeleteAttributeValues(Instant now) {
     return Map.of(
-        PromotionDdbConstants.VALUE_STATUS, PromotionItemMapper.statusAttr(PromotionStatus.DELETED),
-        PromotionDdbConstants.VALUE_UPDATED_AT, PromotionItemMapper.instantEpochMillisAttr(now),
-        PromotionDdbConstants.VALUE_DELETED_AT, PromotionItemMapper.instantEpochMillisAttr(now));
+        PromotionDdbExpressions.VALUE_STATUS, PromotionItemMapper.statusAttr(PromotionStatus.DELETED),
+        PromotionDdbExpressions.VALUE_UPDATED_AT, PromotionItemMapper.instantEpochMillisAttr(now),
+        PromotionDdbExpressions.VALUE_DELETED_AT, PromotionItemMapper.instantEpochMillisAttr(now));
   }
 
   private Map<String, String> restoreAttributeNames() {
     // 1) restore update/condition expression에 사용할 attribute name 매핑
     return Map.of(
-        PromotionDdbConstants.NAME_ID, PromotionDdbConstants.FIELD_ID,
-        PromotionDdbConstants.NAME_USER_SUB, PromotionDdbConstants.FIELD_USER_SUB,
-        PromotionDdbConstants.NAME_UPDATED_AT, PromotionDdbConstants.FIELD_UPDATED_AT,
-        PromotionDdbConstants.NAME_DELETED_AT, PromotionDdbConstants.FIELD_DELETED_AT);
+        PromotionDdbExpressions.NAME_ID, PromotionDdbSchema.FIELD_ID,
+        PromotionDdbExpressions.NAME_USER_SUB, PromotionDdbSchema.FIELD_USER_SUB,
+        PromotionDdbExpressions.NAME_UPDATED_AT, PromotionDdbSchema.FIELD_UPDATED_AT,
+        PromotionDdbExpressions.NAME_DELETED_AT, PromotionDdbSchema.FIELD_DELETED_AT);
   }
 
   private Map<String, AttributeValue> restoreAttributeValues(
       SoftDeleteOrRestorePromotionCommand command, Instant now) {
     // 1) restore update/condition expression에 사용할 attribute value 매핑
     return Map.of(
-        PromotionDdbConstants.VALUE_USER_SUB, PromotionItemMapper.stringAttr(command.getSub()),
-        PromotionDdbConstants.VALUE_UPDATED_AT, PromotionItemMapper.stringAttr(now.toString()));
+        PromotionDdbExpressions.VALUE_USER_SUB, PromotionItemMapper.stringAttr(command.getSub()),
+        PromotionDdbExpressions.VALUE_UPDATED_AT, PromotionItemMapper.stringAttr(now.toString()));
   }
 }

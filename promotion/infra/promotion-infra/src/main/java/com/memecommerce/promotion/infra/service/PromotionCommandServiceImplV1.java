@@ -6,6 +6,7 @@ import com.memecommerce.promotion.port.repository.PromotionAtomicRepositoryV1;
 import com.memecommerce.promotion.port.service.PromotionCommandServiceV1;
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
 import com.memecommerce.promotion.port.usecase.command.RegisterPromotionCommand;
+import com.memecommerce.promotion.port.usecase.command.RecordPromotionPerformanceCommand;
 import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromotionCommand;
 import java.time.Clock;
 import java.time.Instant;
@@ -24,7 +25,8 @@ public class PromotionCommandServiceImplV1 implements PromotionCommandServiceV1 
     // 2) 등록 요청 Command를 기반으로 Promotion 도메인 생성
     Promotion promotion =
         factory.register(
-            command.getProductId(),
+            command.getTargetType(),
+            command.getTargetId(),
             command.getSub(),
             command.getType(),
             command.getTitle(),
@@ -67,6 +69,16 @@ public class PromotionCommandServiceImplV1 implements PromotionCommandServiceV1 
   @Override
   public int hardDelete(List<Promotion> hardDeleteTargets) {
     return atomicRepository.hardDelete(hardDeleteTargets);
+  }
+
+  @Override
+  public Promotion recordStartPerformance(RecordPromotionPerformanceCommand command) {
+    return atomicRepository.recordStartPerformance(command, getNow());
+  }
+
+  @Override
+  public Promotion recordEndPerformance(RecordPromotionPerformanceCommand command) {
+    return atomicRepository.recordEndPerformance(command, getNow());
   }
 
   private Instant getNow(){

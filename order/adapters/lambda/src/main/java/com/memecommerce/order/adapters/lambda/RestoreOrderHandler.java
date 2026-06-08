@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.utils.AuthClaims;
@@ -39,13 +40,14 @@ public class RestoreOrderHandler
     long t0 = System.nanoTime();
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
-    // 2) sub 추출
-    String sub = AuthClaims.extractSub(httpRequest);
-    if (sub == null || sub.isBlank())
-      return ApiErrorResponses.forbidden(
-          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 jwt token 안에 존재하지 않습니다.", t0);
-
     try {
+      // 2) sub 추출
+      String sub = AuthClaims.extractSub(httpRequest);
+      if (sub == null || sub.isBlank())
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
       orderApplicationService.softDeleteOrRestore(

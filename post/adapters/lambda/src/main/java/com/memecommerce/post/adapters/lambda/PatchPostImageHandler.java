@@ -5,6 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
@@ -49,11 +50,12 @@ public class PatchPostImageHandler
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
     try {
+      // 2) sub 추출
       String sub = AuthClaims.extractSub(httpRequest);
-      if (sub == null || sub.isBlank()) {
+      if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
-            "UNAUTHORIZED", "게시글 이미지 수정 권한이 없습니다.", t0);
-      }
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
       String role = AuthClaims.extractRole(httpRequest);
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");

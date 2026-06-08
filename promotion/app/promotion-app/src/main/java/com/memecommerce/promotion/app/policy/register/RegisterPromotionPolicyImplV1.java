@@ -18,8 +18,6 @@ public class RegisterPromotionPolicyImplV1 implements RegisterPromotionPolicy {
         || promotionProductId == null || promotionProductId.isBlank()
         || productSnapshotId == null || productSnapshotId.isBlank()
         || productOwnerSub == null || productOwnerSub.isBlank()
-        || productOnSalesStartAt == null
-        || productOnSalesEndAt == null
         || startAt == null
         || endAt == null) {
       throw new PromotionCustomException(PromotionExceptionCode.INVALID_REGISTRATION_REQUEST);
@@ -37,7 +35,11 @@ public class RegisterPromotionPolicyImplV1 implements RegisterPromotionPolicy {
       throw new PromotionCustomException(PromotionExceptionCode.PRODUCT_OWNER_MISMATCH);
 
     // 4) 상품 판매 기간의 시작/종료 순서 검증
-    if (!productOnSalesStartAt.isBefore(productOnSalesEndAt)) {
+    if ((productOnSalesStartAt == null) != (productOnSalesEndAt == null)) {
+      throw new PromotionCustomException(PromotionExceptionCode.INVALID_REGISTRATION_REQUEST);
+    }
+
+    if (productOnSalesStartAt != null && !productOnSalesStartAt.isBefore(productOnSalesEndAt)) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
           "상품 판매 시작 일시는 상품 판매 종료 일시보다 이전이어야 합니다.");
@@ -54,7 +56,8 @@ public class RegisterPromotionPolicyImplV1 implements RegisterPromotionPolicy {
     PromotionPeriodWindowValidator.validate(startAt, endAt);
 
     // 7) 프로모션 기간이 상품 판매 기간 안에 포함되는지 검증
-    if (startAt.isBefore(productOnSalesStartAt) || endAt.isAfter(productOnSalesEndAt)) {
+    if (productOnSalesStartAt != null
+        && (startAt.isBefore(productOnSalesStartAt) || endAt.isAfter(productOnSalesEndAt))) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
           "프로모션 기간은 상품 판매 기간 안에 존재해야 합니다.");

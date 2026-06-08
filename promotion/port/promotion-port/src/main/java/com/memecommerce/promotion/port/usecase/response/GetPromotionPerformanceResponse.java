@@ -9,8 +9,9 @@ import lombok.Getter;
 public class GetPromotionPerformanceResponse {
 
   private final String promotionId;
-  private final String productId;
-  private final String productName;
+  private final String itemId;
+  private final String itemType;
+  private final String itemName;
   private final PeriodPerformanceResponse promotionPeriod;
   private final ComparedPerformanceResponse comparedPeriod;
   private final List<DailyPerformanceResponse> dailyPerformances;
@@ -18,14 +19,16 @@ public class GetPromotionPerformanceResponse {
   @Builder
   private GetPromotionPerformanceResponse(
       String promotionId,
-      String productId,
-      String productName,
+      String itemId,
+      String itemType,
+      String itemName,
       PeriodPerformanceResponse promotionPeriod,
       ComparedPerformanceResponse comparedPeriod,
       List<DailyPerformanceResponse> dailyPerformances) {
     this.promotionId = promotionId;
-    this.productId = productId;
-    this.productName = productName;
+    this.itemId = itemId;
+    this.itemType = itemType;
+    this.itemName = itemName;
     this.promotionPeriod = promotionPeriod;
     this.comparedPeriod = comparedPeriod;
     this.dailyPerformances = normalizeList(dailyPerformances);
@@ -33,15 +36,17 @@ public class GetPromotionPerformanceResponse {
 
   public static GetPromotionPerformanceResponse of(
       String promotionId,
-      String productId,
-      String productName,
+      String itemId,
+      String itemType,
+      String itemName,
       PeriodPerformanceResponse promotionPeriod,
       ComparedPerformanceResponse comparedPeriod,
       List<DailyPerformanceResponse> dailyPerformances) {
     return GetPromotionPerformanceResponse.builder()
         .promotionId(promotionId)
-        .productId(productId)
-        .productName(productName)
+        .itemId(itemId)
+        .itemName(itemName)
+        .itemType(itemType)
         .promotionPeriod(promotionPeriod)
         .comparedPeriod(comparedPeriod)
         .dailyPerformances(dailyPerformances)

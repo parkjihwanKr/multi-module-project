@@ -3,7 +3,8 @@ package com.memecommerce.promotion.infra.validator;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
-import com.memecommerce.promotion.infra.constants.PromotionDdbConstants;
+import com.memecommerce.promotion.infra.constants.PromotionDdbExpressions;
+import com.memecommerce.promotion.infra.constants.PromotionDdbSchema;
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
 import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromotionCommand;
 import com.memecommerce.promotion.port.usecase.query.GetPromotionListQuery;
@@ -15,29 +16,30 @@ public class PromotionValidator {
 
   public void validateCreate(Promotion promotion) {
     requireNonNull("promotion", promotion);
-    requireNonBlank(PromotionDdbConstants.FIELD_ID, promotion.getId());
-    requireNonBlank(PromotionDdbConstants.FIELD_PRODUCT_ID, promotion.getProductId());
-    requireNonBlank(PromotionDdbConstants.FIELD_USER_SUB, promotion.getUserSub());
-    requireNonNull(PromotionDdbConstants.FIELD_TYPE, promotion.getType());
-    requireNonNull(PromotionDdbConstants.FIELD_STATUS, promotion.getStatus());
-    requireNonNull(PromotionDdbConstants.FIELD_PROMOTION_FEE, promotion.getPromotionFee());
-    requireNonNull(PromotionDdbConstants.FIELD_START_AT, promotion.getStartAt());
-    requireNonNull(PromotionDdbConstants.FIELD_END_AT, promotion.getEndAt());
-    requireNonNull(PromotionDdbConstants.FIELD_CREATED_AT, promotion.getCreatedAt());
-    requireNonNull(PromotionDdbConstants.FIELD_UPDATED_AT, promotion.getUpdatedAt());
-    requireNonNegative(PromotionDdbConstants.FIELD_PROMOTION_FEE, promotion.getPromotionFee());
+    requireNonBlank(PromotionDdbSchema.FIELD_ID, promotion.getId());
+    requireNonNull(PromotionDdbSchema.FIELD_TARGET_TYPE, promotion.getTargetType());
+    requireNonBlank(PromotionDdbSchema.FIELD_TARGET_ID, promotion.getTargetId());
+    requireNonBlank(PromotionDdbSchema.FIELD_USER_SUB, promotion.getUserSub());
+    requireNonNull(PromotionDdbSchema.FIELD_TYPE, promotion.getType());
+    requireNonNull(PromotionDdbSchema.FIELD_STATUS, promotion.getStatus());
+    requireNonNull(PromotionDdbSchema.FIELD_PROMOTION_FEE, promotion.getPromotionFee());
+    requireNonNull(PromotionDdbSchema.FIELD_START_AT, promotion.getStartAt());
+    requireNonNull(PromotionDdbSchema.FIELD_END_AT, promotion.getEndAt());
+    requireNonNull(PromotionDdbSchema.FIELD_CREATED_AT, promotion.getCreatedAt());
+    requireNonNull(PromotionDdbSchema.FIELD_UPDATED_AT, promotion.getUpdatedAt());
+    requireNonNegative(PromotionDdbSchema.FIELD_PROMOTION_FEE, promotion.getPromotionFee());
     requireBefore(
-        PromotionDdbConstants.FIELD_START_AT,
+        PromotionDdbSchema.FIELD_START_AT,
         promotion.getStartAt(),
-        PromotionDdbConstants.FIELD_END_AT,
+        PromotionDdbSchema.FIELD_END_AT,
         promotion.getEndAt());
   }
 
   public void validatePatch(PatchPromotionCommand command, Instant now){
     requireNonNull("command", command);
-    requireNonBlank(PromotionDdbConstants.FIELD_ID, command.getId());
-    requireNonBlank(PromotionDdbConstants.FIELD_USER_SUB, command.getSub());
-    requireNonNull(PromotionDdbConstants.FIELD_UPDATED_AT, now);
+    requireNonBlank(PromotionDdbSchema.FIELD_ID, command.getId());
+    requireNonBlank(PromotionDdbSchema.FIELD_USER_SUB, command.getSub());
+    requireNonNull(PromotionDdbSchema.FIELD_UPDATED_AT, now);
 
     if (!hasPatchField(command)) {
       throw new PromotionCustomException(
@@ -46,14 +48,14 @@ public class PromotionValidator {
     }
 
     if (command.getPromotionFee() != null) {
-      requireNonNegative(PromotionDdbConstants.FIELD_PROMOTION_FEE, command.getPromotionFee());
+      requireNonNegative(PromotionDdbSchema.FIELD_PROMOTION_FEE, command.getPromotionFee());
     }
 
     if (command.getStartAt() != null && command.getEndAt() != null) {
       requireBefore(
-          PromotionDdbConstants.FIELD_START_AT,
+          PromotionDdbSchema.FIELD_START_AT,
           command.getStartAt(),
-          PromotionDdbConstants.FIELD_END_AT,
+          PromotionDdbSchema.FIELD_END_AT,
           command.getEndAt());
     }
 
@@ -61,29 +63,29 @@ public class PromotionValidator {
 
   public void validateRestore(SoftDeleteOrRestorePromotionCommand command, Instant now){
     requireNonNull("command", command);
-    requireNonBlank(PromotionDdbConstants.FIELD_ID, command.getId());
-    requireNonBlank(PromotionDdbConstants.FIELD_USER_SUB, command.getSub());
-    requireNonNull(PromotionDdbConstants.FIELD_UPDATED_AT, now);
+    requireNonBlank(PromotionDdbSchema.FIELD_ID, command.getId());
+    requireNonBlank(PromotionDdbSchema.FIELD_USER_SUB, command.getSub());
+    requireNonNull(PromotionDdbSchema.FIELD_UPDATED_AT, now);
     if (!command.isFlags())
       throw new PromotionCustomException(PromotionExceptionCode.INVALID_ARGUMENT, "flags");
   }
 
   public void validateSoftDelete(SoftDeleteOrRestorePromotionCommand command, Instant now){
     requireNonNull("command", command);
-    requireNonBlank(PromotionDdbConstants.FIELD_ID, command.getId());
-    requireNonBlank(PromotionDdbConstants.FIELD_USER_SUB, command.getSub());
-    requireNonNull(PromotionDdbConstants.FIELD_UPDATED_AT, now);
+    requireNonBlank(PromotionDdbSchema.FIELD_ID, command.getId());
+    requireNonBlank(PromotionDdbSchema.FIELD_USER_SUB, command.getSub());
+    requireNonNull(PromotionDdbSchema.FIELD_UPDATED_AT, now);
     if (command.isFlags())
       throw new PromotionCustomException(PromotionExceptionCode.INVALID_ARGUMENT, "flags");
   }
 
   public void validateGetById(String id) {
-    requireNonBlank(PromotionDdbConstants.FIELD_ID, id);
+    requireNonBlank(PromotionDdbSchema.FIELD_ID, id);
   }
 
   public void validateGetList(GetPromotionListQuery query) {
     requireNonNull("query", query);
-    requireNonNull(PromotionDdbConstants.FIELD_STATUS, query.getStatus());
+    requireNonNull(PromotionDdbSchema.FIELD_STATUS, query.getStatus());
     requireNonNull("displayAt", query.getDisplayAt());
 
     if (query.getSize() <= 0) {
@@ -97,7 +99,7 @@ public class PromotionValidator {
     requireNonNull("promotions", promotions);
     for (Promotion promotion : promotions) {
       requireNonNull("promotion", promotion);
-      requireNonBlank(PromotionDdbConstants.FIELD_ID, promotion.getId());
+      requireNonBlank(PromotionDdbSchema.FIELD_ID, promotion.getId());
     }
   }
 
@@ -105,7 +107,7 @@ public class PromotionValidator {
     requireNonNull("promotions", promotions);
     for (Promotion promotion : promotions) {
       requireNonNull("promotion", promotion);
-      requireNonBlank(PromotionDdbConstants.FIELD_ID, promotion.getId());
+      requireNonBlank(PromotionDdbSchema.FIELD_ID, promotion.getId());
     }
   }
 

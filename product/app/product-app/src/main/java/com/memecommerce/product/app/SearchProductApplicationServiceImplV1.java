@@ -25,8 +25,7 @@ public class SearchProductApplicationServiceImplV1 implements SearchProductAppli
     SearchProductsCommand command = SearchProductsCommand.from(request);
 
     // 3) Wiring 계층에서 결정한 검색 Provider로 상품 검색
-    PageResult<SearchProductResult> pageResult =
-        productSearchOutboundPort.search(command);
+    PageResult<SearchProductResult> pageResult = productSearchOutboundPort.search(command);
 
     // 4) port Result를 adapters 응답 Response로 변환
     return pageResult.mapItems(SearchProductsResponse::from);
@@ -35,8 +34,7 @@ public class SearchProductApplicationServiceImplV1 implements SearchProductAppli
   private void validateObject(SearchProductsRequest request) {
     if (request == null) {
       throw new ProductCustomException(
-          ProductExceptionCode.REQUIRED_OBJECTS,
-          "SearchProductsRequest 객체가 필요합니다.");
+          ProductExceptionCode.REQUIRED_OBJECTS, "SearchProductsRequest 객체가 필요합니다.");
     }
 
     boolean hasSearchCondition =
@@ -47,8 +45,7 @@ public class SearchProductApplicationServiceImplV1 implements SearchProductAppli
             || request.getMaxPrice() != null;
     if (!hasSearchCondition) {
       throw new ProductCustomException(
-          ProductExceptionCode.REQUIRED_FIELDS,
-          "검색 조건을 하나 이상 입력해야 합니다.");
+          ProductExceptionCode.REQUIRED_FIELDS, "검색 조건을 하나 이상 입력해야 합니다.");
     }
   }
 

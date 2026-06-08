@@ -22,7 +22,11 @@ public class PromotionRequestDto {
   public static class RegisterDto {
     @NotBlank(message = "상품 ID는 필수입니다.")
     @Size(max = 64, message = "상품 ID는 64자 이하여야 합니다.")
-    private String productId;
+    private String targetType;
+
+    @NotBlank(message = "프로모션 대상 ID는 필수입니다.")
+    @Size(max = 64, message = "프로모션 대상 ID는 64자 이하여야 합니다.")
+    private String targetId;
 
     @NotBlank(message = "프로모션 타입은 필수입니다.")
     @Size(max = 32, message = "프로모션 타입은 32자 이하여야 합니다.")

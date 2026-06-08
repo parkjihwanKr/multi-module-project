@@ -5,6 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
@@ -45,13 +46,18 @@ public class SendBroadcastNotificationHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
-    // 1) ?占쎄컙 痢≪젙
+    // 1) 시간 조회
     long t0 = System.nanoTime();
-
-    // 2) sub 추출
     var httpRequest = new ApiGwV2RequestAdapter(event);
-    String sub = AuthClaims.extractSub(httpRequest);
+
     try {
+      // 2) sub 추출
+      String sub = AuthClaims.extractSub(httpRequest);
+      if (sub == null || sub.isBlank())
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+
       // 3) Body DTO Validation 검증
       NotificationRequestDto.SendBroadcastDto dto =
           OM.readValue(httpRequest.body(), NotificationRequestDto.SendBroadcastDto.class);
@@ -60,12 +66,12 @@ public class SendBroadcastNotificationHandler
         return ApiErrorResponses.badRequest(
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
 
-      // 4) 釉뚮줈?占쎌틦?占쏀듃 ?占쎈┝ ?占쎌꽦 ?占쎌껌
+      // 4) 전체 알림 발송 요청
       SendBroadcastResponse response =
           notificationApplicationService.send(
               NotificationApiConverter.toSendBroadcastRequest(dto, sub));
 
-      // 5) 理쒖쥌 ?占쎈떟
+      // 5) 전체 알림 발송 최종 응답
       StandardResponse<SendBroadcastResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException e) {

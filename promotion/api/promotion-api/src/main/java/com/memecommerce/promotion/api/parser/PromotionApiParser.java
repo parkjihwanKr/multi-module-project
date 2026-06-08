@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 
 public final class PromotionApiParser {
 
@@ -45,5 +46,10 @@ public final class PromotionApiParser {
     if (!startAt.isBefore(endAt)) {
       throw new IllegalArgumentException();
     }
+  }
+
+  public static String stringValue(Map<String, Object> event, String fieldName) {
+    Object value = event.get(fieldName);
+    return value instanceof String text ? text : null;
   }
 }
