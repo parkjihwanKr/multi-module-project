@@ -31,6 +31,12 @@ public class ProductQueryOutboundPortImplV1 implements ProductQueryOutboundPortV
     return ProductSalesSnapshot.from(product);
   }
 
+  @Override
+  public ProductSnapshot getSnapshotById(String id) {
+    Product product = findById(id);
+    return ProductSnapshot.from(product);
+  }
+
   private Product findById(String productId){
     return productQueryRepository.findById(productId).orElseThrow(
         ()-> new ProductCustomException(ProductExceptionCode.NOT_FOUND));

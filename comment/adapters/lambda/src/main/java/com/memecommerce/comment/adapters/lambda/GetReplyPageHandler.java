@@ -7,6 +7,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.comment.api.converter.CommentApiConverter;
 import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
 import com.memecommerce.comment.port.usecase.response.GetReplyPageResponse;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -49,13 +50,11 @@ public class GetReplyPageHandler
 
     try {
       // 3) 인증 사용자 sub 추출
-      String sub = AuthClaims.extractSub(httpRequest);
-
-      // 4) 인증 정보가 없으면 접근 거부 응답 반환
-      if (sub == null || sub.isBlank()) {
+            String sub = AuthClaims.extractSub(httpRequest);
+      if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
-            ErrorCode.FORBIDDEN.getCode(), "인증 정보가 필요합니다.", t0);
-      }
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
       // 5) 인증 사용자 role 추출
       String role = AuthClaims.extractRole(httpRequest);

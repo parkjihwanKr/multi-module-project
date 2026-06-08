@@ -20,6 +20,7 @@ public class ProductSearchDocument {
   private final String status;
   private final boolean searchable;
   private final Long searchBoostScore;
+  private final Long viewCount;
 
   private final String coverImageKey;
   private final String ownerNickname;
@@ -38,6 +39,7 @@ public class ProductSearchDocument {
       String status,
       boolean searchable,
       Long searchBoostScore,
+      Long viewCount,
       String coverImageKey,
       String ownerNickname,
       Instant createdAt,
@@ -52,6 +54,7 @@ public class ProductSearchDocument {
     this.status = status;
     this.searchable = searchable;
     this.searchBoostScore = searchBoostScore;
+    this.viewCount = viewCount;
     this.coverImageKey = coverImageKey;
     this.ownerNickname = ownerNickname;
     this.createdAt = createdAt;

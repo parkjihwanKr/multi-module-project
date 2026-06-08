@@ -90,6 +90,8 @@ Resources:
           AttributeType: S
         - AttributeName: idempotencyKey
           AttributeType: S
+        - AttributeName: paidAt
+          AttributeType: N
       KeySchema:
         - AttributeName: id
           KeyType: HASH
@@ -122,6 +124,14 @@ Resources:
               KeyType: HASH
           Projection:
             ProjectionType: ALL
+        - IndexName: productIdPaidAtIndex
+          KeySchema:
+            - AttributeName: productId
+              KeyType: HASH
+            - AttributeName: paidAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: KEYS_ONLY
       SSESpecification:
         SSEEnabled: true
       PointInTimeRecoverySpecification:

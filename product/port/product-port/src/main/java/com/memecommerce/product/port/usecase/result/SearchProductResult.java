@@ -17,6 +17,7 @@ public class SearchProductResult {
   private final BigDecimal price;
   private final String coverImageKey;
   private final Long searchBoostScore;
+  private final Long viewCount;
   private final Instant createdAt;
 
   @Builder
@@ -29,6 +30,7 @@ public class SearchProductResult {
       BigDecimal price,
       String coverImageKey,
       Long searchBoostScore,
+      Long viewCount,
       Instant createdAt) {
     this.id = id;
     this.title = title;
@@ -38,6 +40,7 @@ public class SearchProductResult {
     this.price = price;
     this.coverImageKey = coverImageKey;
     this.searchBoostScore = searchBoostScore;
+    this.viewCount = viewCount;
     this.createdAt = createdAt;
   }
 
@@ -50,6 +53,7 @@ public class SearchProductResult {
       BigDecimal price,
       String coverImageKey,
       Long searchBoostScore,
+      Long viewCount,
       Instant createdAt) {
     return SearchProductResult.builder()
         .id(id)
@@ -60,6 +64,7 @@ public class SearchProductResult {
         .price(price)
         .coverImageKey(coverImageKey)
         .searchBoostScore(searchBoostScore)
+        .viewCount(viewCount)
         .createdAt(createdAt)
         .build();
   }

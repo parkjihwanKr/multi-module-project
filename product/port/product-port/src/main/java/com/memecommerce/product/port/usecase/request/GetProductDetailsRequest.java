@@ -12,7 +12,8 @@ public class GetProductDetailsRequest {
 
   @Builder
   private GetProductDetailsRequest(String sub, String id) {
-    this.sub = ValidationAssert.requireNonBlank("sub", sub);
+    // sub가 null이여도 허용
+    this.sub = sub;
     this.id = ValidationAssert.requireNonBlank("id", id);
   }
   

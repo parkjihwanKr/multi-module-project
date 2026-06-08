@@ -237,6 +237,41 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
     }
   }
 
+  @Override
+  public long incrementViewCount(String id) {
+    UpdateItemRequest request =
+        UpdateItemRequest.builder()
+            .tableName(table)
+            .key(ProductRepositorySupport.pk(id))
+            .updateExpression(ProductDdbExpressions.updateIncrementViewCount())
+            .conditionExpression(ProductDdbExpressions.conditionAttributeExistsId())
+            .expressionAttributeNames(
+                namesOf(
+                    ProductDdbSchema.FIELD_ID,
+                    ProductDdbSchema.FIELD_VIEW_COUNT))
+            .expressionAttributeValues(viewCountAttributeValues())
+            .returnValues(ReturnValue.UPDATED_NEW)
+            .build();
+
+    try {
+      UpdateItemResponse response = dynamoDbClient.updateItem(request);
+      AttributeValue viewCount = response.attributes().get(ProductDdbSchema.FIELD_VIEW_COUNT);
+      if (viewCount == null || viewCount.n() == null || viewCount.n().isBlank()) {
+        return 0L;
+      }
+      return Long.parseLong(viewCount.n());
+    } catch (ConditionalCheckFailedException e) {
+      throw new ProductCustomException(ProductExceptionCode.NOT_FOUND);
+    }
+  }
+
+  private Map<String, AttributeValue> viewCountAttributeValues() {
+    return Map.of(
+        ProductDdbExpressions.valueZero(), ProductItemMapper.numberAttr(0),
+        ProductDdbExpressions.valueOne(), ProductItemMapper.numberAttr(1)
+    );
+  }
+
   private Map<String, AttributeValue> patchTagsAttributeValues(
       PatchProductTagsCommand command,
       Instant now

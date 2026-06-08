@@ -3,8 +3,10 @@ package com.memecommerce.promotion.infra.mapper;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
+import com.memecommerce.promotion.domain.entity.PromotionTargetType;
 import com.memecommerce.promotion.domain.entity.PromotionType;
-import com.memecommerce.promotion.infra.constants.PromotionDdbConstants;
+import com.memecommerce.promotion.infra.constants.PromotionDdbExpressions;
+import com.memecommerce.promotion.infra.constants.PromotionDdbSchema;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashMap;
@@ -16,52 +18,80 @@ public final class PromotionItemMapper {
 
   public static Map<String, AttributeValue> toItem(Promotion promotion) {
     Map<String, AttributeValue> item = new HashMap<>();
-    putString(item, PromotionDdbConstants.FIELD_ID, promotion.getId());
-    putString(item, PromotionDdbConstants.FIELD_PRODUCT_ID, promotion.getProductId());
-    putString(item, PromotionDdbConstants.FIELD_USER_SUB, promotion.getUserSub());
+    putString(item, PromotionDdbSchema.FIELD_ID, promotion.getId());
+    putString(item, PromotionDdbSchema.FIELD_PRODUCT_ID, promotion.getProductId());
+    putString(item, PromotionDdbSchema.FIELD_TARGET_TYPE, promotion.getTargetType().getCode());
+    putString(item, PromotionDdbSchema.FIELD_TARGET_ID, promotion.getTargetId());
+    putString(item, PromotionDdbSchema.FIELD_USER_SUB, promotion.getUserSub());
     if (promotion.getType() != null) {
-      putString(item, PromotionDdbConstants.FIELD_TYPE, promotion.getType().getCode());
+      putString(item, PromotionDdbSchema.FIELD_TYPE, promotion.getType().getCode());
     }
-    putStatus(item, PromotionDdbConstants.FIELD_STATUS, promotion.getStatus());
-    putStatus(item, PromotionDdbConstants.FIELD_PREVIOUS_STATUS, promotion.getPreviousStatus());
+    putStatus(item, PromotionDdbSchema.FIELD_STATUS, promotion.getStatus());
+    putStatus(item, PromotionDdbSchema.FIELD_PREVIOUS_STATUS, promotion.getPreviousStatus());
     if (promotion.getCancelReason() != null) {
       putString(
           item,
-          PromotionDdbConstants.FIELD_CANCEL_REASON,
+          PromotionDdbSchema.FIELD_CANCEL_REASON,
           promotion.getCancelReason().getCode());
     }
-    putString(item, PromotionDdbConstants.FIELD_TITLE, promotion.getTitle());
-    putString(item, PromotionDdbConstants.FIELD_DESCRIPTION, promotion.getDescription());
+    putString(item, PromotionDdbSchema.FIELD_TITLE, promotion.getTitle());
+    putString(item, PromotionDdbSchema.FIELD_DESCRIPTION, promotion.getDescription());
     if (promotion.getPromotionFee() != null) {
       item.put(
-          PromotionDdbConstants.FIELD_PROMOTION_FEE,
+          PromotionDdbSchema.FIELD_PROMOTION_FEE,
           AttributeValue.builder().n(promotion.getPromotionFee().toPlainString()).build());
     }
-    putInstant(item, PromotionDdbConstants.FIELD_START_AT, promotion.getStartAt());
-    putInstant(item, PromotionDdbConstants.FIELD_END_AT, promotion.getEndAt());
-    putInstant(item, PromotionDdbConstants.FIELD_CREATED_AT, promotion.getCreatedAt());
-    putInstant(item, PromotionDdbConstants.FIELD_UPDATED_AT, promotion.getUpdatedAt());
-    putInstant(item, PromotionDdbConstants.FIELD_DELETED_AT, promotion.getDeletedAt());
+    putLong(
+        item,
+        PromotionDdbSchema.FIELD_BEFORE_PROMOTION_VIEW_COUNT,
+        promotion.getBeforePromotionViewCount());
+    putLong(
+        item,
+        PromotionDdbSchema.FIELD_BEFORE_PROMOTION_ORDER_COUNT,
+        promotion.getBeforePromotionOrderCount());
+    putLong(
+        item,
+        PromotionDdbSchema.FIELD_AFTER_PROMOTION_VIEW_COUNT,
+        promotion.getAfterPromotionViewCount());
+    putLong(
+        item,
+        PromotionDdbSchema.FIELD_AFTER_PROMOTION_ORDER_COUNT,
+        promotion.getAfterPromotionOrderCount());
+    putInstant(item, PromotionDdbSchema.FIELD_PERFORMANCE_STARTED_AT, promotion.getPerformanceStartedAt());
+    putInstant(item, PromotionDdbSchema.FIELD_PERFORMANCE_ENDED_AT, promotion.getPerformanceEndedAt());
+    putInstant(item, PromotionDdbSchema.FIELD_START_AT, promotion.getStartAt());
+    putInstant(item, PromotionDdbSchema.FIELD_END_AT, promotion.getEndAt());
+    putInstant(item, PromotionDdbSchema.FIELD_CREATED_AT, promotion.getCreatedAt());
+    putInstant(item, PromotionDdbSchema.FIELD_UPDATED_AT, promotion.getUpdatedAt());
+    putInstant(item, PromotionDdbSchema.FIELD_DELETED_AT, promotion.getDeletedAt());
     return item;
   }
 
   public static Promotion toDomain(Map<String, AttributeValue> item) {
     return Promotion.builder()
-        .id(stringValue(item, PromotionDdbConstants.FIELD_ID))
-        .productId(stringValue(item, PromotionDdbConstants.FIELD_PRODUCT_ID))
-        .userSub(stringValue(item, PromotionDdbConstants.FIELD_USER_SUB))
-        .type(typeValue(item, PromotionDdbConstants.FIELD_TYPE))
-        .status(statusValue(item, PromotionDdbConstants.FIELD_STATUS))
-        .previousStatus(statusValue(item, PromotionDdbConstants.FIELD_PREVIOUS_STATUS))
-        .cancelReason(cancelReasonValue(item, PromotionDdbConstants.FIELD_CANCEL_REASON))
-        .title(stringValue(item, PromotionDdbConstants.FIELD_TITLE))
-        .description(stringValue(item, PromotionDdbConstants.FIELD_DESCRIPTION))
-        .promotionFee(decimalValue(item, PromotionDdbConstants.FIELD_PROMOTION_FEE))
-        .startAt(instantEpochMillisValue(item, PromotionDdbConstants.FIELD_START_AT))
-        .endAt(instantEpochMillisValue(item, PromotionDdbConstants.FIELD_END_AT))
-        .createdAt(instantEpochMillisValue(item, PromotionDdbConstants.FIELD_CREATED_AT))
-        .updatedAt(instantEpochMillisValue(item, PromotionDdbConstants.FIELD_UPDATED_AT))
-        .deletedAt(instantEpochMillisValue(item, PromotionDdbConstants.FIELD_DELETED_AT))
+        .id(stringValue(item, PromotionDdbSchema.FIELD_ID))
+        .productId(stringValue(item, PromotionDdbSchema.FIELD_PRODUCT_ID))
+        .targetType(targetTypeValue(item))
+        .targetId(targetIdValue(item))
+        .userSub(stringValue(item, PromotionDdbSchema.FIELD_USER_SUB))
+        .type(typeValue(item, PromotionDdbSchema.FIELD_TYPE))
+        .status(statusValue(item, PromotionDdbSchema.FIELD_STATUS))
+        .previousStatus(statusValue(item, PromotionDdbSchema.FIELD_PREVIOUS_STATUS))
+        .cancelReason(cancelReasonValue(item, PromotionDdbSchema.FIELD_CANCEL_REASON))
+        .title(stringValue(item, PromotionDdbSchema.FIELD_TITLE))
+        .description(stringValue(item, PromotionDdbSchema.FIELD_DESCRIPTION))
+        .promotionFee(decimalValue(item, PromotionDdbSchema.FIELD_PROMOTION_FEE))
+        .beforePromotionViewCount(longValue(item, PromotionDdbSchema.FIELD_BEFORE_PROMOTION_VIEW_COUNT))
+        .beforePromotionOrderCount(longValue(item, PromotionDdbSchema.FIELD_BEFORE_PROMOTION_ORDER_COUNT))
+        .afterPromotionViewCount(longValue(item, PromotionDdbSchema.FIELD_AFTER_PROMOTION_VIEW_COUNT))
+        .afterPromotionOrderCount(longValue(item, PromotionDdbSchema.FIELD_AFTER_PROMOTION_ORDER_COUNT))
+        .performanceStartedAt(instantEpochMillisValue(item, PromotionDdbSchema.FIELD_PERFORMANCE_STARTED_AT))
+        .performanceEndedAt(instantEpochMillisValue(item, PromotionDdbSchema.FIELD_PERFORMANCE_ENDED_AT))
+        .startAt(instantEpochMillisValue(item, PromotionDdbSchema.FIELD_START_AT))
+        .endAt(instantEpochMillisValue(item, PromotionDdbSchema.FIELD_END_AT))
+        .createdAt(instantEpochMillisValue(item, PromotionDdbSchema.FIELD_CREATED_AT))
+        .updatedAt(instantEpochMillisValue(item, PromotionDdbSchema.FIELD_UPDATED_AT))
+        .deletedAt(instantEpochMillisValue(item, PromotionDdbSchema.FIELD_DELETED_AT))
         .build();
   }
 
@@ -111,6 +141,12 @@ public final class PromotionItemMapper {
     }
   }
 
+  private static void putLong(Map<String, AttributeValue> item, String key, Long value) {
+    if (value != null) {
+      item.put(key, AttributeValue.builder().n(Long.toString(value)).build());
+    }
+  }
+
   private static String stringValue(Map<String, AttributeValue> item, String fieldName) {
     AttributeValue attributeValue = item.get(fieldName);
     if (attributeValue == null || Boolean.TRUE.equals(attributeValue.nul())) {
@@ -126,6 +162,14 @@ public final class PromotionItemMapper {
       return null;
     }
     return new BigDecimal(attributeValue.n());
+  }
+
+  private static Long longValue(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || attributeValue.n() == null || attributeValue.n().isBlank()) {
+      return null;
+    }
+    return Long.parseLong(attributeValue.n());
   }
 
   private static Instant instantEpochMillisValue(Map<String, AttributeValue> item, String fieldName) {
@@ -157,5 +201,15 @@ public final class PromotionItemMapper {
   ) {
     String value = stringValue(item, fieldName);
     return value == null ? null : PromotionType.from(value);
+  }
+
+  private static PromotionTargetType targetTypeValue(Map<String, AttributeValue> item) {
+    String value = stringValue(item, PromotionDdbSchema.FIELD_TARGET_TYPE);
+    return value == null ? PromotionTargetType.PRODUCT : PromotionTargetType.from(value);
+  }
+
+  private static String targetIdValue(Map<String, AttributeValue> item) {
+    String value = stringValue(item, PromotionDdbSchema.FIELD_TARGET_ID);
+    return value == null ? stringValue(item, PromotionDdbSchema.FIELD_PRODUCT_ID) : value;
   }
 }

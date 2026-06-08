@@ -21,6 +21,7 @@ public class GetSummarizedProductResult {
   private List<String> imageListToString;
   private String coverImageKey;
   private List<String> imageKeyList;
+  private Long viewCount;
   // Not Null
 
   private boolean certVisibility;
@@ -43,6 +44,7 @@ public class GetSummarizedProductResult {
         .certificatesToString(product.getCertificateKeyList())
         .imageListToString(product.getImageKeyList())
         .coverImageKey(product.getCoverImageKey())
+        .viewCount(product.getViewCount())
         .build();
   }
 }

@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -19,7 +20,7 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
-import com.memecommerce.product.port.usecase.response.GetSummarizedProductResponse;
+import com.memecommerce.product.port.usecase.response.GetProductSummaryResponse;
 import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : "get-product-summary-page-adapters"
@@ -46,11 +47,12 @@ public class GetProductSummaryPageHandler
     // 2) 응답 처리 시간을 측정하기 위한 시작 시간을 기록한다.
     long t0 = System.nanoTime();
 
-    // 3) 인증 토큰이 있으면 사용자 식별자 sub를 추출한다.
+    // 3) sub 추출
     String sub = AuthClaims.extractSub(httpRequest);
     if (sub == null || sub.isBlank())
       return ApiErrorResponses.forbidden(
-          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 jwt token 안에 존재하지 않습니다.", t0);
+          GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+          GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
     try {
       // 4) Product 요약 목록 조회에 필요한 QueryString 파라미터를 추출한다.
@@ -89,11 +91,11 @@ public class GetProductSummaryPageHandler
               createdToRaw, updatedFromRaw, updatedToRaw);
 
       // 8) Product 요약 목록 페이지 조회를 ApplicationService에 위임한다.
-      PageResult<GetSummarizedProductResponse> response =
+      PageResult<GetProductSummaryResponse> response =
           productApplicationService.getSummaryPage(request);
 
       // 9) Product 요약 목록 조회 결과를 표준 응답으로 감싸 반환한다.
-      StandardResponse<PageResult<GetSummarizedProductResponse>> payload =
+      StandardResponse<PageResult<GetProductSummaryResponse>> payload =
           StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
 

@@ -54,6 +54,7 @@ public final class Order {
   public String getId() { return id; }
 
   @DynamoDbAttribute("productId")
+  @DynamoDbSecondaryPartitionKey(indexNames = { "productIdPaidAtIndex" })
   @DynamoDbSecondarySortKey(
       indexNames = {
           "orderedSubProductIdIndex" })
@@ -67,6 +68,7 @@ public final class Order {
 
   @DynamoDbAttribute("paidAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  @DynamoDbSecondarySortKey(indexNames = { "productIdPaidAtIndex" })
   public Instant getPaidAt() { return paidAt; }
 
   @DynamoDbAttribute("status")

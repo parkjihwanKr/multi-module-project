@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -48,7 +49,13 @@ public class GetPostSummaryPageHandler
 
     try {
       // 3) 로그인 사용자가 있으면 mine 필터 처리를 위해 sub 추출
+      // 2) sub 추출
       String sub = AuthClaims.extractSub(httpRequest);
+      if (sub == null || sub.isBlank())
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+
       String role = AuthClaims.extractRole(httpRequest);
 
       // 4) 커서 기반 페이지 조회 QueryStringParam 추출

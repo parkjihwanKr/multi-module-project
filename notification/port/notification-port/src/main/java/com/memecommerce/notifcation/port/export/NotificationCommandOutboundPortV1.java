@@ -19,4 +19,6 @@ public interface NotificationCommandOutboundPortV1 {
   NotificationSnapshot sendPromotionDraft(SendPromotionDraftCommand command);
   NotificationSnapshot sendPromotionPaymentFailure(SendPromotionCommand command);
   NotificationSnapshot sendOrderPaymentFailure(SendOrderCommand command);
+  NotificationSnapshot sendPromotionStart(SendPromotionCommand command);
+  NotificationSnapshot sendPromotionEnd(SendPromotionCommand command);
 }

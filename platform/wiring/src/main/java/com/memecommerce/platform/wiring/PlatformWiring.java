@@ -50,6 +50,8 @@ import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
 import com.memecommerce.product.wiring.ProductWiring;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PromotionRetentionApplicationServiceV1;
+import com.memecommerce.promotion.port.app.ProcessPromotionScheduleApplicationServiceV1;
+import com.memecommerce.promotion.port.app.ProcessDailyPromotionPerformanceApplicationServiceV1;
 import com.memecommerce.promotion.wiring.PromotionWiring;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
 import com.memecommerce.reaction.port.app.ReactionCleanupApplicationServiceV1;
@@ -237,6 +239,10 @@ public final class PlatformWiring {
   // Promotion BC
   private static volatile PromotionApplicationServiceV1 cachedPromotionApplicationService;
   private static volatile PromotionRetentionApplicationServiceV1 cachedPromotionRetentionApplicationService;
+  private static volatile ProcessPromotionScheduleApplicationServiceV1
+      cachedProcessPromotionScheduleApplicationService;
+  private static volatile ProcessDailyPromotionPerformanceApplicationServiceV1
+      cachedProcessDailyPromotionPerformanceApplicationService;
 
   // Post BC
   private static volatile PostApplicationServiceV1 cachedPostApplicationService;
@@ -627,7 +633,9 @@ public final class PlatformWiring {
             PromotionWiring.applicationService(
                 userQueryOutboundPort(),
                 productQueryOutboundPort(),
-                paymentQueryOutboundPort(),
+                memeEmojiQueryOutboundPort(),
+                emojiQueryOutboundPort(),
+                orderQueryOutboundPort(),
                 paymentCommandOutboundPort(),
                 paymentProviderGatewayService(),
                 notificationCommandOutboundPort());
@@ -646,6 +654,44 @@ public final class PlatformWiring {
             PromotionWiring.applicationRetentionService();
       }
       return cachedPromotionRetentionApplicationService;
+    }
+  }
+
+  public static ProcessPromotionScheduleApplicationServiceV1
+      processPromotionScheduleApplicationService() {
+    if (cachedProcessPromotionScheduleApplicationService != null)
+      return cachedProcessPromotionScheduleApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedProcessPromotionScheduleApplicationService == null) {
+        cachedProcessPromotionScheduleApplicationService =
+            PromotionWiring.processScheduleApplicationService(
+                productQueryOutboundPort(),
+                memeEmojiQueryOutboundPort(),
+                emojiQueryOutboundPort(),
+                orderQueryOutboundPort(),
+                notificationCommandOutboundPort());
+      }
+      return cachedProcessPromotionScheduleApplicationService;
+    }
+  }
+
+  public static ProcessDailyPromotionPerformanceApplicationServiceV1
+      processDailyPromotionPerformanceApplicationService() {
+    if (cachedProcessDailyPromotionPerformanceApplicationService != null) {
+      return cachedProcessDailyPromotionPerformanceApplicationService;
+    }
+
+    synchronized (PlatformWiring.class) {
+      if (cachedProcessDailyPromotionPerformanceApplicationService == null) {
+        cachedProcessDailyPromotionPerformanceApplicationService =
+            PromotionWiring.processDailyPerformanceApplicationService(
+                productQueryOutboundPort(),
+                memeEmojiQueryOutboundPort(),
+                emojiQueryOutboundPort(),
+                orderQueryOutboundPort());
+      }
+      return cachedProcessDailyPromotionPerformanceApplicationService;
     }
   }
 

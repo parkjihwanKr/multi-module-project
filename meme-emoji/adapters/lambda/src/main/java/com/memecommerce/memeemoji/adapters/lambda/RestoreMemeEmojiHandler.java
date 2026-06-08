@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.web.utils.AuthClaims;
@@ -34,7 +35,7 @@ public class RestoreMemeEmojiHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    // 1) ?占쎄컙 痢≪젙
+    // 1) 시간 조회
     long t0 = System.nanoTime();
     var request = new ApiGwV2RequestAdapter(event);
 
@@ -42,7 +43,8 @@ public class RestoreMemeEmojiHandler
     String sub = AuthClaims.extractSub(request);
     if (sub == null || sub.isBlank())
       return ApiErrorResponses.forbidden(
-          ErrorCode.FORBIDDEN.getCode(), "인증 정보가 jwt token 안에 존재하지 않습니다.", t0);
+          GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+          GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
     try {
       String id = GatewayRequestParams.requirePathParam(request, "id");

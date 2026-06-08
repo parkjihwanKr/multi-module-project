@@ -64,6 +64,11 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
     return productAtomicRepository.patchTags(command, getNow());
   }
 
+  @Override
+  public long incrementViewCount(String id) {
+    return productAtomicRepository.incrementViewCount(id);
+  }
+
   private Instant getNow(){
     return Instant.now(clock);
   }

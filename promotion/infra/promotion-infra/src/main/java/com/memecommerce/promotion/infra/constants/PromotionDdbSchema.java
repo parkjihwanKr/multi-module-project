@@ -1,0 +1,34 @@
+package com.memecommerce.promotion.infra.constants;
+
+public final class PromotionDdbSchema {
+  private PromotionDdbSchema() {}
+
+  public static final String FIELD_ID = "id";
+  public static final String FIELD_PRODUCT_ID = "productId";
+  public static final String FIELD_TARGET_TYPE = "targetType";
+  public static final String FIELD_TARGET_ID = "targetId";
+  public static final String FIELD_USER_SUB = "userSub";
+  public static final String FIELD_TYPE = "type";
+  public static final String FIELD_STATUS = "status";
+  public static final String FIELD_PREVIOUS_STATUS = "previousStatus";
+  public static final String FIELD_CANCEL_REASON = "cancelReason";
+  public static final String FIELD_TITLE = "title";
+  public static final String FIELD_DESCRIPTION = "description";
+  public static final String FIELD_PROMOTION_FEE = "promotionFee";
+  public static final String FIELD_BEFORE_PROMOTION_VIEW_COUNT = "beforePromotionViewCount";
+  public static final String FIELD_BEFORE_PROMOTION_ORDER_COUNT = "beforePromotionOrderCount";
+  public static final String FIELD_AFTER_PROMOTION_VIEW_COUNT = "afterPromotionViewCount";
+  public static final String FIELD_AFTER_PROMOTION_ORDER_COUNT = "afterPromotionOrderCount";
+  public static final String FIELD_PERFORMANCE_STARTED_AT = "performanceStartedAt";
+  public static final String FIELD_PERFORMANCE_ENDED_AT = "performanceEndedAt";
+  public static final String FIELD_START_AT = "startAt";
+  public static final String FIELD_END_AT = "endAt";
+  public static final String FIELD_CREATED_AT = "createdAt";
+  public static final String FIELD_UPDATED_AT = "updatedAt";
+  public static final String FIELD_DELETED_AT = "deletedAt";
+
+  public static final String INDEX_PRODUCT_ID = "ProductIdIndex";
+  public static final String INDEX_USER_SUB_CREATED_AT = "UserSubCreatedAtIndex";
+  public static final String INDEX_STATUS_START_AT = "StatusStartAtIndex";
+  public static final String INDEX_UPDATED_AT = "UpdatedAtIndex";
+}

@@ -5,6 +5,7 @@ import static com.memecommerce.product.infra.constants.ProductSearchConstants.FI
 import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_PRICE;
 import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_SEARCH_BOOST_SCORE;
 import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_TAGS;
+import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_VIEW_COUNT;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -58,6 +59,7 @@ public final class AlgoliaProductSearchResponseMapper {
         .price(jsonReader.readBigDecimal(hit, FIELD_PRICE))
         .coverImageKey(jsonReader.readText(hit, "coverImageKey"))
         .searchBoostScore(jsonReader.readLong(hit, FIELD_SEARCH_BOOST_SCORE))
+        .viewCount(jsonReader.readLong(hit, FIELD_VIEW_COUNT))
         .createdAt(jsonReader.readInstant(hit, FIELD_CREATED_AT))
         .build();
   }

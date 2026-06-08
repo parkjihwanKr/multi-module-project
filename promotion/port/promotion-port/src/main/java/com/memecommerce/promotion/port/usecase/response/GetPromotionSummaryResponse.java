@@ -9,6 +9,8 @@ import lombok.Getter;
 public class GetPromotionSummaryResponse {
   private final String id;
   private final String productId;
+  private final String targetType;
+  private final String targetId;
   private final String userSub;
   private final String type;
   private final String status;
@@ -24,6 +26,8 @@ public class GetPromotionSummaryResponse {
     return GetPromotionSummaryResponse.builder()
         .id(promotion.getId())
         .productId(promotion.getProductId())
+        .targetType(promotion.getTargetType().getCode())
+        .targetId(promotion.getTargetId())
         .userSub(promotion.getUserSub())
         .type(promotion.getType().getCode())
         .status(PromotionResponseSupport.statusCode(promotion.getStatus()))

@@ -31,6 +31,9 @@ public final class CreateProductMapper extends ProductItemMapper {
     item.put(
         ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE,
         product.getSearchBoostScore() == null ? nullAttr() : numberAttr(product.getSearchBoostScore()));
+    item.put(
+        ProductDdbSchema.FIELD_VIEW_COUNT,
+        product.getViewCount() == null ? numberAttr(0) : numberAttr(product.getViewCount()));
     item.put(ProductDdbSchema.FIELD_STATUS, stringAttr(product.getStatus().getCode()));
     item.put(
         ProductDdbSchema.FIELD_CREATED_AT,

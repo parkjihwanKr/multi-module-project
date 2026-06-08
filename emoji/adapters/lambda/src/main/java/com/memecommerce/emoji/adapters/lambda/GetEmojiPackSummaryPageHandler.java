@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -43,16 +44,20 @@ public class GetEmojiPackSummaryPageHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    // 1) API Gateway 요청을 공통 요청 어댑터로 변환한다.
-    var httpRequest = new ApiGwV2RequestAdapter(event);
-
-    // 2) 응답 처리 시간을 측정하기 위한 시작 시간을 기록한다.
+    // 1) 응답 처리 시간을 측정하기 위한 시작 시간을 기록한다.
     long t0 = System.nanoTime();
 
-    // 3) 인증 토큰이 있으면 사용자 식별자 sub를 추출한다.
-    String sub = AuthClaims.extractSub(httpRequest);
+    // 2) API Gateway 요청을 공통 요청 어댑터로 변환한다.
+    var httpRequest = new ApiGwV2RequestAdapter(event);
 
     try {
+      // 3) 인증 토큰이 있으면 사용자 식별자 sub를 추출한다.
+      String sub = AuthClaims.extractSub(httpRequest);
+      if (sub == null || sub.isBlank())
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+
       // 4) Emoji 요약 목록 조회에 필요한 QueryString 파라미터를 추출한다.
       String cursor = httpRequest.queryParam(PageQueryParamNames.CURSOR);
       String sizeRaw = httpRequest.queryParam(PageQueryParamNames.SIZE);

@@ -60,6 +60,7 @@ public final class Product {
   private final List<ProductTag> tags;
   private final boolean searchable;
   private final Long searchBoostScore;
+  private final Long viewCount;
 
   private final ProductStatus status;      // 여러 GSI의 PK (Status* 계열, UpdatedAtIndex 등)
   private final Instant createdAt;         // 여러 GSI의 SK
@@ -88,6 +89,7 @@ public final class Product {
       List<ProductTag> tags,
       boolean searchable,
       Long searchBoostScore,
+      Long viewCount,
       ProductStatus status,
       Instant createdAt,
       Instant updatedAt,
@@ -111,6 +113,7 @@ public final class Product {
     this.tags = tags;
     this.searchable = searchable;
     this.searchBoostScore = searchBoostScore;
+    this.viewCount = viewCount;
     this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
@@ -188,6 +191,11 @@ public final class Product {
     return searchBoostScore;
   }
 
+  @DynamoDbAttribute("viewCount")
+  public Long getViewCount(){
+    return viewCount;
+  }
+
   @DynamoDbAttribute("previousStatus")
   @DynamoDbConvertedBy(ProductStatusConverter.class)
   public ProductStatus getPreviousStatus() {
@@ -261,7 +269,7 @@ public final class Product {
     private ProductCategory categories;
     private List<ProductTag> tags;
     private BigDecimal price;
-    private Long searchBoostScore;
+    private Long searchBoostScore, viewCount;
     private Long ver;
     private Instant createdAt, updatedAt, saleStartAt, saleEndAt;
     private boolean searchable;
@@ -317,6 +325,11 @@ public final class Product {
 
     public Builder searchBoostScore(Long v) {
       this.searchBoostScore = v;
+      return this;
+    }
+
+    public Builder viewCount(Long v) {
+      this.viewCount = v;
       return this;
     }
 
@@ -411,6 +424,7 @@ public final class Product {
           tags,
           searchable,
           searchBoostScore,
+          viewCount,
           status,
           createdAt,
           updatedAt,

@@ -9,7 +9,8 @@ import lombok.Getter;
 public class CompensatePromotionPaymentCommand {
 
   private final String promotionId;
-  private final String productId;
+  private final String targetType;
+  private final String targetId;
   private final String userSub;
 
   private final String paymentKey;
@@ -25,7 +26,8 @@ public class CompensatePromotionPaymentCommand {
   @Builder
   private CompensatePromotionPaymentCommand(
       String promotionId,
-      String productId,
+      String targetType,
+      String targetId,
       String userSub,
       String paymentKey,
       String idempotencyKey,
@@ -37,7 +39,8 @@ public class CompensatePromotionPaymentCommand {
       String failureReason
   ) {
     this.promotionId = promotionId;
-    this.productId = productId;
+    this.targetType = targetType;
+    this.targetId = targetId;
     this.userSub = userSub;
     this.paymentKey = paymentKey;
     this.idempotencyKey = idempotencyKey;
@@ -56,7 +59,8 @@ public class CompensatePromotionPaymentCommand {
       String providerStatus, Long amount, Throwable failure) {
     return CompensatePromotionPaymentCommand.builder()
         .promotionId(promotion.getId())
-        .productId(promotion.getProductId())
+        .targetType(promotion.getTargetType().getCode())
+        .targetId(promotion.getTargetId())
         .userSub(promotion.getUserSub())
         .paymentKey(request.getPaymentKey())
         .idempotencyKey(request.getIdempotencyKey())

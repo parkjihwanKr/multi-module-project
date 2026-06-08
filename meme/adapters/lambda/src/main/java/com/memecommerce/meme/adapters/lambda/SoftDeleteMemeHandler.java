@@ -39,7 +39,7 @@ public class SoftDeleteMemeHandler
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
       APIGatewayV2HTTPEvent event, Context context) {
-    // 1) ?占쎄컙 痢≪젙
+    // 1) 시간 조회
     long t0 = System.nanoTime();
     var request = new ApiGwV2RequestAdapter(event);
 

@@ -2,6 +2,7 @@ package com.memecommerce.product.app.policy;
 
 import com.memecommerce.product.app.policy.approve.ApproveRejectProductPolicy;
 import com.memecommerce.product.app.policy.create.CreateProductPolicy;
+import com.memecommerce.product.app.policy.get.GetProductPolicy;
 import com.memecommerce.product.app.policy.patch.UpdateProductPolicy;
 import com.memecommerce.product.app.policy.softdelete.DeleteProductPolicy;
 import com.memecommerce.product.domain.entity.Product;
@@ -20,7 +21,7 @@ public class ProductPoliciesImplV1 implements ProductPolicies{
   private final CreateProductPolicy create;
   private final UpdateProductPolicy update;
   private final DeleteProductPolicy delete;
-  private final QueryProductPolicy query;
+  private final GetProductPolicy get;
   private final ApproveRejectProductPolicy approveReject;
 
   @Override
@@ -48,17 +49,22 @@ public class ProductPoliciesImplV1 implements ProductPolicies{
 
   @Override
   public boolean isOwner(Product product, String sub) {
-    return query.isOwner(product, sub);
+    return get.isOwner(product, sub);
+  }
+
+  @Override
+  public void validateGetDetails(Product product, boolean canAccessDeletedProducts) {
+    get.validateGetDetails(product, canAccessDeletedProducts);
   }
 
   @Override
   public void validateGetSummarizedProductPage(GetProductSummaryPageRequest request) {
-    this.query.validateGetSummarizedProductPage(request);
+    this.get.validateGetSummarizedProductPage(request);
   }
 
   @Override
   public void validateCheckDuplicateName(String name) {
-    query.validateDuplicateName(name);
+    get.validateDuplicateName(name);
   }
 
   @Override
