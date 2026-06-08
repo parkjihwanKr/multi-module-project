@@ -73,7 +73,6 @@ public class PatchProductResponse {
         .imageListToString(updated.getImageKeyList())
         .productTags(toTagCodes(updated.getTags()))
         .searchable(updated.isSearchable())
-        .searchBoostScore(updated.getSearchBoostScore())
         .coverImageKey(updated.getCoverImageKey())
         .certVisibility(updated.isCertVisibility())
         .availableQty(availableQty)
