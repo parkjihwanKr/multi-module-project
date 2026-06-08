@@ -1,6 +1,8 @@
 package com.memecommerce.product.domain.entity;
 
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
+import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.domain.catalog.CatalogTagListConverter;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -58,9 +60,10 @@ public final class Product {
   private final ProductCategory categories;
   private final ProductColor color;
   private final ProductSize size;
-  private final List<ProductTag> tags;
+  private final List<CatalogTag> tags;
   private final boolean searchable;
   private final Long searchBoostScore;
+  private final Long viewCount;
 
   private final ProductStatus status;      // 여러 GSI의 PK (Status* 계열, UpdatedAtIndex 등)
   private final Instant createdAt;         // 여러 GSI의 SK
@@ -88,9 +91,10 @@ public final class Product {
       ProductCategory categories,
       ProductColor color,
       ProductSize size,
-      List<ProductTag> tags,
+      List<CatalogTag> tags,
       boolean searchable,
       Long searchBoostScore,
+      Long viewCount,
       ProductStatus status,
       Instant createdAt,
       Instant updatedAt,
@@ -116,6 +120,7 @@ public final class Product {
     this.tags = tags;
     this.searchable = searchable;
     this.searchBoostScore = searchBoostScore;
+    this.viewCount = viewCount;
     this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
@@ -190,8 +195,8 @@ public final class Product {
   }
 
   @DynamoDbAttribute("tags")
-  @DynamoDbConvertedBy(ProductTagListConverter.class)
-  public List<ProductTag> getTags() {
+  @DynamoDbConvertedBy(CatalogTagListConverter.class)
+  public List<CatalogTag> getTags() {
     return tags;
   }
 
@@ -203,6 +208,11 @@ public final class Product {
   @DynamoDbAttribute("searchBoostScore")
   public Long getSearchBoostScore() {
     return searchBoostScore;
+  }
+
+  @DynamoDbAttribute("viewCount")
+  public Long getViewCount() {
+    return viewCount;
   }
 
   @DynamoDbAttribute("previousStatus")
@@ -278,9 +288,10 @@ public final class Product {
     private ProductCategory categories;
     private ProductColor color;
     private ProductSize size;
-    private List<ProductTag> tags;
+    private List<CatalogTag> tags;
     private BigDecimal price;
     private Long searchBoostScore;
+    private Long viewCount;
     private Long ver;
     private Instant createdAt, updatedAt, saleStartAt, saleEndAt;
     private boolean searchable;
@@ -334,7 +345,7 @@ public final class Product {
       return this;
     }
 
-    public Builder tags(List<ProductTag> v) {
+    public Builder tags(List<CatalogTag> v) {
       this.tags = v;
       return this;
     }
@@ -346,6 +357,11 @@ public final class Product {
 
     public Builder searchBoostScore(Long v) {
       this.searchBoostScore = v;
+      return this;
+    }
+
+    public Builder viewCount(Long v) {
+      this.viewCount = v;
       return this;
     }
 
@@ -432,7 +448,7 @@ public final class Product {
 
       return new Product(
           id, userSub, name, description, price, categories, color, size, tags,
-          searchable, searchBoostScore, status, createdAt, updatedAt, saleStartAt, saleEndAt,
+          searchable, searchBoostScore, viewCount, status, createdAt, updatedAt, saleStartAt, saleEndAt,
           certVisibility, coverImageKey, imageKeyList, certificateKeyList, derived,
           previousStatus, ver, ownerNickname);
     }

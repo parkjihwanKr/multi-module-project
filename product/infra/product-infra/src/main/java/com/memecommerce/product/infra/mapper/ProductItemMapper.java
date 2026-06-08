@@ -5,7 +5,7 @@ import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductColor;
 import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.infra.constants.ProductDdbSchema;
@@ -170,19 +170,19 @@ public abstract class ProductItemMapper {
     return values;
   }
 
-  protected static List<ProductTag> productTagListValue(
+  protected static List<CatalogTag> productTagListValue(
       Map<String, AttributeValue> item, String fieldName) {
     AttributeValue attributeValue = item.get(fieldName);
     if (attributeValue == null || attributeValue.l() == null) {
       return List.of();
     }
 
-    List<ProductTag> values = new ArrayList<>();
+    List<CatalogTag> values = new ArrayList<>();
     for (AttributeValue entry : attributeValue.l()) {
       if (entry == null || entry.s() == null || entry.s().isBlank()) {
         continue;
       }
-      values.add(ProductTag.fromCode(entry.s()));
+      values.add(CatalogTag.fromCode(entry.s()));
     }
     return values;
   }

@@ -2,7 +2,7 @@ package com.memecommerce.product.port.usecase.response;
 
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.port.usecase.result.UpdateTxnResult;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -80,13 +80,13 @@ public class PatchProductResponse {
         .build();
   }
 
-  private static List<String> toTagCodes(List<ProductTag> tags) {
+  private static List<String> toTagCodes(List<CatalogTag> tags) {
     if (tags == null || tags.isEmpty()) {
       return List.of();
     }
     return tags.stream()
         .filter(Objects::nonNull)
-        .map(ProductTag::getCode)
+        .map(CatalogTag::getCode)
         .toList();
   }
 }

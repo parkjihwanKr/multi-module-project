@@ -108,10 +108,10 @@ public class PatchProductItemMapper extends ProductItemMapper {
     return statusCreatedAt(status, now);
   }
 
-  private static AttributeValue productTagListAttr(java.util.List<com.memecommerce.product.domain.entity.ProductTag> tags) {
+  private static AttributeValue productTagListAttr(java.util.List<com.memecommerce.common.domain.catalog.CatalogTag> tags) {
     java.util.List<AttributeValue> values = new java.util.ArrayList<>();
     if (tags != null) {
-      for (com.memecommerce.product.domain.entity.ProductTag tag : tags) {
+      for (com.memecommerce.common.domain.catalog.CatalogTag tag : tags) {
         if (tag != null) {
           values.add(stringAttr(tag.getCode()));
         }

@@ -331,6 +331,10 @@ include(
         ":commerce-catalog:port:commerce-catalog-port",
         ":commerce-catalog:wiring",
         ":commerce-catalog:wiring:commerce-catalog-wiring",
+        ":commerce-catalog:domain",
+        ":commerce-catalog:domain:commerce-catalog-domain",
+        ":commerce-catalog:infra",
+        ":commerce-catalog:infra:commerce-catalog-infra",
 )
 
 // adapters:lambda leaf name 충돌 방지

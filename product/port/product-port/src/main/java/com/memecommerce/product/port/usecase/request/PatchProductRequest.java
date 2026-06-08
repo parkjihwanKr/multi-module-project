@@ -5,7 +5,7 @@ import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductColor;
 import com.memecommerce.product.domain.entity.ProductSize;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.math.BigDecimal;
 import java.util.List;
 import lombok.Builder;
@@ -29,7 +29,7 @@ public class PatchProductRequest {
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
   private final Boolean certVisibility;
-  private final List<ProductTag> tags;
+  private final List<CatalogTag> tags;
   private final Boolean searchable;
 
   @Builder
@@ -72,7 +72,7 @@ public class PatchProductRequest {
     this.images = images;
     this.certificates = certificates;
     this.certVisibility = certVisibility;
-    this.tags = ProductTag.listOf(tags);
+    this.tags = CatalogTag.listOf(tags);
     this.searchable = searchable;
 
     ValidationAssert.requireNoBlankElements("imageKeyList", this.imageKeyList);

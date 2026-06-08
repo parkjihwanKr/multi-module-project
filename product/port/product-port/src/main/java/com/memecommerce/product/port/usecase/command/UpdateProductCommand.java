@@ -6,7 +6,7 @@ import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductColor;
 import com.memecommerce.product.domain.entity.ProductSize;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.domain.support.ProductAssert;
 import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import java.math.BigDecimal;
@@ -31,7 +31,7 @@ public class UpdateProductCommand {
   private final Boolean certVisibility;
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
-  private final List<ProductTag> tags;
+  private final List<CatalogTag> tags;
   private final boolean searchable;
 
   @Builder
@@ -51,7 +51,7 @@ public class UpdateProductCommand {
       Boolean certVisibility,
       List<S3ObjectMeta> certificates,
       List<S3ObjectMeta> images,
-      List<ProductTag> tags,
+      List<CatalogTag> tags,
       boolean searchable) {
     this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
     this.ownerNickname = ValidationAssert.requireNonBlank("ownerNickname", ownerNickname);

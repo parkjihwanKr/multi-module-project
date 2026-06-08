@@ -37,6 +37,11 @@ public class MemeEmojiQueryOutboundPortImplV1 implements MemeEmojiQueryOutboundP
   }
 
   @Override
+  public List<MemeEmojiPackSnapshot> getSnapshotsByUpdatedAtIndex() {
+    return null;
+  }
+
+  @Override
   public List<MemeEmojiImageSummarySnapshot> getImageSummarySnapshotsByIds(
       List<String> ids){
     return MemeEmojiImageSummarySnapshot.listOf(

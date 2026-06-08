@@ -14,7 +14,7 @@ import static com.memecommerce.product.infra.constants.ProductSearchConstants.SO
 import static com.memecommerce.product.infra.constants.ProductSearchConstants.SORT_RELEVANCE;
 import static com.memecommerce.product.infra.constants.ProductSearchConstants.STATUS_ON_SALE;
 
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.infra.search.ProductSearchPageSupport;
 import com.memecommerce.product.port.usecase.command.SearchProductsCommand;
 import java.util.List;
@@ -81,7 +81,7 @@ public final class OpenSearchProductSearchRequestMapper {
     // 5) 태그 필터 적용
     if (command.getTags() != null && !command.getTags().isEmpty()) {
       List<FieldValue> tagCodes = command.getTags().stream()
-          .map(ProductTag::getCode)
+          .map(CatalogTag::getCode)
           .map(FieldValue::of)
           .toList();
 

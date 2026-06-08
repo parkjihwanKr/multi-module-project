@@ -404,6 +404,7 @@ public final class ProductWiring {
       cachedGetApplicationService =
           new GetProductApplicationServiceImplV1(
               queryService(),
+              commandService(),
               productPolicies(),
               userQueryOutboundPort);
       return cachedGetApplicationService;

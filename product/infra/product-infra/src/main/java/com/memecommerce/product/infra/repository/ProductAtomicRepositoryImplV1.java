@@ -2,7 +2,7 @@ package com.memecommerce.product.infra.repository;
 
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.infra.constants.ProductDdbExpressions;
@@ -284,10 +284,10 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
     );
   }
 
-  private AttributeValue productTagListAttr(List<ProductTag> tags) {
+  private AttributeValue productTagListAttr(List<CatalogTag> tags) {
     List<AttributeValue> values = new ArrayList<>();
     if (tags != null) {
-      for (ProductTag tag : tags) {
+      for (CatalogTag tag : tags) {
         if (tag != null) {
           values.add(ProductItemMapper.stringAttr(tag.getCode()));
         }

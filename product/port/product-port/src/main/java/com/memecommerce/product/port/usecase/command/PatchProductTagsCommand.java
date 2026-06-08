@@ -1,6 +1,6 @@
 package com.memecommerce.product.port.usecase.command;
 
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
 import java.util.List;
 import lombok.Builder;
@@ -9,11 +9,11 @@ import lombok.Getter;
 @Getter
 public class PatchProductTagsCommand {
   private final String id;
-  private final List<ProductTag> productTags;
+  private final List<CatalogTag> productTags;
 
   @Builder
   private PatchProductTagsCommand(
-      String id, List<ProductTag> productTags) {
+      String id, List<CatalogTag> productTags) {
     this.id = id;
     this.productTags = productTags;
   }

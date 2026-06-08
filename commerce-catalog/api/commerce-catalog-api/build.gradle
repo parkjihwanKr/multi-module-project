@@ -1,0 +1,5 @@
+dependencies {
+    implementation project(":common:api")
+    implementation project(":common:types")
+    implementation project(":commerce-catalog:port:commerce-catalog-port")
+}

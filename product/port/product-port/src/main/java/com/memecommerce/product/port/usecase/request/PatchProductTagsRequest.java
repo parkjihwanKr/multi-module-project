@@ -1,7 +1,7 @@
 package com.memecommerce.product.port.usecase.request;
 
 import com.memecommerce.common.contract.ValidationAssert;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -11,7 +11,7 @@ public class PatchProductTagsRequest {
   private final String id;
   private final String sub;
   private final String role;
-  private final List<ProductTag> productTags;
+  private final List<CatalogTag> productTags;
 
   @Builder
   private PatchProductTagsRequest(
@@ -19,7 +19,7 @@ public class PatchProductTagsRequest {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.role = ValidationAssert.requireNonBlank("role", role);
-    this.productTags = ValidationAssert.normalizeList(ProductTag.listOf(productTags));
+    this.productTags = ValidationAssert.normalizeList(CatalogTag.listOf(productTags));
   }
 
   public static PatchProductTagsRequest of(

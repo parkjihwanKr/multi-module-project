@@ -1,7 +1,7 @@
 package com.memecommerce.product.infra.mapper;
 
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.infra.constants.ProductDdbExpressions;
 import com.memecommerce.product.infra.constants.ProductDdbSchema;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
@@ -51,6 +51,7 @@ public final class ProductTxnRequestMapper {
     putProductTagList(item, ProductDdbSchema.FIELD_TAGS, command.getTags());
     item.put(ProductDdbSchema.FIELD_SEARCHABLE, AttributeValue.fromBool(command.isSearchable()));
     item.put(ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE, nullableNumber(command.getSearchBoostScore()));
+    item.put(ProductDdbSchema.FIELD_VIEW_COUNT, AttributeValue.fromN("0"));
     item.put(ProductDdbSchema.FIELD_STATUS, AttributeValue.fromS(status.getCode()));
     item.put(ProductDdbSchema.FIELD_STATUS_CREATED_AT, AttributeValue.fromS(statusCreatedAt(status, now)));
     item.put(ProductDdbSchema.FIELD_CERT_VISIBILITY, AttributeValue.fromBool(command.isCertVisibility()));
@@ -281,10 +282,10 @@ public final class ProductTxnRequestMapper {
     return AttributeValue.fromL(items);
   }
 
-  private static AttributeValue toProductTagList(List<ProductTag> values) {
+  private static AttributeValue toProductTagList(List<CatalogTag> values) {
     List<AttributeValue> items = new ArrayList<>();
     if (values != null) {
-      for (ProductTag value : values) {
+      for (CatalogTag value : values) {
         if (value != null) {
           items.add(AttributeValue.fromS(value.getCode()));
         }
@@ -296,7 +297,7 @@ public final class ProductTxnRequestMapper {
   private static void putProductTagList(
       Map<String, AttributeValue> item,
       String key,
-      List<ProductTag> values
+      List<CatalogTag> values
   ) {
     item.put(key, toProductTagList(values));
   }

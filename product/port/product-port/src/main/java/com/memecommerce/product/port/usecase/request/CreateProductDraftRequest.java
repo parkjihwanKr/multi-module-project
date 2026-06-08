@@ -5,7 +5,7 @@ import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductColor;
 import com.memecommerce.product.domain.entity.ProductSize;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.math.BigDecimal;
 import java.util.List;
 import lombok.Builder;
@@ -21,7 +21,7 @@ public class CreateProductDraftRequest {
   private final ProductCategory category;
   private final ProductColor color;
   private final ProductSize size;
-  private final List<ProductTag> tags;
+  private final List<CatalogTag> tags;
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
@@ -47,7 +47,7 @@ public class CreateProductDraftRequest {
     this.certificateKeyList = ValidationAssert.normalizeList(certificateKeyList);
     this.images = ValidationAssert.normalizeList(images);
     this.certificates = ValidationAssert.normalizeList(certificates);
-    this.tags = ValidationAssert.normalizeList(ProductTag.listOf(tags));
+    this.tags = ValidationAssert.normalizeList(CatalogTag.listOf(tags));
     this.searchable = searchable;
 
     boolean hasAnyImages = !this.imageKeyList.isEmpty() || !this.images.isEmpty();
