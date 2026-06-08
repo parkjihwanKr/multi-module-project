@@ -1,10 +1,16 @@
 package com.memecommerce.commerce.catalog.app;
 
 import com.memecommerce.commerce.catalog.app.policy.CatalogPolicies;
-import com.memecommerce.commerce.catalog.app.snapshot.CatalogTargetSnapshot;
+import com.memecommerce.commerce.catalog.domain.entity.CommerceCatalog;
+import com.memecommerce.commerce.catalog.domain.entity.CommerceCatalogType;
 import com.memecommerce.commerce.catalog.port.app.CommerceCatalogApplicationServiceV1;
+import com.memecommerce.commerce.catalog.port.service.CommerceCatalogQueryServiceV1;
+import com.memecommerce.commerce.catalog.port.usecase.query.GetCommerceCatalogSummaryQuery;
+import com.memecommerce.commerce.catalog.port.usecase.query.GetEmojiItemSummaryQuery;
 import com.memecommerce.commerce.catalog.port.usecase.request.GetCommerceCatalogSummaryRequest;
+import com.memecommerce.commerce.catalog.port.usecase.request.GetEmojiItemSummaryRequest;
 import com.memecommerce.commerce.catalog.port.usecase.response.GetCommerceCatalogSummaryResponse;
+import com.memecommerce.commerce.catalog.port.usecase.response.GetEmojiItemSummaryResponse;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
@@ -17,6 +23,8 @@ public class CommerceCatalogApplicationServiceImplV1 implements
     CommerceCatalogApplicationServiceV1 {
 
   private final CatalogPolicies policies;
+  private final CommerceCatalogQueryServiceV1 queryService;
+
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final ProductQueryOutboundPortV1 productQueryOutboundPort;
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
@@ -25,38 +33,23 @@ public class CommerceCatalogApplicationServiceImplV1 implements
   @Override
   public PageResult<GetCommerceCatalogSummaryResponse> getSummaryPage(
       GetCommerceCatalogSummaryRequest request){
-    CatalogTargetSnapshot catalogTargetSnapshot = selectedTarget(request.getType());
-    policies.validateGetSummaryPage(request, catalogTargetSnapshot);
-    return null;
+    policies.validateGetSummaryPage(request);
+
+    PageResult<CommerceCatalog> commerceCatalogPage
+        = queryService.getSummaryPage(GetCommerceCatalogSummaryQuery.from(request));
+
+    return GetCommerceCatalogSummaryResponse.listOf(commerceCatalogPage);
   }
 
-  private CatalogTargetSnapshot selectedTarget(String type) {
-    return switch (type) {
-      case "ALL" -> CatalogTargetSnapshot.ofList(
-          type,
-          productQueryOutboundPort.getSnapshotsByUpdatedAtIndex(),
-          emojiQueryOutboundPort.getSnapshotsByUpdatedAtIndex(),
-          memeEmojiQueryOutboundPort.getSnapshotsByUpdatedAtIndex());
+  @Override
+  public PageResult<GetEmojiItemSummaryResponse> getEmojiItemSummaryPage(
+      GetEmojiItemSummaryRequest request){
+    policies.validateGetEmojiItemSummaryPage(request);
 
-      case "GENERAL" -> CatalogTargetSnapshot.ofList(
-          type,
-          productQueryOutboundPort.getSnapshotsByUpdatedAtIndex(),
-          null,
-          null);
+    PageResult<CommerceCatalog> commerceCatalogPage
+        = queryService.getEmojiItemSummaryPage(
+            GetEmojiItemSummaryQuery.from(request, CommerceCatalogType.EMOJI_ITEM));
 
-      case "MEME-EMOJI" -> CatalogTargetSnapshot.ofList(
-          type,
-          null,
-          null,
-          memeEmojiQueryOutboundPort.getSnapshotsByUpdatedAtIndex());
-
-      case "EMOJI" -> CatalogTargetSnapshot.ofList(
-          type,
-          null,
-          emojiQueryOutboundPort.getSnapshotsByUpdatedAtIndex(),
-          null);
-
-      default -> throw new IllegalArgumentException("불가능한 타입 요청입니다.");
-    };
+    return GetEmojiItemSummaryResponse.listOf(commerceCatalogPage);
   }
 }

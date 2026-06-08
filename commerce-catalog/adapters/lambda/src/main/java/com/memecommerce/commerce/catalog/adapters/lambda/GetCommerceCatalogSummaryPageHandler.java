@@ -24,7 +24,7 @@ import java.util.Objects;
 
 // Lambda Func name : get-commerce-catalog-summary-page-adapters
 // Route Path : GET /v1/commerce-catalog?type="ALL"&cursor=xxx&size=20
-// type : ALL, GENERAL, MEME-EMOJI, EMOJI 가능
+// type : ALL, PRODUCT, MEME_EMOJI, EMOJI. EMOJI_ITEM 가능
 public class GetCommerceCatalogSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final CommerceCatalogApplicationServiceV1 catalogApplicationService;
@@ -71,7 +71,7 @@ public class GetCommerceCatalogSummaryPageHandler
           ErrorCode.VALID_ERROR.getCode(), e.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), "이모지 승인 요청에 실패하였습니다.", t0);
+          ErrorCode.BAD_REQUEST.getCode(), "이커머스 통합 페이지 요청을 하지 못했습니다.", t0);
     }
   }
 }

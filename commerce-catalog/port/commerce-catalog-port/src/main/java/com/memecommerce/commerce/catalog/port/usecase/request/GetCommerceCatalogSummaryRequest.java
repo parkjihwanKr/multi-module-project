@@ -1,5 +1,6 @@
 package com.memecommerce.commerce.catalog.port.usecase.request;
 
+import com.memecommerce.commerce.catalog.domain.entity.CommerceCatalogType;
 import com.memecommerce.common.pagination.PageRequest;
 import lombok.Builder;
 import lombok.Getter;
@@ -8,12 +9,12 @@ import lombok.Getter;
 public class GetCommerceCatalogSummaryRequest {
 
   private final PageRequest pageRequest;
-  private final String type;
+  private final CommerceCatalogType type;
 
   @Builder
   public GetCommerceCatalogSummaryRequest(PageRequest pageRequest, String type) {
     this.pageRequest = pageRequest;
-    this.type = type;
+    this.type = CommerceCatalogType.fromCode(type);
   }
 
   public static GetCommerceCatalogSummaryRequest of(PageRequest pageRequest, String type){

@@ -6,7 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.commerce.catalog.api.CommerceCatalogApiConverter;
 import com.memecommerce.commerce.catalog.port.app.CommerceCatalogApplicationServiceV1;
-import com.memecommerce.commerce.catalog.port.usecase.response.GetCommerceCatalogSummaryResponse;
+import com.memecommerce.commerce.catalog.port.usecase.response.GetEmojiItemSummaryResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -15,6 +15,7 @@ import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -22,15 +23,18 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 
-public class GetMyPageHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
+// Lambda Func name : get-my-emoji-item-summary-page-adapters
+// Route Path : GET /v1/commerce-catalog/emoji-items?cursor=xxx&size=20
+// type : EMOJI_ITEM만 가능
+public class GetMyEmojiItemSummaryPageHandler
+    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final CommerceCatalogApplicationServiceV1 catalogApplicationService;
 
-  public GetMyPageHandler() {
+  public GetMyEmojiItemSummaryPageHandler() {
     this(PlatformWiring.catalogApplicationService());
   }
 
-  public GetMyPageHandler(CommerceCatalogApplicationServiceV1 catalogApplicationService) {
+  public GetMyEmojiItemSummaryPageHandler(CommerceCatalogApplicationServiceV1 catalogApplicationService) {
     this.catalogApplicationService = Objects.requireNonNull(catalogApplicationService);
   }
 
@@ -41,7 +45,7 @@ public class GetMyPageHandler implements RequestHandler<APIGatewayV2HTTPEvent, A
     var httpRequest = new ApiGwV2RequestAdapter(event);
 
     try {
-      String type = GatewayRequestParams.requireQueryParam(httpRequest, "type");
+      String sub = AuthClaims.extractSub(httpRequest);
 
       String cursor = GatewayRequestParams.queryParamOrEmpty(httpRequest, PageQueryParamNames.CURSOR);
       int size = PageRequest.parseIntOrClamp(
@@ -51,10 +55,10 @@ public class GetMyPageHandler implements RequestHandler<APIGatewayV2HTTPEvent, A
           PageRequestDefaults.MAX_SIZE);
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
-      PageResult<GetCommerceCatalogSummaryResponse> responsePage =
-          catalogApplicationService.getSummaryPage(
-              CommerceCatalogApiConverter.toGetSummaryRequest(pageRequest, type));
-      StandardResponse<PageResult<GetCommerceCatalogSummaryResponse>> payload
+      PageResult<GetEmojiItemSummaryResponse> responsePage =
+          catalogApplicationService.getEmojiItemSummaryPage(
+              CommerceCatalogApiConverter.toGetEmojiItemSummaryRequest(pageRequest, sub));
+      StandardResponse<PageResult<GetEmojiItemSummaryResponse>> payload
           = StandardResponse.ok(responsePage);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (BusinessException be) {
@@ -68,7 +72,8 @@ public class GetMyPageHandler implements RequestHandler<APIGatewayV2HTTPEvent, A
           ErrorCode.VALID_ERROR.getCode(), e.getMessage(), t0);
     } catch (Exception e) {
       return ApiErrorResponses.badRequest(
-          ErrorCode.BAD_REQUEST.getCode(), "이모지 승인 요청에 실패하였습니다.", t0);
+          ErrorCode.BAD_REQUEST.getCode(), "이커머스 통합 페이지 요청을 하지 못 했습니다.", t0);
     }
   }
 }
+
