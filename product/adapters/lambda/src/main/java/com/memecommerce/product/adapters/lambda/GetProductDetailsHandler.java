@@ -44,18 +44,12 @@ public class GetProductDetailsHandler implements
     var req = new ApiGwV2RequestAdapter(event);
 
     try {
-      // 3) 인증 토큰에서 사용자 식별자 sub를 추출한다.
+      // 3) 인증 토큰에서 사용자 식별자 sub를 추출한다. - null이여도 허용
       String sub = AuthClaims.extractSub(req);
-      if (sub == null || sub.isBlank()) {
-        return ApiErrorResponses.forbidden(
-            ErrorCode.FORBIDDEN.getCode(),
-            "인증 정보가 jwt token 안에 존재하지 않습니다.",
-            t0);
-      }
 
       // 4) PathParam 추출
       String id = GatewayRequestParams.requirePathParam(req, "id");
-      
+
       // 5) 상품 조회 요청
       GetProductResponse response 
           = productApplicationService.getDetails(

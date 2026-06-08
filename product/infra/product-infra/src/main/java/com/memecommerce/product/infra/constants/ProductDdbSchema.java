@@ -12,6 +12,8 @@ public final class ProductDdbSchema {
   public static final String FIELD_DESCRIPTION = "description";
   public static final String FIELD_PRICE = "price";
   public static final String FIELD_CATEGORIES = "categories";
+  public static final String FIELD_COLOR = "color";
+  public static final String FIELD_SIZE = "size";
   public static final String FIELD_TAGS = "tags";
   public static final String FIELD_SEARCHABLE = "searchable";
   public static final String FIELD_SEARCH_BOOST_SCORE = "searchBoostScore";

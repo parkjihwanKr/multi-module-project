@@ -22,8 +22,8 @@ import com.memecommerce.product.app.policy.ProductContentPolicy;
 import com.memecommerce.product.app.policy.ProductContentPolicyImplV1;
 import com.memecommerce.product.app.policy.ProductPolicies;
 import com.memecommerce.product.app.policy.ProductPoliciesImplV1;
-import com.memecommerce.product.app.policy.QueryProductPolicy;
-import com.memecommerce.product.app.policy.QueryProductPolicyImplV1;
+import com.memecommerce.product.app.policy.get.GetProductPolicy;
+import com.memecommerce.product.app.policy.get.GetProductPolicyImplV1;
 import com.memecommerce.product.app.policy.approve.ApproveRejectProductPolicy;
 import com.memecommerce.product.app.policy.approve.ApproveRejectProductPolicyImplV1;
 import com.memecommerce.product.app.policy.create.CreateProductPolicy;
@@ -154,7 +154,7 @@ public final class ProductWiring {
   private static volatile CreateProductPolicy cachedCreateProductPolicy;
   private static volatile UpdateProductPolicy cachedUpdateProductPolicy;
   private static volatile DeleteProductPolicy cachedDeleteProductPolicy;
-  private static volatile QueryProductPolicy cachedQueryProductPolicy;
+  private static volatile GetProductPolicy cachedGetProductPolicy;
   private static volatile ApproveRejectProductPolicy cachedApproveProductPolicy;
   private static volatile ProductPolicies cachedProductPolicies;
 
@@ -323,14 +323,14 @@ public final class ProductWiring {
     }
   }
 
-  private static QueryProductPolicy queryProductPolicy() {
-    QueryProductPolicy local = cachedQueryProductPolicy;
+  private static GetProductPolicy queryProductPolicy() {
+    GetProductPolicy local = cachedGetProductPolicy;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
-      if (cachedQueryProductPolicy != null) return cachedQueryProductPolicy;
-      cachedQueryProductPolicy = new QueryProductPolicyImplV1(productContentPolicy());
-      return cachedQueryProductPolicy;
+      if (cachedGetProductPolicy != null) return cachedGetProductPolicy;
+      cachedGetProductPolicy = new GetProductPolicyImplV1(productContentPolicy());
+      return cachedGetProductPolicy;
     }
   }
 

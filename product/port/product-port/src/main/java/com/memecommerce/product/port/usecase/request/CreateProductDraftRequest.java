@@ -3,6 +3,8 @@ package com.memecommerce.product.port.usecase.request;
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductColor;
+import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.product.domain.entity.ProductTag;
 import java.math.BigDecimal;
 import java.util.List;
@@ -16,38 +18,29 @@ public class CreateProductDraftRequest {
   private final String description;
   private final Long quantity;
   private final BigDecimal price;
-  private final ProductCategory categories;
+  private final ProductCategory category;
+  private final ProductColor color;
+  private final ProductSize size;
+  private final List<ProductTag> tags;
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
-  private final List<ProductTag> tags;
   private final boolean searchable;
-  private final Long searchBoostScore;
 
   @Builder
   private CreateProductDraftRequest(
-      String userSub,
-      String name,
-      String description,
-      Long quantity,
-      BigDecimal price,
-      String categories,
-      String coverImageKey,
-      List<String> imageKeyList,
-      List<String> certificateKeyList,
-      List<S3ObjectMeta> certificates,
-      List<S3ObjectMeta> images,
-      List<String> tags,
-      boolean searchable,
-      Long searchBoostScore) {
+      String userSub, String name, String description, Long quantity, BigDecimal price,
+      String category, String color, String size, String coverImageKey,
+      List<String> imageKeyList, List<String> certificateKeyList, List<S3ObjectMeta> certificates,
+      List<S3ObjectMeta> images, List<String> tags, boolean searchable) {
 
     this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.quantity = ValidationAssert.requirePositive("quantity", quantity);
     this.price = ValidationAssert.requirePositive("price", price);
-    this.categories = ProductCategory.from(categories);
+    this.category = ProductCategory.from(category);
 
     this.description = ValidationAssert.trimToNull(description);
     this.imageKeyList = ValidationAssert.normalizeList(imageKeyList);
@@ -56,7 +49,6 @@ public class CreateProductDraftRequest {
     this.certificates = ValidationAssert.normalizeList(certificates);
     this.tags = ValidationAssert.normalizeList(ProductTag.listOf(tags));
     this.searchable = searchable;
-    this.searchBoostScore = searchBoostScore;
 
     boolean hasAnyImages = !this.imageKeyList.isEmpty() || !this.images.isEmpty();
     if (hasAnyImages) {
@@ -71,23 +63,16 @@ public class CreateProductDraftRequest {
 
     ValidationAssert.requireNoBlankElements("imageKeyList", this.imageKeyList);
     ValidationAssert.requireNoBlankElements("certificateKeyList", this.certificateKeyList);
+
+    this.color = ProductColor.from(color);
+    this.size = ProductSize.from(size);
   }
 
   public static CreateProductDraftRequest of(
-      String userSub,
-      String name,
-      String description,
-      Long quantity,
-      BigDecimal price,
-      String categories,
-      String coverImageKey,
-      List<String> imageKeyList,
-      List<String> certificateKeyList,
-      List<S3ObjectMeta> certificates,
-      List<S3ObjectMeta> images,
-      List<String> tags,
-      boolean searchable,
-      Long searchBoostScore) {
+      String userSub, String name, String description, Long quantity, BigDecimal price,
+      String category, String color, String size, String coverImageKey,
+      List<String> imageKeyList, List<String> certificateKeyList, List<S3ObjectMeta> certificates,
+      List<S3ObjectMeta> images, List<String> tags, boolean searchable) {
 
     return CreateProductDraftRequest.builder()
         .userSub(userSub)
@@ -95,7 +80,7 @@ public class CreateProductDraftRequest {
         .description(description)
         .quantity(quantity)
         .price(price)
-        .categories(categories)
+        .category(category)
         .coverImageKey(coverImageKey)
         .imageKeyList(imageKeyList)
         .certificateKeyList(certificateKeyList)
@@ -103,7 +88,8 @@ public class CreateProductDraftRequest {
         .images(images)
         .tags(tags)
         .searchable(searchable)
-        .searchBoostScore(searchBoostScore)
+        .color(color)
+        .size(size)
         .build();
   }
 }

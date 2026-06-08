@@ -39,7 +39,15 @@ public final class ProductTxnRequestMapper {
     putNullableString(
         item,
         ProductDdbSchema.FIELD_CATEGORIES,
-        command.getCategories() == null ? null : command.getCategories().getCode());
+        command.getCategory() == null ? null : command.getCategory().getCode());
+    putNullableString(
+        item,
+        ProductDdbSchema.FIELD_COLOR,
+        command.getColor() == null ? null : command.getColor().getCode());
+    putNullableString(
+        item,
+        ProductDdbSchema.FIELD_SIZE,
+        command.getSize() == null ? null : command.getSize().getCode());
     putProductTagList(item, ProductDdbSchema.FIELD_TAGS, command.getTags());
     item.put(ProductDdbSchema.FIELD_SEARCHABLE, AttributeValue.fromBool(command.isSearchable()));
     item.put(ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE, nullableNumber(command.getSearchBoostScore()));
@@ -118,9 +126,10 @@ public final class ProductTxnRequestMapper {
             ProductDdbSchema.FIELD_DESCRIPTION,
             ProductDdbSchema.FIELD_PRICE,
             ProductDdbSchema.FIELD_CATEGORIES,
+            ProductDdbSchema.FIELD_COLOR,
+            ProductDdbSchema.FIELD_SIZE,
             ProductDdbSchema.FIELD_TAGS,
             ProductDdbSchema.FIELD_SEARCHABLE,
-            ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE,
             ProductDdbSchema.FIELD_STATUS,
             ProductDdbSchema.FIELD_COVER_IMAGE_KEY,
             ProductDdbSchema.FIELD_IMAGE_KEY_LIST,
@@ -137,10 +146,15 @@ public final class ProductTxnRequestMapper {
     values.put(ProductDdbExpressions.valuePrice(), AttributeValue.fromN(command.getPrice().toPlainString()));
     values.put(
         ProductDdbExpressions.valueCategories(),
-        nullableString(command.getCategories() == null ? null : command.getCategories().getCode()));
+        nullableString(command.getCategory() == null ? null : command.getCategory().getCode()));
+    values.put(
+        ProductDdbExpressions.valueColor(),
+        nullableString(command.getColor() == null ? null : command.getColor().getCode()));
+    values.put(
+        ProductDdbExpressions.valueSize(),
+        nullableString(command.getSize() == null ? null : command.getSize().getCode()));
     values.put(ProductDdbExpressions.valueTags(), toProductTagList(command.getTags()));
     values.put(ProductDdbExpressions.valueSearchable(), AttributeValue.fromBool(command.isSearchable()));
-    values.put(ProductDdbExpressions.valueSearchBoostScore(), nullableNumber(command.getSearchBoostScore()));
     values.put(ProductDdbExpressions.valueStatus(), AttributeValue.fromS(command.getStatus()));
     values.put(ProductDdbExpressions.valueCoverImageKey(), nullableString(command.getCoverImageKey()));
     values.put(ProductDdbExpressions.valueImageKeyList(), toStringList(command.getImageKeyList()));

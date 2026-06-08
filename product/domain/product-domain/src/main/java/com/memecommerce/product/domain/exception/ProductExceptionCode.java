@@ -171,6 +171,58 @@ public enum ProductExceptionCode {
       HttpStatusCode.FORBIDDEN,
       "PRODUCT-033", "상품을 수정할 권한이 없습니다."
   ),
+  REQUIRED_PRODUCT_SIZE(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-034", "상품 사이즈는 필수 입력란입니다."
+  ),
+  UNSUPPORTED_PRODUCT_SIZE(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-035", "지원하지 않는 상품 사이즈입니다."
+  ),
+  REQUIRED_PRODUCT_COLOR(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-036", "상품 색깔은 필수 입력란입니다."
+  ),
+  UNSUPPORTED_PRODUCT_COLOR(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-037", "해당 색깔은 지원하지 않는 색깔입니다."
+  ),
+  REQUIRED_PRODUCT_TAG(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-038", "상품 태그는 최소 1개 이상 필요합니다."
+  ),
+  PRODUCT_TAG_LIMIT_EXCEEDED(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-039", "상품 태그는 최대 3개까지만 선택할 수 있습니다."
+  ),
+  UNSUPPORTED_PRODUCT_SORT(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-040", "지원하지 않는 상품 정렬 조건입니다."
+  ),
+  INVALID_PRODUCT_LIMIT(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-041", "상품 조회 limit은 1 이상의 숫자여야 합니다."
+  ),
+  INVALID_PRODUCT_PRICE(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-042", "상품 가격은 0보다 커야 합니다."
+  ),
+  INVALID_PRODUCT_PRICE_FORMAT(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-043", "상품 가격은 숫자 형식이어야 합니다."
+  ),
+  PRODUCT_STATUS_REQUIRED(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-044", "상품 상태 정보가 필요합니다."
+  ),
+  REQUIRED_COVER_IMAGE_KEY(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-045", "대표 이미지 키는 필수 입력값입니다."
+  ),
+  COVER_IMAGE_NOT_FOUND(
+      HttpStatusCode.BAD_REQUEST,
+      "PRODUCT-046", "대표 이미지 키가 상품 이미지 목록에 존재하지 않습니다."
+  ),
   ;
 
   private final int httpStatus;

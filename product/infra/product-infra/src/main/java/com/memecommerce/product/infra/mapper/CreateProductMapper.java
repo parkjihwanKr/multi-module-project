@@ -21,7 +21,13 @@ public final class CreateProductMapper extends ProductItemMapper {
     item.put(ProductDdbSchema.FIELD_PRICE, decimalAttr(product.getPrice()));
     item.put(
         ProductDdbSchema.FIELD_CATEGORIES,
-        product.getCategories() == null ? nullAttr() : stringAttr(product.getCategories().getCode()));
+        product.getCategory() == null ? nullAttr() : stringAttr(product.getCategory().getCode()));
+    item.put(
+        ProductDdbSchema.FIELD_COLOR,
+        product.getColor() == null ? nullAttr() : stringAttr(product.getColor().getCode()));
+    item.put(
+        ProductDdbSchema.FIELD_SIZE,
+        product.getSize() == null ? nullAttr() : stringAttr(product.getSize().getCode()));
     item.put(
         ProductDdbSchema.FIELD_TAGS,
         productTagListAttr(product.getTags()));

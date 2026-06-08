@@ -56,7 +56,8 @@ public final class Product {
 
   private final BigDecimal price;          // GSI: StatusPriceIndex SK
   private final ProductCategory categories;
-
+  private final ProductColor color;
+  private final ProductSize size;
   private final List<ProductTag> tags;
   private final boolean searchable;
   private final Long searchBoostScore;
@@ -85,6 +86,8 @@ public final class Product {
       String description,
       BigDecimal price,
       ProductCategory categories,
+      ProductColor color,
+      ProductSize size,
       List<ProductTag> tags,
       boolean searchable,
       Long searchBoostScore,
@@ -108,6 +111,8 @@ public final class Product {
     this.description = description;
     this.price = price;
     this.categories = categories;
+    this.color = color;
+    this.size = size;
     this.tags = tags;
     this.searchable = searchable;
     this.searchBoostScore = searchBoostScore;
@@ -168,8 +173,20 @@ public final class Product {
 
   @DynamoDbAttribute("categories")
   @DynamoDbConvertedBy(ProductCategoryConverter.class)
-  public ProductCategory getCategories() {
+  public ProductCategory getCategory() {
     return categories;
+  }
+
+  @DynamoDbAttribute("color")
+  @DynamoDbConvertedBy(ProductColorConverter.class)
+  public ProductColor getColor() {
+    return color;
+  }
+
+  @DynamoDbAttribute("size")
+  @DynamoDbConvertedBy(ProductSizeConverter.class)
+  public ProductSize getSize() {
+    return size;
   }
 
   @DynamoDbAttribute("tags")
@@ -259,6 +276,8 @@ public final class Product {
     private ProductStatus status;
     private ProductStatus previousStatus;
     private ProductCategory categories;
+    private ProductColor color;
+    private ProductSize size;
     private List<ProductTag> tags;
     private BigDecimal price;
     private Long searchBoostScore;
@@ -302,6 +321,16 @@ public final class Product {
 
     public Builder categories(ProductCategory v) {
       this.categories = v;
+      return this;
+    }
+
+    public Builder color(ProductColor v) {
+      this.color = v;
+      return this;
+    }
+
+    public Builder size(ProductSize v) {
+      this.size = v;
       return this;
     }
 
@@ -402,29 +431,10 @@ public final class Product {
       String derived = (this.statusCreatedAt != null) ? this.statusCreatedAt : buildStatusCreatedAt();
 
       return new Product(
-          id,
-          userSub,
-          name,
-          description,
-          price,
-          categories,
-          tags,
-          searchable,
-          searchBoostScore,
-          status,
-          createdAt,
-          updatedAt,
-          saleStartAt,
-          saleEndAt,
-          certVisibility,
-          coverImageKey,
-          imageKeyList,
-          certificateKeyList,
-          derived,
-          previousStatus,
-          ver,
-          ownerNickname
-      );
+          id, userSub, name, description, price, categories, color, size, tags,
+          searchable, searchBoostScore, status, createdAt, updatedAt, saleStartAt, saleEndAt,
+          certVisibility, coverImageKey, imageKeyList, certificateKeyList, derived,
+          previousStatus, ver, ownerNickname);
     }
   }
 }

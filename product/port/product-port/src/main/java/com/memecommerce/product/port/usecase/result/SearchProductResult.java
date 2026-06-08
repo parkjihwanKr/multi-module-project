@@ -13,6 +13,8 @@ public class SearchProductResult {
   private final String title;
   private final String description;
   private final String category;
+  private final String color;
+  private final String size;
   private final List<String> tags;
   private final BigDecimal price;
   private final String coverImageKey;
@@ -25,6 +27,8 @@ public class SearchProductResult {
       String title,
       String description,
       String category,
+      String color,
+      String size,
       List<String> tags,
       BigDecimal price,
       String coverImageKey,
@@ -34,6 +38,8 @@ public class SearchProductResult {
     this.title = title;
     this.description = description;
     this.category = category;
+    this.color = color;
+    this.size = size;
     this.tags = tags == null ? List.of() : List.copyOf(tags);
     this.price = price;
     this.coverImageKey = coverImageKey;
@@ -46,6 +52,8 @@ public class SearchProductResult {
       String title,
       String description,
       String category,
+      String color,
+      String size,
       List<String> tags,
       BigDecimal price,
       String coverImageKey,
@@ -56,6 +64,8 @@ public class SearchProductResult {
         .title(title)
         .description(description)
         .category(category)
+        .color(color)
+        .size(size)
         .tags(tags)
         .price(price)
         .coverImageKey(coverImageKey)

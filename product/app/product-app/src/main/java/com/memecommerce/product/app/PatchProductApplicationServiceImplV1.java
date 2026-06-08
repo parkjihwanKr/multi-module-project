@@ -59,13 +59,11 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
 
       // 3) 기존 상품과 요청 값을 합쳐 최종 수정 payload 를 만든다.
       UpdateProductCommand command
-          = UpdateProductCommand.of(
-              before, request, userIdentitySnapshot.getSub());
+          = UpdateProductCommand.of(before, request, userIdentitySnapshot.getSub());
 
       // 4) 상품과 재고 변경을 하나의 트랜잭션으로 반영한다.
       UpdateTxnResult updated =
-          productCommandService.update(
-              UpdateTxnCommand.from(before, command, request));
+          productCommandService.update(UpdateTxnCommand.from(before, command, request));
 
       // 5) 트랜잭션 완료 후 최종 재고를 다시 조회한다.
       InventorySnapshot inventorySnapshot = inventoryQueryOutboundPort.getById(updated.getId());

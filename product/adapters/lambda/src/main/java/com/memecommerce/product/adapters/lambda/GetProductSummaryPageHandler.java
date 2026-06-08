@@ -19,7 +19,7 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.product.port.app.ProductApplicationServiceV1;
 import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
-import com.memecommerce.product.port.usecase.response.GetSummarizedProductResponse;
+import com.memecommerce.product.port.usecase.response.GetProductSummaryResponse;
 import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : "get-product-summary-page-adapters"
@@ -89,11 +89,11 @@ public class GetProductSummaryPageHandler
               createdToRaw, updatedFromRaw, updatedToRaw);
 
       // 8) Product 요약 목록 페이지 조회를 ApplicationService에 위임한다.
-      PageResult<GetSummarizedProductResponse> response =
+      PageResult<GetProductSummaryResponse> response =
           productApplicationService.getSummaryPage(request);
 
       // 9) Product 요약 목록 조회 결과를 표준 응답으로 감싸 반환한다.
-      StandardResponse<PageResult<GetSummarizedProductResponse>> payload =
+      StandardResponse<PageResult<GetProductSummaryResponse>> payload =
           StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
 

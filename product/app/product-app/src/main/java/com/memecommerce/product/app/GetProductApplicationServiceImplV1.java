@@ -10,7 +10,7 @@ import com.memecommerce.product.port.usecase.query.GetProductSummaryPageQuery;
 import com.memecommerce.product.port.usecase.request.GetProductDetailsRequest;
 import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
 import com.memecommerce.product.port.usecase.response.GetProductResponse;
-import com.memecommerce.product.port.usecase.response.GetSummarizedProductResponse;
+import com.memecommerce.product.port.usecase.response.GetProductSummaryResponse;
 import com.memecommerce.product.port.usecase.result.GetProductSummaryResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
@@ -35,7 +35,7 @@ public class GetProductApplicationServiceImplV1
   }
 
   @Override
-  public PageResult<GetSummarizedProductResponse> getSummaryPage(
+  public PageResult<GetProductSummaryResponse> getSummaryPage(
       GetProductSummaryPageRequest request) {
     policies.validateGetSummarizedProductPage(request);
     validateDeletedSummaryAccess(request);
@@ -46,7 +46,7 @@ public class GetProductApplicationServiceImplV1
         = filterDeletedProducts(productPageResult.getItems(), request.getOwnerSub());
     return PageResult.of(
         visibleProducts.stream()
-            .map(GetSummarizedProductResponse::from)
+            .map(GetProductSummaryResponse::from)
             .toList(),
         productPageResult.getNextCursor(),
         productPageResult.isHasMore());
@@ -82,4 +82,15 @@ public class GetProductApplicationServiceImplV1
         .filter(product -> product.getStatus() != ProductStatus.DELETED)
         .toList();
   }
+
+  /*
+  * TODO :
+  *   1. Product Option 추가 : 카테고리 의류 선택 시, 상품에는 사이즈 XL, XLL, L, M, S과 같은 표준 사이즈 규정이 필요 - completed
+  *   2. Product Option 추가 : 해당 상품의 색상 또한 고를 수 있어야 함. - completed
+  *   3. Frontend 전용 상품 모두 보기에서 'Product/MemeEmoji/Emoji' 상품을 Page화한 페이지를 반환해야줘야할 때, 어떻게 해야하는지?
+  *   4. 현재 ProductDetails 내부에 MemeEmoji/Emoji 상품을 볼 수 있는 처리가 안 되어있는거 아닌지?
+  *   5. Product Search응답되는 화면도 존재 해야하는지?
+  *   5. Frontend 전용 MyPage에 해당하는 모듈을 어떻게 처리할 것인지?
+  *   6. emoji/meme-emoji를 통합으로 볼 수 있는 핸들러가 필요한데, 이를 모듈을 하나 추가할지?
+  * */
 }

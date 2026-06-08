@@ -23,15 +23,16 @@ public final class ProductApiConverter {
         dto.getDescription(),
         dto.getQuantity(),
         ProductApiParser.requirePositivePrice(dto.getPrice()),
-        dto.getCategories(),
+        dto.getCategory(),
+        dto.getColor(),
+        dto.getSize(),
         dto.getCoverImageKey(),
         dto.getImageKeyList(),
         dto.getCertificateKeyList(),
         dto.getCertificates(),
         dto.getImages(),
         dto.getProductTags(),
-        dto.isSearchable(),
-        dto.getSearchBoostScore());
+        dto.isSearchable());
   }
 
   public static ApproveRejectProductRequest toApproveRejectRequest(
@@ -47,10 +48,7 @@ public final class ProductApiConverter {
   }
 
   public static PatchProductRequest toPatchRequest(
-      PatchOneDto dto,
-      String productId,
-      String userSub,
-      String role) {
+      PatchOneDto dto, String productId, String userSub, String role) {
     return PatchProductRequest.of(
         productId,
         userSub,
@@ -59,7 +57,9 @@ public final class ProductApiConverter {
         dto.getDescription(),
         dto.getQuantity(),
         ProductApiParser.optionalPositivePrice(dto.getPrice()),
-        dto.getCategories(),
+        dto.getCategory(),
+        dto.getColor(),
+        dto.getSize(),
         dto.getCoverImageKey(),
         dto.getImageKeyList(),
         dto.getCertificateKeyList(),
@@ -67,8 +67,7 @@ public final class ProductApiConverter {
         dto.getImages(),
         dto.getIsCertVisibility(),
         dto.getProductTags(),
-        dto.getSearchable(),
-        dto.getSearchBoostScore());
+        dto.getSearchable());
   }
 
   public static PatchProductTagsRequest toPatchTagsRequest(
@@ -91,8 +90,7 @@ public final class ProductApiConverter {
   }
 
   public static GetProductDetailsRequest toGetDetailsRequest(
-      String sub,
-      String id) {
+      String sub, String id) {
     return GetProductDetailsRequest.of(sub, id);
   }
 }

@@ -1,11 +1,8 @@
 package com.memecommerce.product.port.usecase.response;
 
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductTag;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
-import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import lombok.Builder;
@@ -17,10 +14,12 @@ public class CreateProductDraftResponse {
   private final String id;
   private final String name;
   private final String description;
-  private final BigDecimal price;
-  private final ProductCategory categories;
+  private final String price;
+  private final String categories;
+  private final String color;
+  private final String size;
   private final String ownerNickname;
-  private final Instant createdAt;
+  private final String createdAt;
   private final List<String> certificatesToString;
   private final List<String> imageListToString;
   private final List<String> productTags;
@@ -40,10 +39,12 @@ public class CreateProductDraftResponse {
         .id(product.getId())
         .name(product.getName())
         .description(product.getDescription())
-        .price(product.getPrice())
-        .categories(product.getCategories())
+        .price(ProductResponseSupport.decimal(product.getPrice()))
+        .categories(product.getCategory().getCode())
+        .color(product.getColor().getCode())
+        .size(product.getSize().getCode())
         .ownerNickname(product.getOwnerNickname())
-        .createdAt(product.getCreatedAt())
+        .createdAt(ProductResponseSupport.isoInstant(product.getCreatedAt()))
         .imageKeyList(product.getImageKeyList())
         .certificatesToString(product.getCertificateKeyList())
         .imageListToString(product.getImageKeyList())
@@ -55,7 +56,7 @@ public class CreateProductDraftResponse {
         .availableQty(availQty)
         .reservedQty(reservedQty)
         .totalQty(totalQty)
-        .message("?곹뭹 珥덉븞 寃???? ?곹뭹???깅줉?⑸땲??")
+        .message("성공적으로 상품 초안 등록을 성공하였습니다.")
         .build();
   }
 
@@ -64,10 +65,12 @@ public class CreateProductDraftResponse {
         .id(result.getId())
         .name(result.getName())
         .description(result.getDescription())
-        .price(result.getPrice())
-        .categories(result.getCategories())
+        .price(ProductResponseSupport.decimal(result.getPrice()))
+        .categories(result.getCategory().getCode())
+        .color(result.getColor().getCode())
+        .size(result.getSize().getCode())
         .ownerNickname(result.getOwnerNickname())
-        .createdAt(result.getCreatedAt())
+        .createdAt(ProductResponseSupport.isoInstant(result.getCreatedAt()))
         .imageKeyList(result.getImageKeyList())
         .certificatesToString(result.getCertificateKeyList())
         .imageListToString(result.getImageKeyList())
@@ -79,7 +82,7 @@ public class CreateProductDraftResponse {
         .availableQty(result.getAvailQty())
         .reservedQty(result.getReservedQty())
         .totalQty(result.getTotalQty())
-        .message("?곹뭹 珥덉븞 寃???? ?곹뭹???깅줉?⑸땲??")
+        .message("성공적으로 상품 초안 등록을 성공하였습니다.")
         .build();
   }
 

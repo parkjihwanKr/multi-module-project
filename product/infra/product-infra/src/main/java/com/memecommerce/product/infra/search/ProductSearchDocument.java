@@ -15,6 +15,8 @@ public class ProductSearchDocument {
 
   private final BigDecimal price;
   private final String category;
+  private final String color;
+  private final String size;
   private final List<String> tags;
 
   private final String status;
@@ -34,6 +36,8 @@ public class ProductSearchDocument {
       String description,
       BigDecimal price,
       String category,
+      String color,
+      String size,
       List<String> tags,
       String status,
       boolean searchable,
@@ -48,6 +52,8 @@ public class ProductSearchDocument {
     this.description = description;
     this.price = price;
     this.category = category;
+    this.color = color;
+    this.size = size;
     this.tags = tags == null ? List.of() : List.copyOf(tags);
     this.status = status;
     this.searchable = searchable;

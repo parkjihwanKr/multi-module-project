@@ -62,9 +62,10 @@ public final class ProductDdbExpressions {
         + ", " + ProductDdbTokens.NAME_DESCRIPTION + " = " + ProductDdbTokens.VALUE_DESCRIPTION
         + ", " + ProductDdbTokens.NAME_PRICE + " = " + ProductDdbTokens.VALUE_PRICE
         + ", " + ProductDdbTokens.NAME_CATEGORIES + " = " + ProductDdbTokens.VALUE_CATEGORIES
+        + ", " + ProductDdbTokens.NAME_COLOR + " = " + ProductDdbTokens.VALUE_COLOR
+        + ", " + ProductDdbTokens.NAME_SIZE + " = " + ProductDdbTokens.VALUE_SIZE
         + ", " + ProductDdbTokens.NAME_TAGS + " = " + ProductDdbTokens.VALUE_TAGS
         + ", " + ProductDdbTokens.NAME_SEARCHABLE + " = " + ProductDdbTokens.VALUE_SEARCHABLE
-        + ", " + ProductDdbTokens.NAME_SEARCH_BOOST_SCORE + " = " + ProductDdbTokens.VALUE_SEARCH_BOOST_SCORE
         + ", " + ProductDdbTokens.NAME_STATUS + " = " + ProductDdbTokens.VALUE_STATUS
         + ", " + ProductDdbTokens.NAME_COVER_IMAGE_KEY + " = " + ProductDdbTokens.VALUE_COVER_IMAGE_KEY
         + ", " + ProductDdbTokens.NAME_IMAGE_KEY_LIST + " = " + ProductDdbTokens.VALUE_IMAGE_KEY_LIST
@@ -122,6 +123,8 @@ public final class ProductDdbExpressions {
         + ", " + ProductDdbTokens.NAME_DESCRIPTION + " = " + ProductDdbTokens.VALUE_DESCRIPTION
         + ", " + ProductDdbTokens.NAME_PRICE + " = " + ProductDdbTokens.VALUE_PRICE
         + ", " + ProductDdbTokens.NAME_CATEGORIES + " = " + ProductDdbTokens.VALUE_CATEGORIES
+        + ", " + ProductDdbTokens.NAME_COLOR + " = " + ProductDdbTokens.VALUE_COLOR
+        + ", " + ProductDdbTokens.NAME_SIZE + " = " + ProductDdbTokens.VALUE_SIZE
         + ", " + ProductDdbTokens.NAME_STATUS + " = " + ProductDdbTokens.VALUE_STATUS
         + ", " + ProductDdbTokens.NAME_COVER_IMAGE_KEY + " = " + ProductDdbTokens.VALUE_COVER_IMAGE_KEY
         + ", " + ProductDdbTokens.NAME_IMAGE_KEY_LIST + " = " + ProductDdbTokens.VALUE_IMAGE_KEY_LIST
@@ -153,6 +156,8 @@ public final class ProductDdbExpressions {
     names.put(ProductDdbTokens.NAME_DESCRIPTION, ProductDdbSchema.FIELD_DESCRIPTION);
     names.put(ProductDdbTokens.NAME_PRICE, ProductDdbSchema.FIELD_PRICE);
     names.put(ProductDdbTokens.NAME_CATEGORIES, ProductDdbSchema.FIELD_CATEGORIES);
+    names.put(ProductDdbTokens.NAME_COLOR, ProductDdbSchema.FIELD_COLOR);
+    names.put(ProductDdbTokens.NAME_SIZE, ProductDdbSchema.FIELD_SIZE);
     names.put(ProductDdbTokens.NAME_TAGS, ProductDdbSchema.FIELD_TAGS);
     names.put(ProductDdbTokens.NAME_SEARCHABLE, ProductDdbSchema.FIELD_SEARCHABLE);
     names.put(ProductDdbTokens.NAME_SEARCH_BOOST_SCORE, ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE);
@@ -206,6 +211,14 @@ public final class ProductDdbExpressions {
 
   public static String valueCategories() {
     return ProductDdbTokens.VALUE_CATEGORIES;
+  }
+
+  public static String valueColor() {
+    return ProductDdbTokens.VALUE_COLOR;
+  }
+
+  public static String valueSize() {
+    return ProductDdbTokens.VALUE_SIZE;
   }
 
   public static String valueTags() {

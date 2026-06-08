@@ -12,6 +12,8 @@ final class ProductDdbTokens {
   static final String NAME_DESCRIPTION = "#description";
   static final String NAME_PRICE = "#price";
   static final String NAME_CATEGORIES = "#categories";
+  static final String NAME_COLOR = "#color";
+  static final String NAME_SIZE = "#size";
   static final String NAME_TAGS = "#tags";
   static final String NAME_SEARCHABLE = "#searchable";
   static final String NAME_SEARCH_BOOST_SCORE = "#searchBoostScore";
@@ -35,6 +37,8 @@ final class ProductDdbTokens {
   static final String VALUE_DESCRIPTION = ":description";
   static final String VALUE_PRICE = ":price";
   static final String VALUE_CATEGORIES = ":categories";
+  static final String VALUE_COLOR = ":color";
+  static final String VALUE_SIZE = ":size";
   static final String VALUE_TAGS = ":tags";
   static final String VALUE_SEARCHABLE = ":searchable";
   static final String VALUE_SEARCH_BOOST_SCORE = ":searchBoostScore";

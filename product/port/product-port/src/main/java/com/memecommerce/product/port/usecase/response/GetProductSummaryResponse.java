@@ -11,7 +11,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class GetSummarizedProductResponse {
+public class GetProductSummaryResponse {
   private final String id;
   private final String name;
   private final String description;
@@ -25,7 +25,7 @@ public class GetSummarizedProductResponse {
   private final boolean certVisibility;
 
   @Builder
-  private GetSummarizedProductResponse(
+  private GetProductSummaryResponse(
       String id,
       String name,
       String description,
@@ -50,19 +50,19 @@ public class GetSummarizedProductResponse {
     this.certVisibility = certVisibility;
   }
 
-  public static PageResult<GetSummarizedProductResponse> listOf(
+  public static PageResult<GetProductSummaryResponse> listOf(
       List<Product> products, String nextCursor, boolean hasMore) {
     return PageResult.of(
-        products.stream().map(GetSummarizedProductResponse::from).toList(), nextCursor, hasMore);
+        products.stream().map(GetProductSummaryResponse::from).toList(), nextCursor, hasMore);
   }
 
-  public static GetSummarizedProductResponse from(Product product) {
-    return GetSummarizedProductResponse.builder()
+  public static GetProductSummaryResponse from(Product product) {
+    return GetProductSummaryResponse.builder()
         .id(product.getId())
         .name(product.getName())
         .description(product.getDescription())
         .price(product.getPrice())
-        .categories(product.getCategories())
+        .categories(product.getCategory())
         .ownerNickname(product.getOwnerNickname())
         .createdAt(product.getCreatedAt() == null ? null : product.getCreatedAt().toString())
         .certificateKeyList(product.getCertificateKeyList())
@@ -72,8 +72,8 @@ public class GetSummarizedProductResponse {
         .build();
   }
 
-  public static GetSummarizedProductResponse from(GetSummarizedProductResult result) {
-    return GetSummarizedProductResponse.builder()
+  public static GetProductSummaryResponse from(GetSummarizedProductResult result) {
+    return GetProductSummaryResponse.builder()
         .id(result.getId())
         .name(result.getName())
         .description(result.getDescription())
@@ -88,13 +88,13 @@ public class GetSummarizedProductResponse {
         .build();
   }
 
-  public static GetSummarizedProductResponse from(GetProductSummaryResult result) {
-    return GetSummarizedProductResponse.builder()
+  public static GetProductSummaryResponse from(GetProductSummaryResult result) {
+    return GetProductSummaryResponse.builder()
         .id(result.getId())
         .name(result.getName())
         .description(result.getDescription())
         .price(result.getPrice())
-        .categories(result.getCategories())
+        .categories(result.getCategory())
         .ownerNickname(result.getOwnerNickname())
         .createdAt(result.getCreatedAt() == null ? null : result.getCreatedAt().toString())
         .certificateKeyList(result.getCertificateKeyList())

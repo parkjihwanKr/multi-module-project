@@ -279,14 +279,14 @@ Resources:
                   - !GetAtt ProductDraftCreatedDlq.Arn
 
                 # 추가 여지가 존재함.
-#              - Sid: ProductTableTxnOptional
-#                Effect: Allow
-#                Action:
-#                  - dynamodb:TransactWriteItems
-#                  - dynamodb:TransactGetItems
-#                Resource:
-#                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memecommerce-products"
-#                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memecommerce-products-outbox"
+              - Sid: ProductTableTxnOptional
+                Effect: Allow
+                Action:
+                  - dynamodb:TransactWriteItems
+                  - dynamodb:TransactGetItems
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memecommerce-products"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memecommerce-products-outbox"
 
   ProductSearchAccessPolicy:
     Type: AWS::OpenSearchServerless::AccessPolicy

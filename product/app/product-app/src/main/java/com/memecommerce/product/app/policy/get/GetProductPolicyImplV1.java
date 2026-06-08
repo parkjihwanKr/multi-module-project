@@ -1,11 +1,12 @@
-package com.memecommerce.product.app.policy;
+package com.memecommerce.product.app.policy.get;
 
+import com.memecommerce.product.app.policy.ProductContentPolicy;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class QueryProductPolicyImplV1 implements QueryProductPolicy {
+public class GetProductPolicyImplV1 implements GetProductPolicy {
   private final ProductContentPolicy contentPolicy;
 
   @Override

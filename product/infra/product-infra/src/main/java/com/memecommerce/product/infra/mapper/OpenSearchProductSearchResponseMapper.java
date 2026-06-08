@@ -42,6 +42,8 @@ public final class OpenSearchProductSearchResponseMapper {
         document.getTitle(),
         document.getDescription(),
         document.getCategory(),
+        document.getColor(),
+        document.getSize(),
         document.getTags(),
         document.getPrice(),
         document.getCoverImageKey(),

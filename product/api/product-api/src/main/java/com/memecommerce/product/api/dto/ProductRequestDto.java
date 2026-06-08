@@ -32,7 +32,7 @@ public class ProductRequestDto {
     private String price;
 
     @Size(max = 32, message = "카테고리는 32자 이하여야 합니다.")
-    private String categories;
+    private String category;
 
     @Size(min = 1, max = 512, message = "대표 이미지 키는 1자 이상 512자 이하여야 합니다.")
     private String coverImageKey;
@@ -60,7 +60,9 @@ public class ProductRequestDto {
 
     private boolean searchable;
 
-    private Long searchBoostScore;
+    private String color;
+
+    private String size;
   }
 
   @Getter
@@ -81,7 +83,7 @@ public class ProductRequestDto {
     private String price;
 
     @Size(max = 32, message = "카테고리는 32자 이하여야 합니다.")
-    private String categories;
+    private String category;
 
     @Size(min = 1, max = 512, message = "대표 이미지 키는 1자 이상 512자 이하여야 합니다.")
     private String coverImageKey;
@@ -117,7 +119,9 @@ public class ProductRequestDto {
 
     private Boolean searchable;
 
-    private Long searchBoostScore;
+    private String color;
+
+    private String size;
   }
 
   @Getter
