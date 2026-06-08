@@ -10,9 +10,9 @@ public class GetProductDetailsRequest {
   private final String sub;
   private final String id;
 
+  // sub가 null이여도 허용
   @Builder
   private GetProductDetailsRequest(String sub, String id) {
-    // sub가 null이여도 허용
     this.sub = sub;
     this.id = ValidationAssert.requireNonBlank("id", id);
   }
@@ -23,5 +23,4 @@ public class GetProductDetailsRequest {
         .sub(sub)
         .build();
   }
-    
 }

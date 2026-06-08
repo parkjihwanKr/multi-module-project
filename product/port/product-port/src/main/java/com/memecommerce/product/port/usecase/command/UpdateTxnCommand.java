@@ -2,6 +2,8 @@ package com.memecommerce.product.port.usecase.command;
 
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductColor;
+import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.entity.ProductTag;
 import com.memecommerce.product.port.usecase.request.PatchProductRequest;
@@ -23,14 +25,15 @@ public class UpdateTxnCommand {
   private final String status;
   private final Long quantity;
   private final BigDecimal price;
-  private final ProductCategory categories;
+  private final ProductCategory category;
+  private final ProductColor color;
+  private final ProductSize size;
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final boolean isCertVisibility;
   private final List<ProductTag> tags;
   private final boolean searchable;
-  private final Long searchBoostScore;
   private final String previousNormalizedName;
   private final Instant createdAt;
 
@@ -45,14 +48,15 @@ public class UpdateTxnCommand {
         .status(ProductStatus.REVIEW_PENDING.getCode())
         .quantity(request.getQuantity())
         .price(command.getPrice())
-        .categories(command.getCategories())
+        .category(command.getCategory())
+        .color(command.getColor())
+        .size(command.getSize())
         .coverImageKey(command.getCoverImageKey())
         .imageKeyList(command.getImageKeyList())
         .certificateKeyList(command.getCertificateKeyList())
         .isCertVisibility(Boolean.TRUE.equals(command.getCertVisibility()))
         .tags(command.getTags())
         .searchable(command.isSearchable())
-        .searchBoostScore(command.getSearchBoostScore())
         .previousNormalizedName(normalizeName(before.getName()))
         .createdAt(before.getCreatedAt())
         .build();

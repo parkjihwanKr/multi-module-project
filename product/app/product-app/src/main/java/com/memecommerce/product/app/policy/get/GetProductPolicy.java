@@ -5,7 +5,6 @@ import com.memecommerce.product.port.usecase.request.GetProductSummaryPageReques
 
 public interface GetProductPolicy {
   boolean isOwner(Product product, String sub);
-  void validateGetDetails(Product product, boolean canAccessDeletedProducts);
   void validateGetSummarizedProductPage(GetProductSummaryPageRequest request);
   void validateDuplicateName(String name);
 }

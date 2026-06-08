@@ -17,8 +17,10 @@ public class PatchProductResponse {
   private final String id;
   private final String name;
   private final String description;
-  private final BigDecimal price;
-  private final ProductCategory categories;
+  private final String price;
+  private final String categories;
+  private final String color;
+  private final String size;
   private final String ownerNickname;
   private final Instant createdAt;
   private final List<String> certificatesToString;
@@ -37,8 +39,10 @@ public class PatchProductResponse {
         .id(updated.getId())
         .name(updated.getName())
         .description(updated.getDescription())
-        .price(updated.getPrice())
-        .categories(updated.getCategories())
+        .price(ProductResponseSupport.decimal(updated.getPrice()))
+        .categories(updated.getCategory().getCode())
+        .color(updated.getColor().getCode())
+        .size(updated.getSize().getCode())
         .ownerNickname(updated.getOwnerNickname())
         .createdAt(updated.getCreatedAt())
         .imageKeyList(updated.getImageKeyList())
@@ -46,7 +50,6 @@ public class PatchProductResponse {
         .imageListToString(updated.getImageKeyList())
         .productTags(toTagCodes(updated.getTags()))
         .searchable(updated.isSearchable())
-        .searchBoostScore(updated.getSearchBoostScore())
         .coverImageKey(updated.getCoverImageKey())
         .certVisibility(updated.isCertVisibility())
         .availableQty(availableQty)
@@ -59,8 +62,10 @@ public class PatchProductResponse {
         .id(updated.getId())
         .name(updated.getName())
         .description(updated.getDescription())
-        .price(updated.getPrice())
-        .categories(updated.getCategories())
+        .price(ProductResponseSupport.decimal(updated.getPrice()))
+        .categories(updated.getCategory().getCode())
+        .color(updated.getColor().getCode())
+        .size(updated.getSize().getCode())
         .ownerNickname(updated.getOwnerNickname())
         .createdAt(updated.getCreatedAt())
         .imageKeyList(updated.getImageKeyList())
@@ -68,7 +73,6 @@ public class PatchProductResponse {
         .imageListToString(updated.getImageKeyList())
         .productTags(toTagCodes(updated.getTags()))
         .searchable(updated.isSearchable())
-        .searchBoostScore(updated.getSearchBoostScore())
         .coverImageKey(updated.getCoverImageKey())
         .certVisibility(updated.isCertVisibility())
         .availableQty(availableQty)

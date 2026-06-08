@@ -1,8 +1,8 @@
 package com.memecommerce.product.port.usecase.response;
 
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductStatus;
 import java.time.Instant;
-import java.time.format.DateTimeFormatter;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -15,10 +15,10 @@ public class ApproveRejectProductResponse {
 
   @Builder
   private ApproveRejectProductResponse(
-      String id, String status, Instant updatedAt, String message){
+      String id, ProductStatus status, Instant updatedAt, String message){
     this.id = id;
-    this.status = status;
-    this.updatedAt = toIsoInstantString(updatedAt);
+    this.status = status.getCode();
+    this.updatedAt = ProductResponseSupport.isoInstant(updatedAt);
     this.message = message;
   }
 
@@ -26,13 +26,10 @@ public class ApproveRejectProductResponse {
     String message = flags ? "해당 상품 판매를 승인하였습니다. " : "해당 상품 판매를 거절하였습니다.";
     return ApproveRejectProductResponse.builder()
         .id(product.getId())
-        .status(product.getStatus() == null ? null : product.getStatus().getCode())
+        .status(product.getStatus())
         .updatedAt(product.getUpdatedAt())
         .message(message)
         .build();
   }
 
-  private static String toIsoInstantString(Instant instant) {
-    return instant == null ? null : DateTimeFormatter.ISO_INSTANT.format(instant);
-  }
 }

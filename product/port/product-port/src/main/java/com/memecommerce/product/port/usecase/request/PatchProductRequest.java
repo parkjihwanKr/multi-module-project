@@ -3,6 +3,8 @@ package com.memecommerce.product.port.usecase.request;
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductColor;
+import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.product.domain.entity.ProductTag;
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,6 +21,8 @@ public class PatchProductRequest {
   private final Long quantity;
   private final BigDecimal price;
   private final ProductCategory category;
+  private final ProductColor color;
+  private final ProductSize size;
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
@@ -27,7 +31,6 @@ public class PatchProductRequest {
   private final Boolean certVisibility;
   private final List<ProductTag> tags;
   private final Boolean searchable;
-  private final Long searchBoostScore;
 
   @Builder
   private PatchProductRequest(
@@ -39,6 +42,8 @@ public class PatchProductRequest {
       Long quantity,
       BigDecimal price,
       String category,
+      String color,
+      String size,
       String coverImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
@@ -46,8 +51,7 @@ public class PatchProductRequest {
       List<S3ObjectMeta> images,
       Boolean certVisibility,
       List<String> tags,
-      Boolean searchable,
-      Long searchBoostScore) {
+      Boolean searchable) {
 
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
@@ -61,6 +65,8 @@ public class PatchProductRequest {
     this.price = ValidationAssert.requirePositiveIfPresent("price", price);
 
     this.category = ProductCategory.from(category);
+    this.color = ProductColor.from(color);
+    this.size = ProductSize.from(size);
     this.imageKeyList = imageKeyList;
     this.certificateKeyList = certificateKeyList;
     this.images = images;
@@ -68,7 +74,6 @@ public class PatchProductRequest {
     this.certVisibility = certVisibility;
     this.tags = ProductTag.listOf(tags);
     this.searchable = searchable;
-    this.searchBoostScore = searchBoostScore;
 
     ValidationAssert.requireNoBlankElements("imageKeyList", this.imageKeyList);
     ValidationAssert.requireNoBlankElements("certificateKeyList", this.certificateKeyList);
@@ -95,6 +100,8 @@ public class PatchProductRequest {
       Long quantity,
       BigDecimal price,
       String category,
+      String color,
+      String size,
       String coverImageKey,
       List<String> imageKeyList,
       List<String> certificateKeyList,
@@ -102,8 +109,7 @@ public class PatchProductRequest {
       List<S3ObjectMeta> images,
       Boolean certVisibility,
       List<String> tags,
-      Boolean searchable,
-      Long searchBoostScore) {
+      Boolean searchable) {
 
     return PatchProductRequest.builder()
         .id(id)
@@ -114,6 +120,8 @@ public class PatchProductRequest {
         .quantity(quantity)
         .price(price)
         .category(category)
+        .color(color)
+        .size(size)
         .coverImageKey(coverImageKey)
         .imageKeyList(imageKeyList)
         .certificateKeyList(certificateKeyList)
@@ -122,7 +130,6 @@ public class PatchProductRequest {
         .certVisibility(certVisibility)
         .tags(tags)
         .searchable(searchable)
-        .searchBoostScore(searchBoostScore)
         .build();
   }
 }

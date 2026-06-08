@@ -17,7 +17,7 @@ public class GetProductSummaryResult {
   private final String description;
   private final ProductStatus status;
   private final BigDecimal price;
-  private final ProductCategory categories;
+  private final ProductCategory category;
   private final List<ProductTag> tags;
   private final boolean searchable;
   private final String ownerNickname;
@@ -36,7 +36,7 @@ public class GetProductSummaryResult {
       String description,
       ProductStatus status,
       BigDecimal price,
-      ProductCategory categories,
+      ProductCategory category,
       List<ProductTag> tags,
       boolean searchable,
       String ownerNickname,
@@ -53,7 +53,7 @@ public class GetProductSummaryResult {
     this.description = description;
     this.status = status;
     this.price = price;
-    this.categories = categories;
+    this.category = category;
     this.tags = tags == null ? List.of() : List.copyOf(tags);
     this.searchable = searchable;
     this.ownerNickname = ownerNickname;
@@ -73,7 +73,7 @@ public class GetProductSummaryResult {
         .description(product.getDescription())
         .status(product.getStatus())
         .price(product.getPrice())
-        .categories(product.getCategories())
+        .category(product.getCategory())
         .tags(product.getTags())
         .searchable(product.isSearchable())
         .ownerNickname(product.getOwnerNickname())

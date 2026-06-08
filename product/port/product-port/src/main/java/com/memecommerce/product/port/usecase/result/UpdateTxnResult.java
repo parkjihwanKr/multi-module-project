@@ -1,6 +1,8 @@
 package com.memecommerce.product.port.usecase.result;
 
 import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductColor;
+import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.product.domain.entity.ProductTag;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -15,7 +17,9 @@ public class UpdateTxnResult {
   private final String name;
   private final String description;
   private final BigDecimal price;
-  private final ProductCategory categories;
+  private final ProductCategory category;
+  private final ProductColor color;
+  private final ProductSize size;
   private final Long quantity;
   private final String ownerNickname;
   private final String coverImageKey;
@@ -23,7 +27,6 @@ public class UpdateTxnResult {
   private final List<String> certificateKeyList;
   private final List<ProductTag> tags;
   private final boolean searchable;
-  private final Long searchBoostScore;
   private final boolean certVisibility;
   private final Instant createdAt;
 
@@ -32,7 +35,9 @@ public class UpdateTxnResult {
       String name,
       String description,
       BigDecimal price,
-      ProductCategory categories,
+      ProductCategory category,
+      ProductColor color,
+      ProductSize size,
       Long quantity,
       String ownerNickname,
       String coverImageKey,
@@ -40,7 +45,6 @@ public class UpdateTxnResult {
       List<String> certificateKeyList,
       List<ProductTag> tags,
       boolean searchable,
-      Long searchBoostScore,
       boolean certVisibility,
       Instant createdAt) {
     return UpdateTxnResult.builder()
@@ -48,7 +52,9 @@ public class UpdateTxnResult {
         .name(name)
         .description(description)
         .price(price)
-        .categories(categories)
+        .category(category)
+        .color(color)
+        .size(size)
         .quantity(quantity)
         .ownerNickname(ownerNickname)
         .coverImageKey(coverImageKey)
@@ -56,7 +62,6 @@ public class UpdateTxnResult {
         .certificateKeyList(certificateKeyList)
         .tags(tags)
         .searchable(searchable)
-        .searchBoostScore(searchBoostScore)
         .certVisibility(certVisibility)
         .createdAt(createdAt)
         .build();

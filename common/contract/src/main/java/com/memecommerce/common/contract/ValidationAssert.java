@@ -136,6 +136,21 @@ public final class ValidationAssert {
     }
   }
 
+  public static String normalizeBlankToNull(String value) {
+    return value == null || value.isBlank() ? null : value;
+  }
+
+  public static void assertNoBlankElements(String fieldName, List<String> list) {
+    if (list == null || list.isEmpty()) {
+      return;
+    }
+    for (String value : list) {
+      if (value == null || value.isBlank()) {
+        throw new IllegalArgumentException(fieldName + " contains blank value");
+      }
+    }
+  }
+
   public static ValidationErrors collect(ValidationStep... steps) {
     ValidationErrors errors = new ValidationErrors();
 

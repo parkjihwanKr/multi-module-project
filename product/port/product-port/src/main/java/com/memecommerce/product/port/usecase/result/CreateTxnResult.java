@@ -1,6 +1,8 @@
 package com.memecommerce.product.port.usecase.result;
 
 import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductColor;
+import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.product.domain.entity.ProductTag;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -15,7 +17,9 @@ public class CreateTxnResult {
   private final String name;
   private final String description;
   private final BigDecimal price;
-  private final ProductCategory categories;
+  private final ProductCategory category;
+  private final ProductColor color;
+  private final ProductSize size;
   private final String ownerNickname;
   private final String coverImageKey;
   private final List<String> imageKeyList;
@@ -34,7 +38,9 @@ public class CreateTxnResult {
       String name,
       String description,
       BigDecimal price,
-      ProductCategory categories,
+      ProductCategory category,
+      ProductColor color,
+      ProductSize size,
       String ownerNickname,
       String coverImageKey,
       List<String> imageKeyList,
@@ -52,7 +58,9 @@ public class CreateTxnResult {
         .name(name)
         .description(description)
         .price(price)
-        .categories(categories)
+        .category(category)
+        .color(color)
+        .size(size)
         .ownerNickname(ownerNickname)
         .coverImageKey(coverImageKey)
         .imageKeyList(imageKeyList)

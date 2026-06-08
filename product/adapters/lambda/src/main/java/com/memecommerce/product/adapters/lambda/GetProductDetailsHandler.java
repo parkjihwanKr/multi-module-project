@@ -34,6 +34,7 @@ public class GetProductDetailsHandler implements
   public GetProductDetailsHandler(ProductApplicationServiceV1 productApplicationService){
     this.productApplicationService = productApplicationService;
   }
+  
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
       APIGatewayV2HTTPEvent event, Context context) {
@@ -44,12 +45,11 @@ public class GetProductDetailsHandler implements
     var req = new ApiGwV2RequestAdapter(event);
 
     try {
-      // 3) 인증 토큰에서 사용자 식별자 sub를 추출한다. - 인증에 대하여 Exception을 던지진 않는다.
       String sub = AuthClaims.extractSub(req);
 
       // 4) PathParam 추출
       String id = GatewayRequestParams.requirePathParam(req, "id");
-      
+
       // 5) 상품 조회 요청
       GetProductResponse response 
           = productApplicationService.getDetails(
@@ -76,4 +76,3 @@ public class GetProductDetailsHandler implements
     }
   }
 }
-

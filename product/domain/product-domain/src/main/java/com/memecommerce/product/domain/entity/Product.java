@@ -56,11 +56,11 @@ public final class Product {
 
   private final BigDecimal price;          // GSI: StatusPriceIndex SK
   private final ProductCategory categories;
-
+  private final ProductColor color;
+  private final ProductSize size;
   private final List<ProductTag> tags;
   private final boolean searchable;
   private final Long searchBoostScore;
-  private final Long viewCount;
 
   private final ProductStatus status;      // 여러 GSI의 PK (Status* 계열, UpdatedAtIndex 등)
   private final Instant createdAt;         // 여러 GSI의 SK
@@ -86,10 +86,11 @@ public final class Product {
       String description,
       BigDecimal price,
       ProductCategory categories,
+      ProductColor color,
+      ProductSize size,
       List<ProductTag> tags,
       boolean searchable,
       Long searchBoostScore,
-      Long viewCount,
       ProductStatus status,
       Instant createdAt,
       Instant updatedAt,
@@ -110,10 +111,11 @@ public final class Product {
     this.description = description;
     this.price = price;
     this.categories = categories;
+    this.color = color;
+    this.size = size;
     this.tags = tags;
     this.searchable = searchable;
     this.searchBoostScore = searchBoostScore;
-    this.viewCount = viewCount;
     this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
@@ -171,8 +173,20 @@ public final class Product {
 
   @DynamoDbAttribute("categories")
   @DynamoDbConvertedBy(ProductCategoryConverter.class)
-  public ProductCategory getCategories() {
+  public ProductCategory getCategory() {
     return categories;
+  }
+
+  @DynamoDbAttribute("color")
+  @DynamoDbConvertedBy(ProductColorConverter.class)
+  public ProductColor getColor() {
+    return color;
+  }
+
+  @DynamoDbAttribute("size")
+  @DynamoDbConvertedBy(ProductSizeConverter.class)
+  public ProductSize getSize() {
+    return size;
   }
 
   @DynamoDbAttribute("tags")
@@ -189,11 +203,6 @@ public final class Product {
   @DynamoDbAttribute("searchBoostScore")
   public Long getSearchBoostScore() {
     return searchBoostScore;
-  }
-
-  @DynamoDbAttribute("viewCount")
-  public Long getViewCount(){
-    return viewCount;
   }
 
   @DynamoDbAttribute("previousStatus")
@@ -267,9 +276,11 @@ public final class Product {
     private ProductStatus status;
     private ProductStatus previousStatus;
     private ProductCategory categories;
+    private ProductColor color;
+    private ProductSize size;
     private List<ProductTag> tags;
     private BigDecimal price;
-    private Long searchBoostScore, viewCount;
+    private Long searchBoostScore;
     private Long ver;
     private Instant createdAt, updatedAt, saleStartAt, saleEndAt;
     private boolean searchable;
@@ -313,6 +324,16 @@ public final class Product {
       return this;
     }
 
+    public Builder color(ProductColor v) {
+      this.color = v;
+      return this;
+    }
+
+    public Builder size(ProductSize v) {
+      this.size = v;
+      return this;
+    }
+
     public Builder tags(List<ProductTag> v) {
       this.tags = v;
       return this;
@@ -325,11 +346,6 @@ public final class Product {
 
     public Builder searchBoostScore(Long v) {
       this.searchBoostScore = v;
-      return this;
-    }
-
-    public Builder viewCount(Long v) {
-      this.viewCount = v;
       return this;
     }
 
@@ -415,30 +431,10 @@ public final class Product {
       String derived = (this.statusCreatedAt != null) ? this.statusCreatedAt : buildStatusCreatedAt();
 
       return new Product(
-          id,
-          userSub,
-          name,
-          description,
-          price,
-          categories,
-          tags,
-          searchable,
-          searchBoostScore,
-          viewCount,
-          status,
-          createdAt,
-          updatedAt,
-          saleStartAt,
-          saleEndAt,
-          certVisibility,
-          coverImageKey,
-          imageKeyList,
-          certificateKeyList,
-          derived,
-          previousStatus,
-          ver,
-          ownerNickname
-      );
+          id, userSub, name, description, price, categories, color, size, tags,
+          searchable, searchBoostScore, status, createdAt, updatedAt, saleStartAt, saleEndAt,
+          certVisibility, coverImageKey, imageKeyList, certificateKeyList, derived,
+          previousStatus, ver, ownerNickname);
     }
   }
 }

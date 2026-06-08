@@ -1,56 +1,81 @@
 package com.memecommerce.product.domain.support;
 
+import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 
 public class ProductAssert {
-  private ProductAssert() {}
 
-  // RELEVANCE, LATEST, PRICE_ASC, PRICE_DESC
+  private ProductAssert() {
+  }
+
   private static final String DEFAULT_SORT = "RELEVANCE";
   private static final Integer DEFAULT_LIMIT = 20;
 
-  // 일반적인 검증(필수 여부 말고 범위/상태 등)
-  public static void require(boolean cond, String msg) {
-    if (!cond) {
-      throw new ProductCustomException(ProductExceptionCode.INVALID_ARGUMENT, msg);
+  public static void require(boolean condition, ProductExceptionCode exceptionCode) {
+    if (!condition) {
+      throw new ProductCustomException(exceptionCode);
     }
   }
 
-  // "필수 입력값" 전용 헬퍼
-  public static void requireRequired(boolean cond, String fieldName) {
-    if (!cond) {
-      String msg = "%s는(은) 필수 입력값입니다.".formatted(fieldName);
-      throw new ProductCustomException(ProductExceptionCode.REQUIRED_FIELDS, msg);
+  public static void require(
+      boolean condition,
+      ProductExceptionCode exceptionCode,
+      String message
+  ) {
+    if (!condition) {
+      throw new ProductCustomException(exceptionCode, message);
+    }
+  }
+
+  public static void requireRequired(boolean condition, String fieldName) {
+    if (!condition) {
+      throwRequiredField(fieldName);
     }
   }
 
   public static String requireNonBlank(String fieldName, String value) {
     if (value == null || value.isBlank()) {
-      String msg = "%s는(은) 필수 입력값입니다.".formatted(fieldName);
-      throw new ProductCustomException(ProductExceptionCode.REQUIRED_FIELDS, msg);
+      throwRequiredField(fieldName);
     }
+
     return value;
   }
 
   public static <T> T requireNonNull(String fieldName, T value) {
     if (value == null) {
-      String msg = "%s는(은) 필수 입력값입니다.".formatted(fieldName);
-      throw new ProductCustomException(ProductExceptionCode.REQUIRED_FIELDS, msg);
+      throwRequiredField(fieldName);
     }
+
     return value;
   }
 
   public static long requirePositive(String fieldName, long value) {
     if (value <= 0) {
-      String msg = "%s는(은) 0보다 커야 합니다.".formatted(fieldName);
-      throw new ProductCustomException(ProductExceptionCode.INVALID_ARGUMENT, msg);
+      throw new ProductCustomException(
+          ProductExceptionCode.INVALID_ARGUMENT,
+          "%s는(은) 0보다 커야 합니다.".formatted(fieldName)
+      );
     }
+
     return value;
+  }
+
+  public static BigDecimal requirePositivePrice(String fieldName, BigDecimal price) {
+    if (price == null) {
+      throwRequiredField(fieldName);
+    }
+
+    if (price.compareTo(BigDecimal.ZERO) <= 0) {
+      throw new ProductCustomException(ProductExceptionCode.INVALID_PRODUCT_PRICE);
+    }
+
+    return price;
   }
 
   public static ProductStatus requireStatus(String fieldName, ProductStatus value) {
@@ -64,7 +89,12 @@ public class ProductAssert {
       );
     }
 
-    throw new ProductCustomException(ProductExceptionCode.NOT_ALLOW_UPDATE_STATUS);
+    if ("status".equals(fieldName) || "currentStatus".equals(fieldName)) {
+      throw new ProductCustomException(ProductExceptionCode.PRODUCT_STATUS_REQUIRED);
+    }
+
+    throwRequiredField(fieldName);
+    return null;
   }
 
   public static ProductStatus requireSoftDeletableStatus(ProductStatus currentStatus) {
@@ -125,24 +155,40 @@ public class ProductAssert {
     return validStatus.getCode() + "#" + now.toEpochMilli();
   }
 
-  private static String resolveSort(String value) {
+  public static String resolveSort(String value) {
     String normalized = normalize(value);
-    return normalized == null ? DEFAULT_SORT : normalized;
+    if (normalized == null) {
+      return DEFAULT_SORT;
+    }
+
+    String sort = normalized.toUpperCase();
+
+    if (!isAllowedSort(sort)) {
+      throw new ProductCustomException(ProductExceptionCode.UNSUPPORTED_PRODUCT_SORT);
+    }
+
+    return sort;
   }
 
-  private static Integer resolveLimit(String value) {
+  public static Integer resolveLimit(String value) {
     if (value == null || value.isBlank()) {
       return DEFAULT_LIMIT;
     }
 
     try {
-      return Integer.valueOf(value.trim());
+      int limit = Integer.parseInt(value.trim());
+
+      if (limit <= 0) {
+        throw new ProductCustomException(ProductExceptionCode.INVALID_PRODUCT_LIMIT);
+      }
+
+      return limit;
     } catch (NumberFormatException e) {
-      throw new IllegalArgumentException("limit은 숫자 형식이어야 합니다.");
+      throw new ProductCustomException(ProductExceptionCode.INVALID_PRODUCT_LIMIT);
     }
   }
 
-  private static BigDecimal parseBigDecimal(String value, String fieldName) {
+  public static BigDecimal parseBigDecimal(String value, String fieldName) {
     if (value == null || value.isBlank()) {
       return null;
     }
@@ -150,19 +196,71 @@ public class ProductAssert {
     try {
       return new BigDecimal(value.trim());
     } catch (NumberFormatException e) {
-      throw new IllegalArgumentException(fieldName + "는 숫자 형식이어야 합니다.");
+      throw new ProductCustomException(
+          ProductExceptionCode.INVALID_PRODUCT_PRICE_FORMAT,
+          "%s는(은) 숫자 형식이어야 합니다.".formatted(fieldName)
+      );
     }
   }
 
-  private static List<String> parseTags(String value) {
+  public static List<String> parseTags(String value) {
     if (value == null || value.isBlank()) {
       return List.of();
     }
 
-    return java.util.Arrays.stream(value.split(","))
+    List<String> tags = Arrays.stream(value.split(","))
         .map(String::trim)
         .filter(tag -> !tag.isBlank())
+        .distinct()
         .toList();
+
+    validateTagSize(tags);
+    return tags;
+  }
+
+  public static void validateTagSize(List<String> tags) {
+    if (tags == null || tags.isEmpty()) {
+      throw new ProductCustomException(ProductExceptionCode.REQUIRED_PRODUCT_TAG);
+    }
+
+    if (tags.size() > 3) {
+      throw new ProductCustomException(ProductExceptionCode.PRODUCT_TAG_LIMIT_EXCEEDED);
+    }
+  }
+
+  public static void validateCoverImageRule(
+      List<String> imageKeyList,
+      List<S3ObjectMeta> images,
+      String coverImageKey
+  ) {
+    boolean hasAnyImages = !isEmpty(imageKeyList) || !isEmpty(images);
+    if (!hasAnyImages) {
+      return;
+    }
+
+    if (coverImageKey == null || coverImageKey.isBlank()) {
+      throw new ProductCustomException(ProductExceptionCode.REQUIRED_COVER_IMAGE_KEY);
+    }
+
+    if (!imageKeyList.isEmpty() && !imageKeyList.contains(coverImageKey)) {
+      throw new ProductCustomException(ProductExceptionCode.COVER_IMAGE_NOT_FOUND);
+    }
+  }
+
+  public static void compareToZero(BigDecimal price) {
+    requirePositivePrice("price", price);
+  }
+
+  public static boolean nonBlank(String value) {
+    return value != null && !value.isBlank();
+  }
+
+  public static boolean isEmpty(List<?> values) {
+    return values == null || values.isEmpty();
+  }
+
+  public static <T> T coalesce(T first, T second) {
+    return first != null ? first : second;
   }
 
   private static boolean isAllowedSort(String sort) {
@@ -180,16 +278,10 @@ public class ProductAssert {
     return value.trim();
   }
 
-  // 기존 유틸들은 그대로 두기
-  public static boolean nonBlank(String s) {
-    return s != null && !s.isBlank();
-  }
-
-  public static boolean isEmpty(List<?> xs) {
-    return xs == null || xs.isEmpty();
-  }
-
-  public static <T> T coalesce(T a, T b) {
-    return a != null ? a : b;
+  private static void throwRequiredField(String fieldName) {
+    throw new ProductCustomException(
+        ProductExceptionCode.REQUIRED_FIELDS,
+        "%s는(은) 필수 입력값입니다.".formatted(fieldName)
+    );
   }
 }

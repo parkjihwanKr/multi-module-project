@@ -2,6 +2,8 @@ package com.memecommerce.product.infra.mapper;
 
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.product.domain.entity.ProductColor;
+import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.entity.ProductTag;
 import com.memecommerce.product.domain.exception.ProductCustomException;
@@ -71,6 +73,8 @@ public abstract class ProductItemMapper {
         .description(stringValue(attrs, ProductDdbSchema.FIELD_DESCRIPTION))
         .price(decimalValue(attrs, ProductDdbSchema.FIELD_PRICE))
         .categories(categoryValue(attrs, ProductDdbSchema.FIELD_CATEGORIES))
+        .color(colorValue(attrs, ProductDdbSchema.FIELD_COLOR))
+        .size(sizeValue(attrs, ProductDdbSchema.FIELD_SIZE))
         .tags(productTagListValue(attrs, ProductDdbSchema.FIELD_TAGS))
         .searchable(boolValue(attrs, ProductDdbSchema.FIELD_SEARCHABLE, false))
         .searchBoostScore(longValue(attrs, ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE))
@@ -138,6 +142,16 @@ public abstract class ProductItemMapper {
   protected static ProductCategory categoryValue(Map<String, AttributeValue> item, String fieldName) {
     String categoryCode = stringValue(item, fieldName);
     return categoryCode == null ? null : ProductCategory.from(categoryCode);
+  }
+
+  protected static ProductColor colorValue(Map<String, AttributeValue> item, String fieldName) {
+    String colorCode = stringValue(item, fieldName);
+    return colorCode == null ? null : ProductColor.from(colorCode);
+  }
+
+  protected static ProductSize sizeValue(Map<String, AttributeValue> item, String fieldName) {
+    String sizeCode = stringValue(item, fieldName);
+    return sizeCode == null ? null : ProductSize.from(sizeCode);
   }
 
   protected static List<String> stringListValue(Map<String, AttributeValue> item, String fieldName) {

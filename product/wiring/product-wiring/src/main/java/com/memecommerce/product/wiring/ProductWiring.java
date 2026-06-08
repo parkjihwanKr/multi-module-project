@@ -22,17 +22,16 @@ import com.memecommerce.product.app.policy.ProductContentPolicy;
 import com.memecommerce.product.app.policy.ProductContentPolicyImplV1;
 import com.memecommerce.product.app.policy.ProductPolicies;
 import com.memecommerce.product.app.policy.ProductPoliciesImplV1;
-import com.memecommerce.product.app.policy.get.GetProductPolicy;
-import com.memecommerce.product.app.policy.get.GetProductPolicyImplV1;
 import com.memecommerce.product.app.policy.approve.ApproveRejectProductPolicy;
 import com.memecommerce.product.app.policy.approve.ApproveRejectProductPolicyImplV1;
 import com.memecommerce.product.app.policy.create.CreateProductPolicy;
 import com.memecommerce.product.app.policy.create.CreateProductPolicyImplV1;
+import com.memecommerce.product.app.policy.get.GetProductPolicy;
+import com.memecommerce.product.app.policy.get.GetProductPolicyImplV1;
 import com.memecommerce.product.app.policy.patch.UpdateProductPolicy;
 import com.memecommerce.product.app.policy.patch.UpdateProductPolicyImplV1;
 import com.memecommerce.product.app.policy.softdelete.DeleteProductPolicy;
 import com.memecommerce.product.app.policy.softdelete.DeleteProductPolicyImplV1;
-import com.memecommerce.product.domain.factory.ProductFactory;
 import com.memecommerce.product.domain.factory.ProductFactoryV2;
 import com.memecommerce.product.infra.export.AlgoliaProductSearchOutboundPortImplV1;
 import com.memecommerce.product.infra.export.OpenSearchProductSearchOutboundPortImplV1;
@@ -144,8 +143,6 @@ public final class ProductWiring {
   private static volatile ProductSearchRepositoryV1 cachedSearchRepository;
   private static volatile ProductSearchOutboundPortV1 cachedSearchOutboundPort;
   private static volatile HttpClient cachedHttpClient;
-
-  private static volatile ProductFactory cachedFactory;
   private static volatile ProductFactoryV2 cachedFactoryV2;
   private static volatile ProductValidator cachedValidator;
   private static volatile ProfanityFilter cachedProfanityFilter;
@@ -177,18 +174,6 @@ public final class ProductWiring {
 
   private static volatile ObjectMapper cachedObjectMapper;
   private static volatile SqsEventPublisher cachedSqsEventPublisher;
-
-  private static ProductFactory productFactory() {
-    ProductFactory local = cachedFactory;
-    if (local != null) return local;
-
-    synchronized (ProductWiring.class) {
-      if (cachedFactory != null) return cachedFactory;
-      cachedFactory = new ProductFactory(clock());
-      return cachedFactory;
-    }
-  }
-
   private static ProductFactoryV2 factoryV2() {
     ProductFactoryV2 local = cachedFactoryV2;
     if (local != null) return local;
@@ -419,7 +404,6 @@ public final class ProductWiring {
       cachedGetApplicationService =
           new GetProductApplicationServiceImplV1(
               queryService(),
-              commandService(),
               productPolicies(),
               userQueryOutboundPort);
       return cachedGetApplicationService;

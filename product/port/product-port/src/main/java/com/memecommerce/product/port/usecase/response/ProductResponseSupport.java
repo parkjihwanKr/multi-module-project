@@ -1,9 +1,18 @@
 package com.memecommerce.product.port.usecase.response;
 
-public class ProductResponseSupport {
-  private ProductResponseSupport (){}
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 
-  public static long defaultViewCount(Long viewCount) {
-    return viewCount == null ? 0L : viewCount;
+final class ProductResponseSupport {
+  private ProductResponseSupport() {}
+
+  static String isoInstant(Instant instant) {
+    return instant == null ? null : DateTimeFormatter.ISO_INSTANT.format(instant);
+  }
+
+  static String decimal(BigDecimal value) {
+    return value == null ? null : value.toPlainString();
   }
 }
+

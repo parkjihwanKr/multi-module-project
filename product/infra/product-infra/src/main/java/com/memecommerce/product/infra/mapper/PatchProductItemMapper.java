@@ -30,9 +30,10 @@ public class PatchProductItemMapper extends ProductItemMapper {
         ProductDdbSchema.FIELD_DESCRIPTION,
         ProductDdbSchema.FIELD_PRICE,
         ProductDdbSchema.FIELD_CATEGORIES,
+        ProductDdbSchema.FIELD_COLOR,
+        ProductDdbSchema.FIELD_SIZE,
         ProductDdbSchema.FIELD_TAGS,
         ProductDdbSchema.FIELD_SEARCHABLE,
-        ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE,
         ProductDdbSchema.FIELD_STATUS,
         ProductDdbSchema.FIELD_COVER_IMAGE_KEY,
         ProductDdbSchema.FIELD_IMAGE_KEY_LIST,
@@ -58,20 +59,25 @@ public class PatchProductItemMapper extends ProductItemMapper {
         Map.entry(ProductDdbExpressions.valuePrice(), decimalAttr(command.getPrice())),
         Map.entry(
             ProductDdbExpressions.valueCategories(),
-            command.getCategories() == null
+            command.getCategory() == null
                 ? nullAttr()
-                : stringAttr(command.getCategories().getCode())),
+                : stringAttr(command.getCategory().getCode())),
+        Map.entry(
+            ProductDdbExpressions.valueColor(),
+            command.getColor() == null
+                ? nullAttr()
+                : stringAttr(command.getColor().getCode())),
+        Map.entry(
+            ProductDdbExpressions.valueSize(),
+            command.getSize() == null
+                ? nullAttr()
+                : stringAttr(command.getSize().getCode())),
         Map.entry(
             ProductDdbExpressions.valueTags(),
             productTagListAttr(command.getTags())),
         Map.entry(
             ProductDdbExpressions.valueSearchable(),
             boolAttr(command.isSearchable())),
-        Map.entry(
-            ProductDdbExpressions.valueSearchBoostScore(),
-            command.getSearchBoostScore() == null
-                ? nullAttr()
-                : numberAttr(command.getSearchBoostScore())),
         Map.entry(
             ProductDdbExpressions.valueStatus(),
             stringAttr(ProductStatus.REVIEW_PENDING.getCode())),

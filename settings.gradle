@@ -319,6 +319,20 @@ include(
         ":cart:wiring:cart-wiring"
 )
 
+include(
+        ":commerce-catalog",
+        ":commerce-catalog:adapters",
+        ":commerce-catalog:adapters:lambda",
+        ":commerce-catalog:api",
+        ":commerce-catalog:api:commerce-catalog-api",
+        ":commerce-catalog:app",
+        ":commerce-catalog:app:commerce-catalog-app",
+        ":commerce-catalog:port",
+        ":commerce-catalog:port:commerce-catalog-port",
+        ":commerce-catalog:wiring",
+        ":commerce-catalog:wiring:commerce-catalog-wiring",
+)
+
 // adapters:lambda leaf name 충돌 방지
 project(":order:adapters:lambda").name = "order-adapters-lambda"
 project(":payment:adapters:lambda").name = "payment-adapters-lambda"
@@ -334,3 +348,4 @@ project(":post:adapters:lambda").name = "post-adapters-lambda"
 project(":comment:adapters:lambda").name = "comment-adapters-lambda"
 project(":reaction:adapters:lambda").name = "reaction-adapters-lambda"
 project(":cart:adapters:lambda").name = "cart-adapters-lambda"
+project(":commerce-catalog:adapters:lambda").name = "commerce-catalog-adapters-lambda"

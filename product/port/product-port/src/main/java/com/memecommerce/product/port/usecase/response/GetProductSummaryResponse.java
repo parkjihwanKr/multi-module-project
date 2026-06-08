@@ -23,7 +23,6 @@ public class GetProductSummaryResponse {
   private final List<String> imageKeyList;
   private final String coverImageKey;
   private final boolean certVisibility;
-  private final long viewCount;
 
   @Builder
   private GetProductSummaryResponse(
@@ -37,8 +36,7 @@ public class GetProductSummaryResponse {
       List<String> certificateKeyList,
       List<String> imageKeyList,
       String coverImageKey,
-      boolean certVisibility,
-      long viewCount) {
+      boolean certVisibility) {
     this.id = id;
     this.name = name;
     this.description = description;
@@ -50,7 +48,6 @@ public class GetProductSummaryResponse {
     this.imageKeyList = imageKeyList;
     this.coverImageKey = coverImageKey;
     this.certVisibility = certVisibility;
-    this.viewCount = viewCount;
   }
 
   public static PageResult<GetProductSummaryResponse> listOf(
@@ -65,14 +62,13 @@ public class GetProductSummaryResponse {
         .name(product.getName())
         .description(product.getDescription())
         .price(product.getPrice())
-        .categories(product.getCategories())
+        .categories(product.getCategory())
         .ownerNickname(product.getOwnerNickname())
         .createdAt(product.getCreatedAt() == null ? null : product.getCreatedAt().toString())
         .certificateKeyList(product.getCertificateKeyList())
         .imageKeyList(product.getImageKeyList())
         .coverImageKey(product.getCoverImageKey())
         .certVisibility(product.isCertVisibility())
-        .viewCount(ProductResponseSupport.defaultViewCount(product.getViewCount()))
         .build();
   }
 
@@ -89,7 +85,6 @@ public class GetProductSummaryResponse {
         .imageKeyList(result.getImageKeyList())
         .coverImageKey(result.getCoverImageKey())
         .certVisibility(result.isCertVisibility())
-        .viewCount(ProductResponseSupport.defaultViewCount(result.getViewCount()))
         .build();
   }
 
@@ -99,14 +94,13 @@ public class GetProductSummaryResponse {
         .name(result.getName())
         .description(result.getDescription())
         .price(result.getPrice())
-        .categories(result.getCategories())
+        .categories(result.getCategory())
         .ownerNickname(result.getOwnerNickname())
         .createdAt(result.getCreatedAt() == null ? null : result.getCreatedAt().toString())
         .certificateKeyList(result.getCertificateKeyList())
         .imageKeyList(result.getImageKeyList())
         .coverImageKey(result.getCoverImageKey())
         .certVisibility(result.isCertVisibility())
-        .viewCount(ProductResponseSupport.defaultViewCount(result.getViewCount()))
         .build();
   }
 }

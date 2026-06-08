@@ -45,8 +45,6 @@ public class ProductValidator {
     requireNoBlankElements(
         ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST, command.getCertificateKeyList());
     requireNoNullElements(ProductDdbSchema.FIELD_TAGS, command.getTags());
-    requireNonNegativeIfPresent(
-        ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE, command.getSearchBoostScore());
     requireCoverImage(command.getCoverImageKey(), command.getImageKeyList());
   }
 
@@ -66,8 +64,6 @@ public class ProductValidator {
     requireNoBlankElements(
         ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST, command.getCertificateKeyList());
     requireNoNullElements(ProductDdbSchema.FIELD_TAGS, command.getTags());
-    requireNonNegativeIfPresent(
-        ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE, command.getSearchBoostScore());
     requireCoverImage(command.getCoverImageKey(), command.getImageKeyList());
   }
 

@@ -53,11 +53,6 @@ public class ProductPoliciesImplV1 implements ProductPolicies{
   }
 
   @Override
-  public void validateGetDetails(Product product, boolean canAccessDeletedProducts) {
-    get.validateGetDetails(product, canAccessDeletedProducts);
-  }
-
-  @Override
   public void validateGetSummarizedProductPage(GetProductSummaryPageRequest request) {
     this.get.validateGetSummarizedProductPage(request);
   }
