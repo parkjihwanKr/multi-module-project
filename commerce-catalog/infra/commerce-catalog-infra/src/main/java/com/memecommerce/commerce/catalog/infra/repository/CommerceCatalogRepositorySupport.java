@@ -2,7 +2,7 @@ package com.memecommerce.commerce.catalog.infra.repository;
 
 import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogCustomException;
 import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogExceptionCode;
-import com.memecommerce.commerce.catalog.infra.constants.CommerceCatalogSchema;
+import com.memecommerce.commerce.catalog.infra.constants.CommerceCatalogDdbSchema;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -28,6 +28,6 @@ public class CommerceCatalogRepositorySupport {
     if (id == null || id.isBlank()) {
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.NOT_FOUND);
     }
-    return Map.of(CommerceCatalogSchema.FIELD_ID, AttributeValue.fromS(id));
+    return Map.of(CommerceCatalogDdbSchema.FIELD_ID, AttributeValue.fromS(id));
   }
 }
