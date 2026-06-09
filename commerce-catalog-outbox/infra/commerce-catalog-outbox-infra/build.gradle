@@ -1,0 +1,3 @@
+dependencies {
+    implementation project(":commerce-catalog-outbox:domain:commerce-catalog-outbox-domain")
+}

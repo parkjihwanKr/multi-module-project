@@ -337,6 +337,18 @@ include(
         ":commerce-catalog:infra:commerce-catalog-infra",
 )
 
+include(
+        ":commerce-catalog-outbox",
+        ":commerce-catalog-outbox:port",
+        ":commerce-catalog-outbox:port:commerce-catalog-outbox-port",
+        ":commerce-catalog-outbox:wiring",
+        ":commerce-catalog-outbox:wiring:commerce-catalog-outbox-wiring",
+        ":commerce-catalog-outbox:domain",
+        ":commerce-catalog-outbox:domain:commerce-catalog-outbox-domain",
+        ":commerce-catalog-outbox:infra",
+        ":commerce-catalog-outbox:infra:commerce-catalog-outbox-infra",
+)
+
 // adapters:lambda leaf name 충돌 방지
 project(":order:adapters:lambda").name = "order-adapters-lambda"
 project(":payment:adapters:lambda").name = "payment-adapters-lambda"
