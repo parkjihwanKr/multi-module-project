@@ -4,6 +4,7 @@ import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductColor;
 import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.product.domain.entity.ProductStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -17,6 +18,7 @@ public class CreateTxnResult {
   private final String name;
   private final String description;
   private final BigDecimal price;
+  private final ProductStatus status;
   private final ProductCategory category;
   private final ProductColor color;
   private final ProductSize size;
@@ -38,6 +40,7 @@ public class CreateTxnResult {
       String name,
       String description,
       BigDecimal price,
+      ProductStatus status,
       ProductCategory category,
       ProductColor color,
       ProductSize size,
@@ -58,6 +61,7 @@ public class CreateTxnResult {
         .name(name)
         .description(description)
         .price(price)
+        .status(status)
         .category(category)
         .color(color)
         .size(size)

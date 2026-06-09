@@ -1,9 +1,13 @@
 package com.memecommerce.product.app;
 
+import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
 import com.memecommerce.product.app.policy.ProductPolicies;
+import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.app.CreateProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
@@ -12,17 +16,21 @@ import com.memecommerce.product.port.usecase.response.CreateProductDraftResponse
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class CreateProductApplicationServiceImplV1 implements CreateProductApplicationServiceV1 {
 
+  private final Clock clock;
   private final ProductCommandServiceV1 productCommandService;
   private final ProductPolicies policies;
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
-
+  private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
   @Override
   public CreateProductDraftResponse createDraft(CreateProductDraftRequest request) {
@@ -44,10 +52,36 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
               userIdentitySnapshot.getSub(), userIdentitySnapshot.getNickname()));
       fileTaskDone = cleanupHandle != null && !cleanupHandle.isEmpty();
 
+      final String productId = generateId();
+      final long searchBoostScore = 0L;       // 초안 생성이기에, 0l 고정
+      final ProductStatus status = ProductStatus.REVIEW_PENDING;
+      final Instant now = Instant.now(clock);
+      String commerceCatalogPayload
+          = commerceCatalogOutboxOutboundPort.serialize(
+          SerializeProductCatalogCommand.of(
+              productId, request.getName(),
+              request.getDescription(),
+              request.getPrice().toPlainString(),
+              request.getColor() == null
+                  ? null
+                  : request.getColor().getCode(),
+              request.getSize() == null
+                  ? null
+                  : request.getSize().getCode(),
+              userIdentitySnapshot.getSub(),
+              userIdentitySnapshot.getNickname(),
+              request.getCoverImageKey(),
+              request.getTags().stream().map(CatalogTag::getCode).toList(),
+              request.isSearchable(),
+              searchBoostScore, status.getCode(), now.toString()
+          ));
+
       // 3) 상품, 재고, 이름 유니크 레코드를 한 번에 저장한다.
       CreateTxnResult created =
           productCommandService.create(
-              CreateTxnCommand.from(request, userIdentitySnapshot.getNickname()));
+              CreateTxnCommand.from(
+                  request, productId, userIdentitySnapshot.getNickname(),
+                  status, searchBoostScore, now, commerceCatalogPayload));
 
       // 4) 저장이 끝난 초안 정보를 응답으로 반환한다.
       return CreateProductDraftResponse.from(created);
@@ -66,5 +100,9 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
     } catch (Exception ignore) {
       // CloudWatch 알람은 바깥 경계에서 처리한다.
     }
+  }
+
+  private String generateId(){
+    return UUID.randomUUID().toString();
   }
 }

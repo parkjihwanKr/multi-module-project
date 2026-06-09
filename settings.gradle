@@ -347,6 +347,8 @@ include(
         ":commerce-catalog-outbox:domain:commerce-catalog-outbox-domain",
         ":commerce-catalog-outbox:infra",
         ":commerce-catalog-outbox:infra:commerce-catalog-outbox-infra",
+        ":commerce-catalog-outbox:contract",
+        ":commerce-catalog-outbox:contract:commerce-catalog-outbox-contract",
 )
 
 // adapters:lambda leaf name 충돌 방지

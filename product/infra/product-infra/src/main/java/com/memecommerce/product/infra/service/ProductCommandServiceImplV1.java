@@ -9,10 +9,9 @@ import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
 import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
-import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
-import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
-import com.memecommerce.product.port.usecase.result.UpdateTxnResult;
+import com.memecommerce.product.port.usecase.result.PatchTxnResult;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -24,11 +23,6 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
   private final ProductFactoryV2 factory;
   private final ProductAtomicRepositoryV1 productAtomicRepository;
   private final ProductTxnRepositoryV1 productTxnRepository;
-
-  @Override
-  public Product update(UpdateProductCommand command) {
-    return productAtomicRepository.update(command, getNow());
-  }
 
   @Override
   public Product approve(ApproveRejectProductCommand command) {
@@ -51,12 +45,12 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
 
   @Override
   public CreateTxnResult create(CreateTxnCommand txnCommand){
-    return productTxnRepository.create(txnCommand, getNow());
+    return productTxnRepository.create(txnCommand);
   }
 
   @Override
-  public UpdateTxnResult update(UpdateTxnCommand txnCommand) {
-    return productTxnRepository.update(txnCommand, getNow());
+  public PatchTxnResult patch(PatchTxnCommand txnCommand) {
+    return productTxnRepository.patch(txnCommand, getNow());
   }
 
   @Override

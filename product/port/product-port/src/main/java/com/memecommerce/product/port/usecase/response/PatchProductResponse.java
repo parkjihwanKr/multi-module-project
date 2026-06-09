@@ -1,10 +1,8 @@
 package com.memecommerce.product.port.usecase.response;
 
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.product.port.usecase.result.UpdateTxnResult;
-import java.math.BigDecimal;
+import com.memecommerce.product.port.usecase.result.PatchTxnResult;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -57,7 +55,7 @@ public class PatchProductResponse {
         .build();
   }
 
-  public static PatchProductResponse from(UpdateTxnResult updated, long availableQty, long totalQty) {
+  public static PatchProductResponse from(PatchTxnResult updated, long availableQty, long totalQty) {
     return PatchProductResponse.builder()
         .id(updated.getId())
         .name(updated.getName())

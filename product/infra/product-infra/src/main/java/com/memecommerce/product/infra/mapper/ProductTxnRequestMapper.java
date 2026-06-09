@@ -5,7 +5,7 @@ import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.infra.constants.ProductDdbExpressions;
 import com.memecommerce.product.infra.constants.ProductDdbSchema;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
-import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -116,7 +116,7 @@ public final class ProductTxnRequestMapper {
 
   public static Update buildUpdateProduct(
       String productTable,
-      UpdateTxnCommand command,
+      PatchTxnCommand command,
       Instant now
   ) {
     Map<String, String> names =
@@ -179,7 +179,7 @@ public final class ProductTxnRequestMapper {
 
   public static Update buildUpdateInventory(
       String inventoryTable,
-      UpdateTxnCommand command,
+      PatchTxnCommand command,
       Instant now
   ) {
     Map<String, String> names =

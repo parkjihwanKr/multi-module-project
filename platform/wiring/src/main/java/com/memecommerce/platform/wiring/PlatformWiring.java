@@ -7,6 +7,8 @@ import com.memecommerce.comment.port.app.CommentApplicationServiceV1;
 import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
 import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
 import com.memecommerce.comment.wiring.CommentWiring;
+import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.commerce.catalog.outbox.wiring.CommerceCatalogOutboxWiring;
 import com.memecommerce.commerce.catalog.port.app.CommerceCatalogApplicationServiceV1;
 import com.memecommerce.commerce.catalog.wiring.CatalogWiring;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
@@ -267,6 +269,8 @@ public final class PlatformWiring {
   // Commerce-Catalog
   private static volatile CommerceCatalogApplicationServiceV1 cachedCatalogApplicationService;
 
+  private static volatile CommerceCatalogOutboxOutboundPortV1 cachedCatalogOutboxOutboundPort;
+
   public static ProductApplicationServiceV1 productApplicationService() {
     if (cachedProductApp != null) return cachedProductApp;
 
@@ -277,7 +281,8 @@ public final class PlatformWiring {
                 userQueryOutboundPort(),
                 fileOutboundPort(),
                 notificationCommandOutboundPort(),
-                inventoryQueryOutboundPort()
+                inventoryQueryOutboundPort(),
+                catalogOutboxOutboundPort()
             );
       }
       return cachedProductApp;
@@ -864,5 +869,15 @@ public final class PlatformWiring {
     }
   }
 
+  public static CommerceCatalogOutboxOutboundPortV1 catalogOutboxOutboundPort() {
+    if (cachedCatalogOutboxOutboundPort != null) return cachedCatalogOutboxOutboundPort;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedCatalogOutboxOutboundPort == null) {
+        cachedCatalogOutboxOutboundPort = CommerceCatalogOutboxWiring.outboundPort();
+      }
+      return cachedCatalogOutboxOutboundPort;
+    }
+  }
 }
 

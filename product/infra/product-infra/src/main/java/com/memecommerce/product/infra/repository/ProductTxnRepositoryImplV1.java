@@ -1,13 +1,16 @@
 package com.memecommerce.product.infra.repository;
 
 import com.memecommerce.product.domain.entity.ProductStatus;
+import com.memecommerce.product.infra.mapper.CommerceCatalogOutboxPutMapper;
 import com.memecommerce.product.infra.mapper.ProductTxnRequestMapper;
 import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
-import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
+import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
-import com.memecommerce.product.port.usecase.result.UpdateTxnResult;
+import com.memecommerce.product.port.usecase.result.PatchTxnResult;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,42 +25,61 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
   private final DynamoDbClient dynamoDb;
   private final String productTable;
   private final String inventoryTable;
+  private final String commerceCatalogOutboxTable;
   private final ProductValidator validator;
 
   public ProductTxnRepositoryImplV1(
-      DynamoDbClient dynamoDb, String productTable,
+      DynamoDbClient dynamoDb, String productTable, String commerceCatalogOutboxTable,
       String inventoryTable, ProductValidator validator) {
     this.dynamoDb = ProductRepositorySupport.requireDynamoDbClient(dynamoDb);
     this.productTable = ProductRepositorySupport.requireTable(productTable);
     this.inventoryTable = ProductRepositorySupport.requireTable(inventoryTable);
+    this.commerceCatalogOutboxTable
+        = ProductRepositorySupport.requireTable(commerceCatalogOutboxTable);
     this.validator = Objects.requireNonNull(validator);
   }
 
   @Override
-  public CreateTxnResult create(CreateTxnCommand cmd, Instant now) {
-    String productId = generateId();
-    ProductStatus status = ProductStatus.REVIEW_PENDING;
+  public CreateTxnResult create(CreateTxnCommand cmd) {
+    // 1) Product 생성 식별자와 상태 준비
+    String productId = cmd.getId();
+    ProductStatus status = cmd.getStatus();
+
+    // 2) Outbox와 Product의 시간 불일치 문제를 해결하기 위한 목적으로써, app 모듈에서 시간 계산을 먼저 하고 옴.
+    Instant now = cmd.getCreatedAt();
+
+    // 2) Product 생성 요청 검증
     validator.validateCreateTxn(cmd, productId, now);
 
+    // 3) Commerce Catalog Outbox 식별자 생성
+    String outboxId = generateId();
+
+    // 6) Product와 Commerce Catalog Outbox 원자적 저장
     dynamoDb.transactWriteItems(
         TransactWriteItemsRequest.builder()
             .transactItems(
-                TransactWriteItem.builder().put(
-                    ProductTxnRequestMapper.buildCreateProductPut(
+                TransactWriteItem.builder()
+                    .put(ProductTxnRequestMapper.buildCreateProductPut(
                         productTable, cmd, productId, now, status)).build(),
-                TransactWriteItem.builder().put(
-                    ProductTxnRequestMapper.buildCreateInventoryPut(
+                TransactWriteItem.builder()
+                    .put(ProductTxnRequestMapper.buildCreateInventoryPut(
                         inventoryTable, productId, cmd.getQuantity(), now)).build(),
-                TransactWriteItem.builder().put(
-                    ProductTxnRequestMapper.buildCreateUniqueNamePut(
-                        productTable, productId, cmd.getName(), now)).build())
-            .build());
+                TransactWriteItem.builder()
+                    .put(ProductTxnRequestMapper.buildCreateUniqueNamePut(
+                        productTable, productId, cmd.getName(), now)).build(),
+                TransactWriteItem.builder()
+                    .put(CommerceCatalogOutboxPutMapper.buildCreateProductOutboxPut(
+                        commerceCatalogOutboxTable, outboxId, productId, cmd.getCatalogPayload(), now)).build())
+            .build()
+    );
 
+    // 7) Product 생성 결과 반환
     return CreateTxnResult.of(
         productId,
         cmd.getName(),
         cmd.getDescription(),
         cmd.getPrice(),
+        cmd.getStatus(),
         cmd.getCategory(),
         cmd.getColor(),
         cmd.getSize(),
@@ -72,49 +94,95 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
         now,
         cmd.getQuantity(),
         0L,
-        cmd.getQuantity());
+        cmd.getQuantity()
+    );
   }
 
   @Override
-  public UpdateTxnResult update(UpdateTxnCommand cmd, Instant now) {
+  public PatchTxnResult patch(PatchTxnCommand cmd, Instant now) {
+    // 1) Product 수정 요청 검증
     validator.validateUpdateTxn(cmd, now);
 
+    // 2) Commerce Catalog Outbox 식별자 생성
+    String outboxId = generateId();
+
+    // 3) Product 수정 요청 추가
     List<TransactWriteItem> txItems = new ArrayList<>();
+
     txItems.add(
         TransactWriteItem.builder()
-            .update(ProductTxnRequestMapper.buildUpdateProduct(productTable, cmd, now))
+            .update(
+                ProductTxnRequestMapper.buildUpdateProduct(
+                    productTable,
+                    cmd,
+                    now))
             .build());
 
+    // 4) 수량 변경 시 Inventory 수정 요청 추가
     if (cmd.getQuantity() != null) {
       txItems.add(
           TransactWriteItem.builder()
-              .update(ProductTxnRequestMapper.buildUpdateInventory(inventoryTable, cmd, now))
+              .update(
+                  ProductTxnRequestMapper.buildUpdateInventory(
+                      inventoryTable,
+                      cmd,
+                      now))
               .build());
     }
 
-    String newNorm = ProductTxnRequestMapper.normalizeName(cmd.getName());
-    String prevNorm = cmd.getPreviousNormalizedName();
-    boolean nameChanged = prevNorm != null && !prevNorm.equals(newNorm);
+    // 5) 상품명이 변경된 경우 이름 유니크 레코드 교체
+    String newNormalizedName =
+        ProductTxnRequestMapper.normalizeName(cmd.getName());
+
+    String previousNormalizedName =
+        cmd.getPreviousNormalizedName();
+
+    boolean nameChanged =
+        previousNormalizedName != null
+            && !previousNormalizedName.equals(newNormalizedName);
 
     if (nameChanged) {
       txItems.add(
           TransactWriteItem.builder()
-              .put(ProductTxnRequestMapper.buildCreateUniqueNamePut(
-                  productTable, cmd.getId(), cmd.getName(), now))
+              .put(
+                  ProductTxnRequestMapper.buildCreateUniqueNamePut(
+                      productTable,
+                      cmd.getId(),
+                      cmd.getName(),
+                      now))
               .build());
+
       txItems.add(
           TransactWriteItem.builder()
-              .delete(ProductTxnRequestMapper.buildDeleteUniqueName(
-                  productTable, prevNorm, cmd.getId()))
+              .delete(
+                  ProductTxnRequestMapper.buildDeleteUniqueName(
+                      productTable,
+                      previousNormalizedName,
+                      cmd.getId()))
               .build());
     }
 
+    // 6) Commerce Catalog 반영을 위한 Outbox 저장 요청 추가
+    txItems.add(
+        TransactWriteItem.builder()
+            .put(
+                CommerceCatalogOutboxPutMapper
+                    .buildPatchProductOutboxPut(
+                        commerceCatalogOutboxTable,
+                        outboxId,
+                        cmd.getId(),
+                        cmd.getCatalogPayloadToJson(),
+                        now))
+            .build());
+
+    // 7) Product 수정과 Outbox 저장을 원자적으로 처리
     dynamoDb.transactWriteItems(
         TransactWriteItemsRequest.builder()
             .transactItems(txItems)
             .build());
 
-    return UpdateTxnResult.of(
+    // 8) Product 수정 결과 반환
+    return PatchTxnResult.of(
         cmd.getId(),
         cmd.getName(),
         cmd.getDescription(),
@@ -131,6 +199,16 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
         cmd.isSearchable(),
         cmd.isCertVisibility(),
         cmd.getCreatedAt());
+  }
+
+  @Override
+  public ApproveRejectProductTxnResult approve(ApproveRejectProductCommand command, Instant now){
+    return null;
+  }
+
+  @Override
+  public ApproveRejectProductTxnResult reject(ApproveRejectProductCommand command, Instant now) {
+    return null;
   }
 
   private String generateId(){

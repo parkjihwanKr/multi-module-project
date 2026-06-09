@@ -8,8 +8,7 @@ import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
 import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
-import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
-import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -48,7 +47,7 @@ public class ProductValidator {
     requireCoverImage(command.getCoverImageKey(), command.getImageKeyList());
   }
 
-  public void validateUpdateTxn(UpdateTxnCommand command, Instant now) {
+  public void validateUpdateTxn(PatchTxnCommand command, Instant now) {
     requireNonNull("command", command);
     requireNonBlank(ProductDdbSchema.FIELD_ID, command.getId());
     requireNonBlank(ProductDdbSchema.FIELD_USER_SUB, command.getUserSub());
@@ -65,15 +64,6 @@ public class ProductValidator {
         ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST, command.getCertificateKeyList());
     requireNoNullElements(ProductDdbSchema.FIELD_TAGS, command.getTags());
     requireCoverImage(command.getCoverImageKey(), command.getImageKeyList());
-  }
-
-  public void validateUpdate(UpdateProductCommand command, Instant now) {
-    requireNonNull("command", command);
-    requireNonBlank(ProductDdbSchema.FIELD_ID, command.getId());
-    requireNonBlank(ProductDdbSchema.FIELD_USER_SUB, command.getUserSub());
-    requireNonBlank(ProductDdbSchema.FIELD_NAME, command.getName());
-    requireNonNull(ProductDdbSchema.FIELD_PRICE, command.getPrice());
-    requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, now);
   }
 
   public void validateUpdate(ApproveRejectProductCommand command, Instant now) {

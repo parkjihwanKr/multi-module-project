@@ -9,9 +9,9 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public class ProductRepositorySupport {
   private ProductRepositorySupport(){}
-  public static String requireTable(String table) {
-    if (table == null || table.isBlank())
-      throw new ProductCustomException(ProductExceptionCode.REQUIRED_TABLE);
+    public static String requireTable(String table) {
+      if (table == null || table.isBlank())
+        throw new ProductCustomException(ProductExceptionCode.REQUIRED_TABLE);
     return table;
   }
 

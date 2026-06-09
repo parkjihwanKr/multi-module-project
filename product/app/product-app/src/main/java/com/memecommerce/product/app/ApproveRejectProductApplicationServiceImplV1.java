@@ -1,9 +1,12 @@
 package com.memecommerce.product.app;
 
+import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notifcation.port.usecase.command.SendProductStatusCommand;
 import com.memecommerce.product.app.policy.ProductPolicies;
 import com.memecommerce.product.domain.entity.Product;
+import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.app.ApproveRejectProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
@@ -22,6 +25,7 @@ public class ApproveRejectProductApplicationServiceImplV1
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
+  private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
   @Override
   public ApproveRejectProductResponse approveOrReject(
@@ -36,11 +40,22 @@ public class ApproveRejectProductApplicationServiceImplV1
     Product before = productQueryService.getById(id);
     policies.validateApprove(before.getStatus());
 
+    String catalogPayloadToJson = null;
+    SerializeProductCatalogCommand serializeProductCatalogCommand = null;
+    if (flags) {
+      catalogPayloadToJson
+          = commerceCatalogOutboxOutboundPort.serialize(
+              serializeProductCatalogCommand.approve(ProductStatus.ACTIVE.getCode()));
+    }else {
+      catalogPayloadToJson
+          = commerceCatalogOutboxOutboundPort.serialize(
+          serializeProductCatalogCommand.reject(ProductStatus.REJECTED.getCode()));
+    }
     // 2) 승인 또는 반려 상태 변경을 먼저 반영한다.
     Product after =
         flags
-            ? productCommandService.approve(ApproveRejectProductCommand.of(sub, id))
-            : productCommandService.reject(ApproveRejectProductCommand.of(sub, id));
+            ? productCommandService.approve(ApproveRejectProductCommand.of(sub, id, catalogPayloadToJson))
+            : productCommandService.reject(ApproveRejectProductCommand.of(sub, id, catalogPayloadToJson));
 
     // 3) 상태 저장 이후의 알림 실패는 허용한다.
     sendProductStatusQuietly(

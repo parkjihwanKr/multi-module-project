@@ -16,7 +16,7 @@ import lombok.Getter;
 
 @Builder
 @Getter
-public class UpdateTxnCommand {
+public class PatchTxnCommand {
   private final String id;
   private final String userSub;
   private final String name;
@@ -36,29 +36,31 @@ public class UpdateTxnCommand {
   private final boolean searchable;
   private final String previousNormalizedName;
   private final Instant createdAt;
+  private final String catalogPayloadToJson;
 
-  public static UpdateTxnCommand from(
-      Product before, UpdateProductCommand command, PatchProductRequest request) {
-    return UpdateTxnCommand.builder()
-        .id(command.getId())
-        .userSub(command.getUserSub())
-        .name(command.getName())
-        .ownerNickname(command.getOwnerNickname())
-        .description(command.getDescription())
+  public static PatchTxnCommand from(
+      Product before, PatchProductRequest request, String catalogPayloadToJson) {
+    return PatchTxnCommand.builder()
+        .id(request.getId())
+        .userSub(request.getUserSub())
+        .name(request.getName())
+        .ownerNickname(before.getOwnerNickname())
+        .description(request.getDescription())
         .status(ProductStatus.REVIEW_PENDING.getCode())
         .quantity(request.getQuantity())
-        .price(command.getPrice())
-        .category(command.getCategory())
-        .color(command.getColor())
-        .size(command.getSize())
-        .coverImageKey(command.getCoverImageKey())
-        .imageKeyList(command.getImageKeyList())
-        .certificateKeyList(command.getCertificateKeyList())
-        .isCertVisibility(Boolean.TRUE.equals(command.getCertVisibility()))
-        .tags(command.getTags())
-        .searchable(command.isSearchable())
+        .price(request.getPrice())
+        .category(request.getCategory())
+        .color(request.getColor())
+        .size(request.getSize())
+        .coverImageKey(request.getCoverImageKey())
+        .imageKeyList(request.getImageKeyList())
+        .certificateKeyList(request.getCertificateKeyList())
+        .isCertVisibility(Boolean.TRUE.equals(request.getCertVisibility()))
+        .tags(request.getTags())
+        .searchable(request.isSearchable())
         .previousNormalizedName(normalizeName(before.getName()))
         .createdAt(before.getCreatedAt())
+        .catalogPayloadToJson(catalogPayloadToJson)
         .build();
   }
 

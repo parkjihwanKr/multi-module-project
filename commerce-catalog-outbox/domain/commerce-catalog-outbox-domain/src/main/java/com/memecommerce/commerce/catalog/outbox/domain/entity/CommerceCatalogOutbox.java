@@ -1,5 +1,7 @@
 package com.memecommerce.commerce.catalog.outbox.domain.entity;
 
+import com.memecommerce.commerce.catalog.outbox.contract.CommerceCatalogEventType;
+import com.memecommerce.commerce.catalog.outbox.contract.CommerceCatalogSourceType;
 import java.util.Objects;
 
 public final class CommerceCatalogOutbox {

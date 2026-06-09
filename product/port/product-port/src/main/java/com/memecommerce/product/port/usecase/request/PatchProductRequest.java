@@ -30,7 +30,7 @@ public class PatchProductRequest {
   private final List<S3ObjectMeta> images;
   private final Boolean certVisibility;
   private final List<CatalogTag> tags;
-  private final Boolean searchable;
+  private final boolean searchable;
 
   @Builder
   private PatchProductRequest(

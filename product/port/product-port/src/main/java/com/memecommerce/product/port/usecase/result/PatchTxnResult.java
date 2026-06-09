@@ -12,7 +12,7 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class UpdateTxnResult {
+public class PatchTxnResult {
   private final String id;
   private final String name;
   private final String description;
@@ -30,7 +30,7 @@ public class UpdateTxnResult {
   private final boolean certVisibility;
   private final Instant createdAt;
 
-  public static UpdateTxnResult of(
+  public static PatchTxnResult of(
       String id,
       String name,
       String description,
@@ -47,7 +47,7 @@ public class UpdateTxnResult {
       boolean searchable,
       boolean certVisibility,
       Instant createdAt) {
-    return UpdateTxnResult.builder()
+    return PatchTxnResult.builder()
         .id(id)
         .name(name)
         .description(description)

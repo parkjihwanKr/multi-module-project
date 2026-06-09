@@ -2,6 +2,7 @@ dependencies {
     implementation project(':common:error')
     implementation project('::commerce-catalog-outbox:domain::commerce-catalog-outbox-domain')
     implementation project('::commerce-catalog-outbox:port::commerce-catalog-outbox-port')
+    implementation project('::commerce-catalog-outbox:contract::commerce-catalog-outbox-contract')
 
     implementation project(':platform:core')
     implementation project(':platform:aws:ddb')

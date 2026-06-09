@@ -1,6 +1,7 @@
 package com.memecommerce.product.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
@@ -91,6 +92,10 @@ public final class ProductWiring {
 
   private static final String INVENTORY_TABLE = Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
       .orElse("memecommerce-inventory");
+
+  private static final String COMMERCE_CATALOG_OUTBOX_TABLE
+      = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE "))
+      .orElse("memecommerce-catalog-outbox");
 
   private static final String PRODUCT_DRAFT_EVENT_QUEUE_URL =
       Optional.ofNullable(System.getenv("PRODUCT_DRAFT_EVENT_QUEUE_URL"))
@@ -203,7 +208,8 @@ public final class ProductWiring {
     synchronized (ProductWiring.class) {
       if (cachedTxnRepository != null) return cachedTxnRepository;
       cachedTxnRepository = new ProductTxnRepositoryImplV1(
-          ddb(), PRODUCT_TABLE, INVENTORY_TABLE, validator());
+          ddb(), PRODUCT_TABLE, INVENTORY_TABLE,
+          COMMERCE_CATALOG_OUTBOX_TABLE, validator());
       return cachedTxnRepository;
     }
   }
@@ -351,7 +357,8 @@ public final class ProductWiring {
       UserQueryOutboundPortV1 userQueryOutboundPort,
       FileOutboundPortV1 fileOutboundPort,
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
-      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort
+      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
+      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboundPort
   ){
     ProductApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
@@ -364,7 +371,7 @@ public final class ProductWiring {
                   userQueryOutboundPort, notificationCommandOutboundPort),
               checkProductApplicationService(),
               createProductApplicationService(
-                  userQueryOutboundPort, fileOutboundPort),
+                  userQueryOutboundPort, fileOutboundPort, commerceCatalogOutboundPort),
               deleteProductApplicationService(
                   userQueryOutboundPort, notificationCommandOutboundPort),
               getProductApplicationService(
@@ -378,7 +385,8 @@ public final class ProductWiring {
 
   public static CreateProductApplicationServiceV1 createProductApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      FileOutboundPortV1 fileOutboundPort) {
+      FileOutboundPortV1 fileOutboundPort,
+      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboundPort) {
     CreateProductApplicationServiceV1 local = cachedCreateApplicationService;
     if (local != null) return local;
 
@@ -386,10 +394,12 @@ public final class ProductWiring {
       if (cachedCreateApplicationService != null) return cachedCreateApplicationService;
       cachedCreateApplicationService =
           new CreateProductApplicationServiceImplV1(
+              clock(),
               commandService(),
               productPolicies(),
               userQueryOutboundPort,
-              fileOutboundPort);
+              fileOutboundPort,
+              commerceCatalogOutboundPort);
       return cachedCreateApplicationService;
     }
   }

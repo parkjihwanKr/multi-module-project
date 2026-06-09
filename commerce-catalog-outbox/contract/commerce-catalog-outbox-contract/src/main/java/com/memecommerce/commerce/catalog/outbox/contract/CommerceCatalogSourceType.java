@@ -1,4 +1,4 @@
-package com.memecommerce.commerce.catalog.outbox.domain.entity;
+package com.memecommerce.commerce.catalog.outbox.contract;
 
 public enum CommerceCatalogSourceType {
   PRODUCT,
