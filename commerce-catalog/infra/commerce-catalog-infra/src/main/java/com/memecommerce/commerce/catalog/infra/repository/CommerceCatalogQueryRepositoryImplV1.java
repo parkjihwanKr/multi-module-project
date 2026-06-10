@@ -4,6 +4,8 @@ import com.memecommerce.commerce.catalog.domain.entity.CommerceCatalog;
 import com.memecommerce.commerce.catalog.domain.entity.CommerceCatalogSourceType;
 import com.memecommerce.commerce.catalog.domain.entity.CommerceCatalogStatus;
 import com.memecommerce.commerce.catalog.domain.entity.CommerceCatalogType;
+import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogCustomException;
+import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogExceptionCode;
 import com.memecommerce.commerce.catalog.infra.constants.CommerceCatalogDdbExpressions;
 import com.memecommerce.commerce.catalog.infra.constants.CommerceCatalogDdbSchema;
 import com.memecommerce.commerce.catalog.infra.mapper.CommerceCatalogItemMapper;
@@ -21,6 +23,7 @@ import java.util.Map;
 import java.util.Objects;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
@@ -44,75 +47,71 @@ public class CommerceCatalogQueryRepositoryImplV1 implements CommerceCatalogQuer
 
   @Override
   public PageResult<CommerceCatalog> getSummaryPage(GetCommerceCatalogSummaryQuery query) {
-    // 1) 조회 요청 검증
     validator.validateGetSummaryQuery(query);
 
-    // 2) 페이지 요청 보정
     PageRequest pageRequest = query.getPageRequest() == null
         ? PageRequest.of(PageRequestDefaults.DEFAULT_SIZE, null)
         : query.getPageRequest();
 
-    int size = pageRequest.clampSize(
-        PageRequestDefaults.MIN_SIZE,
-        PageRequestDefaults.MAX_SIZE);
+    int size = pageRequest.clampSize(PageRequestDefaults.MIN_SIZE, PageRequestDefaults.MAX_SIZE);
 
-    // 3) DDB cursor 복원
-    Map<String, AttributeValue> lastEvaluatedKey =
-        CursorCodec.decode(pageRequest.getCursor());
+    Map<String, AttributeValue> lastEvaluatedKey = CursorCodec.decode(pageRequest.getCursor());
 
-    // 4) GSI Query 1회 실행
-    QueryResponse response = dynamoDbClient.query(
-        buildSummaryPageRequest(query, size, lastEvaluatedKey));
+    try {
+      QueryResponse response
+          = dynamoDbClient.query(buildSummaryPageRequest(query, size, lastEvaluatedKey));
 
-    // 5) DDB item -> Domain 변환
-    List<CommerceCatalog> catalogs = response.items().stream()
-        .map(CommerceCatalogItemMapper::toDomain)
-        .filter(Objects::nonNull)
-        .toList();
+      List<CommerceCatalog> catalogs = response.items().stream()
+          .map(CommerceCatalogItemMapper::toDomain)
+          .filter(Objects::nonNull)
+          .toList();
 
-    // 6) 다음 cursor 생성 후 반환
-    String nextCursor = CursorCodec.encode(response.lastEvaluatedKey());
-    return PageResult.of(catalogs, nextCursor, nextCursor != null);
+      String nextCursor = CursorCodec.encode(response.lastEvaluatedKey());
+
+      return PageResult.of(
+          catalogs,
+          nextCursor,
+          nextCursor != null
+      );
+    } catch (DynamoDbException exception) {
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
+    }
   }
 
   @Override
-  public PageResult<CommerceCatalog> getEmojiItemSummaryPage(GetEmojiItemSummaryQuery query) {
-    // 1) 조회 요청 검증
+  public PageResult<CommerceCatalog> getEmojiItemSummaryPage(
+      GetEmojiItemSummaryQuery query
+  ) {
     validator.validateGetEmojiItemSummaryQuery(query);
 
-    // 2) 페이지 요청 보정
     PageRequest pageRequest = query.getPageRequest() == null
         ? PageRequest.of(PageRequestDefaults.DEFAULT_SIZE, null)
         : query.getPageRequest();
 
-    int size = pageRequest.clampSize(
-        PageRequestDefaults.MIN_SIZE,
-        PageRequestDefaults.MAX_SIZE);
+    int size = pageRequest.clampSize(PageRequestDefaults.MIN_SIZE, PageRequestDefaults.MAX_SIZE);
 
-    // 3) DDB cursor 복원
-    Map<String, AttributeValue> lastEvaluatedKey =
-        CursorCodec.decode(pageRequest.getCursor());
+    Map<String, AttributeValue> lastEvaluatedKey = CursorCodec.decode(pageRequest.getCursor());
 
-    // 4) owner 기준 이모지 아이템 Query 1회 실행
-    QueryResponse response = dynamoDbClient.query(
-        buildEmojiItemSummaryPageRequest(query, size, lastEvaluatedKey));
+    try {
+      QueryResponse response
+          = dynamoDbClient.query(buildEmojiItemSummaryPageRequest(query, size, lastEvaluatedKey));
 
-    // 5) DDB item -> Domain 변환
-    List<CommerceCatalog> catalogs = response.items().stream()
-        .map(CommerceCatalogItemMapper::toDomain)
-        .filter(Objects::nonNull)
-        .toList();
+      List<CommerceCatalog> catalogs = response.items().stream()
+          .map(CommerceCatalogItemMapper::toDomain)
+          .filter(Objects::nonNull)
+          .toList();
 
-    // 6) 다음 cursor 생성 후 반환
-    String nextCursor = CursorCodec.encode(response.lastEvaluatedKey());
-    return PageResult.of(catalogs, nextCursor, nextCursor != null);
+      String nextCursor = CursorCodec.encode(response.lastEvaluatedKey());
+
+      return PageResult.of(catalogs, nextCursor, nextCursor != null);
+    } catch (DynamoDbException exception) {
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
+    }
   }
 
   private QueryRequest buildSummaryPageRequest(
-      GetCommerceCatalogSummaryQuery query,
-      int size,
-      Map<String, AttributeValue> lastEvaluatedKey
-  ) {
+      GetCommerceCatalogSummaryQuery query, int size, Map<String, AttributeValue> lastEvaluatedKey) {
+
     CommerceCatalogType type = query.getType() == null
         ? CommerceCatalogType.ALL
         : query.getType();
@@ -178,9 +177,7 @@ public class CommerceCatalogQueryRepositoryImplV1 implements CommerceCatalogQuer
   }
 
   private QueryRequest.Builder buildCatalogStatusSummaryPageRequest(
-      CommerceCatalogType catalogType,
-      int size
-  ) {
+      CommerceCatalogType catalogType, int size) {
     Map<String, String> names = new HashMap<>();
     names.putAll(CommerceCatalogDdbExpressions.namesForCatalogFields());
 

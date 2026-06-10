@@ -4,4 +4,5 @@ dependencies {
     api project(":common:types");
 
     implementation project(':commerce-catalog:domain:commerce-catalog-domain')
+    implementation project(':commerce-catalog-outbox:contract:commerce-catalog-outbox-contract')
 }

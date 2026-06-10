@@ -41,6 +41,8 @@ public final class CommerceCatalog {
   private final boolean searchable;
   private final Instant createdAt;
   private final Instant updatedAt;
+  private final Instant saleStartAt;
+  private final Instant saleEndAt;
   private final Long ver;
 
   private CommerceCatalog(
@@ -62,6 +64,8 @@ public final class CommerceCatalog {
       boolean searchable,
       Instant createdAt,
       Instant updatedAt,
+      Instant saleStartAt,
+      Instant saleEndAt,
       Long ver
   ) {
     this.id = id;
@@ -82,6 +86,8 @@ public final class CommerceCatalog {
     this.searchable = searchable;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
+    this.saleStartAt = saleStartAt;
+    this.saleEndAt = saleEndAt;
     this.ver = ver;
   }
 
@@ -194,6 +200,18 @@ public final class CommerceCatalog {
     return updatedAt;
   }
 
+  @DynamoDbAttribute("saleStartAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getSaleStartAt() {
+    return saleStartAt;
+  }
+
+  @DynamoDbAttribute("saleEndAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getSaleEndAt() {
+    return saleEndAt;
+  }
+
   @DynamoDbAttribute("ver")
   @DynamoDbVersionAttribute
   public Long getVer() {
@@ -286,6 +304,8 @@ public final class CommerceCatalog {
         .searchable(searchable)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
+        .saleStartAt(saleStartAt)
+        .saleEndAt(saleEndAt)
         .ver(ver);
   }
 
@@ -306,8 +326,7 @@ public final class CommerceCatalog {
     private List<CatalogTag> tags;
     private Long viewCount;
     private Boolean searchable;
-    private Instant createdAt;
-    private Instant updatedAt;
+    private Instant createdAt, updatedAt, saleStartAt, saleEndAt;
     private Long ver;
 
     public Builder() {}
@@ -417,6 +436,16 @@ public final class CommerceCatalog {
       return this;
     }
 
+    public Builder saleStartAt(Instant saleStartAt) {
+      this.saleStartAt = saleStartAt;
+      return this;
+    }
+
+    public Builder saleEndAt(Instant saleEndAt) {
+      this.saleEndAt = saleEndAt;
+      return this;
+    }
+
     public Builder ver(Long ver) {
       this.ver = ver;
       return this;
@@ -470,6 +499,8 @@ public final class CommerceCatalog {
           resolvedSearchable,
           createdAt,
           updatedAt,
+          saleStartAt,
+          saleEndAt,
           ver
       );
     }

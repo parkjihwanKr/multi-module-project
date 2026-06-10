@@ -1097,6 +1097,9 @@ path parameter와 body를 따로 app layer에 넘기기보다 Request DTO로 합
 
 ---
 
+## DynamoDB Stream, Consumer Handler
+
+
 ## Reaction / Comment / Post Responsibility Rules
 
 Reaction BC는 post / comment에 대한 reaction을 처리할 수 있다.

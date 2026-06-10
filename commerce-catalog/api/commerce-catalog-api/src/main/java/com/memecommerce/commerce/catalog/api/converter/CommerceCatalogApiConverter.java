@@ -1,4 +1,4 @@
-package com.memecommerce.commerce.catalog.api;
+package com.memecommerce.commerce.catalog.api.converter;
 
 import com.memecommerce.commerce.catalog.port.usecase.request.GetCommerceCatalogSummaryRequest;
 import com.memecommerce.commerce.catalog.port.usecase.request.GetEmojiItemSummaryRequest;

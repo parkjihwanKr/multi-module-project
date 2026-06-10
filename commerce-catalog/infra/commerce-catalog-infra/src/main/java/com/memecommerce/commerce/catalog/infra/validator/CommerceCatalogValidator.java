@@ -1,26 +1,54 @@
 package com.memecommerce.commerce.catalog.infra.validator;
 
 import com.memecommerce.commerce.catalog.domain.entity.CommerceCatalogType;
+import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogCustomException;
+import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogExceptionCode;
+import com.memecommerce.commerce.catalog.port.usecase.command.CommerceCatalogCommand;
 import com.memecommerce.commerce.catalog.port.usecase.query.GetCommerceCatalogSummaryQuery;
 import com.memecommerce.commerce.catalog.port.usecase.query.GetEmojiItemSummaryQuery;
 
-public class CommerceCatalogValidator {
+public final class CommerceCatalogValidator {
 
-  public void validateGetSummaryQuery(GetCommerceCatalogSummaryQuery query){
-
+  public void validateGetSummaryQuery(
+      GetCommerceCatalogSummaryQuery query
+  ) {
+    if (query == null) {
+      throw new CommerceCatalogCustomException(
+          CommerceCatalogExceptionCode.REQUIRED_SUMMARY_QUERY
+      );
+    }
   }
 
-  public void validateGetEmojiItemSummaryQuery(GetEmojiItemSummaryQuery query) {
+  public void requireCommand(
+      CommerceCatalogCommand command
+  ) {
+    if (command == null) {
+      throw new CommerceCatalogCustomException(
+          CommerceCatalogExceptionCode.REQUIRED_COMMAND
+      );
+    }
+  }
+
+  public void validateGetEmojiItemSummaryQuery(
+      GetEmojiItemSummaryQuery query
+  ) {
     if (query == null) {
-      throw new IllegalArgumentException("이모지 아이템 요약 조회 요청은 필수입니다.");
+      throw new CommerceCatalogCustomException(
+          CommerceCatalogExceptionCode.REQUIRED_EMOJI_ITEM_SUMMARY_QUERY
+      );
     }
 
     if (query.getSub() == null || query.getSub().isBlank()) {
-      throw new IllegalArgumentException("사용자 식별자는 필수입니다.");
+      throw new CommerceCatalogCustomException(
+          CommerceCatalogExceptionCode.REQUIRED_USER_SUB
+      );
     }
 
-    if (query.getType() != null && !CommerceCatalogType.EMOJI_ITEM.equals(query.getType())) {
-      throw new IllegalArgumentException("나의 이모지 아이템 요약 조회는 EMOJI_ITEM 타입만 허용합니다.");
+    if (query.getType() != null
+        && !CommerceCatalogType.EMOJI_ITEM.equals(query.getType())) {
+      throw new CommerceCatalogCustomException(
+          CommerceCatalogExceptionCode.INVALID_EMOJI_ITEM_CATALOG_TYPE
+      );
     }
   }
 }

@@ -4,7 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.memecommerce.commerce.catalog.api.CommerceCatalogApiConverter;
+import com.memecommerce.commerce.catalog.api.converter.CommerceCatalogApiConverter;
 import com.memecommerce.commerce.catalog.port.app.CommerceCatalogApplicationServiceV1;
 import com.memecommerce.commerce.catalog.port.usecase.response.GetEmojiItemSummaryResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
