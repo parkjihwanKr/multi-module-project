@@ -1,5 +1,6 @@
 package com.memecommerce.product.port.usecase.command;
 
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductColor;
@@ -14,7 +15,6 @@ import java.util.Locale;
 import lombok.Builder;
 import lombok.Getter;
 
-@Builder
 @Getter
 public class PatchTxnCommand {
   private final String id;
@@ -22,7 +22,7 @@ public class PatchTxnCommand {
   private final String name;
   private final String ownerNickname;
   private final String description;
-  private final String status;
+  private final ProductStatus status;
   private final Long quantity;
   private final BigDecimal price;
   private final ProductCategory category;
@@ -37,16 +37,52 @@ public class PatchTxnCommand {
   private final String previousNormalizedName;
   private final Instant createdAt;
   private final String catalogPayloadToJson;
+  private final long expectedVer;
+  private final Instant saleStartAt;
+  private final Instant saleEndAt;
+
+  @Builder
+  private PatchTxnCommand(String id, String userSub, String name, String ownerNickname,
+      String description, ProductStatus status, Long quantity, BigDecimal price,
+      ProductCategory category, ProductColor color, ProductSize size, String coverImageKey,
+      List<String> imageKeyList, List<String> certificateKeyList, boolean isCertVisibility,
+      List<CatalogTag> tags, boolean searchable, String previousNormalizedName, Instant createdAt,
+      String catalogPayloadToJson, long expectedVer, Instant saleStartAt, Instant saleEndAt) {
+    this.id = id;
+    this.userSub = userSub;
+    this.name = name;
+    this.ownerNickname = ownerNickname;
+    this.description = description;
+    this.status = status;
+    this.quantity = quantity;
+    this.price = price;
+    this.category = category;
+    this.color = color;
+    this.size = size;
+    this.coverImageKey = coverImageKey;
+    this.imageKeyList = imageKeyList;
+    this.certificateKeyList = certificateKeyList;
+    this.isCertVisibility = isCertVisibility;
+    this.tags = tags;
+    this.searchable = searchable;
+    this.previousNormalizedName = previousNormalizedName;
+    this.createdAt = createdAt;
+    this.catalogPayloadToJson
+        = ValidationAssert.requireNonNull("catalogPayloadToJson", catalogPayloadToJson);
+    this.expectedVer = ValidationAssert.requireNonNegative("expectedVer", expectedVer);
+    this.saleStartAt = saleStartAt;
+    this.saleEndAt = saleEndAt;
+  }
 
   public static PatchTxnCommand from(
-      Product before, PatchProductRequest request, String catalogPayloadToJson) {
+      Product before, PatchProductRequest request, String catalogPayloadToJson, long expectedVer) {
     return PatchTxnCommand.builder()
         .id(request.getId())
         .userSub(request.getUserSub())
         .name(request.getName())
         .ownerNickname(before.getOwnerNickname())
         .description(request.getDescription())
-        .status(ProductStatus.REVIEW_PENDING.getCode())
+        .status(ProductStatus.REVIEW_PENDING)
         .quantity(request.getQuantity())
         .price(request.getPrice())
         .category(request.getCategory())
@@ -61,6 +97,10 @@ public class PatchTxnCommand {
         .previousNormalizedName(normalizeName(before.getName()))
         .createdAt(before.getCreatedAt())
         .catalogPayloadToJson(catalogPayloadToJson)
+        .expectedVer(expectedVer)
+        .createdAt(before.getCreatedAt())
+        .saleStartAt(request.getSaleStartAt())
+        .saleEndAt(request.getSaleEndAt())
         .build();
   }
 

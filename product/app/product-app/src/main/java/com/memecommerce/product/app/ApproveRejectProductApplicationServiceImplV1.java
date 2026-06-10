@@ -10,7 +10,7 @@ import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.port.app.ApproveRejectProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
-import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
 import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
@@ -55,8 +55,10 @@ public class ApproveRejectProductApplicationServiceImplV1
     // 2) 승인 또는 반려 상태 변경을 먼저 반영한다.
     ApproveRejectProductTxnResult afterTxnResult =
         flags
-            ? productCommandService.approve(ApproveRejectProductCommand.of(sub, id, catalogPayloadToJson))
-            : productCommandService.reject(ApproveRejectProductCommand.of(sub, id, catalogPayloadToJson));
+            ? productCommandService.approve(
+            ApproveRejectProductTxnCommand.of(sub, id, catalogPayloadToJson))
+            : productCommandService.reject(
+                ApproveRejectProductTxnCommand.of(sub, id, catalogPayloadToJson));
 
     // 3) 상태 저장 이후의 알림 실패는 허용한다.
     sendProductStatusQuietly(

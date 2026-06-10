@@ -3,6 +3,7 @@ package com.memecommerce.product.app;
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
 import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.product.ReplaceProductFilesCommand;
@@ -13,7 +14,7 @@ import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.port.app.PatchProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
-import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
 import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
@@ -69,11 +70,15 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
                   before.getOwnerNickname(), request.getCoverImageKey(),
                   request.getTags().stream().map(CatalogTag::getCode).toList(),
                   request.isSearchable(), before.getSearchBoostScore(),
-                  before.getStatus().getCode(), before.getCreatedAt().toString()));
+                  before.getStatus().getCode(),
+                  UseCaseSupport.isoInstant(before.getCreatedAt()),
+                  UseCaseSupport.isoInstant(request.getSaleStartAt()),
+                  UseCaseSupport.isoInstant(request.getSaleEndAt())));
 
       // 4) 상품과 재고 변경을 하나의 트랜잭션으로 반영한다.
       PatchTxnResult updated =
-          productCommandService.patch(PatchTxnCommand.from(before, request, productCatalogPayloadToJson));
+          productCommandService.patch(PatchTxnCommand.from(
+              before, request, productCatalogPayloadToJson, before.getVer()));
 
       // 5) 트랜잭션 완료 후 최종 재고를 다시 조회한다.
       InventorySnapshot inventorySnapshot = inventoryQueryOutboundPort.getById(updated.getId());
@@ -99,9 +104,23 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
     // 3) 태그 수정 가능한지 확인
     policies.validatePatchTags(request, userIdentitySnapshot, before);
 
+//    String productCatalogPayloadToJson =
+//        commerceCatalogOutboxOutboundPort.serialize(
+//            SerializeProductCatalogCommand.of(
+//                before.getId(), request.getName(), request.getDescription(),
+//                request.getPrice().toPlainString(), request.getColor().getCode(),
+//                request.getSize().getCode(), before.getUserSub(),
+//                before.getOwnerNickname(), request.getCoverImageKey(),
+//                request.getTags().stream().map(CatalogTag::getCode).toList(),
+//                request.isSearchable(), before.getSearchBoostScore(),
+//                before.getStatus().getCode(),
+//                UseCaseSupport.isoInstant(before.getCreatedAt()),
+//                UseCaseSupport.isoInstant(request.getSaleStartAt()),
+//                UseCaseSupport.isoInstant(request.getSaleEndAt())));
+
     // 4) 상품 태그 수정
     Product after = productCommandService.patchTag(
-        PatchProductTagsCommand.from(before.getId(), request));
+        PatchProductTagsTxnCommand.from(before.getId(), before.getVer(), request));
 
     // 5) 최종 응답
     return PatchProductTagsResponse.from(after);

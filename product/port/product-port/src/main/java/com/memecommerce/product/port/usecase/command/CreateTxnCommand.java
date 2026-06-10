@@ -36,6 +36,8 @@ public class CreateTxnCommand {
   private final String catalogPayload;
   private final Instant createdAt;
   private final Instant updatedAt;
+  private final Instant saleStartAt;
+  private final Instant saleEndAt;
 
   public static CreateTxnCommand from(
       CreateProductDraftRequest request, String id, String nickname,
@@ -62,6 +64,8 @@ public class CreateTxnCommand {
         .catalogPayload(catalogPayloadJson)
         .createdAt(now)
         .updatedAt(now)
+        .saleStartAt(request.getSaleStartAt())
+        .saleEndAt(request.getSaleEndAt())
         .build();
   }
 }

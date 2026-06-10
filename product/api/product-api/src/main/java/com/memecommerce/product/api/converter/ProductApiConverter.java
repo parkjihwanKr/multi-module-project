@@ -32,7 +32,9 @@ public final class ProductApiConverter {
         dto.getCertificates(),
         dto.getImages(),
         dto.getProductTags(),
-        dto.isSearchable());
+        dto.isSearchable(),
+        dto.getSaleStartAt(),
+        dto.getSaleEndAt());
   }
 
   public static ApproveRejectProductRequest toApproveRejectRequest(
@@ -67,7 +69,9 @@ public final class ProductApiConverter {
         dto.getImages(),
         dto.getIsCertVisibility(),
         dto.getProductTags(),
-        dto.getSearchable());
+        dto.getSearchable(),
+        dto.getSaleStartAt(),
+        dto.getSaleEndAt());
   }
 
   public static PatchProductTagsRequest toPatchTagsRequest(

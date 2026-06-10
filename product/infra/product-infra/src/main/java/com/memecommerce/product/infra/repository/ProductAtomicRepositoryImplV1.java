@@ -11,9 +11,9 @@ import com.memecommerce.product.infra.mapper.PatchProductItemMapper;
 import com.memecommerce.product.infra.mapper.ProductItemMapper;
 import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
-import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
-import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
-import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,7 +44,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   @Override
-  public Product approve(ApproveRejectProductCommand command, Instant now) {
+  public Product approve(ApproveRejectProductTxnCommand command, Instant now) {
     // 1) 승인 요청 검증
     validator.validateUpdate(command, now);
 
@@ -53,7 +53,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   @Override
-  public Product reject(ApproveRejectProductCommand command, Instant now) {
+  public Product reject(ApproveRejectProductTxnCommand command, Instant now) {
     // 1) 반려 요청 검증
     validator.validateUpdate(command, now);
 
@@ -62,7 +62,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   @Override
-  public Product softDelete(SoftDeleteRestoreProductCommand command, Instant now) {
+  public Product softDelete(SoftDeleteRestoreProductTxnCommand command, Instant now) {
     // 1) 상품 삭제 Command 검증
     validator.validateSoftDelete(command, now);
 
@@ -98,7 +98,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   @Override
-  public Product restore(SoftDeleteRestoreProductCommand command, Instant now) {
+  public Product restore(SoftDeleteRestoreProductTxnCommand command, Instant now) {
     // 1) 상품 복원 Command 검증
     validator.validateSoftDelete(command, now);
 
@@ -158,7 +158,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   @Override
-  public Product patchTags(PatchProductTagsCommand command, Instant now) {
+  public Product patchTags(PatchProductTagsTxnCommand command, Instant now) {
     // 1) 상품 태그 수정 Command 검증
     validator.validatePatchTags(command, now);
 
@@ -225,7 +225,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   private Map<String, AttributeValue> patchTagsAttributeValues(
-      PatchProductTagsCommand command,
+      PatchProductTagsTxnCommand command,
       Instant now
   ) {
     return Map.ofEntries(
@@ -249,7 +249,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   private Product updateReviewPendingStatus(
-      ApproveRejectProductCommand command,
+      ApproveRejectProductTxnCommand command,
       Instant now,
       ProductStatus targetStatus
   ) {
@@ -323,7 +323,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   private Map<String, AttributeValue> softDeleteAttributeValues(
-      SoftDeleteRestoreProductCommand command,
+      SoftDeleteRestoreProductTxnCommand command,
       Instant now
   ) {
     return Map.ofEntries(
@@ -352,7 +352,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   private Map<String, AttributeValue> restoreAttributeValues(
-      SoftDeleteRestoreProductCommand command,
+      SoftDeleteRestoreProductTxnCommand command,
       Instant now
   ) {
     return Map.ofEntries(

@@ -7,6 +7,7 @@ import com.memecommerce.product.domain.entity.ProductColor;
 import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -31,6 +32,8 @@ public class PatchProductRequest {
   private final Boolean certVisibility;
   private final List<CatalogTag> tags;
   private final boolean searchable;
+  private final Instant saleStartAt;
+  private final Instant saleEndAt;
 
   @Builder
   private PatchProductRequest(
@@ -51,7 +54,9 @@ public class PatchProductRequest {
       List<S3ObjectMeta> images,
       Boolean certVisibility,
       List<String> tags,
-      Boolean searchable) {
+      Boolean searchable,
+      String saleStartAt,
+      String saleEndAt) {
 
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
@@ -88,6 +93,9 @@ public class PatchProductRequest {
       ValidationAssert.requireTrue(
           this.imageKeyList.contains(this.coverImageKey),
           "coverImageKey는 imageKeyList에 포함되어야 합니다.");
+
+      this.saleStartAt = Instant.parse(saleStartAt);
+      this.saleEndAt = Instant.parse(saleEndAt);
     }
   }
 
@@ -109,7 +117,9 @@ public class PatchProductRequest {
       List<S3ObjectMeta> images,
       Boolean certVisibility,
       List<String> tags,
-      Boolean searchable) {
+      Boolean searchable,
+      String saleStartAt,
+      String saleEndAt) {
 
     return PatchProductRequest.builder()
         .id(id)
@@ -130,6 +140,8 @@ public class PatchProductRequest {
         .certVisibility(certVisibility)
         .tags(tags)
         .searchable(searchable)
+        .saleStartAt(saleStartAt)
+        .saleEndAt(saleEndAt)
         .build();
   }
 }

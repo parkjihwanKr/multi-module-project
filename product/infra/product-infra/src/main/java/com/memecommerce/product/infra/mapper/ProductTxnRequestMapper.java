@@ -1,12 +1,13 @@
 package com.memecommerce.product.infra.mapper;
 
-import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.infra.constants.ProductDdbExpressions;
 import com.memecommerce.product.infra.constants.ProductDdbSchema;
-import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -62,6 +63,9 @@ public final class ProductTxnRequestMapper {
     putStringList(item, ProductDdbSchema.FIELD_IMAGE_KEY_LIST, command.getImageKeyList());
     putStringList(item, ProductDdbSchema.FIELD_CERTIFICATE_KEY_LIST, command.getCertificateKeyList());
     item.put(ProductDdbSchema.FIELD_PREVIOUS_STATUS, AttributeValue.builder().nul(true).build());
+    item.put(ProductDdbSchema.FIELD_VER, AttributeValue.builder().n("1").build());
+    item.put(ProductDdbSchema.FIELD_SALE_START_AT, AttributeValue.fromN(Long.toString(command.getSaleStartAt().toEpochMilli())));
+    item.put(ProductDdbSchema.FIELD_SALE_END_AT, AttributeValue.fromN(Long.toString(command.getSaleEndAt().toEpochMilli())));
 
     return Put.builder()
         .tableName(productTable)
@@ -84,6 +88,7 @@ public final class ProductTxnRequestMapper {
     item.put(ProductDdbSchema.FIELD_TOTAL_QTY, AttributeValue.fromN(Long.toString(quantity)));
     item.put(ProductDdbSchema.FIELD_CREATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
     item.put(ProductDdbSchema.FIELD_UPDATED_AT, AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    item.put(ProductDdbSchema.FIELD_VER, AttributeValue.builder().n("1").build());
 
     return Put.builder()
         .tableName(inventoryTable)
@@ -139,7 +144,10 @@ public final class ProductTxnRequestMapper {
             ProductDdbSchema.FIELD_CERT_VISIBILITY,
             ProductDdbSchema.FIELD_UPDATED_AT,
             ProductDdbSchema.FIELD_STATUS_CREATED_AT,
-            ProductDdbSchema.FIELD_PREVIOUS_STATUS);
+            ProductDdbSchema.FIELD_PREVIOUS_STATUS,
+            ProductDdbSchema.FIELD_VER,
+            ProductDdbSchema.FIELD_SALE_START_AT,
+            ProductDdbSchema.FIELD_SALE_END_AT);
 
     Map<String, AttributeValue> values = new HashMap<>();
     values.put(ProductDdbExpressions.valueUserSub(), AttributeValue.fromS(command.getUserSub()));
@@ -157,7 +165,7 @@ public final class ProductTxnRequestMapper {
         nullableString(command.getSize() == null ? null : command.getSize().getCode()));
     values.put(ProductDdbExpressions.valueTags(), toProductTagList(command.getTags()));
     values.put(ProductDdbExpressions.valueSearchable(), AttributeValue.fromBool(command.isSearchable()));
-    values.put(ProductDdbExpressions.valueStatus(), AttributeValue.fromS(command.getStatus()));
+    values.put(ProductDdbExpressions.valueStatus(), AttributeValue.fromS(command.getStatus().getCode()));
     values.put(ProductDdbExpressions.valueCoverImageKey(), nullableString(command.getCoverImageKey()));
     values.put(ProductDdbExpressions.valueImageKeyList(), toStringList(command.getImageKeyList()));
     values.put(ProductDdbExpressions.valueCertificateKeyList(), toStringList(command.getCertificateKeyList()));
@@ -165,14 +173,24 @@ public final class ProductTxnRequestMapper {
     values.put(ProductDdbExpressions.valueUpdatedAt(), AttributeValue.fromN(Long.toString(now.toEpochMilli())));
     values.put(
         ProductDdbExpressions.valueStatusCreatedAt(),
-        AttributeValue.fromS(command.getStatus() + "#" + now.toEpochMilli()));
+        AttributeValue.fromS(statusCreatedAt(command.getStatus(), now)));
     values.put(ProductDdbExpressions.valueNull(), AttributeValue.builder().nul(true).build());
+    values.put(
+        ProductDdbExpressions.valueExpectedVer(),
+        AttributeValue.fromN(Long.toString(command.getExpectedVer())));
+    values.put(ProductDdbExpressions.valueOne(), AttributeValue.builder().n("1").build());
+    values.put(
+        ProductDdbExpressions.valueSaleStartAt(),
+        AttributeValue.fromN(Long.toString(command.getSaleStartAt().toEpochMilli())));
+    values.put(
+        ProductDdbExpressions.valueSaleEndAt(),
+        AttributeValue.fromN(Long.toString(command.getSaleEndAt().toEpochMilli())));
 
     return Update.builder()
         .tableName(productTable)
         .key(Map.of(ProductDdbSchema.FIELD_ID, AttributeValue.fromS(command.getId())))
         .updateExpression(ProductDdbExpressions.updateSetTxnProductFields())
-        .conditionExpression(ProductDdbExpressions.conditionExistsIdAndMatchUserSub())
+        .conditionExpression(ProductDdbExpressions.conditionExistsIdAndMatchUserSubAndExpectedVer())
         .expressionAttributeNames(names)
         .expressionAttributeValues(values)
         .build();
@@ -211,16 +229,12 @@ public final class ProductTxnRequestMapper {
   }
 
   public static Delete buildDeleteUniqueName(
-      String productTable,
-      String previousNormalizedName,
-      String productId
-  ) {
+      String productTable, String previousNormalizedName, String productId) {
     return Delete.builder()
         .tableName(productTable)
-        .key(
-            Map.of(
-                ProductDdbSchema.FIELD_ID,
-                AttributeValue.fromS(ProductDdbSchema.UNIQUE_PRODUCT_NAME_PREFIX + previousNormalizedName)))
+        .key(Map.of(
+            ProductDdbSchema.FIELD_ID,
+            AttributeValue.fromS(ProductDdbSchema.UNIQUE_PRODUCT_NAME_PREFIX + previousNormalizedName)))
         .conditionExpression(ProductDdbExpressions.conditionExistsIdAndMatchProductId())
         .expressionAttributeNames(
             namesOfProduct(ProductDdbSchema.FIELD_ID, ProductDdbSchema.FIELD_PRODUCT_ID))
@@ -230,11 +244,33 @@ public final class ProductTxnRequestMapper {
   }
 
   public static Update buildUpdateProductStatus(
-      String tableName,
-      ApproveRejectProductCommand command,
-      ProductStatus status,
-      Instant now
-  ) {
+      String productTable, ApproveRejectProductTxnCommand command,
+      ProductStatus status, Instant now) {
+    Map<String, AttributeValue> values = Map.of(
+        ProductDdbExpressions.valueStatus(),
+        AttributeValue.fromS(status.getCode()),
+        ProductDdbExpressions.valueExpectedStatus(),
+        AttributeValue.fromS(ProductStatus.REVIEW_PENDING.getCode()),
+        ProductDdbExpressions.valueUpdatedAt(),
+        AttributeValue.fromN(Long.toString(now.toEpochMilli())),
+        ProductDdbExpressions.valueExpectedVer(),
+        AttributeValue.fromN(Long.toString(command.getExpectedVer())),
+        ProductDdbExpressions.valueOne(),
+        AttributeValue.fromN("1"));
+
+    return Update.builder()
+        .tableName(productTable)
+        .key(Map.of(ProductDdbSchema.FIELD_ID, AttributeValue.fromS(command.getId())))
+        .updateExpression(ProductDdbExpressions.updateProductStatus())
+        .conditionExpression(ProductDdbExpressions.conditionReviewPendingAndExpectedVer())
+        .expressionAttributeNames(ProductDdbExpressions.namesForProductStatusUpdate())
+        .expressionAttributeValues(values)
+        .build();
+  }
+
+  public static Update buildSoftDeleteRestoreProductUpdate(
+      String productTable, SoftDeleteRestoreProductTxnCommand command, Instant now) {
+    // 1) Product PK 생성
     Map<String, AttributeValue> key =
         Map.of(
             ProductDdbSchema.FIELD_ID,
@@ -242,35 +278,105 @@ public final class ProductTxnRequestMapper {
                 .s(command.getId())
                 .build());
 
-    Map<String, String> expressionAttributeNames =
-        Map.of(
-            "#status",
-            ProductDdbSchema.FIELD_STATUS,
-            "#updatedAt",
-            ProductDdbSchema.FIELD_UPDATED_AT);
+    // 2) 삭제·복원 상태 변경에 사용되는 필드명 매핑
+    Map<String, String> expressionAttributeNames = new HashMap<>();
 
-    Map<String, AttributeValue> expressionAttributeValues =
-        Map.of(
-            ":status",
-            AttributeValue.builder()
-                .s(status.getCode())
-                .build(),
-            ":reviewPending",
-            AttributeValue.builder()
-                .s(ProductStatus.REVIEW_PENDING.getCode())
-                .build(),
-            ":updatedAt",
-            AttributeValue.builder()
-                .s(now.toString())
-                .build());
+    expressionAttributeNames.put(
+        ProductDdbExpressions.nameOfProductField(ProductDdbSchema.FIELD_ID),
+        ProductDdbSchema.FIELD_ID);
+    expressionAttributeNames.put(
+        ProductDdbExpressions.nameOfProductField(ProductDdbSchema.FIELD_USER_SUB),
+        ProductDdbSchema.FIELD_USER_SUB);
+    expressionAttributeNames.put(
+        ProductDdbExpressions.nameOfProductField(ProductDdbSchema.FIELD_STATUS),
+        ProductDdbSchema.FIELD_STATUS);
+    expressionAttributeNames.put(
+        ProductDdbExpressions.nameOfProductField(ProductDdbSchema.FIELD_UPDATED_AT),
+        ProductDdbSchema.FIELD_UPDATED_AT);
+    expressionAttributeNames.put(
+        ProductDdbExpressions.nameOfProductField(
+            ProductDdbSchema.FIELD_STATUS_CREATED_AT),
+        ProductDdbSchema.FIELD_STATUS_CREATED_AT);
+    expressionAttributeNames.put(
+        ProductDdbExpressions.nameOfProductField(ProductDdbSchema.FIELD_SEARCHABLE),
+        ProductDdbSchema.FIELD_SEARCHABLE);
+    expressionAttributeNames.put(
+        ProductDdbExpressions.nameOfProductField(ProductDdbSchema.FIELD_VER),
+        ProductDdbSchema.FIELD_VER);
+    expressionAttributeNames.put(
+        ProductDdbExpressions.nameOfProductField(
+            ProductDdbSchema.FIELD_PREVIOUS_STATUS),
+        ProductDdbSchema.FIELD_PREVIOUS_STATUS);
 
+    // 3) 조건식과 상태 변경식에서 사용되는 값 매핑
+    Map<String, AttributeValue> expressionAttributeValues = new HashMap<>();
+
+    expressionAttributeValues.put(
+        ProductDdbExpressions.valueUserSub(),
+        AttributeValue.builder()
+            .s(command.getUserSub())
+            .build());
+    expressionAttributeValues.put(
+        ProductDdbExpressions.valueExpectedStatus(),
+        AttributeValue.builder()
+            .s(command.getExpectedStatus().name())
+            .build());
+    expressionAttributeValues.put(
+        ProductDdbExpressions.valueExpectedVer(),
+        AttributeValue.builder()
+            .n(Long.toString(command.getExpectedVer()))
+            .build());
+    expressionAttributeValues.put(
+        ProductDdbExpressions.valueStatus(),
+        AttributeValue.builder()
+            .s(command.getTargetStatus().name())
+            .build());
+    expressionAttributeValues.put(
+        ProductDdbExpressions.valueUpdatedAt(),
+        AttributeValue.builder()
+            .s(now.toString())
+            .build());
+    expressionAttributeValues.put(
+        ProductDdbExpressions.valueStatusCreatedAt(),
+        AttributeValue.builder()
+            .s(command.getStatusCreatedAt())
+            .build());
+    expressionAttributeValues.put(
+        ProductDdbExpressions.valueSearchable(),
+        AttributeValue.builder()
+            .bool(command.isSearchable())
+            .build());
+    expressionAttributeValues.put(
+        ProductDdbExpressions.valueOne(),
+        AttributeValue.builder()
+            .n("1")
+            .build());
+
+    // 4) 삭제·복원 요청에 따라 UpdateExpression 선택
+    String updateExpression;
+
+    if (command.isRestore()) {
+      // 복원 시 이전 상태 필드를 제거하고,
+      // Command의 targetStatus로 상품 상태를 복구
+      updateExpression = ProductDdbExpressions.updateRestore();
+    } else {
+      // 삭제 시 현재 상태를 previousStatus로 보존
+      expressionAttributeValues.put(
+          ProductDdbExpressions.valuePreviousStatus(),
+          AttributeValue.builder()
+              .s(command.getPreviousStatus().name())
+              .build());
+
+      updateExpression = ProductDdbExpressions.updateSoftDelete();
+    }
+
+    // 5) 소유자·현재 상태·버전이 모두 일치할 때만 상품 상태 변경
     return Update.builder()
-        .tableName(tableName)
+        .tableName(productTable)
         .key(key)
-        .updateExpression(
-            "SET #status = :status, #updatedAt = :updatedAt")
         .conditionExpression(
-            "attribute_exists(id) AND #status = :reviewPending")
+            ProductDdbExpressions.conditionExistsOwnerStatusAndVer())
+        .updateExpression(updateExpression)
         .expressionAttributeNames(expressionAttributeNames)
         .expressionAttributeValues(expressionAttributeValues)
         .build();

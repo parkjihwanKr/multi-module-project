@@ -1,22 +1,22 @@
 package com.memecommerce.product.port.service;
 
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
-import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
-import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
 import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
 import com.memecommerce.product.port.usecase.result.PatchTxnResult;
 
 public interface ProductCommandServiceV1 {
-  ApproveRejectProductTxnResult approve(ApproveRejectProductCommand command);
-  ApproveRejectProductTxnResult reject(ApproveRejectProductCommand command);
-  Product softDelete(SoftDeleteRestoreProductCommand command);
-  Product restore(SoftDeleteRestoreProductCommand command);
+  ApproveRejectProductTxnResult approve(ApproveRejectProductTxnCommand command);
+  ApproveRejectProductTxnResult reject(ApproveRejectProductTxnCommand command);
+  Product softDelete(SoftDeleteRestoreProductTxnCommand command);
+  Product restore(SoftDeleteRestoreProductTxnCommand command);
   CreateTxnResult create(CreateTxnCommand txnCommand);
   PatchTxnResult patch(PatchTxnCommand txnCommand);
-  Product patchTag(PatchProductTagsCommand command);
+  Product patchTag(PatchProductTagsTxnCommand command);
   long incrementViewCount(String id);
 }

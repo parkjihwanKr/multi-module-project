@@ -1,17 +1,17 @@
 package com.memecommerce.product.port.repository;
 
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
-import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
-import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import java.time.Instant;
 
 public interface ProductAtomicRepositoryV1 {
-  Product approve(ApproveRejectProductCommand command, Instant now);
-  Product reject(ApproveRejectProductCommand command, Instant now);
-  Product softDelete(SoftDeleteRestoreProductCommand command, Instant now);
-  Product restore(SoftDeleteRestoreProductCommand command, Instant now);
+  Product approve(ApproveRejectProductTxnCommand command, Instant now);
+  Product reject(ApproveRejectProductTxnCommand command, Instant now);
+  Product softDelete(SoftDeleteRestoreProductTxnCommand command, Instant now);
+  Product restore(SoftDeleteRestoreProductTxnCommand command, Instant now);
   Product updateSoldOut(String id, Instant now);
-  Product patchTags(PatchProductTagsCommand command, Instant now);
+  Product patchTags(PatchProductTagsTxnCommand command, Instant now);
   long incrementViewCount(String id);
 }

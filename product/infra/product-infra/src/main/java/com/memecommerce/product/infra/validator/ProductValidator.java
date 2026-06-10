@@ -4,11 +4,11 @@ import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.infra.constants.ProductDdbSchema;
-import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
-import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
-import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -67,7 +67,7 @@ public class ProductValidator {
     requireCoverImage(command.getCoverImageKey(), command.getImageKeyList());
   }
 
-  public void validateUpdate(ApproveRejectProductCommand command, Instant now) {
+  public void validateUpdate(ApproveRejectProductTxnCommand command, Instant now) {
     requireNonNull("command", command);
     requireNonBlank(ProductDdbSchema.FIELD_ID, command.getId());
     requireNonBlank(ProductDdbSchema.FIELD_USER_SUB, command.getSub());
@@ -75,13 +75,13 @@ public class ProductValidator {
   }
 
   public void validateSoftDelete(
-      SoftDeleteRestoreProductCommand command, Instant now) {
+      SoftDeleteRestoreProductTxnCommand command, Instant now) {
     requireNonNull("command", command);
     requireNonBlank(ProductDdbSchema.FIELD_ID, command.getId());
     requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, now);
   }
 
-  public void validatePatchTags(PatchProductTagsCommand command, Instant now) {
+  public void validatePatchTags(PatchProductTagsTxnCommand command, Instant now) {
     requireNonNull("command", command);
     requireNonBlank(ProductDdbSchema.FIELD_ID, command.getId());
     requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, now);
@@ -95,7 +95,7 @@ public class ProductValidator {
   }
 
   public void validateApproveRejectTxn(
-      ApproveRejectProductCommand command, Instant now) {
+      ApproveRejectProductTxnCommand command, Instant now) {
     Objects.requireNonNull(command, "command은(는) 필수입니다.");
     Objects.requireNonNull(now, "now은(는) 필수입니다.");
   }

@@ -7,22 +7,25 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class PatchProductTagsCommand {
+public class PatchProductTagsTxnCommand {
   private final String id;
   private final List<CatalogTag> productTags;
+  private final long expectedVer;
 
   @Builder
-  private PatchProductTagsCommand(
-      String id, List<CatalogTag> productTags) {
+  private PatchProductTagsTxnCommand(
+      String id, List<CatalogTag> productTags, long expectedVer) {
     this.id = id;
     this.productTags = productTags;
+    this.expectedVer = expectedVer;
   }
 
-  public static PatchProductTagsCommand from(
-      String id, PatchProductTagsRequest request){
-    return PatchProductTagsCommand.builder()
+  public static PatchProductTagsTxnCommand from(
+      String id, long expectedVer, PatchProductTagsRequest request){
+    return PatchProductTagsTxnCommand.builder()
         .id(id)
         .productTags(request.getProductTags())
+        .expectedVer(expectedVer)
         .build();
   }
 }

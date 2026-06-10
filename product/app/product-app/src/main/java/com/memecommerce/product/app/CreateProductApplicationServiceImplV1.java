@@ -3,6 +3,7 @@ package com.memecommerce.product.app;
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
 import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
 import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
@@ -73,7 +74,9 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
               request.getCoverImageKey(),
               request.getTags().stream().map(CatalogTag::getCode).toList(),
               request.isSearchable(),
-              searchBoostScore, status.getCode(), now.toString()
+              searchBoostScore, status.getCode(), now.toString(),
+              UseCaseSupport.isoInstant(request.getSaleStartAt()),
+              UseCaseSupport.isoInstant(request.getSaleEndAt())
           ));
 
       // 3) 상품, 재고, 이름 유니크 레코드를 한 번에 저장한다.

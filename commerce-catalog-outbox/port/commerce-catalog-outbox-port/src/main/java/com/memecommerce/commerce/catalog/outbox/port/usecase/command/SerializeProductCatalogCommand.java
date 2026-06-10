@@ -22,6 +22,8 @@ public final class SerializeProductCatalogCommand {
   private final Long searchBoostScore;
   private final String status;
   private final String createdAt;
+  private final String saleStartAt;
+  private final String saleEndAt;
 
   @Builder(toBuilder = true)
   private SerializeProductCatalogCommand(
@@ -38,7 +40,9 @@ public final class SerializeProductCatalogCommand {
       boolean searchable,
       Long searchBoostScore,
       String status,
-      String createdAt
+      String createdAt,
+      String saleStartAt,
+      String saleEndAt
   ) {
     this.id = requireText("id", id);
     this.name = requireText("name", name);
@@ -54,6 +58,8 @@ public final class SerializeProductCatalogCommand {
     this.searchBoostScore = normalizeSearchBoostScore(searchBoostScore);
     this.status = requireText("status", status);
     this.createdAt = requireText("createdAt", createdAt);
+    this.saleStartAt = requireText("saleStartAt", saleStartAt);
+    this.saleEndAt = requireText("saleEndAt", saleEndAt);
   }
 
   public static SerializeProductCatalogCommand of(
@@ -70,7 +76,9 @@ public final class SerializeProductCatalogCommand {
       boolean searchable,
       Long searchBoostScore,
       String status,
-      String createdAt
+      String createdAt,
+      String saleStartAt,
+      String saleEndAt
   ) {
     return SerializeProductCatalogCommand.builder()
         .id(id)
@@ -87,6 +95,8 @@ public final class SerializeProductCatalogCommand {
         .searchBoostScore(searchBoostScore)
         .status(status)
         .createdAt(createdAt)
+        .saleStartAt(saleStartAt)
+        .saleEndAt(saleEndAt)
         .build();
   }
 

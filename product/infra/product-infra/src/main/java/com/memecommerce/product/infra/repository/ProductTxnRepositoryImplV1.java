@@ -5,9 +5,10 @@ import com.memecommerce.product.infra.mapper.CommerceCatalogOutboxPutMapper;
 import com.memecommerce.product.infra.mapper.ProductTxnRequestMapper;
 import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
-import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
 import com.memecommerce.product.port.usecase.result.PatchTxnResult;
@@ -48,13 +49,13 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
     // 2) Outbox와 Product의 시간 불일치 문제를 해결하기 위한 목적으로써, app 모듈에서 시간 계산을 먼저 하고 옴.
     Instant now = cmd.getCreatedAt();
 
-    // 2) Product 생성 요청 검증
+    // 3) Product 생성 요청 검증
     validator.validateCreateTxn(cmd, productId, now);
 
-    // 3) Commerce Catalog Outbox 식별자 생성
+    // 4) Commerce Catalog Outbox 식별자 생성
     String outboxId = generateId();
 
-    // 6) Product와 Commerce Catalog Outbox 원자적 저장
+    // 5) Product와 Commerce Catalog Outbox 원자적 저장
     dynamoDb.transactWriteItems(
         TransactWriteItemsRequest.builder()
             .transactItems(
@@ -73,7 +74,7 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
             .build()
     );
 
-    // 7) Product 생성 결과 반환
+    // 6) Product 생성 결과 반환
     return CreateTxnResult.of(
         productId,
         cmd.getName(),
@@ -202,17 +203,33 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
   }
 
   @Override
-  public ApproveRejectProductTxnResult approve(ApproveRejectProductCommand command, Instant now) {
+  public ApproveRejectProductTxnResult approve(ApproveRejectProductTxnCommand command, Instant now) {
     return changeStatus(command, ProductStatus.ACTIVE, now);
   }
 
   @Override
-  public ApproveRejectProductTxnResult reject(ApproveRejectProductCommand command, Instant now) {
+  public ApproveRejectProductTxnResult reject(ApproveRejectProductTxnCommand command, Instant now) {
     return changeStatus(command, ProductStatus.REJECTED, now);
   }
 
+  @Override
+  public void softDelete(
+      SoftDeleteRestoreProductTxnCommand command,
+      Instant now
+  ) {
+    changeStatusAndDeletedAt(command, now);
+  }
+
+  @Override
+  public void restore(
+      SoftDeleteRestoreProductTxnCommand command,
+      Instant now
+  ) {
+    changeStatusAndDeletedAt(command, now);
+  }
+
   private ApproveRejectProductTxnResult changeStatus(
-      ApproveRejectProductCommand command, ProductStatus status, Instant now) {
+      ApproveRejectProductTxnCommand command, ProductStatus status, Instant now) {
     // 1) Product 상태 변경 요청 검증
     validator.validateApproveRejectTxn(command, now);
 
@@ -249,6 +266,39 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
         command.getId(),
         status,
         now);
+  }
+
+  private void changeStatusAndDeletedAt(
+      SoftDeleteRestoreProductTxnCommand command, Instant now) {
+    // 1) 상품 삭제·복원 트랜잭션 요청 검증
+    validator.validateSoftDelete(command, now);
+
+    // 2) Commerce Catalog Outbox 식별자 생성
+    String outboxId = generateId();
+
+    // 3) 상품 상태 변경과 Commerce Catalog Outbox 저장을 원자적으로 처리
+    dynamoDb.transactWriteItems(
+        TransactWriteItemsRequest.builder()
+            .transactItems(
+                TransactWriteItem.builder()
+                    .update(
+                        ProductTxnRequestMapper
+                            .buildSoftDeleteRestoreProductUpdate(
+                                productTable,
+                                command,
+                                now))
+                    .build(),
+                TransactWriteItem.builder()
+                    .put(
+                        CommerceCatalogOutboxPutMapper
+                            .buildPatchProductOutboxPut(
+                                commerceCatalogOutboxTable,
+                                outboxId,
+                                command.getId(),
+                                command.getCatalogPayloadToJson(),
+                                now))
+                    .build())
+            .build());
   }
 
   private String generateId(){
