@@ -7,11 +7,12 @@ import com.memecommerce.product.infra.constants.ProductDdbSchema;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
-import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
 import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 
 public class ProductValidator {
 
@@ -91,6 +92,12 @@ public class ProductValidator {
           ProductDdbSchema.FIELD_TAGS);
     }
     requireNoNullElements(ProductDdbSchema.FIELD_TAGS, command.getProductTags());
+  }
+
+  public void validateApproveRejectTxn(
+      ApproveRejectProductCommand command, Instant now) {
+    Objects.requireNonNull(command, "command은(는) 필수입니다.");
+    Objects.requireNonNull(now, "now은(는) 필수입니다.");
   }
 
   public void requireNonBlank(String fieldName, String value) {

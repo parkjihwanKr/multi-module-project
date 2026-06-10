@@ -4,6 +4,7 @@ import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.infra.constants.ProductDdbExpressions;
 import com.memecommerce.product.infra.constants.ProductDdbSchema;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
 import java.time.Instant;
@@ -225,6 +226,53 @@ public final class ProductTxnRequestMapper {
             namesOfProduct(ProductDdbSchema.FIELD_ID, ProductDdbSchema.FIELD_PRODUCT_ID))
         .expressionAttributeValues(
             Map.of(ProductDdbExpressions.valueProductId(), AttributeValue.fromS(productId)))
+        .build();
+  }
+
+  public static Update buildUpdateProductStatus(
+      String tableName,
+      ApproveRejectProductCommand command,
+      ProductStatus status,
+      Instant now
+  ) {
+    Map<String, AttributeValue> key =
+        Map.of(
+            ProductDdbSchema.FIELD_ID,
+            AttributeValue.builder()
+                .s(command.getId())
+                .build());
+
+    Map<String, String> expressionAttributeNames =
+        Map.of(
+            "#status",
+            ProductDdbSchema.FIELD_STATUS,
+            "#updatedAt",
+            ProductDdbSchema.FIELD_UPDATED_AT);
+
+    Map<String, AttributeValue> expressionAttributeValues =
+        Map.of(
+            ":status",
+            AttributeValue.builder()
+                .s(status.getCode())
+                .build(),
+            ":reviewPending",
+            AttributeValue.builder()
+                .s(ProductStatus.REVIEW_PENDING.getCode())
+                .build(),
+            ":updatedAt",
+            AttributeValue.builder()
+                .s(now.toString())
+                .build());
+
+    return Update.builder()
+        .tableName(tableName)
+        .key(key)
+        .updateExpression(
+            "SET #status = :status, #updatedAt = :updatedAt")
+        .conditionExpression(
+            "attribute_exists(id) AND #status = :reviewPending")
+        .expressionAttributeNames(expressionAttributeNames)
+        .expressionAttributeValues(expressionAttributeValues)
         .build();
   }
 

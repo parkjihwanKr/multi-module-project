@@ -13,6 +13,7 @@ import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
+import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
@@ -52,7 +53,7 @@ public class ApproveRejectProductApplicationServiceImplV1
           serializeProductCatalogCommand.reject(ProductStatus.REJECTED.getCode()));
     }
     // 2) 승인 또는 반려 상태 변경을 먼저 반영한다.
-    Product after =
+    ApproveRejectProductTxnResult afterTxnResult =
         flags
             ? productCommandService.approve(ApproveRejectProductCommand.of(sub, id, catalogPayloadToJson))
             : productCommandService.reject(ApproveRejectProductCommand.of(sub, id, catalogPayloadToJson));
@@ -61,12 +62,14 @@ public class ApproveRejectProductApplicationServiceImplV1
     sendProductStatusQuietly(
         flags
             ? SendProductStatusCommand.approved(
-            after.getUserSub(), sub, after.getId(), after.getName(), after.getOwnerNickname())
+                before.getUserSub(), sub, afterTxnResult.getId(),
+                before.getName(), before.getOwnerNickname())
             : SendProductStatusCommand.rejected(
-                after.getUserSub(), sub, after.getId(), after.getName(), after.getOwnerNickname()));
+                before.getUserSub(), sub, afterTxnResult.getId(),
+                before.getName(), before.getOwnerNickname()));
 
     // 4) 최종 상태를 응답으로 반환한다.
-    return ApproveRejectProductResponse.from(after, flags);
+    return ApproveRejectProductResponse.from(afterTxnResult, flags);
   }
 
   private void sendProductStatusQuietly(SendProductStatusCommand command) {

@@ -202,13 +202,53 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
   }
 
   @Override
-  public ApproveRejectProductTxnResult approve(ApproveRejectProductCommand command, Instant now){
-    return null;
+  public ApproveRejectProductTxnResult approve(ApproveRejectProductCommand command, Instant now) {
+    return changeStatus(command, ProductStatus.ACTIVE, now);
   }
 
   @Override
   public ApproveRejectProductTxnResult reject(ApproveRejectProductCommand command, Instant now) {
-    return null;
+    return changeStatus(command, ProductStatus.REJECTED, now);
+  }
+
+  private ApproveRejectProductTxnResult changeStatus(
+      ApproveRejectProductCommand command, ProductStatus status, Instant now) {
+    // 1) Product 상태 변경 요청 검증
+    validator.validateApproveRejectTxn(command, now);
+
+    // 2) Commerce Catalog Outbox 식별자 생성
+    String outboxId = generateId();
+
+    // 3) Product 상태 변경과 Outbox 저장을 원자적으로 처리
+    dynamoDb.transactWriteItems(
+        TransactWriteItemsRequest.builder()
+            .transactItems(
+                TransactWriteItem.builder()
+                    .update(
+                        ProductTxnRequestMapper
+                            .buildUpdateProductStatus(
+                                productTable,
+                                command,
+                                status,
+                                now))
+                    .build(),
+                TransactWriteItem.builder()
+                    .put(
+                        CommerceCatalogOutboxPutMapper
+                            .buildPatchProductOutboxPut(
+                                commerceCatalogOutboxTable,
+                                outboxId,
+                                command.getId(),
+                                command.getCatalogPayloadToJson(),
+                                now))
+                    .build())
+            .build());
+
+    // 4) Product 상태 변경 결과 반환
+    return ApproveRejectProductTxnResult.of(
+        command.getId(),
+        status,
+        now);
   }
 
   private String generateId(){

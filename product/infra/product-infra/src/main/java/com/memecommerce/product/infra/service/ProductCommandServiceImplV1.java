@@ -10,6 +10,7 @@ import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
 import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
 import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
+import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
 import com.memecommerce.product.port.usecase.result.PatchTxnResult;
 import java.time.Clock;
@@ -25,13 +26,13 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
   private final ProductTxnRepositoryV1 productTxnRepository;
 
   @Override
-  public Product approve(ApproveRejectProductCommand command) {
-    return productAtomicRepository.approve(command, getNow());
+  public ApproveRejectProductTxnResult approve(ApproveRejectProductCommand command) {
+    return productTxnRepository.approve(command, getNow());
   }
 
   @Override
-  public Product reject(ApproveRejectProductCommand command) {
-    return productAtomicRepository.reject(command, getNow());
+  public ApproveRejectProductTxnResult reject(ApproveRejectProductCommand command) {
+    return productTxnRepository.reject(command, getNow());
   }
   @Override
   public Product softDelete(SoftDeleteRestoreProductCommand command) {
