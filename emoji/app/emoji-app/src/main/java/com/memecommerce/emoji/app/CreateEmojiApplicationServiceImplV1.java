@@ -36,6 +36,7 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
   private final EmojiCommandServiceV1 emojiCommandService;
   private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
+  // commit test
   @Override
   public CreateEmojiPackResponse create(CreateEmojiPackRequest request) {
     // 1) 파일 저장에 필요한 사용자 정보를 조회한다.
