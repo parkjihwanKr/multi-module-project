@@ -100,7 +100,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         )
         .expressionAttributeValues(
             Map.of(
-                EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiPackStatus.PENDING.getCode()),
+                EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiPackStatus.REVIEW_PENDING.getCode()),
                 EmojiDdbConstants.VALUE_NAME, AttributeValue.fromS(patchEmojiPackCommand.getName()),
                 EmojiDdbConstants.VALUE_DESCRIPTION,
                 AttributeValue.fromS(PatchEmojiItemMapper.nullToEmpty(
@@ -169,7 +169,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         )
         .expressionAttributeValues(
             Map.of(
-                EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiPackStatus.PENDING.getCode()),
+                EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiPackStatus.REVIEW_PENDING.getCode()),
                 EmojiDdbConstants.VALUE_STATUS, AttributeValue.fromS(nextStatus.getCode()),
                 EmojiDdbConstants.VALUE_EMOJI_IMAGE_REFS, AttributeValue.builder()
                     .l(CreateEmojiItemMapper.toEmojiImageRefAttributeValues(reviewedImageRefs))
@@ -310,7 +310,7 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
         )
         .expressionAttributeValues(
             Map.of(
-                EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiPackStatus.PENDING.getCode()),
+                EmojiDdbConstants.VALUE_PENDING, AttributeValue.fromS(EmojiPackStatus.REVIEW_PENDING.getCode()),
                 EmojiDdbConstants.VALUE_NAME, AttributeValue.fromS(command.getName()),
                 EmojiDdbConstants.VALUE_DESCRIPTION,
                 AttributeValue.fromS(PatchEmojiItemMapper.nullToEmpty(command.getDescription())),

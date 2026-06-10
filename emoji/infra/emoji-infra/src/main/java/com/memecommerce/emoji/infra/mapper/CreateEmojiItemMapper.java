@@ -4,6 +4,7 @@ import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiImageStatus;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.infra.constants.EmojiDdbConstants;
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,9 +19,18 @@ public final class CreateEmojiItemMapper extends EmojiItemMapper {
     item.put(EmojiDdbConstants.NAME, AttributeValue.fromS(emojiPack.getName()));
     item.put(EmojiDdbConstants.DESCRIPTION, AttributeValue.fromS(nullToEmpty(emojiPack.getDescription())));
     item.put(EmojiDdbConstants.STATUS, AttributeValue.fromS(emojiPack.getStatus().getCode()));
+    item.put(EmojiDdbConstants.TAGS, toTagsAttributeValue(emojiPack.getTags()));
+    putNumber(item, EmojiDdbConstants.PRICE, emojiPack.getPrice());
     item.put(EmojiDdbConstants.CREATED_AT, instantToEpochMillis(emojiPack.getCreatedAt()));
     item.put(EmojiDdbConstants.UPDATED_AT, instantToEpochMillis(emojiPack.getUpdatedAt()));
+    item.put(EmojiDdbConstants.SALE_START_AT, instantToEpochMillis(emojiPack.getSaleStartAt()));
+    item.put(EmojiDdbConstants.SALE_END_AT, instantToEpochMillis(emojiPack.getSaleEndAt()));
     item.put(EmojiDdbConstants.IS_DELETED, AttributeValue.builder().bool(emojiPack.getIsDeleted()).build());
+    item.put(EmojiDdbConstants.IS_DERIVATIVE, AttributeValue.builder().bool(emojiPack.getIsDerivative()).build());
+    item.put(EmojiDdbConstants.SEARCHABLE, AttributeValue.builder().bool(emojiPack.getSearchable()).build());
+    item.put(
+        EmojiDdbConstants.SEARCH_BOOST_SCORE,
+        AttributeValue.fromN(String.valueOf(emojiPack.getSearchBoostScore() == null ? 0L : emojiPack.getSearchBoostScore())));
 
     if (emojiPack.getVer() != null) {
       item.put(EmojiDdbConstants.VER, AttributeValue.fromN(String.valueOf(emojiPack.getVer())));
@@ -76,5 +86,27 @@ public final class CreateEmojiItemMapper extends EmojiItemMapper {
 
   private static AttributeValue instantToEpochMillis(java.time.Instant instant) {
     return AttributeValue.fromN(String.valueOf(instant.toEpochMilli()));
+  }
+
+  private static AttributeValue toTagsAttributeValue(
+      List<com.memecommerce.common.domain.catalog.CatalogTag> tags) {
+    if (tags == null || tags.isEmpty()) {
+      return AttributeValue.fromL(List.of());
+    }
+
+    return AttributeValue.fromL(
+        tags.stream()
+            .map(tag -> AttributeValue.fromS(tag.getCode()))
+            .toList());
+  }
+
+  private static void putNumber(
+      Map<String, AttributeValue> item,
+      String key,
+      BigDecimal value
+  ) {
+    if (value != null) {
+      item.put(key, AttributeValue.fromN(value.toPlainString()));
+    }
   }
 }

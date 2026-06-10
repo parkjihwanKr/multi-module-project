@@ -1,6 +1,11 @@
 package com.memecommerce.emoji.app;
 
+import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
+import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.port.app.CreateEmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
@@ -11,47 +16,102 @@ import com.memecommerce.emoji.port.usecase.response.CreateEmojiPackResponse;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileItemCommand;
+import com.memecommerce.file.port.usecase.command.emoji.EmojiFileCleanupCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserFileIdentitySnapshot;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicationServiceV1 {
 
+  private final Clock clock;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
   private final EmojiCommandServiceV1 emojiCommandService;
+  private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
   @Override
   public CreateEmojiPackResponse create(CreateEmojiPackRequest request) {
-    // 1) 파일 저장에 필요한 사용자 스냅샷 조회
+    // 1) 파일 저장에 필요한 사용자 정보를 조회한다.
     UserFileIdentitySnapshot userFileIdentitySnapshot =
         userQueryOutboundPort.getUserFileIdentitySnapshot(request.getSub());
 
-    // 2) 공통 사용자 정보 + 개별 파일 목록으로 파일 생성 요청을 구성
+    // 2) 파일 생성 요청을 구성한다.
     CreateEmojiFileCommand createEmojiFileCommand =
         toCreateEmojiFileCommand(userFileIdentitySnapshot, request.getEmojiImageRequests());
 
-    // 3) 실제 저장된 파일 결과를 먼저 확보
-    List<FileSnapshot> fileSnapshotList =
-        fileOutboundPort.createEmojiImageFiles(createEmojiFileCommand);
+    EmojiFileCleanupCommand cleanupHandle = null;
+    boolean fileTaskDone = false;
 
-    // 4) 저장 결과(FileSnapshot) 기준으로 이모지 이미지 커맨드를 구성
-    List<CreateEmojiImageCommand> emojiImageCommands =
-        toCreateEmojiImageCommands(fileSnapshotList, request.getEmojiImageRequests());
+    try {
+      // 3) 파일을 생성하고 실패 보상용 cleanup handle을 확보한다.
+      cleanupHandle =
+          fileOutboundPort.createEmojiImageFilesWithCleanupHandle(createEmojiFileCommand);
+      fileTaskDone = cleanupHandle != null && !cleanupHandle.isEmpty();
 
-    // 5) 이모지를 생성
-    CreateEmojiPackCommand emojiCommand = CreateEmojiPackCommand.of(
-        request.getName(), request.getDescription(),
-        request.getSub(), request.isDerivative(), emojiImageCommands);
+      List<FileSnapshot> fileSnapshotList =
+          cleanupHandle == null ? List.of() : cleanupHandle.getFileSnapshots();
 
-    EmojiPack emojiPack = emojiCommandService.create(emojiCommand);
+      // 4) 저장된 파일 기준으로 Emoji 이미지 커맨드를 구성한다.
+      List<CreateEmojiImageCommand> emojiImageCommands =
+          toCreateEmojiImageCommands(fileSnapshotList, request.getEmojiImageRequests());
 
-    // 6) 생성 결과를 응답으로 변환
-    return CreateEmojiPackResponse.from(emojiPack);
+      String emojiId = UUID.randomUUID().toString();
+      long searchBoostScore = 0L;
+      EmojiPackStatus status = EmojiPackStatus.REVIEW_PENDING;
+      Instant now = Instant.now(clock);
+
+      String commerceCatalogPayload =
+          commerceCatalogOutboxOutboundPort.serialize(
+              SerializeProductCatalogCommand.of(
+                  emojiId,
+                  request.getName(),
+                  request.getDescription(),
+                  request.getPrice().toPlainString(),
+                  null,
+                  null,
+                  userFileIdentitySnapshot.getSub(),
+                  userFileIdentitySnapshot.getNickname(),
+                  resolvePrimaryImageKey(fileSnapshotList, request.getEmojiImageRequests()),
+                  request.getTags().stream().map(CatalogTag::getCode).toList(),
+                  request.isSearchable(),
+                  searchBoostScore,
+                  status.getCode(),
+                  UseCaseSupport.isoInstant(now),
+                  UseCaseSupport.isoInstant(request.getSaleStartAt()),
+                  UseCaseSupport.isoInstant(request.getSaleEndAt())
+              ));
+
+      // 5) EmojiPack과 Commerce Catalog Outbox를 생성한다.
+      CreateEmojiPackCommand emojiCommand = CreateEmojiPackCommand.of(
+          emojiId,
+          request.getName(),
+          request.getDescription(),
+          request.getSub(),
+          request.isDerivative(),
+          emojiImageCommands,
+          request.getTags(),
+          request.getPrice(),
+          request.getSaleStartAt(),
+          request.getSaleEndAt(),
+          request.isSearchable(),
+          searchBoostScore,
+          commerceCatalogPayload);
+
+      EmojiPack emojiPack = emojiCommandService.create(emojiCommand);
+
+      // 6) 생성 결과를 응답으로 변환한다.
+      return CreateEmojiPackResponse.from(emojiPack);
+    } catch (Exception exception) {
+      enqueueCleanupQuietly(cleanupHandle, fileTaskDone);
+      throw exception;
+    }
   }
 
   private CreateEmojiFileCommand toCreateEmojiFileCommand(
@@ -92,5 +152,36 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
           imageRequest.getIsPrimary()));
     }
     return commands;
+  }
+
+  private String resolvePrimaryImageKey(
+      List<FileSnapshot> fileSnapshotList,
+      List<CreateEmojiImageRequest> requestEmojiImageList
+  ) {
+    if (fileSnapshotList == null || fileSnapshotList.isEmpty()) {
+      return null;
+    }
+
+    for (int i = 0; i < fileSnapshotList.size(); i++) {
+      CreateEmojiImageRequest imageRequest = requestEmojiImageList.get(i);
+      if (Boolean.TRUE.equals(imageRequest.getIsPrimary())) {
+        return fileSnapshotList.get(i).getKey();
+      }
+    }
+
+    return fileSnapshotList.get(0).getKey();
+  }
+
+  private void enqueueCleanupQuietly(
+      EmojiFileCleanupCommand cleanupHandle,
+      boolean fileTaskDone
+  ) {
+    if (!fileTaskDone) return;
+
+    try {
+      fileOutboundPort.enqueueEmojiFileCleanupOutbox(cleanupHandle);
+    } catch (Exception ignore) {
+      // CloudWatch 알람과 배치 경계에서 처리한다.
+    }
   }
 }

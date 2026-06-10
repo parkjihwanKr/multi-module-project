@@ -5,6 +5,7 @@ import java.util.Locale;
 public enum CommerceCatalogEventType {
   CREATED,
   UPDATED,
+  REJECTED,
   APPROVED,
   RESTORED,
   DELETED;

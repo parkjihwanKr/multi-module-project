@@ -12,14 +12,14 @@ public class CommerceCatalogRepositorySupport {
 
   static String requireTable(String table) {
     if (table == null || table.isBlank()) {
-      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.CONFLICT);
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.REQUIRED_DDB_TABLE);
     }
     return table;
   }
 
   static DynamoDbClient requireDynamoDbClient(DynamoDbClient dynamoDbClient) {
     if (dynamoDbClient == null) {
-      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.CONFLICT);
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.NOT_CONNECT_DDB_TABLE);
     }
     return dynamoDbClient;
   }

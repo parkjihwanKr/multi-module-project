@@ -9,13 +9,13 @@ public final class EmojiPackStatusConverter implements AttributeConverter<EmojiP
 
   @Override
   public AttributeValue transformFrom(EmojiPackStatus input) {
-    String s = (input == null ? EmojiPackStatus.PENDING : input).getCode();
+    String s = (input == null ? EmojiPackStatus.REVIEW_PENDING : input).getCode();
     return AttributeValue.fromS(s);
   }
 
   @Override
   public EmojiPackStatus transformTo(AttributeValue av) {
-    if (av == null || av.s() == null) return EmojiPackStatus.PENDING;
+    if (av == null || av.s() == null) return EmojiPackStatus.REVIEW_PENDING;
     return EmojiPackStatus.from(av.s());
   }
 

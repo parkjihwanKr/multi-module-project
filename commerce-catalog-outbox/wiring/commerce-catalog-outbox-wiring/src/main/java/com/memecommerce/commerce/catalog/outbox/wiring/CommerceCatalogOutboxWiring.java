@@ -9,7 +9,7 @@ import java.util.Optional;
 public class CommerceCatalogOutboxWiring {
   private CommerceCatalogOutboxWiring(){}
   private static final String COMMERCE_CATALOG_OUTBOX_TABLE
-      = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE "))
+      = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE"))
       .orElse("memecommerce-catalog-outbox");
   private static volatile ObjectMapper cachedObjectMapper;
   private static volatile CommerceCatalogOutboxOutboundPortV1 cachedCommerceCatalogOutboxOutboundPort;

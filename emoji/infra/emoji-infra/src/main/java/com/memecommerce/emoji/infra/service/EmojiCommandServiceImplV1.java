@@ -6,6 +6,7 @@ import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.domain.factory.EmojiFactory;
 import com.memecommerce.emoji.port.repository.EmojiAtomicRepositoryV1;
+import com.memecommerce.emoji.port.repository.EmojiTxnRepositoryV1;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
@@ -25,13 +26,11 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
   private final Clock clock;
   private final EmojiFactory emojiFactory;
   private final EmojiAtomicRepositoryV1 emojiAtomicRepository;
+  private final EmojiTxnRepositoryV1 emojiTxnRepository;
 
   @Override
   public EmojiPack create(CreateEmojiPackCommand createEmojiPackCommand) {
-    // 1) 현재 시간 기록
-    Instant now = getNow();
-
-    // 2) 이미지 참조 목록 생성
+    /// 2) 이미지 참조 목록 생성
     List<EmojiImageRef> emojiImageRefs = getEmojiImageRefs(createEmojiPackCommand.getEmojiImageRefList());
 
     // 3) 대표 이미지 보정
@@ -42,12 +41,20 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
 
     // 5) Emoji 생성
     EmojiPack emojiPack = emojiFactory.of(
+        createEmojiPackCommand.getId(),
         createEmojiPackCommand.getName(), createEmojiPackCommand.getDescription(),
         createEmojiPackCommand.getOwnerSub(), primaryImageKey, normalizedImageRefs,
-        createEmojiPackCommand.isDerivative(), now);
+        createEmojiPackCommand.isDerivative(),
+        createEmojiPackCommand.getTags(),
+        createEmojiPackCommand.getPrice(),
+        createEmojiPackCommand.getSaleStartAt(),
+        createEmojiPackCommand.getSaleEndAt(),
+        createEmojiPackCommand.isSearchable(),
+        createEmojiPackCommand.getSearchBoostScore(),
+        getNow());
 
     // 6) 저장 및 반환
-    emojiAtomicRepository.create(emojiPack);
+    emojiTxnRepository.create(emojiPack, createEmojiPackCommand.getCatalogPayload(), getNow());
     return emojiPack;
   }
 

@@ -1,5 +1,6 @@
 package com.memecommerce.emoji.infra.mapper;
 
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiImageStatus;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
@@ -7,6 +8,7 @@ import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.infra.constants.EmojiDdbConstants;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -15,19 +17,26 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 public class EmojiItemMapper {
   public static EmojiPack toDomain(Map<String, AttributeValue> item) {
     try {
-      return EmojiPack.Builder.builder()
+      return EmojiPack.builder()
           .id(getString(item, EmojiDdbConstants.ID))
           .name(getString(item, EmojiDdbConstants.NAME))
           .description(emptyToNull(getString(item, EmojiDdbConstants.DESCRIPTION)))
           .status(EmojiPackStatus.from(getString(item, EmojiDdbConstants.STATUS)))
+          .tags(toCatalogTags(item.get(EmojiDdbConstants.TAGS)))
+          .price(getBigDecimal(item, EmojiDdbConstants.PRICE))
           .createdAt(getInstant(item, EmojiDdbConstants.CREATED_AT))
           .updatedAt(getInstant(item, EmojiDdbConstants.UPDATED_AT))
+          .saleStartAt(getInstantOrNull(item, EmojiDdbConstants.SALE_START_AT))
+          .saleEndAt(getInstantOrNull(item, EmojiDdbConstants.SALE_END_AT))
           .isDeleted(Boolean.TRUE.equals(getBoolean(item, EmojiDdbConstants.IS_DELETED)))
           .deletedAt(getInstantOrNull(item, EmojiDdbConstants.DELETED_AT))
           .ver(getLong(item, EmojiDdbConstants.VER))
           .ownerSub(getString(item, EmojiDdbConstants.OWNER_SUB))
           .primaryImageKey(emptyToNull(getString(item, EmojiDdbConstants.PRIMARY_IMAGE_KEY)))
           .emojiImageRefs(toEmojiImageRefs(item.get(EmojiDdbConstants.EMOJI_IMAGE_REFS)))
+          .isDerivative(Boolean.TRUE.equals(getBoolean(item, EmojiDdbConstants.IS_DERIVATIVE)))
+          .searchable(Boolean.TRUE.equals(getBoolean(item, EmojiDdbConstants.SEARCHABLE)))
+          .searchBoostScore(getLong(item, EmojiDdbConstants.SEARCH_BOOST_SCORE))
           .build();
     } catch (EmojiCustomException e) {
       throw e;
@@ -102,6 +111,31 @@ public class EmojiItemMapper {
           EmojiExceptionCode.INVALID_STORED_ITEM,
           "파라미터 안의 잘못된 숫자 타입이 설정 되었습니다. key=" + key);
     }
+  }
+
+  public static BigDecimal getBigDecimal(Map<String, AttributeValue> item, String key) {
+    AttributeValue value = item.get(key);
+    if (value == null || value.n() == null || value.n().isBlank()) return null;
+
+    try {
+      return new BigDecimal(value.n());
+    } catch (NumberFormatException e) {
+      throw new EmojiCustomException(
+          EmojiExceptionCode.INVALID_STORED_ITEM,
+          "invalid decimal attribute. key=" + key);
+    }
+  }
+
+  private static List<CatalogTag> toCatalogTags(AttributeValue value) {
+    if (value == null || value.l() == null || value.l().isEmpty()) {
+      return List.of();
+    }
+
+    return value.l().stream()
+        .map(AttributeValue::s)
+        .filter(code -> code != null && !code.isBlank())
+        .map(CatalogTag::fromCode)
+        .toList();
   }
 
   public static Instant getInstant(Map<String, AttributeValue> item, String key) {

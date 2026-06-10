@@ -43,7 +43,7 @@ public class CreateFileCleanupOutboxCommand {
         .pkList(pkList)
         .skList(skList)
         .reason("PRODUCT_CREATE_FAILED")
-        //.createdAt(now)
+        .now(now)
         //.attempts(0L)
         .build();
   }
