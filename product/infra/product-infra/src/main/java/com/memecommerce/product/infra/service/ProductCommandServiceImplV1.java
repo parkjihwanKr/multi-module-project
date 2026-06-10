@@ -1,6 +1,5 @@
 package com.memecommerce.product.infra.service;
 
-import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.factory.ProductFactoryV2;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
@@ -8,11 +7,13 @@ import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
-import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
+import com.memecommerce.product.port.usecase.result.PatchTagTxnResult;
 import com.memecommerce.product.port.usecase.result.PatchTxnResult;
+import com.memecommerce.product.port.usecase.result.SoftDeleteProductTxnResult;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -35,13 +36,13 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
     return productTxnRepository.reject(command, getNow());
   }
   @Override
-  public Product softDelete(SoftDeleteRestoreProductTxnCommand command) {
-    return productAtomicRepository.softDelete(command, getNow());
+  public SoftDeleteProductTxnResult softDelete(SoftDeleteRestoreProductTxnCommand command) {
+    return productTxnRepository.softDelete(command, getNow());
   }
 
   @Override
-  public Product restore(SoftDeleteRestoreProductTxnCommand command) {
-    return productAtomicRepository.restore(command, getNow());
+  public SoftDeleteProductTxnResult restore(SoftDeleteRestoreProductTxnCommand command) {
+    return productTxnRepository.restore(command, getNow());
   }
 
   @Override
@@ -55,8 +56,8 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
   }
 
   @Override
-  public Product patchTag(PatchProductTagsTxnCommand command) {
-    return productAtomicRepository.patchTags(command, getNow());
+  public PatchTagTxnResult patchTag(PatchProductTagsTxnCommand command) {
+    return productTxnRepository.patchTags(command, getNow());
   }
 
   @Override

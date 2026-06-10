@@ -93,10 +93,10 @@ public class PatchProductRequest {
       ValidationAssert.requireTrue(
           this.imageKeyList.contains(this.coverImageKey),
           "coverImageKey는 imageKeyList에 포함되어야 합니다.");
-
-      this.saleStartAt = Instant.parse(saleStartAt);
-      this.saleEndAt = Instant.parse(saleEndAt);
     }
+
+    this.saleStartAt = Instant.parse(saleStartAt);
+    this.saleEndAt = Instant.parse(saleEndAt);
   }
 
   public static PatchProductRequest of(

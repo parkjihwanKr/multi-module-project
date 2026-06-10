@@ -1,7 +1,7 @@
 package com.memecommerce.product.port.usecase.response;
 
-import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.product.port.usecase.result.PatchTagTxnResult;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -25,14 +25,14 @@ public class PatchProductTagsResponse {
     this.updatedAt = updatedAt;
   }
 
-  public static PatchProductTagsResponse from(Product after) {
-    if (after == null) {
+  public static PatchProductTagsResponse from(PatchTagTxnResult afterResult) {
+    if (afterResult == null) {
       return null;
     }
     return PatchProductTagsResponse.builder()
-        .id(after.getId())
-        .productTags(toTagCodes(after.getTags()))
-        .updatedAt(after.getUpdatedAt())
+        .id(afterResult.getId())
+        .productTags(toTagCodes(afterResult.getTags()))
+        .updatedAt(afterResult.getUpdatedAt())
         .build();
   }
 

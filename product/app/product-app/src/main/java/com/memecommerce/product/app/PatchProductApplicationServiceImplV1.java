@@ -20,6 +20,7 @@ import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
 import com.memecommerce.product.port.usecase.response.PatchProductResponse;
 import com.memecommerce.product.port.usecase.response.PatchProductTagsResponse;
+import com.memecommerce.product.port.usecase.result.PatchTagTxnResult;
 import com.memecommerce.product.port.usecase.result.PatchTxnResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
@@ -104,26 +105,27 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
     // 3) 태그 수정 가능한지 확인
     policies.validatePatchTags(request, userIdentitySnapshot, before);
 
-//    String productCatalogPayloadToJson =
-//        commerceCatalogOutboxOutboundPort.serialize(
-//            SerializeProductCatalogCommand.of(
-//                before.getId(), request.getName(), request.getDescription(),
-//                request.getPrice().toPlainString(), request.getColor().getCode(),
-//                request.getSize().getCode(), before.getUserSub(),
-//                before.getOwnerNickname(), request.getCoverImageKey(),
-//                request.getTags().stream().map(CatalogTag::getCode).toList(),
-//                request.isSearchable(), before.getSearchBoostScore(),
-//                before.getStatus().getCode(),
-//                UseCaseSupport.isoInstant(before.getCreatedAt()),
-//                UseCaseSupport.isoInstant(request.getSaleStartAt()),
-//                UseCaseSupport.isoInstant(request.getSaleEndAt())));
+    String productCatalogPayloadToJson =
+        commerceCatalogOutboxOutboundPort.serialize(
+            SerializeProductCatalogCommand.of(
+                before.getId(), before.getName(), before.getDescription(),
+                before.getPrice().toPlainString(), before.getColor().getCode(),
+                before.getSize().getCode(), before.getUserSub(),
+                before.getOwnerNickname(), before.getCoverImageKey(),
+                request.getProductTags().stream().map(CatalogTag::getCode).toList(),
+                before.isSearchable(), before.getSearchBoostScore(),
+                before.getStatus().getCode(),
+                UseCaseSupport.isoInstant(before.getCreatedAt()),
+                UseCaseSupport.isoInstant(before.getSaleStartAt()),
+                UseCaseSupport.isoInstant(before.getSaleEndAt())));
 
     // 4) 상품 태그 수정
-    Product after = productCommandService.patchTag(
-        PatchProductTagsTxnCommand.from(before.getId(), before.getVer(), request));
+    PatchTagTxnResult afterResult = productCommandService.patchTag(
+        PatchProductTagsTxnCommand.from(
+            before.getId(), before.getVer(), request, productCatalogPayloadToJson));
 
     // 5) 최종 응답
-    return PatchProductTagsResponse.from(after);
+    return PatchProductTagsResponse.from(afterResult);
   }
 
   private void enqueueCleanupQuietly(

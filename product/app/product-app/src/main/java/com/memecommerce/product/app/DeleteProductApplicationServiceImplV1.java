@@ -13,6 +13,7 @@ import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
+import com.memecommerce.product.port.usecase.result.SoftDeleteProductTxnResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.time.Clock;
@@ -82,7 +83,7 @@ public class DeleteProductApplicationServiceImplV1
             );
 
     // 6) 상품 상태 변경
-    Product after =
+    SoftDeleteProductTxnResult afterResult =
         request.isFlags()
             ? commandService.softDelete(command)
             : commandService.restore(command);
@@ -91,18 +92,18 @@ public class DeleteProductApplicationServiceImplV1
     sendProductStatusQuietly(
         request.isFlags()
             ? SendProductStatusCommand.softDeleted(
-            after.getUserSub(),
-            after.getUserSub(),
-            after.getId(),
-            after.getName(),
-            after.getOwnerNickname()
+            afterResult.getSub(),
+            afterResult.getSub(),
+            afterResult.getId(),
+            product.getName(),
+            product.getOwnerNickname()
         )
             : SendProductStatusCommand.restored(
-                after.getUserSub(),
-                after.getUserSub(),
-                after.getId(),
-                after.getName(),
-                after.getOwnerNickname()
+                afterResult.getSub(),
+                afterResult.getSub(),
+                afterResult.getId(),
+                product.getName(),
+                product.getOwnerNickname()
             )
     );
   }

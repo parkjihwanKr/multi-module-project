@@ -56,7 +56,7 @@ public class ProductValidator {
     requireNonBlank(ProductDdbSchema.FIELD_NAME, command.getName());
     requireNonNull(ProductDdbSchema.FIELD_PRICE, command.getPrice());
     requirePositive(ProductDdbSchema.FIELD_PRICE, command.getPrice());
-    requireNonBlank(ProductDdbSchema.FIELD_STATUS, command.getStatus());
+    requireNonBlank(ProductDdbSchema.FIELD_STATUS, command.getStatus().getCode());
     requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, now);
     requireNonNull(ProductDdbSchema.FIELD_CREATED_AT, command.getCreatedAt());
     requirePositiveIfPresent(ProductDdbSchema.FIELD_TOTAL_QTY, command.getQuantity());

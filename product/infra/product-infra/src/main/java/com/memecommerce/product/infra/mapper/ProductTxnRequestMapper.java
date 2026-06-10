@@ -6,6 +6,7 @@ import com.memecommerce.product.infra.constants.ProductDdbExpressions;
 import com.memecommerce.product.infra.constants.ProductDdbSchema;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
 import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import java.time.Instant;
@@ -379,6 +380,49 @@ public final class ProductTxnRequestMapper {
         .updateExpression(updateExpression)
         .expressionAttributeNames(expressionAttributeNames)
         .expressionAttributeValues(expressionAttributeValues)
+        .build();
+  }
+
+  public static Update buildUpdateProductTag(
+      String productTable,
+      PatchProductTagsTxnCommand command,
+      Instant now
+  ) {
+    // 1) Product 태그 수정에 필요한 필드명 매핑
+    Map<String, String> names =
+        namesOfProduct(
+            ProductDdbSchema.FIELD_ID,
+            ProductDdbSchema.FIELD_TAGS,
+            ProductDdbSchema.FIELD_UPDATED_AT,
+            ProductDdbSchema.FIELD_VER);
+
+    // 2) UpdateExpression과 ConditionExpression에서 사용할 값 매핑
+    Map<String, AttributeValue> values =
+        Map.of(
+            ProductDdbExpressions.valueTags(),
+            toProductTagList(command.getProductTags()),
+
+            ProductDdbExpressions.valueUpdatedAt(),
+            AttributeValue.fromN(Long.toString(now.toEpochMilli())),
+
+            ProductDdbExpressions.valueExpectedVer(),
+            AttributeValue.fromN(Long.toString(command.getExpectedVer())),
+
+            ProductDdbExpressions.valueOne(),
+            AttributeValue.fromN("1"));
+
+    // 3) 상품이 존재하고 요청 버전이 현재 버전과 일치할 때만 태그 수정
+    return Update.builder()
+        .tableName(productTable)
+        .key(
+            Map.of(
+                ProductDdbSchema.FIELD_ID,
+                AttributeValue.fromS(command.getId())))
+        .updateExpression(ProductDdbExpressions.updatePatchTags())
+        .conditionExpression(
+            ProductDdbExpressions.conditionExistsIdAndExpectedVer())
+        .expressionAttributeNames(names)
+        .expressionAttributeValues(values)
         .build();
   }
 

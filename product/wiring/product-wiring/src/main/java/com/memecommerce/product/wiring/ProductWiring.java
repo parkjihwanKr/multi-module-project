@@ -368,16 +368,16 @@ public final class ProductWiring {
       cachedApplicationService =
           new ProductApplicationServiceImplV1(
               approveRejectProductApplicationService(
-                  userQueryOutboundPort, notificationCommandOutboundPort),
+                  userQueryOutboundPort, notificationCommandOutboundPort, commerceCatalogOutboundPort),
               checkProductApplicationService(),
               createProductApplicationService(
                   userQueryOutboundPort, fileOutboundPort, commerceCatalogOutboundPort),
               deleteProductApplicationService(
-                  userQueryOutboundPort, notificationCommandOutboundPort),
+                  userQueryOutboundPort, notificationCommandOutboundPort, commerceCatalogOutboundPort),
               getProductApplicationService(
                   userQueryOutboundPort),
               patchProductApplicationService(
-                  userQueryOutboundPort, fileOutboundPort, inventoryQueryOutboundPort),
+                  userQueryOutboundPort, fileOutboundPort, inventoryQueryOutboundPort, commerceCatalogOutboundPort),
               request -> searchProductApplicationService().search(request));
       return cachedApplicationService;
     }
@@ -423,7 +423,8 @@ public final class ProductWiring {
 
   public static DeleteProductApplicationServiceV1 deleteProductApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
+      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort) {
     DeleteProductApplicationServiceV1 local = cachedDeleteApplicationService;
     if (local != null) return local;
 
@@ -436,6 +437,7 @@ public final class ProductWiring {
               productPolicies(),
               userQueryOutboundPort,
               notificationCommandOutboundPort,
+              commerceCatalogOutboxOutboundPort,
               clock());
       return cachedDeleteApplicationService;
     }
@@ -443,7 +445,8 @@ public final class ProductWiring {
 
   public static ApproveRejectProductApplicationServiceV1 approveRejectProductApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
+      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort) {
     ApproveRejectProductApplicationServiceV1 local = cachedApproveRejectApplicationService;
     if (local != null) return local;
 
@@ -455,7 +458,8 @@ public final class ProductWiring {
               commandService(),
               productPolicies(),
               userQueryOutboundPort,
-              notificationCommandOutboundPort);
+              notificationCommandOutboundPort,
+              commerceCatalogOutboxOutboundPort);
       return cachedApproveRejectApplicationService;
     }
   }
@@ -477,7 +481,8 @@ public final class ProductWiring {
   public static PatchProductApplicationServiceV1 patchProductApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
       FileOutboundPortV1 fileOutboundPort,
-      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort
+      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
+      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort
   ) {
     PatchProductApplicationServiceV1 local = cachedPatchApplicationService;
     if (local != null) return local;
@@ -487,7 +492,8 @@ public final class ProductWiring {
       cachedPatchApplicationService =
           new PatchProductApplicationServiceImplV1(
               queryService(), commandService(), productPolicies(),
-              userQueryOutboundPort, fileOutboundPort, inventoryQueryOutboundPort);
+              userQueryOutboundPort, fileOutboundPort,
+              inventoryQueryOutboundPort, commerceCatalogOutboxOutboundPort);
       return cachedPatchApplicationService;
     }
   }

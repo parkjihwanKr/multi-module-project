@@ -125,9 +125,7 @@ public final class ProductDdbExpressions {
     return "SET "
         + ProductDdbTokens.NAME_TAGS + " = " + ProductDdbTokens.VALUE_TAGS
         + ", " + ProductDdbTokens.NAME_UPDATED_AT + " = " + ProductDdbTokens.VALUE_UPDATED_AT
-        + ", " + ProductDdbTokens.NAME_VER + " = if_not_exists("
-        + ProductDdbTokens.NAME_VER + ", " + ProductDdbTokens.VALUE_ZERO + ") + "
-        + ProductDdbTokens.VALUE_ONE;
+        + ", " + ProductDdbTokens.NAME_VER + " = " + ProductDdbTokens.NAME_VER + " + " + ProductDdbTokens.VALUE_ONE;
   }
 
   public static String updateIncrementViewCount() {
@@ -258,6 +256,15 @@ public final class ProductDdbExpressions {
       }
     }
     throw new IllegalArgumentException("Unsupported product field: " + field);
+  }
+
+  public static String conditionExistsIdAndExpectedVer() {
+    return "attribute_exists("
+        + ProductDdbTokens.NAME_ID
+        + ") AND "
+        + ProductDdbTokens.NAME_VER
+        + " = "
+        + ProductDdbTokens.VALUE_EXPECTED_VER;
   }
 
   public static String valueName() {

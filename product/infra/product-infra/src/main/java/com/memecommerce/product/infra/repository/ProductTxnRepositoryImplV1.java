@@ -7,11 +7,14 @@ import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
 import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
+import com.memecommerce.product.port.usecase.result.PatchTagTxnResult;
 import com.memecommerce.product.port.usecase.result.PatchTxnResult;
+import com.memecommerce.product.port.usecase.result.SoftDeleteProductTxnResult;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -213,19 +216,61 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
   }
 
   @Override
-  public void softDelete(
-      SoftDeleteRestoreProductTxnCommand command,
-      Instant now
-  ) {
+  public SoftDeleteProductTxnResult softDelete(
+      SoftDeleteRestoreProductTxnCommand command, Instant now) {
     changeStatusAndDeletedAt(command, now);
+    return SoftDeleteProductTxnResult.from(command, ProductStatus.DELETED);
   }
 
   @Override
-  public void restore(
-      SoftDeleteRestoreProductTxnCommand command,
+  public SoftDeleteProductTxnResult restore(
+      SoftDeleteRestoreProductTxnCommand command, Instant now) {
+    changeStatusAndDeletedAt(command, now);
+    // 이전 상태가 현 상태로 무사히 변경되었다면, command의 PreviousStatus와 일치해야함.
+    return SoftDeleteProductTxnResult.from(command, command.getPreviousStatus());
+  }
+
+  @Override
+  public PatchTagTxnResult patchTags(
+      PatchProductTagsTxnCommand command,
       Instant now
   ) {
-    changeStatusAndDeletedAt(command, now);
+    // 1) 상품 태그 수정 트랜잭션 요청 검증
+    validator.validatePatchTags(command, now);
+
+    // 2) Commerce Catalog Outbox 식별자 생성
+    String outboxId = generateId();
+
+    // 3) Product 태그 수정과 Commerce Catalog Outbox 저장을
+    //    하나의 DynamoDB 트랜잭션으로 처리
+    dynamoDb.transactWriteItems(
+        TransactWriteItemsRequest.builder()
+            .transactItems(
+                TransactWriteItem.builder()
+                    .update(
+                        ProductTxnRequestMapper.buildUpdateProductTag(
+                            productTable,
+                            command,
+                            now))
+                    .build(),
+
+                TransactWriteItem.builder()
+                    .put(
+                        CommerceCatalogOutboxPutMapper
+                            .buildPatchProductOutboxPut(
+                                commerceCatalogOutboxTable,
+                                outboxId,
+                                command.getId(),
+                                command.getCatalogPayloadToJson(),
+                                now))
+                    .build())
+            .build());
+
+    // 4) 태그 수정 결과 반환
+    return PatchTagTxnResult.of(
+        command.getId(),
+        ProductTxnRequestMapper.safeList(command.getProductTags()),
+        now);
   }
 
   private ApproveRejectProductTxnResult changeStatus(
