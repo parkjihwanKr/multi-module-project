@@ -41,6 +41,36 @@ public final class EmojiDdbExpressions {
         + EmojiDdbTokens.VALUE_EXPECTED_VER;
   }
 
+  public static String conditionExistsIdAndOwnerSubAndExpectedVerAndNotRejected() {
+    return conditionExistsIdAndOwnerSubAndExpectedVer()
+        + " AND "
+        + EmojiDdbTokens.NAME_STATUS
+        + " <> "
+        + EmojiDdbTokens.VALUE_REJECTED;
+  }
+
+  public static String conditionExistsIdAndOwnerSubAndExpectedVerAndNotDeletedAndNotRejected() {
+    return conditionExistsIdAndOwnerSubAndExpectedVerAndNotRejected()
+        + " AND "
+        + EmojiDdbTokens.NAME_IS_DELETED
+        + " = "
+        + EmojiDdbTokens.VALUE_FALSE
+        + " AND attribute_not_exists("
+        + EmojiDdbTokens.NAME_DELETED_AT
+        + ")";
+  }
+
+  public static String conditionExistsIdAndOwnerSubAndExpectedVerAndDeletedAndNotRejected() {
+    return conditionExistsIdAndOwnerSubAndExpectedVerAndNotRejected()
+        + " AND ("
+        + EmojiDdbTokens.NAME_IS_DELETED
+        + " = "
+        + EmojiDdbTokens.VALUE_TRUE
+        + " OR attribute_exists("
+        + EmojiDdbTokens.NAME_DELETED_AT
+        + "))";
+  }
+
   public static String conditionExistsIdAndVerAndNotRejected() {
     return "attribute_exists("
         + EmojiDdbTokens.NAME_ID
@@ -134,7 +164,8 @@ public final class EmojiDdbExpressions {
 
   public static String updateApproveEmoji() {
     return "SET "
-        + EmojiDdbTokens.NAME_STATUS + " = " + EmojiDdbTokens.VALUE_STATUS
+        + EmojiDdbTokens.NAME_PREVIOUS_STATUS + " = " + EmojiDdbTokens.VALUE_PREVIOUS_STATUS
+        + ", " + EmojiDdbTokens.NAME_STATUS + " = " + EmojiDdbTokens.VALUE_STATUS
         + ", " + EmojiDdbTokens.NAME_EMOJI_IMAGE_REFS + " = "
         + EmojiDdbTokens.VALUE_EMOJI_IMAGE_REFS
         + ", " + EmojiDdbTokens.NAME_UPDATED_AT + " = " + EmojiDdbTokens.VALUE_UPDATED_AT
@@ -256,6 +287,10 @@ public final class EmojiDdbExpressions {
     return EmojiDdbTokens.VALUE_STATUS;
   }
 
+  public static String valuePreviousStatus() {
+    return EmojiDdbTokens.VALUE_PREVIOUS_STATUS;
+  }
+
   public static String valueTags() {
     return EmojiDdbTokens.VALUE_TAGS;
   }
@@ -318,6 +353,10 @@ public final class EmojiDdbExpressions {
 
   public static String valueFalse() {
     return EmojiDdbTokens.VALUE_FALSE;
+  }
+
+  public static String valueDeleteAt() {
+    return EmojiDdbTokens.VALUE_DELETE_AT;
   }
 
   public static String valuePending() {

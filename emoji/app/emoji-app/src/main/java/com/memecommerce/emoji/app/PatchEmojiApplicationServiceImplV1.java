@@ -16,7 +16,7 @@ import com.memecommerce.emoji.domain.entity.EmojiImageStatus;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.port.app.PatchEmojiApplicationServiceV1;
-import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
+import com.memecommerce.emoji.port.service.EmojiTxnServiceV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
 import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiImageCommand;
@@ -57,7 +57,7 @@ public class PatchEmojiApplicationServiceImplV1 implements PatchEmojiApplication
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
   private final EmojiQueryServiceV1 emojiQueryService;
-  private final EmojiCommandServiceV1 emojiCommandService;
+  private final EmojiTxnServiceV1 emojiCommandService;
   private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
   private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 

@@ -112,6 +112,7 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
     // 3) 승인 이후 상태를 응답용 도메인으로 재구성
     return command.getBefore()
         .toBuilder()
+        .previousStatus(command.getBefore().getStatus())
         .status(command.getNextStatus())
         .emojiImageRefs(command.getReviewedImageRefs())
         .primaryImageKey(EmojiTxnRequestMapper.resolvePrimaryImageKey(
@@ -179,12 +180,48 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
 
   @Override
   public void softDelete(SoftDeleteEmojiPackTxnCommand command, Instant now) {
+    // 1) EmojiPack 소프트 삭제 트랜잭션 요청 검증
+    validator.validateSoftDelete(command.getId(), now);
 
+    // 2) EmojiPack 소프트 삭제와 Commerce Catalog Outbox 저장을 하나의 트랜잭션으로 처리
+    transactWrite(
+        TransactWriteItem.builder()
+            .update(EmojiTxnRequestMapper.buildSoftDeleteUpdate(
+                emojiTable,
+                command,
+                now))
+            .build(),
+        TransactWriteItem.builder()
+            .put(EmojiCatalogOutboxPutMapper.buildPatchEmojiOutboxPut(
+                commerceCatalogOutboxTable,
+                generateId(),
+                command.getId(),
+                command.getCatalogPayloadToJson(),
+                now))
+            .build());
   }
 
   @Override
   public void restore(SoftDeleteEmojiPackTxnCommand command, Instant now) {
+    // 1) EmojiPack 복구 트랜잭션 요청 검증
+    validator.validateSoftDelete(command.getId(), now);
 
+    // 2) EmojiPack 복구와 Commerce Catalog Outbox 저장을 하나의 트랜잭션으로 처리
+    transactWrite(
+        TransactWriteItem.builder()
+            .update(EmojiTxnRequestMapper.buildRestoreUpdate(
+                emojiTable,
+                command,
+                now))
+            .build(),
+        TransactWriteItem.builder()
+            .put(EmojiCatalogOutboxPutMapper.buildPatchEmojiOutboxPut(
+                commerceCatalogOutboxTable,
+                generateId(),
+                command.getId(),
+                command.getCatalogPayloadToJson(),
+                now))
+            .build());
   }
 
   private Put buildApproveOutboxPut(ApproveEmojiPackCommand command, Instant now) {

@@ -10,7 +10,7 @@ import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageComma
 import com.memecommerce.emoji.port.usecase.command.SoftDeleteEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.result.PatchEmojiPackTxnResult;
 
-public interface EmojiCommandServiceV1 {
+public interface EmojiTxnServiceV1 {
   EmojiPack create(CreateEmojiPackCommand createEmojiPackCommand);
   PatchEmojiPackTxnResult patch(PatchEmojiPackTxnCommand patchEmojiPackCommand);
   EmojiPack approve(ApproveEmojiPackCommand approveEmojiPackCommand);

@@ -25,6 +25,7 @@ public final class EmojiPack {
   private final String name;
   private final String description;
   private final EmojiPackStatus status;
+  private final EmojiPackStatus previousStatus;
   private final List<CatalogTag> tags;
   private final BigDecimal price;
   private final Instant createdAt;
@@ -61,6 +62,12 @@ public final class EmojiPack {
   @DynamoDbAttribute("status")
   @DynamoDbConvertedBy(EmojiPackStatusConverter.class)
   public EmojiPackStatus getStatus() {
+    return status;
+  }
+
+  @DynamoDbAttribute("previousStatus")
+  @DynamoDbConvertedBy(EmojiPackStatusConverter.class)
+  public EmojiPackStatus getPreviousStatus() {
     return status;
   }
 
@@ -135,19 +142,11 @@ public final class EmojiPack {
   }
 
   @DynamoDbAttribute("isDerivative")
-  public boolean getIsDerivative() {
-    return isDerivative;
-  }
-
   public boolean isDerivative() {
     return isDerivative;
   }
 
   @DynamoDbAttribute("searchable")
-  public boolean getSearchable() {
-    return searchable;
-  }
-
   public boolean isSearchable() {
     return searchable;
   }
@@ -166,6 +165,7 @@ public final class EmojiPack {
         .id(id)
         .name(name)
         .description(description)
+        .previousStatus(previousStatus)
         .status(status)
         .tags(tags)
         .price(price)
@@ -185,11 +185,10 @@ public final class EmojiPack {
   }
 
   public static final class Builder {
-
     private String id;
     private String name;
     private String description;
-    private EmojiPackStatus status;
+    private EmojiPackStatus status, previousStatus;
     private List<CatalogTag> tags;
     private BigDecimal price;
     private Instant createdAt;
@@ -226,6 +225,11 @@ public final class EmojiPack {
 
     public Builder status(EmojiPackStatus value) {
       this.status = value;
+      return this;
+    }
+
+    public Builder previousStatus(EmojiPackStatus value) {
+      this.previousStatus = value;
       return this;
     }
 
@@ -310,6 +314,7 @@ public final class EmojiPack {
           name,
           description,
           status,
+          previousStatus,
           immutableList(tags),
           price,
           createdAt,

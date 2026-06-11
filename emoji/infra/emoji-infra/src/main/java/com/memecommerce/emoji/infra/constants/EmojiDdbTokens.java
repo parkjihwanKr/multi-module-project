@@ -10,6 +10,7 @@ public final class EmojiDdbTokens {
   public static final String NAME_NAME = "#name";
   public static final String NAME_DESCRIPTION = "#description";
   public static final String NAME_STATUS = "#status";
+  public static final String NAME_PREVIOUS_STATUS = "#previousStatus";
   public static final String NAME_TAGS = "#tags";
   public static final String NAME_PRICE = "#price";
   public static final String NAME_CREATED_AT = "#createdAt";
@@ -31,6 +32,7 @@ public final class EmojiDdbTokens {
   public static final String VALUE_NAME = ":name";
   public static final String VALUE_DESCRIPTION = ":description";
   public static final String VALUE_STATUS = ":status";
+  public static final String VALUE_PREVIOUS_STATUS = ":previousStatus";
   public static final String VALUE_TAGS = ":tags";
   public static final String VALUE_PRICE = ":price";
   public static final String VALUE_SALE_START_AT = ":saleStartAt";

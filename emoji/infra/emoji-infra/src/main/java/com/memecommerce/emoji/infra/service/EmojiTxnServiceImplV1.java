@@ -5,9 +5,8 @@ import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.domain.factory.EmojiFactory;
-import com.memecommerce.emoji.port.repository.EmojiAtomicRepositoryV1;
 import com.memecommerce.emoji.port.repository.EmojiTxnRepositoryV1;
-import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
+import com.memecommerce.emoji.port.service.EmojiTxnServiceV1;
 import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
@@ -23,11 +22,10 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
+public class EmojiTxnServiceImplV1 implements EmojiTxnServiceV1 {
 
   private final Clock clock;
   private final EmojiFactory emojiFactory;
-  private final EmojiAtomicRepositoryV1 emojiAtomicRepository;
   private final EmojiTxnRepositoryV1 emojiTxnRepository;
 
   @Override
@@ -72,12 +70,12 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
 
   @Override
   public void softDelete(SoftDeleteEmojiPackTxnCommand command){
-    emojiAtomicRepository.softDelete(command, getNow());
+    emojiTxnRepository.softDelete(command, getNow());
   }
 
   @Override
   public void restore(SoftDeleteEmojiPackTxnCommand command) {
-    emojiAtomicRepository.restore(command, getNow());
+    emojiTxnRepository.restore(command, getNow());
   }
 
   @Override

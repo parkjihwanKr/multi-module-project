@@ -14,6 +14,7 @@ import com.memecommerce.emoji.port.usecase.command.PatchEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
+import com.memecommerce.emoji.port.usecase.command.SoftDeleteEmojiPackTxnCommand;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -99,6 +100,40 @@ public final class EmojiTxnRequestMapper {
         .build();
   }
 
+  public static Update buildSoftDeleteUpdate(
+      String emojiTable,
+      SoftDeleteEmojiPackTxnCommand command,
+      Instant now
+  ) {
+    return Update.builder()
+        .tableName(emojiTable)
+        .key(buildEmojiKey(command.getId()))
+        .updateExpression(EmojiDdbExpressions.updateSoftDeleteEmoji())
+        .conditionExpression(
+            EmojiDdbExpressions
+                .conditionExistsIdAndOwnerSubAndExpectedVerAndNotDeletedAndNotRejected())
+        .expressionAttributeNames(EmojiDdbExpressions.namesForEmojiFields())
+        .expressionAttributeValues(buildSoftDeleteExpressionAttributeValues(command, now))
+        .build();
+  }
+
+  public static Update buildRestoreUpdate(
+      String emojiTable,
+      SoftDeleteEmojiPackTxnCommand command,
+      Instant now
+  ) {
+    return Update.builder()
+        .tableName(emojiTable)
+        .key(buildEmojiKey(command.getId()))
+        .updateExpression(EmojiDdbExpressions.updateRestoreEmoji())
+        .conditionExpression(
+            EmojiDdbExpressions
+                .conditionExistsIdAndOwnerSubAndExpectedVerAndDeletedAndNotRejected())
+        .expressionAttributeNames(EmojiDdbExpressions.namesForEmojiFields())
+        .expressionAttributeValues(buildRestoreExpressionAttributeValues(command, now))
+        .build();
+  }
+
   public static EmojiImageRef findPatchImageRef(
       List<PatchEmojiImageCommand> imageCommands,
       String emojiImageId
@@ -162,6 +197,8 @@ public final class EmojiTxnRequestMapper {
         stringAttribute(EmojiPackStatus.REVIEW_PENDING.getCode()),
         EmojiDdbExpressions.valueStatus(),
         stringAttribute(command.getNextStatus().getCode()),
+        EmojiDdbExpressions.valuePreviousStatus(),
+        stringAttribute(command.getBefore().getStatus().getCode()),
         EmojiDdbExpressions.valueEmojiImageRefs(),
         imageRefListFromRefsAttribute(command.getReviewedImageRefs()),
         EmojiDdbExpressions.valueUpdatedAt(),
@@ -214,6 +251,50 @@ public final class EmojiTxnRequestMapper {
             EmojiDdbExpressions.valueRejected(),
             stringAttribute(EmojiPackStatus.REJECTED.getCode())),
         Map.entry(EmojiDdbExpressions.valueOne(), numberAttribute(1L)));
+  }
+
+  private static Map<String, AttributeValue> buildSoftDeleteExpressionAttributeValues(
+      SoftDeleteEmojiPackTxnCommand command,
+      Instant now
+  ) {
+    return Map.of(
+        EmojiDdbExpressions.valueOwnerSub(),
+        stringAttribute(command.getOwnerSub()),
+        EmojiDdbExpressions.valueUpdatedAt(),
+        instantAttribute(now),
+        EmojiDdbExpressions.valueExpectedVer(),
+        numberAttribute(command.getExpectedVer()),
+        EmojiDdbExpressions.valueRejected(),
+        stringAttribute(EmojiPackStatus.REJECTED.getCode()),
+        EmojiDdbExpressions.valueFalse(),
+        boolAttribute(false),
+        EmojiDdbExpressions.valueTrue(),
+        boolAttribute(true),
+        EmojiDdbExpressions.valueDeleteAt(),
+        instantAttribute(now),
+        EmojiDdbExpressions.valueOne(),
+        numberAttribute(1L));
+  }
+
+  private static Map<String, AttributeValue> buildRestoreExpressionAttributeValues(
+      SoftDeleteEmojiPackTxnCommand command,
+      Instant now
+  ) {
+    return Map.of(
+        EmojiDdbExpressions.valueOwnerSub(),
+        stringAttribute(command.getOwnerSub()),
+        EmojiDdbExpressions.valueUpdatedAt(),
+        instantAttribute(now),
+        EmojiDdbExpressions.valueExpectedVer(),
+        numberAttribute(command.getExpectedVer()),
+        EmojiDdbExpressions.valueRejected(),
+        stringAttribute(EmojiPackStatus.REJECTED.getCode()),
+        EmojiDdbExpressions.valueFalse(),
+        boolAttribute(false),
+        EmojiDdbExpressions.valueTrue(),
+        boolAttribute(true),
+        EmojiDdbExpressions.valueOne(),
+        numberAttribute(1L));
   }
 
   private static AttributeValue imageRefListAttribute(List<PatchEmojiImageCommand> imageCommands) {

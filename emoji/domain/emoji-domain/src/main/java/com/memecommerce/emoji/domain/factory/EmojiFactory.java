@@ -21,6 +21,7 @@ public class EmojiFactory {
         .ver(1L)
         .name(name)
         .description(description)
+        .previousStatus(null)
         .status(EmojiPackStatus.REVIEW_PENDING)
         .ownerSub(ownerSub)
         .tags(tags)

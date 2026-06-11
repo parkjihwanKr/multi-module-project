@@ -7,7 +7,7 @@ import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.port.app.CreateEmojiApplicationServiceV1;
-import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
+import com.memecommerce.emoji.port.service.EmojiTxnServiceV1;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.constants.EmojiPackConstants;
@@ -34,7 +34,7 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
   private final Clock clock;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
-  private final EmojiCommandServiceV1 emojiCommandService;
+  private final EmojiTxnServiceV1 emojiCommandService;
   private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
   @Override

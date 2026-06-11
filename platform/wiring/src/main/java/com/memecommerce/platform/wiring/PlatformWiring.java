@@ -13,7 +13,7 @@ import com.memecommerce.commerce.catalog.port.app.CommerceCatalogApplicationServ
 import com.memecommerce.commerce.catalog.wiring.CatalogWiring;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
+import com.memecommerce.emoji.port.service.EmojiTxnServiceV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
 import com.memecommerce.emoji.wiring.EmojiWiring;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
@@ -233,7 +233,7 @@ public final class PlatformWiring {
 
   // Emoji BC
   private static volatile EmojiApplicationServiceV1 cachedEmojiApplicationService;
-  private static volatile EmojiCommandServiceV1 cachedEmojiCommandService;
+  private static volatile EmojiTxnServiceV1 cachedEmojiCommandService;
   private static volatile EmojiQueryServiceV1 cachedEmojiQueryService;
   private static volatile EmojiQueryOutboundPortV1 cachedEmojiQueryOutboundPort;
 
@@ -610,7 +610,7 @@ public final class PlatformWiring {
     }
   }
 
-  public static EmojiCommandServiceV1 emojiCommandService(){
+  public static EmojiTxnServiceV1 emojiCommandService(){
     if (cachedEmojiCommandService != null)
       return cachedEmojiCommandService;
 

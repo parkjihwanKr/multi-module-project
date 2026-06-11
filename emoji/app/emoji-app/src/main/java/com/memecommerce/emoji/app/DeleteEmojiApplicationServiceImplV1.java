@@ -10,7 +10,7 @@ import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.port.usecase.command.SoftDeleteEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.constants.EmojiPackConstants;
 import com.memecommerce.emoji.port.app.DeleteEmojiApplicationServiceV1;
-import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
+import com.memecommerce.emoji.port.service.EmojiTxnServiceV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.response.SoftDeleteEmojiPackResponse;
@@ -23,7 +23,7 @@ public class DeleteEmojiApplicationServiceImplV1 implements DeleteEmojiApplicati
 
   private final EmojiPolicies policies;
   private final EmojiQueryServiceV1 emojiQueryService;
-  private final EmojiCommandServiceV1 emojiCommandService;
+  private final EmojiTxnServiceV1 emojiCommandService;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
@@ -47,7 +47,8 @@ public class DeleteEmojiApplicationServiceImplV1 implements DeleteEmojiApplicati
     // 3) 요청
     //  - 저장되어있는 isDeleted를 반대로 하면 되니까, 이를 변수로 넘길 필요는 없음.
     SoftDeleteEmojiPackTxnCommand txnCommand
-        = SoftDeleteEmojiPackTxnCommand.of(before.getId(), catalogPayloadToJson);
+        = SoftDeleteEmojiPackTxnCommand.of(
+            before.getId(), catalogPayloadToJson, before.getOwnerSub(), before.getVer());
     if (request.isFlags()) emojiCommandService.softDelete(txnCommand);
     else emojiCommandService.restore(txnCommand);
 

@@ -6,19 +6,29 @@ import lombok.Getter;
 
 @Getter
 public class SoftDeleteEmojiPackTxnCommand {
+
   private final String id;
+  private final String ownerSub;
   private final String catalogPayloadToJson;
+  private final Long expectedVer;
 
   @Builder
-  private SoftDeleteEmojiPackTxnCommand(String id, String catalogPayloadToJson) {
+  private SoftDeleteEmojiPackTxnCommand(
+      String id, String ownerSub, String catalogPayloadToJson, Long expectedVer) {
     this.id = ValidationAssert.requireNonNull("id", id);
-    this.catalogPayloadToJson = ValidationAssert.requireNonNull("catalogPayloadToJson", catalogPayloadToJson);
+    this.ownerSub = ValidationAssert.requireNonNull("ownerSub", ownerSub);
+    this.catalogPayloadToJson =
+        ValidationAssert.requireNonNull("catalogPayloadToJson", catalogPayloadToJson);
+    this.expectedVer = ValidationAssert.requireNonNegative("expectedVer", expectedVer);
   }
 
-  public static SoftDeleteEmojiPackTxnCommand of(String id, String catalogPayloadToJson){
+  public static SoftDeleteEmojiPackTxnCommand of(
+      String id, String ownerSub, String catalogPayloadToJson, Long expectedVer) {
     return SoftDeleteEmojiPackTxnCommand.builder()
         .id(id)
+        .ownerSub(ownerSub)
         .catalogPayloadToJson(catalogPayloadToJson)
+        .expectedVer(expectedVer)
         .build();
   }
 }
