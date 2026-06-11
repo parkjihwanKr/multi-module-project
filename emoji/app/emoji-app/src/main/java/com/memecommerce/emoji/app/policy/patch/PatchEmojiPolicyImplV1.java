@@ -4,8 +4,9 @@ import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
-import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
+import com.memecommerce.emoji.port.usecase.request.PatchEmojiPackRequest;
 import com.memecommerce.user.port.snapshot.UserFileIdentitySnapshot;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -14,7 +15,7 @@ public class PatchEmojiPolicyImplV1 implements PatchEmojiPolicy{
 
   @Override
   public void validate(
-      PatchEmojiRequest request,
+      PatchEmojiPackRequest request,
       UserFileIdentitySnapshot userFileIdentitySnapshot,
       EmojiPack before) {
     if (before.getIsDeleted()) {
@@ -26,12 +27,13 @@ public class PatchEmojiPolicyImplV1 implements PatchEmojiPolicy{
       throw new EmojiCustomException(EmojiExceptionCode.UNAUTHORIZED);
     }
 
-    if (request.getName() == null && request.getDescription() == null
-        && !request.hasImageChanges()) {
+    if (!request.hasPatchValue()) {
       throw new EmojiCustomException(
           EmojiExceptionCode.INVALID_ARGUMENT,
-          "name, description, or images is required");
+          "수정할 값이 하나 이상 필요합니다.");
     }
+
+    validateMergedSalePeriod(request, before);
 
     if (!request.hasImageChanges()) return;
 
@@ -72,7 +74,20 @@ public class PatchEmojiPolicyImplV1 implements PatchEmojiPolicy{
     validatePartialPatchPrimary(request, before);
   }
 
-  private void validateFullReplacementPrimary(PatchEmojiRequest request) {
+  private void validateMergedSalePeriod(PatchEmojiPackRequest request, EmojiPack before) {
+    Instant saleStartAt =
+        request.hasSaleStartAtChange() ? request.getSaleStartAt() : before.getSaleStartAt();
+    Instant saleEndAt =
+        request.hasSaleEndAtChange() ? request.getSaleEndAt() : before.getSaleEndAt();
+
+    if (saleStartAt != null && saleEndAt != null && !saleEndAt.isAfter(saleStartAt)) {
+      throw new EmojiCustomException(
+          EmojiExceptionCode.INVALID_ARGUMENT,
+          "saleEndAt은 saleStartAt보다 이후여야 합니다.");
+    }
+  }
+
+  private void validateFullReplacementPrimary(PatchEmojiPackRequest request) {
     long primaryCount = request.getEmojiImageRequests().stream()
         .filter(image -> Boolean.TRUE.equals(image.getIsPrimary()))
         .count();
@@ -81,7 +96,7 @@ public class PatchEmojiPolicyImplV1 implements PatchEmojiPolicy{
     }
   }
 
-  private void validatePartialPatchPrimary(PatchEmojiRequest request, EmojiPack before) {
+  private void validatePartialPatchPrimary(PatchEmojiPackRequest request, EmojiPack before) {
     Map<String, PatchEmojiImageRequest> patchImageById = request.getEmojiImageRequests().stream()
         .collect(Collectors.toMap(PatchEmojiImageRequest::getId, image -> image));
     boolean hasNewPrimary = request.getEmojiImageRequests().stream()

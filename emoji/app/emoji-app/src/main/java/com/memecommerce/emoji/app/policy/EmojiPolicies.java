@@ -9,7 +9,7 @@ import com.memecommerce.emoji.app.policy.softdelete.SoftDeleteEmojiPolicy;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.port.usecase.request.ApproveEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageFileRequest;
-import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
+import com.memecommerce.emoji.port.usecase.request.PatchEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.ReplacePrimaryEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
@@ -27,7 +27,7 @@ public class EmojiPolicies {
   private final SoftDeleteEmojiPolicy softDelete;
   private final ReplacePrimaryEmojiImagePolicy replacePrimaryEmojiImage;
   public void validatePatch(
-      PatchEmojiRequest request,
+      PatchEmojiPackRequest request,
       UserFileIdentitySnapshot userFileIdentitySnapshot,
       EmojiPack before){
     patch.validate(request, userFileIdentitySnapshot, before);

@@ -27,10 +27,76 @@ public final class EmojiCatalogOutboxPutMapper {
       String payload,
       Instant now
   ) {
+    return buildEmojiOutboxPut(
+        tableName,
+        outboxId,
+        emojiId,
+        payload,
+        CommerceCatalogEventType.CREATED,
+        now);
+  }
+
+  public static Put buildPatchEmojiOutboxPut(
+      String tableName,
+      String outboxId,
+      String emojiId,
+      String payload,
+      Instant now
+  ) {
+    return buildEmojiOutboxPut(
+        tableName,
+        outboxId,
+        emojiId,
+        payload,
+        CommerceCatalogEventType.UPDATED,
+        now);
+  }
+
+  public static Put buildApproveEmojiOutboxPut(
+      String tableName,
+      String outboxId,
+      String emojiId,
+      String payload,
+      Instant now
+  ) {
+    return buildEmojiOutboxPut(
+        tableName,
+        outboxId,
+        emojiId,
+        payload,
+        CommerceCatalogEventType.APPROVED,
+        now);
+  }
+
+  public static Put buildRejectEmojiOutboxPut(
+      String tableName,
+      String outboxId,
+      String emojiId,
+      String payload,
+      Instant now
+  ) {
+    return buildEmojiOutboxPut(
+        tableName,
+        outboxId,
+        emojiId,
+        payload,
+        CommerceCatalogEventType.REJECTED,
+        now);
+  }
+
+  private static Put buildEmojiOutboxPut(
+      String tableName,
+      String outboxId,
+      String emojiId,
+      String payload,
+      CommerceCatalogEventType eventType,
+      Instant now
+  ) {
     requireText("tableName", tableName);
     requireText("outboxId", outboxId);
     requireText("emojiId", emojiId);
     requireText("payload", payload);
+    Objects.requireNonNull(eventType, "eventType must not be null");
     Objects.requireNonNull(now, "now must not be null");
 
     String occurredAt = now.toString();
@@ -43,7 +109,7 @@ public final class EmojiCatalogOutboxPutMapper {
     item.put(CommerceCatalogOutboxFields.FIELD_SOURCE_ID, stringValue(emojiId));
     item.put(
         CommerceCatalogOutboxFields.FIELD_EVENT_TYPE,
-        stringValue(CommerceCatalogEventType.CREATED.name()));
+        stringValue(eventType.name()));
     item.put(CommerceCatalogOutboxFields.FIELD_PAYLOAD, stringValue(payload));
     item.put(
         CommerceCatalogOutboxFields.FIELD_STATUS,

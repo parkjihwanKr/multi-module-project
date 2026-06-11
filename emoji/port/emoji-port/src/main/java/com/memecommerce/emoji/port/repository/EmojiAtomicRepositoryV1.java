@@ -9,7 +9,6 @@ import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageComma
 import java.time.Instant;
 
 public interface EmojiAtomicRepositoryV1 {
-  void create(EmojiPack emojiPack);
   EmojiPack patch(PatchEmojiPackCommand patchEmojiPackCommand, Instant now);
   EmojiPack approve(ApproveEmojiPackCommand approveEmojiPackCommand, Instant now);
   void softDelete(String id, Instant now);

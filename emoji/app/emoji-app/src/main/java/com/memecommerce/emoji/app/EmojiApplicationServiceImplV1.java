@@ -11,7 +11,7 @@ import com.memecommerce.emoji.port.usecase.request.CreateEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.GetEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.GetEmojiPackSummaryPageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageFileRequest;
-import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
+import com.memecommerce.emoji.port.usecase.request.PatchEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.ReplacePrimaryEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.response.ApproveEmojiPackResponse;
@@ -51,7 +51,7 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
   }
 
   @Override
-  public PatchEmojiResponse patch(PatchEmojiRequest request) {
+  public PatchEmojiResponse patch(PatchEmojiPackRequest request) {
     return patchEmojiApplicationService.patch(request);
   }
 

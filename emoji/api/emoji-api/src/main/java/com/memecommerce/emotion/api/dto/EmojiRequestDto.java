@@ -104,11 +104,7 @@ public final class EmojiRequestDto {
     private String description;
 
     @Valid
-    @Size(
-        min = 1,
-        max = 10,
-        message = "이모지 이미지는 1개 이상 10개 이하여야 합니다."
-    )
+    @Size(min = 1, max = 10, message = "이모지 이미지는 1개 이상 10개 이하여야 합니다.")
     private List<ImageDto> images;
 
     private Boolean isDerivative;
@@ -224,11 +220,7 @@ public final class EmojiRequestDto {
 
     @Valid
     @NotNull(message = "승인할 이모지 이미지 목록은 필수입니다.")
-    @Size(
-        min = 1,
-        max = 10,
-        message = "승인할 이모지 이미지는 1개 이상 10개 이하여야 합니다."
-    )
+    @Size(min = 1, max = 10, message = "승인할 이모지 이미지는 1개 이상 10개 이하여야 합니다.")
     private List<ApprovePackImageDto> images;
 
     @AssertTrue(message = "중복된 이모지 이미지 식별자가 포함될 수 없습니다.")

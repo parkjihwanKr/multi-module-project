@@ -14,6 +14,7 @@ public class PatchEmojiPackImageCommand {
   private final String emojiImageId;
   private final List<PatchEmojiImageCommand> emojiImageRefList;
   private final Long expectedVer;
+  private final String catalogPayload;
 
   @Builder
   private PatchEmojiPackImageCommand(
@@ -23,7 +24,8 @@ public class PatchEmojiPackImageCommand {
       String description,
       String emojiImageId,
       List<PatchEmojiImageCommand> emojiImageRefList,
-      Long expectedVer) {
+      Long expectedVer,
+      String catalogPayload) {
     this.emojiPackId = ValidationAssert.requireNonBlank("emojiPackId", emojiPackId);
     this.ownerSub = ValidationAssert.requireNonBlank("ownerSub", ownerSub);
     this.name = ValidationAssert.requireNonBlank("name", name);
@@ -40,6 +42,7 @@ public class PatchEmojiPackImageCommand {
         expectedVer != null && expectedVer > 0L,
         "expectedVer must be positive");
     this.expectedVer = expectedVer;
+    this.catalogPayload = ValidationAssert.requireNonBlank("catalogPayload", catalogPayload);
   }
 
   public static PatchEmojiPackImageCommand of(
@@ -49,7 +52,8 @@ public class PatchEmojiPackImageCommand {
       String description,
       String emojiImageId,
       List<PatchEmojiImageCommand> emojiImageRefList,
-      Long expectedVer) {
+      Long expectedVer,
+      String catalogPayload) {
     return PatchEmojiPackImageCommand.builder()
         .emojiPackId(emojiPackId)
         .ownerSub(ownerSub)
@@ -58,6 +62,7 @@ public class PatchEmojiPackImageCommand {
         .emojiImageId(emojiImageId)
         .emojiImageRefList(emojiImageRefList)
         .expectedVer(expectedVer)
+        .catalogPayload(catalogPayload)
         .build();
   }
 }

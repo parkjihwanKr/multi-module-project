@@ -10,6 +10,7 @@ import com.memecommerce.emoji.port.app.CreateEmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
+import com.memecommerce.emoji.port.usecase.constants.EmojiPackConstants;
 import com.memecommerce.emoji.port.usecase.request.CreateEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.CreateEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.response.CreateEmojiPackResponse;
@@ -36,7 +37,6 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
   private final EmojiCommandServiceV1 emojiCommandService;
   private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
-  // commit test
   @Override
   public CreateEmojiPackResponse create(CreateEmojiPackRequest request) {
     // 1) 파일 저장에 필요한 사용자 정보를 조회한다.
@@ -63,8 +63,7 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
       List<CreateEmojiImageCommand> emojiImageCommands =
           toCreateEmojiImageCommands(fileSnapshotList, request.getEmojiImageRequests());
 
-      String emojiId = UUID.randomUUID().toString();
-      long searchBoostScore = 0L;
+      String emojiId = generateId();
       EmojiPackStatus status = EmojiPackStatus.REVIEW_PENDING;
       Instant now = Instant.now(clock);
 
@@ -82,7 +81,7 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
                   resolvePrimaryImageKey(fileSnapshotList, request.getEmojiImageRequests()),
                   request.getTags().stream().map(CatalogTag::getCode).toList(),
                   request.isSearchable(),
-                  searchBoostScore,
+                  EmojiPackConstants.DEFAULT_SEARCH_BOOST_SCORE,
                   status.getCode(),
                   UseCaseSupport.isoInstant(now),
                   UseCaseSupport.isoInstant(request.getSaleStartAt()),
@@ -102,7 +101,7 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
           request.getSaleStartAt(),
           request.getSaleEndAt(),
           request.isSearchable(),
-          searchBoostScore,
+          EmojiPackConstants.DEFAULT_SEARCH_BOOST_SCORE,
           commerceCatalogPayload);
 
       EmojiPack emojiPack = emojiCommandService.create(emojiCommand);
@@ -184,5 +183,9 @@ public class CreateEmojiApplicationServiceImplV1 implements CreateEmojiApplicati
     } catch (Exception ignore) {
       // CloudWatch 알람과 배치 경계에서 처리한다.
     }
+  }
+
+  private String generateId(){
+    return UUID.randomUUID().toString();
   }
 }

@@ -7,7 +7,7 @@ import com.memecommerce.emoji.port.usecase.request.CreateEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.GetEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageFileRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
-import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
+import com.memecommerce.emoji.port.usecase.request.PatchEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.ReplacePrimaryEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto.ApprovePackDto;
@@ -49,49 +49,48 @@ public final class EmojiApiConverter {
         .toList();
   }
 
-  public static GetEmojiPackRequest toGetRequest(
-      String id,
-      String sub,
-      String role
-  ) {
-    return GetEmojiPackRequest.of(
-        id,
-        sub,
-        role
-    );
+  public static GetEmojiPackRequest toGetRequest(String id, String sub, String role) {
+    return GetEmojiPackRequest.of(id, sub, role);
   }
 
   public static List<PatchEmojiImageRequest> toPatchImageRequests(
-      List<ImageDto> imageDtoList
-  ) {
-    if (imageDtoList == null || imageDtoList.isEmpty()) {
-      return List.of();
-    }
+      List<ImageDto> imageDtoList) {
+    if (imageDtoList == null || imageDtoList.isEmpty()) return List.of();
 
     return imageDtoList.stream()
         .map(EmojiApiConverter::toPatchImageRequest)
         .toList();
   }
 
-  public static PatchEmojiRequest toPatchRequest(
-      String sub,
-      String emojiId,
-      PatchOneDto dto
-  ) {
-    return PatchEmojiRequest.of(
+  public static PatchEmojiPackRequest toPatchRequest(
+      String sub, String emojiId, PatchOneDto dto) {
+    return PatchEmojiPackRequest.of(
         sub,
         emojiId,
         dto.getName(),
         dto.getDescription(),
-        toPatchImageRequests(dto.getImages())
+        dto.getIsDerivative(),
+        toPatchImageRequests(dto.getImages()),
+        dto.getTags(),
+        dto.getSaleStartAt(),
+        dto.getSaleEndAt(),
+        dto.getSearchable(),
+        dto.getPrice()
     );
+    //   private final String sub;
+    //  private final String name;
+    //  private final String description;
+    //  private final boolean isDerivative;
+    //  private final List<CreateEmojiImageRequest> emojiImageRequests;
+    //  private final List<CatalogTag> tags;
+    //  private final Instant saleStartAt;
+    //  private final Instant saleEndAt;
+    //  private final boolean searchable;
+    //  private final BigDecimal price;
   }
 
   public static ApproveEmojiPackRequest toApproveRequest(
-      String emojiId,
-      String sub,
-      ApprovePackDto dto
-  ) {
+      String emojiId, String sub, ApprovePackDto dto) {
     return ApproveEmojiPackRequest.of(
         emojiId,
         sub,
@@ -102,20 +101,11 @@ public final class EmojiApiConverter {
   }
 
   public static SoftDeleteEmojiPackRequest toSoftDeleteRequest(
-      String id,
-      String sub,
-      boolean flags
-  ) {
-    return SoftDeleteEmojiPackRequest.of(
-        id,
-        sub,
-        flags
-    );
+      String id, String sub, boolean flags) {
+    return SoftDeleteEmojiPackRequest.of(id, sub, flags);
   }
 
-  private static CreateEmojiImageRequest toCreateImageRequest(
-      ImageDto imageDto
-  ) {
+  private static CreateEmojiImageRequest toCreateImageRequest(ImageDto imageDto) {
     return CreateEmojiImageRequest.of(
         imageDto.getSize(),
         imageDto.getMimeType(),
@@ -125,9 +115,7 @@ public final class EmojiApiConverter {
     );
   }
 
-  public static PatchEmojiImageRequest toPatchImageRequest(
-      ImageDto imageDto
-  ) {
+  public static PatchEmojiImageRequest toPatchImageRequest(ImageDto imageDto) {
     return PatchEmojiImageRequest.of(
         imageDto.getId(),
         imageDto.getSize(),
@@ -139,12 +127,7 @@ public final class EmojiApiConverter {
   }
 
   public static PatchEmojiImageFileRequest toPatchImageFileRequest(
-      String emojiId,
-      String imageId,
-      String sub,
-      String role,
-      ImageDto imageDto
-  ) {
+      String emojiId, String imageId, String sub, String role, ImageDto imageDto) {
     return PatchEmojiImageFileRequest.of(
         emojiId,
         imageId,
@@ -159,10 +142,7 @@ public final class EmojiApiConverter {
   }
 
   public static ReplacePrimaryEmojiImageRequest toReplacePrimaryEmojiImageRequest(
-      String sub,
-      String emojiPackId,
-      ReplacePrimaryImageDto dto
-  ) {
+      String sub, String emojiPackId, ReplacePrimaryImageDto dto) {
     return ReplacePrimaryEmojiImageRequest.of(
         sub,
         emojiPackId,
@@ -171,9 +151,7 @@ public final class EmojiApiConverter {
     );
   }
 
-  private static ApproveEmojiPackImageDecision toApproveImageRequest(
-      ApprovePackImageDto dto
-  ) {
+  private static ApproveEmojiPackImageDecision toApproveImageRequest(ApprovePackImageDto dto) {
     return ApproveEmojiPackImageDecision.of(
         dto.getId(),
         dto.getApprove(),

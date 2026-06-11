@@ -82,40 +82,40 @@ wiring
 모듈 간 의존 방향은 다음을 따른다.
 
 ```text
-adapters -> api, app, wiring
-api      -> app request/response contract, common
-app      -> domain, port, common
-port     -> domain, common
-infra    -> domain, port, common
-wiring   -> app, infra, port, common
-domain   -> common
+adapters → api, app, wiring
+api      → app request/response contract, common
+app      → domain, port, common
+port     → domain, common
+infra    → domain, port, common
+wiring   → app, infra, port, common
+domain   → common
 ```
 
 의존 금지 룰은 다음을 따른다.
 
 ```text
-domain   -> app / port / infra / api / adapters
-app      -> infra implementation
-api      -> infra
-adapters -> infra 직접 의존
-adapters -> domain 직접 의존
-infra    -> adapters
-infra    -> api
+domain   → app / port / infra / api / adapters
+app      → infra implementation
+api      → infra
+adapters → infra 직접 의존
+adapters → domain 직접 의존
+infra    → adapters
+infra    → api
 ```
 
 ---
 
 ## Layer Communication Rules
 
-### clients -> adapters
+### clients → adapters
 
 clients는 백엔드 API에 JSON 요청을 보내고, adapters는 이를 각 도메인의 `api` 모듈에 정의된 Request DTO 계약에 맞게 파싱한다.
 
 ```text
-client JSON 요청 -> Handler
+client JSON 요청 → Handler
 Request DTO로 파싱 / 변환
 
-Handler 응답 -> client
+Handler 응답 → client
 StandardResponse 형태의 JSON 응답 수신
 ```
 
@@ -126,16 +126,47 @@ EmojiRequestDto.CreateOneDto
 StandardResponse<PromotionResponseDto>
 ```
 
-### adapters -> app
+## Request Naming Rules
+
+권장 형식은 다음과 같다.
+
+```text
+동사 + 도메인 + Request
+```
+
+## Request/Response Rules
+
+Request는 RequestDto 안의 필드를 :app 모듈(orchestraction layer)로 옮기는 역할이다.
+
+Patch...Request안의 필드는 null을 부분적으로 허용 가능하다. 
+
+```text
+PatchPromotionRequest
+```
+
+예외적으로 삼항의 의미를 나타내는 필드를 사용 할 때 또한 가능하다.
+
+```text
+Boolean searchable
+```
+
+| 요청 Body | 결과 |
+|---|---|
+| `{ "searchable": true }` | 검색 노출 상태로 변경 |
+| `{ "searchable": false }` | 검색 비노출 상태로 변경 |
+| `{}` | `searchable` 값은 변경하지 않음 |
+
+
+### adapters → app
 
 adapters layer에서 app layer로 전달할 때는 `api` 모듈의 Request DTO 또는 app 계층 입력 객체를 사용한다.
 app layer는 client-facing 응답 포맷인 `StandardResponse`를 알지 않는다.
 
 ```text
-Handler -> ApplicationService
+Handler → ApplicationService
 Request DTO 또는 변환된 입력 객체 전달
 
-ApplicationService -> Handler
+ApplicationService → Handler
 도메인 Response DTO 또는 Result 반환
 ```
 
@@ -147,7 +178,7 @@ GetEmojiResponse
 GetEmojiResult
 ```
 
-### adapters -> client response
+### adapters → client response
 
 Handler는 app layer의 반환값을 표준 응답 객체로 감싸 client에 반환한다.
 
@@ -168,29 +199,29 @@ ApiErrorResponses.from(exception)
 
 ---
 
-### app -> infra / service
+### app → infra / service
 
 ApplicationServiceImplV1에서 infra ServiceImplV1 또는 repository로 이동할 때는 상황에 따라 Request, Query, Command, TxnCommand를 사용한다.
 
 ```text
-- adapters에서 받은 Request를 app -> infra service로 그대로 전달할 수 있다.
+- adapters에서 받은 Request를 app → infra service로 그대로 전달할 수 있다.
 - repository로 전달할 때는 Query / Command / TxnCommand를 우선 사용한다.
 - 전체 엔티티 저장 계열은 Domain 객체를 직접 넘겨도 된다.
 ```
 
 ---
 
-### service -> repository
+### service → repository
 
 service와 repository 사이 요청 객체는 다음 규칙을 따른다.
 
 ```text
-Simple Get / List        -> Query
-Create / Update / Delete -> Command
-Atomic Update            -> Command
-TransactWrite            -> TxnCommand
-Projection Response      -> Result
-Pure Response            -> Domain
+Simple Get / List        → Query
+Create / Update / Delete → Command
+Atomic Update            → Command
+TransactWrite            → TxnCommand
+Projection Response      → Result
+Pure Response            → Domain
 ```
 
 ---
@@ -204,8 +235,6 @@ Pure Response            -> Domain
 동사 + 도메인 + Command
 동사 + 도메인 + TxnCommand
 동사 + 도메인 + Result
-동사 + 도메인 + Request
-동사 + 도메인 + Response
 ```
 
 요청 예시:
@@ -240,6 +269,13 @@ FindEmojiQuery
 ```
 
 ---
+
+## Query / Command / Result Rules
+
+RequestDto, ...Request에서 값을 정제해서 가지고 와, 실제 DynamoDB의 table에 넣는 값이다.
+
+Query/Command/Result에 해당하는 객체/필드는 null 일 수 없다.
+
 
 ## Repository Rules
 
@@ -400,7 +436,7 @@ OrderAssert
   - 주문 상태 전이 검증
   
 UseCaseSupport
-  - Instants -> String 변환
+  - Instants → String 변환
 ```
 
 `ValidationAssert` 사용 시 인자 순서는 다음을 따른다.
@@ -647,10 +683,10 @@ QueryString 값은 모두 String으로 들어오므로 Instant, Enum, BigDecimal
 
 QueryString에서 받은 String 값은 Converter에서 다음 타입으로 변환한다.
 
-- Enum: String -> Enum
-- BigDecimal: String -> BigDecimal
-- Instant / LocalDateTime / ZonedDateTime: String -> 시간 타입
-- Page 값: String -> int / Integer
+- Enum: String → Enum
+- BigDecimal: String → BigDecimal
+- Instant / LocalDateTime / ZonedDateTime: String → 시간 타입
+- Page 값: String → int / Integer
 
 QueryString 검증은 다음 중 하나를 사용한다.
 
@@ -850,8 +886,8 @@ PaymentOutboxConsumeApplicationServiceImplV1
 infra가 다른 BC port를 직접 알게 되는 경우를 피함. 단, 서로의 영역이 유사 관계가 적절할 때는 사용 
 
 ```text
-Product <-> Inventory
-Post    <-> Comment
+Product <→ Inventory
+Post    <→ Comment
 ```
 
 ---
@@ -890,11 +926,11 @@ REFUND_ASYNC#<outboxId>
 결제 확정 이후 일반적인 비동기 후속 처리 흐름은 다음과 같다.
 
 ```text
-1. inventoryReservation status HELD -> RELEASED or CONSUMED
+1. inventoryReservation status HELD → RELEASED or CONSUMED
 2. inventory qty decrease
-3. product status ON_SALE -> SOLD_OUT if needed
-4. order status PREPARE -> PAID
-5. payment status PENDING -> SUCCEEDED
+3. product status ON_SALE → SOLD_OUT if needed
+4. order status PREPARE → PAID
+5. payment status PENDING → SUCCEEDED
 ```
 
 환불 / 거절 흐름에서는 다음을 고려한다.
@@ -902,7 +938,7 @@ REFUND_ASYNC#<outboxId>
 ```text
 1. payment refund 요청
 2. inventoryReservation release
-3. order status REFUNDING -> REFUNDED
+3. order status REFUNDING → REFUNDED
 4. payment status REFUNDED
 5. outbox processed 처리
 ```

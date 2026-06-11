@@ -11,9 +11,10 @@ import com.memecommerce.emoji.port.service.EmojiCommandServiceV1;
 import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
-import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
+import com.memecommerce.emoji.port.usecase.result.PatchEmojiPackTxnResult;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -30,16 +31,16 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
 
   @Override
   public EmojiPack create(CreateEmojiPackCommand createEmojiPackCommand) {
-    /// 2) 이미지 참조 목록 생성
+    // 1) 이미지 참조 목록 생성
     List<EmojiImageRef> emojiImageRefs = getEmojiImageRefs(createEmojiPackCommand.getEmojiImageRefList());
 
-    // 3) 대표 이미지 보정
+    // 2) 대표 이미지 보정
     List<EmojiImageRef> normalizedImageRefs = normalizePrimaryImageRefs(emojiImageRefs);
 
-    // 4) 대표 이미지 key 추출
+    // 3) 대표 이미지 key 추출
     String primaryImageKey = getPrimaryImageKey(normalizedImageRefs);
 
-    // 5) Emoji 생성
+    // 4) Emoji 생성
     EmojiPack emojiPack = emojiFactory.of(
         createEmojiPackCommand.getId(),
         createEmojiPackCommand.getName(), createEmojiPackCommand.getDescription(),
@@ -53,19 +54,19 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
         createEmojiPackCommand.getSearchBoostScore(),
         getNow());
 
-    // 6) 저장 및 반환
+    // 5) 저장 및 반환
     emojiTxnRepository.create(emojiPack, createEmojiPackCommand.getCatalogPayload(), getNow());
     return emojiPack;
   }
 
   @Override
-  public EmojiPack patch(PatchEmojiPackCommand patchEmojiPackCommand) {
-    return emojiAtomicRepository.patch(patchEmojiPackCommand, getNow());
+  public PatchEmojiPackTxnResult patch(PatchEmojiPackTxnCommand patchEmojiPackCommand) {
+    return emojiTxnRepository.patch(patchEmojiPackCommand, getNow());
   }
 
   @Override
   public EmojiPack approve(ApproveEmojiPackCommand approveEmojiPackCommand) {
-    return emojiAtomicRepository.approve(approveEmojiPackCommand, getNow());
+    return emojiTxnRepository.approve(approveEmojiPackCommand, getNow());
   }
 
   @Override
@@ -80,12 +81,12 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
 
   @Override
   public EmojiImageRef patchImage(PatchEmojiPackImageCommand command) {
-    return emojiAtomicRepository.patchImage(command, getNow());
+    return emojiTxnRepository.patchImage(command, getNow());
   }
 
   @Override
   public EmojiImageRef replacePrimaryImage(ReplacePrimaryEmojiImageCommand command) {
-    return emojiAtomicRepository.replacePrimaryImage(command, getNow());
+    return emojiTxnRepository.replacePrimaryImage(command, getNow());
   }
 
   private List<EmojiImageRef> getEmojiImageRefs(List<CreateEmojiImageCommand> commands) {

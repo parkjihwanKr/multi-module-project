@@ -1,6 +1,5 @@
 package com.memecommerce.emoji.infra.repository;
 
-import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID;
 import static com.memecommerce.emoji.infra.constants.EmojiDdbConstants.ID;
 
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
@@ -29,7 +28,6 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
-import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
@@ -46,33 +44,6 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
     this.emojiTable = EmojiRepositorySupport.requireTable(emojiTable);
     this.dynamoDbClient = EmojiRepositorySupport.requireDynamoDbClient(dynamoDbClient);
     this.emojiValidator = EmojiRepositorySupport.requireEmojiValidator(emojiValidator);
-  }
-
-  @Override
-  public void create(EmojiPack emojiPack) {
-    // 1) 생성 대상 이모지 팩 검증
-    emojiValidator.validateCreate(emojiPack);
-
-    // 2) 도메인 객체를 DynamoDB 저장 Item으로 변환
-    Map<String, AttributeValue> item = CreateEmojiItemMapper.toItem(emojiPack);
-
-    // 3) 동일 ID가 없을 때만 저장되도록 PutItem 요청 생성
-    PutItemRequest putItemRequest = PutItemRequest.builder()
-        .tableName(emojiTable)
-        .item(item)
-        .conditionExpression(CONDITION_ATTRIBUTE_NOT_EXISTS_ID)
-        .build();
-
-    try {
-      // 4) 이모지 팩 신규 저장
-      dynamoDbClient.putItem(putItemRequest);
-    } catch (ConditionalCheckFailedException ccfe) {
-      // 5) 동일 ID가 이미 존재하면 충돌 예외로 변환
-      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
-    } catch (DynamoDbException ddbException) {
-      // 6) DynamoDB 처리 실패를 도메인 예외로 변환
-      throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
-    }
   }
 
   @Override

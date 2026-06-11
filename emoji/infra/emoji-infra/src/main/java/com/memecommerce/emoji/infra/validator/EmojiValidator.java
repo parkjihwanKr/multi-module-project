@@ -8,6 +8,7 @@ import com.memecommerce.emoji.infra.constants.EmojiDdbConstants;
 import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
+import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.decision.ApproveEmojiPackImageDecision;
 import com.memecommerce.emoji.port.usecase.query.GetEmojiSummaryQuery;
@@ -18,7 +19,7 @@ import java.util.stream.Collectors;
 
 public class EmojiValidator {
 
-  public void validateCreate(EmojiPack emojiPack) {
+  public void validateCreate(EmojiPack emojiPack, String catalogPayloadToJson, Instant now) {
     requireNonNull("emojiPack", emojiPack);
     validateId(emojiPack.getId());
     requireNonBlank(EmojiDdbConstants.OWNER_SUB, emojiPack.getOwnerSub());
@@ -28,6 +29,9 @@ public class EmojiValidator {
     requireNonNull(EmojiDdbConstants.VER, emojiPack.getVer());
     requireNonNull(EmojiDdbConstants.STATUS, emojiPack.getStatus());
     requirePositive(EmojiDdbConstants.VER, emojiPack.getVer());
+
+    requireText("catalogPayloadToJson", catalogPayloadToJson);
+    requireNonNull("now", now);
   }
 
   public void validateId(String id) {
@@ -63,6 +67,11 @@ public class EmojiValidator {
           "emojiImageRefList must not be empty");
     }
     requirePositive("expectedVer", command.getExpectedVer());
+    requireNonNull("now", now);
+  }
+
+  public void validateTxnPatch(PatchEmojiPackTxnCommand command, Instant now){
+    requireNonNull("command", command);
     requireNonNull("now", now);
   }
 
@@ -181,6 +190,12 @@ public class EmojiValidator {
   private void requirePositive(String fieldName, Long value) {
     if (value == null || value <= 0L) {
       throw new EmojiCustomException(EmojiExceptionCode.INVALID_ARGUMENT, fieldName);
+    }
+  }
+
+  private static void requireText(String fieldName, String value) {
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException(fieldName + " must not be blank");
     }
   }
 }
