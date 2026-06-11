@@ -112,6 +112,18 @@ public final class SerializeProductCatalogCommand {
         .build();
   }
 
+  public SerializeProductCatalogCommand softDelete(String softDeleteStatus){
+    return toBuilder()
+        .status(softDeleteStatus)
+        .build();
+  }
+
+  public SerializeProductCatalogCommand restore(String restoreStatus){
+    return toBuilder()
+        .status(restoreStatus)
+        .build();
+  }
+
   private static String requireText(String fieldName, String value) {
     if (value == null || value.isBlank()) {
       throw new IllegalArgumentException(

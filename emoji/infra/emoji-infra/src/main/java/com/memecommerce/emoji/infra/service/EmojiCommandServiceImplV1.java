@@ -14,6 +14,7 @@ import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
+import com.memecommerce.emoji.port.usecase.command.SoftDeleteEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.result.PatchEmojiPackTxnResult;
 import java.time.Clock;
 import java.time.Instant;
@@ -70,13 +71,13 @@ public class EmojiCommandServiceImplV1 implements EmojiCommandServiceV1 {
   }
 
   @Override
-  public void softDelete(String id){
-    emojiAtomicRepository.softDelete(id, getNow());
+  public void softDelete(SoftDeleteEmojiPackTxnCommand command){
+    emojiAtomicRepository.softDelete(command, getNow());
   }
 
   @Override
-  public void restore(String id) {
-    emojiAtomicRepository.restore(id, getNow());
+  public void restore(SoftDeleteEmojiPackTxnCommand command) {
+    emojiAtomicRepository.restore(command, getNow());
   }
 
   @Override

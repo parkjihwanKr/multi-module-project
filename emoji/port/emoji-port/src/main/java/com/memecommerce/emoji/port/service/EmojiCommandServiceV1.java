@@ -7,14 +7,15 @@ import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
+import com.memecommerce.emoji.port.usecase.command.SoftDeleteEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.result.PatchEmojiPackTxnResult;
 
 public interface EmojiCommandServiceV1 {
   EmojiPack create(CreateEmojiPackCommand createEmojiPackCommand);
   PatchEmojiPackTxnResult patch(PatchEmojiPackTxnCommand patchEmojiPackCommand);
   EmojiPack approve(ApproveEmojiPackCommand approveEmojiPackCommand);
-  void softDelete(String id);
-  void restore(String id);
+  void softDelete(SoftDeleteEmojiPackTxnCommand command);
+  void restore(SoftDeleteEmojiPackTxnCommand command);
   EmojiImageRef patchImage(PatchEmojiPackImageCommand command);
   EmojiImageRef replacePrimaryImage(ReplacePrimaryEmojiImageCommand command);
 }

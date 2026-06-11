@@ -54,8 +54,9 @@ public class EmojiPolicies {
     get.validate(emojiPack, requesterSub, requesterRole);
   }
 
-  public void validateSoftDelete(SoftDeleteEmojiPackRequest request, EmojiPack before){
-    softDelete.validate(request, before);
+  public void validateSoftDelete(
+      SoftDeleteEmojiPackRequest request, UserIdentitySnapshot userIdentitySnapshot, EmojiPack before){
+    softDelete.validate(request, userIdentitySnapshot, before);
   }
 
   public void validateReplacePrimaryImage(

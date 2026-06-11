@@ -18,6 +18,7 @@ import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
+import com.memecommerce.emoji.port.usecase.command.SoftDeleteEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.decision.ApproveEmojiPackImageDecision;
 import java.time.Instant;
 import java.util.List;
@@ -170,14 +171,14 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
   }
 
   @Override
-  public void softDelete(String id, Instant now) {
+  public void softDelete(SoftDeleteEmojiPackTxnCommand command, Instant now) {
     // 1) 소프트 삭제 대상 ID와 현재 시간 검증
-    emojiValidator.validateSoftDelete(id, now);
+    emojiValidator.validateSoftDelete(command.getId(), now);
 
     // 2) 삭제되지 않은 이모지 팩만 소프트 삭제되도록 UpdateItem 요청 생성
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(emojiTable)
-        .key(EmojiRepositorySupport.pk(id))
+        .key(EmojiRepositorySupport.pk(command.getId()))
         .updateExpression(EmojiDdbConstants.SOFT_DELETE_EMOJI)
         .conditionExpression(
             EmojiDdbConstants.CONDITION_EXISTS_ID_AND_NOT_DELETED)
@@ -213,14 +214,14 @@ public class EmojiAtomicRepositoryImplV1 implements EmojiAtomicRepositoryV1 {
   }
 
   @Override
-  public void restore(String id, Instant now) {
+  public void restore(SoftDeleteEmojiPackTxnCommand command, Instant now) {
     // 1) 복구 대상 ID와 현재 시간 검증
-    emojiValidator.validateRestore(id, now);
+    emojiValidator.validateRestore(command.getId(), now);
 
     // 2) 삭제 상태이면서 거절 상태가 아닌 이모지 팩만 복구되도록 UpdateItem 요청 생성
     UpdateItemRequest req = UpdateItemRequest.builder()
         .tableName(emojiTable)
-        .key(EmojiRepositorySupport.pk(id))
+        .key(EmojiRepositorySupport.pk(command.getId()))
         .updateExpression(EmojiDdbConstants.RESTORE_EMOJI)
         .conditionExpression(
             EmojiDdbConstants.CONDITION_EXISTS_ID_AND_DELETED_AND_NOT_REJECTED)

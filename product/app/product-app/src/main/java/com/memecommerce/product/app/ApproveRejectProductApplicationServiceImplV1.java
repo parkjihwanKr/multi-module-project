@@ -2,6 +2,8 @@ package com.memecommerce.product.app;
 
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
+import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notifcation.port.usecase.command.SendProductStatusCommand;
 import com.memecommerce.product.app.policy.ProductPolicies;
@@ -41,17 +43,29 @@ public class ApproveRejectProductApplicationServiceImplV1
     Product before = productQueryService.getById(id);
     policies.validateApprove(before.getStatus());
 
-    String catalogPayloadToJson = null;
-    SerializeProductCatalogCommand serializeProductCatalogCommand = null;
-    if (flags) {
-      catalogPayloadToJson
-          = commerceCatalogOutboxOutboundPort.serialize(
-              serializeProductCatalogCommand.approve(ProductStatus.ACTIVE.getCode()));
-    }else {
-      catalogPayloadToJson
-          = commerceCatalogOutboxOutboundPort.serialize(
-          serializeProductCatalogCommand.reject(ProductStatus.REJECTED.getCode()));
-    }
+    SerializeProductCatalogCommand serializeProductCatalogCommand =
+        SerializeProductCatalogCommand.of(
+            before.getId(),
+            before.getName(),
+            before.getDescription(),
+            before.getPrice().toPlainString(),
+            before.getColor().getCode(),
+            before.getSize().getCode(),
+            before.getUserSub(),
+            before.getOwnerNickname(),
+            before.getCoverImageKey(),
+            before.getTags().stream().map(CatalogTag::getCode).toList(),
+            before.isSearchable(),
+            before.getSearchBoostScore(),
+            before.getStatus().getCode(),
+            UseCaseSupport.isoInstant(before.getCreatedAt()),
+            UseCaseSupport.isoInstant(before.getSaleStartAt()),
+            UseCaseSupport.isoInstant(before.getSaleEndAt()));
+    String catalogPayloadToJson =
+        commerceCatalogOutboxOutboundPort.serialize(
+            flags
+                ? serializeProductCatalogCommand.approve(ProductStatus.ACTIVE.getCode())
+                : serializeProductCatalogCommand.reject(ProductStatus.REJECTED.getCode()));
     // 2) 승인 또는 반려 상태 변경을 먼저 반영한다.
     ApproveRejectProductTxnResult afterTxnResult =
         flags
