@@ -154,7 +154,7 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
   }
 
   @Override
-  public MemeEmojiPack create(CreateMemeEmojiCommand command, Instant now) {
+  public MemeEmojiPack submitFinals(CreateMemeEmojiCommand command, Instant now) {
     validator.validateId(command.getId());
     validator.validateEmojiIllustrator(command.getEmojiIllustrator());
     validator.validateStatus(command.getFromStatus());

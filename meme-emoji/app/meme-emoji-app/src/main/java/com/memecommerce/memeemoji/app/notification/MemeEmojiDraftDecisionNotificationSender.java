@@ -2,7 +2,6 @@ package com.memecommerce.memeemoji.app.notification;
 
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
-import com.memecommerce.memeemoji.app.MemeEmojiNotificationSender;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.port.usecase.result.ApproveMemeEmojiTxnResult;
 import com.memecommerce.memeemoji.port.usecase.result.RejectMemeEmojiTxnResult;
@@ -13,11 +12,11 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RequiredArgsConstructor
-class MemeEmojiDraftDecisionNotificationSender {
+public class MemeEmojiDraftDecisionNotificationSender {
 
   private final MemeEmojiNotificationSender sender;
 
-  void send(
+  public void send(
       UserIdentitySnapshot requester,
       MemeSnapshot memeSnapshot,
       EmojiPackSnapshot emojiPackSnapshot,
@@ -42,7 +41,7 @@ class MemeEmojiDraftDecisionNotificationSender {
     }
   }
 
-  void send(
+  public void send(
       UserIdentitySnapshot requester,
       MemeSnapshot memeSnapshot,
       EmojiPackSnapshot emojiPackSnapshot,

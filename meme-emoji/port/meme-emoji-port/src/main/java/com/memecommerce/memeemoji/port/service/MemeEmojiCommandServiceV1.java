@@ -16,7 +16,7 @@ public interface MemeEmojiCommandServiceV1 {
   PatchMemeEmojiPackTxnResult patch(PatchMemeEmojiTxnCommand command);
   MemeEmojiPack patchFinalImage(PatchMemeEmojiFinalImageCommand command);
   MemeEmojiPack approveDraft(ApproveMemeEmojiDraftCommand command);
-  MemeEmojiPack create(CreateMemeEmojiCommand command);
+  MemeEmojiPack submitFinals(CreateMemeEmojiCommand command);
   MemeEmojiPack approveFinal(ApproveMemeEmojiFinalCommand command);
   MemeEmojiPack rejectFinal(RejectMemeEmojiFinalCommand command);
   void softDelete(DeleteMemeEmojiCommand command);

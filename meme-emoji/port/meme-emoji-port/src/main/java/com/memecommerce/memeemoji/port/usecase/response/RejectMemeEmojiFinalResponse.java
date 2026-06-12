@@ -2,6 +2,7 @@ package com.memecommerce.memeemoji.port.usecase.response;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
+import com.memecommerce.memeemoji.port.usecase.result.RejectMemeEmojiTxnResult;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import lombok.Builder;
@@ -33,6 +34,16 @@ public class RejectMemeEmojiFinalResponse {
         .status(memeEmojiPack.getStatus())
         .reason(memeEmojiPack.getReason() == null ? null : memeEmojiPack.getReason().getCode())
         .updatedAt(memeEmojiPack.getUpdatedAt())
+        .build();
+  }
+
+  public static RejectMemeEmojiFinalResponse from(RejectMemeEmojiTxnResult result) {
+    return RejectMemeEmojiFinalResponse.builder()
+        .id(result.getId())
+        .name(result.getName())
+        .status(result.getStatus())
+        .reason(result.getReason() == null ? null : result.getReason().getCode())
+        .updatedAt(result.getUpdatedAt())
         .build();
   }
 

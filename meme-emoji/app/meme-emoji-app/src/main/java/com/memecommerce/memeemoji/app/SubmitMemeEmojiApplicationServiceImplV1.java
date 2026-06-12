@@ -73,7 +73,7 @@ public class SubmitMemeEmojiApplicationServiceImplV1 implements
                 .toList()));
 
     // 5) draft 승인 완료 상태를 final 대기 상태로 넘기기 위해 create command 를 수행
-    MemeEmojiPack created = memeEmojiCommandService.create(
+    MemeEmojiPack created = memeEmojiCommandService.submitFinals(
         CreateMemeEmojiCommand.of(
             request.getId(),
             before.getEmojiIllustrator(),

@@ -15,7 +15,7 @@ public interface MemeEmojiAtomicRepositoryV1 {
   MemeEmojiPack patch(PatchMemeEmojiTxnCommand command, Instant now);
   MemeEmojiPack patchFinalImage(PatchMemeEmojiFinalImageCommand command, Instant now);
   MemeEmojiPack approveDraft(ApproveMemeEmojiDraftCommand command, Instant now);
-  MemeEmojiPack create(CreateMemeEmojiCommand command, Instant now);
+  MemeEmojiPack submitFinals(CreateMemeEmojiCommand command, Instant now);
   MemeEmojiPack approveFinal(ApproveMemeEmojiFinalCommand command, Instant now);
   MemeEmojiPack rejectFinal(RejectMemeEmojiFinalCommand command, Instant now);
   void softDelete(DeleteMemeEmojiCommand command, Instant now);

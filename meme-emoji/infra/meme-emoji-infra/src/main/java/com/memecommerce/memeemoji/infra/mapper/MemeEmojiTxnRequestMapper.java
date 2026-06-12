@@ -5,8 +5,10 @@ import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbExpressions;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
 import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiDraftTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiFinalTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.RejectMemeEmojiDraftTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.RejectMemeEmojiFinalTxnCommand;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -72,6 +74,63 @@ public class MemeEmojiTxnRequestMapper {
         command.getReason(),
         now,
         true);
+    values.put(
+        MemeEmojiDdbExpressions.valueExpectedVer(),
+        MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
+
+    return Update.builder()
+        .tableName(memeEmojiTable)
+        .key(buildKey(command.getId()))
+        .updateExpression(expression.updateExpression())
+        .conditionExpression(
+            expression.conditionExpression()
+                + " AND " + MemeEmojiDdbExpressions.nameVer()
+                + " = " + MemeEmojiDdbExpressions.valueExpectedVer())
+        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+        .expressionAttributeValues(values)
+        .build();
+  }
+
+  public static Update buildApproveMemeEmojiFinalUpdate(
+      String memeEmojiTable, ApproveMemeEmojiFinalTxnCommand command, Instant now) {
+    MemeEmojiUpdateExpression expression =
+        ApproveMemeEmojiItemMapper.toExpression(command.getActor(), false);
+
+    Map<String, AttributeValue> values = ApproveMemeEmojiItemMapper.toValues(
+        command.getFromStatus().getCode(),
+        command.getToStatus().getCode(),
+        now);
+    values.put(
+        MemeEmojiDdbExpressions.valueMemeEmojiImageRefs(),
+        MemeEmojiItemMapper.imageRefsAttr(command.getMemeEmojiImageRefs()));
+    values.put(
+        MemeEmojiDdbExpressions.valueExpectedVer(),
+        MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
+
+    return Update.builder()
+        .tableName(memeEmojiTable)
+        .key(buildKey(command.getId()))
+        .updateExpression(expression.updateExpression())
+        .conditionExpression(
+            expression.conditionExpression()
+                + " AND " + MemeEmojiDdbExpressions.nameVer()
+                + " = " + MemeEmojiDdbExpressions.valueExpectedVer())
+        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+        .expressionAttributeValues(values)
+        .build();
+  }
+
+  public static Update buildRejectMemeEmojiFinalUpdate(
+      String memeEmojiTable, RejectMemeEmojiFinalTxnCommand command, Instant now) {
+    MemeEmojiUpdateExpression expression = RejectMemeEmojiItemMapper.toExpression(false);
+    Map<String, AttributeValue> values = RejectMemeEmojiItemMapper.toValues(
+        command.getFromStatus().getCode(),
+        command.getReason(),
+        now,
+        false);
+    values.put(
+        MemeEmojiDdbExpressions.valueMemeEmojiImageRefs(),
+        MemeEmojiItemMapper.imageRefsAttr(command.getMemeEmojiImageRefs()));
     values.put(
         MemeEmojiDdbExpressions.valueExpectedVer(),
         MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));

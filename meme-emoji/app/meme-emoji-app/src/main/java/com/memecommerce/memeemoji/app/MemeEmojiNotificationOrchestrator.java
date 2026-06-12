@@ -69,4 +69,20 @@ public class MemeEmojiNotificationOrchestrator {
       MemeEmojiPack memeEmojiPack) {
     finalDecisionSender.sendDecision(requester, memeSnapshot, emojiPackSnapshot, memeEmojiPack);
   }
+
+  public void sendFinalDecisionNotification(
+      UserIdentitySnapshot requester,
+      MemeSnapshot memeSnapshot,
+      EmojiPackSnapshot emojiPackSnapshot,
+      ApproveMemeEmojiTxnResult approveResult) {
+    finalDecisionSender.sendDecision(requester, memeSnapshot, emojiPackSnapshot, approveResult);
+  }
+
+  public void sendFinalDecisionNotification(
+      UserIdentitySnapshot requester,
+      MemeSnapshot memeSnapshot,
+      EmojiPackSnapshot emojiPackSnapshot,
+      RejectMemeEmojiTxnResult rejectResult) {
+    finalDecisionSender.sendDecision(requester, memeSnapshot, emojiPackSnapshot, rejectResult);
+  }
 }

@@ -472,7 +472,6 @@ public class MemeEmojiWiring {
       if (cachedRejectApplicationService == null) {
         cachedRejectApplicationService = new RejectMemeEmojiApplicationServiceImplV1(
             queryService(),
-            commandService(),
             txnService(),
             memeEmojiPolicy(),
             memeQueryOutboundPort,

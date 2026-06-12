@@ -52,6 +52,38 @@ public final class MemeEmojiCatalogOutboxPutMapper {
         now);
   }
 
+  public static Put buildApproveMemeEmojiOutboxPut(
+      String tableName,
+      String outboxId,
+      String memeEmojiId,
+      String payload,
+      Instant now
+  ) {
+    return buildMemeEmojiOutboxPut(
+        tableName,
+        outboxId,
+        memeEmojiId,
+        payload,
+        CommerceCatalogEventType.APPROVED,
+        now);
+  }
+
+  public static Put buildRejectMemeEmojiOutboxPut(
+      String tableName,
+      String outboxId,
+      String memeEmojiId,
+      String payload,
+      Instant now
+  ) {
+    return buildMemeEmojiOutboxPut(
+        tableName,
+        outboxId,
+        memeEmojiId,
+        payload,
+        CommerceCatalogEventType.REJECTED,
+        now);
+  }
+
   private static Put buildMemeEmojiOutboxPut(
       String tableName,
       String outboxId,

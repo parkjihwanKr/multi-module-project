@@ -2,6 +2,7 @@ package com.memecommerce.memeemoji.port.usecase.response;
 
 import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
+import com.memecommerce.memeemoji.port.usecase.result.ApproveMemeEmojiTxnResult;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -23,6 +24,14 @@ public class ApproveMemeEmojiFinalResponse {
         .id(memeEmojiPack.getId())
         .status(memeEmojiPack.getStatus().getCode())
         .updatedAt(UseCaseSupport.isoInstant(memeEmojiPack.getUpdatedAt()))
+        .build();
+  }
+
+  public static ApproveMemeEmojiFinalResponse from(ApproveMemeEmojiTxnResult result) {
+    return ApproveMemeEmojiFinalResponse.builder()
+        .id(result.getId())
+        .status(result.getStatus().getCode())
+        .updatedAt(UseCaseSupport.isoInstant(result.getUpdatedAt()))
         .build();
   }
 }

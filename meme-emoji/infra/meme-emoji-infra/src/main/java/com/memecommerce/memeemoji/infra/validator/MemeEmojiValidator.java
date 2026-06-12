@@ -8,8 +8,10 @@ import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
 import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiDraftTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiFinalTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.RejectMemeEmojiDraftTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.RejectMemeEmojiFinalTxnCommand;
 import java.time.Instant;
 
 public class MemeEmojiValidator {
@@ -119,6 +121,18 @@ public class MemeEmojiValidator {
   }
 
   public void validateRejectTxn(RejectMemeEmojiDraftTxnCommand command, Instant now){
+    if (command == null)
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_FIELDS, "command");
+    requireNonNull("now", now);
+  }
+
+  public void validateApproveFinalTxn(ApproveMemeEmojiFinalTxnCommand command, Instant now) {
+    if (command == null)
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_FIELDS, "command");
+    requireNonNull("now", now);
+  }
+
+  public void validateRejectFinalTxn(RejectMemeEmojiFinalTxnCommand command, Instant now) {
     if (command == null)
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_FIELDS, "command");
     requireNonNull("now", now);

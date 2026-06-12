@@ -9,8 +9,10 @@ import com.memecommerce.memeemoji.infra.mapper.MemeEmojiTxnRequestMapper;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
 import com.memecommerce.memeemoji.port.repository.MemeEmojiTxnRepositoryV1;
 import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiDraftTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiFinalTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.RejectMemeEmojiDraftTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.RejectMemeEmojiFinalTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.result.ApproveMemeEmojiTxnResult;
 import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
 import com.memecommerce.memeemoji.port.usecase.result.RejectMemeEmojiTxnResult;
@@ -158,6 +160,74 @@ public class MemeEmojiTxnRepositoryImplV1 implements MemeEmojiTxnRepositoryV1 {
         command.getId(),
         command.getOwnerSub(),
         MemeEmojiPackStatus.DRAFT_REJECTED,
+        command.getReason(),
+        command.getReasonDetails(),
+        command.getName(),
+        now);
+  }
+
+  @Override
+  public ApproveMemeEmojiTxnResult approveFinal(
+      ApproveMemeEmojiFinalTxnCommand command, Instant now) {
+    validator.validateApproveFinalTxn(command, now);
+
+    try {
+      dynamoDbClient.transactWriteItems(
+          TransactWriteItemsRequest.builder()
+              .transactItems(
+                  TransactWriteItem.builder().update(
+                      MemeEmojiTxnRequestMapper.buildApproveMemeEmojiFinalUpdate(
+                          memeEmojiTable, command, now)).build(),
+                  TransactWriteItem.builder().put(
+                      MemeEmojiCatalogOutboxPutMapper.buildPatchMemeEmojiOutboxPut(
+                          commerceCatalogOutboxTable,
+                          command.getCatalogOutboxId(),
+                          command.getId(),
+                          command.getCatalogPayloadToJson(),
+                          now)
+                  ).build())
+              .build());
+    } catch (TransactionCanceledException tce) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    }
+
+    return ApproveMemeEmojiTxnResult.of(
+        command.getId(),
+        command.getOwnerSub(),
+        command.getToStatus(),
+        command.getName(),
+        now);
+  }
+
+  @Override
+  public RejectMemeEmojiTxnResult rejectFinal(
+      RejectMemeEmojiFinalTxnCommand command, Instant now) {
+    validator.validateRejectFinalTxn(command, now);
+
+    try {
+      dynamoDbClient.transactWriteItems(
+          TransactWriteItemsRequest.builder()
+              .transactItems(
+                  TransactWriteItem.builder().update(
+                      MemeEmojiTxnRequestMapper.buildRejectMemeEmojiFinalUpdate(
+                          memeEmojiTable, command, now)).build(),
+                  TransactWriteItem.builder().put(
+                      MemeEmojiCatalogOutboxPutMapper.buildRejectMemeEmojiOutboxPut(
+                          commerceCatalogOutboxTable,
+                          command.getCatalogOutboxId(),
+                          command.getId(),
+                          command.getCatalogPayloadToJson(),
+                          now)
+                  ).build())
+              .build());
+    } catch (TransactionCanceledException tce) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    }
+
+    return RejectMemeEmojiTxnResult.of(
+        command.getId(),
+        command.getOwnerSub(),
+        MemeEmojiPackStatus.FINAL_REJECTED,
         command.getReason(),
         command.getReasonDetails(),
         command.getName(),

@@ -15,11 +15,11 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RequiredArgsConstructor
-class MemeEmojiNotificationSender {
+public class MemeEmojiNotificationSender {
 
   private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
 
-  void send(
+  public void send(
       String recipientSub,
       UserIdentitySnapshot requester,
       MemeSnapshot memeSnapshot,

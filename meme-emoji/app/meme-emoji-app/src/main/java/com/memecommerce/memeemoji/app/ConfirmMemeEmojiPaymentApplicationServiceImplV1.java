@@ -46,6 +46,7 @@ public class ConfirmMemeEmojiPaymentApplicationServiceImplV1
     policies.confirmPayment().validate(
         memeEmojiPack.getIsDeleted(), memeEmojiPack.getStatus());
 
+    memeEmojiPack.getStatus();
     ConfirmProviderResult providerResult =
         paymentProviderGatewayService.confirmAndApply(
             ConfirmApplyProviderCommand.of(

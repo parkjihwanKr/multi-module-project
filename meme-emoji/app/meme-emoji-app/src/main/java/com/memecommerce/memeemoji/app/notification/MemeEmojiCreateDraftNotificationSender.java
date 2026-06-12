@@ -2,7 +2,6 @@ package com.memecommerce.memeemoji.app.notification;
 
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
-import com.memecommerce.memeemoji.app.MemeEmojiNotificationSender;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.notifcation.domain.entity.NotificationAudienceType;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
@@ -12,12 +11,12 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RequiredArgsConstructor
-class MemeEmojiCreateDraftNotificationSender {
+public class MemeEmojiCreateDraftNotificationSender {
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final MemeEmojiNotificationSender sender;
 
-  void send(
+  public void send(
       UserIdentitySnapshot requester,
       MemeSnapshot memeSnapshot,
       EmojiPackSnapshot emojiPackSnapshot,

@@ -65,8 +65,8 @@ public class MemeEmojiCommandServiceImplV1 implements MemeEmojiCommandServiceV1 
     return memeEmojiAtomicRepository.approveDraft(command, getNow());
   }
   @Override
-  public MemeEmojiPack create(CreateMemeEmojiCommand command) {
-    return memeEmojiAtomicRepository.create(command, getNow());
+  public MemeEmojiPack submitFinals(CreateMemeEmojiCommand command) {
+    return memeEmojiAtomicRepository.submitFinals(command, getNow());
   }
 
   @Override
