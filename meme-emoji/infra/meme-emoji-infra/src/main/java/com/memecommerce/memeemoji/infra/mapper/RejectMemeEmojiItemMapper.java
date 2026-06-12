@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
-import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
+import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbExpressions;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -14,28 +14,28 @@ public final class RejectMemeEmojiItemMapper extends MemeEmojiItemMapper {
   public static MemeEmojiUpdateExpression toExpression(boolean isDraftStage) {
     if (isDraftStage) {
       return new MemeEmojiUpdateExpression(
-          MemeEmojiDdbConstants.UPDATE_REJECT_DRAFT,
-          MemeEmojiDdbConstants.CONDITION_DRAFT_REJECT);
+          MemeEmojiDdbExpressions.updateRejectDraft(),
+          MemeEmojiDdbExpressions.conditionDraftReject());
     }
     return new MemeEmojiUpdateExpression(
-        MemeEmojiDdbConstants.UPDATE_REJECT_FINAL,
-        MemeEmojiDdbConstants.CONDITION_FINAL_REJECT);
+        MemeEmojiDdbExpressions.updateRejectFinal(),
+        MemeEmojiDdbExpressions.conditionFinalReject());
   }
 
   public static Map<String, AttributeValue> toValues(
       String fromStatus, MemeEmojiPackCancelReason reason, Instant updatedAt, boolean isDraftStage) {
     Map<String, AttributeValue> values = new HashMap<>();
-    values.put(MemeEmojiDdbConstants.VALUE_FROM_STATUS, stringAttr(fromStatus));
+    values.put(MemeEmojiDdbExpressions.valueFromStatus(), stringAttr(fromStatus));
     values.put(
-        MemeEmojiDdbConstants.VALUE_REJECTED,
+        MemeEmojiDdbExpressions.valueRejected(),
         stringAttr(isDraftStage
-            ? MemeEmojiDdbConstants.STATUS_DRAFT_REJECTED
-            : MemeEmojiDdbConstants.STATUS_FINAL_REJECTED));
-    values.put(MemeEmojiDdbConstants.VALUE_REASON, stringAttr(reason.getCode()));
-    values.put(MemeEmojiDdbConstants.VALUE_FALSE, boolAttr(false));
-    values.put(MemeEmojiDdbConstants.VALUE_TRUE, boolAttr(true));
-    values.put(MemeEmojiDdbConstants.VALUE_UPDATED_AT, instantAttr(updatedAt));
-    values.put(MemeEmojiDdbConstants.VALUE_VER_INC, numberAttr(1));
+            ? MemeEmojiDdbExpressions.valueDraftRejectedStatus()
+            : MemeEmojiDdbExpressions.valueFinalRejectedStatus()));
+    values.put(MemeEmojiDdbExpressions.valueReason(), stringAttr(reason.getCode()));
+    values.put(MemeEmojiDdbExpressions.valueFalse(), boolAttr(false));
+    values.put(MemeEmojiDdbExpressions.valueTrue(), boolAttr(true));
+    values.put(MemeEmojiDdbExpressions.valueUpdatedAt(), instantAttr(updatedAt));
+    values.put(MemeEmojiDdbExpressions.valueVerInc(), numberAttr(1));
     return values;
   }
 }

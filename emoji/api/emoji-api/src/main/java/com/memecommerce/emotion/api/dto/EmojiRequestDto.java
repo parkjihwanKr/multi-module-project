@@ -9,7 +9,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.time.Instant;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -53,10 +52,10 @@ public final class EmojiRequestDto {
             String> tags;
 
     @NotNull(message = "판매 시작일은 필수입니다.")
-    private Instant saleStartAt;
+    private String saleStartAt;
 
     @NotNull(message = "판매 종료일은 필수입니다.")
-    private Instant saleEndAt;
+    private String saleEndAt;
 
     @NotNull(message = "검색 노출 여부는 필수입니다.")
     private Boolean searchable;
@@ -67,15 +66,6 @@ public final class EmojiRequestDto {
         message = "가격은 0 이상의 숫자이며 소수점 둘째 자리까지만 입력할 수 있습니다."
     )
     private String price;
-
-    @AssertTrue(message = "판매 종료일은 판매 시작일보다 이후여야 합니다.")
-    public boolean isValidSalePeriod() {
-      if (saleStartAt == null || saleEndAt == null) {
-        return true;
-      }
-
-      return saleEndAt.isAfter(saleStartAt);
-    }
 
     @AssertTrue(message = "대표 이미지는 정확히 1개여야 합니다.")
     public boolean isValidPrimaryImageCount() {
@@ -115,8 +105,12 @@ public final class EmojiRequestDto {
         @Size(max = 20, message = "각 태그는 20자 이하여야 합니다.")
             String> tags;
 
-    private Instant saleStartAt;
-    private Instant saleEndAt;
+    @NotNull(message = "판매 시작일은 필수입니다.")
+    private String saleStartAt;
+
+    @NotNull(message = "판매 종료일은 필수입니다.")
+    private String saleEndAt;
+
     private Boolean searchable;
 
     @Pattern(
@@ -124,15 +118,6 @@ public final class EmojiRequestDto {
         message = "가격은 0 이상의 숫자이며 소수점 둘째 자리까지만 입력할 수 있습니다."
     )
     private String price;
-
-    @AssertTrue(message = "판매 종료일은 판매 시작일보다 이후여야 합니다.")
-    public boolean isValidSalePeriod() {
-      if (saleStartAt == null || saleEndAt == null) {
-        return true;
-      }
-
-      return saleEndAt.isAfter(saleStartAt);
-    }
 
     @AssertTrue(message = "대표 이미지는 최대 1개만 지정할 수 있습니다.")
     public boolean isValidPrimaryImageCount() {

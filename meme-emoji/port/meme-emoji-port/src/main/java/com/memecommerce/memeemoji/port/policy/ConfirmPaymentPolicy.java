@@ -5,6 +5,5 @@ import java.math.BigDecimal;
 
 public interface ConfirmPaymentPolicy {
   void validate(
-      boolean memeEmojiIsDeleted, MemeEmojiPackStatus memeEmojiPackStatus,
-      BigDecimal memeEmojiAmount, Long requestAmount);
+      boolean memeEmojiIsDeleted, MemeEmojiPackStatus memeEmojiPackStatus);
 }

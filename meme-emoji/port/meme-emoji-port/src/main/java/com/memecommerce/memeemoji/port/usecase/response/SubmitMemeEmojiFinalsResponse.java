@@ -21,7 +21,6 @@ public class SubmitMemeEmojiFinalsResponse {
   private final String ownerSub;
   private final String emojiIllustrator;
   private final String status;
-  private final BigDecimal amount;
   private final BigDecimal price;
   private final BigDecimal fee;
   private final String createdAt;
@@ -32,7 +31,7 @@ public class SubmitMemeEmojiFinalsResponse {
   private SubmitMemeEmojiFinalsResponse(
       String id, String memeId, String emojiId, String name,
       String description, String details, String ownerSub, String emojiIllustrator,
-      MemeEmojiPackStatus status, BigDecimal amount, BigDecimal price, BigDecimal fee,
+      MemeEmojiPackStatus status, BigDecimal price, BigDecimal fee,
       Instant createdAt, Instant updatedAt, List<ImageFileResponse> imageFiles) {
     this.id = id;
     this.memeId = memeId;
@@ -43,7 +42,6 @@ public class SubmitMemeEmojiFinalsResponse {
     this.ownerSub = ownerSub;
     this.emojiIllustrator = emojiIllustrator;
     this.status = status == null ? null : status.getCode();
-    this.amount = amount;
     this.price = price;
     this.fee = fee;
     this.createdAt = UseCaseSupport.isoInstant(createdAt);
@@ -64,7 +62,6 @@ public class SubmitMemeEmojiFinalsResponse {
         .ownerSub(memeEmojiPack.getOwnerSub())
         .emojiIllustrator(memeEmojiPack.getEmojiIllustrator())
         .status(memeEmojiPack.getStatus())
-        .amount(memeEmojiPack.getAmount())
         .price(memeEmojiPack.getPrice())
         .fee(memeEmojiPack.getFee())
         .createdAt(memeEmojiPack.getCreatedAt())

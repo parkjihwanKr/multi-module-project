@@ -9,7 +9,7 @@ import java.util.Set;
 
 public class ApproveMemeEmojiDraftPolicyImplV1 implements ApproveMemeEmojiDraftPolicy {
   private static final Set<MemeEmojiPackStatus> APPROVABLE = Set.of(
-      MemeEmojiPackStatus.PENDING,
+      MemeEmojiPackStatus.REVIEW_PENDING,
       MemeEmojiPackStatus.DRAFT_ADMIN_APPROVED,
       MemeEmojiPackStatus.DRAFT_ILLUSTRATOR_APPROVED);
 

@@ -125,6 +125,340 @@ StandardResponse 형태의 JSON 응답 수신
 EmojiRequestDto.CreateOneDto
 StandardResponse<PromotionResponseDto>
 ```
+## RequestDto Rules
+
+요청 DTO는 외부 API 입력 계층이므로, 클라이언트에서 전달되는 값은 가능한 한 **문자열 기반의 원시 입력 값**으로 받는다.
+
+도메인 타입으로의 변환은 `ApiConverter` 또는 별도 Mapper 계층에서 수행한다.
+
+---
+
+## 1. 기본 변환 규칙
+
+필드는 다음과 같이 변환해서 받는다.
+
+| Java 내부 타입          | RequestDto 타입     | 요청 예시                    |
+| ------------------- | ----------------- | ------------------------ |
+| `BigDecimal`        | `String`          | `"12000.50"`             |
+| `Instant`           | `String`          | `"2026-06-12T00:00:00Z"` |
+| `Enum`              | `String`          | `"REVIEW_PENDING"`       |
+| `Boolean`           | `Boolean`         | `true`                   |
+| `Long`              | `Long`            | `10000`                  |
+| `Integer`           | `Integer`         | `20`                     |
+| `List<Enum>`        | `List<String>`    | `["CUTE", "FUNNY"]`      |
+| `List<ValueObject>` | `List<NestedDto>` | `[{ "fileKey": "..." }]` |
+| `ID`                | `String`          | `"prd-001"`              |
+
+```text
+BigDecimal  →   String
+Instant     →   String
+Enum        →   String
+```
+
+---
+
+## 2. BigDecimal
+
+금액, 가격, 할인율 등 정밀도가 중요한 숫자 값은 `BigDecimal`로 직접 받지 않고 `String`으로 받는다.
+
+```java
+private String price;
+private String discountRate;
+```
+
+요청 예시:
+
+```json
+{
+  "price": "12000",
+  "discountRate": "10.5"
+}
+```
+
+검증 예시:
+
+```java
+@Pattern(
+    regexp = "^(0|[1-9]\\d*)(\\.\\d{1,2})?$",
+    message = "가격은 0 이상의 숫자이며 소수점 둘째 자리까지만 입력할 수 있습니다."
+)
+private String price;
+```
+
+변환은 Converter에서 수행한다.
+
+```java
+BigDecimal price = new BigDecimal(dto.getPrice());
+```
+
+---
+
+## 3. Instant
+
+날짜/시간 값은 `Instant`로 직접 받지 않고 `String`으로 받는다.
+
+요청 표준 형식은 **ISO-8601 UTC Instant 문자열**을 사용한다.
+
+```text
+yyyy-MM-dd'T'HH:mm:ss'Z'
+```
+
+요청 예시:
+
+```json
+{
+  "saleStartAt": "2026-06-12T00:00:00Z",
+  "saleEndAt": "2026-06-30T23:59:59Z"
+}
+```
+
+DTO 예시:
+
+```java
+@NotBlank(message = "판매 시작일은 필수입니다.")
+@Pattern(
+    regexp = "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+    message = "판매 시작일은 yyyy-MM-dd'T'HH:mm:ss'Z' 형식이어야 합니다."
+)
+private String saleStartAt;
+
+@NotBlank(message = "판매 종료일은 필수입니다.")
+@Pattern(
+    regexp = "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+    message = "판매 종료일은 yyyy-MM-dd'T'HH:mm:ss'Z' 형식이어야 합니다."
+)
+private String saleEndAt;
+```
+
+변환은 Converter에서 수행한다.
+
+```java
+Instant saleStartAt = Instant.parse(dto.getSaleStartAt());
+Instant saleEndAt = Instant.parse(dto.getSaleEndAt());
+```
+
+판매 기간 검증은 Converter 또는 Application Request 객체 생성 시 수행한다.
+
+```java
+if (!saleEndAt.isAfter(saleStartAt)) {
+  throw new CustomException(...);
+}
+```
+
+---
+
+## 4. Enum
+
+Enum 값은 요청 DTO에서 Enum 타입으로 직접 받지 않고 `String`으로 받는다.
+
+```java
+private String category;
+private String status;
+private String sort;
+```
+
+요청 예시:
+
+```json
+{
+  "category": "CLOTHES",
+  "status": "REVIEW_PENDING",
+  "sort": "LATEST"
+}
+```
+
+변환은 Converter에서 수행한다.
+
+```java
+ProductCategory category = ProductCategory.fromCode(dto.getCategory());
+ProductStatus status = ProductStatus.fromCode(dto.getStatus());
+```
+
+Enum 변환 실패 시에는 도메인 또는 API 전용 ExceptionCode를 사용한다.
+
+```java
+throw new ProductCustomException(ProductExceptionCode.INVALID_CATEGORY);
+```
+
+---
+
+## 5. Boolean
+
+Boolean 값은 요청 DTO에서 `Boolean` 래퍼 타입으로 받는다.
+
+`boolean` 원시 타입은 사용하지 않는다.
+
+```java
+private Boolean searchable;
+private Boolean isPrimary;
+private Boolean isDerivative;
+```
+
+이유는 다음과 같다.
+
+```text
+boolean  → 값이 없으면 false로 기본 처리됨
+Boolean  → null을 통해 "요청하지 않음"과 "false 요청"을 구분 가능
+```
+
+요청 예시:
+
+```json
+{
+  "searchable": true,
+  "isPrimary": false,
+  "isDerivative": true
+}
+```
+
+생성 요청에서 필수라면 `@NotNull`을 사용한다.
+
+```java
+@NotNull(message = "검색 노출 여부는 필수입니다.")
+private Boolean searchable;
+```
+
+수정 요청에서는 선택 값으로 둘 수 있다.
+
+```java
+private Boolean searchable;
+```
+
+---
+
+## 6. List
+
+List 값은 요청 DTO에서 `List<String>` 또는 중첩 DTO 리스트로 받는다.
+
+태그처럼 단순 문자열 목록이면 `List<String>`을 사용한다.
+
+```java
+@Size(max = 3, message = "태그는 최대 3개까지 입력할 수 있습니다.")
+private List<
+    @NotBlank(message = "태그에는 빈 값을 입력할 수 없습니다.")
+    @Size(max = 20, message = "각 태그는 20자 이하여야 합니다.")
+        String> tags;
+```
+
+요청 예시:
+
+```json
+{
+  "tags": ["CUTE", "FUNNY", "CAT"]
+}
+```
+
+이미지 목록처럼 복합 객체라면 중첩 DTO 리스트를 사용한다.
+
+```java
+@Valid
+@NotNull(message = "이미지 목록은 필수입니다.")
+@Size(min = 1, max = 10, message = "이미지는 최소 1개, 최대 10개까지 등록할 수 있습니다.")
+private List<ImageDto> images;
+```
+
+---
+
+## 7. ID 필드
+
+식별자 값은 `String`으로 받는다.
+
+```java
+private String id;
+private String productId;
+private String emojiId;
+private String memeId;
+private String orderId;
+private String paymentKey;
+```
+
+필수 값이면 `@NotBlank`를 사용한다.
+
+```java
+@NotBlank(message = "상품 ID는 필수입니다.")
+private String productId;
+```
+
+길이 제한이 필요한 외부 키는 `@Size`를 함께 사용한다.
+
+```java
+@NotBlank(message = "결제 키는 필수입니다.")
+@Size(max = 128, message = "결제 키는 128자 이하여야 합니다.")
+private String paymentKey;
+```
+
+---
+
+## 8. Create 요청과 Patch 요청의 차이
+
+생성 요청은 필요한 값을 명확히 받아야 하므로 필수 필드에 `@NotBlank`, `@NotNull`을 사용한다.
+
+```java
+@NotBlank(message = "이름은 필수입니다.")
+private String name;
+
+@NotNull(message = "검색 노출 여부는 필수입니다.")
+private Boolean searchable;
+```
+
+수정 요청은 부분 수정이 가능하므로 대부분 선택 값으로 둔다.
+
+```java
+private String name;
+private String description;
+private Boolean searchable;
+private String saleStartAt;
+private String saleEndAt;
+```
+
+다만 Patch 요청은 아무 값도 없는 요청을 막기 위해 `@AssertTrue`로 최소 1개 수정 값 검증을 추가한다.
+
+```java
+@AssertTrue(message = "수정할 값을 하나 이상 입력해야 합니다.")
+public boolean hasPatchValue() {
+  return hasText(name)
+      || hasText(description)
+      || searchable != null
+      || hasText(saleStartAt)
+      || hasText(saleEndAt);
+}
+```
+
+---
+
+## 9. RequestDto에서 하지 않는 것
+
+RequestDto는 HTTP 요청 값을 받는 계층이므로 아래 책임을 가지지 않는다.
+
+```text
+- 도메인 객체 생성
+- DynamoDB AttributeValue 생성
+- BigDecimal 연산
+- Instant 기간 정책 판단
+- Enum 비즈니스 전이 검증
+- 소유자 권한 검증
+```
+
+이런 처리는 Converter, ApplicationService, Domain Request, Validator 계층에서 수행한다.
+
+---
+
+## 10. 최종 기준
+
+RequestDto는 외부 입력을 안정적으로 받는 역할까지만 담당한다.
+
+도메인 타입 변환과 비즈니스 검증은 아래 계층에서 처리한다.
+
+| 책임                         | 처리 위치                                |
+| -------------------------- | ------------------------------------ |
+| 문자열 입력 수신                  | `RequestDto`                         |
+| 기본 형식 검증                   | `RequestDto Validation`              |
+| `String` → `BigDecimal` 변환 | `ApiConverter`                       |
+| `String` → `Instant` 변환    | `ApiConverter`                       |
+| `String` → `Enum` 변환       | `ApiConverter`                       |
+| 기간 전후 검증                   | `Application Request` 또는 `Validator` |
+| 권한 검증                      | `ApplicationService` 또는 `Validator`  |
+| 상태 전이 검증                   | `Domain` 또는 `Validator`              |
 
 ## Request Naming Rules
 

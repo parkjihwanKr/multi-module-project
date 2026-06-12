@@ -34,8 +34,8 @@ public final class CreateEmojiPackRequest {
       Boolean isDerivative,
       List<CreateEmojiImageRequest> emojiImageRequests,
       List<String> tags,
-      Instant saleStartAt,
-      Instant saleEndAt,
+      String saleStartAt,
+      String saleEndAt,
       Boolean searchable,
       String price
   ) {
@@ -45,8 +45,8 @@ public final class CreateEmojiPackRequest {
     this.isDerivative = ValidationAssert.requireNonNull("isDerivative", isDerivative);
     this.emojiImageRequests = requireEmojiImageRequests(emojiImageRequests);
     this.tags = CatalogTag.listOf(normalizeTags(tags));
-    this.saleStartAt = ValidationAssert.requireNonNull("saleStartAt", saleStartAt);
-    this.saleEndAt = ValidationAssert.requireNonNull("saleEndAt", saleEndAt);
+    this.saleStartAt = ValidationAssert.requireInstant("saleStartAt", saleStartAt);
+    this.saleEndAt = ValidationAssert.requireInstant("saleEndAt", saleEndAt);
     this.searchable = ValidationAssert.requireNonNull("searchable", searchable);
     this.price = requirePositivePrice(price);
 
@@ -63,8 +63,8 @@ public final class CreateEmojiPackRequest {
       Boolean isDerivative,
       List<CreateEmojiImageRequest> emojiImageRequests,
       List<String> tags,
-      Instant saleStartAt,
-      Instant saleEndAt,
+      String saleStartAt,
+      String saleEndAt,
       Boolean searchable,
       String price
   ) {

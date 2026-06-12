@@ -1,6 +1,7 @@
 package com.memecommerce.emoji.domain.entity;
 
 import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.domain.catalog.CatalogTagListConverter;
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -72,6 +73,7 @@ public final class EmojiPack {
   }
 
   @DynamoDbAttribute("tags")
+  @DynamoDbConvertedBy(CatalogTagListConverter.class)
   public List<CatalogTag> getTags() {
     return tags;
   }

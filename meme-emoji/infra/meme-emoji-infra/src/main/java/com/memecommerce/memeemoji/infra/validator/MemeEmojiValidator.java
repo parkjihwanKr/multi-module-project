@@ -6,43 +6,64 @@ import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
+import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
 import java.time.Instant;
 
 public class MemeEmojiValidator {
 
-  public void validateCreate(MemeEmojiPack memeEmojiPack) {
+  public void validateCreate(MemeEmojiPack memeEmojiPack){
     requireNonNull("memeEmojiPack", memeEmojiPack);
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_ID, memeEmojiPack.getId());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_OWNER_SUB, memeEmojiPack.getOwnerSub());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_MEME_ID, memeEmojiPack.getMemeId());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_EMOJI_ID, memeEmojiPack.getEmojiId());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_EMOJI_ILLUSTRATOR, memeEmojiPack.getEmojiIllustrator());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_NAME, memeEmojiPack.getName());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_DESCRIPTION, memeEmojiPack.getDescription());
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_DETAILS, memeEmojiPack.getDetails());
-    requireNonNull(MemeEmojiDdbConstants.FIELD_CREATED_AT, memeEmojiPack.getCreatedAt());
-    requireNonNull(MemeEmojiDdbConstants.FIELD_UPDATED_AT, memeEmojiPack.getUpdatedAt());
-    requireNonNull(MemeEmojiDdbConstants.FIELD_VER, memeEmojiPack.getVer());
-    requireNonNull(MemeEmojiDdbConstants.FIELD_STATUS, memeEmojiPack.getStatus());
-    requirePositive(MemeEmojiDdbConstants.FIELD_VER, memeEmojiPack.getVer());
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_ID, memeEmojiPack.getId());
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_OWNER_SUB, memeEmojiPack.getOwnerSub());
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_MEME_ID, memeEmojiPack.getMemeId());
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_EMOJI_ID, memeEmojiPack.getEmojiId());
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_EMOJI_ILLUSTRATOR, memeEmojiPack.getEmojiIllustrator());
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_NAME, memeEmojiPack.getName());
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_DESCRIPTION, memeEmojiPack.getDescription());
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_DETAILS, memeEmojiPack.getDetails());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_CREATED_AT, memeEmojiPack.getCreatedAt());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_UPDATED_AT, memeEmojiPack.getUpdatedAt());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_VER, memeEmojiPack.getVer());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_STATUS, memeEmojiPack.getStatus());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_TAGS, memeEmojiPack.getTags());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_SEARCHABLE, memeEmojiPack.isSearchable());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_SEARCH_BOOST_SCORE, memeEmojiPack.getSearchBoostScore());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_SALE_START_AT, memeEmojiPack.getSaleStartAt());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_SALE_END_AT, memeEmojiPack.getSaleEndAt());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_REQUEST_COUNT, memeEmojiPack.getRequestCount());
+    requirePositive(MemeEmojiDdbSchema.FIELD_VER, memeEmojiPack.getVer());
+    requireNonNegative(MemeEmojiDdbSchema.FIELD_SEARCH_BOOST_SCORE, memeEmojiPack.getSearchBoostScore());
+    requireNonNegative(MemeEmojiDdbSchema.FIELD_REQUEST_COUNT, memeEmojiPack.getRequestCount());
     validateDeletedFields(memeEmojiPack.getDeletedAt(), memeEmojiPack.getIsDeleted());
   }
 
+  public void validateCreate(MemeEmojiPack memeEmojiPack, String payload) {
+    validateCreate(memeEmojiPack);
+
+    requireText("payload", payload);
+  }
+
   public void validateId(String id) {
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_ID, id);
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_ID, id);
+  }
+
+  public static String requireText(String fieldName, String value) {
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException(fieldName + " must not be blank");
+    }
+    return value;
   }
 
   public void validateOwnerSub(String ownerSub) {
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_OWNER_SUB, ownerSub);
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_OWNER_SUB, ownerSub);
   }
 
   public void validateEmojiIllustrator(String emojiIllustrator) {
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_EMOJI_ILLUSTRATOR, emojiIllustrator);
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_EMOJI_ILLUSTRATOR, emojiIllustrator);
   }
 
   public void validateStatus(MemeEmojiPackStatus status) {
-    requireNonNull(MemeEmojiDdbConstants.FIELD_STATUS, status);
+    requireNonNull(MemeEmojiDdbSchema.FIELD_STATUS, status);
   }
 
   public void validateApprove(
@@ -64,8 +85,8 @@ public class MemeEmojiValidator {
       Instant now) {
     validateId(id);
     validateOwnerSub(ownerSub);
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_NAME, name);
-    requireNonBlank(MemeEmojiDdbConstants.FIELD_DESCRIPTION, description);
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_NAME, name);
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_DESCRIPTION, description);
     requireNonNull("now", now);
   }
 
@@ -76,7 +97,7 @@ public class MemeEmojiValidator {
       Instant now) {
     validateId(id);
     validateStatus(fromStatus);
-    requireNonNull(MemeEmojiDdbConstants.FIELD_REASON, reason);
+    requireNonNull(MemeEmojiDdbSchema.FIELD_REASON, reason);
     requireNonNull("now", now);
   }
 
@@ -111,14 +132,14 @@ public class MemeEmojiValidator {
     if (Boolean.TRUE.equals(isDeleted) && deletedAt == null) {
       throw new MemeEmojiCustomException(
           MemeEmojiExceptionCode.REQUIRED_FIELDS,
-          MemeEmojiDdbConstants.FIELD_DELETED_AT + " is required when "
-              + MemeEmojiDdbConstants.FIELD_IS_DELETED + " is true.");
+          MemeEmojiDdbSchema.FIELD_DELETED_AT + " is required when "
+              + MemeEmojiDdbSchema.FIELD_IS_DELETED + " is true.");
     }
     if ((isDeleted == null || Boolean.FALSE.equals(isDeleted)) && deletedAt != null) {
       throw new MemeEmojiCustomException(
           MemeEmojiExceptionCode.REQUIRED_FIELDS,
-          MemeEmojiDdbConstants.FIELD_DELETED_AT + " must be null when "
-              + MemeEmojiDdbConstants.FIELD_IS_DELETED + " is false.");
+          MemeEmojiDdbSchema.FIELD_DELETED_AT + " must be null when "
+              + MemeEmojiDdbSchema.FIELD_IS_DELETED + " is false.");
     }
   }
 
@@ -136,6 +157,18 @@ public class MemeEmojiValidator {
 
   private void requirePositive(String fieldName, Long value) {
     if (value == null || value <= 0L) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.MUST_BE_POSITIVE, fieldName);
+    }
+  }
+
+  private void requireNonNegative(String fieldName, Long value) {
+    if (value == null || value < 0L) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.MUST_BE_POSITIVE, fieldName);
+    }
+  }
+
+  private void requireNonNegative(String fieldName, Integer value) {
+    if (value == null || value < 0) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.MUST_BE_POSITIVE, fieldName);
     }
   }

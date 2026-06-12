@@ -1,5 +1,6 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
@@ -47,6 +48,17 @@ public abstract class MemeEmojiItemMapper {
         .build();
   }
 
+  public static AttributeValue tagsAttr(List<CatalogTag> tags) {
+    if (tags == null || tags.isEmpty()) {
+      return AttributeValue.builder().l(List.of()).build();
+    }
+    return AttributeValue.builder()
+        .l(tags.stream()
+            .map(tag -> stringAttr(tag.getCode()))
+            .toList())
+        .build();
+  }
+
   private static AttributeValue imageRefAttr(MemeEmojiImageRef ref) {
     Map<String, AttributeValue> value = new LinkedHashMap<>();
     value.put("fileId", stringAttr(ref.getFileId()));
@@ -86,6 +98,14 @@ public abstract class MemeEmojiItemMapper {
     return Long.parseLong(attributeValue.n());
   }
 
+  protected static Integer intValue(Map<String, AttributeValue> item, String fieldName){
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || attributeValue.n() == null) {
+      return null;
+    }
+    return Integer.parseInt(attributeValue.n());
+  }
+
   protected static BigDecimal decimalValue(Map<String, AttributeValue> item, String fieldName){
     AttributeValue attributeValue = item.get(fieldName);
     if (attributeValue == null || attributeValue.n() == null) {
@@ -118,6 +138,18 @@ public abstract class MemeEmojiItemMapper {
     String value = stringValue(item, fieldName);
     if (value == null) return null;
     return MemeEmojiPackStatus.valueOf(value);
+  }
+
+  protected static List<CatalogTag> tagsValue(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || attributeValue.l() == null || attributeValue.l().isEmpty()) {
+      return List.of();
+    }
+    return CatalogTag.listOf(
+        attributeValue.l().stream()
+            .map(AttributeValue::s)
+            .filter(value -> value != null && !value.isBlank())
+            .toList());
   }
 
   protected static List<MemeEmojiImageRef> imageRefsValue(

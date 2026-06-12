@@ -36,8 +36,8 @@ public final class PatchEmojiPackRequest {
       Boolean isDerivative,
       List<PatchEmojiImageRequest> emojiImageRequests,
       List<String> tags,
-      Instant saleStartAt,
-      Instant saleEndAt,
+      String saleStartAt,
+      String saleEndAt,
       Boolean searchable,
       String price
   ) {
@@ -48,8 +48,8 @@ public final class PatchEmojiPackRequest {
     this.isDerivative = isDerivative;
     this.emojiImageRequests = normalizeEmojiImageRequests(emojiImageRequests);
     this.tags = tags == null ? null : CatalogTag.listOf(normalizeTags(tags));
-    this.saleStartAt = saleStartAt;
-    this.saleEndAt = saleEndAt;
+    this.saleStartAt = ValidationAssert.requireInstant("saleStartAt", saleStartAt);
+    this.saleEndAt = ValidationAssert.requireInstant("saleEndAt", saleEndAt);
     this.searchable = searchable;
     this.price = normalizePrice(price);
 
@@ -75,8 +75,8 @@ public final class PatchEmojiPackRequest {
       Boolean isDerivative,
       List<PatchEmojiImageRequest> emojiImageRequests,
       List<String> tags,
-      Instant saleStartAt,
-      Instant saleEndAt,
+      String saleStartAt,
+      String saleEndAt,
       Boolean searchable,
       String price
   ) {

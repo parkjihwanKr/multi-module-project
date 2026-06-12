@@ -44,8 +44,7 @@ public class ConfirmMemeEmojiPaymentApplicationServiceImplV1
     MemeEmojiTargetSnapshot memeEmojiTargetSnapshot = getTargetSnapshot(request.getId());
     MemeEmojiPack memeEmojiPack = memeEmojiTargetSnapshot.getMemeEmojiPack();
     policies.confirmPayment().validate(
-        memeEmojiPack.getIsDeleted(), memeEmojiPack.getStatus(),
-        memeEmojiPack.getAmount(), request.getAmount());
+        memeEmojiPack.getIsDeleted(), memeEmojiPack.getStatus());
 
     ConfirmProviderResult providerResult =
         paymentProviderGatewayService.confirmAndApply(
@@ -55,7 +54,7 @@ public class ConfirmMemeEmojiPaymentApplicationServiceImplV1
                 PaymentOutboundConstants.PROVIDER_TOSS,
                 request.getPaymentKey(),
                 request.getIdempotencyKey(),
-                memeEmojiPack.getAmount(),
+                memeEmojiPack.getPrice(),
                 1L,
                 request.getCurrency()));
 

@@ -24,8 +24,10 @@ public class MemeEmojiApiConverter {
       String sub, MemeEmojiRequestDto.CreateDraftOneDto dto) {
     return CreateMemeEmojiDraftRequest.of(
         sub, dto.getMemeId(), dto.getEmojiId(),
-        dto.getName(), dto.getDescription(), dto.getDetails(),
-        dto.getAmount(), dto.getPrice());
+        dto.getName(), dto.getDescription(),
+        dto.getDetails(), dto.getPrice(),
+        dto.getSaleStartAt(), dto.getSaleEndAt(),
+        dto.getTags(), dto.getSearchable());
   }
 
   public static ApproveMemeEmojiDraftRequest toApproveDraftRequest(String sub, String id) {

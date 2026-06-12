@@ -1,6 +1,8 @@
 package com.memecommerce.common.contract;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -148,6 +150,34 @@ public final class ValidationAssert {
       if (value == null || value.isBlank()) {
         throw new IllegalArgumentException(fieldName + " contains blank value");
       }
+    }
+  }
+
+  public static BigDecimal requirePositivePrice(String price) {
+    String normalizedPrice = requireNonBlank("price", price);
+    final BigDecimal parsedPrice;
+    try {
+      parsedPrice = new BigDecimal(normalizedPrice);
+    } catch (NumberFormatException exception) {
+      throw new IllegalArgumentException("price는 유효한 숫자 형식이어야 합니다.", exception);
+    }
+    return requirePositive("price", parsedPrice);
+  }
+
+  public static Instant requireInstant(String fieldName, String value) {
+    String normalizedValue = ValidationAssert.requireNonBlank(fieldName, value);
+
+    try {
+      return Instant.parse(normalizedValue);
+    } catch (DateTimeParseException exception) {
+      throw new IllegalArgumentException(
+          fieldName + "은 yyyy-MM-dd'T'HH:mm:ss'Z' 형식이어야 합니다.");
+    }
+  }
+
+  public static void validateSalePeriod(Instant saleStartAt, Instant saleEndAt) {
+    if (!saleEndAt.isAfter(saleStartAt)) {
+      throw new IllegalArgumentException("판매 종료일은 판매 시작일보다 이후여야 합니다.");
     }
   }
 

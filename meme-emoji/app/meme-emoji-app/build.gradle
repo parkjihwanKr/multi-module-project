@@ -9,6 +9,8 @@ dependencies {
     implementation project(":user:port:user-port")
     implementation project(":file:port:file-port")
     implementation project(":notification:port:notification-port")
-    implementation project(":payment:domain:payment-domain")
     implementation project(":payment:port:payment-port")
+
+    implementation project(
+            ":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
 }

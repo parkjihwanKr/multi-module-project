@@ -2,7 +2,7 @@ package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
-import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
+import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
@@ -12,32 +12,38 @@ public class MemeEmojiRecordMapper extends MemeEmojiItemMapper {
   public static MemeEmojiPack toDomain(Map<String, AttributeValue> item) {
     if (item == null || item.isEmpty()) return null;
     return MemeEmojiPack.Builder.builder()
-        .id(stringValue(item, MemeEmojiDdbConstants.FIELD_ID))
-        .memeId(stringValue(item, MemeEmojiDdbConstants.FIELD_MEME_ID))
-        .emojiId(stringValue(item, MemeEmojiDdbConstants.FIELD_EMOJI_ID))
-        .name(stringValue(item, MemeEmojiDdbConstants.FIELD_NAME))
-        .description(stringValue(item, MemeEmojiDdbConstants.FIELD_DESCRIPTION))
-        .details(stringValue(item, MemeEmojiDdbConstants.FIELD_DETAILS))
+        .id(stringValue(item, MemeEmojiDdbSchema.FIELD_ID))
+        .memeId(stringValue(item, MemeEmojiDdbSchema.FIELD_MEME_ID))
+        .emojiId(stringValue(item, MemeEmojiDdbSchema.FIELD_EMOJI_ID))
+        .name(stringValue(item, MemeEmojiDdbSchema.FIELD_NAME))
+        .description(stringValue(item, MemeEmojiDdbSchema.FIELD_DESCRIPTION))
+        .details(stringValue(item, MemeEmojiDdbSchema.FIELD_DETAILS))
         .memeEmojiImageRefs(
-            imageRefsValue(item, MemeEmojiDdbConstants.FIELD_MEME_EMOJI_IMAGE_REFS))
-        .amount(decimalValue(item, MemeEmojiDdbConstants.FIELD_AMOUNT))
-        .price(decimalValue(item, MemeEmojiDdbConstants.FIELD_PRICE))
-        .fee(decimalValue(item, MemeEmojiDdbConstants.FIELD_FEE))
-        .status(statusValue(item, MemeEmojiDdbConstants.FIELD_STATUS))
-        .createdAt(instantValue(item, MemeEmojiDdbConstants.FIELD_CREATED_AT))
-        .updatedAt(instantValue(item, MemeEmojiDdbConstants.FIELD_UPDATED_AT))
-        .isDeleted(boolValue(item, MemeEmojiDdbConstants.FIELD_IS_DELETED))
-        .deletedAt(nullableInstantValue(item, MemeEmojiDdbConstants.FIELD_DELETED_AT))
-        .ver(longValue(item, MemeEmojiDdbConstants.FIELD_VER))
-        .ownerSub(stringValue(item, MemeEmojiDdbConstants.FIELD_OWNER_SUB))
-        .emojiIllustrator(stringValue(item, MemeEmojiDdbConstants.FIELD_EMOJI_ILLUSTRATOR))
-        .draftApprovedByAdmin(boolValue(item, MemeEmojiDdbConstants.FIELD_DRAFT_APPROVED_BY_ADMIN))
-        .draftApprovedByIllustrator(boolValue(item, MemeEmojiDdbConstants.FIELD_DRAFT_APPROVED_BY_ILLUSTRATOR))
-        .draftRejected(boolValue(item, MemeEmojiDdbConstants.FIELD_DRAFT_REJECTED))
-        .finalApprovedByAdmin(boolValue(item, MemeEmojiDdbConstants.FIELD_FINAL_APPROVED_BY_ADMIN))
-        .finalApprovedByOwner(boolValue(item, MemeEmojiDdbConstants.FIELD_FINAL_APPROVED_BY_OWNER))
-        .finalRejected(boolValue(item, MemeEmojiDdbConstants.FIELD_FINAL_REJECTED))
-        .reason(MemeEmojiPackCancelReason.fromCode(stringValue(item, MemeEmojiDdbConstants.FIELD_REASON)))
+            imageRefsValue(item, MemeEmojiDdbSchema.FIELD_MEME_EMOJI_IMAGE_REFS))
+        .price(decimalValue(item, MemeEmojiDdbSchema.FIELD_PRICE))
+        .fee(decimalValue(item, MemeEmojiDdbSchema.FIELD_FEE))
+        .status(statusValue(item, MemeEmojiDdbSchema.FIELD_STATUS))
+        .previousStatus(statusValue(item, MemeEmojiDdbSchema.FIELD_PREVIOUS_STATUS))
+        .createdAt(instantValue(item, MemeEmojiDdbSchema.FIELD_CREATED_AT))
+        .updatedAt(instantValue(item, MemeEmojiDdbSchema.FIELD_UPDATED_AT))
+        .isDeleted(boolValue(item, MemeEmojiDdbSchema.FIELD_IS_DELETED))
+        .deletedAt(nullableInstantValue(item, MemeEmojiDdbSchema.FIELD_DELETED_AT))
+        .ver(longValue(item, MemeEmojiDdbSchema.FIELD_VER))
+        .ownerSub(stringValue(item, MemeEmojiDdbSchema.FIELD_OWNER_SUB))
+        .emojiIllustrator(stringValue(item, MemeEmojiDdbSchema.FIELD_EMOJI_ILLUSTRATOR))
+        .draftApprovedByAdmin(boolValue(item, MemeEmojiDdbSchema.FIELD_DRAFT_APPROVED_BY_ADMIN))
+        .draftApprovedByIllustrator(boolValue(item, MemeEmojiDdbSchema.FIELD_DRAFT_APPROVED_BY_ILLUSTRATOR))
+        .draftRejected(boolValue(item, MemeEmojiDdbSchema.FIELD_DRAFT_REJECTED))
+        .finalApprovedByAdmin(boolValue(item, MemeEmojiDdbSchema.FIELD_FINAL_APPROVED_BY_ADMIN))
+        .finalApprovedByOwner(boolValue(item, MemeEmojiDdbSchema.FIELD_FINAL_APPROVED_BY_OWNER))
+        .finalRejected(boolValue(item, MemeEmojiDdbSchema.FIELD_FINAL_REJECTED))
+        .reason(MemeEmojiPackCancelReason.fromCode(stringValue(item, MemeEmojiDdbSchema.FIELD_REASON)))
+        .tags(tagsValue(item, MemeEmojiDdbSchema.FIELD_TAGS))
+        .searchable(boolValue(item, MemeEmojiDdbSchema.FIELD_SEARCHABLE))
+        .searchBoostScore(longValue(item, MemeEmojiDdbSchema.FIELD_SEARCH_BOOST_SCORE))
+        .saleStartAt(nullableInstantValue(item, MemeEmojiDdbSchema.FIELD_SALE_START_AT))
+        .saleEndAt(nullableInstantValue(item, MemeEmojiDdbSchema.FIELD_SALE_END_AT))
+        .requestCount(intValue(item, MemeEmojiDdbSchema.FIELD_REQUEST_COUNT))
         .build();
   }
 }

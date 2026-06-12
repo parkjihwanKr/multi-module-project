@@ -77,16 +77,6 @@ public final class EmojiApiConverter {
         dto.getSearchable(),
         dto.getPrice()
     );
-    //   private final String sub;
-    //  private final String name;
-    //  private final String description;
-    //  private final boolean isDerivative;
-    //  private final List<CreateEmojiImageRequest> emojiImageRequests;
-    //  private final List<CatalogTag> tags;
-    //  private final Instant saleStartAt;
-    //  private final Instant saleEndAt;
-    //  private final boolean searchable;
-    //  private final BigDecimal price;
   }
 
   public static ApproveEmojiPackRequest toApproveRequest(

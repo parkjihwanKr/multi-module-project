@@ -5,7 +5,7 @@ import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import java.util.Set;
 
 public enum MemeEmojiPackStatus {
-  PENDING("PENDING"),
+  REVIEW_PENDING("REVIEW_PENDING"),
   DRAFT_ADMIN_APPROVED("DRAFT_ADMIN_APPROVED"),
   DRAFT_ILLUSTRATOR_APPROVED("DRAFT_ILLUSTRATOR_APPROVED"),
   DRAFT_APPROVED("DRAFT_APPROVED"),
@@ -43,7 +43,7 @@ public enum MemeEmojiPackStatus {
 
   public static void isAbleToPatch(MemeEmojiPackStatus beforeStatus) {
     Set<MemeEmojiPackStatus> patchableStatuses = Set.of(
-        PENDING,
+        REVIEW_PENDING,
         DRAFT_ADMIN_APPROVED,
         DRAFT_ILLUSTRATOR_APPROVED,
         DRAFT_APPROVED,
