@@ -25,6 +25,7 @@ public class CreateMemeEmojiDraftCommand {
   private final List<CatalogTag> tags;
   private final Boolean searchable;
   private final Long searchBoostScore;
+  private final String catalogOutboxId;
   private final String catalogPayloadToJson;
 
   @Builder
@@ -34,7 +35,7 @@ public class CreateMemeEmojiDraftCommand {
       String description, String details, BigDecimal price,
       Instant now, Instant saleStartAt, Instant saleEndAt,
       List<CatalogTag> tags, Boolean searchable, Long searchBoostScore,
-      String catalogPayloadToJson) {
+      String catalogOutboxId, String catalogPayloadToJson) {
     this.ownerSub = ValidationAssert.requireNonBlank("ownerSub", ownerSub);
     this.memeEmojiPackId
         = ValidationAssert.requireNonBlank("memeEmojiPackId", memeEmojiPackId);
@@ -53,6 +54,7 @@ public class CreateMemeEmojiDraftCommand {
     this.searchBoostScore = ValidationAssert.requireNonNegative(
         "searchBoostScore",
         searchBoostScore == null ? 0L : searchBoostScore);
+    this.catalogOutboxId = ValidationAssert.requireNonNull("catalogOutboxId", catalogOutboxId);
     this.catalogPayloadToJson
         = ValidationAssert.requireNonNull("catalogPayloadToJson", catalogPayloadToJson);
   }
@@ -63,7 +65,7 @@ public class CreateMemeEmojiDraftCommand {
       String description, String details, BigDecimal price,
       Instant now, Instant saleStartAt, Instant saleEndAt,
       List<CatalogTag> tags, Boolean searchable, Long searchBoostScore,
-      String catalogPayloadToJson) {
+      String catalogOutboxId, String catalogPayloadToJson) {
     return CreateMemeEmojiDraftCommand.builder()
         .ownerSub(ownerSub)
         .memeEmojiPackId(memeEmojiPackId)
@@ -81,6 +83,7 @@ public class CreateMemeEmojiDraftCommand {
         .tags(tags)
         .searchable(searchable)
         .searchBoostScore(searchBoostScore)
+        .catalogOutboxId(catalogOutboxId)
         .build();
   }
 }

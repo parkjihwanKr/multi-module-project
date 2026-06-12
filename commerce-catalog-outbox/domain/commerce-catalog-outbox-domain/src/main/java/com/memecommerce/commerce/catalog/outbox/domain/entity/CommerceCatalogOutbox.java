@@ -2,7 +2,9 @@ package com.memecommerce.commerce.catalog.outbox.domain.entity;
 
 import com.memecommerce.commerce.catalog.outbox.contract.CommerceCatalogEventType;
 import com.memecommerce.commerce.catalog.outbox.contract.CommerceCatalogSourceType;
+import com.memecommerce.commerce.catalog.outbox.contract.id.CommerceCatalogOutboxId;
 import java.util.Objects;
+import java.util.UUID;
 
 public final class CommerceCatalogOutbox {
   private final String id;
@@ -133,6 +135,14 @@ public final class CommerceCatalogOutbox {
     }
 
     throw new IllegalStateException("처리 대기 또는 실패 상태의 CommerceCatalogOutbox만 처리 상태로 변경할 수 있습니다.");
+  }
+
+  public static String generateId() {
+    return CommerceCatalogOutboxId.from(generate()).getValue();
+  }
+
+  private static String generate() {
+    return UUID.randomUUID().toString();
   }
 
   private Builder toBuilder() {

@@ -1,6 +1,6 @@
 package com.memecommerce.emoji.port.usecase.response;
 
-import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.port.usecase.result.ApproveEmojiTxnResult;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -11,11 +11,11 @@ public class ApproveEmojiPackResponse {
   private final String status;
   private final String updatedAt;
 
-  public static ApproveEmojiPackResponse from(EmojiPack emojiPack){
+  public static ApproveEmojiPackResponse from(ApproveEmojiTxnResult result){
     return ApproveEmojiPackResponse.builder()
-        .id(emojiPack.getId())
-        .status(emojiPack.getStatus().getCode())
-        .updatedAt(emojiPack.getUpdatedAt().toString())
+        .id(result.getId())
+        .status(result.getStatus().getCode())
+        .updatedAt(result.getUpdatedAt().toString())
         .build();
   }
 }

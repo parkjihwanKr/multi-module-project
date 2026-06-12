@@ -15,6 +15,20 @@ public final class MemeEmojiAssert {
 
   private MemeEmojiAssert() {}
 
+  public static void validatePatchRequest(
+      String name,
+      String description,
+      String details,
+      List<String> tags,
+      String price,
+      String saleStartAt,
+      String saleEndAt,
+      Boolean searchable) {
+    if (name == null || description == null || details == null || tags == null || tags.isEmpty()
+        || price == null || saleStartAt == null || saleEndAt == null || searchable == null)
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_FIELDS, "요청에 변경되는 요소가 없습니다.");
+  }
+
   public static void requireOwnerSubWhenMine(boolean mine, String ownerSub) {
     if (mine) {
       ValidationAssert.requireNonBlank("ownerSub", ownerSub);

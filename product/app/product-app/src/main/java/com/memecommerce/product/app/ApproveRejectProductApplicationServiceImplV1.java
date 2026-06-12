@@ -31,8 +31,7 @@ public class ApproveRejectProductApplicationServiceImplV1
   private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
   @Override
-  public ApproveRejectProductResponse approveOrReject(
-      ApproveRejectProductRequest request) {
+  public ApproveRejectProductResponse approveOrReject(ApproveRejectProductRequest request) {
     // 1) 관리자 권한과 현재 상품 상태를 검증한다.
     final String id = request.getId();
     final String sub = request.getSub();
@@ -66,13 +65,15 @@ public class ApproveRejectProductApplicationServiceImplV1
             flags
                 ? serializeProductCatalogCommand.approve(ProductStatus.ACTIVE.getCode())
                 : serializeProductCatalogCommand.reject(ProductStatus.REJECTED.getCode()));
+    String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
     // 2) 승인 또는 반려 상태 변경을 먼저 반영한다.
     ApproveRejectProductTxnResult afterTxnResult =
         flags
             ? productCommandService.approve(
-            ApproveRejectProductTxnCommand.of(sub, id, catalogPayloadToJson))
+            ApproveRejectProductTxnCommand.of(sub, id, catalogOutboxId, catalogPayloadToJson))
             : productCommandService.reject(
-                ApproveRejectProductTxnCommand.of(sub, id, catalogPayloadToJson));
+                ApproveRejectProductTxnCommand.of(
+                    sub, id, catalogOutboxId, catalogPayloadToJson));
 
     // 3) 상태 저장 이후의 알림 실패는 허용한다.
     sendProductStatusQuietly(

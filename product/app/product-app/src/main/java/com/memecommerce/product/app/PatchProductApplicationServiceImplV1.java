@@ -77,9 +77,11 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
                   UseCaseSupport.isoInstant(request.getSaleEndAt())));
 
       // 4) 상품과 재고 변경을 하나의 트랜잭션으로 반영한다.
+      String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
+
       PatchTxnResult updated =
           productCommandService.patch(PatchTxnCommand.from(
-              before, request, productCatalogPayloadToJson, before.getVer()));
+              before, request, catalogOutboxId, productCatalogPayloadToJson, before.getVer()));
 
       // 5) 트랜잭션 완료 후 최종 재고를 다시 조회한다.
       InventorySnapshot inventorySnapshot = inventoryQueryOutboundPort.getById(updated.getId());
@@ -119,10 +121,12 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
                 UseCaseSupport.isoInstant(before.getSaleStartAt()),
                 UseCaseSupport.isoInstant(before.getSaleEndAt())));
 
+    String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
+
     // 4) 상품 태그 수정
     PatchTagTxnResult afterResult = productCommandService.patchTag(
         PatchProductTagsTxnCommand.from(
-            before.getId(), before.getVer(), request, productCatalogPayloadToJson));
+            before.getId(), before.getVer(), request, catalogOutboxId, productCatalogPayloadToJson));
 
     // 5) 최종 응답
     return PatchProductTagsResponse.from(afterResult);

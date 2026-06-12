@@ -674,6 +674,25 @@ PaymentTxnRepository
 InventoryReservationTxnRepository
 ```
 
+요청 객체 
+
+```text
+[Domain] + [Txn] + [Command]
+```
+
+응답 객체
+
+```text
+[Domain]
+[Domain] + [Txn] + [Result]
+```
+
+응답 객체는 Domain의 반환보다, DomainTxnResult 형태를 선호한다. 
+
+단, 데이터의 정합성이 깨질 수 있다는 tradeOff가 발생할 수 있는 점을 주의 할 것
+
+eg.. id : partitionKey + sortKey의 조합
+
 ---
 
 ## OutboundPort Rules
@@ -1600,10 +1619,42 @@ Codex는 back 작업 시 다음 순서를 따른다.
    - 예: `user` 모듈이면 Gradle path는 `:user:adapters:lambda`이고, `settings.gradle`의 project name 기준 예시는 `user-adapters-lambda`이다.
    - Handler는 해당 `:adapters:lambda` 모듈 안의 `*Handler.class`를 기준으로 확인한다.
    - 예외: `user`의 로그인 프로세스는 AWS Cognito와 연결되어 있으므로, 일반 `:user:adapters:lambda`가 아니라 Cognito UserPool trigger 모듈을 우선 확인한다. 현재 `settings.gradle` 기준 Gradle path는 `:user:triggers:cognito-userpool`이다.
+   
+```text
+// adapters:lambda leaf name 충돌 방지를 위해 아래와 같은 표현 사용
+project(":order:adapters:lambda").name = "order-adapters-lambda"
+```
 
 2. Route path 확인
    - Route path는 각 `:adapters:lambda` 모듈 안의 `*Handler.class` 선언 위 주석에 적힌 내용을 확인한다.
    - Handler 클래스 주석에 적힌 route를 우선 신뢰하고, 필요할 때만 추가 설정 파일을 좁게 확인한다.
+
+
+## Encoding / Korean Text Rules
+
+이 프로젝트는 한글 문자열을 포함하므로 모든 텍스트 파일은 UTF-8로 읽고, 쓰고, 수정해야 한다.
+
+### 반드시 지킬 것
+
+1. Java, TypeScript, TSX, JSX, CSS, HTML, MD, JSON 파일을 수정할 때는 항상 UTF-8 인코딩을 유지한다.
+2. 한글 주석, 한글 UI 문구, 한글 에러 메시지를 깨진 문자로 저장하면 안 된다.
+3. PowerShell, Windows 콘솔 출력이 깨져 보이더라도 파일 내용이 실제로 깨졌다고 단정하지 않는다.
+4. 파일을 수정하기 전/후에 한글 문자열이 포함된 파일은 UTF-8로 정상 저장되었는지 확인한다.
+5. 기존 파일에 한글이 정상적으로 들어있다면, ASCII-only 방식으로 강제 변환하지 않는다.
+6. 한글 JSX/TSX 리터럴을 `\uXXXX`로 바꾸지 않는다. 단, 파일 인코딩이 실제로 복구 불가능하게 깨져 있고 사용자가 명시적으로 허용한 경우에만 예외로 한다.
+7. 깨진 한글을 발견하면 임의로 추측해서 복구하지 말고, 주변 코드/기존 UI 문구/요청 내용을 기준으로 최소 수정한다.
+8. 파일 전체를 재생성할 때도 UTF-8로 저장한다.
+9. Windows 환경에서는 PowerShell 기본 출력 인코딩 문제와 실제 파일 인코딩 문제를 구분한다.
+10. `node_modules`, `build`, `dist`, `.gradle`, `.idea`, `.vscode`, `out` 디렉토리의 생성 파일은 인코딩 수정을 위해 건드리지 않는다.
+
+### 파일 수정 전 확인 명령 예시
+
+Windows PowerShell에서는 필요하면 아래 명령으로 콘솔 출력 인코딩을 UTF-8로 맞춘다.
+
+```powershell
+chcp 65001
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
 
 ## Frontend Integration Work Process
 ### 프론트 연동 작업 순서

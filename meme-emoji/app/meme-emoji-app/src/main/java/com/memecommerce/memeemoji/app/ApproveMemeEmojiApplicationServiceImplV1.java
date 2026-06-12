@@ -1,5 +1,9 @@
 package com.memecommerce.memeemoji.app;
 
+import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
+import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
@@ -18,7 +22,9 @@ import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.port.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.memeemoji.port.service.MemeEmojiTxnServiceV1;
 import com.memecommerce.memeemoji.port.usecase.command.ApproveMemeEmojiDraftCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiDraftTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.ApproveMemeEmojiFinalCommand;
 import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiFinalCommand;
 import com.memecommerce.memeemoji.port.usecase.request.ApproveMemeEmojiDraftRequest;
@@ -26,6 +32,7 @@ import com.memecommerce.memeemoji.port.usecase.request.ApproveMemeEmojiFinalRequ
 import com.memecommerce.memeemoji.port.usecase.request.FinalMemeEmojiImageDecisionRequest;
 import com.memecommerce.memeemoji.port.usecase.response.ApproveMemeEmojiDraftResponse;
 import com.memecommerce.memeemoji.port.usecase.response.ApproveMemeEmojiFinalResponse;
+import com.memecommerce.memeemoji.port.usecase.result.ApproveMemeEmojiTxnResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.util.List;
@@ -39,12 +46,14 @@ public class ApproveMemeEmojiApplicationServiceImplV1
     implements ApproveMemeEmojiApplicationServiceV1 {
   private final MemeEmojiQueryServiceV1 memeEmojiQueryService;
   private final MemeEmojiCommandServiceV1 memeEmojiCommandService;
+  private final MemeEmojiTxnServiceV1 memeEmojiTxnService;
   private final MemeEmojiPolicies policies;
 
   private final MemeQueryOutboundPortV1 memeQueryOutboundPort;
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final MemeEmojiNotificationOrchestrator memeEmojiNotificationOrchestrator;
+  private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
   @Override
   public ApproveMemeEmojiDraftResponse approveDraft(ApproveMemeEmojiDraftRequest request) {
@@ -62,22 +71,51 @@ public class ApproveMemeEmojiApplicationServiceImplV1
     MemeEmojiApprovalActor actor = resolveDraftApprovalActor(isAdmin, isIllustrator);
     MemeEmojiPackStatus nextStatus = resolveDraftApproveStatus(actor, before);
 
+    // 4) CommerceCatalog
+    String catalogPayloadToJson = null;
+    String catalogOutboxId = null;
+    if (MemeEmojiPackStatus.DRAFT_APPROVED.equals(nextStatus)) {
+      String ownerNickname = userQueryOutboundPort.getNickname(before.getOwnerSub());
+      catalogPayloadToJson = commerceCatalogOutboxOutboundPort.serialize(
+          SerializeProductCatalogCommand.of(
+              before.getId(), before.getName(), before.getDescription(),
+              before.getPrice().toPlainString(), null, null,
+              before.getOwnerSub(), ownerNickname, null,
+              before.getTags().stream().map(CatalogTag::getCode).toList(),
+              before.isSearchable(), before.getSearchBoostScore(),
+              MemeEmojiPackStatus.DRAFT_APPROVED.getCode(),
+              UseCaseSupport.isoInstant(before.getCreatedAt()),
+              UseCaseSupport.isoInstant(before.getSaleStartAt()),
+              UseCaseSupport.isoInstant(before.getSaleEndAt())));
+      catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
+    }
+
     // 5) command 로 승인 상태를 반영
-    MemeEmojiPack after = memeEmojiCommandService.approveDraft(
-        ApproveMemeEmojiDraftCommand.of(before.getId(), actor, before.getStatus(), nextStatus));
+    if (catalogOutboxId == null && catalogPayloadToJson == null) {
+      MemeEmojiPack after = memeEmojiCommandService.approveDraft(
+          ApproveMemeEmojiDraftCommand.of(
+              before.getId(), actor, before.getStatus(), nextStatus));
 
-    // 6) 초안 심사 결과 알림은 승인 플로우가 최종 확정된 경우에만 생성자에게 전송
-    //    - 두 심사자가 모두 승인해서 APPROVED 로 끝난 경우 승인 알림 전송
-    //    - 한 명이라도 reject 해서 REJECTED 로 끝난 경우 반려 알림 전송
-    //    - 중간 상태(DRAFT_ADMIN_APPROVED, DRAFT_ILLUSTRATOR_APPROVED) 에서는 알림을 보내지 않음
-    memeEmojiNotificationOrchestrator.sendDraftDecisionNotification(
-        identity,
-        targetSnapshot.getMemeSnapshot(),
-        targetSnapshot.getEmojiPackSnapshot(),
-        after);
+      // 7) 승인 결과를 응답 모델로 변환해 반환
+      return ApproveMemeEmojiDraftResponse.from(after);
+    }else {
+      ApproveMemeEmojiTxnResult afterResult = memeEmojiTxnService.approveDraft(
+          ApproveMemeEmojiDraftTxnCommand.of(
+              before.getId(), before.getOwnerSub(), before.getName(), actor, before.getStatus(),
+              nextStatus, catalogOutboxId, catalogPayloadToJson));
+      // 6) 초안 심사 결과 알림은 승인 플로우가 최종 확정된 경우에만 생성자에게 전송
+      //    - 두 심사자가 모두 승인해서 APPROVED 로 끝난 경우 승인 알림 전송
+      //    - 한 명이라도 reject 해서 REJECTED 로 끝난 경우 반려 알림 전송
+      //    - 중간 상태(DRAFT_ADMIN_APPROVED, DRAFT_ILLUSTRATOR_APPROVED) 에서는 알림을 보내지 않음
+      memeEmojiNotificationOrchestrator.sendDraftDecisionNotification(
+          identity,
+          targetSnapshot.getMemeSnapshot(),
+          targetSnapshot.getEmojiPackSnapshot(),
+          afterResult);
 
-    // 7) 승인 결과를 응답 모델로 변환해 반환
-    return ApproveMemeEmojiDraftResponse.from(after);
+      // 7) 승인 결과를 응답 모델로 변환해 반환
+      return ApproveMemeEmojiDraftResponse.from(afterResult);
+    }
   }
 
   @Override

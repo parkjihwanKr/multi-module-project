@@ -11,9 +11,10 @@ import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.port.usecase.command.DeleteMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiFinalImageCommand;
-import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiFinalCommand;
+import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -44,53 +45,58 @@ public class MemeEmojiCommandServiceImplV1 implements MemeEmojiCommandServiceV1 
         command.getSaleEndAt(),
         command.getNow());
 
-    memeEmojiTxnRepository.createDraft(memeEmojiPack, command.getCatalogPayloadToJson());
+    memeEmojiTxnRepository.createDraft(
+        memeEmojiPack, command.getCatalogOutboxId(), command.getCatalogPayloadToJson());
 
     return memeEmojiPack;
   }
 
   @Override
-  public MemeEmojiPack patch(PatchMemeEmojiCommand command) {
-    return memeEmojiAtomicRepository.patch(command, Instant.now(clock));
+  public PatchMemeEmojiPackTxnResult patch(PatchMemeEmojiTxnCommand command) {
+    return memeEmojiTxnRepository.patch(command, getNow());
   }
 
   @Override
   public MemeEmojiPack patchFinalImage(PatchMemeEmojiFinalImageCommand command) {
-    return memeEmojiAtomicRepository.patchFinalImage(command, Instant.now(clock));
+    return memeEmojiAtomicRepository.patchFinalImage(command, getNow());
   }
 
   @Override
   public MemeEmojiPack approveDraft(ApproveMemeEmojiDraftCommand command) {
-    return memeEmojiAtomicRepository.approveDraft(command, Instant.now(clock));
+    return memeEmojiAtomicRepository.approveDraft(command, getNow());
   }
 
   @Override
   public MemeEmojiPack rejectDraft(RejectMemeEmojiDraftCommand command) {
-    return memeEmojiAtomicRepository.rejectDraft(command, Instant.now(clock));
+    return memeEmojiAtomicRepository.rejectDraft(command, getNow());
   }
 
   @Override
   public MemeEmojiPack create(CreateMemeEmojiCommand command) {
-    return memeEmojiAtomicRepository.create(command, Instant.now(clock));
+    return memeEmojiAtomicRepository.create(command, getNow());
   }
 
   @Override
   public MemeEmojiPack approveFinal(ApproveMemeEmojiFinalCommand command) {
-    return memeEmojiAtomicRepository.approveFinal(command, Instant.now(clock));
+    return memeEmojiAtomicRepository.approveFinal(command, getNow());
   }
 
   @Override
   public MemeEmojiPack rejectFinal(RejectMemeEmojiFinalCommand command) {
-    return memeEmojiAtomicRepository.rejectFinal(command, Instant.now(clock));
+    return memeEmojiAtomicRepository.rejectFinal(command, getNow());
   }
 
   @Override
   public void softDelete(DeleteMemeEmojiCommand command){
-    memeEmojiAtomicRepository.softDelete(command, Instant.now(clock));
+    memeEmojiAtomicRepository.softDelete(command, getNow());
   }
 
   @Override
   public void restore(DeleteMemeEmojiCommand command) {
-    memeEmojiAtomicRepository.restore(command, Instant.now(clock));
+    memeEmojiAtomicRepository.restore(command, getNow());
+  }
+  
+  private Instant getNow(){
+    return Instant.now(clock);
   }
 }

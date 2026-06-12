@@ -14,6 +14,7 @@ import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.SoftDeleteEmojiPackTxnCommand;
+import com.memecommerce.emoji.port.usecase.result.ApproveEmojiTxnResult;
 import com.memecommerce.emoji.port.usecase.result.PatchEmojiPackTxnResult;
 import java.time.Instant;
 import java.util.Objects;
@@ -47,10 +48,8 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
 
   @Override
   public void create(EmojiPack emojiPack, String catalogPayload, Instant now) {
-    // 1) EmojiPack 생성 트랜잭션 요청 검증
     validator.validateCreate(emojiPack, catalogPayload, now);
 
-    // 2) EmojiPack 생성과 Commerce Catalog Outbox 저장을 하나의 트랜잭션으로 처리
     transactWrite(
         TransactWriteItem.builder()
             .put(EmojiTxnRequestMapper.buildCreateEmojiPut(emojiTable, emojiPack))
@@ -67,13 +66,10 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
 
   @Override
   public PatchEmojiPackTxnResult patch(PatchEmojiPackTxnCommand command, Instant now) {
-    // 1) EmojiPack 수정 트랜잭션 요청 검증
     validator.validateTxnPatch(command, now);
 
-    // 2) expectedVer 기반 다음 버전 계산
     Long nextVer = command.getExpectedVer() + 1L;
 
-    // 3) EmojiPack 수정과 Commerce Catalog Outbox 저장을 하나의 트랜잭션으로 처리
     transactWrite(
         TransactWriteItem.builder()
             .update(EmojiTxnRequestMapper.buildPatchEmojiUpdate(
@@ -91,16 +87,13 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
                 now))
             .build());
 
-    // 4) EmojiPack 수정 결과 반환
     return PatchEmojiPackTxnResult.of(command.getId(), nextVer, now);
   }
 
   @Override
-  public EmojiPack approve(ApproveEmojiPackCommand command, Instant now) {
-    // 1) EmojiPack 승인 트랜잭션 요청 검증
+  public ApproveEmojiTxnResult approve(ApproveEmojiPackCommand command, Instant now) {
     validator.validateApprove(command, now);
 
-    // 2) EmojiPack 승인과 Commerce Catalog Outbox 저장을 하나의 트랜잭션으로 처리
     transactWrite(
         TransactWriteItem.builder()
             .update(EmojiTxnRequestMapper.buildApproveEmojiUpdate(emojiTable, command, now))
@@ -109,25 +102,18 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
             .put(buildApproveOutboxPut(command, now))
             .build());
 
-    // 3) 승인 이후 상태를 응답용 도메인으로 재구성
-    return command.getBefore()
-        .toBuilder()
-        .previousStatus(command.getBefore().getStatus())
-        .status(command.getNextStatus())
-        .emojiImageRefs(command.getReviewedImageRefs())
-        .primaryImageKey(EmojiTxnRequestMapper.resolvePrimaryImageKey(
-            command.getReviewedImageRefs()))
-        .updatedAt(now)
-        .ver(command.getExpectedVer() + 1L)
-        .build();
+    return ApproveEmojiTxnResult.of(
+        command.getId(),
+        command.getBefore().getOwnerSub(),
+        command.getBefore().getName(),
+        command.getNextStatus(),
+        now);
   }
 
   @Override
   public EmojiImageRef patchImage(PatchEmojiPackImageCommand command, Instant now) {
-    // 1) EmojiPack 이미지 수정 트랜잭션 요청 검증
     validator.validatePatchImage(command, now);
 
-    // 2) EmojiPack 이미지 수정과 Commerce Catalog Outbox 저장을 하나의 트랜잭션으로 처리
     transactWrite(
         TransactWriteItem.builder()
             .update(EmojiTxnRequestMapper.buildPatchImageUpdate(emojiTable, command, now))
@@ -141,7 +127,6 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
                 now))
             .build());
 
-    // 3) 수정된 이미지 참조 반환
     return EmojiTxnRequestMapper.findPatchImageRef(
         command.getEmojiImageRefList(),
         command.getEmojiImageId());
@@ -152,10 +137,8 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
       ReplacePrimaryEmojiImageCommand command,
       Instant now
   ) {
-    // 1) EmojiPack 대표 이미지 변경 트랜잭션 요청 검증
     validator.validateReplacePrimaryImage(command, now);
 
-    // 2) EmojiPack 대표 이미지 변경과 Commerce Catalog Outbox 저장을 하나의 트랜잭션으로 처리
     transactWrite(
         TransactWriteItem.builder()
             .update(EmojiTxnRequestMapper.buildReplacePrimaryImageUpdate(
@@ -172,7 +155,6 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
                 now))
             .build());
 
-    // 3) 변경된 대표 이미지 참조 반환
     return EmojiTxnRequestMapper.findPatchImageRef(
         command.getEmojiImageRefList(),
         command.getEmojiImageId());
@@ -180,10 +162,8 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
 
   @Override
   public void softDelete(SoftDeleteEmojiPackTxnCommand command, Instant now) {
-    // 1) EmojiPack 소프트 삭제 트랜잭션 요청 검증
     validator.validateSoftDelete(command.getId(), now);
 
-    // 2) EmojiPack 소프트 삭제와 Commerce Catalog Outbox 저장을 하나의 트랜잭션으로 처리
     transactWrite(
         TransactWriteItem.builder()
             .update(EmojiTxnRequestMapper.buildSoftDeleteUpdate(
@@ -203,10 +183,8 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
 
   @Override
   public void restore(SoftDeleteEmojiPackTxnCommand command, Instant now) {
-    // 1) EmojiPack 복구 트랜잭션 요청 검증
     validator.validateSoftDelete(command.getId(), now);
 
-    // 2) EmojiPack 복구와 Commerce Catalog Outbox 저장을 하나의 트랜잭션으로 처리
     transactWrite(
         TransactWriteItem.builder()
             .update(EmojiTxnRequestMapper.buildRestoreUpdate(
@@ -258,4 +236,5 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
   private String generateId() {
     return UUID.randomUUID().toString();
   }
+
 }

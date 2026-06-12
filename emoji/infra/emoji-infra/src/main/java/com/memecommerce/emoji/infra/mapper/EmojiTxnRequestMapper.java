@@ -25,8 +25,7 @@ import software.amazon.awssdk.services.dynamodb.model.Update;
 
 public final class EmojiTxnRequestMapper {
 
-  private EmojiTxnRequestMapper() {
-  }
+  private EmojiTxnRequestMapper() {}
 
   public static Put buildCreateEmojiPut(String emojiTable, EmojiPack emojiPack) {
     return Put.builder()

@@ -59,6 +59,8 @@ public class ProductValidator {
     requireNonBlank(ProductDdbSchema.FIELD_STATUS, command.getStatus().getCode());
     requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, now);
     requireNonNull(ProductDdbSchema.FIELD_CREATED_AT, command.getCreatedAt());
+    requireNonBlank("catalogOutboxId", command.getCatalogOutboxId());
+    requireNonBlank("catalogPayloadToJson", command.getCatalogPayloadToJson());
     requirePositiveIfPresent(ProductDdbSchema.FIELD_TOTAL_QTY, command.getQuantity());
     requireNoBlankElements(ProductDdbSchema.FIELD_IMAGE_KEY_LIST, command.getImageKeyList());
     requireNoBlankElements(
@@ -78,12 +80,16 @@ public class ProductValidator {
       SoftDeleteRestoreProductTxnCommand command, Instant now) {
     requireNonNull("command", command);
     requireNonBlank(ProductDdbSchema.FIELD_ID, command.getId());
+    requireNonBlank("catalogOutboxId", command.getCatalogOutboxId());
+    requireNonBlank("catalogPayloadToJson", command.getCatalogPayloadToJson());
     requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, now);
   }
 
   public void validatePatchTags(PatchProductTagsTxnCommand command, Instant now) {
     requireNonNull("command", command);
     requireNonBlank(ProductDdbSchema.FIELD_ID, command.getId());
+    requireNonBlank("catalogOutboxId", command.getCatalogOutboxId());
+    requireNonBlank("catalogPayloadToJson", command.getCatalogPayloadToJson());
     requireNonNull(ProductDdbSchema.FIELD_UPDATED_AT, now);
     requireNonNull(ProductDdbSchema.FIELD_TAGS, command.getProductTags());
     if (command.getProductTags().isEmpty()) {

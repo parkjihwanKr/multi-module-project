@@ -1,12 +1,14 @@
 package com.memecommerce.memeemoji.infra.validator;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
+import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiDraftTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import java.time.Instant;
 
 public class MemeEmojiValidator {
@@ -37,9 +39,9 @@ public class MemeEmojiValidator {
     validateDeletedFields(memeEmojiPack.getDeletedAt(), memeEmojiPack.getIsDeleted());
   }
 
-  public void validateCreate(MemeEmojiPack memeEmojiPack, String payload) {
+  public void validateCreate(MemeEmojiPack memeEmojiPack, String catalogOutboxId, String payload) {
     validateCreate(memeEmojiPack);
-
+    requireText("catalogOutboxId", catalogOutboxId);
     requireText("payload", payload);
   }
 
@@ -47,11 +49,17 @@ public class MemeEmojiValidator {
     requireNonBlank(MemeEmojiDdbSchema.FIELD_ID, id);
   }
 
-  public static String requireText(String fieldName, String value) {
+  public String requireText(String fieldName, String value) {
     if (value == null || value.isBlank()) {
       throw new IllegalArgumentException(fieldName + " must not be blank");
     }
     return value;
+  }
+
+  public void validateApproveDraft(ApproveMemeEmojiDraftTxnCommand command, Instant now){
+    if (command == null)
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_FIELDS, "command");
+    requireNonNull("now", now);
   }
 
   public void validateOwnerSub(String ownerSub) {
@@ -87,6 +95,25 @@ public class MemeEmojiValidator {
     validateOwnerSub(ownerSub);
     requireNonBlank(MemeEmojiDdbSchema.FIELD_NAME, name);
     requireNonBlank(MemeEmojiDdbSchema.FIELD_DESCRIPTION, description);
+    requireNonNull("now", now);
+  }
+
+  public void validatePatch(PatchMemeEmojiTxnCommand command, Instant now) {
+    if (command == null)
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_FIELDS, "command");
+    validatePatch(
+        command.getId(),
+        command.getOwnerSub(),
+        command.getName(),
+        command.getDescription(),
+        now);
+    requireNonNull(MemeEmojiDdbSchema.FIELD_PRICE, command.getPrice());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_TAGS, command.getTags());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_SEARCHABLE, command.getSearchable());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_SALE_START_AT, command.getSaleStartAt());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_SALE_END_AT, command.getSaleEndAt());
+    requireText("catalogOutboxId", command.getCatalogOutboxId());
+    requireText("catalogPayloadToJson", command.getCatalogPayloadToJson());
     requireNonNull("now", now);
   }
 

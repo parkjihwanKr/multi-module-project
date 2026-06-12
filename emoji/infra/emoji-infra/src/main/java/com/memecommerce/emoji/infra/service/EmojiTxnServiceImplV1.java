@@ -14,6 +14,7 @@ import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.SoftDeleteEmojiPackTxnCommand;
+import com.memecommerce.emoji.port.usecase.result.ApproveEmojiTxnResult;
 import com.memecommerce.emoji.port.usecase.result.PatchEmojiPackTxnResult;
 import java.time.Clock;
 import java.time.Instant;
@@ -64,7 +65,7 @@ public class EmojiTxnServiceImplV1 implements EmojiTxnServiceV1 {
   }
 
   @Override
-  public EmojiPack approve(ApproveEmojiPackCommand approveEmojiPackCommand) {
+  public ApproveEmojiTxnResult approve(ApproveEmojiPackCommand approveEmojiPackCommand) {
     return emojiTxnRepository.approve(approveEmojiPackCommand, getNow());
   }
 

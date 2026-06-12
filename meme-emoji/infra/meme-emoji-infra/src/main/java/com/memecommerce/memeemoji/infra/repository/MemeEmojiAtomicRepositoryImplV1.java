@@ -4,6 +4,7 @@ import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbExpressions;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
 import com.memecommerce.memeemoji.infra.mapper.ApproveMemeEmojiItemMapper;
@@ -19,7 +20,7 @@ import com.memecommerce.memeemoji.port.usecase.command.ApproveMemeEmojiFinalComm
 import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.DeleteMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiFinalImageCommand;
-import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiFinalCommand;
 import java.time.Instant;
@@ -58,7 +59,7 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
   }
 
   @Override
-  public MemeEmojiPack patch(PatchMemeEmojiCommand command, Instant now) {
+  public MemeEmojiPack patch(PatchMemeEmojiTxnCommand command, Instant now) {
     validator.validatePatch(
         command.getId(),
         command.getOwnerSub(),
@@ -76,10 +77,14 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
         command.getDetails() == null
             ? MemeEmojiItemMapper.nullAttr()
             : MemeEmojiItemMapper.stringAttr(command.getDetails()));
+    values.put(MemeEmojiDdbExpressions.valuePrice(), MemeEmojiItemMapper.decimalAttr(command.getPrice()));
+    values.put(MemeEmojiDdbExpressions.valueTags(), MemeEmojiItemMapper.tagsAttr(command.getTags()));
+    values.put(MemeEmojiDdbExpressions.valueSearchable(), MemeEmojiItemMapper.boolAttr(command.getSearchable()));
+    values.put(MemeEmojiDdbExpressions.valueSaleStartAt(), MemeEmojiItemMapper.instantAttr(command.getSaleStartAt()));
+    values.put(MemeEmojiDdbExpressions.valueSaleEndAt(), MemeEmojiItemMapper.instantAttr(command.getSaleEndAt()));
     values.put(
-        MemeEmojiDdbExpressions.valueMemeEmojiImageRefs(),
-        MemeEmojiItemMapper.imageRefsAttr(command.getMemeEmojiImageRefs()));
-    values.put(MemeEmojiDdbExpressions.valueToStatus(), MemeEmojiItemMapper.stringAttr("PENDING"));
+        MemeEmojiDdbExpressions.valueToStatus(),
+        MemeEmojiItemMapper.stringAttr(MemeEmojiPackStatus.REVIEW_PENDING.getCode()));
     values.put(MemeEmojiDdbExpressions.valueNull(), MemeEmojiItemMapper.nullAttr());
     values.put(MemeEmojiDdbExpressions.valueFalse(), MemeEmojiItemMapper.boolAttr(false));
     values.put(MemeEmojiDdbExpressions.valueUpdatedAt(), MemeEmojiItemMapper.instantAttr(now));

@@ -52,7 +52,7 @@ public class ApproveMemeEmojiDraftHandler
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
       // 2) Route Path id 추출
-      String id = GatewayRequestParams.requireQueryParam(httpRequest, "id");
+      String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
       // 3) 밈모지 초안 승인 요청
       ApproveMemeEmojiDraftResponse response

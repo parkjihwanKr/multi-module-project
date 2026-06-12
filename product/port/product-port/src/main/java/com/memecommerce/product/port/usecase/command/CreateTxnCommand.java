@@ -12,7 +12,6 @@ import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
-@Builder
 @Getter
 public class CreateTxnCommand {
   private final String id;
@@ -33,15 +32,51 @@ public class CreateTxnCommand {
   private final boolean isCertVisibility;
   private final boolean searchable;
   private final Long searchBoostScore;
-  private final String catalogPayload;
   private final Instant createdAt;
   private final Instant updatedAt;
   private final Instant saleStartAt;
   private final Instant saleEndAt;
+  private final String catalogOutboxId;
+  private final String catalogPayload;
+
+  @Builder
+  private CreateTxnCommand(String id, String userSub, String name, String ownerNickname,
+      String description, Long quantity, BigDecimal price, ProductStatus status,
+      ProductCategory category, ProductColor color, ProductSize size, List<CatalogTag> tags,
+      String coverImageKey, List<String> imageKeyList, List<String> certificateKeyList,
+      boolean isCertVisibility, boolean searchable, Long searchBoostScore, Instant createdAt,
+      Instant updatedAt, Instant saleStartAt, Instant saleEndAt, String catalogOutboxId,
+      String catalogPayload) {
+    this.id = id;
+    this.userSub = userSub;
+    this.name = name;
+    this.ownerNickname = ownerNickname;
+    this.description = description;
+    this.quantity = quantity;
+    this.price = price;
+    this.status = status;
+    this.category = category;
+    this.color = color;
+    this.size = size;
+    this.tags = tags;
+    this.coverImageKey = coverImageKey;
+    this.imageKeyList = imageKeyList;
+    this.certificateKeyList = certificateKeyList;
+    this.isCertVisibility = isCertVisibility;
+    this.searchable = searchable;
+    this.searchBoostScore = searchBoostScore;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.saleStartAt = saleStartAt;
+    this.saleEndAt = saleEndAt;
+    this.catalogOutboxId = catalogOutboxId;
+    this.catalogPayload = catalogPayload;
+  }
 
   public static CreateTxnCommand from(
       CreateProductDraftRequest request, String id, String nickname,
-      ProductStatus status, long searchBoostScore, Instant now, String catalogPayloadJson) {
+      ProductStatus status, long searchBoostScore, Instant now,
+      String catalogOutboxId, String catalogPayloadJson) {
     return CreateTxnCommand.builder()
         .id(id)
         .userSub(request.getUserSub())
@@ -66,6 +101,7 @@ public class CreateTxnCommand {
         .updatedAt(now)
         .saleStartAt(request.getSaleStartAt())
         .saleEndAt(request.getSaleEndAt())
+        .catalogOutboxId(catalogOutboxId)
         .build();
   }
 }

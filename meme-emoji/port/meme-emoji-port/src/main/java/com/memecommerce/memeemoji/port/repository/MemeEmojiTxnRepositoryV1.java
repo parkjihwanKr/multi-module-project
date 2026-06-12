@@ -1,7 +1,16 @@
 package com.memecommerce.memeemoji.port.repository;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
+import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiDraftTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.result.ApproveMemeEmojiTxnResult;
+import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
+import java.time.Instant;
 
 public interface MemeEmojiTxnRepositoryV1 {
-  void createDraft(MemeEmojiPack memeEmojiPack, String catalogPayloadToJson);
+  void createDraft(
+      MemeEmojiPack memeEmojiPack, String catalogOutboxId, String catalogPayloadToJson);
+  PatchMemeEmojiPackTxnResult patch(PatchMemeEmojiTxnCommand command, Instant now);
+  ApproveMemeEmojiTxnResult approveDraft(
+      ApproveMemeEmojiDraftTxnCommand command, Instant now);
 }

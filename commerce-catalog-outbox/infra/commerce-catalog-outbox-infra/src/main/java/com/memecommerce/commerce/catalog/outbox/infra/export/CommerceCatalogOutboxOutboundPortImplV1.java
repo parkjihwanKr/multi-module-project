@@ -3,6 +3,7 @@ package com.memecommerce.commerce.catalog.outbox.infra.export;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.commerce.catalog.outbox.domain.entity.CommerceCatalogOutbox;
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
 import java.util.Collections;
@@ -68,6 +69,11 @@ public class CommerceCatalogOutboxOutboundPortImplV1 implements
           e
       );
     }
+  }
+
+  @Override
+  public String generateId() {
+    return CommerceCatalogOutbox.generateId();
   }
 
   private static String textValue(JsonNode rootNode, String fieldName) {

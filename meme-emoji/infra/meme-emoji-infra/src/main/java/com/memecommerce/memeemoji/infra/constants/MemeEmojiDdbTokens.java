@@ -47,6 +47,11 @@ final class MemeEmojiDdbTokens {
   static final String VALUE_DESCRIPTION = ":description";
   static final String VALUE_DETAILS = ":details";
   static final String VALUE_MEME_EMOJI_IMAGE_REFS = ":memeEmojiImageRefs";
+  static final String VALUE_PRICE = ":price";
+  static final String VALUE_TAGS = ":tags";
+  static final String VALUE_SEARCHABLE = ":searchable";
+  static final String VALUE_SALE_START_AT = ":saleStartAt";
+  static final String VALUE_SALE_END_AT = ":saleEndAt";
   static final String VALUE_FEE = ":fee";
   static final String VALUE_UPDATED_AT = ":updatedAt";
   static final String VALUE_NULL = ":null";

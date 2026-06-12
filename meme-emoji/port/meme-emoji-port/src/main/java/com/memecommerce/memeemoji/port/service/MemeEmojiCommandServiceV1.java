@@ -7,13 +7,14 @@ import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.port.usecase.command.DeleteMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiFinalImageCommand;
-import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiFinalCommand;
+import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
 
 public interface MemeEmojiCommandServiceV1 {
   MemeEmojiPack createDraft(CreateMemeEmojiDraftCommand command);
-  MemeEmojiPack patch(PatchMemeEmojiCommand command);
+  PatchMemeEmojiPackTxnResult patch(PatchMemeEmojiTxnCommand command);
   MemeEmojiPack patchFinalImage(PatchMemeEmojiFinalImageCommand command);
   MemeEmojiPack approveDraft(ApproveMemeEmojiDraftCommand command);
   MemeEmojiPack rejectDraft(RejectMemeEmojiDraftCommand command);

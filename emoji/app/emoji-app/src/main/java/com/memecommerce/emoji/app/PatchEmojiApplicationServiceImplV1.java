@@ -33,6 +33,7 @@ import com.memecommerce.emoji.port.usecase.response.ApproveEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.response.PatchEmojiImageResponse;
 import com.memecommerce.emoji.port.usecase.response.PatchEmojiResponse;
 import com.memecommerce.emoji.port.usecase.response.ReplacePrimaryEmojiImageResponse;
+import com.memecommerce.emoji.port.usecase.result.ApproveEmojiTxnResult;
 import com.memecommerce.emoji.port.usecase.result.PatchEmojiPackTxnResult;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
@@ -180,7 +181,7 @@ public class PatchEmojiApplicationServiceImplV1 implements PatchEmojiApplication
         before.getSaleStartAt(),
         before.getSaleEndAt());
 
-    EmojiPack after =
+    ApproveEmojiTxnResult after =
         emojiCommandService.approve(ApproveEmojiPackCommand.from(
             request,
             before,

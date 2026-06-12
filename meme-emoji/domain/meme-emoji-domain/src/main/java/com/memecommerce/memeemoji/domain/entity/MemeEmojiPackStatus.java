@@ -41,24 +41,30 @@ public enum MemeEmojiPackStatus {
     throw new IllegalArgumentException("Invalid MemeEmojiStatus code: " + code);
   }
 
+  // REVIEW_PENDING 상태일 때만 수정 가능하도록 변경
   public static void isAbleToPatch(MemeEmojiPackStatus beforeStatus) {
-    Set<MemeEmojiPackStatus> patchableStatuses = Set.of(
-        REVIEW_PENDING,
-        DRAFT_ADMIN_APPROVED,
-        DRAFT_ILLUSTRATOR_APPROVED,
-        DRAFT_APPROVED,
-        FINAL_PENDING,
-        FINAL_ADMIN_APPROVED,
-        FINAL_OWNER_APPROVED,
-        ACTIVE);
+    Set<MemeEmojiPackStatus> patchableStatuses = Set.of(REVIEW_PENDING);
 
-    if (patchableStatuses.contains(beforeStatus)) {
-      return;
-    }
+    if (patchableStatuses.contains(beforeStatus)) return;
 
     throw new MemeEmojiCustomException(
         MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS,
         beforeStatus == null ? null : beforeStatus.getCode());
+  }
+
+  public static boolean isAvailableDraftApproved(MemeEmojiPackStatus status){
+    Set<MemeEmojiPackStatus> availableSet = Set.of(
+        MemeEmojiPackStatus.REVIEW_PENDING,
+        MemeEmojiPackStatus.DRAFT_ADMIN_APPROVED,
+        MemeEmojiPackStatus.DRAFT_ILLUSTRATOR_APPROVED);
+    return availableSet.contains(status);
+  }
+
+  public static boolean isAvailableSendToCatalogOutbox(MemeEmojiPackStatus beforeStatus){
+    Set<MemeEmojiPackStatus> availableSet = Set.of(
+        MemeEmojiPackStatus.DRAFT_ADMIN_APPROVED,
+        MemeEmojiPackStatus.DRAFT_ILLUSTRATOR_APPROVED);
+    return availableSet.contains(beforeStatus);
   }
 
   public static boolean isRejected(MemeEmojiPackStatus status) {

@@ -2,8 +2,10 @@ package com.memecommerce.memeemoji.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.memeemoji.infra.service.MemeEmojiTxnServiceImplV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.infra.export.MemeEmojiQueryOutboundPortImplV1;
+import com.memecommerce.memeemoji.port.service.MemeEmojiTxnServiceV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
@@ -109,6 +111,7 @@ public class MemeEmojiWiring {
   private static volatile ConfirmPaymentPolicy cachedConfirmPaymentPolicy;
   private static volatile MemeEmojiQueryServiceV1 cachedQueryService;
   private static volatile MemeEmojiCommandServiceV1 cachedCommandService;
+  private static volatile MemeEmojiTxnServiceV1 cachedTxnService;
   private static volatile MemeEmojiQueryOutboundPortV1 cachedQueryOutboundPort;
   private static volatile MemeEmojiValidator cachedValidator;
   private static volatile MemeEmojiQueryRepositoryV1 cachedQueryRepository;
@@ -350,6 +353,16 @@ public class MemeEmojiWiring {
     }
   }
 
+  public static MemeEmojiTxnServiceV1 txnService() {
+    if (cachedTxnService != null) return cachedTxnService;
+    synchronized (MemeEmojiWiring.class) {
+      if (cachedTxnService == null) {
+        cachedTxnService = new MemeEmojiTxnServiceImplV1(clock(), txnRepository());
+      }
+      return cachedTxnService;
+    }
+  }
+
   public static MemeEmojiQueryOutboundPortV1 queryOutboundPort() {
     if (cachedQueryOutboundPort != null) return cachedQueryOutboundPort;
     synchronized (MemeEmojiWiring.class) {
@@ -428,18 +441,21 @@ public class MemeEmojiWiring {
       MemeQueryOutboundPortV1 memeQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
+      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort) {
     if (cachedApproveApplicationService != null) return cachedApproveApplicationService;
     synchronized (MemeEmojiWiring.class) {
       if (cachedApproveApplicationService == null) {
         cachedApproveApplicationService = new ApproveMemeEmojiApplicationServiceImplV1(
             queryService(),
             commandService(),
+            txnService(),
             memeEmojiPolicy(),
             memeQueryOutboundPort,
             emojiQueryOutboundPort,
             userQueryOutboundPort,
-            notificationOrchestrator(userQueryOutboundPort, notificationCommandOutboundPort));
+            notificationOrchestrator(userQueryOutboundPort, notificationCommandOutboundPort),
+            commerceCatalogOutboxOutboundPort);
       }
       return cachedApproveApplicationService;
     }
@@ -470,7 +486,8 @@ public class MemeEmojiWiring {
       MemeQueryOutboundPortV1 memeQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      FileOutboundPortV1 fileOutboundPort) {
+      FileOutboundPortV1 fileOutboundPort,
+      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort) {
     if (cachedPatchApplicationService != null) return cachedPatchApplicationService;
     synchronized (MemeEmojiWiring.class) {
       if (cachedPatchApplicationService == null) {
@@ -481,7 +498,8 @@ public class MemeEmojiWiring {
             memeQueryOutboundPort,
             emojiQueryOutboundPort,
             userQueryOutboundPort,
-            fileOutboundPort);
+            fileOutboundPort,
+            commerceCatalogOutboxOutboundPort);
       }
       return cachedPatchApplicationService;
     }
@@ -559,7 +577,8 @@ public class MemeEmojiWiring {
                 memeQueryOutboundPort,
                 emojiQueryOutboundPort,
                 userQueryOutboundPort,
-                notificationCommandOutboundPort),
+                notificationCommandOutboundPort,
+                commerceCatalogOutboxOutboundPort),
             confirmApplicationService(
                 memeQueryOutboundPort,
                 emojiQueryOutboundPort,
@@ -582,7 +601,8 @@ public class MemeEmojiWiring {
                 memeQueryOutboundPort,
                 emojiQueryOutboundPort,
                 userQueryOutboundPort,
-                fileOutboundPort),
+                fileOutboundPort,
+                commerceCatalogOutboxOutboundPort),
             rejectApplicationService(
                 memeQueryOutboundPort,
                 emojiQueryOutboundPort,

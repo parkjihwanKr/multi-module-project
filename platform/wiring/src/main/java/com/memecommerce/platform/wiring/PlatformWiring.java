@@ -570,6 +570,7 @@ public final class PlatformWiring {
         var paymentCommandOutboundPort = paymentCommandOutboundPort();
         var paymentProviderGatewayService = paymentProviderGatewayService();
         var notificationCommandOutboundPort = notificationCommandOutboundPort();
+        var catalogOutboxOutboundPort = catalogOutboxOutboundPort();
 
         cachedMemeEmojiApplicationService = MemeEmojiWiring.applicationService(
             memeQueryOutboundPort,
@@ -578,7 +579,8 @@ public final class PlatformWiring {
             fileOutboundPort,
             paymentCommandOutboundPort,
             paymentProviderGatewayService,
-            notificationCommandOutboundPort);
+            notificationCommandOutboundPort,
+            catalogOutboxOutboundPort);
       }
       return cachedMemeEmojiApplicationService;
     }

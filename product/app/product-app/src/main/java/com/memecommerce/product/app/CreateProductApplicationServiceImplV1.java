@@ -63,12 +63,8 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
               productId, request.getName(),
               request.getDescription(),
               request.getPrice().toPlainString(),
-              request.getColor() == null
-                  ? null
-                  : request.getColor().getCode(),
-              request.getSize() == null
-                  ? null
-                  : request.getSize().getCode(),
+              request.getColor() == null ? null : request.getColor().getCode(),
+              request.getSize() == null ? null : request.getSize().getCode(),
               userIdentitySnapshot.getSub(),
               userIdentitySnapshot.getNickname(),
               request.getCoverImageKey(),
@@ -79,12 +75,14 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
               UseCaseSupport.isoInstant(request.getSaleEndAt())
           ));
 
+      String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
+
       // 3) 상품, 재고, 이름 유니크 레코드를 한 번에 저장한다.
       CreateTxnResult created =
           productCommandService.create(
               CreateTxnCommand.from(
                   request, productId, userIdentitySnapshot.getNickname(),
-                  status, searchBoostScore, now, commerceCatalogPayload));
+                  status, searchBoostScore, now, catalogOutboxId, commerceCatalogPayload));
 
       // 4) 저장이 끝난 초안 정보를 응답으로 반환한다.
       return CreateProductDraftResponse.from(created);

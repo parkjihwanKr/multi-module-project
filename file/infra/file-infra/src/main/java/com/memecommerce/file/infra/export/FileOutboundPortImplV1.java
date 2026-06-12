@@ -14,6 +14,7 @@ import com.memecommerce.file.port.usecase.command.emoji.EmojiFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.EnqueueFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
+import com.memecommerce.file.port.usecase.command.memeemoji.DeleteMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.PatchMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.command.post.CreatePostImageFilesCommand;
 import com.memecommerce.file.port.usecase.command.post.ReplacePostImageFilesCommand;
@@ -118,6 +119,11 @@ public class FileOutboundPortImplV1 implements FileOutboundPortV1 {
   public List<FileSnapshot> replaceMemeEmojiFile(PatchMemeEmojiImageCommand command) {
     // 1) meme-emoji image 교체 처리를 전용 서비스에 위임
     return memeEmojiFileService.replaceMemeEmojiImageFiles(command);
+  }
+
+  @Override
+  public void deleteMemeEmojiFile(DeleteMemeEmojiImageCommand command) {
+    memeEmojiFileService.deleteMemeEmojiImageFiles(command);
   }
 
   @Override

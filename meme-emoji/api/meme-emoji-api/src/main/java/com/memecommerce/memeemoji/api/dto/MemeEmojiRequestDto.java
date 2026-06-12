@@ -9,7 +9,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.time.Instant;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -132,23 +131,16 @@ public class MemeEmojiRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class PatchOneDto {
-    @Valid
-    @NotNull(message = "이미지 목록은 필수입니다.")
-    @Size(min = 1, max = 10, message = "이미지는 최소 1개, 최대 10개까지 등록할 수 있습니다.")
-    private List<CreateOneDto.ImageOneDto> imageOneDtoList;
 
-    @NotBlank(message = "밈모지 이름은 필수입니다.")
     @Size(max = 20, message = "밈모지 이름은 20자 이하여야 합니다.")
     private String name;
 
-    @NotBlank(message = "밈모지 설명은 필수입니다.")
     @Size(max = 100, message = "밈모지 설명은 100자 이하여야 합니다.")
     private String description;
 
     @Size(max = 1000, message = "상세 설명은 1000자 이하여야 합니다.")
     private String details;
 
-    @NotBlank(message = "가격은 필수입니다.")
     @Pattern(
         regexp = PRICE_PATTERN,
         message = "가격은 0 이상의 숫자이며 소수점 둘째 자리까지만 입력할 수 있습니다."
@@ -157,47 +149,14 @@ public class MemeEmojiRequestDto {
 
     @Size(max = 3, message = "태그는 최대 3개까지 입력할 수 있습니다.")
     private List<
-        @NotBlank(message = "태그에는 빈 값을 입력할 수 없습니다.")
         @Size(max = 20, message = "각 태그는 20자 이하여야 합니다.")
             String> tags;
 
     private Boolean searchable;
 
-    @NotNull(message = "판매 시작일은 필수입니다.")
-    @Pattern(
-        regexp = "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
-        message = "판매 시작일은 yyyy-MM-dd'T'HH:mm:ss'Z' 형식이어야 합니다."
-    )
-    private Instant saleStartAt;
+    private String saleStartAt;
 
-    @NotNull(message = "판매 종료일은 필수입니다.")
-    @Pattern(
-        regexp = "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
-        message = "판매 시작일은 yyyy-MM-dd'T'HH:mm:ss'Z' 형식이어야 합니다."
-    )
-    private Instant saleEndAt;
-
-    @AssertTrue(message = "판매 종료일은 판매 시작일보다 이후여야 합니다.")
-    public boolean isValidSalePeriod() {
-      if (saleStartAt == null || saleEndAt == null) {
-        return true;
-      }
-
-      return saleEndAt.isAfter(saleStartAt);
-    }
-
-    @AssertTrue(message = "대표 이미지는 최대 1개만 지정할 수 있습니다.")
-    public boolean isValidPrimaryImageCount() {
-      if (imageOneDtoList == null || imageOneDtoList.isEmpty()) {
-        return true;
-      }
-
-      long primaryImageCount = imageOneDtoList.stream()
-          .filter(image -> image != null && Boolean.TRUE.equals(image.getIsPrimary()))
-          .count();
-
-      return primaryImageCount <= 1L;
-    }
+    private String saleEndAt;
   }
 
   @Getter

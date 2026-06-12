@@ -15,20 +15,20 @@ public class ApproveMemeEmojiDraftPolicyImplV1 implements ApproveMemeEmojiDraftP
 
   @Override
   public void validateCanApproveDraft(boolean isAdmin, boolean isIllustrator, MemeEmojiPack memeEmojiPack) {
-    // 1) ADMIN ?먮뒗 ILLUSTRATOR留?draft ?뱀씤??李몄뿬?????덈룄濡?泥댄겕
-    if (!isAdmin && !isIllustrator) {
+    // 1) 어드임 & 일러스트레이터가 아니면, 권한 없음.
+    if (!isAdmin && !isIllustrator)
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
-    }
-    // 2) ?꾩옱 ?곹깭媛 draft ?뱀씤 ?먮쫫?먯꽌 ?덉슜?섎뒗 ?곹깭?몄? 泥댄겕
-    if (!APPROVABLE.contains(memeEmojiPack.getStatus())) {
+
+    // 2) 전이 불가능 상태일 때, 다음 단계로 갈 수 없음.
+    if (!MemeEmojiPackStatus.isAvailableDraftApproved(memeEmojiPack.getStatus())) {
       throw new MemeEmojiCustomException(
           MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS, memeEmojiPack.getStatus().getCode());
     }
-    // 3) ?꾧뎔媛 ?대? draft瑜?嫄곗젅??寃쎌슦?먮뒗 ?댄썑 ?뱀씤??留됯린
+
     if (memeEmojiPack.getDraftRejected()) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }
-    // 4) 媛숈? ??븷???대? ?뱀씤???곹깭?쇰㈃ 以묐났 ?뱀씤??留됯린
+
     if (isAdmin && memeEmojiPack.getDraftApprovedByAdmin()) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
     }

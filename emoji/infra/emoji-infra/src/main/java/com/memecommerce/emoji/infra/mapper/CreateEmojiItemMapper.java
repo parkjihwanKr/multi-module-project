@@ -26,8 +26,8 @@ public final class CreateEmojiItemMapper extends EmojiItemMapper {
     item.put(EmojiDdbConstants.SALE_START_AT, instantToEpochMillis(emojiPack.getSaleStartAt()));
     item.put(EmojiDdbConstants.SALE_END_AT, instantToEpochMillis(emojiPack.getSaleEndAt()));
     item.put(EmojiDdbConstants.IS_DELETED, AttributeValue.builder().bool(emojiPack.getIsDeleted()).build());
-    item.put(EmojiDdbConstants.IS_DERIVATIVE, AttributeValue.builder().bool(emojiPack.getIsDerivative()).build());
-    item.put(EmojiDdbConstants.SEARCHABLE, AttributeValue.builder().bool(emojiPack.getSearchable()).build());
+    item.put(EmojiDdbConstants.IS_DERIVATIVE, AttributeValue.builder().bool(emojiPack.isDerivative()).build());
+    item.put(EmojiDdbConstants.SEARCHABLE, AttributeValue.builder().bool(emojiPack.isSearchable()).build());
     item.put(
         EmojiDdbConstants.SEARCH_BOOST_SCORE,
         AttributeValue.fromN(String.valueOf(emojiPack.getSearchBoostScore() == null ? 0L : emojiPack.getSearchBoostScore())));

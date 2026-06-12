@@ -19,6 +19,7 @@ public class SoftDeleteRestoreProductTxnCommand {
   private final boolean searchable;
   private final String statusCreatedAt;
   private final long expectedVer;
+  private final String catalogOutboxId;
   private final String catalogPayloadToJson;
 
   @Builder
@@ -31,6 +32,7 @@ public class SoftDeleteRestoreProductTxnCommand {
       boolean searchable,
       String statusCreatedAt,
       long expectedVer,
+      String catalogOutboxId,
       String catalogPayloadToJson
   ) {
     this.id = ProductAssert.requireNonBlank("id", id);
@@ -41,7 +43,9 @@ public class SoftDeleteRestoreProductTxnCommand {
     this.searchable = searchable;
     this.statusCreatedAt = ProductAssert.requireNonBlank("statusCreatedAt", statusCreatedAt);
     this.expectedVer = ProductAssert.requirePositive("expectedVer", expectedVer);
-    this.catalogPayloadToJson = catalogPayloadToJson;
+    this.catalogOutboxId = ProductAssert.requireNonBlank("catalogOutboxId", catalogOutboxId);
+    this.catalogPayloadToJson =
+        ProductAssert.requireNonBlank("catalogPayloadToJson", catalogPayloadToJson);
   }
 
   public static SoftDeleteRestoreProductTxnCommand softDelete(
@@ -50,6 +54,7 @@ public class SoftDeleteRestoreProductTxnCommand {
       ProductStatus currentStatus,
       long expectedVer,
       Instant now,
+      String catalogOutboxId,
       String catalogPayloadToJson
   ) {
     // 1) 삭제 가능한 현재 상태 검증
@@ -66,6 +71,7 @@ public class SoftDeleteRestoreProductTxnCommand {
         .searchable(false)
         .statusCreatedAt(ProductAssert.buildStatusCreatedAt(ProductStatus.DELETED, now))
         .expectedVer(expectedVer)
+        .catalogOutboxId(catalogOutboxId)
         .catalogPayloadToJson(catalogPayloadToJson)
         .build();
   }
@@ -77,6 +83,7 @@ public class SoftDeleteRestoreProductTxnCommand {
       ProductStatus previousStatus,
       long expectedVer,
       Instant now,
+      String catalogOutboxId,
       String catalogPayloadToJson
   ) {
     // 1) 현재 상품이 삭제 상태인지 검증
@@ -97,6 +104,7 @@ public class SoftDeleteRestoreProductTxnCommand {
         .searchable(true)
         .statusCreatedAt(ProductAssert.buildStatusCreatedAt(restoreStatus, now))
         .expectedVer(expectedVer)
+        .catalogOutboxId(catalogOutboxId)
         .catalogPayloadToJson(catalogPayloadToJson)
         .build();
   }

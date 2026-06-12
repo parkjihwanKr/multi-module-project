@@ -36,6 +36,7 @@ public class PatchTxnCommand {
   private final boolean searchable;
   private final String previousNormalizedName;
   private final Instant createdAt;
+  private final String catalogOutboxId;
   private final String catalogPayloadToJson;
   private final long expectedVer;
   private final Instant saleStartAt;
@@ -47,7 +48,8 @@ public class PatchTxnCommand {
       ProductCategory category, ProductColor color, ProductSize size, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList, boolean isCertVisibility,
       List<CatalogTag> tags, boolean searchable, String previousNormalizedName, Instant createdAt,
-      String catalogPayloadToJson, long expectedVer, Instant saleStartAt, Instant saleEndAt) {
+      String catalogOutboxId, String catalogPayloadToJson, long expectedVer,
+      Instant saleStartAt, Instant saleEndAt) {
     this.id = id;
     this.userSub = userSub;
     this.name = name;
@@ -67,6 +69,8 @@ public class PatchTxnCommand {
     this.searchable = searchable;
     this.previousNormalizedName = previousNormalizedName;
     this.createdAt = createdAt;
+    this.catalogOutboxId =
+        ValidationAssert.requireNonBlank("catalogOutboxId", catalogOutboxId);
     this.catalogPayloadToJson
         = ValidationAssert.requireNonNull("catalogPayloadToJson", catalogPayloadToJson);
     this.expectedVer = ValidationAssert.requireNonNegative("expectedVer", expectedVer);
@@ -75,7 +79,11 @@ public class PatchTxnCommand {
   }
 
   public static PatchTxnCommand from(
-      Product before, PatchProductRequest request, String catalogPayloadToJson, long expectedVer) {
+      Product before,
+      PatchProductRequest request,
+      String catalogOutboxId,
+      String catalogPayloadToJson,
+      long expectedVer) {
     return PatchTxnCommand.builder()
         .id(request.getId())
         .userSub(request.getUserSub())
@@ -96,6 +104,7 @@ public class PatchTxnCommand {
         .searchable(request.isSearchable())
         .previousNormalizedName(normalizeName(before.getName()))
         .createdAt(before.getCreatedAt())
+        .catalogOutboxId(catalogOutboxId)
         .catalogPayloadToJson(catalogPayloadToJson)
         .expectedVer(expectedVer)
         .createdAt(before.getCreatedAt())

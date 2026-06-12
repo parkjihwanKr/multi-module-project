@@ -80,6 +80,8 @@ public class CreateMemeEmojiApplicationServiceImplV1
                 UseCaseSupport.isoInstant(request.getSaleStartAt()),
                 UseCaseSupport.isoInstant(request.getSaleEndAt())));
 
+    String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
+
     CreateMemeEmojiDraftCommand command =
         CreateMemeEmojiDraftCommand.of(
             userIdentitySnapshot.getSub(),
@@ -97,6 +99,7 @@ public class CreateMemeEmojiApplicationServiceImplV1
             request.getTags(),
             request.getSearchable(),
             MemeEmojiPackConstants.DEFAULT_SEARCH_BOOST_SCORE,
+            catalogOutboxId,
             catalogPayloadToJson);
 
     // 4) 초안 생성 및 알림 발송

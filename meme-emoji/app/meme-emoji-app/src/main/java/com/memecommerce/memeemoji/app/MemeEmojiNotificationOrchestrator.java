@@ -6,6 +6,7 @@ import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
+import com.memecommerce.memeemoji.port.usecase.result.ApproveMemeEmojiTxnResult;
 import com.memecommerce.notifcation.domain.entity.NotificationAudienceType;
 import com.memecommerce.notifcation.domain.entity.NotificationChannel;
 import com.memecommerce.notifcation.domain.entity.NotificationSeverity;
@@ -32,45 +33,40 @@ public class MemeEmojiNotificationOrchestrator {
   ) {
     // 1) 이모지 소유자에게 커미션 요청 알림을 시도
     try {
-      sendEmojiOwnerCommissionRequestNotification(requester, memeSnapshot, emojiPackSnapshot,
-          memeEmojiPack);
+      sendEmojiOwnerCommissionRequestNotification(
+          requester, memeSnapshot, emojiPackSnapshot, memeEmojiPack);
     } catch (Exception e) {
       log.warn("Failed to send emoji owner commission notification. memeEmojiId={}", memeEmojiPack.getId(), e);
     }
 
     // 2) 관리자에게 검토 요청 알림을 시도
     try {
-      sendAdminMemeEmojiCommissionNotification(requester, memeSnapshot, emojiPackSnapshot,
-          memeEmojiPack);
+      sendAdminMemeEmojiCommissionNotification(
+          requester, memeSnapshot, emojiPackSnapshot, memeEmojiPack);
     } catch (Exception e) {
       log.warn("Failed to send admin meme-emoji commission notification. memeEmojiId={}", memeEmojiPack.getId(), e);
     }
   }
 
   public void sendDraftDecisionNotification(
-      UserIdentitySnapshot requester,
-      MemeSnapshot memeSnapshot,
-      EmojiPackSnapshot emojiPackSnapshot,
-      MemeEmojiPack memeEmojiPack
-  ) {
-    if (!isDraftTerminalStatus(memeEmojiPack.getStatus())) {
-      return;
-    }
+      UserIdentitySnapshot requester, MemeSnapshot memeSnapshot,
+      EmojiPackSnapshot emojiPackSnapshot, ApproveMemeEmojiTxnResult approveResult) {
+    if (!isDraftTerminalStatus(approveResult.getStatus())) return;
 
     try {
       sendNotification(
-          memeEmojiPack.getOwnerSub(),
+          approveResult.getOwnerSub(),
           requester,
           memeSnapshot,
           emojiPackSnapshot,
-          memeEmojiPack,
+          approveResult,
           NotificationAudienceType.USER,
-          resolveDraftDecisionTitle(memeEmojiPack.getStatus()),
-          resolveDraftDecisionMessage(memeEmojiPack),
+          resolveDraftDecisionTitle(approveResult.getStatus()),
+          resolveDraftDecisionMessage(approveResult),
           "MEME_EMOJI_DRAFT_DECISION",
-          "meme-emoji:draft-decision:" + memeEmojiPack.getId() + ":" + memeEmojiPack.getStatus().getCode());
+          "meme-emoji:draft-decision:" + approveResult.getId() + ":" + approveResult.getStatus().getCode());
     } catch (Exception e) {
-      log.warn("Failed to send draft decision notification. memeEmojiId={}", memeEmojiPack.getId(), e);
+      log.warn("Failed to send draft decision notification. memeEmojiId={}", approveResult.getId(), e);
     }
   }
 
@@ -157,7 +153,7 @@ public class MemeEmojiNotificationOrchestrator {
                     + "\" 초안 작업 요청이 생성되었습니다.")
                 .templateCode("MEME_EMOJI_OWNER_COMMISSION_REQUEST")
                 .dedupeKey("meme-emoji:owner:" + memeEmojiPack.getId() + ":" + recipientSub)
-                .payloadJson(buildPayloadJson(memeEmojiPack, memeSnapshot, emojiPackSnapshot))
+                .payloadJson(buildPayloadJson(memeEmojiPack.getId(), memeSnapshot.getId(), emojiPackSnapshot.getId()))
                 .build());
 
     // 3) 발송 결과를 로그로 남김
@@ -204,13 +200,57 @@ public class MemeEmojiNotificationOrchestrator {
                     + "\" 로 밈모지 \"" + memeEmojiPack.getName() + "\" 초안이 생성되어 관리자 검토가 필요합니다.")
                 .templateCode("MEME_EMOJI_ADMIN_COMMISSION_REVIEW")
                 .dedupeKey("meme-emoji:admin:" + memeEmojiPack.getId() + ":" + admin.getSub())
-                .payloadJson(buildPayloadJson(memeEmojiPack, memeSnapshot, emojiPackSnapshot))
+                .payloadJson(buildPayloadJson(memeEmojiPack.getId(), memeSnapshot.getId(), emojiPackSnapshot.getId()))
                 .build());
 
     // 3) 발송 결과를 로그로 남김
     if (notificationSnapshot != null) {
       log.info("Sent admin meme-emoji commission notification. notificationId={}, memeEmojiId={}, adminSub={}",
           notificationSnapshot.getId(), memeEmojiPack.getId(), admin.getSub());
+    }
+  }
+
+  private void sendNotification(
+      String recipientSub,
+      UserIdentitySnapshot requester,
+      MemeSnapshot memeSnapshot,
+      EmojiPackSnapshot emojiPackSnapshot,
+      ApproveMemeEmojiTxnResult approveResult,
+      NotificationAudienceType audienceType,
+      String title,
+      String message,
+      String templateCode,
+      String dedupeKey
+  ) {
+    if (recipientSub == null || recipientSub.isBlank()) {
+      return;
+    }
+
+    NotificationSnapshot notificationSnapshot =
+        notificationCommandOutboundPort.sendMemeEmojiCommission(
+            SendMemeEmojiCommissionCommand.builder()
+                .recipientSub(recipientSub)
+                .senderSub(requester.getSub())
+                .memeEmojiId(approveResult.getId())
+                .memeId(memeSnapshot.getId())
+                .memeName(memeSnapshot.getName())
+                .emojiId(emojiPackSnapshot.getId())
+                .emojiName(emojiPackSnapshot.getName())
+                .memeEmojiName(approveResult.getName())
+                .audienceType(audienceType)
+                .senderAudienceType(resolveSenderAudienceType(requester))
+                .channel(NotificationChannel.IN_APP)
+                .severity(NotificationSeverity.NORMAL)
+                .title(title)
+                .message(message)
+                .templateCode(templateCode)
+                .dedupeKey(dedupeKey)
+                .payloadJson(buildPayloadJson(approveResult.getId(), memeSnapshot.getId(), emojiPackSnapshot.getId()))
+                .build());
+
+    if (notificationSnapshot != null) {
+      log.info("Sent meme-emoji notification. notificationId={}, memeEmojiId={}, recipientSub={}, templateCode={}",
+          notificationSnapshot.getId(), approveResult.getId(), recipientSub, templateCode);
     }
   }
 
@@ -249,7 +289,7 @@ public class MemeEmojiNotificationOrchestrator {
                 .message(message)
                 .templateCode(templateCode)
                 .dedupeKey(dedupeKey)
-                .payloadJson(buildPayloadJson(memeEmojiPack, memeSnapshot, emojiPackSnapshot))
+                .payloadJson(buildPayloadJson(memeEmojiPack.getId(), memeSnapshot.getId(), emojiPackSnapshot.getId()))
                 .build());
 
     if (notificationSnapshot != null) {
@@ -272,12 +312,11 @@ public class MemeEmojiNotificationOrchestrator {
         : "밈모지 초안 반려";
   }
 
-  private String resolveDraftDecisionMessage(MemeEmojiPack memeEmojiPack) {
-    if (MemeEmojiPackStatus.DRAFT_APPROVED.equals(memeEmojiPack.getStatus())) {
-      return "\"" + memeEmojiPack.getName() + "\" 초안이 최종안 제작 단계로 승인되었습니다.";
-    }
+  private String resolveDraftDecisionMessage(ApproveMemeEmojiTxnResult approveResult) {
+    if (MemeEmojiPackStatus.DRAFT_APPROVED.equals(approveResult.getStatus()))
+      return "\"" + approveResult.getName() + "\" 초안이 최종안 제작 단계로 승인되었습니다.";
 
-    return "\"" + memeEmojiPack.getName() + "\" 초안이 반려되었습니다.";
+    return "\"" + approveResult.getName() + "\" 초안이 반려되었습니다.";
   }
 
   private String resolveFinalDecisionTitle(MemeEmojiPackStatus status) {
@@ -309,14 +348,11 @@ public class MemeEmojiNotificationOrchestrator {
   }
 
   private String buildPayloadJson(
-      MemeEmojiPack memeEmojiPack,
-      MemeSnapshot memeSnapshot,
-      EmojiPackSnapshot emojiPackSnapshot
-  ) {
+      String id, String memeId, String emojiId) {
     // 알림 payload 에서 후속 조회가 가능하도록 최소 식별자만 json 으로 구성
-    return "{\"memeEmojiId\":\"" + memeEmojiPack.getId()
-        + "\",\"memeId\":\"" + memeSnapshot.getId()
-        + "\",\"emojiId\":\"" + emojiPackSnapshot.getId()
+    return "{\"memeEmojiId\":\"" + id
+        + "\",\"memeId\":\"" + memeId
+        + "\",\"emojiId\":\"" + emojiId
         + "\"}";
   }
 }

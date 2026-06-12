@@ -73,8 +73,14 @@ public final class MemeEmojiDdbExpressions {
         + ", " + MemeEmojiDdbTokens.NAME_DESCRIPTION + " = "
         + MemeEmojiDdbTokens.VALUE_DESCRIPTION
         + ", " + MemeEmojiDdbTokens.NAME_DETAILS + " = " + MemeEmojiDdbTokens.VALUE_DETAILS
-        + ", " + MemeEmojiDdbTokens.NAME_MEME_EMOJI_IMAGE_REFS + " = "
-        + MemeEmojiDdbTokens.VALUE_MEME_EMOJI_IMAGE_REFS
+        + ", " + MemeEmojiDdbTokens.NAME_PRICE + " = " + MemeEmojiDdbTokens.VALUE_PRICE
+        + ", " + MemeEmojiDdbTokens.NAME_TAGS + " = " + MemeEmojiDdbTokens.VALUE_TAGS
+        + ", " + MemeEmojiDdbTokens.NAME_SEARCHABLE + " = "
+        + MemeEmojiDdbTokens.VALUE_SEARCHABLE
+        + ", " + MemeEmojiDdbTokens.NAME_SALE_START_AT + " = "
+        + MemeEmojiDdbTokens.VALUE_SALE_START_AT
+        + ", " + MemeEmojiDdbTokens.NAME_SALE_END_AT + " = "
+        + MemeEmojiDdbTokens.VALUE_SALE_END_AT
         + ", " + MemeEmojiDdbTokens.NAME_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
         + ", " + MemeEmojiDdbTokens.NAME_STATUS + " = " + MemeEmojiDdbTokens.VALUE_TO_STATUS
         + ", " + MemeEmojiDdbTokens.NAME_DRAFT_APPROVED_BY_ADMIN + " = "
@@ -188,6 +194,10 @@ public final class MemeEmojiDdbExpressions {
         + ", " + MemeEmojiDdbTokens.NAME_UPDATED_AT + " = "
         + MemeEmojiDdbTokens.VALUE_UPDATED_AT
         + " ADD " + MemeEmojiDdbTokens.NAME_VER + " " + MemeEmojiDdbTokens.VALUE_VER_INC;
+  }
+
+  public static String updateApproveDraftByAll(){
+    return "SET ";
   }
 
   public static String updateRejectDraft() {
@@ -356,10 +366,11 @@ public final class MemeEmojiDdbExpressions {
     names.put(MemeEmojiDdbTokens.NAME_NAME, MemeEmojiDdbSchema.FIELD_NAME);
     names.put(MemeEmojiDdbTokens.NAME_DESCRIPTION, MemeEmojiDdbSchema.FIELD_DESCRIPTION);
     names.put(MemeEmojiDdbTokens.NAME_DETAILS, MemeEmojiDdbSchema.FIELD_DETAILS);
-    names.put(
-        MemeEmojiDdbTokens.NAME_MEME_EMOJI_IMAGE_REFS,
-        MemeEmojiDdbSchema.FIELD_MEME_EMOJI_IMAGE_REFS
-    );
+    names.put(MemeEmojiDdbTokens.NAME_PRICE, MemeEmojiDdbSchema.FIELD_PRICE);
+    names.put(MemeEmojiDdbTokens.NAME_TAGS, MemeEmojiDdbSchema.FIELD_TAGS);
+    names.put(MemeEmojiDdbTokens.NAME_SEARCHABLE, MemeEmojiDdbSchema.FIELD_SEARCHABLE);
+    names.put(MemeEmojiDdbTokens.NAME_SALE_START_AT, MemeEmojiDdbSchema.FIELD_SALE_START_AT);
+    names.put(MemeEmojiDdbTokens.NAME_SALE_END_AT, MemeEmojiDdbSchema.FIELD_SALE_END_AT);
     names.put(MemeEmojiDdbTokens.NAME_REASON, MemeEmojiDdbSchema.FIELD_REASON);
     names.put(MemeEmojiDdbTokens.NAME_STATUS, MemeEmojiDdbSchema.FIELD_STATUS);
     names.put(MemeEmojiDdbTokens.NAME_UPDATED_AT, MemeEmojiDdbSchema.FIELD_UPDATED_AT);
@@ -499,6 +510,26 @@ public final class MemeEmojiDdbExpressions {
 
   public static String valueMemeEmojiImageRefs() {
     return MemeEmojiDdbTokens.VALUE_MEME_EMOJI_IMAGE_REFS;
+  }
+
+  public static String valuePrice() {
+    return MemeEmojiDdbTokens.VALUE_PRICE;
+  }
+
+  public static String valueTags() {
+    return MemeEmojiDdbTokens.VALUE_TAGS;
+  }
+
+  public static String valueSearchable() {
+    return MemeEmojiDdbTokens.VALUE_SEARCHABLE;
+  }
+
+  public static String valueSaleStartAt() {
+    return MemeEmojiDdbTokens.VALUE_SALE_START_AT;
+  }
+
+  public static String valueSaleEndAt() {
+    return MemeEmojiDdbTokens.VALUE_SALE_END_AT;
   }
 
   public static String valueFee() {

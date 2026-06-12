@@ -76,7 +76,11 @@ public class MemeEmojiApiConverter {
         dto.getName(),
         dto.getDescription(),
         dto.getDetails(),
-        toImageRequests(dto.getImageOneDtoList()));
+        dto.getTags(),
+        dto.getPrice(),
+        dto.getSaleStartAt(),
+        dto.getSaleEndAt(),
+        dto.getSearchable());
   }
 
   public static PatchMemeEmojiFinalImageRequest toPatchFinalImageRequest(

@@ -68,11 +68,11 @@ public class RejectMemeEmojiApplicationServiceImplV1
     // 4) 초안 심사 결과 알림은 반려/승인이 최종 확정된 경우에만 생성자에게 전송
     //    - reject 는 즉시 최종 상태가 되므로 REJECTED 결과 알림이 발송됨
     //    - 중간 승인 상태만 남는 경우에는 알림을 보내지 않음
-    memeEmojiNotificationOrchestrator.sendDraftDecisionNotification(
-        identity,
-        targetSnapshot.getMemeSnapshot(),
-        targetSnapshot.getEmojiPackSnapshot(),
-        after);
+    //    memeEmojiNotificationOrchestrator.sendDraftDecisionNotification(
+    //        identity,
+    //        targetSnapshot.getMemeSnapshot(),
+    //        targetSnapshot.getEmojiPackSnapshot(),
+    //        after);
 
     // 5) 반려 결과를 응답 모델로 변환해 반환
     return RejectMemeEmojiDraftResponse.from(after);

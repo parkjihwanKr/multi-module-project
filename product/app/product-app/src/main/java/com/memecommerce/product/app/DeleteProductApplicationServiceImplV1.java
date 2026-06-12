@@ -62,6 +62,7 @@ public class DeleteProductApplicationServiceImplV1
                 UseCaseSupport.isoInstant(product.getCreatedAt()),
                 UseCaseSupport.isoInstant(product.getSaleStartAt()),
                 UseCaseSupport.isoInstant(product.getSaleEndAt())));
+    String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
 
     // 5) 삭제/복원 Command 생성
     SoftDeleteRestoreProductTxnCommand command =
@@ -71,7 +72,7 @@ public class DeleteProductApplicationServiceImplV1
             userIdentitySnapshot.getSub(),
             product.getStatus(),
             product.getVer(),
-            now, catalogPayloadToJson
+            now, catalogOutboxId, catalogPayloadToJson
         )
             : SoftDeleteRestoreProductTxnCommand.restore(
                 product.getId(),
@@ -79,7 +80,7 @@ public class DeleteProductApplicationServiceImplV1
                 product.getStatus(),
                 product.getPreviousStatus(),
                 product.getVer(),
-                now, catalogPayloadToJson
+                now, catalogOutboxId, catalogPayloadToJson
             );
 
     // 6) 상품 상태 변경

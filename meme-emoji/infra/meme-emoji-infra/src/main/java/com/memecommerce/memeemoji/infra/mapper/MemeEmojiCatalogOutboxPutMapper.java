@@ -27,10 +27,44 @@ public final class MemeEmojiCatalogOutboxPutMapper {
       String payload,
       Instant now
   ) {
+    return buildMemeEmojiOutboxPut(
+        tableName,
+        outboxId,
+        memeEmojiId,
+        payload,
+        CommerceCatalogEventType.CREATED,
+        now);
+  }
+
+  public static Put buildPatchMemeEmojiOutboxPut(
+      String tableName,
+      String outboxId,
+      String memeEmojiId,
+      String payload,
+      Instant now
+  ) {
+    return buildMemeEmojiOutboxPut(
+        tableName,
+        outboxId,
+        memeEmojiId,
+        payload,
+        CommerceCatalogEventType.UPDATED,
+        now);
+  }
+
+  private static Put buildMemeEmojiOutboxPut(
+      String tableName,
+      String outboxId,
+      String memeEmojiId,
+      String payload,
+      CommerceCatalogEventType eventType,
+      Instant now
+  ) {
     requireText("tableName", tableName);
     requireText("outboxId", outboxId);
     requireText("memeEmojiId", memeEmojiId);
     requireText("payload", payload);
+    Objects.requireNonNull(eventType, "eventType must not be null");
     Objects.requireNonNull(now, "now must not be null");
 
     String occurredAt = now.toString();
@@ -42,7 +76,7 @@ public final class MemeEmojiCatalogOutboxPutMapper {
     item.put(CommerceCatalogOutboxFields.FIELD_SOURCE_ID, stringValue(memeEmojiId));
     item.put(
         CommerceCatalogOutboxFields.FIELD_EVENT_TYPE,
-        stringValue(CommerceCatalogEventType.CREATED.name()));
+        stringValue(eventType.name()));
     item.put(CommerceCatalogOutboxFields.FIELD_PAYLOAD, stringValue(payload));
     item.put(
         CommerceCatalogOutboxFields.FIELD_STATUS,
