@@ -58,7 +58,7 @@ public class RejectMemeEmojiFinalHandler
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
-      String id = GatewayRequestParams.queryParamOrEmpty(httpRequest, "id");
+      String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
       MemeEmojiRequestDto.FinalReviewDto dto =
           OM.readValue(httpRequest.body(), MemeEmojiRequestDto.FinalReviewDto.class);
       var violations = VALIDATOR.validate(dto);

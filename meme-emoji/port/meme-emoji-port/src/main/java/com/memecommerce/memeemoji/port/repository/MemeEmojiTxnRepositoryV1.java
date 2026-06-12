@@ -3,8 +3,10 @@ package com.memecommerce.memeemoji.port.repository;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiDraftTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.RejectMemeEmojiDraftTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.result.ApproveMemeEmojiTxnResult;
 import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
+import com.memecommerce.memeemoji.port.usecase.result.RejectMemeEmojiTxnResult;
 import java.time.Instant;
 
 public interface MemeEmojiTxnRepositoryV1 {
@@ -13,4 +15,6 @@ public interface MemeEmojiTxnRepositoryV1 {
   PatchMemeEmojiPackTxnResult patch(PatchMemeEmojiTxnCommand command, Instant now);
   ApproveMemeEmojiTxnResult approveDraft(
       ApproveMemeEmojiDraftTxnCommand command, Instant now);
+  RejectMemeEmojiTxnResult rejectDraft(
+      RejectMemeEmojiDraftTxnCommand command, Instant now);
 }

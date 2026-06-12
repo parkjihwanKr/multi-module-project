@@ -102,7 +102,7 @@ public class ApproveMemeEmojiApplicationServiceImplV1
       ApproveMemeEmojiTxnResult afterResult = memeEmojiTxnService.approveDraft(
           ApproveMemeEmojiDraftTxnCommand.of(
               before.getId(), before.getOwnerSub(), before.getName(), actor, before.getStatus(),
-              nextStatus, catalogOutboxId, catalogPayloadToJson));
+              nextStatus, before.getVer(), catalogOutboxId, catalogPayloadToJson));
       // 6) 초안 심사 결과 알림은 승인 플로우가 최종 확정된 경우에만 생성자에게 전송
       //    - 두 심사자가 모두 승인해서 APPROVED 로 끝난 경우 승인 알림 전송
       //    - 한 명이라도 reject 해서 REJECTED 로 끝난 경우 반려 알림 전송

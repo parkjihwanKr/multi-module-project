@@ -60,6 +60,14 @@ public enum MemeEmojiPackStatus {
     return availableSet.contains(status);
   }
 
+  public static boolean isAvailableDraftRejected(MemeEmojiPackStatus status){
+    Set<MemeEmojiPackStatus> availableSet = Set.of(
+        MemeEmojiPackStatus.REVIEW_PENDING,
+        MemeEmojiPackStatus.DRAFT_ADMIN_APPROVED,
+        MemeEmojiPackStatus.DRAFT_ILLUSTRATOR_APPROVED);
+    return availableSet.contains(status);
+  }
+
   public static boolean isAvailableSendToCatalogOutbox(MemeEmojiPackStatus beforeStatus){
     Set<MemeEmojiPackStatus> availableSet = Set.of(
         MemeEmojiPackStatus.DRAFT_ADMIN_APPROVED,

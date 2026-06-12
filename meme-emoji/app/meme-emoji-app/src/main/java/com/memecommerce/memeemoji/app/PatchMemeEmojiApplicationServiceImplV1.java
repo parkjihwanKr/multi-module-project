@@ -112,6 +112,7 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
               request.getSaleStartAt() == null ? before.getSaleStartAt() : request.getSaleStartAt(),
               request.getSaleEndAt() == null ? before.getSaleEndAt() : request.getSaleEndAt(),
               request.getSearchable() == null ? before.isSearchable() : request.getSearchable(),
+              before.getVer(),
               catalogOutboxId,
               catalogPayloadToJson));
 

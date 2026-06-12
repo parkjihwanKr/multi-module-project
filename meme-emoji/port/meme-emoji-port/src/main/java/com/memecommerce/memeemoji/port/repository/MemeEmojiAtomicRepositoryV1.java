@@ -6,9 +6,8 @@ import com.memecommerce.memeemoji.port.usecase.command.ApproveMemeEmojiFinalComm
 import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.DeleteMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiFinalImageCommand;
-import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
-import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiFinalCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import java.time.Instant;
 
 public interface MemeEmojiAtomicRepositoryV1 {
@@ -16,7 +15,6 @@ public interface MemeEmojiAtomicRepositoryV1 {
   MemeEmojiPack patch(PatchMemeEmojiTxnCommand command, Instant now);
   MemeEmojiPack patchFinalImage(PatchMemeEmojiFinalImageCommand command, Instant now);
   MemeEmojiPack approveDraft(ApproveMemeEmojiDraftCommand command, Instant now);
-  MemeEmojiPack rejectDraft(RejectMemeEmojiDraftCommand command, Instant now);
   MemeEmojiPack create(CreateMemeEmojiCommand command, Instant now);
   MemeEmojiPack approveFinal(ApproveMemeEmojiFinalCommand command, Instant now);
   MemeEmojiPack rejectFinal(RejectMemeEmojiFinalCommand command, Instant now);

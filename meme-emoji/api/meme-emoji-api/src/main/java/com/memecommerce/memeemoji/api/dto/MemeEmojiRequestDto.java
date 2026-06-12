@@ -189,9 +189,12 @@ public class MemeEmojiRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class RejectOneDto {
-
     @NotBlank(message = "거절 사유는 필수입니다.")
     private String reason;
+
+    @NotBlank(message = "거절 사유 설명란은 필수입니다.")
+    @Size(min = 1, max = 200, message = "거절 사유 설명란은 200자 내로 작성하셔야 합니다.")
+    private String reasonDetails;
   }
 
   @Getter

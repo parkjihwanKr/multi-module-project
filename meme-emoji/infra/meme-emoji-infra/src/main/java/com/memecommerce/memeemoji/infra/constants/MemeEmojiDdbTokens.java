@@ -58,6 +58,7 @@ final class MemeEmojiDdbTokens {
   static final String VALUE_FALSE = ":false";
   static final String VALUE_TRUE = ":true";
   static final String VALUE_VER_INC = ":verInc";
+  static final String VALUE_EXPECTED_VER = ":expectedVer";
   static final String VALUE_FINAL_PENDING = ":finalPending";
   static final String VALUE_IS_DELETED = ":isDeleted";
   static final String VALUE_STATUS = ":status";

@@ -34,8 +34,9 @@ public class MemeEmojiApiConverter {
     return ApproveMemeEmojiDraftRequest.of(sub, id);
   }
 
-  public static RejectMemeEmojiDraftRequest toRejectDraftRequest(String sub, String id, String reason) {
-    return RejectMemeEmojiDraftRequest.of(sub, id, reason);
+  public static RejectMemeEmojiDraftRequest toRejectDraftRequest(
+      String sub, String id, String reason, String reasonDetails) {
+    return RejectMemeEmojiDraftRequest.of(sub, id, reason, reasonDetails);
   }
 
   public static ApproveMemeEmojiFinalRequest toApproveFinalRequest(

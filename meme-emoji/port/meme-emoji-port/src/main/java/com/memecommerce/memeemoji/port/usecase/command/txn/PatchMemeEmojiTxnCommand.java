@@ -21,6 +21,7 @@ public class PatchMemeEmojiTxnCommand {
   private final Instant saleStartAt;
   private final Instant saleEndAt;
   private final Boolean searchable;
+  private final long expectedVer;
   private final String catalogOutboxId;
   private final String catalogPayloadToJson;
 
@@ -29,7 +30,7 @@ public class PatchMemeEmojiTxnCommand {
       String id, String ownerSub, String name, String description,
       String details, List<CatalogTag> tags, BigDecimal price,
       Instant saleStartAt, Instant saleEndAt,
-      Boolean searchable, String catalogOutboxId, String catalogPayloadToJson) {
+      Boolean searchable, long expectedVer, String catalogOutboxId, String catalogPayloadToJson) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.ownerSub = ValidationAssert.requireNonBlank("ownerSub", ownerSub);
     this.name = name;
@@ -40,6 +41,7 @@ public class PatchMemeEmojiTxnCommand {
     this.saleStartAt = saleStartAt;
     this.saleEndAt = saleEndAt;
     this.searchable = searchable;
+    this.expectedVer = ValidationAssert.requirePositive("expectedVer", expectedVer);
     this.catalogOutboxId = ValidationAssert.requireNonBlank("catalogOutboxId", catalogOutboxId);
     this.catalogPayloadToJson =
         ValidationAssert.requireNonBlank("catalogPayloadToJson", catalogPayloadToJson);
@@ -49,7 +51,7 @@ public class PatchMemeEmojiTxnCommand {
       String id, String ownerSub, String name, String description,
       String details, List<CatalogTag> tags, BigDecimal price,
       Instant saleStartAt, Instant saleEndAt,
-      Boolean searchable, String catalogOutboxId, String catalogPayloadToJson) {
+      Boolean searchable, long expectedVer, String catalogOutboxId, String catalogPayloadToJson) {
     return PatchMemeEmojiTxnCommand.builder()
         .id(id)
         .ownerSub(ownerSub)
@@ -61,6 +63,7 @@ public class PatchMemeEmojiTxnCommand {
         .saleStartAt(saleStartAt)
         .saleEndAt(saleEndAt)
         .searchable(searchable)
+        .expectedVer(expectedVer)
         .catalogOutboxId(catalogOutboxId)
         .catalogPayloadToJson(catalogPayloadToJson)
         .build();

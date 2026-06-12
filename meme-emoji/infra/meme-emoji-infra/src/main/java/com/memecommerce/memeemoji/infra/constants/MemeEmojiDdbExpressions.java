@@ -151,7 +151,9 @@ public final class MemeEmojiDdbExpressions {
         + " AND " + MemeEmojiDdbTokens.NAME_OWNER_SUB + " = "
         + MemeEmojiDdbTokens.VALUE_OWNER_SUB
         + " AND " + MemeEmojiDdbTokens.NAME_IS_DELETED + " = "
-        + MemeEmojiDdbTokens.VALUE_FALSE;
+        + MemeEmojiDdbTokens.VALUE_FALSE
+        + " AND " + MemeEmojiDdbTokens.NAME_VER + " = "
+        + MemeEmojiDdbTokens.VALUE_EXPECTED_VER;
   }
 
   public static String conditionPatchFinalImage() {
@@ -476,6 +478,10 @@ public final class MemeEmojiDdbExpressions {
     return MemeEmojiDdbTokens.VALUE_OWNER_SUB;
   }
 
+  public static String nameVer() {
+    return MemeEmojiDdbTokens.NAME_VER;
+  }
+
   public static String valueEmojiIllustrator() {
     return MemeEmojiDdbTokens.VALUE_EMOJI_ILLUSTRATOR;
   }
@@ -554,6 +560,10 @@ public final class MemeEmojiDdbExpressions {
 
   public static String valueVerInc() {
     return MemeEmojiDdbTokens.VALUE_VER_INC;
+  }
+
+  public static String valueExpectedVer() {
+    return MemeEmojiDdbTokens.VALUE_EXPECTED_VER;
   }
 
   public static String valueFinalPending() {

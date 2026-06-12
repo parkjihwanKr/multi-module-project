@@ -11,9 +11,8 @@ import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.port.usecase.command.DeleteMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiFinalImageCommand;
-import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
-import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiFinalCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
 import java.time.Clock;
 import java.time.Instant;
@@ -65,12 +64,6 @@ public class MemeEmojiCommandServiceImplV1 implements MemeEmojiCommandServiceV1 
   public MemeEmojiPack approveDraft(ApproveMemeEmojiDraftCommand command) {
     return memeEmojiAtomicRepository.approveDraft(command, getNow());
   }
-
-  @Override
-  public MemeEmojiPack rejectDraft(RejectMemeEmojiDraftCommand command) {
-    return memeEmojiAtomicRepository.rejectDraft(command, getNow());
-  }
-
   @Override
   public MemeEmojiPack create(CreateMemeEmojiCommand command) {
     return memeEmojiAtomicRepository.create(command, getNow());

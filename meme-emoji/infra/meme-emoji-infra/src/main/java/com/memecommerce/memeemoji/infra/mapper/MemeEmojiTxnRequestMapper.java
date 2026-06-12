@@ -6,6 +6,7 @@ import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbExpressions;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
 import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiDraftTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.RejectMemeEmojiDraftTxnCommand;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -42,16 +43,49 @@ public class MemeEmojiTxnRequestMapper {
     MemeEmojiUpdateExpression expression =
         ApproveMemeEmojiItemMapper.toExpression(command.getActor(), true);
 
+    Map<String, AttributeValue> values = ApproveMemeEmojiItemMapper.toValues(
+        command.getFromStatus().getCode(),
+        command.getToStatus().getCode(),
+        now);
+    values.put(
+        MemeEmojiDdbExpressions.valueExpectedVer(),
+        MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
+
     return Update.builder()
         .tableName(memeEmojiTable)
         .key(buildKey(command.getId()))
         .updateExpression(expression.updateExpression())
-        .conditionExpression(expression.conditionExpression())
+        .conditionExpression(
+            expression.conditionExpression()
+                + " AND " + MemeEmojiDdbExpressions.nameVer()
+                + " = " + MemeEmojiDdbExpressions.valueExpectedVer())
         .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
-        .expressionAttributeValues(ApproveMemeEmojiItemMapper.toValues(
-            command.getFromStatus().getCode(),
-            command.getToStatus().getCode(),
-            now))
+        .expressionAttributeValues(values)
+        .build();
+  }
+
+  public static Update buildRejectMemeEmojiDraftUpdate(
+      String memeEmojiTable, RejectMemeEmojiDraftTxnCommand command, Instant now){
+    MemeEmojiUpdateExpression expression = RejectMemeEmojiItemMapper.toExpression(true);
+    Map<String, AttributeValue> values = RejectMemeEmojiItemMapper.toValues(
+        command.getFromStatus().getCode(),
+        command.getReason(),
+        now,
+        true);
+    values.put(
+        MemeEmojiDdbExpressions.valueExpectedVer(),
+        MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
+
+    return Update.builder()
+        .tableName(memeEmojiTable)
+        .key(buildKey(command.getId()))
+        .updateExpression(expression.updateExpression())
+        .conditionExpression(
+            expression.conditionExpression()
+                + " AND " + MemeEmojiDdbExpressions.nameVer()
+                + " = " + MemeEmojiDdbExpressions.valueExpectedVer())
+        .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
+        .expressionAttributeValues(values)
         .build();
   }
 
@@ -88,6 +122,9 @@ public class MemeEmojiTxnRequestMapper {
     values.put(MemeEmojiDdbExpressions.valueFalse(), MemeEmojiItemMapper.boolAttr(false));
     values.put(MemeEmojiDdbExpressions.valueUpdatedAt(), MemeEmojiItemMapper.instantAttr(now));
     values.put(MemeEmojiDdbExpressions.valueVerInc(), MemeEmojiItemMapper.numberAttr(1));
+    values.put(
+        MemeEmojiDdbExpressions.valueExpectedVer(),
+        MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
     return values;
   }
 }

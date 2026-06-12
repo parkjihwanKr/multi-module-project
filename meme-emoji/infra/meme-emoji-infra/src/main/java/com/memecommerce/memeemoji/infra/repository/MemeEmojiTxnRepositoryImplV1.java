@@ -10,8 +10,10 @@ import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
 import com.memecommerce.memeemoji.port.repository.MemeEmojiTxnRepositoryV1;
 import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiDraftTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.RejectMemeEmojiDraftTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.result.ApproveMemeEmojiTxnResult;
 import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
+import com.memecommerce.memeemoji.port.usecase.result.RejectMemeEmojiTxnResult;
 import java.time.Instant;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
@@ -123,6 +125,41 @@ public class MemeEmojiTxnRepositoryImplV1 implements MemeEmojiTxnRepositoryV1 {
         command.getId(),
         command.getOwnerSub(),
         command.getToStatus(),
+        command.getName(),
+        now);
+  }
+
+  @Override
+  public RejectMemeEmojiTxnResult rejectDraft(
+      RejectMemeEmojiDraftTxnCommand command, Instant now) {
+    validator.validateRejectTxn(command, now);
+
+    try {
+      dynamoDbClient.transactWriteItems(
+          TransactWriteItemsRequest.builder()
+              .transactItems(
+                  TransactWriteItem.builder().update(
+                      MemeEmojiTxnRequestMapper.buildRejectMemeEmojiDraftUpdate(
+                          memeEmojiTable, command, now)).build(),
+                  TransactWriteItem.builder().put(
+                      MemeEmojiCatalogOutboxPutMapper.buildPatchMemeEmojiOutboxPut(
+                          commerceCatalogOutboxTable,
+                          command.getCatalogOutboxId(),
+                          command.getId(),
+                          command.getCatalogPayloadToJson(),
+                          now)
+                  ).build())
+              .build());
+    } catch (TransactionCanceledException tce) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    }
+
+    return RejectMemeEmojiTxnResult.of(
+        command.getId(),
+        command.getOwnerSub(),
+        MemeEmojiPackStatus.DRAFT_REJECTED,
+        command.getReason(),
+        command.getReasonDetails(),
         command.getName(),
         now);
   }

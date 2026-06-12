@@ -9,6 +9,7 @@ import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
 import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiDraftTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.RejectMemeEmojiDraftTxnCommand;
 import java.time.Instant;
 
 public class MemeEmojiValidator {
@@ -114,6 +115,12 @@ public class MemeEmojiValidator {
     requireNonNull(MemeEmojiDdbSchema.FIELD_SALE_END_AT, command.getSaleEndAt());
     requireText("catalogOutboxId", command.getCatalogOutboxId());
     requireText("catalogPayloadToJson", command.getCatalogPayloadToJson());
+    requireNonNull("now", now);
+  }
+
+  public void validateRejectTxn(RejectMemeEmojiDraftTxnCommand command, Instant now){
+    if (command == null)
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUIRED_FIELDS, "command");
     requireNonNull("now", now);
   }
 

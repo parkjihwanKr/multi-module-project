@@ -1,8 +1,8 @@
 package com.memecommerce.memeemoji.infra.repository;
 
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbExpressions;
@@ -20,9 +20,8 @@ import com.memecommerce.memeemoji.port.usecase.command.ApproveMemeEmojiFinalComm
 import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.DeleteMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiFinalImageCommand;
-import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
-import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiFinalCommand;
+import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -89,6 +88,9 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
     values.put(MemeEmojiDdbExpressions.valueFalse(), MemeEmojiItemMapper.boolAttr(false));
     values.put(MemeEmojiDdbExpressions.valueUpdatedAt(), MemeEmojiItemMapper.instantAttr(now));
     values.put(MemeEmojiDdbExpressions.valueVerInc(), MemeEmojiItemMapper.numberAttr(1));
+    values.put(
+        MemeEmojiDdbExpressions.valueExpectedVer(),
+        MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
 
     UpdateItemRequest request =
         UpdateItemRequest.builder()
@@ -147,19 +149,6 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
         command.getActor(),
         command.getFromStatus().getCode(),
         command.getToStatus().getCode(),
-        now,
-        true);
-  }
-
-  @Override
-  public MemeEmojiPack rejectDraft(RejectMemeEmojiDraftCommand command, Instant now) {
-    validator.validateReject(command.getId(), command.getFromStatus(), command.getReason(), now);
-
-    return updateRejection(
-        command.getId(),
-        command.getActor(),
-        command.getFromStatus().getCode(),
-        command.getReason(),
         now,
         true);
   }
