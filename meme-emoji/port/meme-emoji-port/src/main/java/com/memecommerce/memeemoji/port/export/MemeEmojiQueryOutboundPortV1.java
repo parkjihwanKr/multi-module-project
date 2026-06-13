@@ -10,4 +10,5 @@ public interface MemeEmojiQueryOutboundPortV1 {
   MemeEmojiPackSnapshot getSnapshotById(String id);
   Map<String, MemeEmojiPackSnapshot> getSnapshotsByIds(Set<String> ids);
   List<MemeEmojiImageSummarySnapshot> getImageSummarySnapshotsByIds(List<String> ids);
+  List<MemeEmojiPackSnapshot> getSnapshotsByUpdatedAtIndex();
 }

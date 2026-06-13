@@ -1,36 +1,44 @@
 package com.memecommerce.memeemoji.app;
 
+import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
+import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.port.usecase.command.memeemoji.PatchMemeEmojiImageCommand;
+import com.memecommerce.file.port.usecase.command.memeemoji.DeleteMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
-import com.memecommerce.memeemoji.app.supoort.MemeEmojiImageRefAssembler;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
-import com.memecommerce.memeemoji.port.app.PatchMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
+import com.memecommerce.memeemoji.port.app.PatchMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
 import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.port.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
+import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiFinalImageCommand;
-import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiCommand;
+import com.memecommerce.memeemoji.port.usecase.constants.MemeEmojiPackConstants;
 import com.memecommerce.memeemoji.port.usecase.request.PatchMemeEmojiFinalImageRequest;
 import com.memecommerce.memeemoji.port.usecase.request.PatchMemeEmojiRequest;
 import com.memecommerce.memeemoji.port.usecase.response.PatchMemeEmojiFinalImageResponse;
 import com.memecommerce.memeemoji.port.usecase.response.PatchMemeEmojiResponse;
+import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.util.List;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RequiredArgsConstructor
 public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApplicationServiceV1 {
 
@@ -44,6 +52,7 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final FileOutboundPortV1 fileOutboundPort;
+  private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
   @Override
   public PatchMemeEmojiResponse patch(PatchMemeEmojiRequest request) {
@@ -53,38 +62,62 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
     MemeEmojiTargetSnapshot memeEmojiTargetSnapshot = getTargetSnapshot(request.getId());
     MemeEmojiPack before = memeEmojiTargetSnapshot.getMemeEmojiPack();
 
-    // 2) patch 정책 기준으로 소유권과 상태를 검증
+    // 2) patch 정책 기준으로 소유권과 상태를 검증 - REVIEW_PENDING 상태가 아닐 때, 수정 불가능
     boolean isOwner = userIdentitySnapshot.getSub().equals(before.getOwnerSub());
-    boolean isDeleted = before.getIsDeleted();
     MemeEmojiPackStatus status = before.getStatus();
-    policies.patch().validateCanPatch(isOwner, isDeleted, status);
+    policies.patch().validateCanPatch(isOwner, status);
 
-    // 3) 기존 meme-emoji 이미지 파일을 요청 기준으로 교체
-    List<FileSnapshot> fileSnapshots = fileOutboundPort.replaceMemeEmojiFile(
-        PatchMemeEmojiImageCommand.of(
-            userIdentitySnapshot.getSub(),
-            request.getId(),
-            request.getImageRequests().stream()
-                .map(imageRequest -> PatchMemeEmojiImageCommand.FileItem.of(
-                    imageRequest.getSize(),
-                    imageRequest.getMimeType(),
-                    imageRequest.getFileKey(),
-                    imageRequest.getOriginalFilename(),
-                    imageRequest.getIsPrimary()))
-                .toList()));
+    // 3) Commerce Catalog projection 은 delta 가 아니라 수정 후 전체 catalog payload 로 생성
+    String catalogPayloadToJson =
+        commerceCatalogOutboxOutboundPort.serialize(
+            SerializeProductCatalogCommand.of(
+                before.getId(),
+                request.getName() == null ? before.getName() : request.getName(),
+                request.getDescription() == null ? before.getDescription() : request.getDescription(),
+                request.getPrice() == null
+                    ? before.getPrice().toPlainString() : request.getPrice().toPlainString(),
+                null,
+                null,
+                userIdentitySnapshot.getSub(),
+                userIdentitySnapshot.getNickname(),
+                null,
+                request.getTags() == null
+                    ? before.getTags().stream().map(CatalogTag::getCode).toList()
+                    : request.getTags().stream().map(CatalogTag::getCode).toList(),
+                request.getSearchable() == null ? before.isSearchable() : request.getSearchable(),
+                before.getSearchBoostScore() == null
+                    ? MemeEmojiPackConstants.DEFAULT_SEARCH_BOOST_SCORE
+                    : before.getSearchBoostScore(),
+                MemeEmojiPackStatus.REVIEW_PENDING.getCode(),
+                UseCaseSupport.isoInstant(before.getCreatedAt()),
+                UseCaseSupport.isoInstant(
+                    request.getSaleStartAt() == null
+                        ? before.getSaleStartAt() : request.getSaleStartAt()),
+                UseCaseSupport.isoInstant(
+                    request.getSaleEndAt() == null
+                        ? before.getSaleEndAt() : request.getSaleEndAt())));
 
-    // 4) patch command 를 수행해 수정 내용과 상태를 반영
-    MemeEmojiPack patched = memeEmojiCommandService.patch(
-        PatchMemeEmojiCommand.of(
-            request.getId(),
-            userIdentitySnapshot.getSub(),
-            request.getName(),
-            request.getDescription(),
-            request.getDetails(),
-            MemeEmojiImageRefAssembler.from(fileSnapshots, request.getImageRequests())));
+    String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
+
+    // 4) patch command 를 수행해 수정 후 전체 patchable 값과 outbox 를 함께 반영
+    PatchMemeEmojiPackTxnResult patchResult = memeEmojiCommandService.patch(
+          PatchMemeEmojiTxnCommand.of(
+              before.getId(),
+              userIdentitySnapshot.getSub(),
+              request.getName() == null ? before.getName() : request.getName(),
+              request.getDescription() == null ? before.getDescription() : request.getDescription(),
+              request.getDetails() == null ? before.getDetails() : request.getDetails(),
+              request.getTags() == null ? before.getTags() : request.getTags(),
+              request.getPrice() == null ? before.getPrice() : request.getPrice(),
+              request.getSaleStartAt() == null ? before.getSaleStartAt() : request.getSaleStartAt(),
+              request.getSaleEndAt() == null ? before.getSaleEndAt() : request.getSaleEndAt(),
+              request.getSearchable() == null ? before.isSearchable() : request.getSearchable(),
+              before.getVer(),
+              catalogOutboxId,
+              catalogPayloadToJson));
 
     // 5) 수정 결과를 응답 모델로 변환해 반환
-    return PatchMemeEmojiResponse.from(patched);
+    return PatchMemeEmojiResponse.from(patchResult);
   }
 
   @Override
@@ -174,5 +207,27 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
     EmojiPackSnapshot emojiPackSnapshot = emojiQueryOutboundPort.getSnapshotById(memeEmojiPack.getEmojiId());
 
     return MemeEmojiTargetSnapshot.of(memeSnapshot, emojiPackSnapshot, memeEmojiPack);
+  }
+
+  private List<String> fileKeys(List<FileSnapshot> fileSnapshots) {
+    if (fileSnapshots == null || fileSnapshots.isEmpty()) {
+      return List.of();
+    }
+    return fileSnapshots.stream()
+        .map(FileSnapshot::getKey)
+        .filter(Objects::nonNull)
+        .distinct()
+        .toList();
+  }
+
+  private void cleanupMemeEmojiFilesQuietly(String userSub, List<String> fileKeys) {
+    if (fileKeys == null || fileKeys.isEmpty()) {
+      return;
+    }
+    try {
+      fileOutboundPort.deleteMemeEmojiFile(DeleteMemeEmojiImageCommand.of(userSub, fileKeys));
+    } catch (RuntimeException e) {
+      log.warn("deleteMemeEmojiFile failed", e);
+    }
   }
 }

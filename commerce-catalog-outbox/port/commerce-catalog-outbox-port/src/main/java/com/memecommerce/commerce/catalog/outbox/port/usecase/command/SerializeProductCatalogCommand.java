@@ -1,0 +1,157 @@
+package com.memecommerce.commerce.catalog.outbox.port.usecase.command;
+
+import java.util.Collections;
+import java.util.List;
+import lombok.Builder;
+import lombok.Getter;
+
+@Getter
+public final class SerializeProductCatalogCommand {
+
+  private final String id;
+  private final String name;
+  private final String description;
+  private final String price;
+  private final String color;
+  private final String size;
+  private final String ownerSub;
+  private final String ownerNickname;
+  private final String coverImageKey;
+  private final List<String> tags;
+  private final boolean searchable;
+  private final Long searchBoostScore;
+  private final String status;
+  private final String createdAt;
+  private final String saleStartAt;
+  private final String saleEndAt;
+
+  @Builder(toBuilder = true)
+  private SerializeProductCatalogCommand(
+      String id,
+      String name,
+      String description,
+      String price,
+      String color,
+      String size,
+      String ownerSub,
+      String ownerNickname,
+      String coverImageKey,
+      List<String> tags,
+      boolean searchable,
+      Long searchBoostScore,
+      String status,
+      String createdAt,
+      String saleStartAt,
+      String saleEndAt
+  ) {
+    this.id = requireText("id", id);
+    this.name = requireText("name", name);
+    this.description = normalizeBlankToNull(description);
+    this.price = requireText("price", price);
+    this.color = normalizeBlankToNull(color);
+    this.size = normalizeBlankToNull(size);
+    this.ownerSub = requireText("ownerSub", ownerSub);
+    this.ownerNickname = requireText("ownerNickname", ownerNickname);
+    this.coverImageKey = normalizeBlankToNull(coverImageKey);
+    this.tags = normalizeList(tags);
+    this.searchable = searchable;
+    this.searchBoostScore = normalizeSearchBoostScore(searchBoostScore);
+    this.status = requireText("status", status);
+    this.createdAt = requireText("createdAt", createdAt);
+    this.saleStartAt = requireText("saleStartAt", saleStartAt);
+    this.saleEndAt = requireText("saleEndAt", saleEndAt);
+  }
+
+  public static SerializeProductCatalogCommand of(
+      String id,
+      String name,
+      String description,
+      String price,
+      String color,
+      String size,
+      String ownerSub,
+      String ownerNickname,
+      String coverImageKey,
+      List<String> tags,
+      boolean searchable,
+      Long searchBoostScore,
+      String status,
+      String createdAt,
+      String saleStartAt,
+      String saleEndAt
+  ) {
+    return SerializeProductCatalogCommand.builder()
+        .id(id)
+        .name(name)
+        .description(description)
+        .price(price)
+        .color(color)
+        .size(size)
+        .ownerSub(ownerSub)
+        .ownerNickname(ownerNickname)
+        .coverImageKey(coverImageKey)
+        .tags(tags)
+        .searchable(searchable)
+        .searchBoostScore(searchBoostScore)
+        .status(status)
+        .createdAt(createdAt)
+        .saleStartAt(saleStartAt)
+        .saleEndAt(saleEndAt)
+        .build();
+  }
+
+  public SerializeProductCatalogCommand approve(String approvedStatus) {
+    return toBuilder()
+        .status(approvedStatus)
+        .build();
+  }
+
+  public SerializeProductCatalogCommand reject(String rejectedStatus) {
+    return toBuilder()
+        .status(rejectedStatus)
+        .build();
+  }
+
+  public SerializeProductCatalogCommand softDelete(String softDeleteStatus){
+    return toBuilder()
+        .status(softDeleteStatus)
+        .build();
+  }
+
+  public SerializeProductCatalogCommand restore(String restoreStatus){
+    return toBuilder()
+        .status(restoreStatus)
+        .build();
+  }
+
+  private static String requireText(String fieldName, String value) {
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException(
+          fieldName + "은(는) 필수입니다."
+      );
+    }
+
+    return value;
+  }
+
+  private static String normalizeBlankToNull(String value) {
+    return value == null || value.isBlank()
+        ? null
+        : value;
+  }
+
+  private static List<String> normalizeList(List<String> values) {
+    if (values == null || values.isEmpty()) return Collections.emptyList();
+
+    return List.copyOf(values);
+  }
+
+  private static Long normalizeSearchBoostScore(Long searchBoostScore) {
+    if (searchBoostScore == null) return 0L;
+
+    if (searchBoostScore < 0L)
+      throw new IllegalArgumentException("searchBoostScore는 0 이상이어야 합니다.");
+
+    return searchBoostScore;
+  }
+}

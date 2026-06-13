@@ -172,7 +172,8 @@ public final class FileWiring {
           fileQueryRepository(),
           fileTxnRepository(),
           objectStorage(),
-          PRIVATE_BUCKET_NAME
+          PRIVATE_BUCKET_NAME,
+          cleanupOutboxRepository()
       );
       return cachedEmojiFileService;
     }

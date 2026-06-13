@@ -12,7 +12,8 @@ public class CreateMemeEmojiPolicyImplV1 implements CreateMemeEmojiPolicy {
       boolean isIllustrator,
       boolean isEmojiIllustrator,
       boolean isDeleted,
-      MemeEmojiPackStatus status) {
+      MemeEmojiPackStatus status,
+      int requestLimit) {
     // 1) Illustrator 권한을 가진 사용자만 create를 진행할 수 있도록 체크
     if (!isIllustrator) {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
@@ -30,5 +31,8 @@ public class CreateMemeEmojiPolicyImplV1 implements CreateMemeEmojiPolicy {
       throw new MemeEmojiCustomException(
           MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS, status.getCode());
     }
+    // 5) 밈모지 리퀘스트 횟수 소진
+    if (requestLimit == 0)
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.REQUEST_LIMIT_EXCEEDED);
   }
 }

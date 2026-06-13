@@ -1,5 +1,7 @@
 package com.memecommerce.memeemoji.domain.entity;
 
+import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.domain.catalog.CatalogTagListConverter;
 import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -25,25 +27,31 @@ public final class MemeEmojiPack {
   private final String name;
   private final String description;
   private final String details;
-  private final BigDecimal amount;
   private final BigDecimal price;
   private final BigDecimal fee;
   private final MemeEmojiPackStatus status;
+  private final MemeEmojiPackStatus previousStatus;
   private final Instant createdAt;
   private final Instant updatedAt;
-  private final boolean isDeleted;
+  private final Boolean isDeleted;
   private final Instant deletedAt;
   private final Long ver;
   private final String ownerSub;
   private final String emojiIllustrator;
-  private final boolean draftApprovedByAdmin;
-  private final boolean draftApprovedByIllustrator;
-  private final boolean draftRejected;
-  private final boolean finalApprovedByAdmin;
-  private final boolean finalApprovedByOwner;
-  private final boolean finalRejected;
+  private final Boolean draftApprovedByAdmin;
+  private final Boolean draftApprovedByIllustrator;
+  private final Boolean draftRejected;
+  private final Boolean finalApprovedByAdmin;
+  private final Boolean finalApprovedByOwner;
+  private final Boolean finalRejected;
   private final MemeEmojiPackCancelReason reason;
   private final List<MemeEmojiImageRef> memeEmojiImageRefs;
+  private final List<CatalogTag> tags;
+  private final Boolean searchable;
+  private final Long searchBoostScore;
+  private final Instant saleStartAt;
+  private final Instant saleEndAt;
+  private final Integer requestLimit;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
@@ -80,9 +88,6 @@ public final class MemeEmojiPack {
         .orElse(null);
   }
 
-  @DynamoDbAttribute("amount")
-  public BigDecimal getAmount() { return amount; }
-
   @DynamoDbAttribute("price")
   public BigDecimal getPrice() { return price; }
 
@@ -94,6 +99,10 @@ public final class MemeEmojiPack {
   @DynamoDbConvertedBy(MemeEmojiPackStatusConverter.class)
   public MemeEmojiPackStatus getStatus() { return status; }
 
+  @DynamoDbAttribute("previousStatus")
+  @DynamoDbConvertedBy(MemeEmojiPackStatusConverter.class)
+  public MemeEmojiPackStatus getPreviousStatus() { return previousStatus; }
+
   @DynamoDbSecondarySortKey(indexNames = {STATUS_CREATED_AT_INDEX, OWNER_SUB_CREATED_AT_INDEX})
   @DynamoDbAttribute("createdAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
@@ -104,7 +113,7 @@ public final class MemeEmojiPack {
   public Instant getUpdatedAt() { return updatedAt; }
 
   @DynamoDbAttribute("isDeleted")
-  public boolean getIsDeleted() { return isDeleted; }
+  public Boolean getIsDeleted() { return isDeleted; }
 
   @DynamoDbAttribute("deletedAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
@@ -121,27 +130,60 @@ public final class MemeEmojiPack {
   public String getEmojiIllustrator() { return emojiIllustrator; }
 
   @DynamoDbAttribute("draftApprovedByAdmin")
-  public boolean getDraftApprovedByAdmin() { return draftApprovedByAdmin; }
+  public Boolean getDraftApprovedByAdmin() { return draftApprovedByAdmin; }
 
   @DynamoDbAttribute("draftApprovedByIllustrator")
-  public boolean getDraftApprovedByIllustrator() { return draftApprovedByIllustrator; }
+  public Boolean getDraftApprovedByIllustrator() { return draftApprovedByIllustrator; }
 
   @DynamoDbAttribute("draftRejected")
-  public boolean getDraftRejected() { return draftRejected; }
+  public Boolean getDraftRejected() { return draftRejected; }
 
   @DynamoDbAttribute("finalApprovedByAdmin")
-  public boolean getFinalApprovedByAdmin() { return finalApprovedByAdmin; }
+  public Boolean getFinalApprovedByAdmin() { return finalApprovedByAdmin; }
 
   @DynamoDbAttribute("finalApprovedByOwner")
-  public boolean getFinalApprovedByOwner() { return finalApprovedByOwner; }
+  public Boolean getFinalApprovedByOwner() { return finalApprovedByOwner; }
 
   @DynamoDbAttribute("finalRejected")
-  public boolean getFinalRejected() { return finalRejected; }
+  public Boolean getFinalRejected() { return finalRejected; }
 
   @DynamoDbAttribute("reason")
   @DynamoDbConvertedBy(MemeEmojiPackCancelReasonConverter.class)
   public MemeEmojiPackCancelReason getReason() { return reason; }
 
+  @DynamoDbAttribute("tags")
+  @DynamoDbConvertedBy(CatalogTagListConverter.class)
+  public List<CatalogTag> getTags() {
+    return tags == null ? List.of() : List.copyOf(tags);
+  };
+
+  @DynamoDbAttribute("searchable")
+  public Boolean isSearchable(){
+    return searchable; 
+  }
+
+  @DynamoDbAttribute("searchBoostScore")
+  public Long getSearchBoostScore() {
+    return searchBoostScore;
+  }
+  
+  @DynamoDbAttribute("saleStartAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getSaleStartAt() {
+    return saleStartAt;
+  }
+  
+  @DynamoDbAttribute("saleEndAt")
+  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
+  public Instant getSaleEndAt() {
+    return saleEndAt;
+  }
+
+  @DynamoDbAttribute("requestLimit")
+  public Integer getRequestLimit() {
+    return requestLimit;
+  }
+  
   public static final class Builder {
     private String id;
     private String memeId;
@@ -150,24 +192,29 @@ public final class MemeEmojiPack {
     private String description;
     private String details;
     private List<MemeEmojiImageRef> memeEmojiImageRefs = List.of();
-    private BigDecimal amount;
     private BigDecimal price;
     private BigDecimal fee;
-    private MemeEmojiPackStatus status;
+    private MemeEmojiPackStatus status, previousStatus;
     private Instant createdAt;
     private Instant updatedAt;
-    private boolean isDeleted;
+    private Boolean isDeleted;
     private Instant deletedAt;
     private Long ver;
     private String ownerSub;
     private String emojiIllustrator;
-    private boolean draftApprovedByAdmin;
-    private boolean draftApprovedByIllustrator;
-    private boolean draftRejected;
-    private boolean finalApprovedByAdmin;
-    private boolean finalApprovedByOwner;
-    private boolean finalRejected;
+    private Boolean draftApprovedByAdmin;
+    private Boolean draftApprovedByIllustrator;
+    private Boolean draftRejected;
+    private Boolean finalApprovedByAdmin;
+    private Boolean finalApprovedByOwner;
+    private Boolean finalRejected;
     private MemeEmojiPackCancelReason reason;
+    private List<CatalogTag> tags;
+    private Boolean searchable;
+    private Long searchBoostScore;
+    private Instant saleStartAt;
+    private Instant saleEndAt;
+    private Integer requestLimit;
 
     public Builder() {}
     public static Builder builder() { return new Builder(); }
@@ -181,33 +228,39 @@ public final class MemeEmojiPack {
       this.memeEmojiImageRefs = v == null ? List.of() : List.copyOf(v);
       return this;
     }
-    public Builder amount(BigDecimal v) { this.amount = v; return this; }
     public Builder price(BigDecimal v) { this.price = v; return this; }
     public Builder fee(BigDecimal v) { this.fee = v; return this; }
     public Builder status(MemeEmojiPackStatus v) { this.status = v; return this; }
+    public Builder previousStatus(MemeEmojiPackStatus v) { this.previousStatus = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
-    public Builder isDeleted(boolean v) { this.isDeleted = v; return this; }
+    public Builder isDeleted(Boolean v) { this.isDeleted = v; return this; }
     public Builder deletedAt(Instant v) { this.deletedAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
     public Builder ownerSub(String v) { this.ownerSub = v; return this; }
     public Builder emojiIllustrator(String v) { this.emojiIllustrator = v; return this; }
-    public Builder draftApprovedByAdmin(boolean v) { this.draftApprovedByAdmin = v; return this; }
-    public Builder draftApprovedByIllustrator(boolean v) { this.draftApprovedByIllustrator = v; return this; }
-    public Builder draftRejected(boolean v) { this.draftRejected = v; return this; }
-    public Builder finalApprovedByAdmin(boolean v) { this.finalApprovedByAdmin = v; return this; }
-    public Builder finalApprovedByOwner(boolean v) { this.finalApprovedByOwner = v; return this; }
-    public Builder finalRejected(boolean v) { this.finalRejected = v; return this; }
+    public Builder draftApprovedByAdmin(Boolean v) { this.draftApprovedByAdmin = v; return this; }
+    public Builder draftApprovedByIllustrator(Boolean v) { this.draftApprovedByIllustrator = v; return this; }
+    public Builder draftRejected(Boolean v) { this.draftRejected = v; return this; }
+    public Builder finalApprovedByAdmin(Boolean v) { this.finalApprovedByAdmin = v; return this; }
+    public Builder finalApprovedByOwner(Boolean v) { this.finalApprovedByOwner = v; return this; }
+    public Builder finalRejected(Boolean v) { this.finalRejected = v; return this; }
     public Builder reason(MemeEmojiPackCancelReason v) { this.reason = v; return this; }
-
+    public Builder tags(List<CatalogTag> v){ this.tags = v; return this; }
+    public Builder searchable(Boolean v){ this.searchable = v; return this; }
+    public Builder searchBoostScore(Long v){ this.searchBoostScore = v; return this; }
+    public Builder saleStartAt(Instant v){ this.saleStartAt = v; return this; }
+    public Builder saleEndAt(Instant v){ this.saleEndAt = v; return this; }
+    public Builder requestLimit(Integer v){ this.requestLimit = v; return this; }
     public MemeEmojiPack build() {
       return new MemeEmojiPack(
-          id, memeId, emojiId, name, description, details, amount, price, fee,
-          status, createdAt, updatedAt,
+          id, memeId, emojiId, name, description, details, price, fee,
+          status, previousStatus, createdAt, updatedAt,
           isDeleted, deletedAt, ver, ownerSub, emojiIllustrator,
           draftApprovedByAdmin, draftApprovedByIllustrator, draftRejected,
           finalApprovedByAdmin, finalApprovedByOwner, finalRejected, reason,
-          memeEmojiImageRefs);
+          memeEmojiImageRefs, tags, searchable, searchBoostScore,
+          saleStartAt, saleEndAt, requestLimit);
     }
   }
 
@@ -220,10 +273,10 @@ public final class MemeEmojiPack {
         .description(description)
         .details(details)
         .memeEmojiImageRefs(memeEmojiImageRefs)
-        .amount(amount)
         .price(price)
         .fee(fee)
         .status(status)
+        .previousStatus(previousStatus)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
         .isDeleted(isDeleted)
@@ -237,6 +290,13 @@ public final class MemeEmojiPack {
         .finalApprovedByAdmin(finalApprovedByAdmin)
         .finalApprovedByOwner(finalApprovedByOwner)
         .finalRejected(finalRejected)
-        .reason(reason);
+        .reason(reason)
+        .tags(tags)
+        .searchable(searchable)
+        .searchBoostScore(searchBoostScore)
+        .saleStartAt(saleStartAt)
+        .saleEndAt(saleEndAt)
+        .requestLimit(requestLimit)
+        ;
   }
 }

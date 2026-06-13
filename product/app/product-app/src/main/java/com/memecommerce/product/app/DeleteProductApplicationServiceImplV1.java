@@ -1,5 +1,9 @@
 package com.memecommerce.product.app;
 
+import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
+import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notifcation.port.usecase.command.SendProductStatusCommand;
 import com.memecommerce.product.app.policy.ProductPolicies;
@@ -7,8 +11,9 @@ import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.port.app.DeleteProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
-import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
+import com.memecommerce.product.port.usecase.result.SoftDeleteProductTxnResult;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import java.time.Clock;
@@ -25,6 +30,7 @@ public class DeleteProductApplicationServiceImplV1
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
+  private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
 
   private final Clock clock;
 
@@ -43,27 +49,42 @@ public class DeleteProductApplicationServiceImplV1
     // 4) 삭제/복원 정책 검증
     policies.validateDelete(request, now, userIdentitySnapshot, product);
 
+    String catalogPayloadToJson =
+        commerceCatalogOutboxOutboundPort.serialize(
+            SerializeProductCatalogCommand.of(
+                product.getId(), product.getName(), product.getDescription(),
+                product.getPrice().toPlainString(), product.getColor().getCode(),
+                product.getSize().getCode(), product.getUserSub(),
+                product.getOwnerNickname(), product.getCoverImageKey(),
+                product.getTags().stream().map(CatalogTag::getCode).toList(),
+                product.isSearchable(), product.getSearchBoostScore(),
+                product.getStatus().getCode(),
+                UseCaseSupport.isoInstant(product.getCreatedAt()),
+                UseCaseSupport.isoInstant(product.getSaleStartAt()),
+                UseCaseSupport.isoInstant(product.getSaleEndAt())));
+    String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
+
     // 5) 삭제/복원 Command 생성
-    SoftDeleteRestoreProductCommand command =
+    SoftDeleteRestoreProductTxnCommand command =
         request.isFlags()
-            ? SoftDeleteRestoreProductCommand.softDelete(
+            ? SoftDeleteRestoreProductTxnCommand.softDelete(
             product.getId(),
             userIdentitySnapshot.getSub(),
             product.getStatus(),
             product.getVer(),
-            now
+            now, catalogOutboxId, catalogPayloadToJson
         )
-            : SoftDeleteRestoreProductCommand.restore(
+            : SoftDeleteRestoreProductTxnCommand.restore(
                 product.getId(),
                 userIdentitySnapshot.getSub(),
                 product.getStatus(),
                 product.getPreviousStatus(),
                 product.getVer(),
-                now
+                now, catalogOutboxId, catalogPayloadToJson
             );
 
     // 6) 상품 상태 변경
-    Product after =
+    SoftDeleteProductTxnResult afterResult =
         request.isFlags()
             ? commandService.softDelete(command)
             : commandService.restore(command);
@@ -72,18 +93,18 @@ public class DeleteProductApplicationServiceImplV1
     sendProductStatusQuietly(
         request.isFlags()
             ? SendProductStatusCommand.softDeleted(
-            after.getUserSub(),
-            after.getUserSub(),
-            after.getId(),
-            after.getName(),
-            after.getOwnerNickname()
+            afterResult.getSub(),
+            afterResult.getSub(),
+            afterResult.getId(),
+            product.getName(),
+            product.getOwnerNickname()
         )
             : SendProductStatusCommand.restored(
-                after.getUserSub(),
-                after.getUserSub(),
-                after.getId(),
-                after.getName(),
-                after.getOwnerNickname()
+                afterResult.getSub(),
+                afterResult.getSub(),
+                afterResult.getId(),
+                product.getName(),
+                product.getOwnerNickname()
             )
     );
   }

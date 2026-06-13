@@ -1,7 +1,7 @@
 package com.memecommerce.emoji.app.support;
 
-import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
+import com.memecommerce.emoji.port.usecase.result.ApproveEmojiTxnResult;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notifcation.port.usecase.command.SendEmojiPackCommand;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
@@ -14,48 +14,48 @@ public final class ApproveEmojiPackNotificationSender {
   public static void sendQuietly(
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      EmojiPack emojiPack,
+      ApproveEmojiTxnResult result,
       Logger log) {
-    if (emojiPack.getOwnerSub() == null || emojiPack.getOwnerSub().isBlank()) return;
+    if (result.getOwnerSub() == null || result.getOwnerSub().isBlank()) return;
 
     UserIdentitySnapshot userIdentitySnapshot = userQueryOutboundPort.getAdmin();
 
     try {
       notificationCommandOutboundPort.sendEmojiPack(
           SendEmojiPackCommand.of(
-              emojiPack.getOwnerSub(),
+              result.getOwnerSub(),
               userIdentitySnapshot.getSub(),
-              emojiPack.getId(),
-              emojiPack.getName(),
-              emojiPack.getStatus().getCode(),
-              resolveApproveEmojiPackNotificationTitle(emojiPack),
-              resolveApproveEmojiPackNotificationMessage(emojiPack),
-              buildApproveEmojiPackPayloadJson(emojiPack)));
+              result.getId(),
+              result.getName(),
+              result.getStatus().getCode(),
+              resolveApproveEmojiPackNotificationTitle(result),
+              resolveApproveEmojiPackNotificationMessage(result),
+              buildApproveEmojiPackPayloadJson(result)));
     } catch (Exception e) {
       log.warn(
           "Failed to send emoji pack review notification. emojiPackId={}",
-          emojiPack.getId(),
+          result.getId(),
           e);
     }
   }
 
-  private static String resolveApproveEmojiPackNotificationTitle(EmojiPack emojiPack) {
-    return emojiPack.getStatus().equals(EmojiPackStatus.ACTIVE)
+  private static String resolveApproveEmojiPackNotificationTitle(ApproveEmojiTxnResult result) {
+    return result.getStatus().equals(EmojiPackStatus.ACTIVE)
         ? "Emoji pack approved"
         : "Emoji pack rejected";
   }
 
-  private static String resolveApproveEmojiPackNotificationMessage(EmojiPack emojiPack) {
-    String name = emojiPack.getName() == null
-        ? "" : "\"" + emojiPack.getName() + "\" ";
-    return emojiPack.getStatus().equals(EmojiPackStatus.ACTIVE)
+  private static String resolveApproveEmojiPackNotificationMessage(ApproveEmojiTxnResult result) {
+    String name = result.getName() == null
+        ? "" : "\"" + result.getName() + "\" ";
+    return result.getStatus().equals(EmojiPackStatus.ACTIVE)
         ? name + "emoji pack has been approved."
         : name + "emoji pack has been rejected.";
   }
 
-  private static String buildApproveEmojiPackPayloadJson(EmojiPack emojiPack) {
-    return "{\"emojiPackId\":\"" + emojiPack.getId()
-        + "\",\"status\":\"" + emojiPack.getStatus().getCode()
+  private static String buildApproveEmojiPackPayloadJson(ApproveEmojiTxnResult result) {
+    return "{\"emojiPackId\":\"" + result.getId()
+        + "\",\"status\":\"" + result.getStatus().getCode()
         + "\"}";
   }
 }

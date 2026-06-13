@@ -6,7 +6,8 @@ dependencies {
     implementation project(":file:infra:file-infra")
     implementation project(":inventory:port:inventory-port")
     implementation project(":notification:port:notification-port")
-
+    implementation project(
+            ":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
     implementation project(":common:utils")
 
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'

@@ -32,6 +32,8 @@ final class ProductDdbTokens {
   static final String NAME_AVAILABLE_QTY = "#availableQty";
   static final String NAME_RESERVED_QTY = "#reservedQty";
   static final String NAME_TOTAL_QTY = "#totalQty";
+  static final String NAME_SALE_START_AT = "#saleStartAt";
+  static final String NAME_SALE_END_AT = "#saleEndAt";
 
   static final String VALUE_NAME = ":name";
   static final String VALUE_USER_SUB = ":userSub";
@@ -59,4 +61,6 @@ final class ProductDdbTokens {
   static final String VALUE_ZERO = ":zero";
   static final String VALUE_ONE = ":one";
   static final String VALUE_NULL = ":null";
+  static final String VALUE_SALE_START_AT = ":saleStartAt";
+  static final String VALUE_SALE_END_AT = ":saleEndAt";
 }

@@ -1,21 +1,19 @@
 package com.memecommerce.product.infra.repository;
 
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.domain.entity.ProductTag;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.infra.constants.ProductDdbExpressions;
 import com.memecommerce.product.infra.constants.ProductDdbSchema;
-import com.memecommerce.product.infra.mapper.CreateProductMapper;
 import com.memecommerce.product.infra.mapper.PatchProductItemMapper;
 import com.memecommerce.product.infra.mapper.ProductItemMapper;
 import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
-import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
-import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
-import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
-import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +23,6 @@ import java.util.Set;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
-import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
@@ -47,52 +44,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   @Override
-  public void createDraft(Product product) {
-    // 1) 상품 생성 요청 검증
-    validator.validateCreate(product);
-
-    // 2) 신규 상품 PutItem 요청 생성
-    PutItemRequest request =
-        PutItemRequest.builder()
-            .tableName(table)
-            .item(CreateProductMapper.toItem(product))
-            .conditionExpression(ProductDdbExpressions.conditionAttributeNotExistsId())
-            .expressionAttributeNames(namesOf(ProductDdbSchema.FIELD_ID))
-            .build();
-
-    // 3) id 중복 없이 상품 초안 저장
-    dynamoDbClient.putItem(request);
-  }
-
-  @Override
-  public Product update(UpdateProductCommand command, Instant now) {
-    // 1) 상품 수정 요청 검증
-    validator.validateUpdate(command, now);
-
-    // 2) 상품 수정 UpdateItem 요청 생성
-    UpdateItemRequest request =
-        UpdateItemRequest.builder()
-            .tableName(table)
-            .key(ProductRepositorySupport.pk(command.getId()))
-            .updateExpression(PatchProductItemMapper.updateExpression())
-            .conditionExpression(PatchProductItemMapper.ownerConditionExpression())
-            .expressionAttributeNames(PatchProductItemMapper.updateAttributeNames())
-            .expressionAttributeValues(PatchProductItemMapper.updateAttributeValues(command, now))
-            .returnValues(ReturnValue.ALL_NEW)
-            .build();
-
-    try {
-      // 3) 상품 수정 후 최신 상품 반환
-      UpdateItemResponse response = dynamoDbClient.updateItem(request);
-      return ProductItemMapper.toDomain(response.attributes());
-    } catch (ConditionalCheckFailedException e) {
-      // 4) 상품 미존재 또는 소유자 불일치 처리
-      throw new ProductCustomException(ProductExceptionCode.NOT_MATCH_OWNER);
-    }
-  }
-
-  @Override
-  public Product approve(ApproveRejectProductCommand command, Instant now) {
+  public Product approve(ApproveRejectProductTxnCommand command, Instant now) {
     // 1) 승인 요청 검증
     validator.validateUpdate(command, now);
 
@@ -101,7 +53,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   @Override
-  public Product reject(ApproveRejectProductCommand command, Instant now) {
+  public Product reject(ApproveRejectProductTxnCommand command, Instant now) {
     // 1) 반려 요청 검증
     validator.validateUpdate(command, now);
 
@@ -110,7 +62,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   @Override
-  public Product softDelete(SoftDeleteRestoreProductCommand command, Instant now) {
+  public Product softDelete(SoftDeleteRestoreProductTxnCommand command, Instant now) {
     // 1) 상품 삭제 Command 검증
     validator.validateSoftDelete(command, now);
 
@@ -146,7 +98,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   @Override
-  public Product restore(SoftDeleteRestoreProductCommand command, Instant now) {
+  public Product restore(SoftDeleteRestoreProductTxnCommand command, Instant now) {
     // 1) 상품 복원 Command 검증
     validator.validateSoftDelete(command, now);
 
@@ -206,7 +158,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   @Override
-  public Product patchTags(PatchProductTagsCommand command, Instant now) {
+  public Product patchTags(PatchProductTagsTxnCommand command, Instant now) {
     // 1) 상품 태그 수정 Command 검증
     validator.validatePatchTags(command, now);
 
@@ -273,7 +225,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   private Map<String, AttributeValue> patchTagsAttributeValues(
-      PatchProductTagsCommand command,
+      PatchProductTagsTxnCommand command,
       Instant now
   ) {
     return Map.ofEntries(
@@ -284,10 +236,10 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
     );
   }
 
-  private AttributeValue productTagListAttr(List<ProductTag> tags) {
+  private AttributeValue productTagListAttr(List<CatalogTag> tags) {
     List<AttributeValue> values = new ArrayList<>();
     if (tags != null) {
-      for (ProductTag tag : tags) {
+      for (CatalogTag tag : tags) {
         if (tag != null) {
           values.add(ProductItemMapper.stringAttr(tag.getCode()));
         }
@@ -297,7 +249,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   private Product updateReviewPendingStatus(
-      ApproveRejectProductCommand command,
+      ApproveRejectProductTxnCommand command,
       Instant now,
       ProductStatus targetStatus
   ) {
@@ -371,7 +323,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   private Map<String, AttributeValue> softDeleteAttributeValues(
-      SoftDeleteRestoreProductCommand command,
+      SoftDeleteRestoreProductTxnCommand command,
       Instant now
   ) {
     return Map.ofEntries(
@@ -400,7 +352,7 @@ public class ProductAtomicRepositoryImplV1 implements ProductAtomicRepositoryV1 
   }
 
   private Map<String, AttributeValue> restoreAttributeValues(
-      SoftDeleteRestoreProductCommand command,
+      SoftDeleteRestoreProductTxnCommand command,
       Instant now
   ) {
     return Map.ofEntries(

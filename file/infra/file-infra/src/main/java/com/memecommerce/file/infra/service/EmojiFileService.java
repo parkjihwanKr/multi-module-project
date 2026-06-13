@@ -11,10 +11,13 @@ import com.memecommerce.file.domain.factory.FileFactory;
 import com.memecommerce.file.domain.key.strategy.KeyStrategy;
 import com.memecommerce.file.domain.support.FileAssert;
 import com.memecommerce.file.port.repository.FileQueryRepositoryV1;
+import com.memecommerce.file.port.repository.FileCleanupOutboxRepositoryV1;
 import com.memecommerce.file.port.repository.FileTxnRepositoryV1;
+import com.memecommerce.file.port.usecase.command.CreateFileCleanupOutboxCommand;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
 import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileItemCommand;
 import com.memecommerce.file.port.usecase.command.emoji.DeleteEmojiFileCommand;
+import com.memecommerce.file.port.usecase.command.emoji.EmojiFileCleanupCommand;
 import com.memecommerce.file.port.usecase.command.emoji.PatchEmojiFileCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import java.time.Clock;
@@ -37,6 +40,7 @@ public class EmojiFileService {
   private final FileTxnRepositoryV1 fileTxnRepository;
   private final ObjectStoragePort objectStorage;
   private final String privateBucket;
+  private final FileCleanupOutboxRepositoryV1 fileCleanupOutboxRepository;
 
   public List<FileSnapshot> createEmojiImageFiles(
       CreateEmojiFileCommand command) {
@@ -91,6 +95,38 @@ public class EmojiFileService {
 
     // 6) 스냅샷 반환
     return FileSnapshot.ofList(uploadFiles);
+  }
+
+  public EmojiFileCleanupCommand createEmojiImageFilesWithCleanupHandle(
+      CreateEmojiFileCommand command) {
+    List<FileSnapshot> snapshots = createEmojiImageFiles(command);
+    if (snapshots == null || snapshots.isEmpty()) {
+      return EmojiFileCleanupCommand.empty(command.getUserSub());
+    }
+
+    List<String> skList = snapshots.stream()
+        .map(FileSnapshot::getId)
+        .filter(Objects::nonNull)
+        .filter(id -> !id.isBlank())
+        .toList();
+
+    if (skList.isEmpty()) {
+      return EmojiFileCleanupCommand.empty(command.getUserSub());
+    }
+
+    List<String> pkList = java.util.Collections.nCopies(skList.size(), command.getUserSub());
+    return EmojiFileCleanupCommand.of(command.getUserSub(), pkList, skList, snapshots);
+  }
+
+  public void enqueueEmojiFileCleanupOutbox(EmojiFileCleanupCommand command) {
+    if (command == null || command.isEmpty()) return;
+
+    fileCleanupOutboxRepository.put(
+        CreateFileCleanupOutboxCommand.of(
+            command.getUserSub(),
+            command.getPkList(),
+            command.getSkList(),
+            Instant.now(clock)));
   }
 
   public List<FileSnapshot> replaceEmojiImageFiles(

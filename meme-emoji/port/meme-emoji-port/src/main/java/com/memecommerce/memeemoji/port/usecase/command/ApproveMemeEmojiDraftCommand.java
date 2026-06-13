@@ -15,7 +15,8 @@ public class ApproveMemeEmojiDraftCommand {
 
   @Builder
   private ApproveMemeEmojiDraftCommand(
-      String id, MemeEmojiApprovalActor actor, MemeEmojiPackStatus fromStatus, MemeEmojiPackStatus toStatus) {
+      String id, MemeEmojiApprovalActor actor,
+      MemeEmojiPackStatus fromStatus, MemeEmojiPackStatus toStatus) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.actor = ValidationAssert.requireNonNull("actor", actor);
     this.fromStatus = ValidationAssert.requireNonNull("fromStatus", fromStatus);
@@ -23,7 +24,8 @@ public class ApproveMemeEmojiDraftCommand {
   }
 
   public static ApproveMemeEmojiDraftCommand of(
-      String id, MemeEmojiApprovalActor actor, MemeEmojiPackStatus fromStatus, MemeEmojiPackStatus toStatus) {
+      String id, MemeEmojiApprovalActor actor,
+      MemeEmojiPackStatus fromStatus, MemeEmojiPackStatus toStatus) {
     return ApproveMemeEmojiDraftCommand.builder()
         .id(id)
         .actor(actor)

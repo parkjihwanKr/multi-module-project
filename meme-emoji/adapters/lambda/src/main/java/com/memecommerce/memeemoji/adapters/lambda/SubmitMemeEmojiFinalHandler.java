@@ -72,7 +72,7 @@ public class SubmitMemeEmojiFinalHandler
       }
 
       // 4) Route path id 추출
-      String id = GatewayRequestParams.requireQueryParam(httpRequest, "id");
+      String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
       // 5) 밈모지 최종안 제출 요청
       SubmitMemeEmojiFinalsResponse response =

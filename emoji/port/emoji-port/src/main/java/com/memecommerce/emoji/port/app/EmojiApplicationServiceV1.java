@@ -6,7 +6,7 @@ import com.memecommerce.emoji.port.usecase.request.CreateEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.GetEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.GetEmojiPackSummaryPageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageFileRequest;
-import com.memecommerce.emoji.port.usecase.request.PatchEmojiRequest;
+import com.memecommerce.emoji.port.usecase.request.PatchEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.ReplacePrimaryEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.response.ApproveEmojiPackResponse;
@@ -22,7 +22,7 @@ public interface EmojiApplicationServiceV1 {
   CreateEmojiPackResponse create(CreateEmojiPackRequest request);
   GetEmojiPackResponse get(GetEmojiPackRequest request);
   PageResult<GetSummarizedEmojiPackResponse> getSummaryPage(GetEmojiPackSummaryPageRequest request);
-  PatchEmojiResponse patch(PatchEmojiRequest request);
+  PatchEmojiResponse patch(PatchEmojiPackRequest request);
   ApproveEmojiPackResponse approve(ApproveEmojiPackRequest request);
   SoftDeleteEmojiPackResponse softDelete(SoftDeleteEmojiPackRequest request);
   PatchEmojiImageResponse patchImage(PatchEmojiImageFileRequest request);

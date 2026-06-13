@@ -21,19 +21,19 @@ public class SubmitMemeEmojiFinalsResponse {
   private final String ownerSub;
   private final String emojiIllustrator;
   private final String status;
-  private final BigDecimal amount;
   private final BigDecimal price;
   private final BigDecimal fee;
   private final String createdAt;
   private final String updatedAt;
   private final List<ImageFileResponse> imageFiles;
+  private final Integer requestLimit;
 
   @Builder
   private SubmitMemeEmojiFinalsResponse(
       String id, String memeId, String emojiId, String name,
       String description, String details, String ownerSub, String emojiIllustrator,
-      MemeEmojiPackStatus status, BigDecimal amount, BigDecimal price, BigDecimal fee,
-      Instant createdAt, Instant updatedAt, List<ImageFileResponse> imageFiles) {
+      MemeEmojiPackStatus status, BigDecimal price, BigDecimal fee,
+      Instant createdAt, Instant updatedAt, List<ImageFileResponse> imageFiles, Integer requestLimit) {
     this.id = id;
     this.memeId = memeId;
     this.emojiId = emojiId;
@@ -43,12 +43,12 @@ public class SubmitMemeEmojiFinalsResponse {
     this.ownerSub = ownerSub;
     this.emojiIllustrator = emojiIllustrator;
     this.status = status == null ? null : status.getCode();
-    this.amount = amount;
     this.price = price;
     this.fee = fee;
     this.createdAt = UseCaseSupport.isoInstant(createdAt);
     this.updatedAt = UseCaseSupport.isoInstant(updatedAt);
     this.imageFiles = imageFiles == null ? List.of() : List.copyOf(imageFiles);
+    this.requestLimit = requestLimit;
   }
 
   public static SubmitMemeEmojiFinalsResponse from(
@@ -64,12 +64,12 @@ public class SubmitMemeEmojiFinalsResponse {
         .ownerSub(memeEmojiPack.getOwnerSub())
         .emojiIllustrator(memeEmojiPack.getEmojiIllustrator())
         .status(memeEmojiPack.getStatus())
-        .amount(memeEmojiPack.getAmount())
         .price(memeEmojiPack.getPrice())
         .fee(memeEmojiPack.getFee())
         .createdAt(memeEmojiPack.getCreatedAt())
         .updatedAt(memeEmojiPack.getUpdatedAt())
         .imageFiles(imageFiles)
+        .requestLimit(memeEmojiPack.getRequestLimit())
         .build();
   }
 

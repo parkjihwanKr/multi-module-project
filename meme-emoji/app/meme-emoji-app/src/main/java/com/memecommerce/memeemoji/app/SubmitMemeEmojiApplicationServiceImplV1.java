@@ -9,9 +9,9 @@ import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiImageRefAssembler;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.port.app.SubmitMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.port.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
@@ -56,7 +56,7 @@ public class SubmitMemeEmojiApplicationServiceImplV1 implements
             && before.getEmojiIllustrator().equals(userIdentitySnapshot.getNickname());
     boolean isDeleted = before.getIsDeleted();
     policies.create().validateCanCreate(
-        isIllustrator, isEmojiIllustrator, isDeleted, before.getStatus());
+        isIllustrator, isEmojiIllustrator, isDeleted, before.getStatus(), before.getRequestLimit());
 
     // 4) 업로드한 이미지 메타를 file BC 에 전달해 실제 파일을 생성
     List<FileSnapshot> fileSnapshots = fileOutboundPort.createMemeEmojiFile(
@@ -73,7 +73,7 @@ public class SubmitMemeEmojiApplicationServiceImplV1 implements
                 .toList()));
 
     // 5) draft 승인 완료 상태를 final 대기 상태로 넘기기 위해 create command 를 수행
-    MemeEmojiPack created = memeEmojiCommandService.create(
+    MemeEmojiPack created = memeEmojiCommandService.submitFinals(
         CreateMemeEmojiCommand.of(
             request.getId(),
             before.getEmojiIllustrator(),

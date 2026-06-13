@@ -11,7 +11,7 @@ public class GetEmojiPolicyImplV1 implements GetEmojiPolicy {
 
   @Override
   public void validate(EmojiPack emojiPack, String requesterSub, String requesterRole) {
-    if (emojiPack.getStatus().equals(EmojiPackStatus.PENDING)) {
+    if (emojiPack.getStatus().equals(EmojiPackStatus.REVIEW_PENDING)) {
       throw new EmojiCustomException(EmojiExceptionCode.PENDING_STATUS);
     }
     if (emojiPack.getStatus().equals(EmojiPackStatus.REJECTED)

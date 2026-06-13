@@ -3,7 +3,7 @@ package com.memecommerce.product.port.usecase.result;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -18,7 +18,7 @@ public class GetProductSummaryResult {
   private final ProductStatus status;
   private final BigDecimal price;
   private final ProductCategory category;
-  private final List<ProductTag> tags;
+  private final List<CatalogTag> tags;
   private final boolean searchable;
   private final String ownerNickname;
   private final List<String> certificateKeyList;
@@ -37,7 +37,7 @@ public class GetProductSummaryResult {
       ProductStatus status,
       BigDecimal price,
       ProductCategory category,
-      List<ProductTag> tags,
+      List<CatalogTag> tags,
       boolean searchable,
       String ownerNickname,
       List<String> certificateKeyList,

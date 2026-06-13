@@ -1,7 +1,7 @@
 package com.memecommerce.product.port.usecase.response;
 
-import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
+import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
 import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
@@ -22,12 +22,12 @@ public class ApproveRejectProductResponse {
     this.message = message;
   }
 
-  public static ApproveRejectProductResponse from(Product product, boolean flags){
+  public static ApproveRejectProductResponse from(ApproveRejectProductTxnResult txnResult, boolean flags){
     String message = flags ? "해당 상품 판매를 승인하였습니다. " : "해당 상품 판매를 거절하였습니다.";
     return ApproveRejectProductResponse.builder()
-        .id(product.getId())
-        .status(product.getStatus())
-        .updatedAt(product.getUpdatedAt())
+        .id(txnResult.getId())
+        .status(txnResult.getStatus())
+        .updatedAt(txnResult.getUpdatedAt())
         .message(message)
         .build();
   }

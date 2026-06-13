@@ -5,12 +5,15 @@ import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
+import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 
 public class SoftDeleteEmojiPolicyImplV1 implements SoftDeleteEmojiPolicy {
 
   @Override
-  public void validate(SoftDeleteEmojiPackRequest request, EmojiPack before) {
-    if (!request.getSub().equals(before.getOwnerSub()))
+  public void validate(
+      SoftDeleteEmojiPackRequest request,
+      UserIdentitySnapshot userIdentitySnapshot, EmojiPack before) {
+    if (!userIdentitySnapshot.getSub().equals(before.getOwnerSub()))
       throw new EmojiCustomException(EmojiExceptionCode.UNAUTHORIZED);
 
     if (request.isFlags()) {

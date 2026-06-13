@@ -58,6 +58,11 @@ public class ProductPoliciesImplV1 implements ProductPolicies{
   }
 
   @Override
+  public void validateGetDetails(Product product, boolean canAccessDeletedProducts){
+
+  }
+
+  @Override
   public void validateCheckDuplicateName(String name) {
     get.validateDuplicateName(name);
   }

@@ -6,6 +6,8 @@ dependencies {
     // implementation project(':platform:aws:sqs')
     implementation project(':platform:aws:ddb')
     implementation project(':common:utils')
+    implementation project(
+            ":commerce-catalog-outbox:contract:commerce-catalog-outbox-contract")
 
     // AWS SQS
     // implementation "software.amazon.awssdk:sqs"

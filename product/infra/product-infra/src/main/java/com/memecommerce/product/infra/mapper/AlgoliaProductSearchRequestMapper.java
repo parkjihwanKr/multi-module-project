@@ -9,7 +9,7 @@ import static com.memecommerce.product.infra.constants.ProductSearchConstants.ST
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.infra.search.ProductSearchPageSupport;
 import com.memecommerce.product.port.usecase.command.SearchProductsCommand;
 import java.net.URI;
@@ -101,7 +101,7 @@ public final class AlgoliaProductSearchRequestMapper {
     // 4) 태그 필터 적용
     if (command.getTags() != null && !command.getTags().isEmpty()) {
       List<String> tagFilters = command.getTags().stream()
-          .map(ProductTag::getCode)
+          .map(CatalogTag::getCode)
           .map(this::escapeFilterValue)
           .map(code -> FIELD_TAGS + ":'" + code + "'")
           .toList();

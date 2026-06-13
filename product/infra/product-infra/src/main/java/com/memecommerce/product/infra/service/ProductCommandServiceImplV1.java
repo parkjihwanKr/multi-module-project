@@ -1,18 +1,19 @@
 package com.memecommerce.product.infra.service;
 
-import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.factory.ProductFactoryV2;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
-import com.memecommerce.product.port.usecase.command.ApproveRejectProductCommand;
+import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
-import com.memecommerce.product.port.usecase.command.PatchProductTagsCommand;
-import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductCommand;
-import com.memecommerce.product.port.usecase.command.UpdateProductCommand;
-import com.memecommerce.product.port.usecase.command.UpdateTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
+import com.memecommerce.product.port.usecase.command.PatchTxnCommand;
+import com.memecommerce.product.port.usecase.command.SoftDeleteRestoreProductTxnCommand;
+import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
-import com.memecommerce.product.port.usecase.result.UpdateTxnResult;
+import com.memecommerce.product.port.usecase.result.PatchTagTxnResult;
+import com.memecommerce.product.port.usecase.result.PatchTxnResult;
+import com.memecommerce.product.port.usecase.result.SoftDeleteProductTxnResult;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -26,42 +27,37 @@ public class ProductCommandServiceImplV1 implements ProductCommandServiceV1 {
   private final ProductTxnRepositoryV1 productTxnRepository;
 
   @Override
-  public Product update(UpdateProductCommand command) {
-    return productAtomicRepository.update(command, getNow());
+  public ApproveRejectProductTxnResult approve(ApproveRejectProductTxnCommand command) {
+    return productTxnRepository.approve(command, getNow());
   }
 
   @Override
-  public Product approve(ApproveRejectProductCommand command) {
-    return productAtomicRepository.approve(command, getNow());
+  public ApproveRejectProductTxnResult reject(ApproveRejectProductTxnCommand command) {
+    return productTxnRepository.reject(command, getNow());
+  }
+  @Override
+  public SoftDeleteProductTxnResult softDelete(SoftDeleteRestoreProductTxnCommand command) {
+    return productTxnRepository.softDelete(command, getNow());
   }
 
   @Override
-  public Product reject(ApproveRejectProductCommand command) {
-    return productAtomicRepository.reject(command, getNow());
-  }
-  @Override
-  public Product softDelete(SoftDeleteRestoreProductCommand command) {
-    return productAtomicRepository.softDelete(command, getNow());
-  }
-
-  @Override
-  public Product restore(SoftDeleteRestoreProductCommand command) {
-    return productAtomicRepository.restore(command, getNow());
+  public SoftDeleteProductTxnResult restore(SoftDeleteRestoreProductTxnCommand command) {
+    return productTxnRepository.restore(command, getNow());
   }
 
   @Override
   public CreateTxnResult create(CreateTxnCommand txnCommand){
-    return productTxnRepository.create(txnCommand, getNow());
+    return productTxnRepository.create(txnCommand);
   }
 
   @Override
-  public UpdateTxnResult update(UpdateTxnCommand txnCommand) {
-    return productTxnRepository.update(txnCommand, getNow());
+  public PatchTxnResult patch(PatchTxnCommand txnCommand) {
+    return productTxnRepository.patch(txnCommand, getNow());
   }
 
   @Override
-  public Product patchTag(PatchProductTagsCommand command) {
-    return productAtomicRepository.patchTags(command, getNow());
+  public PatchTagTxnResult patchTag(PatchProductTagsTxnCommand command) {
+    return productTxnRepository.patchTags(command, getNow());
   }
 
   @Override

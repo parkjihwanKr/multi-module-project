@@ -6,6 +6,8 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -63,6 +65,53 @@ public class ProductRequestDto {
     private String color;
 
     private String size;
+
+    @Size(max = 35, message = "판매 시작 일시는 35자 이하여야 합니다.")
+    private String saleStartAt;
+
+    @Size(max = 35, message = "판매 종료 일시는 35자 이하여야 합니다.")
+    private String saleEndAt;
+
+    @AssertTrue(message = "판매 시작 일시는 ISO-8601 UTC 형식이어야 합니다.")
+    public boolean isSaleStartAtValid() {
+      return isValidInstant(saleStartAt);
+    }
+
+    @AssertTrue(message = "판매 종료 일시는 ISO-8601 UTC 형식이어야 합니다.")
+    public boolean isSaleEndAtValid() {
+      return isValidInstant(saleEndAt);
+    }
+
+    @AssertTrue(message = "판매 종료 일시는 판매 시작 일시보다 이후여야 합니다.")
+    public boolean isSalePeriodValid() {
+      if (saleStartAt == null || saleStartAt.isBlank()
+          || saleEndAt == null || saleEndAt.isBlank()) {
+        return true;
+      }
+
+      try {
+        Instant startAt = Instant.parse(saleStartAt);
+        Instant endAt = Instant.parse(saleEndAt);
+
+        return startAt.isBefore(endAt);
+      } catch (DateTimeParseException exception) {
+        // 형식 오류는 개별 일시 검증 메서드에서 처리
+        return true;
+      }
+    }
+
+    private static boolean isValidInstant(String value) {
+      if (value == null || value.isBlank()) {
+        return true;
+      }
+
+      try {
+        Instant.parse(value);
+        return true;
+      } catch (DateTimeParseException exception) {
+        return false;
+      }
+    }
   }
 
   @Getter
@@ -119,9 +168,58 @@ public class ProductRequestDto {
 
     private Boolean searchable;
 
+    // 필요 없는 상품도 존재하기에 Validation 없음
     private String color;
 
+    // 필요 없는 상품도 존재하기에 Validation 없음
     private String size;
+
+    @Size(max = 35, message = "판매 시작 일시는 35자 이하여야 합니다.")
+    private String saleStartAt;
+
+    @Size(max = 35, message = "판매 종료 일시는 35자 이하여야 합니다.")
+    private String saleEndAt;
+
+    @AssertTrue(message = "판매 시작 일시는 ISO-8601 UTC 형식이어야 합니다.")
+    public boolean isSaleStartAtValid() {
+      return isValidInstant(saleStartAt);
+    }
+
+    @AssertTrue(message = "판매 종료 일시는 ISO-8601 UTC 형식이어야 합니다.")
+    public boolean isSaleEndAtValid() {
+      return isValidInstant(saleEndAt);
+    }
+
+    @AssertTrue(message = "판매 종료 일시는 판매 시작 일시보다 이후여야 합니다.")
+    public boolean isSalePeriodValid() {
+      if (saleStartAt == null || saleStartAt.isBlank()
+          || saleEndAt == null || saleEndAt.isBlank()) {
+        return true;
+      }
+
+      try {
+        Instant startAt = Instant.parse(saleStartAt);
+        Instant endAt = Instant.parse(saleEndAt);
+
+        return startAt.isBefore(endAt);
+      } catch (DateTimeParseException exception) {
+        // 형식 오류는 개별 일시 검증 메서드에서 처리
+        return true;
+      }
+    }
+
+    private static boolean isValidInstant(String value) {
+      if (value == null || value.isBlank()) {
+        return true;
+      }
+
+      try {
+        Instant.parse(value);
+        return true;
+      } catch (DateTimeParseException exception) {
+        return false;
+      }
+    }
   }
 
   @Getter

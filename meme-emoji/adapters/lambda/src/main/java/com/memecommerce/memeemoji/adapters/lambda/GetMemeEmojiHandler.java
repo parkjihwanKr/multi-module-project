@@ -52,7 +52,7 @@ public class GetMemeEmojiHandler
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
       // 3) Route Path id 추출
-      String id = GatewayRequestParams.pathParamOrEmpty(httpRequest, "id");
+      String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
       // 4) 밈모지 조회 요청
       GetMemeEmojiResponse response

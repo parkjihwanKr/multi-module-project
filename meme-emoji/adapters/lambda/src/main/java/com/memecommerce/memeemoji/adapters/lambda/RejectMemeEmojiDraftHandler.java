@@ -67,9 +67,9 @@ public class RejectMemeEmojiDraftHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
       }
 
-      String id = GatewayRequestParams.queryParamOrEmpty(httpRequest, "id");
+      String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
       RejectMemeEmojiDraftResponse response = memeEmojiApplicationService.rejectDraft(
-          MemeEmojiApiConverter.toRejectDraftRequest(sub, id, dto.getReason()));
+          MemeEmojiApiConverter.toRejectDraftRequest(sub, id, dto.getReason(), dto.getReasonDetails()));
       StandardResponse<RejectMemeEmojiDraftResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {

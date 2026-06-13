@@ -1,8 +1,10 @@
 package com.memecommerce.memeemoji.port.usecase.request;
 
 import com.memecommerce.common.contract.ValidationAssert;
-import com.memecommerce.memeemoji.port.usecase.request.image.ImageOneRequest;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.memeemoji.port.usecase.support.MemeEmojiAssert;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,7 +17,11 @@ public class PatchMemeEmojiRequest {
   private final String name;
   private final String description;
   private final String details;
-  private final List<ImageOneRequest> imageRequests;
+  private final List<CatalogTag> tags;
+  private final BigDecimal price;
+  private final Instant saleStartAt;
+  private final Instant saleEndAt;
+  private final Boolean searchable;
 
   @Builder
   private PatchMemeEmojiRequest(
@@ -24,13 +30,27 @@ public class PatchMemeEmojiRequest {
       String name,
       String description,
       String details,
-      List<ImageOneRequest> imageRequests) {
+      List<String> tags,
+      String price,
+      String saleStartAt,
+      String saleEndAt,
+      Boolean searchable) {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.description = ValidationAssert.requireNonBlank("description", description);
     this.details = ValidationAssert.trimToNull(details);
-    this.imageRequests = MemeEmojiAssert.requireImageRequests(imageRequests);
+    this.tags = CatalogTag.listOf(tags);
+    this.price = ValidationAssert.requirePositivePrice(price);
+
+    if (saleStartAt != null) this.saleStartAt = ValidationAssert.requireInstant("saleStartAt", saleStartAt);
+    else this.saleStartAt = null;
+    if (saleEndAt != null) this.saleEndAt = ValidationAssert.requireInstant("saleEndAt", saleEndAt);
+    else this.saleEndAt = null;
+
+    this.searchable = searchable;
+
+    MemeEmojiAssert.validatePatchRequest(name, description, description, tags, price, saleStartAt, saleEndAt, searchable);
   }
 
   public static PatchMemeEmojiRequest of(
@@ -39,14 +59,22 @@ public class PatchMemeEmojiRequest {
       String name,
       String description,
       String details,
-      List<ImageOneRequest> imageRequests) {
+      List<String> tags,
+      String price,
+      String saleStartAt,
+      String saleEndAt,
+      Boolean searchable) {
     return PatchMemeEmojiRequest.builder()
         .sub(sub)
         .id(id)
         .name(name)
         .description(description)
         .details(details)
-        .imageRequests(imageRequests)
+        .tags(tags)
+        .price(price)
+        .saleStartAt(saleStartAt)
+        .saleEndAt(saleEndAt)
+        .searchable(searchable)
         .build();
   }
 }

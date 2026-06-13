@@ -90,13 +90,12 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
   }
 
   /*
-  * TODO :
-  *   1. Product Option 추가 : 카테고리 의류 선택 시, 상품에는 사이즈 XL, XLL, L, M, S과 같은 표준 사이즈 규정이 필요 - completed
-  *   2. Product Option 추가 : 해당 상품의 색상 또한 고를 수 있어야 함. - completed
-  *   3. Frontend 전용 상품 모두 보기에서 'Product/MemeEmoji/Emoji' 상품을 Page화한 페이지를 반환해야줘야할 때, 어떻게 해야하는지?
-  *   4. 현재 ProductDetails 내부에 MemeEmoji/Emoji 상품을 볼 수 있는 처리가 안 되어있는거 아닌지?
-  *   5. Product Search응답되는 화면도 존재 해야하는지?
-  *   5. Frontend 전용 MyPage에 해당하는 모듈을 어떻게 처리할 것인지?
-  *   6. emoji/meme-emoji를 통합으로 볼 수 있는 핸들러가 필요한데, 이를 모듈을 하나 추가할지?
-  * */
+   * TODO :
+   *   1. Product Option 추가 : 카테고리 의류 선택 시, 상품에는 사이즈 XL, XLL, L, M, S과 같은 표준 사이즈 규정이 필요 - completed
+   *   2. Product Option 추가 : 해당 상품의 색상 또한 고를 수 있어야 함. - completed
+   *   3. Frontend 전용 상품 모두 보기에서 Product/MemeEmoji/Emoji 상품을 Page화한 페이지를 반환 - commerce-catalog 모듈 추가
+   *   4. Product Search 응답 화면 필요 여부 확인 - commerce-catalog의 keyword 검색으로 흡수 검토
+   *   5. Frontend 전용 MyPage 처리 방식 검토 - commerce-catalog가 아니라 my-commerce 또는 my-page 모듈 분리 검토
+   *   6. emoji/meme-emoji 통합 조회 핸들러 필요 여부 - commerce-catalog의 type 필터로 처리
+   */
 }

@@ -23,13 +23,14 @@ public class GetProductResponse {
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final boolean certVisibility;
+  private final long viewCount;
 
   @Builder
   private GetProductResponse(
       String id, String name, String description, String price, String status,
       String categories, String color, String size, String ownerNickname, Instant createdAt,
       List<String> certificatesToString, List<String> imageListToString, String coverImageKey,
-      List<String> imageKeyList, boolean certVisibility) {
+      List<String> imageKeyList, boolean certVisibility, long viewCount) {
     this.id = id;
     this.name = name;
     this.description = description;
@@ -45,9 +46,14 @@ public class GetProductResponse {
     this.coverImageKey = coverImageKey;
     this.imageKeyList = imageKeyList;
     this.certVisibility = certVisibility;
+    this.viewCount = viewCount;
   }
 
   public static GetProductResponse fromOwner(Product product) {
+    return fromOwner(product, safeViewCount(product));
+  }
+
+  public static GetProductResponse fromOwner(Product product, long viewCount) {
     return GetProductResponse.builder()
         .id(product.getId())
         .name(product.getName())
@@ -64,10 +70,15 @@ public class GetProductResponse {
         .imageListToString(product.getImageKeyList())
         .coverImageKey(product.getCoverImageKey())
         .certVisibility(product.isCertVisibility())
+        .viewCount(viewCount)
         .build();
   }
 
   public static GetProductResponse fromPublic(Product product) {
+    return fromPublic(product, safeViewCount(product));
+  }
+
+  public static GetProductResponse fromPublic(Product product, long viewCount) {
     return GetProductResponse.builder()
         .id(product.getId())
         .name(product.getName())
@@ -83,6 +94,11 @@ public class GetProductResponse {
         .imageListToString(product.getImageKeyList())
         .coverImageKey(product.getCoverImageKey())
         .certVisibility(product.isCertVisibility())
+        .viewCount(viewCount)
         .build();
+  }
+
+  private static long safeViewCount(Product product) {
+    return product.getViewCount() == null ? 0L : product.getViewCount();
   }
 }

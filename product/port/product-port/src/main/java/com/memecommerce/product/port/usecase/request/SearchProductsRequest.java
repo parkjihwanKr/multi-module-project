@@ -1,7 +1,7 @@
 package com.memecommerce.product.port.usecase.request;
 
 import com.memecommerce.product.domain.entity.ProductCategory;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.math.BigDecimal;
 import java.util.List;
 import lombok.Builder;
@@ -12,7 +12,7 @@ public class SearchProductsRequest {
 
   private final String title;
   private final ProductCategory category;
-  private final List<ProductTag> tags;
+  private final List<CatalogTag> tags;
   private final BigDecimal minPrice;
   private final BigDecimal maxPrice;
   private final String sort;
@@ -26,7 +26,7 @@ public class SearchProductsRequest {
       Integer limit, String nextToken) {
     this.title = trimToNull(title);
     this.category = ProductCategory.from(category);
-    this.tags = ProductTag.listOf(tags);
+    this.tags = CatalogTag.listOf(tags);
     this.minPrice = minPrice;
     this.maxPrice = maxPrice;
     this.sort = sort;

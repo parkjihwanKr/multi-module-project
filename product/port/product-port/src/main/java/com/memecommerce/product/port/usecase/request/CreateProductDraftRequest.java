@@ -1,12 +1,13 @@
 package com.memecommerce.product.port.usecase.request;
 
 import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductColor;
 import com.memecommerce.product.domain.entity.ProductSize;
-import com.memecommerce.product.domain.entity.ProductTag;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -21,20 +22,23 @@ public class CreateProductDraftRequest {
   private final ProductCategory category;
   private final ProductColor color;
   private final ProductSize size;
-  private final List<ProductTag> tags;
+  private final List<CatalogTag> tags;
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
   private final boolean searchable;
+  private final Instant saleStartAt;
+  private final Instant saleEndAt;
 
   @Builder
   private CreateProductDraftRequest(
       String userSub, String name, String description, Long quantity, BigDecimal price,
       String category, String color, String size, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList, List<S3ObjectMeta> certificates,
-      List<S3ObjectMeta> images, List<String> tags, boolean searchable) {
+      List<S3ObjectMeta> images, List<String> tags, boolean searchable,
+      String saleStartAt, String saleEndAt) {
 
     this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
     this.name = ValidationAssert.requireNonBlank("name", name);
@@ -47,7 +51,7 @@ public class CreateProductDraftRequest {
     this.certificateKeyList = ValidationAssert.normalizeList(certificateKeyList);
     this.images = ValidationAssert.normalizeList(images);
     this.certificates = ValidationAssert.normalizeList(certificates);
-    this.tags = ValidationAssert.normalizeList(ProductTag.listOf(tags));
+    this.tags = ValidationAssert.normalizeList(CatalogTag.listOf(tags));
     this.searchable = searchable;
 
     boolean hasAnyImages = !this.imageKeyList.isEmpty() || !this.images.isEmpty();
@@ -66,13 +70,16 @@ public class CreateProductDraftRequest {
 
     this.color = ProductColor.from(color);
     this.size = ProductSize.from(size);
+    this.saleStartAt = Instant.parse(saleStartAt);
+    this.saleEndAt = Instant.parse(saleEndAt);
   }
 
   public static CreateProductDraftRequest of(
       String userSub, String name, String description, Long quantity, BigDecimal price,
       String category, String color, String size, String coverImageKey,
       List<String> imageKeyList, List<String> certificateKeyList, List<S3ObjectMeta> certificates,
-      List<S3ObjectMeta> images, List<String> tags, boolean searchable) {
+      List<S3ObjectMeta> images, List<String> tags, boolean searchable,
+      String saleStartAt, String saleEndAt) {
 
     return CreateProductDraftRequest.builder()
         .userSub(userSub)
@@ -90,6 +97,8 @@ public class CreateProductDraftRequest {
         .searchable(searchable)
         .color(color)
         .size(size)
+        .saleStartAt(saleStartAt)
+        .saleEndAt(saleEndAt)
         .build();
   }
 }

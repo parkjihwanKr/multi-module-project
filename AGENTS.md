@@ -82,40 +82,40 @@ wiring
 모듈 간 의존 방향은 다음을 따른다.
 
 ```text
-adapters -> api, app, wiring
-api      -> app request/response contract, common
-app      -> domain, port, common
-port     -> domain, common
-infra    -> domain, port, common
-wiring   -> app, infra, port, common
-domain   -> common
+adapters → api, app, wiring
+api      → app request/response contract, common
+app      → domain, port, common
+port     → domain, common
+infra    → domain, port, common
+wiring   → app, infra, port, common
+domain   → common
 ```
 
 의존 금지 룰은 다음을 따른다.
 
 ```text
-domain   -> app / port / infra / api / adapters
-app      -> infra implementation
-api      -> infra
-adapters -> infra 직접 의존
-adapters -> domain 직접 의존
-infra    -> adapters
-infra    -> api
+domain   → app / port / infra / api / adapters
+app      → infra implementation
+api      → infra
+adapters → infra 직접 의존
+adapters → domain 직접 의존
+infra    → adapters
+infra    → api
 ```
 
 ---
 
 ## Layer Communication Rules
 
-### clients -> adapters
+### clients → adapters
 
 clients는 백엔드 API에 JSON 요청을 보내고, adapters는 이를 각 도메인의 `api` 모듈에 정의된 Request DTO 계약에 맞게 파싱한다.
 
 ```text
-client JSON 요청 -> Handler
+client JSON 요청 → Handler
 Request DTO로 파싱 / 변환
 
-Handler 응답 -> client
+Handler 응답 → client
 StandardResponse 형태의 JSON 응답 수신
 ```
 
@@ -125,17 +125,382 @@ StandardResponse 형태의 JSON 응답 수신
 EmojiRequestDto.CreateOneDto
 StandardResponse<PromotionResponseDto>
 ```
+## RequestDto Rules
 
-### adapters -> app
+요청 DTO는 외부 API 입력 계층이므로, 클라이언트에서 전달되는 값은 가능한 한 **문자열 기반의 원시 입력 값**으로 받는다.
+
+도메인 타입으로의 변환은 `ApiConverter` 또는 별도 Mapper 계층에서 수행한다.
+
+---
+
+## 1. 기본 변환 규칙
+
+필드는 다음과 같이 변환해서 받는다.
+
+| Java 내부 타입          | RequestDto 타입     | 요청 예시                    |
+| ------------------- | ----------------- | ------------------------ |
+| `BigDecimal`        | `String`          | `"12000.50"`             |
+| `Instant`           | `String`          | `"2026-06-12T00:00:00Z"` |
+| `Enum`              | `String`          | `"REVIEW_PENDING"`       |
+| `Boolean`           | `Boolean`         | `true`                   |
+| `Long`              | `Long`            | `10000`                  |
+| `Integer`           | `Integer`         | `20`                     |
+| `List<Enum>`        | `List<String>`    | `["CUTE", "FUNNY"]`      |
+| `List<ValueObject>` | `List<NestedDto>` | `[{ "fileKey": "..." }]` |
+| `ID`                | `String`          | `"prd-001"`              |
+
+```text
+BigDecimal  →   String
+Instant     →   String
+Enum        →   String
+```
+
+---
+
+## 2. BigDecimal
+
+금액, 가격, 할인율 등 정밀도가 중요한 숫자 값은 `BigDecimal`로 직접 받지 않고 `String`으로 받는다.
+
+```java
+private String price;
+private String discountRate;
+```
+
+요청 예시:
+
+```json
+{
+  "price": "12000",
+  "discountRate": "10.5"
+}
+```
+
+검증 예시:
+
+```java
+@Pattern(
+    regexp = "^(0|[1-9]\\d*)(\\.\\d{1,2})?$",
+    message = "가격은 0 이상의 숫자이며 소수점 둘째 자리까지만 입력할 수 있습니다."
+)
+private String price;
+```
+
+변환은 Converter에서 수행한다.
+
+```java
+BigDecimal price = new BigDecimal(dto.getPrice());
+```
+
+---
+
+## 3. Instant
+
+날짜/시간 값은 `Instant`로 직접 받지 않고 `String`으로 받는다.
+
+요청 표준 형식은 **ISO-8601 UTC Instant 문자열**을 사용한다.
+
+```text
+yyyy-MM-dd'T'HH:mm:ss'Z'
+```
+
+요청 예시:
+
+```json
+{
+  "saleStartAt": "2026-06-12T00:00:00Z",
+  "saleEndAt": "2026-06-30T23:59:59Z"
+}
+```
+
+DTO 예시:
+
+```java
+@NotBlank(message = "판매 시작일은 필수입니다.")
+@Pattern(
+    regexp = "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+    message = "판매 시작일은 yyyy-MM-dd'T'HH:mm:ss'Z' 형식이어야 합니다."
+)
+private String saleStartAt;
+
+@NotBlank(message = "판매 종료일은 필수입니다.")
+@Pattern(
+    regexp = "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+    message = "판매 종료일은 yyyy-MM-dd'T'HH:mm:ss'Z' 형식이어야 합니다."
+)
+private String saleEndAt;
+```
+
+변환은 Converter에서 수행한다.
+
+```java
+Instant saleStartAt = Instant.parse(dto.getSaleStartAt());
+Instant saleEndAt = Instant.parse(dto.getSaleEndAt());
+```
+
+판매 기간 검증은 Converter 또는 Application Request 객체 생성 시 수행한다.
+
+```java
+if (!saleEndAt.isAfter(saleStartAt)) {
+  throw new CustomException(...);
+}
+```
+
+---
+
+## 4. Enum
+
+Enum 값은 요청 DTO에서 Enum 타입으로 직접 받지 않고 `String`으로 받는다.
+
+```java
+private String category;
+private String status;
+private String sort;
+```
+
+요청 예시:
+
+```json
+{
+  "category": "CLOTHES",
+  "status": "REVIEW_PENDING",
+  "sort": "LATEST"
+}
+```
+
+변환은 Converter에서 수행한다.
+
+```java
+ProductCategory category = ProductCategory.fromCode(dto.getCategory());
+ProductStatus status = ProductStatus.fromCode(dto.getStatus());
+```
+
+Enum 변환 실패 시에는 도메인 또는 API 전용 ExceptionCode를 사용한다.
+
+```java
+throw new ProductCustomException(ProductExceptionCode.INVALID_CATEGORY);
+```
+
+---
+
+## 5. Boolean
+
+Boolean 값은 요청 DTO에서 `Boolean` 래퍼 타입으로 받는다.
+
+`boolean` 원시 타입은 사용하지 않는다.
+
+```java
+private Boolean searchable;
+private Boolean isPrimary;
+private Boolean isDerivative;
+```
+
+이유는 다음과 같다.
+
+```text
+boolean  → 값이 없으면 false로 기본 처리됨
+Boolean  → null을 통해 "요청하지 않음"과 "false 요청"을 구분 가능
+```
+
+요청 예시:
+
+```json
+{
+  "searchable": true,
+  "isPrimary": false,
+  "isDerivative": true
+}
+```
+
+생성 요청에서 필수라면 `@NotNull`을 사용한다.
+
+```java
+@NotNull(message = "검색 노출 여부는 필수입니다.")
+private Boolean searchable;
+```
+
+수정 요청에서는 선택 값으로 둘 수 있다.
+
+```java
+private Boolean searchable;
+```
+
+---
+
+## 6. List
+
+List 값은 요청 DTO에서 `List<String>` 또는 중첩 DTO 리스트로 받는다.
+
+태그처럼 단순 문자열 목록이면 `List<String>`을 사용한다.
+
+```java
+@Size(max = 3, message = "태그는 최대 3개까지 입력할 수 있습니다.")
+private List<
+    @NotBlank(message = "태그에는 빈 값을 입력할 수 없습니다.")
+    @Size(max = 20, message = "각 태그는 20자 이하여야 합니다.")
+        String> tags;
+```
+
+요청 예시:
+
+```json
+{
+  "tags": ["CUTE", "FUNNY", "CAT"]
+}
+```
+
+이미지 목록처럼 복합 객체라면 중첩 DTO 리스트를 사용한다.
+
+```java
+@Valid
+@NotNull(message = "이미지 목록은 필수입니다.")
+@Size(min = 1, max = 10, message = "이미지는 최소 1개, 최대 10개까지 등록할 수 있습니다.")
+private List<ImageDto> images;
+```
+
+---
+
+## 7. ID 필드
+
+식별자 값은 `String`으로 받는다.
+
+```java
+private String id;
+private String productId;
+private String emojiId;
+private String memeId;
+private String orderId;
+private String paymentKey;
+```
+
+필수 값이면 `@NotBlank`를 사용한다.
+
+```java
+@NotBlank(message = "상품 ID는 필수입니다.")
+private String productId;
+```
+
+길이 제한이 필요한 외부 키는 `@Size`를 함께 사용한다.
+
+```java
+@NotBlank(message = "결제 키는 필수입니다.")
+@Size(max = 128, message = "결제 키는 128자 이하여야 합니다.")
+private String paymentKey;
+```
+
+---
+
+## 8. Create 요청과 Patch 요청의 차이
+
+생성 요청은 필요한 값을 명확히 받아야 하므로 필수 필드에 `@NotBlank`, `@NotNull`을 사용한다.
+
+```java
+@NotBlank(message = "이름은 필수입니다.")
+private String name;
+
+@NotNull(message = "검색 노출 여부는 필수입니다.")
+private Boolean searchable;
+```
+
+수정 요청은 부분 수정이 가능하므로 대부분 선택 값으로 둔다.
+
+```java
+private String name;
+private String description;
+private Boolean searchable;
+private String saleStartAt;
+private String saleEndAt;
+```
+
+다만 Patch 요청은 아무 값도 없는 요청을 막기 위해 `@AssertTrue`로 최소 1개 수정 값 검증을 추가한다.
+
+```java
+@AssertTrue(message = "수정할 값을 하나 이상 입력해야 합니다.")
+public boolean hasPatchValue() {
+  return hasText(name)
+      || hasText(description)
+      || searchable != null
+      || hasText(saleStartAt)
+      || hasText(saleEndAt);
+}
+```
+
+---
+
+## 9. RequestDto에서 하지 않는 것
+
+RequestDto는 HTTP 요청 값을 받는 계층이므로 아래 책임을 가지지 않는다.
+
+```text
+- 도메인 객체 생성
+- DynamoDB AttributeValue 생성
+- BigDecimal 연산
+- Instant 기간 정책 판단
+- Enum 비즈니스 전이 검증
+- 소유자 권한 검증
+```
+
+이런 처리는 Converter, ApplicationService, Domain Request, Validator 계층에서 수행한다.
+
+---
+
+## 10. 최종 기준
+
+RequestDto는 외부 입력을 안정적으로 받는 역할까지만 담당한다.
+
+도메인 타입 변환과 비즈니스 검증은 아래 계층에서 처리한다.
+
+| 책임                         | 처리 위치                                |
+| -------------------------- | ------------------------------------ |
+| 문자열 입력 수신                  | `RequestDto`                         |
+| 기본 형식 검증                   | `RequestDto Validation`              |
+| `String` → `BigDecimal` 변환 | `ApiConverter`                       |
+| `String` → `Instant` 변환    | `ApiConverter`                       |
+| `String` → `Enum` 변환       | `ApiConverter`                       |
+| 기간 전후 검증                   | `Application Request` 또는 `Validator` |
+| 권한 검증                      | `ApplicationService` 또는 `Validator`  |
+| 상태 전이 검증                   | `Domain` 또는 `Validator`              |
+
+## Request Naming Rules
+
+권장 형식은 다음과 같다.
+
+```text
+동사 + 도메인 + Request
+```
+
+## Request/Response Rules
+
+Request는 RequestDto 안의 필드를 :app 모듈(orchestraction layer)로 옮기는 역할이다.
+
+Patch...Request안의 필드는 null을 부분적으로 허용 가능하다. 
+
+```text
+PatchPromotionRequest
+```
+
+예외적으로 삼항의 의미를 나타내는 필드를 사용 할 때 또한 가능하다.
+
+```text
+Boolean searchable
+```
+
+| 요청 Body | 결과 |
+|---|---|
+| `{ "searchable": true }` | 검색 노출 상태로 변경 |
+| `{ "searchable": false }` | 검색 비노출 상태로 변경 |
+| `{}` | `searchable` 값은 변경하지 않음 |
+
+
+### adapters → app
 
 adapters layer에서 app layer로 전달할 때는 `api` 모듈의 Request DTO 또는 app 계층 입력 객체를 사용한다.
 app layer는 client-facing 응답 포맷인 `StandardResponse`를 알지 않는다.
 
 ```text
-Handler -> ApplicationService
+Handler → ApplicationService
 Request DTO 또는 변환된 입력 객체 전달
 
-ApplicationService -> Handler
+ApplicationService → Handler
 도메인 Response DTO 또는 Result 반환
 ```
 
@@ -147,7 +512,7 @@ GetEmojiResponse
 GetEmojiResult
 ```
 
-### adapters -> client response
+### adapters → client response
 
 Handler는 app layer의 반환값을 표준 응답 객체로 감싸 client에 반환한다.
 
@@ -168,29 +533,29 @@ ApiErrorResponses.from(exception)
 
 ---
 
-### app -> infra / service
+### app → infra / service
 
 ApplicationServiceImplV1에서 infra ServiceImplV1 또는 repository로 이동할 때는 상황에 따라 Request, Query, Command, TxnCommand를 사용한다.
 
 ```text
-- adapters에서 받은 Request를 app -> infra service로 그대로 전달할 수 있다.
+- adapters에서 받은 Request를 app → infra service로 그대로 전달할 수 있다.
 - repository로 전달할 때는 Query / Command / TxnCommand를 우선 사용한다.
 - 전체 엔티티 저장 계열은 Domain 객체를 직접 넘겨도 된다.
 ```
 
 ---
 
-### service -> repository
+### service → repository
 
 service와 repository 사이 요청 객체는 다음 규칙을 따른다.
 
 ```text
-Simple Get / List        -> Query
-Create / Update / Delete -> Command
-Atomic Update            -> Command
-TransactWrite            -> TxnCommand
-Projection Response      -> Result
-Pure Response            -> Domain
+Simple Get / List        → Query
+Create / Update / Delete → Command
+Atomic Update            → Command
+TransactWrite            → TxnCommand
+Projection Response      → Result
+Pure Response            → Domain
 ```
 
 ---
@@ -204,8 +569,6 @@ Pure Response            -> Domain
 동사 + 도메인 + Command
 동사 + 도메인 + TxnCommand
 동사 + 도메인 + Result
-동사 + 도메인 + Request
-동사 + 도메인 + Response
 ```
 
 요청 예시:
@@ -240,6 +603,13 @@ FindEmojiQuery
 ```
 
 ---
+
+## Query / Command / Result Rules
+
+RequestDto, ...Request에서 값을 정제해서 가지고 와, 실제 DynamoDB의 table에 넣는 값이다.
+
+Query/Command/Result에 해당하는 객체/필드는 null 일 수 없다.
+
 
 ## Repository Rules
 
@@ -303,6 +673,25 @@ OrderTxnRepository
 PaymentTxnRepository
 InventoryReservationTxnRepository
 ```
+
+요청 객체 
+
+```text
+[Domain] + [Txn] + [Command]
+```
+
+응답 객체
+
+```text
+[Domain]
+[Domain] + [Txn] + [Result]
+```
+
+응답 객체는 Domain의 반환보다, DomainTxnResult 형태를 선호한다. 
+
+단, 데이터의 정합성이 깨질 수 있다는 tradeOff가 발생할 수 있는 점을 주의 할 것
+
+eg.. id : partitionKey + sortKey의 조합
 
 ---
 
@@ -400,7 +789,7 @@ OrderAssert
   - 주문 상태 전이 검증
   
 UseCaseSupport
-  - Instants -> String 변환
+  - Instants → String 변환
 ```
 
 `ValidationAssert` 사용 시 인자 순서는 다음을 따른다.
@@ -647,10 +1036,10 @@ QueryString 값은 모두 String으로 들어오므로 Instant, Enum, BigDecimal
 
 QueryString에서 받은 String 값은 Converter에서 다음 타입으로 변환한다.
 
-- Enum: String -> Enum
-- BigDecimal: String -> BigDecimal
-- Instant / LocalDateTime / ZonedDateTime: String -> 시간 타입
-- Page 값: String -> int / Integer
+- Enum: String → Enum
+- BigDecimal: String → BigDecimal
+- Instant / LocalDateTime / ZonedDateTime: String → 시간 타입
+- Page 값: String → int / Integer
 
 QueryString 검증은 다음 중 하나를 사용한다.
 
@@ -850,8 +1239,8 @@ PaymentOutboxConsumeApplicationServiceImplV1
 infra가 다른 BC port를 직접 알게 되는 경우를 피함. 단, 서로의 영역이 유사 관계가 적절할 때는 사용 
 
 ```text
-Product <-> Inventory
-Post    <-> Comment
+Product <→ Inventory
+Post    <→ Comment
 ```
 
 ---
@@ -890,11 +1279,11 @@ REFUND_ASYNC#<outboxId>
 결제 확정 이후 일반적인 비동기 후속 처리 흐름은 다음과 같다.
 
 ```text
-1. inventoryReservation status HELD -> RELEASED or CONSUMED
+1. inventoryReservation status HELD → RELEASED or CONSUMED
 2. inventory qty decrease
-3. product status ON_SALE -> SOLD_OUT if needed
-4. order status PREPARE -> PAID
-5. payment status PENDING -> SUCCEEDED
+3. product status ON_SALE → SOLD_OUT if needed
+4. order status PREPARE → PAID
+5. payment status PENDING → SUCCEEDED
 ```
 
 환불 / 거절 흐름에서는 다음을 고려한다.
@@ -902,7 +1291,7 @@ REFUND_ASYNC#<outboxId>
 ```text
 1. payment refund 요청
 2. inventoryReservation release
-3. order status REFUNDING -> REFUNDED
+3. order status REFUNDING → REFUNDED
 4. payment status REFUNDED
 5. outbox processed 처리
 ```
@@ -1097,6 +1486,9 @@ path parameter와 body를 따로 app layer에 넘기기보다 Request DTO로 합
 
 ---
 
+## DynamoDB Stream, Consumer Handler
+
+
 ## Reaction / Comment / Post Responsibility Rules
 
 Reaction BC는 post / comment에 대한 reaction을 처리할 수 있다.
@@ -1227,10 +1619,42 @@ Codex는 back 작업 시 다음 순서를 따른다.
    - 예: `user` 모듈이면 Gradle path는 `:user:adapters:lambda`이고, `settings.gradle`의 project name 기준 예시는 `user-adapters-lambda`이다.
    - Handler는 해당 `:adapters:lambda` 모듈 안의 `*Handler.class`를 기준으로 확인한다.
    - 예외: `user`의 로그인 프로세스는 AWS Cognito와 연결되어 있으므로, 일반 `:user:adapters:lambda`가 아니라 Cognito UserPool trigger 모듈을 우선 확인한다. 현재 `settings.gradle` 기준 Gradle path는 `:user:triggers:cognito-userpool`이다.
+   
+```text
+// adapters:lambda leaf name 충돌 방지를 위해 아래와 같은 표현 사용
+project(":order:adapters:lambda").name = "order-adapters-lambda"
+```
 
 2. Route path 확인
    - Route path는 각 `:adapters:lambda` 모듈 안의 `*Handler.class` 선언 위 주석에 적힌 내용을 확인한다.
    - Handler 클래스 주석에 적힌 route를 우선 신뢰하고, 필요할 때만 추가 설정 파일을 좁게 확인한다.
+
+
+## Encoding / Korean Text Rules
+
+이 프로젝트는 한글 문자열을 포함하므로 모든 텍스트 파일은 UTF-8로 읽고, 쓰고, 수정해야 한다.
+
+### 반드시 지킬 것
+
+1. Java, TypeScript, TSX, JSX, CSS, HTML, MD, JSON 파일을 수정할 때는 항상 UTF-8 인코딩을 유지한다.
+2. 한글 주석, 한글 UI 문구, 한글 에러 메시지를 깨진 문자로 저장하면 안 된다.
+3. PowerShell, Windows 콘솔 출력이 깨져 보이더라도 파일 내용이 실제로 깨졌다고 단정하지 않는다.
+4. 파일을 수정하기 전/후에 한글 문자열이 포함된 파일은 UTF-8로 정상 저장되었는지 확인한다.
+5. 기존 파일에 한글이 정상적으로 들어있다면, ASCII-only 방식으로 강제 변환하지 않는다.
+6. 한글 JSX/TSX 리터럴을 `\uXXXX`로 바꾸지 않는다. 단, 파일 인코딩이 실제로 복구 불가능하게 깨져 있고 사용자가 명시적으로 허용한 경우에만 예외로 한다.
+7. 깨진 한글을 발견하면 임의로 추측해서 복구하지 말고, 주변 코드/기존 UI 문구/요청 내용을 기준으로 최소 수정한다.
+8. 파일 전체를 재생성할 때도 UTF-8로 저장한다.
+9. Windows 환경에서는 PowerShell 기본 출력 인코딩 문제와 실제 파일 인코딩 문제를 구분한다.
+10. `node_modules`, `build`, `dist`, `.gradle`, `.idea`, `.vscode`, `out` 디렉토리의 생성 파일은 인코딩 수정을 위해 건드리지 않는다.
+
+### 파일 수정 전 확인 명령 예시
+
+Windows PowerShell에서는 필요하면 아래 명령으로 콘솔 출력 인코딩을 UTF-8로 맞춘다.
+
+```powershell
+chcp 65001
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
 
 ## Frontend Integration Work Process
 ### 프론트 연동 작업 순서

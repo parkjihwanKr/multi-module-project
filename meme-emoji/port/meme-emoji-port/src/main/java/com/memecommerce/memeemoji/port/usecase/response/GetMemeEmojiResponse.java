@@ -1,5 +1,6 @@
 package com.memecommerce.memeemoji.port.usecase.response;
 
+import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import java.math.BigDecimal;
@@ -19,7 +20,6 @@ public class GetMemeEmojiResponse {
   private final String emojiName;
   private final String ownerSub;
   private final String emojiIllustrator;
-  private final BigDecimal amount;
   private final BigDecimal price;
   private final BigDecimal fee;
   private final String createdAt;
@@ -40,11 +40,10 @@ public class GetMemeEmojiResponse {
     this.emojiName = emojiName;
     this.ownerSub = ownerSub;
     this.emojiIllustrator = emojiIllustrator;
-    this.amount = amount;
     this.price = price;
     this.fee = fee;
-    this.createdAt = toIsoInstantString(createdAt);
-    this.updatedAt = toIsoInstantString(updatedAt);
+    this.createdAt = UseCaseSupport.isoInstant(createdAt);
+    this.updatedAt = UseCaseSupport.isoInstant(updatedAt);
     this.status = status.getCode();
   }
 
@@ -58,16 +57,11 @@ public class GetMemeEmojiResponse {
         .emojiName(emojiName)
         .ownerSub(memeEmojiPack.getOwnerSub())
         .emojiIllustrator(memeEmojiPack.getEmojiIllustrator())
-        .amount(memeEmojiPack.getAmount())
         .price(memeEmojiPack.getPrice())
         .fee(memeEmojiPack.getFee())
         .createdAt(memeEmojiPack.getCreatedAt())
         .updatedAt(memeEmojiPack.getUpdatedAt())
         .status(memeEmojiPack.getStatus())
         .build();
-  }
-
-  private static String toIsoInstantString(Instant instant) {
-    return instant == null ? null : DateTimeFormatter.ISO_INSTANT.format(instant);
   }
 }

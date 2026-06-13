@@ -7,7 +7,8 @@ import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
-import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbConstants;
+import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbExpressions;
+import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiRecordMapper;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiSummaryQueryMapper;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
@@ -48,7 +49,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
 
     // 2) PK key
     Map<String, AttributeValue> key =
-        Map.of(MemeEmojiDdbConstants.FIELD_ID, AttributeValue.builder().s(id).build());
+        Map.of(MemeEmojiDdbSchema.FIELD_ID, AttributeValue.builder().s(id).build());
 
     // 3) GetItemRequest 조립
     GetItemRequest request =
@@ -73,7 +74,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
     List<Map<String, AttributeValue>> keys = ids.stream()
         .filter(id -> id != null && !id.isBlank())
         .map(id -> Map.of(
-            MemeEmojiDdbConstants.FIELD_ID,
+            MemeEmojiDdbSchema.FIELD_ID,
             AttributeValue.builder().s(id).build()))
         .toList();
 
@@ -117,7 +118,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
     QueryRequest.Builder builder =
         QueryRequest.builder()
             .tableName(table)
-            .projectionExpression(MemeEmojiDdbConstants.PROJECTION_SUMMARY)
+            .projectionExpression(MemeEmojiDdbExpressions.projectionSummary())
             .expressionAttributeNames(MemeEmojiSummaryQueryMapper.expressionAttributeNames())
             .scanIndexForward(scanIndexForward)
             .limit(size);
@@ -126,10 +127,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
       validator.validateOwnerSub(query.getOwnerSub());
 
       builder.indexName(MemeEmojiPack.OWNER_SUB_CREATED_AT_INDEX)
-          .keyConditionExpression(
-              MemeEmojiDdbConstants.NAME_OWNER_SUB
-                  + " = "
-                  + MemeEmojiDdbConstants.VALUE_OWNER_SUB)
+          .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionOwnerSub())
           .expressionAttributeValues(MemeEmojiSummaryQueryMapper.buildMineValues(query))
           .filterExpression(MemeEmojiSummaryQueryMapper.buildMineFilterExpression(query));
     } else {
@@ -137,10 +135,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
           query.getStatus() == null ? MemeEmojiPackStatus.ACTIVE : query.getStatus();
 
       builder.indexName(MemeEmojiPack.STATUS_CREATED_AT_INDEX)
-          .keyConditionExpression(
-              MemeEmojiDdbConstants.NAME_STATUS
-                  + " = "
-                  + MemeEmojiDdbConstants.VALUE_STATUS)
+          .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionStatus())
           .expressionAttributeValues(MemeEmojiSummaryQueryMapper.buildPublicValues(status))
           .filterExpression(MemeEmojiSummaryQueryMapper.buildPublicFilterExpression());
     }

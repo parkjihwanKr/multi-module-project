@@ -20,7 +20,7 @@ public final class Order {
   private final BigDecimal price;             // GSI: StatusPriceIndex의 SK
   private final BigDecimal totalPrice;
   private final Long quantity;
-
+  
   private final OrderStatus status;           // PAYMENT_PENDING, ORDER_REJECTED, ORDER_SUCCEED
   private final Instant createdAt;            // 여러 GSI의 SK (NameIndex, StatusCreatedAtIndex)
   private final Instant updatedAt;            // GSI: UpdatedAtIndex의 SK

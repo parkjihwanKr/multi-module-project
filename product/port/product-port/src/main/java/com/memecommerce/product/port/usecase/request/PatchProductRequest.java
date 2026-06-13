@@ -5,8 +5,9 @@ import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductColor;
 import com.memecommerce.product.domain.entity.ProductSize;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -29,8 +30,10 @@ public class PatchProductRequest {
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
   private final Boolean certVisibility;
-  private final List<ProductTag> tags;
-  private final Boolean searchable;
+  private final List<CatalogTag> tags;
+  private final boolean searchable;
+  private final Instant saleStartAt;
+  private final Instant saleEndAt;
 
   @Builder
   private PatchProductRequest(
@@ -51,7 +54,9 @@ public class PatchProductRequest {
       List<S3ObjectMeta> images,
       Boolean certVisibility,
       List<String> tags,
-      Boolean searchable) {
+      Boolean searchable,
+      String saleStartAt,
+      String saleEndAt) {
 
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.userSub = ValidationAssert.requireNonBlank("userSub", userSub);
@@ -72,7 +77,7 @@ public class PatchProductRequest {
     this.images = images;
     this.certificates = certificates;
     this.certVisibility = certVisibility;
-    this.tags = ProductTag.listOf(tags);
+    this.tags = CatalogTag.listOf(tags);
     this.searchable = searchable;
 
     ValidationAssert.requireNoBlankElements("imageKeyList", this.imageKeyList);
@@ -89,6 +94,9 @@ public class PatchProductRequest {
           this.imageKeyList.contains(this.coverImageKey),
           "coverImageKey는 imageKeyList에 포함되어야 합니다.");
     }
+
+    this.saleStartAt = Instant.parse(saleStartAt);
+    this.saleEndAt = Instant.parse(saleEndAt);
   }
 
   public static PatchProductRequest of(
@@ -109,7 +117,9 @@ public class PatchProductRequest {
       List<S3ObjectMeta> images,
       Boolean certVisibility,
       List<String> tags,
-      Boolean searchable) {
+      Boolean searchable,
+      String saleStartAt,
+      String saleEndAt) {
 
     return PatchProductRequest.builder()
         .id(id)
@@ -130,6 +140,8 @@ public class PatchProductRequest {
         .certVisibility(certVisibility)
         .tags(tags)
         .searchable(searchable)
+        .saleStartAt(saleStartAt)
+        .saleEndAt(saleEndAt)
         .build();
   }
 }

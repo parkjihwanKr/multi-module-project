@@ -1,7 +1,7 @@
 package com.memecommerce.product.port.usecase.command;
 
 import com.memecommerce.product.domain.entity.ProductCategory;
-import com.memecommerce.product.domain.entity.ProductTag;
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.product.port.usecase.request.SearchProductsRequest;
 import java.math.BigDecimal;
 import java.util.List;
@@ -13,7 +13,7 @@ public class SearchProductsCommand {
 
   private final String title;
   private final ProductCategory category;
-  private final List<ProductTag> tags;
+  private final List<CatalogTag> tags;
   private final BigDecimal minPrice;
   private final BigDecimal maxPrice;
   private final String sort;
@@ -22,7 +22,7 @@ public class SearchProductsCommand {
 
   @Builder
   public SearchProductsCommand(
-      String title, ProductCategory category, List<ProductTag> tags,
+      String title, ProductCategory category, List<CatalogTag> tags,
       BigDecimal minPrice, BigDecimal maxPrice, String sort,
       Integer limit, String nextToken) {
     this.title = trimToNull(title);

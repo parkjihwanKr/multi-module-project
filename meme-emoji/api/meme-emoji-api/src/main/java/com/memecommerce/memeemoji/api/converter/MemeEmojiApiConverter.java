@@ -24,16 +24,19 @@ public class MemeEmojiApiConverter {
       String sub, MemeEmojiRequestDto.CreateDraftOneDto dto) {
     return CreateMemeEmojiDraftRequest.of(
         sub, dto.getMemeId(), dto.getEmojiId(),
-        dto.getName(), dto.getDescription(), dto.getDetails(),
-        dto.getAmount(), dto.getPrice());
+        dto.getName(), dto.getDescription(),
+        dto.getDetails(), dto.getPrice(),
+        dto.getSaleStartAt(), dto.getSaleEndAt(),
+        dto.getTags(), dto.getSearchable());
   }
 
   public static ApproveMemeEmojiDraftRequest toApproveDraftRequest(String sub, String id) {
     return ApproveMemeEmojiDraftRequest.of(sub, id);
   }
 
-  public static RejectMemeEmojiDraftRequest toRejectDraftRequest(String sub, String id, String reason) {
-    return RejectMemeEmojiDraftRequest.of(sub, id, reason);
+  public static RejectMemeEmojiDraftRequest toRejectDraftRequest(
+      String sub, String id, String reason, String reasonDetails) {
+    return RejectMemeEmojiDraftRequest.of(sub, id, reason, reasonDetails);
   }
 
   public static ApproveMemeEmojiFinalRequest toApproveFinalRequest(
@@ -74,7 +77,11 @@ public class MemeEmojiApiConverter {
         dto.getName(),
         dto.getDescription(),
         dto.getDetails(),
-        toImageRequests(dto.getImageOneDtoList()));
+        dto.getTags(),
+        dto.getPrice(),
+        dto.getSaleStartAt(),
+        dto.getSaleEndAt(),
+        dto.getSearchable());
   }
 
   public static PatchMemeEmojiFinalImageRequest toPatchFinalImageRequest(

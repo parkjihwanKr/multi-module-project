@@ -1,6 +1,6 @@
 package com.memecommerce.emoji.port.usecase.response;
 
-import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.port.usecase.result.PatchEmojiPackTxnResult;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -11,7 +11,7 @@ public class PatchEmojiResponse {
   private PatchEmojiResponse(){
 
   }
-  public static PatchEmojiResponse from(EmojiPack emojiPack){
+  public static PatchEmojiResponse from(PatchEmojiPackTxnResult result){
     return PatchEmojiResponse.builder().build();
   }
 }

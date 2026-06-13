@@ -27,6 +27,8 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
+// Lambda Func name : patch-meme-emoji-adapters
+// Route Path : PATCH /v1/meme-emojis/{id}
 @Slf4j
 public class PatchMemeEmojiHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

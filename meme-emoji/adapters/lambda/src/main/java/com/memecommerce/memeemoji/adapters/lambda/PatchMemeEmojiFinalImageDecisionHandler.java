@@ -56,7 +56,7 @@ public class PatchMemeEmojiFinalImageDecisionHandler
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
             GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
-      String id = GatewayRequestParams.requireQueryParam(httpRequest, "id");
+      String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
       String imageId = GatewayRequestParams.requirePathParam(httpRequest, "imageId");
       MemeEmojiRequestDto.PatchImageDecisionDto dto =
           OM.readValue(httpRequest.body(), MemeEmojiRequestDto.PatchImageDecisionDto.class);

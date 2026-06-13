@@ -44,7 +44,7 @@ public class ProductApplicationServiceImplV1
   }
   @Override
   public PatchProductResponse patch(PatchProductRequest request) {
-    return patchProductApplicationService.update(request);
+    return patchProductApplicationService.patch(request);
   }
 
   @Override

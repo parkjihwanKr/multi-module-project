@@ -52,8 +52,8 @@ public enum MemeEmojiExceptionCode {
       HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-014",
       "지원하지 않는 주체의 접근입니다. "),
   DERIVATIVE_NOT_ALLOWED(
-      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-015",
-      "이모지 소유자가 2차 가공을 허용하지 않았습니다. "),
+  HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-015",
+  "이모지 소유자가 2차 가공을 허용하지 않았습니다. "),
   NOT_COMPLETED_PAYMENT(
       HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-016",
       "아직 결제가 완료되지 않았습니다."),
@@ -67,6 +67,16 @@ public enum MemeEmojiExceptionCode {
       HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-019",
       "요청된 이미지 평가를 받지 못했습니다."
   ),
+  INFRA_CONFIGURATION_ERROR(
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "MEME-EMOJI-020",
+      "이모지 인프라 설정 값이 올바르지 않습니다."),
+  INVALID_ARGUMENT(
+      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-021",
+      "현재 파라미터가 일치하지 않습니다."
+  ),
+  REQUEST_LIMIT_EXCEEDED(
+      HttpStatusCode.BAD_REQUEST, "MEME-EMOJI-022",
+      "밈모지 리퀘스트 횟수를 모두 소진하였습니다."),
   ;
   private final int status;
   private final String code;

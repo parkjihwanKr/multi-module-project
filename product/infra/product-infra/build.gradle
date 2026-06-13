@@ -2,6 +2,9 @@ dependencies {
     api project(':product:domain:product-domain');
     api project(':product:port:product-port');
 
+    implementation project(
+            ":commerce-catalog-outbox:contract:commerce-catalog-outbox-contract")
+
     implementation project(':platform:core')
     implementation project(':platform:aws:sqs')
     implementation project(':platform:aws:ddb')

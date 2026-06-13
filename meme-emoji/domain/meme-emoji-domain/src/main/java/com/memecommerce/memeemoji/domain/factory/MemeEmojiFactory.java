@@ -1,26 +1,31 @@
 package com.memecommerce.memeemoji.domain.factory;
 
+import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 public class MemeEmojiFactory {
   public MemeEmojiPack of(
       String ownerSub,
+      String memeEmojiPackId,
       String memeId,
       String emojiId,
       String emojiIllustrator,
       String name,
       String description,
       String details,
-      BigDecimal amount,
       BigDecimal price,
+      List<CatalogTag> tags,
+      Boolean searchable,
+      Long searchBoostScore,
+      Instant saleStartAt,
+      Instant saleEndAt,
       Instant now) {
     return MemeEmojiPack.Builder.builder()
-        .id(UUID.randomUUID().toString())
+        .id(memeEmojiPackId)
         .ownerSub(ownerSub)
         .memeId(memeId)
         .emojiId(emojiId)
@@ -29,13 +34,13 @@ public class MemeEmojiFactory {
         .description(description)
         .details(details)
         .memeEmojiImageRefs(List.of())
-        .amount(amount)
         .price(price)
         .fee(null)
         .createdAt(now)
         .updatedAt(now)
         .isDeleted(false)
         .deletedAt(null)
+        .previousStatus(null)
         .draftApprovedByAdmin(false)
         .draftApprovedByIllustrator(false)
         .draftRejected(false)
@@ -43,8 +48,14 @@ public class MemeEmojiFactory {
         .finalApprovedByOwner(false)
         .finalRejected(false)
         .reason(null)
+        .tags(tags)
+        .searchable(searchable)
+        .searchBoostScore(searchBoostScore)
+        .saleStartAt(saleStartAt)
+        .saleEndAt(saleEndAt)
+        .requestLimit(1)
         .ver(1L)
-        .status(MemeEmojiPackStatus.PENDING)
+        .status(MemeEmojiPackStatus.REVIEW_PENDING)
         .build();
   }
 }

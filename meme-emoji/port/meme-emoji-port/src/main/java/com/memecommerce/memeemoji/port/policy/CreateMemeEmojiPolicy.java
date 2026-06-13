@@ -7,5 +7,6 @@ public interface CreateMemeEmojiPolicy {
       boolean isIllustrator,
       boolean isEmojiIllustrator,
       boolean isDeleted,
-      MemeEmojiPackStatus status);
+      MemeEmojiPackStatus status,
+      int requestLimit);
 }

@@ -10,6 +10,7 @@ import com.memecommerce.file.domain.support.FileAssert;
 import com.memecommerce.file.port.repository.FileQueryRepositoryV1;
 import com.memecommerce.file.port.repository.FileTxnRepositoryV1;
 import com.memecommerce.file.port.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
+import com.memecommerce.file.port.usecase.command.memeemoji.DeleteMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.command.memeemoji.PatchMemeEmojiImageCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import java.time.Clock;
@@ -155,6 +156,32 @@ public class MemeEmojiFileService {
 
     // 9) 신규 파일 snapshot 반환
     return FileSnapshot.ofList(newUploadFiles);
+  }
+
+  public void deleteMemeEmojiImageFiles(DeleteMemeEmojiImageCommand command) {
+    if (command == null || command.isEmpty()) return;
+
+    List<String> deleteKeys = command.getFileKeys().stream()
+        .filter(Objects::nonNull)
+        .map(String::trim)
+        .filter(key -> !key.isBlank())
+        .distinct()
+        .toList();
+    if (deleteKeys.isEmpty()) return;
+
+    objectStorage.deleteAllBatch(publicBucket, deleteKeys);
+
+    List<UploadFile> oldFiles =
+        fileQueryRepository.findAllByUserAndKeys(command.getUserSub(), deleteKeys);
+    List<String> oldFileIds = oldFiles.stream()
+        .map(UploadFile::getFileId)
+        .filter(Objects::nonNull)
+        .distinct()
+        .toList();
+
+    if (!oldFileIds.isEmpty()) {
+      fileTxnRepository.deleteAll(command.getUserSub(), oldFileIds);
+    }
   }
 
   private static List<CreateMemeEmojiImageCommand.FileItem> deduplicate(

@@ -29,6 +29,19 @@ public final class ProductDdbExpressions {
         + " AND " + ProductDdbTokens.NAME_USER_SUB + " = " + ProductDdbTokens.VALUE_USER_SUB;
   }
 
+  public static String conditionExistsIdAndMatchUserSubAndExpectedVer() {
+    return "attribute_exists("
+        + ProductDdbTokens.NAME_ID
+        + ") AND "
+        + ProductDdbTokens.NAME_USER_SUB
+        + " = "
+        + ProductDdbTokens.VALUE_USER_SUB
+        + " AND "
+        + ProductDdbTokens.NAME_VER
+        + " = "
+        + ProductDdbTokens.VALUE_EXPECTED_VER;
+  }
+
   public static String conditionExistsOwnerStatusAndVer() {
     return "attribute_exists(" + ProductDdbTokens.NAME_ID + ")"
         + " AND " + ProductDdbTokens.NAME_USER_SUB + " = " + ProductDdbTokens.VALUE_USER_SUB
@@ -112,9 +125,7 @@ public final class ProductDdbExpressions {
     return "SET "
         + ProductDdbTokens.NAME_TAGS + " = " + ProductDdbTokens.VALUE_TAGS
         + ", " + ProductDdbTokens.NAME_UPDATED_AT + " = " + ProductDdbTokens.VALUE_UPDATED_AT
-        + ", " + ProductDdbTokens.NAME_VER + " = if_not_exists("
-        + ProductDdbTokens.NAME_VER + ", " + ProductDdbTokens.VALUE_ZERO + ") + "
-        + ProductDdbTokens.VALUE_ONE;
+        + ", " + ProductDdbTokens.NAME_VER + " = " + ProductDdbTokens.NAME_VER + " + " + ProductDdbTokens.VALUE_ONE;
   }
 
   public static String updateIncrementViewCount() {
@@ -132,17 +143,18 @@ public final class ProductDdbExpressions {
         + ", " + ProductDdbTokens.NAME_CATEGORIES + " = " + ProductDdbTokens.VALUE_CATEGORIES
         + ", " + ProductDdbTokens.NAME_COLOR + " = " + ProductDdbTokens.VALUE_COLOR
         + ", " + ProductDdbTokens.NAME_SIZE + " = " + ProductDdbTokens.VALUE_SIZE
+        + ", " + ProductDdbTokens.NAME_TAGS + " = " + ProductDdbTokens.VALUE_TAGS
+        + ", " + ProductDdbTokens.NAME_SEARCHABLE + " = " + ProductDdbTokens.VALUE_SEARCHABLE
         + ", " + ProductDdbTokens.NAME_STATUS + " = " + ProductDdbTokens.VALUE_STATUS
         + ", " + ProductDdbTokens.NAME_COVER_IMAGE_KEY + " = " + ProductDdbTokens.VALUE_COVER_IMAGE_KEY
         + ", " + ProductDdbTokens.NAME_IMAGE_KEY_LIST + " = " + ProductDdbTokens.VALUE_IMAGE_KEY_LIST
-        + ", " + ProductDdbTokens.NAME_CERTIFICATE_KEY_LIST + " = "
-        + ProductDdbTokens.VALUE_CERTIFICATE_KEY_LIST
-        + ", " + ProductDdbTokens.NAME_CERT_VISIBILITY + " = "
-        + ProductDdbTokens.VALUE_CERT_VISIBILITY
+        + ", " + ProductDdbTokens.NAME_CERTIFICATE_KEY_LIST + " = " + ProductDdbTokens.VALUE_CERTIFICATE_KEY_LIST
+        + ", " + ProductDdbTokens.NAME_CERT_VISIBILITY + " = " + ProductDdbTokens.VALUE_CERT_VISIBILITY
         + ", " + ProductDdbTokens.NAME_UPDATED_AT + " = " + ProductDdbTokens.VALUE_UPDATED_AT
-        + ", " + ProductDdbTokens.NAME_STATUS_CREATED_AT + " = "
-        + ProductDdbTokens.VALUE_STATUS_CREATED_AT
-        + ", " + ProductDdbTokens.NAME_PREVIOUS_STATUS + " = " + ProductDdbTokens.VALUE_NULL;
+        + ", " + ProductDdbTokens.NAME_STATUS_CREATED_AT + " = " + ProductDdbTokens.VALUE_STATUS_CREATED_AT
+        + ", " + ProductDdbTokens.NAME_PREVIOUS_STATUS + " = " + ProductDdbTokens.VALUE_NULL + ProductDdbTokens.VALUE_SALE_START_AT
+        + ", " + ProductDdbTokens.NAME_SALE_END_AT + " = " + ProductDdbTokens.VALUE_SALE_END_AT
+        + ", " + ProductDdbTokens.NAME_VER + " = " + ProductDdbTokens.NAME_VER + " + " + ProductDdbTokens.VALUE_ONE;
   }
 
   public static String updateSetTxnInventoryFields() {
@@ -179,6 +191,8 @@ public final class ProductDdbExpressions {
     names.put(ProductDdbTokens.NAME_STATUS_CREATED_AT, ProductDdbSchema.FIELD_STATUS_CREATED_AT);
     names.put(ProductDdbTokens.NAME_PREVIOUS_STATUS, ProductDdbSchema.FIELD_PREVIOUS_STATUS);
     names.put(ProductDdbTokens.NAME_VER, ProductDdbSchema.FIELD_VER);
+    names.put(ProductDdbTokens.NAME_SALE_START_AT, ProductDdbSchema.FIELD_SALE_START_AT);
+    names.put(ProductDdbTokens.NAME_SALE_END_AT, ProductDdbSchema.FIELD_SALE_END_AT);
     return names;
   }
 
@@ -192,6 +206,49 @@ public final class ProductDdbExpressions {
     return names;
   }
 
+  public static String updateProductStatus() {
+    return "SET "
+        + ProductDdbTokens.NAME_STATUS
+        + " = "
+        + ProductDdbTokens.VALUE_STATUS
+        + ", "
+        + ProductDdbTokens.NAME_UPDATED_AT
+        + " = "
+        + ProductDdbTokens.VALUE_UPDATED_AT
+        + ", "
+        + ProductDdbTokens.NAME_VER
+        + " = "
+        + ProductDdbTokens.NAME_VER
+        + " + "
+        + ProductDdbTokens.VALUE_ONE;
+  }
+
+  public static String conditionReviewPendingAndExpectedVer() {
+    return "attribute_exists("
+        + ProductDdbTokens.NAME_ID
+        + ") AND "
+        + ProductDdbTokens.NAME_STATUS
+        + " = "
+        + ProductDdbTokens.VALUE_EXPECTED_STATUS
+        + " AND "
+        + ProductDdbTokens.NAME_VER
+        + " = "
+        + ProductDdbTokens.VALUE_EXPECTED_VER;
+  }
+
+  public static Map<String, String> namesForProductStatusUpdate() {
+    return Map.of(
+        ProductDdbTokens.NAME_ID,
+        ProductDdbSchema.FIELD_ID,
+        ProductDdbTokens.NAME_STATUS,
+        ProductDdbSchema.FIELD_STATUS,
+        ProductDdbTokens.NAME_UPDATED_AT,
+        ProductDdbSchema.FIELD_UPDATED_AT,
+        ProductDdbTokens.NAME_VER,
+        ProductDdbSchema.FIELD_VER
+    );
+  }
+
   public static String nameOfProductField(String field) {
     for (Map.Entry<String, String> entry : namesForProductFields().entrySet()) {
       if (entry.getValue().equals(field)) {
@@ -199,6 +256,15 @@ public final class ProductDdbExpressions {
       }
     }
     throw new IllegalArgumentException("Unsupported product field: " + field);
+  }
+
+  public static String conditionExistsIdAndExpectedVer() {
+    return "attribute_exists("
+        + ProductDdbTokens.NAME_ID
+        + ") AND "
+        + ProductDdbTokens.NAME_VER
+        + " = "
+        + ProductDdbTokens.VALUE_EXPECTED_VER;
   }
 
   public static String valueName() {
@@ -303,5 +369,11 @@ public final class ProductDdbExpressions {
 
   public static String valueNull() {
     return ProductDdbTokens.VALUE_NULL;
+  }
+  public static String valueSaleStartAt(){
+    return ProductDdbTokens.VALUE_SALE_START_AT;
+  }
+  public static String valueSaleEndAt(){
+    return ProductDdbTokens.VALUE_SALE_END_AT;
   }
 }

@@ -65,6 +65,11 @@ public class EmojiQueryOutboundPortImplV1 implements EmojiQueryOutboundPortV1 {
         .toList();
   }
 
+  @Override
+  public List<EmojiPackSnapshot> getSnapshotsByUpdatedAtIndex() {
+    return null;
+  }
+
   private EmojiPackImageSnapshot toImageSnapshot(EmojiPack emojiPack, String imageId) {
     EmojiImageRef imageRef = emojiPack.getEmojiImageRefs().stream()
         .filter(ref -> imageId.equals(ref.getId()))

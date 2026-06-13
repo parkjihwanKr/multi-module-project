@@ -7,13 +7,20 @@ public final class EmojiDdbConstants {
   public static final String NAME = "name";
   public static final String DESCRIPTION = "description";
   public static final String STATUS = "status";
+  public static final String TAGS = "tags";
+  public static final String PRICE = "price";
   public static final String CREATED_AT = "createdAt";
   public static final String UPDATED_AT = "updatedAt";
+  public static final String SALE_START_AT = "saleStartAt";
+  public static final String SALE_END_AT = "saleEndAt";
   public static final String IS_DELETED = "isDeleted";
   public static final String DELETED_AT = "deletedAt";
   public static final String VER = "ver";
   public static final String PRIMARY_IMAGE_KEY = "primaryImageKey";
   public static final String EMOJI_IMAGE_REFS = "emojiImageRefs";
+  public static final String IS_DERIVATIVE = "isDerivative";
+  public static final String SEARCHABLE = "searchable";
+  public static final String SEARCH_BOOST_SCORE = "searchBoostScore";
   public static final String REJECT_REASON = "rejectReason";
 
   public static final String FILE_ID = "fileId";

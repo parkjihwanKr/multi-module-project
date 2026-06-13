@@ -331,6 +331,24 @@ include(
         ":commerce-catalog:port:commerce-catalog-port",
         ":commerce-catalog:wiring",
         ":commerce-catalog:wiring:commerce-catalog-wiring",
+        ":commerce-catalog:domain",
+        ":commerce-catalog:domain:commerce-catalog-domain",
+        ":commerce-catalog:infra",
+        ":commerce-catalog:infra:commerce-catalog-infra",
+)
+
+include(
+        ":commerce-catalog-outbox",
+        ":commerce-catalog-outbox:port",
+        ":commerce-catalog-outbox:port:commerce-catalog-outbox-port",
+        ":commerce-catalog-outbox:wiring",
+        ":commerce-catalog-outbox:wiring:commerce-catalog-outbox-wiring",
+        ":commerce-catalog-outbox:domain",
+        ":commerce-catalog-outbox:domain:commerce-catalog-outbox-domain",
+        ":commerce-catalog-outbox:infra",
+        ":commerce-catalog-outbox:infra:commerce-catalog-outbox-infra",
+        ":commerce-catalog-outbox:contract",
+        ":commerce-catalog-outbox:contract:commerce-catalog-outbox-contract",
 )
 
 // adapters:lambda leaf name 충돌 방지
