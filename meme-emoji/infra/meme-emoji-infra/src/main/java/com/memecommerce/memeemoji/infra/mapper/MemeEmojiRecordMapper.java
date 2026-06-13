@@ -43,7 +43,7 @@ public class MemeEmojiRecordMapper extends MemeEmojiItemMapper {
         .searchBoostScore(longValue(item, MemeEmojiDdbSchema.FIELD_SEARCH_BOOST_SCORE))
         .saleStartAt(nullableInstantValue(item, MemeEmojiDdbSchema.FIELD_SALE_START_AT))
         .saleEndAt(nullableInstantValue(item, MemeEmojiDdbSchema.FIELD_SALE_END_AT))
-        .requestCount(intValue(item, MemeEmojiDdbSchema.FIELD_REQUEST_COUNT))
+        .requestLimit(intValue(item, MemeEmojiDdbSchema.FIELD_REQUEST_LIMIT))
         .build();
   }
 }

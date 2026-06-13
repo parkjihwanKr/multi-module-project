@@ -53,7 +53,7 @@ public class MemeEmojiFactory {
         .searchBoostScore(searchBoostScore)
         .saleStartAt(saleStartAt)
         .saleEndAt(saleEndAt)
-        .requestCount(1)
+        .requestLimit(1)
         .ver(1L)
         .status(MemeEmojiPackStatus.REVIEW_PENDING)
         .build();

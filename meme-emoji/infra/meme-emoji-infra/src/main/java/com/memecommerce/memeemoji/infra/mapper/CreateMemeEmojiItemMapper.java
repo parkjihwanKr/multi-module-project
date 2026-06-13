@@ -35,7 +35,7 @@ public class CreateMemeEmojiItemMapper extends MemeEmojiItemMapper {
         numberAttr(memeEmojiPack.getSearchBoostScore()));
     item.put(MemeEmojiDdbSchema.FIELD_SALE_START_AT, instantAttr(memeEmojiPack.getSaleStartAt()));
     item.put(MemeEmojiDdbSchema.FIELD_SALE_END_AT, instantAttr(memeEmojiPack.getSaleEndAt()));
-    item.put(MemeEmojiDdbSchema.FIELD_REQUEST_COUNT, numberAttr(memeEmojiPack.getRequestCount()));
+    item.put(MemeEmojiDdbSchema.FIELD_REQUEST_LIMIT, numberAttr(memeEmojiPack.getRequestLimit()));
     item.put(MemeEmojiDdbSchema.FIELD_IS_DELETED, boolAttr(memeEmojiPack.getIsDeleted()));
     item.put(MemeEmojiDdbSchema.FIELD_CREATED_AT, instantAttr(memeEmojiPack.getCreatedAt()));
     item.put(MemeEmojiDdbSchema.FIELD_UPDATED_AT, instantAttr(memeEmojiPack.getUpdatedAt()));

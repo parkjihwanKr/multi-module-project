@@ -144,7 +144,8 @@ public class ApproveMemeEmojiApplicationServiceImplV1
       RejectMemeEmojiTxnResult rejectResult = memeEmojiTxnService.rejectFinal(
           RejectMemeEmojiFinalTxnCommand.of(
               before.getId(), before.getOwnerSub(), before.getName(), actor, before.getStatus(),
-              reason, null, decidedImageRefs, before.getVer(),
+              reason, null, decidedImageRefs, MemeEmojiApprovalActor.OWNER.equals(actor),
+              before.getVer(),
               commerceCatalogOutboxOutboundPort.generateId(),
               serializeCatalogPayload(before, decidedImageRefs, MemeEmojiPackStatus.FINAL_REJECTED)));
       memeEmojiNotificationOrchestrator.sendFinalDecisionNotification(

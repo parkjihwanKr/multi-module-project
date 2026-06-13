@@ -471,6 +471,7 @@ public final class MemeEmojiDdbExpressions {
         MemeEmojiDdbSchema.FIELD_FINAL_APPROVED_BY_OWNER
     );
     names.put(MemeEmojiDdbTokens.NAME_FINAL_REJECTED, MemeEmojiDdbSchema.FIELD_FINAL_REJECTED);
+    names.put(MemeEmojiDdbTokens.NAME_REQUEST_LIMIT, MemeEmojiDdbSchema.FIELD_REQUEST_LIMIT);
     return names;
   }
 
@@ -560,6 +561,21 @@ public final class MemeEmojiDdbExpressions {
 
   public static String valueVerInc() {
     return MemeEmojiDdbTokens.VALUE_VER_INC;
+  }
+  public static String valueVerDec() {
+    return MemeEmojiDdbTokens.VALUE_VER_DEC;
+  }
+
+  public static String nameRequestLimit() {
+    return MemeEmojiDdbTokens.NAME_REQUEST_LIMIT;
+  }
+
+  public static String valueRequestLimitDec() {
+    return MemeEmojiDdbTokens.VALUE_REQUEST_LIMIT_DEC;
+  }
+
+  public static String valueRequestLimitMin() {
+    return MemeEmojiDdbTokens.VALUE_REQUEST_LIMIT_MIN;
   }
 
   public static String valueExpectedVer() {

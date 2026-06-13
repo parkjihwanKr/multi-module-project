@@ -131,6 +131,7 @@ public class RejectMemeEmojiApplicationServiceImplV1
             reason,
             null,
             decidedImageRefs,
+            MemeEmojiApprovalActor.OWNER.equals(actor),
             before.getVer(),
             commerceCatalogOutboxOutboundPort.generateId(),
             serializeCatalogPayload(before, decidedImageRefs, MemeEmojiPackStatus.FINAL_REJECTED)));

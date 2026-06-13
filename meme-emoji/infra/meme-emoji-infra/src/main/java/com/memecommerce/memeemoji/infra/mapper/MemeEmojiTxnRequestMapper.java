@@ -134,15 +134,31 @@ public class MemeEmojiTxnRequestMapper {
     values.put(
         MemeEmojiDdbExpressions.valueExpectedVer(),
         MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
+    if (command.isDecreaseRequestLimit()) {
+      values.put(
+          MemeEmojiDdbExpressions.valueRequestLimitDec(),
+          MemeEmojiItemMapper.numberAttr(-1));
+      values.put(
+          MemeEmojiDdbExpressions.valueRequestLimitMin(),
+          MemeEmojiItemMapper.numberAttr(0));
+    }
+
+    String updateExpression = expression.updateExpression();
+    String conditionExpression = expression.conditionExpression()
+        + " AND " + MemeEmojiDdbExpressions.nameVer()
+        + " = " + MemeEmojiDdbExpressions.valueExpectedVer();
+    if (command.isDecreaseRequestLimit()) {
+      updateExpression += ", " + MemeEmojiDdbExpressions.nameRequestLimit()
+          + " " + MemeEmojiDdbExpressions.valueRequestLimitDec();
+      conditionExpression += " AND " + MemeEmojiDdbExpressions.nameRequestLimit()
+          + " > " + MemeEmojiDdbExpressions.valueRequestLimitMin();
+    }
 
     return Update.builder()
         .tableName(memeEmojiTable)
         .key(buildKey(command.getId()))
-        .updateExpression(expression.updateExpression())
-        .conditionExpression(
-            expression.conditionExpression()
-                + " AND " + MemeEmojiDdbExpressions.nameVer()
-                + " = " + MemeEmojiDdbExpressions.valueExpectedVer())
+        .updateExpression(updateExpression)
+        .conditionExpression(conditionExpression)
         .expressionAttributeNames(MemeEmojiDdbExpressions.namesForApproveRejectCommon())
         .expressionAttributeValues(values)
         .build();

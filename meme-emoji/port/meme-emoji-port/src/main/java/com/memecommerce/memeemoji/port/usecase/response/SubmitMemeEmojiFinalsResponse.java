@@ -26,13 +26,14 @@ public class SubmitMemeEmojiFinalsResponse {
   private final String createdAt;
   private final String updatedAt;
   private final List<ImageFileResponse> imageFiles;
+  private final Integer requestLimit;
 
   @Builder
   private SubmitMemeEmojiFinalsResponse(
       String id, String memeId, String emojiId, String name,
       String description, String details, String ownerSub, String emojiIllustrator,
       MemeEmojiPackStatus status, BigDecimal price, BigDecimal fee,
-      Instant createdAt, Instant updatedAt, List<ImageFileResponse> imageFiles) {
+      Instant createdAt, Instant updatedAt, List<ImageFileResponse> imageFiles, Integer requestLimit) {
     this.id = id;
     this.memeId = memeId;
     this.emojiId = emojiId;
@@ -47,6 +48,7 @@ public class SubmitMemeEmojiFinalsResponse {
     this.createdAt = UseCaseSupport.isoInstant(createdAt);
     this.updatedAt = UseCaseSupport.isoInstant(updatedAt);
     this.imageFiles = imageFiles == null ? List.of() : List.copyOf(imageFiles);
+    this.requestLimit = requestLimit;
   }
 
   public static SubmitMemeEmojiFinalsResponse from(
@@ -67,6 +69,7 @@ public class SubmitMemeEmojiFinalsResponse {
         .createdAt(memeEmojiPack.getCreatedAt())
         .updatedAt(memeEmojiPack.getUpdatedAt())
         .imageFiles(imageFiles)
+        .requestLimit(memeEmojiPack.getRequestLimit())
         .build();
   }
 

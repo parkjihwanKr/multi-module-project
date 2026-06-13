@@ -21,7 +21,7 @@ public class CreateMemeEmojiDraftResponse {
   private final Long searchBoostScore;
   private final String saleStartAt;
   private final String saleEndAt;
-  private final Integer requestCount;
+  private final Integer requestLimit;
   private final String createdAt;
 
   @Builder
@@ -36,7 +36,7 @@ public class CreateMemeEmojiDraftResponse {
       Long searchBoostScore,
       Instant saleStartAt,
       Instant saleEndAt,
-      Integer requestCount,
+      Integer requestLimit,
       Instant createdAt) {
     this.id = id;
     this.ownerSub = ownerSub;
@@ -48,7 +48,7 @@ public class CreateMemeEmojiDraftResponse {
     this.searchBoostScore = searchBoostScore;
     this.saleStartAt = saleStartAt == null ? null : DateTimeFormatter.ISO_INSTANT.format(saleStartAt);
     this.saleEndAt = saleEndAt == null ? null : DateTimeFormatter.ISO_INSTANT.format(saleEndAt);
-    this.requestCount = requestCount;
+    this.requestLimit = requestLimit;
     this.createdAt = createdAt == null ? null : DateTimeFormatter.ISO_INSTANT.format(createdAt);
   }
 
@@ -64,7 +64,7 @@ public class CreateMemeEmojiDraftResponse {
         .searchBoostScore(memeEmojiPack.getSearchBoostScore())
         .saleStartAt(memeEmojiPack.getSaleStartAt())
         .saleEndAt(memeEmojiPack.getSaleEndAt())
-        .requestCount(memeEmojiPack.getRequestCount())
+        .requestLimit(memeEmojiPack.getRequestLimit())
         .createdAt(memeEmojiPack.getCreatedAt())
         .build();
   }

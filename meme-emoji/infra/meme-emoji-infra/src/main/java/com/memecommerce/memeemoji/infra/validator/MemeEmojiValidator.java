@@ -35,10 +35,10 @@ public class MemeEmojiValidator {
     requireNonNull(MemeEmojiDdbSchema.FIELD_SEARCH_BOOST_SCORE, memeEmojiPack.getSearchBoostScore());
     requireNonNull(MemeEmojiDdbSchema.FIELD_SALE_START_AT, memeEmojiPack.getSaleStartAt());
     requireNonNull(MemeEmojiDdbSchema.FIELD_SALE_END_AT, memeEmojiPack.getSaleEndAt());
-    requireNonNull(MemeEmojiDdbSchema.FIELD_REQUEST_COUNT, memeEmojiPack.getRequestCount());
+    requireNonNull(MemeEmojiDdbSchema.FIELD_REQUEST_LIMIT, memeEmojiPack.getRequestLimit());
     requirePositive(MemeEmojiDdbSchema.FIELD_VER, memeEmojiPack.getVer());
     requireNonNegative(MemeEmojiDdbSchema.FIELD_SEARCH_BOOST_SCORE, memeEmojiPack.getSearchBoostScore());
-    requireNonNegative(MemeEmojiDdbSchema.FIELD_REQUEST_COUNT, memeEmojiPack.getRequestCount());
+    requireNonNegative(MemeEmojiDdbSchema.FIELD_REQUEST_LIMIT, memeEmojiPack.getRequestLimit());
     validateDeletedFields(memeEmojiPack.getDeletedAt(), memeEmojiPack.getIsDeleted());
   }
 

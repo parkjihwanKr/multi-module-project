@@ -24,7 +24,7 @@ final class MemeEmojiDdbTokens {
   static final String NAME_SEARCH_BOOST_SCORE = "#searchBoostScore";
   static final String NAME_SALE_START_AT = "#saleStartAt";
   static final String NAME_SALE_END_AT = "#saleEndAt";
-  static final String NAME_REQUEST_COUNT = "#requestCount";
+  static final String NAME_REQUEST_LIMIT = "#requestLimit";
   static final String NAME_IS_DELETED = "#isDeleted";
   static final String NAME_DELETED_AT = "#deletedAt";
   static final String NAME_CREATED_AT = "#createdAt";
@@ -58,6 +58,9 @@ final class MemeEmojiDdbTokens {
   static final String VALUE_FALSE = ":false";
   static final String VALUE_TRUE = ":true";
   static final String VALUE_VER_INC = ":verInc";
+  static final String VALUE_VER_DEC = ":verDec";
+  static final String VALUE_REQUEST_LIMIT_DEC = ":requestLimitDec";
+  static final String VALUE_REQUEST_LIMIT_MIN = ":requestLimitMin";
   static final String VALUE_EXPECTED_VER = ":expectedVer";
   static final String VALUE_FINAL_PENDING = ":finalPending";
   static final String VALUE_IS_DELETED = ":isDeleted";

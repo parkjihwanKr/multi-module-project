@@ -21,6 +21,7 @@ public class RejectMemeEmojiFinalTxnCommand {
   private final MemeEmojiPackCancelReason reason;
   private final String reasonDetails;
   private final List<MemeEmojiImageRef> memeEmojiImageRefs;
+  private final boolean decreaseRequestLimit;
   private final long expectedVer;
   private final String catalogOutboxId;
   private final String catalogPayloadToJson;
@@ -35,6 +36,7 @@ public class RejectMemeEmojiFinalTxnCommand {
       MemeEmojiPackCancelReason reason,
       String reasonDetails,
       List<MemeEmojiImageRef> memeEmojiImageRefs,
+      boolean decreaseRequestLimit,
       long expectedVer,
       String catalogOutboxId,
       String catalogPayloadToJson) {
@@ -46,6 +48,7 @@ public class RejectMemeEmojiFinalTxnCommand {
     this.reason = ValidationAssert.requireNonNull("reason", reason);
     this.reasonDetails = reasonDetails;
     this.memeEmojiImageRefs = MemeEmojiAssert.requireMemeEmojiImageRefs(memeEmojiImageRefs);
+    this.decreaseRequestLimit = decreaseRequestLimit;
     this.expectedVer = ValidationAssert.requirePositive("expectedVer", expectedVer);
     this.catalogOutboxId = ValidationAssert.requireNonBlank("catalogOutboxId", catalogOutboxId);
     this.catalogPayloadToJson =
@@ -61,6 +64,7 @@ public class RejectMemeEmojiFinalTxnCommand {
       MemeEmojiPackCancelReason reason,
       String reasonDetails,
       List<MemeEmojiImageRef> memeEmojiImageRefs,
+      boolean decreaseRequestLimit,
       long expectedVer,
       String catalogOutboxId,
       String catalogPayloadToJson) {
@@ -73,6 +77,7 @@ public class RejectMemeEmojiFinalTxnCommand {
         .reason(reason)
         .reasonDetails(reasonDetails)
         .memeEmojiImageRefs(memeEmojiImageRefs)
+        .decreaseRequestLimit(decreaseRequestLimit)
         .expectedVer(expectedVer)
         .catalogOutboxId(catalogOutboxId)
         .catalogPayloadToJson(catalogPayloadToJson)

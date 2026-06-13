@@ -51,7 +51,7 @@ public final class MemeEmojiPack {
   private final Long searchBoostScore;
   private final Instant saleStartAt;
   private final Instant saleEndAt;
-  private final Integer requestCount;
+  private final Integer requestLimit;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
@@ -179,9 +179,9 @@ public final class MemeEmojiPack {
     return saleEndAt;
   }
 
-  @DynamoDbAttribute("requestCount")
-  public Integer getRequestCount() {
-    return requestCount;
+  @DynamoDbAttribute("requestLimit")
+  public Integer getRequestLimit() {
+    return requestLimit;
   }
   
   public static final class Builder {
@@ -214,7 +214,7 @@ public final class MemeEmojiPack {
     private Long searchBoostScore;
     private Instant saleStartAt;
     private Instant saleEndAt;
-    private Integer requestCount;
+    private Integer requestLimit;
 
     public Builder() {}
     public static Builder builder() { return new Builder(); }
@@ -251,7 +251,7 @@ public final class MemeEmojiPack {
     public Builder searchBoostScore(Long v){ this.searchBoostScore = v; return this; }
     public Builder saleStartAt(Instant v){ this.saleStartAt = v; return this; }
     public Builder saleEndAt(Instant v){ this.saleEndAt = v; return this; }
-    public Builder requestCount(Integer v){ this.requestCount = v; return this; }
+    public Builder requestLimit(Integer v){ this.requestLimit = v; return this; }
     public MemeEmojiPack build() {
       return new MemeEmojiPack(
           id, memeId, emojiId, name, description, details, price, fee,
@@ -260,7 +260,7 @@ public final class MemeEmojiPack {
           draftApprovedByAdmin, draftApprovedByIllustrator, draftRejected,
           finalApprovedByAdmin, finalApprovedByOwner, finalRejected, reason,
           memeEmojiImageRefs, tags, searchable, searchBoostScore,
-          saleStartAt, saleEndAt, requestCount);
+          saleStartAt, saleEndAt, requestLimit);
     }
   }
 
@@ -296,7 +296,7 @@ public final class MemeEmojiPack {
         .searchBoostScore(searchBoostScore)
         .saleStartAt(saleStartAt)
         .saleEndAt(saleEndAt)
-        .requestCount(requestCount)
+        .requestLimit(requestLimit)
         ;
   }
 }

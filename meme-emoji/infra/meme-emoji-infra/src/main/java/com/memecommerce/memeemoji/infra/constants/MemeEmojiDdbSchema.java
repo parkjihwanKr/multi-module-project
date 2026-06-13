@@ -24,7 +24,7 @@ public final class MemeEmojiDdbSchema {
   public static final String FIELD_SEARCH_BOOST_SCORE = "searchBoostScore";
   public static final String FIELD_SALE_START_AT = "saleStartAt";
   public static final String FIELD_SALE_END_AT = "saleEndAt";
-  public static final String FIELD_REQUEST_COUNT = "requestCount";
+  public static final String FIELD_REQUEST_LIMIT = "requestLimit";
   public static final String FIELD_IS_DELETED = "isDeleted";
   public static final String FIELD_DELETED_AT = "deletedAt";
   public static final String FIELD_CREATED_AT = "createdAt";
