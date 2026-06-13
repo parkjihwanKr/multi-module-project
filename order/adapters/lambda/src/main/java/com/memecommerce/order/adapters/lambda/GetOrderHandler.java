@@ -50,11 +50,9 @@ public class GetOrderHandler
       // 3) route path parameter orderId 추출
       String id = GatewayRequestParams.requirePathParam(request, "id");
 
-      // 4) Order 李얘린 (蹂몄씤 二쇰Ц?占쏙옙? 寃占??占쏀븿)
       GetOrderResponse response
           = orderApplicationService.get(OrderApiConverter.toGetRequest(id, sub));
 
-      // 5) ?占쎈떟 占??占쎌꽦 占?諛섑솚
       StandardResponse<GetOrderResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException iae) {

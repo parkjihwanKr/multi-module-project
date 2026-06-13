@@ -80,13 +80,16 @@ public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
   }
 
   @Override
-  public PageResult<Order> getMyProductOrderPage(GetMyProductOrderPageQuery query) {
+  public PageResult<Order> getMyItemSummaryPage(GetMyProductOrderPageQuery query) {
     PageRequest pageRequest = query.getPageRequest();
     PageRequest normalizedPageRequest =
         PageRequest.of(pageRequest.clampSizeMax100(1), pageRequest.getCursor());
 
     return orderQueryRepository.findMyProductOrderPage(
-        query.getProductOwnerSub(), query.getStatus(), normalizedPageRequest);
+        query.getProductOwnerSub(),
+        query.getStatus(),
+        query.getOrderTypes(),
+        normalizedPageRequest);
   }
 
   @Override
@@ -96,7 +99,7 @@ public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
         PageRequest.of(pageRequest.clampSizeMax100(1), pageRequest.getCursor());
 
     return orderQueryRepository.findMyOrderPage(
-        query.getOrderedSub(), query.getStatus(), normalizedPageRequest);
+        query.getOrderedSub(), query.getStatus(), query.getOrderTypes(), normalizedPageRequest);
   }
 
   @Override

@@ -642,12 +642,12 @@ GET /v1/orders/me?cursor=xxx&size=20&status=PAYMENT_PENDING
 GET /v1/orders/summarized
 ```
 
-| 항목 | 값 |
-|---|---|
-| Lambda Function Name | `get-my-product-order-summary-page-adapters` |
-| Handler | `GetMyProductOrderSummaryPageHandler` |
-| 인증 | 필요 |
-| 요청 Body | 없음 |
+| 항목 | 값                                                       |
+|---|---------------------------------------------------------|
+| Lambda Function Name | `get-my-item-order-summary-page-adapters`               |
+| Handler | `GetMyItemOrderSummaryPageHandler`                      |
+| 인증 | 필요                                                      |
+| 요청 Body | 없음                                                      |
 | 응답 Body | `StandardResponse<PageResult<GetMyProductOrderResult>>` |
 
 ### 9.2 QueryString Parameters

@@ -10,7 +10,7 @@ import com.memecommerce.order.api.support.OrderApiParser;
 import com.memecommerce.order.port.usecase.checkout.request.CreateOrderFromCartRequest;
 import com.memecommerce.order.port.usecase.request.CancelOrderRequest;
 import com.memecommerce.order.port.usecase.request.GetMyOrderPageRequest;
-import com.memecommerce.order.port.usecase.request.GetMyProductOrderPageRequest;
+import com.memecommerce.order.port.usecase.request.GetMyItemOrderPageRequest;
 import com.memecommerce.order.port.usecase.request.PatchOrderRequest;
 import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.request.RefundOrderRequest;
@@ -84,9 +84,19 @@ public final class OrderApiConverter {
     return GetMyOrderPageRequest.of(sub, status, pageRequest);
   }
 
-  public static GetMyProductOrderPageRequest toGetMyProductOrderPageCommand(
+  public static GetMyOrderPageRequest toGetMyOrderPageRequest(
+      String sub, String status, String type, PageRequest pageRequest) {
+    return GetMyOrderPageRequest.of(sub, status, type, pageRequest);
+  }
+
+  public static GetMyItemOrderPageRequest toGetMyProductOrderPageCommand(
       String sub, String status, PageRequest pageRequest) {
-    return GetMyProductOrderPageRequest.of(sub, status, pageRequest);
+    return GetMyItemOrderPageRequest.of(sub, status, pageRequest);
+  }
+
+  public static GetMyItemOrderPageRequest toGetMyItemOrderPageRequest(
+      String sub, String status, String type, PageRequest pageRequest) {
+    return GetMyItemOrderPageRequest.of(sub, status, type, pageRequest);
   }
 
   public static RefundOrderRequest toRefundOrderCommand(RefundDto dto, String orderId, String sub) {

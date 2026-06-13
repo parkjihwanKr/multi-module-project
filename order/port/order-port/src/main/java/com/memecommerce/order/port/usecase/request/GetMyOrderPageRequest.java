@@ -3,6 +3,9 @@ package com.memecommerce.order.port.usecase.request;
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.order.domain.OrderAssert;
+import com.memecommerce.order.domain.entity.OrderType;
+import com.memecommerce.order.port.usecase.query.GetMyOrderPageType;
+import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -10,19 +13,26 @@ import lombok.Getter;
 public class GetMyOrderPageRequest {
   private final String sub;
   private final String status;
+  private final List<OrderType> orderTypes;
   private final PageRequest pageRequest;
 
   @Builder
-  private GetMyOrderPageRequest(String sub, String status, PageRequest pageRequest) {
+  private GetMyOrderPageRequest(String sub, String status, String type, PageRequest pageRequest) {
     DomainAssert.requireNonBlank("sub", sub);
     DomainAssert.requireNonNull("pageRequest", pageRequest);
 
     this.sub = sub;
     this.status = OrderAssert.normalizeStatusOrNull(status);
+    this.orderTypes = GetMyOrderPageType.toOrderTypesOrNull(type);
     this.pageRequest = pageRequest;
   }
 
   public static GetMyOrderPageRequest of(String sub, String status, PageRequest pageRequest) {
-    return new GetMyOrderPageRequest(sub, status, pageRequest);
+    return new GetMyOrderPageRequest(sub, status, null, pageRequest);
+  }
+
+  public static GetMyOrderPageRequest of(
+      String sub, String status, String type, PageRequest pageRequest) {
+    return new GetMyOrderPageRequest(sub, status, type, pageRequest);
   }
 }

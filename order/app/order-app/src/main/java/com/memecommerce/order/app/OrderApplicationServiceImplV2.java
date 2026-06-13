@@ -11,7 +11,7 @@ import com.memecommerce.order.port.app.RefundOrderApplicationServiceV1;
 import com.memecommerce.order.port.app.PatchOrderApplicationServiceV1;
 import com.memecommerce.order.port.usecase.request.CancelOrderRequest;
 import com.memecommerce.order.port.usecase.request.GetMyOrderPageRequest;
-import com.memecommerce.order.port.usecase.request.GetMyProductOrderPageRequest;
+import com.memecommerce.order.port.usecase.request.GetMyItemOrderPageRequest;
 import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.request.RefundOrderRequest;
 import com.memecommerce.order.port.usecase.request.PatchOrderRequest;
@@ -19,8 +19,8 @@ import com.memecommerce.order.port.usecase.response.CancelOrderResponse;
 import com.memecommerce.order.port.usecase.response.PrepareOrderResponse;
 import com.memecommerce.order.port.usecase.response.RefundOrderResponse;
 import com.memecommerce.order.port.usecase.response.PatchOrderResponse;
-import com.memecommerce.order.port.usecase.result.GetMyOrderResult;
-import com.memecommerce.order.port.usecase.result.GetMyProductOrderResult;
+import com.memecommerce.order.port.usecase.response.GetMyOrderResponse;
+import com.memecommerce.order.port.usecase.response.GetMyItemOrderResponse;
 import com.memecommerce.order.port.usecase.request.ConfirmOrderPaymentRequest;
 import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
 import com.memecommerce.order.port.usecase.request.GetOrderRequest;
@@ -55,14 +55,14 @@ public class OrderApplicationServiceImplV2 implements OrderApplicationServiceV2 
   }
 
   @Override
-  public PageResult<GetMyOrderResult> getMySummarizedPage(GetMyOrderPageRequest request) {
-    return queryApplicationService.getMySummarizedPage(request);
+  public PageResult<GetMyOrderResponse> getMySummaryPage(GetMyOrderPageRequest request) {
+    return queryApplicationService.getMySummaryPage(request);
   }
 
   @Override
-  public PageResult<GetMyProductOrderResult> getMyProductSummarizedPage(
-      GetMyProductOrderPageRequest request) {
-    return queryApplicationService.getMyProductSummarizedPage(request);
+  public PageResult<GetMyItemOrderResponse> getMyItemSummaryPage(
+      GetMyItemOrderPageRequest request) {
+    return queryApplicationService.getMyItemSummaryPage(request);
   }
 
   @Override

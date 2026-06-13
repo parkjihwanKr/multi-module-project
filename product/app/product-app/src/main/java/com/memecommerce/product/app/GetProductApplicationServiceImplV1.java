@@ -88,14 +88,4 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
         .filter(product -> product.getStatus() != ProductStatus.DELETED)
         .toList();
   }
-
-  /*
-   * TODO :
-   *   1. Product Option 추가 : 카테고리 의류 선택 시, 상품에는 사이즈 XL, XLL, L, M, S과 같은 표준 사이즈 규정이 필요 - completed
-   *   2. Product Option 추가 : 해당 상품의 색상 또한 고를 수 있어야 함. - completed
-   *   3. Frontend 전용 상품 모두 보기에서 Product/MemeEmoji/Emoji 상품을 Page화한 페이지를 반환 - commerce-catalog 모듈 추가
-   *   4. Product Search 응답 화면 필요 여부 확인 - commerce-catalog의 keyword 검색으로 흡수 검토
-   *   5. Frontend 전용 MyPage 처리 방식 검토 - commerce-catalog가 아니라 my-commerce 또는 my-page 모듈 분리 검토
-   *   6. emoji/meme-emoji 통합 조회 핸들러 필요 여부 - commerce-catalog의 type 필터로 처리
-   */
 }
