@@ -63,7 +63,6 @@ public class ConfirmPaymentPolicyImplV1 implements ConfirmPaymentPolicy {
             || ORDER_STATUS_PAYMENT_PENDING.equals(orderSnapshot.getStatus()),
         "주문 상태는 결제 확정 가능한 상태여야 합니다.");
 
-    // 5) PG 승인 결과 검증
     validateProviderResult(orderSnapshot, providerConfirmResult);
 
     String reservationStatus =
