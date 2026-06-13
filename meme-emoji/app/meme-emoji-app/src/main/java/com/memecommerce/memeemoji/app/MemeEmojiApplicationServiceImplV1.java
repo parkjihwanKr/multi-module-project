@@ -62,6 +62,7 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
     return rejectMemeEmojiApplicationService.rejectDraft(request);
   }
 
+  @Deprecated
   @Override
   public ConfirmMemeEmojiPaymentResponse confirmPayment(ConfirmMemeEmojiPaymentRequest request) {
     return confirmMemeEmojiApplicationService.confirmPayment(request);
