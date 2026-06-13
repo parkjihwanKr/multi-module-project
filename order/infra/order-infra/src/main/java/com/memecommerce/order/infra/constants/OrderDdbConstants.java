@@ -4,6 +4,7 @@ public final class OrderDdbConstants {
   private OrderDdbConstants() {}
 
   public static final String FIELD_ID = "id";
+  public static final String FIELD_ORDER_TYPE = "orderType";
   public static final String FIELD_PRODUCT_ID = "productId";
   public static final String FIELD_PRICE = "price";
   public static final String FIELD_TOTAL_PRICE = "totalPrice";
@@ -37,6 +38,7 @@ public final class OrderDdbConstants {
   public static final String FIELD_SHIPPING_MEMO = "shippingMemo";
   public static final String OUTBOX_FIELD_ID = "id";
   public static final String OUTBOX_FIELD_ORDER_ID = "orderId";
+  public static final String OUTBOX_FIELD_ORDER_TYPE = "orderType";
   public static final String OUTBOX_FIELD_PRODUCT_ID = "productId";
   public static final String OUTBOX_FIELD_QTY = "qty";
   public static final String OUTBOX_FIELD_ORDERED_SUB = "orderedSub";
@@ -65,6 +67,7 @@ public final class OrderDdbConstants {
 
   public static final String NAME_PK = "#pk";
   public static final String NAME_ID = "#id";
+  public static final String NAME_ORDER_TYPE = "#orderType";
   public static final String NAME_ST = "#st";
   public static final String NAME_STATUS = "#status";
   public static final String NAME_ORDERED_SUB = "#orderedSub";
@@ -113,6 +116,7 @@ public final class OrderDdbConstants {
   public static final String VALUE_SUB = ":sub";
   public static final String VALUE_IDEMPOTENCY_KEY = ":idem";
   public static final String VALUE_PRODUCT_ID = ":productId";
+  public static final String VALUE_ORDER_TYPE = ":orderType";
   public static final String VALUE_QUANTITY = ":qty";
   public static final String VALUE_PAYMENT_KEY = ":paymentKey";
   public static final String VALUE_PAYMENT_PROVIDER = ":paymentProvider";

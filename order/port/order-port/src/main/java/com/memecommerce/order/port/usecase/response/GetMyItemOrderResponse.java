@@ -1,4 +1,4 @@
-package com.memecommerce.order.port.usecase.result;
+package com.memecommerce.order.port.usecase.response;
 
 import com.memecommerce.order.domain.entity.Order;
 import java.math.BigDecimal;
@@ -7,8 +7,9 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class GetMyOrderResult {
+public class GetMyItemOrderResponse {
   private final String id;
+  private final String orderType;
   private final String productId;
   private final Long quantity;
   private final String productOwnerNickname;
@@ -22,9 +23,10 @@ public class GetMyOrderResult {
   private final String paymentMethod;
   private final String productCoverImageKey;
 
-  public static GetMyOrderResult toGetMyOrderResult(Order order) {
-    return GetMyOrderResult.builder()
+  public static GetMyItemOrderResponse toGetMyProductOrderResult(Order order) {
+    return GetMyItemOrderResponse.builder()
         .id(order.getId())
+        .orderType(order.getOrderType().getCode())
         .productId(order.getProductId())
         .orderStatus(order.getStatus().getCode())
         .quantity(order.getQuantity())

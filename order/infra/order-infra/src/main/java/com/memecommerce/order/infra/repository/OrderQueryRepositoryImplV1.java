@@ -3,6 +3,7 @@ package com.memecommerce.order.infra.repository;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.infra.constants.OrderDdbConstants;
@@ -160,6 +161,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
   public PageResult<Order> findMyOrderPage(
       String orderedSub,
       String status,
+      List<OrderType> orderTypes,
       PageRequest pageRequest) {
 
     // 1) 내 주문 목록 페이지 조회 요청값 검증
@@ -172,6 +174,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
         OrderDdbConstants.VALUE_ORDERED_SUB,
         orderedSub,
         status,
+        orderTypes,
         pageRequest,
         cursor -> exclusiveStartKeyForMyOrder(orderedSub, cursor),
         OrderQueryRepositoryImplV1::encodeMyOrderCursor);
@@ -181,6 +184,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
   public PageResult<Order> findMyProductOrderPage(
       String productOwnerSub,
       String status,
+      List<OrderType> orderTypes,
       PageRequest pageRequest) {
 
     // 1) 내 상품 주문 목록 페이지 조회 요청값 검증
@@ -193,6 +197,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
         OrderDdbConstants.VALUE_PRODUCT_OWNER_SUB,
         productOwnerSub,
         status,
+        orderTypes,
         pageRequest,
         cursor -> exclusiveStartKeyForMyProduct(productOwnerSub, cursor),
         OrderQueryRepositoryImplV1::encodeMyProductCursor);
@@ -204,6 +209,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
       String partitionKeyToken,
       String partitionValue,
       String status,
+      List<OrderType> orderTypes,
       PageRequest pageRequest,
       java.util.function.Function<String, Map<String, AttributeValue>> cursorDecoder,
       java.util.function.Function<Map<String, AttributeValue>, String> cursorEncoder) {
@@ -227,9 +233,9 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
               .indexName(indexName)
               .keyConditionExpression(keyConditionExpression)
               .expressionAttributeValues(
-                  buildStatusFilterValues(partitionKeyToken, partitionValue, status))
-              .expressionAttributeNames(buildStatusFilterNames(status))
-              .filterExpression(buildNotDeletedStatusFilterExpression(status))
+                  buildPageFilterValues(partitionKeyToken, partitionValue, status, orderTypes))
+              .expressionAttributeNames(buildPageFilterNames(status, orderTypes))
+              .filterExpression(buildPageFilterExpression(status, orderTypes))
               .scanIndexForward(false)
               .limit(pageRequest.getSize() + 1);
 
@@ -288,7 +294,8 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
     return PageResult.of(orders, nextCursor);
   }
 
-  private static Map<String, String> buildStatusFilterNames(String status) {
+  private static Map<String, String> buildPageFilterNames(
+      String status, List<OrderType> orderTypes) {
     // 1) 삭제 제외 필터에 필요한 필드명 매핑
     Map<String, String> names = new HashMap<>();
     names.put(OrderDdbConstants.NAME_IS_DELETED, OrderDdbConstants.FIELD_IS_DELETED);
@@ -297,14 +304,18 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
     if (status != null && !status.isBlank()) {
       names.put(OrderDdbConstants.NAME_STATUS, OrderDdbConstants.FIELD_STATUS);
     }
+    if (hasOrderTypeFilter(orderTypes)) {
+      names.put(OrderDdbConstants.NAME_ORDER_TYPE, OrderDdbConstants.FIELD_ORDER_TYPE);
+    }
 
     return names;
   }
 
-  private static Map<String, AttributeValue> buildStatusFilterValues(
+  private static Map<String, AttributeValue> buildPageFilterValues(
       String partitionKeyToken,
       String partitionValue,
-      String status) {
+      String status,
+      List<OrderType> orderTypes) {
 
     // 1) Query와 FilterExpression에 필요한 값 매핑
     Map<String, AttributeValue> values = new HashMap<>();
@@ -313,12 +324,51 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
     if (status != null && !status.isBlank()) {
       values.put(OrderDdbConstants.VALUE_STATUS, AttributeValue.fromS(status));
     }
+    if (hasOrderTypeFilter(orderTypes)) {
+      for (int i = 0; i < orderTypes.size(); i++) {
+        values.put(orderTypeValueToken(i), AttributeValue.fromS(orderTypes.get(i).getCode()));
+      }
+    }
 
     // 3) 삭제되지 않은 주문 필터와 파티션 키 값 추가
     values.put(OrderDdbConstants.VALUE_FALSE, AttributeValue.fromBool(false));
     values.put(partitionKeyToken, AttributeValue.fromS(partitionValue));
 
     return values;
+  }
+
+  private static String buildPageFilterExpression(String status, List<OrderType> orderTypes) {
+    List<String> expressions = new ArrayList<>();
+    expressions.add("(" + OrderDdbConstants.CONDITION_FILTER_NOT_DELETED + ")");
+
+    if (status != null && !status.isBlank()) {
+      expressions.add(OrderDdbConstants.NAME_STATUS + " = " + OrderDdbConstants.VALUE_STATUS);
+    }
+    if (hasOrderTypeFilter(orderTypes)) {
+      expressions.add(
+          OrderDdbConstants.NAME_ORDER_TYPE
+              + " IN ("
+              + orderTypeValueTokens(orderTypes)
+              + ")");
+    }
+
+    return String.join(" AND ", expressions);
+  }
+
+  private static boolean hasOrderTypeFilter(List<OrderType> orderTypes) {
+    return orderTypes != null && !orderTypes.isEmpty();
+  }
+
+  private static String orderTypeValueTokens(List<OrderType> orderTypes) {
+    List<String> tokens = new ArrayList<>();
+    for (int i = 0; i < orderTypes.size(); i++) {
+      tokens.add(orderTypeValueToken(i));
+    }
+    return String.join(", ", tokens);
+  }
+
+  private static String orderTypeValueToken(int index) {
+    return OrderDdbConstants.VALUE_ORDER_TYPE + index;
   }
 
   private static String buildNotDeletedStatusFilterExpression(String status) {

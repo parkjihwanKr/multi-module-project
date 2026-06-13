@@ -2,6 +2,7 @@ package com.memecommerce.order.port.usecase.txn.command;
 
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.order.domain.OrderAssert;
+import com.memecommerce.order.domain.entity.OrderType;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -12,6 +13,7 @@ public class DraftPrepareCommand {
   private final String currentOrderId;
   private final String idempotencyKey;
   private final String orderedSub;
+  private final OrderType orderType;
 
   // 상품
   private final String productId;
@@ -27,26 +29,24 @@ public class DraftPrepareCommand {
   @Builder
   private DraftPrepareCommand(
       String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, String productId, long quantity, long amount,
+      String orderedSub, OrderType orderType, String productId, long quantity, long amount,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
     DomainAssert.requireNonBlank("prevOrderId", prevOrderId);
     DomainAssert.requireNonBlank("currentOrderId", currentOrderId);
     OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     DomainAssert.requireNonBlank("orderedSub", orderedSub);
+    DomainAssert.requireNonNull("orderType", orderType);
 
     DomainAssert.requireNonBlank("productId", productId);
     OrderAssert.requirePositiveQuantity(quantity);
     DomainAssert.requirePositive("amount", amount);
 
-    DomainAssert.requireNonBlank("recipientName", recipientName);
-    DomainAssert.requireNonBlank("recipientAddress", recipientAddress);
-    DomainAssert.requireNonBlank("recipientPhoneNumber", recipientPhoneNumber);
-
     this.prevOrderId = prevOrderId;
     this.currentOrderId = currentOrderId;
     this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     this.orderedSub = orderedSub;
+    this.orderType = orderType;
 
     this.productId = productId;
     this.quantity = OrderAssert.requirePositiveQuantity(quantity);
@@ -63,11 +63,32 @@ public class DraftPrepareCommand {
       String orderedSub, String productId, long amount, long quantity,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
+    return of(
+        prevOrderId,
+        currentOrderId,
+        idempotencyKey,
+        orderedSub,
+        OrderType.PRODUCT,
+        productId,
+        amount,
+        quantity,
+        recipientName,
+        recipientAddress,
+        recipientPhoneNumber,
+        shippingMemo);
+  }
+
+  public static DraftPrepareCommand of(
+      String prevOrderId, String currentOrderId, String idempotencyKey,
+      String orderedSub, OrderType orderType, String productId, long amount, long quantity,
+      String recipientName, String recipientAddress, String recipientPhoneNumber,
+      String shippingMemo) {
     return DraftPrepareCommand.builder()
         .prevOrderId(prevOrderId)
         .currentOrderId(currentOrderId)
         .idempotencyKey(idempotencyKey)
         .orderedSub(orderedSub)
+        .orderType(orderType)
         .productId(productId)
         .amount(amount)
         .quantity(quantity)

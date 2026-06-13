@@ -394,9 +394,9 @@ Resources:
   GetMyProductOrdersFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "get-my-product-order-summary-page-adapters-${DeployEnv}"
+      FunctionName: !Sub "get-my-item-order-summary-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.GetMyProductOrderSummaryPageHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.GetMyItemOrderSummaryPageHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket

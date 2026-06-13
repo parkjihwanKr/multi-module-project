@@ -11,6 +11,8 @@ dependencies {
     implementation project(":payment:port:payment-port")
     implementation project(":notification:port:notification-port")
     implementation project(":cart:port:cart-port")
+    implementation project(":emoji:port:emoji-port")
+    implementation project(":meme-emoji:port:meme-emoji-port")
 
     implementation project(':platform:core')
     implementation project(':platform:aws:ddb')

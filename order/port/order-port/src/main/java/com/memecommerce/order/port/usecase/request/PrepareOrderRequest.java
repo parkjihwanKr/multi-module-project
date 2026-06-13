@@ -1,8 +1,9 @@
 package com.memecommerce.order.port.usecase.request;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.domain.DomainStrings;
 import com.memecommerce.order.domain.OrderAssert;
+import com.memecommerce.order.domain.entity.OrderType;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
@@ -11,7 +12,8 @@ import lombok.Getter;
 public class PrepareOrderRequest {
   private final String orderedSub;
   private final String idempotencyKey;
-  private final String productId;
+  private final String targetId;
+  private final OrderType targetType;
   private final long quantity;
   private final BigDecimal totalPrice;
   private final boolean overwriteExisting;
@@ -25,7 +27,8 @@ public class PrepareOrderRequest {
   private PrepareOrderRequest(
       String orderedSub,
       String idempotencyKey,
-      String productId,
+      String targetId,
+      String targetType,
       long quantity,
       BigDecimal totalPrice,
       boolean overwriteExisting,
@@ -34,12 +37,13 @@ public class PrepareOrderRequest {
       String recipientPhoneNumber,
       String recipientAddress,
       String shippingMemo) {
-    this.orderedSub = DomainAssert.requireNonBlank("orderedSub", orderedSub);
+    this.orderedSub = ValidationAssert.requireNonBlank("orderedSub", orderedSub);
     this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
-    this.productId = DomainAssert.requireNonBlank("productId", productId);
+    this.targetId = ValidationAssert.requireNonBlank("targetId", targetId);
+    this.targetType = OrderType.from(targetType);
     this.quantity = OrderAssert.requirePositiveQuantity(quantity);
 
-    this.totalPrice = DomainAssert.requireNonNull("totalPrice", totalPrice);
+    this.totalPrice = ValidationAssert.requireNonNull("totalPrice", totalPrice);
     if (totalPrice.signum() < 0) {
       throw new IllegalArgumentException("totalPrice must be non-negative");
     }
@@ -47,15 +51,19 @@ public class PrepareOrderRequest {
     this.overwriteExisting = overwriteExisting;
     this.useProfileShippingInfo = useProfileShippingInfo;
 
-    if (Boolean.TRUE.equals(useProfileShippingInfo)) {
+    if (this.targetType != OrderType.PRODUCT) {
+      this.recipientName = DomainStrings.trimToNull(recipientName);
+      this.recipientPhoneNumber = DomainStrings.trimToNull(recipientPhoneNumber);
+      this.recipientAddress = DomainStrings.trimToNull(recipientAddress);
+    } else if (Boolean.TRUE.equals(useProfileShippingInfo)) {
       this.recipientName = DomainStrings.trimToNull(recipientName);
       this.recipientPhoneNumber = DomainStrings.trimToNull(recipientPhoneNumber);
       this.recipientAddress = DomainStrings.trimToNull(recipientAddress);
     } else {
-      this.recipientName = DomainAssert.requireNonBlank("recipientName", recipientName);
+      this.recipientName = ValidationAssert.requireNonBlank("recipientName", recipientName);
       this.recipientPhoneNumber =
-          DomainAssert.requireNonBlank("recipientPhoneNumber", recipientPhoneNumber);
-      this.recipientAddress = DomainAssert.requireNonBlank("recipientAddress", recipientAddress);
+          ValidationAssert.requireNonBlank("recipientPhoneNumber", recipientPhoneNumber);
+      this.recipientAddress = ValidationAssert.requireNonBlank("recipientAddress", recipientAddress);
     }
 
     this.shippingMemo = DomainStrings.trimToNull(shippingMemo);
@@ -64,7 +72,8 @@ public class PrepareOrderRequest {
   public static PrepareOrderRequest of(
       String orderedSub,
       String idempotencyKey,
-      String productId,
+      String targetId,
+      String targetType,
       long quantity,
       BigDecimal totalPrice,
       boolean overwriteExisting,
@@ -73,17 +82,19 @@ public class PrepareOrderRequest {
       String recipientPhoneNumber,
       String recipientAddress,
       String shippingMemo) {
-    return new PrepareOrderRequest(
-        orderedSub,
-        idempotencyKey,
-        productId,
-        quantity,
-        totalPrice,
-        overwriteExisting,
-        useProfileShippingInfo,
-        recipientName,
-        recipientPhoneNumber,
-        recipientAddress,
-        shippingMemo);
+    return PrepareOrderRequest.builder()
+        .orderedSub(orderedSub)
+        .idempotencyKey(idempotencyKey)
+        .targetId(targetId)
+        .targetType(targetType)
+        .quantity(quantity)
+        .totalPrice(totalPrice)
+        .overwriteExisting(overwriteExisting)
+        .useProfileShippingInfo(useProfileShippingInfo)
+        .recipientName(recipientName)
+        .recipientPhoneNumber(recipientPhoneNumber)
+        .recipientAddress(recipientAddress)
+        .shippingMemo(shippingMemo)
+        .build();
   }
 }

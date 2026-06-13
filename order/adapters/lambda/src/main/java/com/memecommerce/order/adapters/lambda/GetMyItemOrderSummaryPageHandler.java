@@ -14,7 +14,7 @@ import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
-import com.memecommerce.order.port.usecase.result.GetMyProductOrderResult;
+import com.memecommerce.order.port.usecase.response.GetMyItemOrderResponse;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -22,10 +22,10 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Map;
 
-// get-my-product-orders-handler-
-// Lambda Func name : get-my-product-order-summary-page-adapters
-// Route Path : GET /v1/orders/summarized?cursor=xxx&size=10&status=PAYMENT_PENDING
-public class GetMyProductOrderSummaryPageHandler
+// Lambda Func name : get-my-item-order-summary-page-adapters
+// Route Path : GET /v1/orders/summarized?cursor=xxx&size=10&status=PAYMENT_PENDING&type="EMOJI_ITEM"
+// type : PRODUCT, EMOJI_ITEM (MEME_EMOJI && EMOJI), EMOJI, MEME_EMOJI
+public class GetMyItemOrderSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private static final OrderApplicationServiceV2 orderApplicationService
       = PlatformWiring.orderApplicationService();
@@ -55,17 +55,18 @@ public class GetMyProductOrderSummaryPageHandler
           qs.get(PageQueryParamNames.SIZE), itemSize,
           PageRequestDefaults.MIN_SIZE, PageRequestDefaults.MAX_SIZE);
       String status = PageRequest.trimToNull(qs.get(PageQueryParamNames.STATUS));
+      String type = PageRequest.trimToNull(qs.get("type"));
 
       // 3) PageRequest 조립
       PageRequest pageRequest = PageRequest.of(size, cursor);
 
       // 4) 나의 상품 주문 현황 조회
-      PageResult<GetMyProductOrderResult> myPageResult =
-          orderApplicationService.getMyProductSummarizedPage(
-              OrderApiConverter.toGetMyProductOrderPageCommand(sub, status, pageRequest));
+      PageResult<GetMyItemOrderResponse> myPageResult =
+          orderApplicationService.getMyItemSummaryPage(
+              OrderApiConverter.toGetMyItemOrderPageRequest(sub, status, type, pageRequest));
 
       // 5) 나의 상품 주문 현황 최종 응답
-      StandardResponse<PageResult<GetMyProductOrderResult>> payload = StandardResponse.ok(myPageResult);
+      StandardResponse<PageResult<GetMyItemOrderResponse>> payload = StandardResponse.ok(myPageResult);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException iae) {
       return ApiErrorResponses.badRequest(

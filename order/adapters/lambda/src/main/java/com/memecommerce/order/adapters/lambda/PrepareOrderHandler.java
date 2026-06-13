@@ -4,11 +4,12 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.order.api.converter.OrderApiConverter;
@@ -18,7 +19,6 @@ import com.memecommerce.order.port.usecase.response.PrepareOrderResponse;
 import com.memecommerce.platform.core.http.HttpHeaders;
 import com.memecommerce.platform.core.idempotency.IdempotencyKeyValidator;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
@@ -57,7 +57,10 @@ public class PrepareOrderHandler
 
     String sub = AuthClaims.extractSub(request);
     if (sub == null || sub.isBlank()) {
-      return ApiErrorResponses.forbidden("UNAUTHORIZED", "?占쏀슚???占쎌슜???占쎈낫媛 ?占쎌뒿?占쎈떎.", t0);
+      return ApiErrorResponses.forbidden(
+          GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+          GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(),
+          t0);
     }
 
     try {
