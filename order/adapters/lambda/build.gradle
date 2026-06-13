@@ -11,9 +11,6 @@ dependencies {
 
     implementation project(":order:api:order-api")
     implementation project(":order:port:order-port")
-    implementation project(":order:wiring:order-wiring")
-    implementation project(":payment:api:payment-api")
-    implementation project(":payment:port:payment-port")
     implementation project(":platform:core")
     implementation project(":platform:wiring")
 

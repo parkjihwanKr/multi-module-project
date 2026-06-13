@@ -27,19 +27,19 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
 
   @Override
   public Payment create(CreatePaymentCommand command) {
-    // 1) 현재 시간 조회
+    // 1) ?꾩옱 ?쒓컙 議고쉶
     Instant now = Instant.now(clock);
     
-    // 2) Payment 조립 - Order 전용
+    // 2) Payment 議곕┰ - Order ?꾩슜
     Payment payment = paymentFactory.of(
-        command.getProductId(), command.getOrderId(), command.getIdempotencyKey(),
+        command.getItemTargetId(), command.getOrderId(), command.getIdempotencyKey(),
         command.getProductQty(), command.getProvider(), command.getPrice(),
         command.getProviderPaymentKey(), command.getProviderStatus(), now);
 
-    // 3) Payment 저장
+    // 3) Payment ???
     paymentAtomicRepository.create(payment);
 
-    // 4) 반환
+    // 4) 諛섑솚
     return payment;
   }
 
@@ -51,7 +51,7 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
         paymentFactory.target(
             targetType,
             command.getTargetId(),
-            command.getProductId(),
+            command.getItemTargetId(),
             command.getIdempotencyKey(),
             command.getProductQty(),
             command.getProvider(),
@@ -70,17 +70,17 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
   
   @Override
   public Payment confirmSync(ConfirmPaymentCommand command) {
-    // 1) Payment 조립
+    // 1) Payment 議곕┰
     Payment payment = paymentFactory.of(
-        command.getOrderId(), command.getProductId(), command.getIdempotencyKey(),
+        command.getOrderId(), command.getItemTargetId(), command.getIdempotencyKey(),
         command.getProvider(), command.getPaymentKey(), command.getProviderMethod(),
         command.getCurrency(), command.getAmount(), command.getApprovedAt(),
         command.getRawReceipt(), command.getProductQty());
 
-    // 2) Payment 저장 및 후속 처리를 위한 Outbox에 담아서 처리
+    // 2) Payment ???諛??꾩냽 泥섎━瑜??꾪븳 Outbox???댁븘??泥섎━
     paymentTxnRepository.confirmSync(payment);
 
-    // 3) 반환
+    // 3) 諛섑솚
     return payment;
   }
 

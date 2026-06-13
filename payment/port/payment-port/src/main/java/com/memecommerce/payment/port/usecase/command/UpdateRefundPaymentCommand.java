@@ -12,22 +12,22 @@ import lombok.Getter;
 public class UpdateRefundPaymentCommand {
 
   private final String orderId;
-  private final String productId;
+  private final String itemTargetId;
   private final long ver;
   private final String paymentKeyId;
   private final String paymentIntentId;
 
   public UpdateRefundPaymentCommand(
       String orderId,
-      String productId,
+      String itemTargetId,
       long ver,
       String paymentKeyId,
       String paymentIntentId) {
 
-    validateAll(orderId, productId, ver, paymentKeyId, paymentIntentId);
+    validateAll(orderId, itemTargetId, ver, paymentKeyId, paymentIntentId);
 
     this.orderId = orderId;
-    this.productId = productId;
+    this.itemTargetId = itemTargetId;
     this.ver = ver;
     this.paymentKeyId = paymentKeyId;
     this.paymentIntentId = paymentIntentId;
@@ -35,21 +35,21 @@ public class UpdateRefundPaymentCommand {
 
   private static void validateAll(
       String orderId,
-      String productId,
+      String itemTargetId,
       long ver,
       String paymentKeyId,
       String paymentIntentId) {
 
-    // 1) ?꾨뱶 寃利?
+    // 1) ?袁⑤굡 野꺜筌?
     ValidationAssert.ValidationErrors errors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("orderId", orderId),
-            () -> ValidationAssert.requireNonBlank("productId", productId),
+            () -> ValidationAssert.requireNonBlank("itemTargetId", itemTargetId),
             () -> ValidationAssert.requirePositive("ver", ver),
             () -> ValidationAssert.requireNonBlank("paymentKeyId", paymentKeyId),
             () -> ValidationAssert.requireNonBlank("paymentIntentId", paymentIntentId));
 
-    // 2) 寃곗젣 ?덉쇅濡?蹂??
+    // 2) 野껉퀣????됱뇚嚥?癰궰??
     if (errors.hasErrors()) {
       throw new PaymentCustomException(
           PaymentExceptionCode.REQUIRED_FIELDS,
@@ -59,14 +59,14 @@ public class UpdateRefundPaymentCommand {
 
   public static UpdateRefundPaymentCommand of(
       String orderId,
-      String productId,
+      String itemTargetId,
       long ver,
       String paymentKeyId,
       String paymentIntentId) {
 
     return UpdateRefundPaymentCommand.builder()
         .orderId(orderId)
-        .productId(productId)
+        .itemTargetId(itemTargetId)
         .ver(ver)
         .paymentKeyId(paymentKeyId)
         .paymentIntentId(paymentIntentId)

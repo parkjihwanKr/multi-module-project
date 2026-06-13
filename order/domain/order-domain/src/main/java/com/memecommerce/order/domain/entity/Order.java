@@ -17,7 +17,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 public final class Order {
   private final String id;                    // 테이블 PK (HASH)
   private final OrderType orderType;
-  private final String productId;             // 상품 ID
+  private final String targetId;
   private final BigDecimal price;             // GSI: StatusPriceIndex의 SK
   private final BigDecimal totalPrice;
   private final Long quantity;
@@ -65,7 +65,10 @@ public final class Order {
   @DynamoDbSecondarySortKey(
       indexNames = {
           "orderedSubProductIdIndex" })
-  public String getProductId() { return productId; }
+  public String getTargetId() { return targetId; }
+
+  @Deprecated
+  public String getProductId() { return targetId; }
 
   @DynamoDbAttribute("createdAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
@@ -158,7 +161,7 @@ public final class Order {
   public static final class Builder {
     private String id;            // 테이블 PK (HASH)
     private OrderType orderType = OrderType.PRODUCT;
-    private String productId;     // 상품 ID
+    private String targetId;
     private BigDecimal price;           // GSI: StatusPriceIndex의 SK
     private BigDecimal totalPrice;
     private Long quantity;
@@ -191,7 +194,9 @@ public final class Order {
       this.orderType = v == null ? OrderType.PRODUCT : v;
       return this;
     }
-    public Builder productId(String v) { this.productId = v; return this; }
+    public Builder targetId(String v) { this.targetId = v; return this; }
+    @Deprecated
+    public Builder productId(String v) { this.targetId = v; return this; }
 
     public Builder price(BigDecimal v) { this.price = v; return this; }
     public Builder totalPrice(BigDecimal v) { this.totalPrice = v; return this; }
@@ -224,7 +229,7 @@ public final class Order {
 
     public Order build() {
       return new Order(
-          id, orderType, productId, price, totalPrice, quantity,
+          id, orderType, targetId, price, totalPrice, quantity,
           status, createdAt, updatedAt, paidAt, ver,
           orderedSub, productOwnerSub, productOwnerNickname,
           idempotencyKey, paymentProvider, paymentMethod, productCoverImageKey,
@@ -239,7 +244,7 @@ public final class Order {
     return Builder.builder()
         .id(id)
         .orderType(getOrderType())
-        .productId(productId)
+        .targetId(targetId)
         .price(price)
         .totalPrice(totalPrice)
         .quantity(quantity)

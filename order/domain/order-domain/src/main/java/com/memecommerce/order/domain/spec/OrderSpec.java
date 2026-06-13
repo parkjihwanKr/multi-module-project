@@ -13,7 +13,7 @@ public final class OrderSpec {
 
   @Getter
   public static final class Prepare {
-    private final String productId;
+    private final String targetId;
     private final BigDecimal price;          // 상품 하나 가격
     private final Long quantity;
     private final BigDecimal totalPrice;
@@ -29,13 +29,13 @@ public final class OrderSpec {
 
     @Builder(toBuilder = true)
     private Prepare(
-        String productId, BigDecimal price, Long quantity,
+        String targetId, BigDecimal price, Long quantity,
         BigDecimal totalPrice, String productStatus, String orderedSub,
         Boolean overwriteExisting, String productOwnerSub, Boolean useProfileShippingInfo,
         String recipientName, String recipientPhoneNumber,
         String recipientAddress, String shippingMemo) {
 
-      this.productId = DomainAssert.requireNonBlank("productId", productId);
+      this.targetId = DomainAssert.requireNonBlank("targetId", targetId);
       this.price = DomainAssert.requireNonNull("price", price);
       this.quantity = DomainAssert.requireNonNull("quantity", quantity);
       this.productStatus = DomainAssert.requireNonBlank("productStatus", productStatus);
@@ -86,7 +86,7 @@ public final class OrderSpec {
   @Getter
   public static final class Create {
     private final String id;                 // orderId
-    private final String productId;
+    private final String targetId;
     private final BigDecimal price;          // 상품 하나 가격
     private final Long quantity;
     private final BigDecimal totalPrice;
@@ -101,13 +101,13 @@ public final class OrderSpec {
 
     @Builder(toBuilder = true)
     private Create(
-        String id, String productId, BigDecimal price, Long quantity,
+        String id, String targetId, BigDecimal price, Long quantity,
         BigDecimal totalPrice, String productStatus, String idempotencyKey,
         String orderedSub, String paymentKey, String paymentProvider,
         String paymentMethod) {
 
       this.id = id;
-      this.productId = DomainAssert.requireNonBlank("productId", productId);
+      this.targetId = DomainAssert.requireNonBlank("targetId", targetId);
       this.price = DomainAssert.requireNonNull("price", price);
       this.quantity = DomainAssert.requireNonNull("quantity", quantity);
       this.productStatus = DomainAssert.requireNonBlank("productStatus", productStatus);
@@ -137,7 +137,7 @@ public final class OrderSpec {
   @Getter
   public static final class Cancel {
     private final String id;                 // orderId
-    private final String productId;
+    private final String targetId;
     private final String paymentKey;
     private final Long amount;
     private final String productStatus;
@@ -148,12 +148,12 @@ public final class OrderSpec {
 
     @Builder(toBuilder = true)
     private Cancel(
-        String id, String productId, String paymentKey,
+        String id, String targetId, String paymentKey,
         Long amount, String productStatus, String idempotencyKey,
         String orderedSub, String reasonCode, String reason) {
 
       this.id = DomainAssert.requireNonBlank("id", id);
-      this.productId = DomainAssert.requireNonBlank("productId", productId);
+      this.targetId = DomainAssert.requireNonBlank("targetId", targetId);
       this.paymentKey = DomainAssert.requireNonBlank("paymentKey", paymentKey);
       this.productStatus = DomainAssert.requireNonBlank("productStatus", productStatus);
       this.idempotencyKey = DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
@@ -175,12 +175,12 @@ public final class OrderSpec {
   @Getter
   public static final class Payment {
     private final String orderId;
-    private final String productId;
+    private final String targetId;
     private final BigDecimal totalPrice;
 
     @Builder(toBuilder = true)
-    private Payment(String orderId, String productId, BigDecimal totalPrice) {
-      this.productId = DomainAssert.requireNonBlank("productId", productId);
+    private Payment(String orderId, String targetId, BigDecimal totalPrice) {
+      this.targetId = DomainAssert.requireNonBlank("targetId", targetId);
       this.orderId = DomainAssert.requireNonBlank("orderId", orderId);
       this.totalPrice = DomainAssert.requireNonNull("totalPrice", totalPrice);
     }

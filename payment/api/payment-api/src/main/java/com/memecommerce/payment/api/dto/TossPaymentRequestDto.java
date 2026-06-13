@@ -11,77 +11,77 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * Toss 결제 요청 DTO 묶음 (Confirm/Cancel/Delete)
- * - Confirm: Toss Payments Confirm API에 전달
- * - Cancel : Toss 결제 취소 API에 전달(부분/전체 취소)
- * - Delete : 내부 도메인에서 Payment 레코드/멱등 레코드 정리 등 관리용
+ * Toss 寃곗젣 ?붿껌 DTO 臾띠쓬 (Confirm/Cancel/Delete)
+ * - Confirm: Toss Payments Confirm API???꾨떖
+ * - Cancel : Toss 寃곗젣 痍⑥냼 API???꾨떖(遺遺??꾩껜 痍⑥냼)
+ * - Delete : ?대? ?꾨찓?몄뿉??Payment ?덉퐫??硫깅벑 ?덉퐫???뺣━ ??愿由ъ슜
  */
 public class TossPaymentRequestDto {
 
-  /** Confirm 요청 바디 */
+  /** Confirm ?붿껌 諛붾뵒 */
   @Getter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
   public static class ConfirmDto {
-    @NotBlank(message = "paymentKey는 필수 입력란입니다.")
+    @NotBlank(message = "paymentKey???꾩닔 ?낅젰??낅땲??")
     private String paymentKey;
 
-    /** 주문 ID (서비스 내부 orderId) */
-    @NotBlank(message = "productId는 필수 입력란입니다.")
-    private String productId;
+    /** 二쇰Ц ID (?쒕퉬???대? orderId) */
+    @NotBlank(message = "itemTargetId???꾩닔 ?낅젰??낅땲??")
+    private String itemTargetId;
 
-    /** 결제 금액 (프런트/주문 총액과 일치) */
-    @NotNull(message = "amount는 필수 입력란입니다.")
-    @Positive(message = "amount는 양수만 가능합니다.")
+    /** 寃곗젣 湲덉븸 (?꾨윴??二쇰Ц 珥앹븸怨??쇱튂) */
+    @NotNull(message = "amount???꾩닔 ?낅젰??낅땲??")
+    @Positive(message = "amount???묒닔留?媛?ν빀?덈떎.")
     private Long amount;
 
-    /** 멱등 키(중복 Confirm 방지) */
-    @NotBlank(message = "idempotencyKey는 필수 입력란입니다.")
-    @Size(min = 8, max = 128, message = "idempotencyKey는 최소 8, 최대 128자까지 가능합니다.")
+    /** 硫깅벑 ??以묐났 Confirm 諛⑹?) */
+    @NotBlank(message = "idempotencyKey???꾩닔 ?낅젰??낅땲??")
+    @Size(min = 8, max = 128, message = "idempotencyKey??理쒖냼 8, 理쒕? 128?먭퉴吏 媛?ν빀?덈떎.")
     @Pattern(
         regexp = "^[A-Za-z0-9._:-]+$",
-        message = "idempotencyKey는 아래의 문자만 가능합니다.(A-Za-z0-9 . _ : -)")
+        message = "idempotencyKey???꾨옒??臾몄옄留?媛?ν빀?덈떎.(A-Za-z0-9 . _ : -)")
     private String idempotencyKey;
 
-    /** 통화 (기본 KRW) */
+    /** ?듯솕 (湲곕낯 KRW) */
     @Pattern(
         regexp = "^[A-Z]{3}$",
-        message = "currency는 ISO-4217 입력만 가능합니다. (e.g., KRW)")
+        message = "currency??ISO-4217 ?낅젰留?媛?ν빀?덈떎. (e.g., KRW)")
     private String currency = "KRW";
   }
 
-  /** Cancel 요청 바디 (부분/전체 취소 공용) */
+  /** Cancel ?붿껌 諛붾뵒 (遺遺??꾩껜 痍⑥냼 怨듭슜) */
   @Getter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
   public static class CancelDto {
-    /** Toss 결제 키 */
-    @NotBlank(message = "paymentKey는 필수 입력란입니다.")
+    /** Toss 寃곗젣 ??*/
+    @NotBlank(message = "paymentKey???꾩닔 ?낅젰??낅땲??")
     private String paymentKey;
 
-    /** 취소 금액(부분 취소 지원). 전체 취소 시 결제 금액과 동일 */
-    @NotNull(message = "cancelAmount는 필수 입력란입니다.")
-    @Positive(message = "cancelAmount는 양수만 가능합니다.")
+    /** 痍⑥냼 湲덉븸(遺遺?痍⑥냼 吏??. ?꾩껜 痍⑥냼 ??寃곗젣 湲덉븸怨??숈씪 */
+    @NotNull(message = "cancelAmount???꾩닔 ?낅젰??낅땲??")
+    @Positive(message = "cancelAmount???묒닔留?媛?ν빀?덈떎.")
     private Long cancelAmount;
 
-    /** 취소 사유 (PG 기록/정책용) */
-    @NotBlank(message = "cancelReason는 필수 입력란입니다.")
+    /** 痍⑥냼 ?ъ쑀 (PG 湲곕줉/?뺤콉?? */
+    @NotBlank(message = "cancelReason???꾩닔 ?낅젰??낅땲??")
     private String cancelReason;
 
-    /** 멱등 키(중복 취소 방지) */
-    @NotBlank(message = "idempotencyKey는 필수 입력란입니다.")
-    @Size(min = 8, max = 128, message = "idempotencyKey는 최소 8, 최대 128자까지 가능합니다.")
+    /** 硫깅벑 ??以묐났 痍⑥냼 諛⑹?) */
+    @NotBlank(message = "idempotencyKey???꾩닔 ?낅젰??낅땲??")
+    @Size(min = 8, max = 128, message = "idempotencyKey??理쒖냼 8, 理쒕? 128?먭퉴吏 媛?ν빀?덈떎.")
     @Pattern(
         regexp = "^[A-Za-z0-9._:-]+$",
-        message = "idempotencyKey는 아래의 문자만 가능합니다.(A-Za-z0-9 . _ : -)")
+        message = "idempotencyKey???꾨옒??臾몄옄留?媛?ν빀?덈떎.(A-Za-z0-9 . _ : -)")
     private String idempotencyKey;
 
-    /** (옵션) 통화—특별 케이스에서만 사용 */
+    /** (?듭뀡) ?듯솕?뷀듅蹂?耳?댁뒪?먯꽌留??ъ슜 */
     @Pattern(
         regexp = "^[A-Z]{3}$",
-        message = "currency는 ISO-4217 입력만 가능합니다. (e.g., KRW)")
+        message = "currency??ISO-4217 ?낅젰留?媛?ν빀?덈떎. (e.g., KRW)")
     private String currency;
   }
 }

@@ -1,9 +1,12 @@
 package com.memecommerce.payment.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
+import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
-import com.memecommerce.payment.app.PaymentConfirmApplicationServiceImplV1;
+import com.memecommerce.payment.app.ConfirmPaymentApplicationServiceImplV1;
+import com.memecommerce.payment.app.PaymentCompensateApplicationServiceImplV1;
 import com.memecommerce.payment.app.PaymentOutboxConsumeApplicationServiceImplV1;
 import com.memecommerce.payment.app.policy.ConfirmPaymentPolicy;
 import com.memecommerce.payment.app.policy.ConfirmPaymentPolicyImplV1;
@@ -29,6 +32,7 @@ import com.memecommerce.payment.port.repository.PaymentOutboxRepositoryV1;
 import com.memecommerce.payment.port.repository.PaymentQueryRepositoryV1;
 import com.memecommerce.payment.port.repository.PaymentTxnRepositoryV2;
 import com.memecommerce.payment.port.app.PaymentApplicationServiceV1;
+import com.memecommerce.payment.port.app.PaymentCompensateApplicationServiceV1;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.port.app.PaymentEventApplicationServiceV1;
 import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
@@ -103,6 +107,7 @@ public class PaymentWiring {
   private static volatile ConfirmPaymentPolicy cachedConfirmPaymentPolicy;
 
   private static volatile PaymentApplicationServiceV1 cachedPaymentApplicationService;
+  private static volatile PaymentCompensateApplicationServiceV1 cachedPaymentCompensateApplicationService;
   private static volatile PaymentEventApplicationServiceV1 cachedPaymentEventApplicationService;
 
   private static Clock clock() {
@@ -399,10 +404,24 @@ public class PaymentWiring {
     }
   }
 
+  private static PaymentCompensateApplicationServiceV1 paymentCompensateApplicationService() {
+    PaymentCompensateApplicationServiceV1 local = cachedPaymentCompensateApplicationService;
+    if (local != null) return local;
+    synchronized (PaymentWiring.class) {
+      if (cachedPaymentCompensateApplicationService == null) {
+        cachedPaymentCompensateApplicationService =
+            new PaymentCompensateApplicationServiceImplV1(paymentProviderGatewayService());
+      }
+      return cachedPaymentCompensateApplicationService;
+    }
+  }
+
   public static PaymentApplicationServiceV1 paymentApplicationService(
       OrderQueryOutboundPortV1 orderQueryOutboundPort,
       ProductQueryOutboundPortV1 productQueryOutboundPort,
-      InventoryReservationQueryOutboundPortV1 inventoryReservationQueryOutboundPort) {
+      InventoryReservationQueryOutboundPortV1 inventoryReservationQueryOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort) {
 
     PaymentApplicationServiceV1 local = cachedPaymentApplicationService;
     if (local != null) return local;
@@ -410,14 +429,16 @@ public class PaymentWiring {
     synchronized (PaymentWiring.class) {
       if (cachedPaymentApplicationService == null) {
         cachedPaymentApplicationService =
-            new PaymentConfirmApplicationServiceImplV1(
+            new ConfirmPaymentApplicationServiceImplV1(
                 confirmPaymentPolicy(),
-                paymentQueryService(),
                 paymentCommandService(),
                 paymentProviderGatewayService(),
+                paymentCompensateApplicationService(),
                 productQueryOutboundPort,
                 orderQueryOutboundPort,
-                inventoryReservationQueryOutboundPort);
+                inventoryReservationQueryOutboundPort,
+                emojiQueryOutboundPort,
+                memeEmojiQueryOutboundPort);
       }
       return cachedPaymentApplicationService;
     }

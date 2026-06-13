@@ -8,7 +8,7 @@ import lombok.Getter;
 public class ConfirmPaymentPlan {
   private final String orderId;
   private final String idempotencyKey;
-  private final String productId;
+  private final String targetId;
   private final BigDecimal price;
   private final Long productQty;
   private final String orderStatus;
@@ -26,7 +26,7 @@ public class ConfirmPaymentPlan {
   private ConfirmPaymentPlan(
       String orderId,
       String idempotencyKey,
-      String productId,
+      String targetId,
       BigDecimal price,
       Long productQty,
       String orderStatus,
@@ -41,7 +41,7 @@ public class ConfirmPaymentPlan {
       String rawReceipt) {
     this.orderId = orderId;
     this.idempotencyKey = idempotencyKey;
-    this.productId = productId;
+    this.targetId = targetId;
     this.price = price;
     this.productQty = productQty;
     this.orderStatus = orderStatus;

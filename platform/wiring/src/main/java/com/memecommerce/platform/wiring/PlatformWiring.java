@@ -415,7 +415,9 @@ public final class PlatformWiring {
             PaymentWiring.paymentApplicationService(
                 orderQueryOutboundPort(),
                 productQueryOutboundPort(),
-                inventoryReservationQueryOutboundPort());
+                inventoryReservationQueryOutboundPort(),
+                emojiQueryOutboundPort(),
+                memeEmojiQueryOutboundPort());
       }
       return cachedPaymentApp;
     }
@@ -651,6 +653,7 @@ public final class PlatformWiring {
                 memeEmojiQueryOutboundPort(),
                 emojiQueryOutboundPort(),
                 orderQueryOutboundPort(),
+                paymentApplicationService(),
                 paymentCommandOutboundPort(),
                 paymentProviderGatewayService(),
                 notificationCommandOutboundPort());

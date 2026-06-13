@@ -17,7 +17,7 @@ public class OrderFactory {
   public Order fromDraft(
       String orderId,
       String idempotencyKey,
-      String productId,
+      String targetId,
       long quantity,
       String orderedSub,
       String recipientName,
@@ -31,7 +31,7 @@ public class OrderFactory {
         orderId,
         OrderType.PRODUCT,
         idempotencyKey,
-        productId,
+        targetId,
         quantity,
         orderedSub,
         recipientName,
@@ -46,7 +46,7 @@ public class OrderFactory {
       String orderId,
       OrderType orderType,
       String idempotencyKey,
-      String productId,
+      String targetId,
       long quantity,
       String orderedSub,
       String recipientName,
@@ -60,7 +60,7 @@ public class OrderFactory {
         .id(orderId)
         .orderType(orderType)
         .idempotencyKey(idempotencyKey)
-        .productId(productId)
+        .targetId(targetId)
         .price(BigDecimal.valueOf(totalAmount))
         .status(OrderStatus.PREPARE)
         .quantity(quantity)

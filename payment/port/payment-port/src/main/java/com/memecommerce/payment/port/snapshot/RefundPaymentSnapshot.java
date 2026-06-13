@@ -9,7 +9,7 @@ import lombok.Getter;
 public class RefundPaymentSnapshot {
 
   private final String orderId;
-  private final String productId;
+  private final String itemTargetId;
   private final String idempotencyKey;
   private final String provider;
   private final String method;
@@ -27,11 +27,11 @@ public class RefundPaymentSnapshot {
 
     return RefundPaymentSnapshot.builder()
         .orderId(payment.getTargetId())
-        .productId(payment.getProductId())
-        // ?대떦 遺遺꾩씠 IdempotencyKey????븷????
+        .itemTargetId(payment.getItemTargetId())
+        // ?????봔?브쑴??IdempotencyKey????釉????
         .idempotencyKey(payment.getPaymentIntentId())
         .provider(payment.getProvider() == null ? null : payment.getProvider().getCode())
-        // ?꾩쭅? Enum ?꾨떂, ?쒕깘?섎㈃ ??媛쒕컰???놁쓬
+        // ?袁⑹춦?? Enum ?袁⑤뻷, ??뺢튂??롢늺 ??揶쏆뮆而????곸벉
         .method(payment.getPaymentMethod() == null ? null : payment.getPaymentMethod())
         .paymentKey(payment.getPaymentKeyId())
         .amount(payment.getAmount() == null ? null : payment.getAmount().longValue())

@@ -25,7 +25,7 @@ public final class CreateOrderCommand {
   public static OrderSpec.Create toCreateSpec(CreateOrderCommand command){
     return OrderSpec.Create.builder()
         .id(command.getId())
-        .productId(command.getProductId())
+        .targetId(command.getProductId())
         .orderedSub(command.getOrderedSub())
         .quantity(command.getQuantity())
         .idempotencyKey(command.getIdempotencyKey())

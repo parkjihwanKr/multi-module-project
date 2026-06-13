@@ -8,24 +8,24 @@ import lombok.Getter;
 @Builder
 public class GetPaymentQuery {
   private final String orderId;
-  private final String productId;
+  private final String itemTargetId;
   private final String paymentKeyId;
 
   public GetPaymentQuery(
-      String orderId, String productId, String paymentKeyId){
+      String orderId, String itemTargetId, String paymentKeyId){
     ValidationAssert.requireNonBlank("orderId", orderId);
-    ValidationAssert.requireNonBlank("productId", productId);
+    ValidationAssert.requireNonBlank("itemTargetId", itemTargetId);
 
     this.orderId = orderId;
-    this.productId = productId;
+    this.itemTargetId = itemTargetId;
     this.paymentKeyId = paymentKeyId;
   }
 
   public static GetPaymentQuery of(
-      String orderId, String productId, String paymentKeyId){
+      String orderId, String itemTargetId, String paymentKeyId){
     return GetPaymentQuery.builder()
         .orderId(orderId)
-        .productId(productId)
+        .itemTargetId(itemTargetId)
         .paymentKeyId(paymentKeyId)
         .build();
   }

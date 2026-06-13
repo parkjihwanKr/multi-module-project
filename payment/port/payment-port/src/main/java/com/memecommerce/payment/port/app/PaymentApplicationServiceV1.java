@@ -1,8 +1,11 @@
 package com.memecommerce.payment.port.app;
 
-import com.memecommerce.payment.port.usecase.request.ConfirmPaymentRequest;
-import com.memecommerce.payment.port.usecase.response.ConfirmTossPaymentResponse;
+import com.memecommerce.payment.port.usecase.request.ConfirmOrderPaymentRequest;
+import com.memecommerce.payment.port.usecase.request.ConfirmTargetPaymentRequest;
+import com.memecommerce.payment.port.usecase.response.ConfirmOrderPaymentResponse;
+import com.memecommerce.payment.port.usecase.response.ConfirmTargetPaymentResponse;
 
 public interface PaymentApplicationServiceV1 {
-  ConfirmTossPaymentResponse confirm(ConfirmPaymentRequest request);
+  ConfirmOrderPaymentResponse confirmOrder(ConfirmOrderPaymentRequest request);
+  ConfirmTargetPaymentResponse confirmTarget(ConfirmTargetPaymentRequest request);
 }

@@ -1,7 +1,9 @@
 package com.memecommerce.payment.infra.mapper;
 
 import com.memecommerce.payment.domain.entity.Payment;
-import com.memecommerce.payment.infra.constants.PaymentDdbConstants;
+import com.memecommerce.payment.infra.constants.PaymentDdbExpressions;
+import com.memecommerce.payment.infra.constants.PaymentDdbSchema;
+import com.memecommerce.payment.infra.constants.PaymentDdbTokens;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashMap;
@@ -14,48 +16,48 @@ public final class PaymentRecordMapper {
   public static Map<String, AttributeValue> toItem(Payment payment) {
     Map<String, AttributeValue> item = new HashMap<>();
 
-    putString(item, PaymentDdbConstants.FIELD_ID, payment.getId());
+    putString(item, PaymentDdbSchema.FIELD_ID, payment.getId());
     putString(
         item,
-        PaymentDdbConstants.FIELD_TARGET_TYPE,
+        PaymentDdbSchema.FIELD_TARGET_TYPE,
         payment.getTargetType() == null ? null : payment.getTargetType().getCode());
-    putString(item, PaymentDdbConstants.FIELD_TARGET_ID, payment.getTargetId());
+    putString(item, PaymentDdbSchema.FIELD_TARGET_ID, payment.getTargetId());
     putString(
         item,
-        PaymentDdbConstants.FIELD_STATUS,
+        PaymentDdbSchema.FIELD_STATUS,
         payment.getStatus() == null ? null : payment.getStatus().getCode());
-    putInstantEpochMillis(item, PaymentDdbConstants.FIELD_CREATED_AT, payment.getCreatedAt());
-    putInstantEpochMillis(item, PaymentDdbConstants.FIELD_UPDATED_AT, payment.getUpdatedAt());
-    putLong(item, PaymentDdbConstants.FIELD_VER, defaultVer(payment.getVer()));
+    putInstantEpochMillis(item, PaymentDdbSchema.FIELD_CREATED_AT, payment.getCreatedAt());
+    putInstantEpochMillis(item, PaymentDdbSchema.FIELD_UPDATED_AT, payment.getUpdatedAt());
+    putLong(item, PaymentDdbSchema.FIELD_VER, defaultVer(payment.getVer()));
 
-    putString(item, PaymentDdbConstants.FIELD_PRODUCT_ID, payment.getProductId());
-    putLong(item, PaymentDdbConstants.FIELD_PRODUCT_QTY, payment.getproductQty());
+    putString(item, PaymentDdbSchema.FIELD_ITEM_TARGET_ID, payment.getItemTargetId());
+    putLong(item, PaymentDdbSchema.FIELD_PRODUCT_QTY, payment.getproductQty());
 
-    putDecimal(item, PaymentDdbConstants.FIELD_AMOUNT, payment.getAmount());
-    putString(item, PaymentDdbConstants.FIELD_CURRENCY, payment.getCurrency());
+    putDecimal(item, PaymentDdbSchema.FIELD_AMOUNT, payment.getAmount());
+    putString(item, PaymentDdbSchema.FIELD_CURRENCY, payment.getCurrency());
 
     putString(
         item,
-        PaymentDdbConstants.FIELD_PROVIDER,
+        PaymentDdbSchema.FIELD_PROVIDER,
         payment.getProvider() == null ? null : payment.getProvider().getCode());
-    putString(item, PaymentDdbConstants.FIELD_PAYMENT_METHOD, payment.getPaymentMethod());
-    putString(item, PaymentDdbConstants.FIELD_PAYMENT_INTENT_ID, payment.getPaymentIntentId());
-    putString(item, PaymentDdbConstants.FIELD_RECEIPT_URL, payment.getReceiptUrl());
-    putString(item, PaymentDdbConstants.FIELD_PAYMENT_KEY_ID, payment.getPaymentKeyId());
-    putString(item, PaymentDdbConstants.FIELD_PROVIDER_STATUS, payment.getProviderStatusCode());
-    putInstantEpochMillis(item, PaymentDdbConstants.FIELD_APPROVED_AT, payment.getApprovedAt());
+    putString(item, PaymentDdbSchema.FIELD_PAYMENT_METHOD, payment.getPaymentMethod());
+    putString(item, PaymentDdbSchema.FIELD_PAYMENT_INTENT_ID, payment.getPaymentIntentId());
+    putString(item, PaymentDdbSchema.FIELD_RECEIPT_URL, payment.getReceiptUrl());
+    putString(item, PaymentDdbSchema.FIELD_PAYMENT_KEY_ID, payment.getPaymentKeyId());
+    putString(item, PaymentDdbSchema.FIELD_PROVIDER_STATUS, payment.getProviderStatusCode());
+    putInstantEpochMillis(item, PaymentDdbSchema.FIELD_APPROVED_AT, payment.getApprovedAt());
 
     putString(
         item,
-        PaymentDdbConstants.FIELD_REFUND_STATUS,
+        PaymentDdbSchema.FIELD_REFUND_STATUS,
         payment.getRefundStatus() == null ? null : payment.getRefundStatus().getCode());
     putInstantEpochMillis(
-        item, PaymentDdbConstants.FIELD_REFUND_REQUESTED_AT, payment.getRefundRequestedAt());
+        item, PaymentDdbSchema.FIELD_REFUND_REQUESTED_AT, payment.getRefundRequestedAt());
     putInstantEpochMillis(
-        item, PaymentDdbConstants.FIELD_REFUND_PROCESSED_AT, payment.getRefundProcessedAt());
+        item, PaymentDdbSchema.FIELD_REFUND_PROCESSED_AT, payment.getRefundProcessedAt());
     putInstantEpochMillis(
-        item, PaymentDdbConstants.FIELD_REFUND_COMPLETED_AT, payment.getRefundCompletedAt());
-    putString(item, PaymentDdbConstants.FIELD_REFUND_REASON, payment.getRefundReason());
+        item, PaymentDdbSchema.FIELD_REFUND_COMPLETED_AT, payment.getRefundCompletedAt());
+    putString(item, PaymentDdbSchema.FIELD_REFUND_REASON, payment.getRefundReason());
 
     return item;
   }

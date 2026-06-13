@@ -4,7 +4,7 @@ import com.memecommerce.common.contract.ValidationAssert;
 
 import com.memecommerce.payment.domain.support.PaymentAssert;
 import com.memecommerce.payment.port.usecase.PaymentOutboundConstants;
-import com.memecommerce.payment.port.usecase.request.ConfirmPaymentRequest;
+import com.memecommerce.payment.port.usecase.request.ConfirmOrderPaymentRequest;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
@@ -12,7 +12,7 @@ import lombok.Getter;
 @Getter
 public class ConfirmApplyProviderCommand {
   private final String orderId;
-  private final String productId;
+  private final String itemTargetId;
   private final String provider;
   private final String paymentKey;
   private final String idempotencyKey;
@@ -23,14 +23,14 @@ public class ConfirmApplyProviderCommand {
 
   @Builder(toBuilder = true)
   private ConfirmApplyProviderCommand(
-      String orderId, String productId, String provider, String paymentKey,
+      String orderId, String itemTargetId, String provider, String paymentKey,
       String idempotencyKey, BigDecimal productPrice, Long productQty,
       BigDecimal totalPrice, String currency) {
     this.paymentKey = ValidationAssert.requireNonBlank("paymentKey", paymentKey);
     this.provider = PaymentAssert.requireProvider("provider", provider);
     this.idempotencyKey = ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
     this.orderId = ValidationAssert.requireNonBlank("orderId", orderId);
-    this.productId = ValidationAssert.requireNonBlank("productId", productId);
+    this.itemTargetId = ValidationAssert.requireNonBlank("itemTargetId", itemTargetId);
     this.currency = PaymentAssert.requireCurrency("currency", currency);
 
     PaymentAssert.requireNonNegativeAmount("productPrice", productPrice);
@@ -45,11 +45,11 @@ public class ConfirmApplyProviderCommand {
   }
 
   public static ConfirmApplyProviderCommand from(
-      ConfirmPaymentRequest command, String productId, BigDecimal productPrice, Long productQty){
+      ConfirmOrderPaymentRequest command, String itemTargetId, BigDecimal productPrice, Long productQty){
     return ConfirmApplyProviderCommand.builder()
         .orderId(command.getOrderId())
-        .productId(productId)
-        .provider(command.getProvider())
+        .itemTargetId(itemTargetId)
+        .provider(command.getProviderCode())
         .paymentKey(command.getPaymentKey())
         .idempotencyKey(command.getIdempotencyKey())
         .productPrice(productPrice)
@@ -61,11 +61,11 @@ public class ConfirmApplyProviderCommand {
 
   // ConfirmOrderPaymentRequest command,
   public static ConfirmApplyProviderCommand of(
-      String orderId, String productId, String provider, String paymentKey,
+      String orderId, String itemTargetId, String provider, String paymentKey,
       String idempotencyKey, BigDecimal productPrice, Long productQty, String currency){
     return ConfirmApplyProviderCommand.builder()
         .orderId(orderId)
-        .productId(productId)
+        .itemTargetId(itemTargetId)
         .provider(provider)
         .paymentKey(paymentKey)
         .idempotencyKey(idempotencyKey)
@@ -77,12 +77,12 @@ public class ConfirmApplyProviderCommand {
   }
 
   public static ConfirmApplyProviderCommand of(
-      String orderId, String productId, String paymentKey,
+      String orderId, String itemTargetId, String paymentKey,
       String idempotencyKey, Long productPrice, Long totalPrice,
       String currency){
     return ConfirmApplyProviderCommand.builder()
         .orderId(orderId)
-        .productId(productId)
+        .itemTargetId(itemTargetId)
         .provider(PaymentOutboundConstants.PROVIDER_TOSS)
         .paymentKey(paymentKey)
         .idempotencyKey(idempotencyKey)

@@ -98,6 +98,17 @@ jobs:
         run: |
           ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
+      - name: Verify payment handlers in jar
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_PATH=$(find "${MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
+          if [[ -z "${JAR_PATH}" ]]; then
+            echo "shadowJar output (*-all.jar) not found in ${MODULE_DIR}/build/libs"
+            exit 1
+          fi
+          jar tf "${JAR_PATH}" | grep -F "com/memecommerce/payment/adapters/lambda/ConfirmOrderPaymentHandler.class"
+
       - name: Derive S3 bucket and key
         id: s3
         shell: bash

@@ -1,6 +1,8 @@
 package com.memecommerce.payment.infra.repository;
 
-import com.memecommerce.payment.infra.constants.PaymentDdbConstants;
+import com.memecommerce.payment.infra.constants.PaymentDdbExpressions;
+import com.memecommerce.payment.infra.constants.PaymentDdbSchema;
+import com.memecommerce.payment.infra.constants.PaymentDdbTokens;
 import java.util.HashMap;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -10,7 +12,7 @@ final class PaymentDdbSupport {
 
   static Map<String, AttributeValue> pk(String paymentId) {
     Map<String, AttributeValue> key = new HashMap<>();
-    key.put(PaymentDdbConstants.FIELD_ID, s(paymentId));
+    key.put(PaymentDdbSchema.FIELD_ID, s(paymentId));
     return key;
   }
 
