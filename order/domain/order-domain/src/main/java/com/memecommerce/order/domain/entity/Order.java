@@ -16,6 +16,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 @DynamoDbImmutable(builder = Order.Builder.class)
 public final class Order {
   private final String id;                    // 테이블 PK (HASH)
+  private final OrderType orderType;
   private final String productId;             // 상품 ID
   private final BigDecimal price;             // GSI: StatusPriceIndex의 SK
   private final BigDecimal totalPrice;
@@ -52,6 +53,12 @@ public final class Order {
   @DynamoDbPartitionKey
   @DynamoDbAttribute("id")
   public String getId() { return id; }
+
+  @DynamoDbAttribute("orderType")
+  @DynamoDbConvertedBy(OrderTypeConverter.class)
+  public OrderType getOrderType() {
+    return orderType == null ? OrderType.PRODUCT : orderType;
+  }
 
   @DynamoDbAttribute("productId")
   @DynamoDbSecondaryPartitionKey(indexNames = { "productIdPaidAtIndex" })
@@ -150,6 +157,7 @@ public final class Order {
   }
   public static final class Builder {
     private String id;            // 테이블 PK (HASH)
+    private OrderType orderType = OrderType.PRODUCT;
     private String productId;     // 상품 ID
     private BigDecimal price;           // GSI: StatusPriceIndex의 SK
     private BigDecimal totalPrice;
@@ -179,6 +187,10 @@ public final class Order {
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
+    public Builder orderType(OrderType v) {
+      this.orderType = v == null ? OrderType.PRODUCT : v;
+      return this;
+    }
     public Builder productId(String v) { this.productId = v; return this; }
 
     public Builder price(BigDecimal v) { this.price = v; return this; }
@@ -212,7 +224,7 @@ public final class Order {
 
     public Order build() {
       return new Order(
-          id, productId, price, totalPrice, quantity,
+          id, orderType, productId, price, totalPrice, quantity,
           status, createdAt, updatedAt, paidAt, ver,
           orderedSub, productOwnerSub, productOwnerNickname,
           idempotencyKey, paymentProvider, paymentMethod, productCoverImageKey,
@@ -226,6 +238,7 @@ public final class Order {
   public Builder toBuilder() {
     return Builder.builder()
         .id(id)
+        .orderType(getOrderType())
         .productId(productId)
         .price(price)
         .totalPrice(totalPrice)
@@ -248,6 +261,8 @@ public final class Order {
         .recipientAddress(recipientAddress)
         .shippingMemo(shippingMemo)
         .productOwnerNickname(productOwnerNickname)
-        .productCoverImageKey(productCoverImageKey);
+        .productCoverImageKey(productCoverImageKey)
+        .productName(productName)
+        .productDescription(productDescription);
   }
 }

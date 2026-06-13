@@ -1,6 +1,7 @@
 package com.memecommerce.emoji.port.usecase.snapshot;
 
 import com.memecommerce.emoji.domain.entity.EmojiPack;
+import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -12,6 +13,7 @@ public class EmojiPackSnapshot {
   private final String description;
   private final String ownerSub;
   private final String primaryImageKey;
+  private final BigDecimal price;
   private final boolean isDerivative;
 
   public static EmojiPackSnapshot from(EmojiPack emojiPack) {
@@ -21,6 +23,7 @@ public class EmojiPackSnapshot {
         .description(emojiPack.getDescription())
         .ownerSub(emojiPack.getOwnerSub())
         .primaryImageKey(emojiPack.getPrimaryImageKey())
+        .price(emojiPack.getPrice())
         .isDerivative(emojiPack.isDerivative())
         .build();
   }

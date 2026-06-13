@@ -44,6 +44,7 @@ public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
 
     return factory.fromDraft(
         cmd.getCurrentOrderId(),
+        cmd.getOrderType(),
         cmd.getIdempotencyKey(),
         cmd.getProductId(),
         cmd.getQuantity(),

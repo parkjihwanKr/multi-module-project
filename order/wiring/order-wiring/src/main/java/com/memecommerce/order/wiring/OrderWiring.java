@@ -2,6 +2,8 @@ package com.memecommerce.order.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.cart.port.export.CartQueryOutboundPortV1;
+import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
+import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
@@ -282,7 +284,9 @@ public class OrderWiring {
       UserQueryOutboundPortV1 userOutboundPort,
       ProductQueryOutboundPortV1 productQueryOutboundPort,
       InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
-      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort) {
+      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort) {
     PrepareOrderApplicationServiceV1 local = cachedPrepareApplicationService;
     if (local != null) return local;
 
@@ -299,7 +303,9 @@ public class OrderWiring {
               userOutboundPort,
               productQueryOutboundPort,
               inventoryReservationOutboundPort,
-              inventoryCommandOutboundPort);
+              inventoryCommandOutboundPort,
+              emojiQueryOutboundPort,
+              memeEmojiQueryOutboundPort);
       return cachedPrepareApplicationService;
     }
   }
@@ -485,7 +491,9 @@ public class OrderWiring {
       PaymentQueryOutboundPortV1 paymentQueryOutboundPort,
       PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
       PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort) {
     OrderApplicationServiceV2 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -497,7 +505,9 @@ public class OrderWiring {
               userOutboundPort,
               productQueryOutboundPort,
               inventoryReservationOutboundPort,
-              inventoryCommandOutboundPort),
+              inventoryCommandOutboundPort,
+              emojiQueryOutboundPort,
+              memeEmojiQueryOutboundPort),
           cancelApplicationService(
               userOutboundPort,
               inventoryReservationOutboundPort,

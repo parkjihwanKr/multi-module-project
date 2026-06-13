@@ -18,6 +18,7 @@ import com.memecommerce.order.app.policy.patch.PatchOrderPolicyV1;
 import com.memecommerce.order.app.policy.prepare.PrepareOrderPolicyV1;
 import com.memecommerce.order.app.policy.refund.RefundOrderPolicyV1;
 import com.memecommerce.order.app.policy.softdelete.DeleteRestoreOrderPolicyV1;
+import com.memecommerce.order.app.support.ItemTargetSnapshot;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.usecase.checkout.CheckoutRecipient;
 import com.memecommerce.order.port.usecase.checkout.request.CreateOrderFromCartRequest;
@@ -51,7 +52,7 @@ public final class OrderPolicies {
 
   public PrepareOrderPlan planPrepare(
       PrepareOrderRequest request,
-      ProductSnapshot productSnapshot,
+      ItemTargetSnapshot productSnapshot,
       Optional<Order> existingOrderOpt,
       UserSnapshot userSnapshot) {
     return prepare.plan(request, productSnapshot, existingOrderOpt, userSnapshot);

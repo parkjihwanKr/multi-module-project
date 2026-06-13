@@ -3,6 +3,7 @@ package com.memecommerce.order.app.policy.prepare;
 import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan.InventoryAction;
+import com.memecommerce.order.app.support.ItemTargetSnapshot;
 import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
@@ -10,7 +11,6 @@ import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.PrepareMode;
-import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
 import com.memecommerce.user.port.snapshot.UserSnapshot;
 import java.math.BigDecimal;
@@ -25,32 +25,27 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
   @Override
   public PrepareOrderPlan plan(
       PrepareOrderRequest request,
-      ProductSnapshot snapshot,
+      ItemTargetSnapshot snapshot,
       Optional<Order> existingOrderOpt,
       UserSnapshot userSnapshot) {
     DomainAssert.requireNonNull("request", request);
     DomainAssert.requireNonNull("snapshot", snapshot);
 
     DomainAssert.requireNonBlank("orderedSub", request.getOrderedSub());
-    DomainAssert.requireNonBlank("productId", request.getProductId());
+    DomainAssert.requireNonBlank("targetId", request.getTargetId());
     DomainAssert.requireNonBlank("idempotencyKey", request.getIdempotencyKey());
     OrderAssert.assertPositiveQuantity(request.getQuantity());
 
-    RecipientFields recipient = resolveRecipient(request, userSnapshot);
+    RecipientFields recipient = resolveRecipient(request, snapshot, userSnapshot);
     String prepareIdemKey = OrderAssert.normalizePrepareIdempotencyKey(request.getIdempotencyKey());
     long serverTotalPrice = calculateServerTotalPrice(snapshot, request.getQuantity());
 
     if (existingOrderOpt.isEmpty()) {
       String newOrderId = newId();
       HoldInventoryReservationCommand reservationHoldCommand =
-          HoldInventoryReservationCommand.of(
-              newOrderId,
-              newOrderId,
-              request.getProductId(),
-              request.getQuantity(),
-              HOLD_TTL,
-              request.getOrderedSub(),
-              prepareIdemKey);
+          buildReservationCommand(
+              snapshot, newOrderId, newOrderId, request.getQuantity(),
+              request.getOrderedSub(), prepareIdemKey);
 
       DraftPrepareCommand orderDraftPrepareCommand =
           DraftPrepareCommand.of(
@@ -58,7 +53,8 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
               newOrderId,
               prepareIdemKey,
               request.getOrderedSub(),
-              request.getProductId(),
+              snapshot.getTargetType(),
+              request.getTargetId(),
               serverTotalPrice,
               request.getQuantity(),
               recipient.recipientName,
@@ -69,8 +65,8 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
       return PrepareOrderPlan.of(
           orderDraftPrepareCommand,
           reservationHoldCommand,
-          InventoryAction.INCREASE_RESERVED,
-          request.getQuantity(),
+          snapshot.requiresInventoryReservation() ? InventoryAction.INCREASE_RESERVED : InventoryAction.NONE,
+          snapshot.requiresInventoryReservation() ? request.getQuantity() : 0L,
           PrepareMode.NEW,
           false);
     }
@@ -84,7 +80,8 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
               existing.getId(),
               existing.getIdempotencyKey(),
               request.getOrderedSub(),
-              request.getProductId(),
+              snapshot.getTargetType(),
+              request.getTargetId(),
               serverTotalPrice,
               request.getQuantity(),
               recipient.recipientName,
@@ -93,14 +90,9 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
               recipient.shippingMemo);
 
       HoldInventoryReservationCommand reservationHoldCommand =
-          HoldInventoryReservationCommand.of(
-              existing.getId(),
-              existing.getId(),
-              request.getProductId(),
-              existing.getQuantity(),
-              HOLD_TTL,
-              request.getOrderedSub(),
-              existing.getIdempotencyKey());
+          buildReservationCommand(
+              snapshot, existing.getId(), existing.getId(), existing.getQuantity(),
+              request.getOrderedSub(), existing.getIdempotencyKey());
 
       return PrepareOrderPlan.of(
           orderDraftPrepareCommand,
@@ -120,7 +112,8 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
             newOrderId,
             prepareIdemKey,
             request.getOrderedSub(),
-            request.getProductId(),
+            snapshot.getTargetType(),
+            request.getTargetId(),
             serverTotalPrice,
             request.getQuantity(),
             recipient.recipientName,
@@ -129,25 +122,25 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
             recipient.shippingMemo);
 
     HoldInventoryReservationCommand reservationHoldCommand =
-        HoldInventoryReservationCommand.of(
-            existing.getId(),
-            newOrderId,
-            request.getProductId(),
-            request.getQuantity(),
-            HOLD_TTL,
-            request.getOrderedSub(),
-            prepareIdemKey);
+        buildReservationCommand(
+            snapshot, existing.getId(), newOrderId, request.getQuantity(),
+            request.getOrderedSub(), prepareIdemKey);
 
     return PrepareOrderPlan.of(
         orderDraftPrepareCommand,
         reservationHoldCommand,
-        resolveInventoryAction(delta),
-        Math.abs(delta),
+        snapshot.requiresInventoryReservation() ? resolveInventoryAction(delta) : InventoryAction.NONE,
+        snapshot.requiresInventoryReservation() ? Math.abs(delta) : 0L,
         PrepareMode.OVERWRITE,
         true);
   }
 
-  private RecipientFields resolveRecipient(PrepareOrderRequest request, UserSnapshot userSnapshot) {
+  private RecipientFields resolveRecipient(
+      PrepareOrderRequest request, ItemTargetSnapshot snapshot, UserSnapshot userSnapshot) {
+    if (!snapshot.requiresShippingInfo()) {
+      return new RecipientFields(false, "", "", "", request.getShippingMemo());
+    }
+
     boolean useProfile = Boolean.TRUE.equals(request.getUseProfileShippingInfo());
 
     if (useProfile) {
@@ -182,9 +175,30 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
         request.getShippingMemo());
   }
 
-  private static long calculateServerTotalPrice(ProductSnapshot snapshot, long quantity) {
-    BigDecimal price = DomainAssert.requireNonNull("productSnapshot.price", snapshot.getPrice());
+  private static long calculateServerTotalPrice(ItemTargetSnapshot snapshot, long quantity) {
+    BigDecimal price = DomainAssert.requireNonNull("targetSnapshot.price", snapshot.getPrice());
     return price.multiply(BigDecimal.valueOf(quantity)).longValueExact();
+  }
+
+  private static HoldInventoryReservationCommand buildReservationCommand(
+      ItemTargetSnapshot snapshot,
+      String reservationId,
+      String orderId,
+      long quantity,
+      String orderedSub,
+      String idempotencyKey) {
+    if (!snapshot.requiresInventoryReservation()) {
+      return null;
+    }
+
+    return HoldInventoryReservationCommand.of(
+        reservationId,
+        orderId,
+        snapshot.getTargetId(),
+        quantity,
+        HOLD_TTL,
+        orderedSub,
+        idempotencyKey);
   }
 
   private static InventoryAction resolveInventoryAction(long delta) {

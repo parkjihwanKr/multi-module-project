@@ -9,6 +9,7 @@ import static com.memecommerce.order.infra.mapper.OrderDdbAttributeReader.readS;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.entity.OrderTerminationReason;
+import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.infra.constants.OrderDdbConstants;
@@ -29,6 +30,7 @@ public final class OrderTxnItemMapper {
       DraftPrepareCommand command, Instant now) {
     Map<String, AttributeValue> item = new HashMap<>();
     item.put(OrderDdbConstants.FIELD_ID, s(command.getCurrentOrderId()));
+    item.put(OrderDdbConstants.FIELD_ORDER_TYPE, s(command.getOrderType().getCode()));
     item.put(OrderDdbConstants.FIELD_IDEMPOTENCY_KEY, s(command.getIdempotencyKey()));
     item.put(OrderDdbConstants.FIELD_STATUS, s(OrderStatus.PAYMENT_PENDING.getCode()));
     item.put(OrderDdbConstants.FIELD_PRODUCT_ID, s(command.getProductId()));
@@ -54,6 +56,7 @@ public final class OrderTxnItemMapper {
     Map<String, AttributeValue> item = new HashMap<>();
     item.put(OrderDdbConstants.OUTBOX_FIELD_ID, s(outboxId));
     item.put(OrderDdbConstants.OUTBOX_FIELD_ORDER_ID, s(command.getId()));
+    item.put(OrderDdbConstants.OUTBOX_FIELD_ORDER_TYPE, s(OrderType.PRODUCT.getCode()));
     item.put(OrderDdbConstants.OUTBOX_FIELD_PRODUCT_ID, s(command.getProductId()));
     item.put(OrderDdbConstants.OUTBOX_FIELD_QTY, n(command.getQuantity()));
     item.put(OrderDdbConstants.OUTBOX_FIELD_ORDERED_SUB, s(command.getOrderedSub()));
@@ -86,6 +89,7 @@ public final class OrderTxnItemMapper {
     Map<String, AttributeValue> item = new HashMap<>();
     item.put(OrderDdbConstants.OUTBOX_FIELD_ID, s(outboxId));
     item.put(OrderDdbConstants.OUTBOX_FIELD_ORDER_ID, s(command.getOrderId()));
+    item.put(OrderDdbConstants.OUTBOX_FIELD_ORDER_TYPE, s(OrderType.PRODUCT.getCode()));
     item.put(OrderDdbConstants.OUTBOX_FIELD_PRODUCT_ID, s(command.getProductId()));
     item.put(OrderDdbConstants.OUTBOX_FIELD_QTY, n(command.getQuantity()));
     item.put(OrderDdbConstants.OUTBOX_FIELD_ORDERED_SUB, s(command.getOrderedSub()));
@@ -125,6 +129,7 @@ public final class OrderTxnItemMapper {
 
     return Order.Builder.builder()
         .id(readS(attrs, OrderDdbConstants.FIELD_ID))
+        .orderType(OrderType.from(readS(attrs, OrderDdbConstants.FIELD_ORDER_TYPE)))
         .productId(readS(attrs, OrderDdbConstants.FIELD_PRODUCT_ID))
         .quantity(readLong(attrs, OrderDdbConstants.FIELD_QUANTITY))
         .status(OrderStatus.from(readS(attrs, OrderDdbConstants.FIELD_STATUS)))
@@ -169,6 +174,7 @@ public final class OrderTxnItemMapper {
         + jsonField(OrderDdbConstants.OUTBOX_FIELD_TYPE, OrderDdbConstants.OUTBOX_TYPE_PAYMENT_CONFIRMED) + ","
         + jsonField(OrderDdbConstants.OUTBOX_FIELD_STATUS, OrderDdbConstants.OUTBOX_STATUS_PENDING) + ","
         + jsonField(OrderDdbConstants.OUTBOX_FIELD_ORDER_ID, command.getOrderId()) + ","
+        + jsonField(OrderDdbConstants.OUTBOX_FIELD_ORDER_TYPE, OrderType.PRODUCT.getCode()) + ","
         + jsonField(OrderDdbConstants.OUTBOX_FIELD_IDEMPOTENCY_KEY, command.getIdempotencyKey()) + ","
         + jsonField(OrderDdbConstants.OUTBOX_FIELD_PRODUCT_ID, command.getProductId()) + ","
         + jsonField(OrderDdbConstants.OUTBOX_FIELD_ORDERED_SUB, command.getOrderedSub()) + ","

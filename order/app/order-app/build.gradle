@@ -8,6 +8,7 @@ dependencies {
     implementation project(":product:port:product-port")
     implementation project(":inventory:port:inventory-port")
     implementation project(":notification:port:notification-port")
-    implementation project(":cart:domain:cart-domain")
     implementation project(":cart:port:cart-port")
+    implementation project(":emoji:port:emoji-port")
+    implementation project(":meme-emoji:port:meme-emoji-port")
 }

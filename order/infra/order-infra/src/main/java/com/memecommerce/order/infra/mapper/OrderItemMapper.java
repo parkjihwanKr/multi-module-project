@@ -3,6 +3,7 @@ package com.memecommerce.order.infra.mapper;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.entity.OrderTerminationReason;
+import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.infra.constants.OrderDdbConstants;
@@ -18,6 +19,7 @@ public abstract class OrderItemMapper {
   public static Map<String, AttributeValue> toItem(Order order) {
     Map<String, AttributeValue> item = new HashMap<>();
     putString(item, OrderDdbConstants.FIELD_ID, order.getId());
+    putString(item, OrderDdbConstants.FIELD_ORDER_TYPE, order.getOrderType().getCode());
     putString(item, OrderDdbConstants.FIELD_PRODUCT_ID, order.getProductId());
     putDecimal(item, OrderDdbConstants.FIELD_PRICE, order.getPrice());
     putDecimal(item, OrderDdbConstants.FIELD_TOTAL_PRICE, order.getTotalPrice());
@@ -84,6 +86,7 @@ public abstract class OrderItemMapper {
 
     return Order.Builder.builder()
         .id(id)
+        .orderType(orderTypeValue(attrs, OrderDdbConstants.FIELD_ORDER_TYPE))
         .productId(stringValue(attrs, OrderDdbConstants.FIELD_PRODUCT_ID))
         .price(decimalValue(attrs, OrderDdbConstants.FIELD_PRICE))
         .totalPrice(decimalValue(attrs, OrderDdbConstants.FIELD_TOTAL_PRICE))
@@ -154,6 +157,11 @@ public abstract class OrderItemMapper {
   protected static OrderStatus statusValue(Map<String, AttributeValue> item, String fieldName) {
     String statusCode = stringValue(item, fieldName);
     return statusCode == null ? null : OrderStatus.from(statusCode);
+  }
+
+  protected static OrderType orderTypeValue(Map<String, AttributeValue> item, String fieldName) {
+    String orderTypeCode = stringValue(item, fieldName);
+    return OrderType.from(orderTypeCode);
   }
 
   protected static OrderTerminationReason cancelReasonValue(

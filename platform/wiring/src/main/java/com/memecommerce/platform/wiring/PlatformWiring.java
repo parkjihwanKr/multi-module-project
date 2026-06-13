@@ -317,7 +317,9 @@ public final class PlatformWiring {
                 paymentQueryOutboundPort(),
                 paymentProviderGatewayService(),
                 paymentCommandOutboundPort(),
-                notificationCommandOutboundPort());
+                notificationCommandOutboundPort(),
+                emojiQueryOutboundPort(),
+                memeEmojiQueryOutboundPort());
       }
       return cachedOrderApp;
     }

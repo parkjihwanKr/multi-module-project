@@ -40,7 +40,9 @@ public class OrderRequestDto {
   @NoArgsConstructor
   public static class PrepareDto {
     @NotNull(message = "상품 ID는 필수입니다.")
-    private String productId;
+    private String targetId;
+    @NotNull(message = "상품 타입은 필수입니다.")
+    private String targetType;
     @NotNull(message = "가격은 필수입니다.")
     private String price;
     @NotNull(message = "수량은 필수입니다.")
@@ -98,7 +100,9 @@ public class OrderRequestDto {
   @NoArgsConstructor
   public static class CancelOneDto {
     @NotBlank(message = "상품 ID는 필수입니다.")
-    private String productId;
+    private String targetId;
+    @NotNull(message = "상품 타입은 필수입니다.")
+    private String targetType;
     @NotBlank(message = "멱등 키는 필수입니다.")
     @Size(min = 8, max = 128, message = "멱등 키는 8자 이상 128자 이하여야 합니다.")
     @Pattern(regexp = "^[A-Za-z0-9._:-]+$", message = "멱등 키 형식이 올바르지 않습니다.")
@@ -115,7 +119,9 @@ public class OrderRequestDto {
   @NoArgsConstructor
   public static class PatchOneDto {
     @NotBlank(message = "상품 ID는 필수입니다.")
-    private String productId;
+    private String targetId;
+    @NotNull(message = "상품 타입은 필수입니다.")
+    private String targetType;
     @NotBlank(message = "결제 키는 필수입니다.")
     private String paymentKey;
     @NotNull(message = "금액은 필수입니다.")
@@ -144,7 +150,7 @@ public class OrderRequestDto {
   @NoArgsConstructor
   public static class RefundDto {
     @NotBlank(message = "상품 ID는 필수입니다.")
-    private String productId;
+    private String targetId;
     @NotBlank(message = "멱등 키는 필수입니다.")
     @Size(min = 8, max = 128, message = "멱등 키는 8자 이상 128자 이하여야 합니다.")
     @Pattern(regexp = "^[A-Za-z0-9._:-]+$", message = "멱등 키 형식이 올바르지 않습니다.")

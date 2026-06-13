@@ -9,6 +9,7 @@ import lombok.Getter;
 @Builder
 public class GetMyOrderResult {
   private final String id;
+  private final String orderType;
   private final String productId;
   private final Long quantity;
   private final String productOwnerNickname;
@@ -25,6 +26,7 @@ public class GetMyOrderResult {
   public static GetMyOrderResult toGetMyOrderResult(Order order) {
     return GetMyOrderResult.builder()
         .id(order.getId())
+        .orderType(order.getOrderType().getCode())
         .productId(order.getProductId())
         .orderStatus(order.getStatus().getCode())
         .quantity(order.getQuantity())

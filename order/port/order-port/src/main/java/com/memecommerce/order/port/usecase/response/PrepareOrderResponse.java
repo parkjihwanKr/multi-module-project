@@ -10,6 +10,7 @@ import lombok.Getter;
 public class PrepareOrderResponse {
 
   private final String orderId;
+  private final String orderType;
   private final String idempotencyKey;
   private final String productId;
   private final long quantity;
@@ -23,6 +24,7 @@ public class PrepareOrderResponse {
       Order order, PrepareMode mode, boolean duplicated, Long expiresAt) {
     return PrepareOrderResponse.builder()
         .orderId(order.getId())
+        .orderType(order.getOrderType().getCode())
         .idempotencyKey(order.getIdempotencyKey())
         .productId(order.getProductId())
         .quantity(order.getQuantity())

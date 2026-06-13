@@ -29,7 +29,8 @@ public final class OrderApiConverter {
     return PrepareOrderRequest.of(
         sub,
         idempotencyKey,
-        dto.getProductId(),
+        dto.getTargetId(),
+        dto.getTargetType(),
         dto.getQuantity(),
         totalPrice,
         dto.getOverwriteExisting(),
@@ -57,7 +58,7 @@ public final class OrderApiConverter {
     return PatchOrderRequest.of(
         orderId,
         sub,
-        dto.getProductId(),
+        dto.getTargetId(),
         dto.getQuantity(),
         dto.getIdempotencyKey(),
         dto.getPaymentKey(),
@@ -72,7 +73,7 @@ public final class OrderApiConverter {
     return CancelOrderRequest.of(
         orderedSub,
         orderId,
-        dto.getProductId(),
+        dto.getTargetId(),
         dto.getIdempotencyKey(),
         dto.getReason(),
         dto.getReasonCode());
@@ -92,7 +93,7 @@ public final class OrderApiConverter {
     return RefundOrderRequest.of(
         sub,
         orderId,
-        dto.getProductId(),
+        dto.getTargetId(),
         dto.getIdempotencyKey(),
         dto.getPaymentKey(),
         dto.getReasonCode());
