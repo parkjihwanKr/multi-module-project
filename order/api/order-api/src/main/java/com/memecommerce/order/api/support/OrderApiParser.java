@@ -7,7 +7,7 @@ public final class OrderApiParser {
 
   public static BigDecimal requirePositivePrice(String price) {
     if (price == null || price.isBlank()) {
-      throw invalidArgument("price는 필수입니다.");
+      throw invalidArgument("price???꾩닔?낅땲??");
     }
 
     return parsePositivePrice(price);
@@ -25,7 +25,7 @@ public final class OrderApiParser {
     BigDecimal parsed = parsePrice(price);
 
     if (parsed.compareTo(BigDecimal.ZERO) <= 0) {
-      throw invalidArgument("price는 0보다 커야 합니다.");
+      throw invalidArgument("price??0蹂대떎 而ㅼ빞 ?⑸땲??");
     }
 
     return parsed;
@@ -35,7 +35,7 @@ public final class OrderApiParser {
     try {
       return new BigDecimal(price.trim());
     } catch (NumberFormatException e) {
-      throw invalidArgument("price는 숫자 형식이어야 합니다.");
+      throw invalidArgument("price???レ옄 ?뺤떇?댁뼱???⑸땲??");
     }
   }
 

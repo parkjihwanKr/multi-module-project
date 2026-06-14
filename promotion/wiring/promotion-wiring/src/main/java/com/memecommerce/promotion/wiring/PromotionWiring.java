@@ -5,7 +5,6 @@ import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
-import com.memecommerce.payment.port.app.PaymentApplicationServiceV1;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
@@ -461,7 +460,6 @@ public final class PromotionWiring {
       MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
       OrderQueryOutboundPortV1 orderQueryOutboundPort,
-      PaymentApplicationServiceV1 paymentApplicationService,
       PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
       PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
@@ -486,7 +484,6 @@ public final class PromotionWiring {
                   productQueryOutboundPort,
                   memeEmojiQueryOutboundPort,
                   emojiQueryOutboundPort,
-                  paymentApplicationService,
                   paymentCommandOutboundPort,
                   paymentProviderGatewayService,
                   notificationCommandOutboundPort),
@@ -570,7 +567,6 @@ public final class PromotionWiring {
       ProductQueryOutboundPortV1 productQueryOutboundPort,
       MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      PaymentApplicationServiceV1 paymentApplicationService,
       PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
       PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
@@ -593,7 +589,8 @@ public final class PromotionWiring {
               userQueryOutboundPort,
               targetResolver(
                   productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
-              paymentApplicationService,
+              paymentProviderGatewayService,
+              paymentCommandOutboundPort,
               notificationCommandOutboundPort,
               schedulerService());
       return cachedConfirmPaymentApplicationService;

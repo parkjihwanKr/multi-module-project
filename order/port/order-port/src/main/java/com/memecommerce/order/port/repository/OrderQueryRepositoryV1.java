@@ -15,6 +15,6 @@ public interface OrderQueryRepositoryV1 {
   PageResult<Order> findMyOrderPage(
       String orderedSub, String status, List<OrderType> orderTypes, PageRequest pageRequest);
   PageResult<Order> findMyProductOrderPage(
-      String productOwnerSub, String status, List<OrderType> orderTypes, PageRequest pageRequest);
+      String itemOwnerSub, String status, List<OrderType> orderTypes, PageRequest pageRequest);
   long countPaidByProductIdUntil(String productId, Instant paidUntil);
 }

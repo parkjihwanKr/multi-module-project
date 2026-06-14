@@ -8,11 +8,11 @@ import java.util.Set;
 import lombok.Getter;
 
 public enum OrderOutboxType {
-  TYPE_DEFAULT("TYPE_DEFAULT"),
-  TYPE_PREPARE_COMPENSATE("TYPE_PREPARE_COMPENSATE"),
-  TYPE_CONFIRM_PAYMENT_FAILED("TYPE_CONFIRM_PAYMENT_FAILED"),
-  TYPE_REFUND_REQUESTED("TYPE_REFUND_REQUESTED"),
-  TYPE_STATUS_REQUESTED("TYPE_STATUS_REQUESTED"),
+  TYPE_DEFAULT("ORDER_DEFAULT"),
+  TYPE_PREPARE_COMPENSATE("ORDER_PREPARE_COMPENSATE"),
+  TYPE_CONFIRM_PAYMENT_FAILED("ORDER_CONFIRM_PAYMENT_FAILED"),
+  TYPE_REFUND_REQUESTED("ORDER_REFUND_REQUESTED"),
+  TYPE_STATUS_REQUESTED("ORDER_PAYMENT_CONFIRMED"),
   ;
 
   @Getter
@@ -47,7 +47,7 @@ public enum OrderOutboxType {
         TYPE_STATUS_REQUESTED,
         TYPE_REFUND_REQUESTED);
     for (OrderOutboxType type : typeSet)
-      if (type.getCode().equals(code))
+      if (type.getCode().equals(code) || type.name().equals(code))
         return type;
     throw new OrderCustomException(OrderExceptionCode.NOT_EXIST_OUTBOX_ORDER_TYPE);
   }

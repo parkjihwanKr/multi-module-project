@@ -9,7 +9,7 @@ public record NotificationOutboxQueueMessage(
 
   public static NotificationOutboxQueueMessage of(String notificationId) {
     return new NotificationOutboxQueueMessage(
-        notificationId, NotificationOutboxActionType.PROCESS_DELIVERY);
+        notificationId, NotificationOutboxActionType.NOTIFICATION_PROCESS_DELIVERY);
   }
 
   public static NotificationOutboxQueueMessage of(

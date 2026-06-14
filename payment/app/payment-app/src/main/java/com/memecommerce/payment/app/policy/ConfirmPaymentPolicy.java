@@ -6,6 +6,7 @@ import com.memecommerce.payment.app.support.ItemTargetSnapshot;
 import com.memecommerce.payment.port.usecase.request.ConfirmOrderPaymentRequest;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
 import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSnapshot;
+import java.math.BigDecimal;
 
 public interface ConfirmPaymentPolicy {
   ConfirmPaymentPlan plan(
@@ -15,4 +16,6 @@ public interface ConfirmPaymentPolicy {
       InventoryReservationSnapshot inventoryReservationSnapshot,
       ConfirmProviderResult providerConfirmResult,
       String confirmIdempotencyKey);
+  void targetPlan(
+      String providerStatus, BigDecimal requestAmount, Long providerResultAmount);
 }

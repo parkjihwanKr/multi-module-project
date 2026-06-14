@@ -4,7 +4,9 @@ import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.infra.constants.OrderDdbConstants;
+import com.memecommerce.order.infra.constants.OrderDdbExpressions;
+import com.memecommerce.order.infra.constants.OrderDdbSchema;
+import com.memecommerce.order.infra.constants.OrderDdbTokens;
 import com.memecommerce.order.infra.mapper.OrderItemMapper;
 import com.memecommerce.order.infra.validator.OrderValidator;
 import com.memecommerce.order.port.repository.OrderAtomicRepositoryV1;
@@ -45,18 +47,18 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
       Instant now = Instant.now();
       Map<String, AttributeValue> item = OrderItemMapper.toItem(order);
       item.putIfAbsent(
-          OrderDdbConstants.FIELD_CREATED_AT,
+          OrderDdbSchema.FIELD_CREATED_AT,
           AttributeValue.fromN(Long.toString(now.toEpochMilli())));
       item.putIfAbsent(
-          OrderDdbConstants.FIELD_UPDATED_AT,
+          OrderDdbSchema.FIELD_UPDATED_AT,
           AttributeValue.fromN(Long.toString(now.toEpochMilli())));
-      item.putIfAbsent(OrderDdbConstants.FIELD_VER, AttributeValue.fromN("0"));
+      item.putIfAbsent(OrderDdbSchema.FIELD_VER, AttributeValue.fromN("0"));
 
       dynamoDbClient.putItem(
           PutItemRequest.builder()
               .tableName(tableName)
               .item(item)
-              .conditionExpression(OrderDdbConstants.CONDITION_ATTRIBUTE_NOT_EXISTS_ID_FIELD)
+              .conditionExpression(OrderDdbExpressions.CONDITION_ATTRIBUTE_NOT_EXISTS_ID_FIELD)
               .build());
 
     } catch (ConditionalCheckFailedException e) {
@@ -69,12 +71,12 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
     validator.validateCreate(order);
     return updateFromItem(
         order,
-        OrderDdbConstants.CONDITION_UPDATE_ON_CREATE_ALLOWED,
+        OrderDdbExpressions.CONDITION_UPDATE_ON_CREATE_ALLOWED,
         Map.of(
-            OrderDdbConstants.NAME_ID, OrderDdbConstants.FIELD_ID,
-            OrderDdbConstants.NAME_STATUS, OrderDdbConstants.FIELD_STATUS),
+            OrderDdbTokens.NAME_ID, OrderDdbSchema.FIELD_ID,
+            OrderDdbTokens.NAME_STATUS, OrderDdbSchema.FIELD_STATUS),
         Map.of(
-            OrderDdbConstants.VALUE_PREPARE,
+            OrderDdbTokens.VALUE_PREPARE,
             AttributeValue.fromS(OrderStatus.PREPARE.getCode())));
   }
 
@@ -83,14 +85,14 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
     validator.validateCreate(order);
     return updateFromItem(
         order,
-        OrderDdbConstants.CONDITION_MARK_PAID_ALLOWED,
+        OrderDdbExpressions.CONDITION_MARK_PAID_ALLOWED,
         Map.of(
-            OrderDdbConstants.NAME_ID, OrderDdbConstants.FIELD_ID,
-            OrderDdbConstants.NAME_STATUS, OrderDdbConstants.FIELD_STATUS),
+            OrderDdbTokens.NAME_ID, OrderDdbSchema.FIELD_ID,
+            OrderDdbTokens.NAME_STATUS, OrderDdbSchema.FIELD_STATUS),
         Map.of(
-            OrderDdbConstants.VALUE_PREPARE,
+            OrderDdbTokens.VALUE_PREPARE,
             AttributeValue.fromS(OrderStatus.PREPARE.getCode()),
-            OrderDdbConstants.VALUE_CANCELLED,
+            OrderDdbTokens.VALUE_CANCELLED,
             AttributeValue.fromS(OrderStatus.CANCELLED.getCode())));
   }
 
@@ -99,12 +101,12 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
     validator.validateCreate(order);
     return updateFromItem(
         order,
-        OrderDdbConstants.CONDITION_STATUS_PREPARE_OR_CANCELLED,
-        Map.of(OrderDdbConstants.NAME_STATUS, OrderDdbConstants.FIELD_STATUS),
+        OrderDdbExpressions.CONDITION_STATUS_PREPARE_OR_CANCELLED,
+        Map.of(OrderDdbTokens.NAME_STATUS, OrderDdbSchema.FIELD_STATUS),
         Map.of(
-            OrderDdbConstants.VALUE_PREPARE,
+            OrderDdbTokens.VALUE_PREPARE,
             AttributeValue.fromS(OrderStatus.PREPARE.getCode()),
-            OrderDdbConstants.VALUE_CANCELLED,
+            OrderDdbTokens.VALUE_CANCELLED,
             AttributeValue.fromS(OrderStatus.CANCELLED.getCode())));
   }
 
@@ -113,49 +115,49 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
     validator.validateCreate(order);
     updateFromItem(
         order,
-        OrderDdbConstants.CONDITION_MARK_DELETED_ALLOWED,
-        Map.of(OrderDdbConstants.NAME_STATUS, OrderDdbConstants.FIELD_STATUS),
+        OrderDdbExpressions.CONDITION_MARK_DELETED_ALLOWED,
+        Map.of(OrderDdbTokens.NAME_STATUS, OrderDdbSchema.FIELD_STATUS),
         Map.of(
-            OrderDdbConstants.VALUE_COMPLETED,
+            OrderDdbTokens.VALUE_COMPLETED,
             AttributeValue.fromS(OrderStatus.COMPLETED.getCode()),
-            OrderDdbConstants.VALUE_REFUNDED,
+            OrderDdbTokens.VALUE_REFUNDED,
             AttributeValue.fromS(OrderStatus.REFUNDED.getCode()),
-            OrderDdbConstants.VALUE_REJECTED,
+            OrderDdbTokens.VALUE_REJECTED,
             AttributeValue.fromS(OrderStatus.REJECTED.getCode())));
   }
 
   @Override
   public Order markPaidIfAwaitingPayment(String orderId) {
-    validator.validateId(OrderDdbConstants.OUTBOX_FIELD_ORDER_ID, orderId);
+    validator.validateId(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, orderId);
     Instant now = Instant.now();
 
     Map<String, String> names = new HashMap<>();
-    names.put(OrderDdbConstants.NAME_STATUS, OrderDdbConstants.FIELD_STATUS);
-    names.put(OrderDdbConstants.NAME_PAID_AT, OrderDdbConstants.FIELD_PAID_AT);
-    names.put(OrderDdbConstants.NAME_UPDATED_AT, OrderDdbConstants.FIELD_UPDATED_AT);
-    names.put(OrderDdbConstants.NAME_VER, OrderDdbConstants.FIELD_VER);
+    names.put(OrderDdbTokens.NAME_STATUS, OrderDdbSchema.FIELD_STATUS);
+    names.put(OrderDdbTokens.NAME_PAID_AT, OrderDdbSchema.FIELD_PAID_AT);
+    names.put(OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT);
+    names.put(OrderDdbTokens.NAME_VER, OrderDdbSchema.FIELD_VER);
 
     Map<String, AttributeValue> values = new HashMap<>();
-    values.put(OrderDdbConstants.VALUE_PAID, AttributeValue.fromS(OrderStatus.PAID.getCode()));
-    values.put(OrderDdbConstants.VALUE_PREPARE, AttributeValue.fromS(OrderStatus.PREPARE.getCode()));
+    values.put(OrderDdbTokens.VALUE_PAID, AttributeValue.fromS(OrderStatus.PAID.getCode()));
+    values.put(OrderDdbTokens.VALUE_PREPARE, AttributeValue.fromS(OrderStatus.PREPARE.getCode()));
     values.put(
-        OrderDdbConstants.VALUE_PAYMENT_PENDING,
+        OrderDdbTokens.VALUE_PAYMENT_PENDING,
         AttributeValue.fromS(OrderStatus.PAYMENT_PENDING.getCode()));
     values.put(
-        OrderDdbConstants.VALUE_PAID_AT,
+        OrderDdbTokens.VALUE_PAID_AT,
         AttributeValue.fromN(Long.toString(now.toEpochMilli())));
     values.put(
-        OrderDdbConstants.VALUE_UPDATED_AT,
+        OrderDdbTokens.VALUE_UPDATED_AT,
         AttributeValue.fromN(Long.toString(now.toEpochMilli())));
-    values.put(OrderDdbConstants.VALUE_INITIAL_VER, AttributeValue.fromN("0"));
-    values.put(OrderDdbConstants.VALUE_VER_INCREMENT, AttributeValue.fromN("1"));
+    values.put(OrderDdbTokens.VALUE_INITIAL_VER, AttributeValue.fromN("0"));
+    values.put(OrderDdbTokens.VALUE_VER_INCREMENT, AttributeValue.fromN("1"));
 
     UpdateItemRequest request =
         UpdateItemRequest.builder()
             .tableName(tableName)
             .key(OrderRepositorySupport.pk(orderId))
-            .updateExpression(OrderDdbConstants.UPDATE_SET_MARK_PAID_IF_AWAITING_PAYMENT)
-            .conditionExpression(OrderDdbConstants.CONDITION_MARK_PAID_IF_AWAITING_PAYMENT)
+            .updateExpression(OrderDdbExpressions.UPDATE_SET_MARK_PAID_IF_AWAITING_PAYMENT)
+            .conditionExpression(OrderDdbExpressions.CONDITION_MARK_PAID_IF_AWAITING_PAYMENT)
             .expressionAttributeNames(names)
             .expressionAttributeValues(values)
             .returnValues(ReturnValue.ALL_NEW)
@@ -199,21 +201,21 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
 
   private UpdateItemRequest buildDeleteRestoreRequest(DeleteRestoreCommand command, Instant now) {
     Map<String, String> names = new HashMap<>();
-    names.put(OrderDdbConstants.NAME_DELETED_AT, OrderDdbConstants.FIELD_DELETED_AT);
-    names.put(OrderDdbConstants.NAME_IS_DELETED, OrderDdbConstants.FIELD_IS_DELETED);
-    names.put(OrderDdbConstants.NAME_UPDATED_AT, OrderDdbConstants.FIELD_UPDATED_AT);
-    names.put(OrderDdbConstants.NAME_VER, OrderDdbConstants.FIELD_VER);
+    names.put(OrderDdbTokens.NAME_DELETED_AT, OrderDdbSchema.FIELD_DELETED_AT);
+    names.put(OrderDdbTokens.NAME_IS_DELETED, OrderDdbSchema.FIELD_IS_DELETED);
+    names.put(OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT);
+    names.put(OrderDdbTokens.NAME_VER, OrderDdbSchema.FIELD_VER);
 
     Map<String, AttributeValue> values = new HashMap<>();
     values.put(
-        OrderDdbConstants.VALUE_UPDATED_AT,
+        OrderDdbTokens.VALUE_UPDATED_AT,
         AttributeValue.fromN(Long.toString(now.toEpochMilli())));
-    values.put(OrderDdbConstants.VALUE_FLAG, AttributeValue.fromBool(command.isFlag()));
-    values.put(OrderDdbConstants.VALUE_EXPECTED_FLAG, AttributeValue.fromBool(!command.isFlag()));
+    values.put(OrderDdbTokens.VALUE_FLAG, AttributeValue.fromBool(command.isFlag()));
+    values.put(OrderDdbTokens.VALUE_EXPECTED_FLAG, AttributeValue.fromBool(!command.isFlag()));
     values.put(
-        OrderDdbConstants.VALUE_EXPECTED_VER,
+        OrderDdbTokens.VALUE_EXPECTED_VER,
         AttributeValue.fromN(Long.toString(command.getExpectedVer())));
-    values.put(OrderDdbConstants.VALUE_VER_INCREMENT, AttributeValue.fromN("1"));
+    values.put(OrderDdbTokens.VALUE_VER_INCREMENT, AttributeValue.fromN("1"));
 
     UpdateItemRequest.Builder builder =
         UpdateItemRequest.builder()
@@ -224,19 +226,19 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
 
     if (command.isFlag()) {
       values.put(
-          OrderDdbConstants.VALUE_DELETED_AT,
+          OrderDdbTokens.VALUE_DELETED_AT,
           AttributeValue.fromN(Long.toString(now.toEpochMilli())));
       builder.conditionExpression(
-          OrderDdbConstants.CONDITION_SOFT_DELETE_ALLOWED
+          OrderDdbExpressions.CONDITION_SOFT_DELETE_ALLOWED
               + " AND "
-              + OrderDdbConstants.CONDITION_VERSION_MATCH);
-      builder.updateExpression(OrderDdbConstants.UPDATE_SET_SOFT_DELETE_FIELDS);
+              + OrderDdbExpressions.CONDITION_VERSION_MATCH);
+      builder.updateExpression(OrderDdbExpressions.UPDATE_SET_SOFT_DELETE_FIELDS);
     } else {
       builder.conditionExpression(
-          OrderDdbConstants.CONDITION_RESTORE_ALLOWED
+          OrderDdbExpressions.CONDITION_RESTORE_ALLOWED
               + " AND "
-              + OrderDdbConstants.CONDITION_VERSION_MATCH);
-      builder.updateExpression(OrderDdbConstants.UPDATE_RESTORE_FIELDS);
+              + OrderDdbExpressions.CONDITION_VERSION_MATCH);
+      builder.updateExpression(OrderDdbExpressions.UPDATE_RESTORE_FIELDS);
     }
 
     return builder.build();
@@ -252,27 +254,27 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
 
     Map<String, String> updateNames = new HashMap<>(names);
     Map<String, AttributeValue> updateValues = new HashMap<>(values);
-    updateNames.put(OrderDdbConstants.NAME_UPDATED_AT, OrderDdbConstants.FIELD_UPDATED_AT);
-    updateNames.put(OrderDdbConstants.NAME_VER, OrderDdbConstants.FIELD_VER);
+    updateNames.put(OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT);
+    updateNames.put(OrderDdbTokens.NAME_VER, OrderDdbSchema.FIELD_VER);
     updateValues.put(
-        OrderDdbConstants.VALUE_UPDATED_AT,
+        OrderDdbTokens.VALUE_UPDATED_AT,
         AttributeValue.fromN(Long.toString(now.toEpochMilli())));
-    updateValues.put(OrderDdbConstants.VALUE_INITIAL_VER, AttributeValue.fromN("0"));
-    updateValues.put(OrderDdbConstants.VALUE_VER_INCREMENT, AttributeValue.fromN("1"));
+    updateValues.put(OrderDdbTokens.VALUE_INITIAL_VER, AttributeValue.fromN("0"));
+    updateValues.put(OrderDdbTokens.VALUE_VER_INCREMENT, AttributeValue.fromN("1"));
     if (order.getVer() != null) {
       updateValues.put(
-          OrderDdbConstants.VALUE_EXPECTED_VER,
+          OrderDdbTokens.VALUE_EXPECTED_VER,
           AttributeValue.fromN(Long.toString(order.getVer())));
     }
 
-    StringBuilder updateExpression = new StringBuilder(OrderDdbConstants.UPDATE_SET_PREFIX);
+    StringBuilder updateExpression = new StringBuilder(OrderDdbExpressions.UPDATE_SET_PREFIX);
     int index = 0;
 
     for (Map.Entry<String, AttributeValue> entry : item.entrySet()) {
-      if (OrderDdbConstants.FIELD_ID.equals(entry.getKey())
-          || OrderDdbConstants.FIELD_CREATED_AT.equals(entry.getKey())
-          || OrderDdbConstants.FIELD_UPDATED_AT.equals(entry.getKey())
-          || OrderDdbConstants.FIELD_VER.equals(entry.getKey())) {
+      if (OrderDdbSchema.FIELD_ID.equals(entry.getKey())
+          || OrderDdbSchema.FIELD_CREATED_AT.equals(entry.getKey())
+          || OrderDdbSchema.FIELD_UPDATED_AT.equals(entry.getKey())
+          || OrderDdbSchema.FIELD_VER.equals(entry.getKey())) {
         continue;
       }
 
@@ -280,8 +282,8 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
         updateExpression.append(", ");
       }
 
-      String nameToken = OrderDdbConstants.NAME_FIELD_PREFIX + index;
-      String valueToken = OrderDdbConstants.VALUE_VALUE_PREFIX + index;
+      String nameToken = OrderDdbTokens.NAME_FIELD_PREFIX + index;
+      String valueToken = OrderDdbTokens.VALUE_VALUE_PREFIX + index;
       updateNames.put(nameToken, entry.getKey());
       updateValues.put(valueToken, entry.getValue());
       updateExpression.append(nameToken).append(" = ").append(valueToken);
@@ -292,16 +294,16 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
       updateExpression.append(", ");
     }
     updateExpression
-        .append(OrderDdbConstants.NAME_UPDATED_AT)
+        .append(OrderDdbTokens.NAME_UPDATED_AT)
         .append(" = ")
-        .append(OrderDdbConstants.VALUE_UPDATED_AT)
+        .append(OrderDdbTokens.VALUE_UPDATED_AT)
         .append(", ")
-        .append(OrderDdbConstants.UPDATE_VER_INCREMENT);
+        .append(OrderDdbExpressions.UPDATE_VER_INCREMENT);
 
     String finalConditionExpression = conditionExpression;
     if (order.getVer() != null) {
       finalConditionExpression =
-          conditionExpression + " AND " + OrderDdbConstants.CONDITION_VERSION_MATCH;
+          conditionExpression + " AND " + OrderDdbExpressions.CONDITION_VERSION_MATCH;
     }
 
     try {

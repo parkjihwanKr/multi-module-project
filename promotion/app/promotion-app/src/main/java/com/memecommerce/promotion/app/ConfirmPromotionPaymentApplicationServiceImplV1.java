@@ -1,10 +1,14 @@
 package com.memecommerce.promotion.app;
 
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notifcation.port.usecase.command.SendPromotionDraftCommand;
-import com.memecommerce.payment.port.app.PaymentApplicationServiceV1;
-import com.memecommerce.payment.port.usecase.request.ConfirmTargetPaymentRequest;
-import com.memecommerce.payment.port.usecase.response.ConfirmTargetPaymentResponse;
+import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
+import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
+import com.memecommerce.payment.port.snapshot.PaymentSnapshot;
+import com.memecommerce.payment.port.usecase.command.CreateTargetPaymentCommand;
+import com.memecommerce.payment.port.usecase.command.provider.ConfirmApplyProviderCommand;
+import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
 import com.memecommerce.promotion.app.support.PromotionTargetResolver;
 import com.memecommerce.promotion.domain.entity.Promotion;
@@ -20,13 +24,16 @@ import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRe
 import com.memecommerce.promotion.port.usecase.response.PatchPromotionResponse;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class ConfirmPromotionPaymentApplicationServiceImplV1 implements
-    ConfirmPromotionPaymentApplicationServiceV1 {
+public class ConfirmPromotionPaymentApplicationServiceImplV1
+    implements ConfirmPromotionPaymentApplicationServiceV1 {
+
   private static final String PAYMENT_TARGET_TYPE_PROMOTION = "PROMOTION";
   private static final String PROVIDER_TOSS = "TOSS";
+  private static final String PROVIDER_STATUS_DONE = "DONE";
 
   private final PromotionQueryServiceV1 queryService;
   private final PromotionCommandServiceV1 commandService;
@@ -35,26 +42,43 @@ public class ConfirmPromotionPaymentApplicationServiceImplV1 implements
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final PromotionTargetResolver targetResolver;
-  private final PaymentApplicationServiceV1 paymentApplicationService;
+  private final PaymentProviderGatewayServiceV1 paymentProviderGatewayService;
+  private final PaymentCommandOutboundPortV1 paymentCommandOutboundPort;
   private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
   private final PromotionSchedulerServiceV1 schedulerService;
 
   @Override
   public PatchPromotionResponse confirmPayment(ConfirmPromotionPaymentRequest request) {
-    // 1) Promotion 조회
+    // 1) Promotion 조회 및 결제 가능 여부 검증
     Promotion before = queryService.getById(request.getId());
-
-    // 2) Promotion 결제 가능 여부 검증
     policies.validateConfirmPayment(before, request);
 
-    // 3) PG 승인 및 Payment 저장
-    ConfirmTargetPaymentResponse paymentResponse =
-        paymentApplicationService.confirmTarget(confirmTargetPaymentRequest(before, request));
+    // 2) PG 승인 요청
+    ConfirmProviderResult providerResult =
+        paymentProviderGatewayService.confirmAndApply(confirmProviderCommand(before, request));
+    validateProviderResult(before, providerResult);
+
+    // 3) Payment 저장
+    PaymentSnapshot paymentSnapshot;
+    try {
+      paymentSnapshot =
+          paymentCommandOutboundPort.createTarget(
+              createTargetPaymentCommand(before, request, providerResult));
+    } catch (RuntimeException failure) {
+      compensatePaymentStorageFailure(before, request, providerResult, failure);
+      throw failure;
+    }
+
+    // 4) Promotion 결제 완료 상태 반영
+    Promotion after;
+    try {
+      after = commandService.patch(PatchPromotionCommand.paymentCompleted(before));
+    } catch (RuntimeException failure) {
+      compensatePromotionActivationFailure(before, request, providerResult, paymentSnapshot, failure);
+      throw failure;
+    }
 
     try {
-      // 4) Promotion 결제 완료 상태로 변경
-      Promotion after = commandService.patch(PatchPromotionCommand.paymentCompleted(before));
-
       // 5) 관리자/판매자/대상 정보 조회
       UserIdentitySnapshot adminIdentitySnapshot = userQueryOutboundPort.getAdmin();
       UserIdentitySnapshot seller = userQueryOutboundPort.getSeller(before.getUserSub());
@@ -74,33 +98,121 @@ public class ConfirmPromotionPaymentApplicationServiceImplV1 implements
       schedulerService.schedule(after);
 
       return PatchPromotionResponse.from(after);
-    } catch (Exception failure) {
-      // 7) 결제 완료 이후 Promotion 후속 처리 실패 보상
-      compensateApplicationService.confirmPaymentFailure(
-          CompensatePromotionPaymentCommand.from(
-              before,
-              request,
-              paymentResponse.getProvider(),
-              paymentResponse.getProviderPaymentKey(),
-              paymentResponse.getProviderStatus(),
-              paymentResponse.getAmount().longValue(),
-              failure));
+    } catch (RuntimeException failure) {
+      compensatePostActivationFailure(before, request, providerResult, paymentSnapshot, failure);
       throw failure;
     }
   }
 
-  private ConfirmTargetPaymentRequest confirmTargetPaymentRequest(
+  private ConfirmApplyProviderCommand confirmProviderCommand(
       Promotion before, ConfirmPromotionPaymentRequest request) {
-    return ConfirmTargetPaymentRequest.builder()
-        .targetType(PAYMENT_TARGET_TYPE_PROMOTION)
-        .targetId(before.getId())
-        .itemTargetId(before.getTargetId())
-        .providerCode(PROVIDER_TOSS)
-        .paymentKey(request.getPaymentKey())
-        .amount(before.getPromotionFee())
-        .quantity(1L)
-        .idempotencyKey(request.getIdempotencyKey())
-        .currency(request.getCurrency())
-        .build();
+    return ConfirmApplyProviderCommand.of(
+        before.getId(),
+        before.getTargetId(),
+        PROVIDER_TOSS,
+        request.getPaymentKey(),
+        request.getIdempotencyKey(),
+        before.getPromotionFee(),
+        1L,
+        request.getCurrency());
+  }
+
+  private void validateProviderResult(Promotion before, ConfirmProviderResult providerResult) {
+    ValidationAssert.requireTrue(
+        PROVIDER_STATUS_DONE.equalsIgnoreCase(providerResult.getProviderStatus()),
+        "PG 결제가 완료되지 않았습니다.");
+    ValidationAssert.requireTrue(
+        before.getPromotionFee().compareTo(BigDecimal.valueOf(providerResult.getAmount())) == 0,
+        "PG 승인 금액과 요청 금액이 일치해야 합니다.");
+  }
+
+  private CreateTargetPaymentCommand createTargetPaymentCommand(
+      Promotion before,
+      ConfirmPromotionPaymentRequest request,
+      ConfirmProviderResult providerResult) {
+    return CreateTargetPaymentCommand.of(
+        PAYMENT_TARGET_TYPE_PROMOTION,
+        before.getId(),
+        before.getTargetId(),
+        request.getIdempotencyKey(),
+        1L,
+        providerResult.getProvider(),
+        BigDecimal.valueOf(providerResult.getAmount()),
+        providerResult.getCurrency(),
+        providerResult.getProviderPaymentKey(),
+        providerResult.getProviderStatus(),
+        providerResult.getMethod(),
+        providerResult.getApprovedAt(),
+        providerResult.getRawReceipt());
+  }
+
+  private void compensatePaymentStorageFailure(
+      Promotion before,
+      ConfirmPromotionPaymentRequest request,
+      ConfirmProviderResult providerResult,
+      RuntimeException failure) {
+    runCompensation(
+        failure,
+        () ->
+            compensateApplicationService.confirmPaymentStorageFailure(
+                compensateCommand(before, request, providerResult, failure)));
+  }
+
+  private void compensatePromotionActivationFailure(
+      Promotion before,
+      ConfirmPromotionPaymentRequest request,
+      ConfirmProviderResult providerResult,
+      PaymentSnapshot paymentSnapshot,
+      RuntimeException failure) {
+    runCompensation(
+        failure,
+        () ->
+            compensateApplicationService.confirmPromotionActivationFailure(
+                compensateCommand(before, request, providerResult, paymentSnapshot, failure)));
+  }
+
+  private void compensatePostActivationFailure(
+      Promotion before,
+      ConfirmPromotionPaymentRequest request,
+      ConfirmProviderResult providerResult,
+      PaymentSnapshot paymentSnapshot,
+      RuntimeException failure) {
+    runCompensation(
+        failure,
+        () ->
+            compensateApplicationService.confirmPostActivationFailure(
+                compensateCommand(before, request, providerResult, paymentSnapshot, failure)));
+  }
+
+  private CompensatePromotionPaymentCommand compensateCommand(
+      Promotion before,
+      ConfirmPromotionPaymentRequest request,
+      ConfirmProviderResult providerResult,
+      RuntimeException failure) {
+    return compensateCommand(before, request, providerResult, null, failure);
+  }
+
+  private CompensatePromotionPaymentCommand compensateCommand(
+      Promotion before,
+      ConfirmPromotionPaymentRequest request,
+      ConfirmProviderResult providerResult,
+      PaymentSnapshot paymentSnapshot,
+      RuntimeException failure) {
+    return CompensatePromotionPaymentCommand.from(
+        before,
+        request,
+        paymentSnapshot == null ? providerResult.getProvider() : paymentSnapshot.getProvider(),
+        providerResult.getProviderPaymentKey(),
+        providerResult.getProviderStatus(),
+        providerResult.getAmount(),
+        failure);
+  }
+
+  private void runCompensation(RuntimeException originalFailure, Runnable compensation) {
+    try {
+      compensation.run();
+    } catch (RuntimeException compensationFailure) {
+      originalFailure.addSuppressed(compensationFailure);
+    }
   }
 }

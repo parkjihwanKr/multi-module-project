@@ -7,7 +7,7 @@ import lombok.Getter;
 
 @Getter
 @Builder
-/** 주문 수정 처리에 필요한 트랜잭션 명세를 감싼다. */
+/** 二쇰Ц ?섏젙 泥섎━???꾩슂???몃옖??뀡 紐낆꽭瑜?媛먯떬?? */
 public class PatchOrderPlan {
 
   private final PatchTxnCommand txnCommand;

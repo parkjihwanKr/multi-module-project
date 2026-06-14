@@ -19,23 +19,33 @@ public enum OrderTerminationReason {
     this.display = display;
   }
 
-  public String code() { return code; }
-  public String display() { return display; }
-
-  public static OrderTerminationReason fromCode(String code) {
-    if (code == null || code.isBlank()) return null;
-    for (OrderTerminationReason r : values()) if (r.code.equals(code)) return r;
-    return OTHER; // “모르는 값” 방어 (하위호환)
+  public String code() {
+    return code;
   }
 
-  public static boolean exist(OrderTerminationReason cancelReason){
-    Set<OrderTerminationReason> reasonSet = Set.of(
-        OrderTerminationReason.SELLER_CANCELLED, OrderTerminationReason.OTHER,
-        OrderTerminationReason.OUT_OF_STOCK, OrderTerminationReason.PAYMENT_FAILED, OrderTerminationReason.USER_CHANGED_MIND);
-    for (OrderTerminationReason cr : reasonSet) {
-      if (cr.equals(cancelReason))
-        return true;
+  public String display() {
+    return display;
+  }
+
+  public static OrderTerminationReason fromCode(String code) {
+    if (code == null || code.isBlank()) {
+      return null;
     }
-    return false;
+    for (OrderTerminationReason reason : values()) {
+      if (reason.code.equals(code)) {
+        return reason;
+      }
+    }
+    return OTHER;
+  }
+
+  public static boolean exist(OrderTerminationReason cancelReason) {
+    Set<OrderTerminationReason> reasonSet = Set.of(
+        SELLER_CANCELLED,
+        OTHER,
+        OUT_OF_STOCK,
+        PAYMENT_FAILED,
+        USER_CHANGED_MIND);
+    return reasonSet.contains(cancelReason);
   }
 }

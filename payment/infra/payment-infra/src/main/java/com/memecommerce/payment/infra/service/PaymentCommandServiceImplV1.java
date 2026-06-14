@@ -11,6 +11,7 @@ import com.memecommerce.payment.port.usecase.command.ConfirmPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.CreatePaymentCommand;
 import com.memecommerce.payment.port.usecase.command.CreateTargetPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.MarkRefundPaymentCommand;
+import com.memecommerce.payment.port.usecase.command.RefundPaymentTxnCommand;
 import com.memecommerce.payment.port.usecase.command.RefundTargetPaymentCommand;
 import java.time.Clock;
 import java.time.Instant;
@@ -27,19 +28,15 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
 
   @Override
   public Payment create(CreatePaymentCommand command) {
-    // 1) ?꾩옱 ?쒓컙 議고쉶
     Instant now = Instant.now(clock);
-    
-    // 2) Payment 議곕┰ - Order ?꾩슜
+
     Payment payment = paymentFactory.of(
         command.getItemTargetId(), command.getOrderId(), command.getIdempotencyKey(),
         command.getProductQty(), command.getProvider(), command.getPrice(),
         command.getProviderPaymentKey(), command.getProviderStatus(), now);
 
-    // 3) Payment ???
     paymentAtomicRepository.create(payment);
 
-    // 4) 諛섑솚
     return payment;
   }
 
@@ -70,17 +67,14 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
   
   @Override
   public Payment confirmSync(ConfirmPaymentCommand command) {
-    // 1) Payment 議곕┰
     Payment payment = paymentFactory.of(
         command.getOrderId(), command.getItemTargetId(), command.getIdempotencyKey(),
         command.getProvider(), command.getPaymentKey(), command.getProviderMethod(),
         command.getCurrency(), command.getAmount(), command.getApprovedAt(),
         command.getRawReceipt(), command.getProductQty());
 
-    // 2) Payment ???諛??꾩냽 泥섎━瑜??꾪븳 Outbox???댁븘??泥섎━
     paymentTxnRepository.confirmSync(payment);
 
-    // 3) 諛섑솚
     return payment;
   }
 
@@ -102,5 +96,10 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
             payment.getVer(),
             now,
             command.getIdempotencyKey()));
+  }
+
+  @Override
+  public Payment refund(RefundPaymentTxnCommand command) {
+    return paymentTxnRepository.refund(command);
   }
 }

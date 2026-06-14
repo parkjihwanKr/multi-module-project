@@ -1,6 +1,6 @@
 package com.memecommerce.order.app.plan;
 
-/** 환불 처리에 필요한 명령 조합을 담는다. */
+/** ?섎텋 泥섎━???꾩슂??紐낅졊 議고빀???대뒗?? */
 public class RefundOrderPlan {
 
 }

@@ -11,7 +11,7 @@ public class CreateOrderResult {
   private final String orderType;
   private final String productId;
   private final Long quantity;
-  private final String productOwnerSub;
+  private final String itemOwnerSub;
   private final String orderedSub;
   private final String idempotencyKey;
   private final String orderStatus;
@@ -21,10 +21,10 @@ public class CreateOrderResult {
     return CreateOrderResult.builder()
         .orderId(order.getId())
         .orderType(order.getOrderType().getCode())
-        .productId(order.getProductId())
+        .productId(order.getTargetId())
         .quantity(order.getQuantity())
         .orderedSub(order.getOrderedSub())
-        .productOwnerSub(order.getProductOwnerSub())
+        .itemOwnerSub(order.getItemOwnerSub())
         .idempotencyKey(order.getIdempotencyKey())
         .orderStatus(order.getStatus().getCode())
         .build();

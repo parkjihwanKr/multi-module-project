@@ -27,7 +27,7 @@ public class CancelOrderPolicyImplV1 implements CancelOrderPolicyV1 {
     DomainAssert.requireNonBlank("idempotencyKey", cmd.getIdempotencyKey());
     DomainAssert.requireNonBlank("reason", cmd.getReason());
 
-    if (!order.getProductId().equals(cmd.getProductId())) {
+    if (!order.getTargetId().equals(cmd.getProductId())) {
       throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_REQUEST_ORDER_AND_PRODUCT);
     }
 
@@ -46,7 +46,7 @@ public class CancelOrderPolicyImplV1 implements CancelOrderPolicyV1 {
         cmd.getId(),
         cmd.getIdempotencyKey(),
         order.getVer(),
-        order.getProductId(),
+        order.getTargetId(),
         order.getQuantity(),
         cmd.getOrderedSub(),
         cmd.getReason(),

@@ -86,7 +86,7 @@ public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
         PageRequest.of(pageRequest.clampSizeMax100(1), pageRequest.getCursor());
 
     return orderQueryRepository.findMyProductOrderPage(
-        query.getProductOwnerSub(),
+        query.getItemOwnerSub(),
         query.getStatus(),
         query.getOrderTypes(),
         normalizedPageRequest);

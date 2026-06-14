@@ -10,30 +10,30 @@ import lombok.Getter;
 
 @Getter
 public class GetMyProductOrderPageQuery {
-  private final String productOwnerSub;
+  private final String itemOwnerSub;
   private final String status;
   private final List<OrderType> orderTypes;
   private final PageRequest pageRequest;
 
   @Builder
   private GetMyProductOrderPageQuery(
-      String productOwnerSub, String status, List<OrderType> orderTypes, PageRequest pageRequest) {
-    this.productOwnerSub =
-        ValidationAssert.requireNonBlank("productOwnerSub", productOwnerSub).trim();
+      String itemOwnerSub, String status, List<OrderType> orderTypes, PageRequest pageRequest) {
+    this.itemOwnerSub =
+        ValidationAssert.requireNonBlank("itemOwnerSub", itemOwnerSub).trim();
     this.status = OrderAssert.normalizeStatusOrNull(status);
     this.orderTypes = orderTypes == null ? null : List.copyOf(orderTypes);
     this.pageRequest = ValidationAssert.requireNonNull("pageRequest", pageRequest);
   }
 
   public static GetMyProductOrderPageQuery of(
-      String productOwnerSub, String status, PageRequest pageRequest) {
-    return of(productOwnerSub, status, null, pageRequest);
+      String itemOwnerSub, String status, PageRequest pageRequest) {
+    return of(itemOwnerSub, status, null, pageRequest);
   }
 
   public static GetMyProductOrderPageQuery of(
-      String productOwnerSub, String status, List<OrderType> orderTypes, PageRequest pageRequest) {
+      String itemOwnerSub, String status, List<OrderType> orderTypes, PageRequest pageRequest) {
     return GetMyProductOrderPageQuery.builder()
-        .productOwnerSub(productOwnerSub)
+        .itemOwnerSub(itemOwnerSub)
         .status(status)
         .orderTypes(orderTypes)
         .pageRequest(pageRequest)

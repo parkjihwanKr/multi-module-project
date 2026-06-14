@@ -6,7 +6,6 @@ import com.memecommerce.order.app.plan.ConfirmOrderPaymentPlan;
 import com.memecommerce.order.app.plan.CreateOrderPlan;
 import com.memecommerce.order.app.plan.DeleteRestoreOrderPlan;
 import com.memecommerce.order.app.plan.GetOrderPlan;
-import com.memecommerce.order.app.plan.PatchOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
 import com.memecommerce.order.app.plan.RefundOrderPlan;
 import com.memecommerce.order.app.policy.cancel.CancelOrderPolicyV1;
@@ -14,7 +13,6 @@ import com.memecommerce.order.app.policy.checkout.OrderCheckoutPolicyV1;
 import com.memecommerce.order.app.policy.confirm.ConfirmOrderPaymentPolicyV1;
 import com.memecommerce.order.app.policy.create.CreateOrderPolicyV1;
 import com.memecommerce.order.app.policy.get.GetOrderPolicyV1;
-import com.memecommerce.order.app.policy.patch.PatchOrderPolicyV1;
 import com.memecommerce.order.app.policy.prepare.PrepareOrderPolicyV1;
 import com.memecommerce.order.app.policy.refund.RefundOrderPolicyV1;
 import com.memecommerce.order.app.policy.softdelete.DeleteRestoreOrderPolicyV1;
@@ -24,11 +22,10 @@ import com.memecommerce.order.port.usecase.checkout.CheckoutRecipient;
 import com.memecommerce.order.port.usecase.checkout.request.CreateOrderFromCartRequest;
 import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
 import com.memecommerce.order.port.usecase.request.CancelOrderRequest;
-import com.memecommerce.order.port.usecase.request.PatchOrderRequest;
-import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
-import com.memecommerce.order.port.usecase.request.RefundOrderRequest;
 import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
 import com.memecommerce.order.port.usecase.request.GetOrderRequest;
+import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
+import com.memecommerce.order.port.usecase.request.RefundOrderRequest;
 import com.memecommerce.payment.port.snapshot.PaymentSnapshot;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
@@ -43,7 +40,6 @@ public final class OrderPolicies {
   private final PrepareOrderPolicyV1 prepare;
   private final CreateOrderPolicyV1 create;
   private final CancelOrderPolicyV1 cancel;
-  private final PatchOrderPolicyV1 patch;
   private final RefundOrderPolicyV1 refund;
   private final DeleteRestoreOrderPolicyV1 deleteRestore;
   private final GetOrderPolicyV1 get;
@@ -69,13 +65,6 @@ public final class OrderPolicies {
     return cancel.plan(request, order);
   }
 
-  public PatchOrderPlan planPatch(
-      PatchOrderRequest request,
-      Order order,
-      ProductSnapshot productSnapshot) {
-    return patch.plan(request, order, productSnapshot);
-  }
-
   public RefundOrderPlan planRefund(
       RefundOrderRequest request,
       Order order,
@@ -95,13 +84,13 @@ public final class OrderPolicies {
 
   public ConfirmOrderPaymentPlan planConfirmPayment(
       Order order,
-      ProductSnapshot productSnapshot,
+      ItemTargetSnapshot itemTargetSnapshot,
       InventoryReservationSnapshot inventoryReservationSnapshot,
       PaymentSnapshot paymentSnapshot,
       ConfirmProviderResult providerConfirmResult) {
     return confirmOrderPayment.plan(
         order,
-        productSnapshot,
+        itemTargetSnapshot,
         inventoryReservationSnapshot,
         paymentSnapshot,
         providerConfirmResult);

@@ -20,12 +20,6 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public final class CommerceCatalogItemMapper {
 
-  private static final CommerceCatalogSourceType SOURCE_TYPE =
-      CommerceCatalogSourceType.PRODUCT;
-
-  private static final CommerceCatalogType CATALOG_TYPE =
-      CommerceCatalogType.PRODUCT;
-
   private static final long INITIAL_VIEW_COUNT = 0L;
   private static final long INITIAL_VER = 0L;
   private static final long INCREMENT_VALUE = 1L;
@@ -188,6 +182,10 @@ public final class CommerceCatalogItemMapper {
         "createdAt",
         command.getCreatedAt()
     );
+    Instant projectedAt = parseInstant(
+        "projectedAt",
+        command.getProjectedAt()
+    );
 
     Map<String, AttributeValue> item = new LinkedHashMap<>();
 
@@ -203,12 +201,12 @@ public final class CommerceCatalogItemMapper {
 
     item.put(
         CommerceCatalogDdbSchema.FIELD_SOURCE_TYPE,
-        stringValue(SOURCE_TYPE.getCode())
+        stringValue(sourceType(command).getCode())
     );
 
     item.put(
         CommerceCatalogDdbSchema.FIELD_CATALOG_TYPE,
-        stringValue(CATALOG_TYPE.getCode())
+        stringValue(catalogType(command).getCode())
     );
 
     item.put(
@@ -218,17 +216,22 @@ public final class CommerceCatalogItemMapper {
 
     item.put(
         CommerceCatalogDdbSchema.FIELD_CATALOG_STATUS,
-        stringValue(catalogStatus(command.getStatus()))
+        stringValue(catalogStatus(command))
     );
 
     item.put(
         CommerceCatalogDdbSchema.FIELD_SOURCE_STATUS,
-        stringValue(sourceStatus(command.getStatus()))
+        stringValue(sourceStatus(command))
     );
 
     item.put(
         CommerceCatalogDdbSchema.FIELD_OWNER_SUB,
         stringValue(command.getOwnerSub())
+    );
+
+    item.put(
+        CommerceCatalogDdbSchema.FIELD_OWNER_EMOJI_ITEM_KEY,
+        nullableStringValue(ownerEmojiItemKey(command))
     );
 
     item.put(
@@ -273,7 +276,7 @@ public final class CommerceCatalogItemMapper {
 
     item.put(
         CommerceCatalogDdbSchema.FIELD_UPDATED_AT,
-        instantValue(createdAt)
+        instantValue(projectedAt)
     );
 
     item.put(
@@ -296,12 +299,12 @@ public final class CommerceCatalogItemMapper {
 
     values.put(
         CommerceCatalogDdbExpressions.valueSourceType(),
-        stringValue(SOURCE_TYPE.getCode())
+        stringValue(sourceType(command).getCode())
     );
 
     values.put(
         CommerceCatalogDdbExpressions.valueCatalogType(),
-        stringValue(CATALOG_TYPE.getCode())
+        stringValue(catalogType(command).getCode())
     );
 
     values.put(
@@ -311,12 +314,12 @@ public final class CommerceCatalogItemMapper {
 
     values.put(
         CommerceCatalogDdbExpressions.valueCatalogStatus(),
-        stringValue(catalogStatus(command.getStatus()))
+        stringValue(catalogStatus(command))
     );
 
     values.put(
         CommerceCatalogDdbExpressions.valueSourceStatus(),
-        stringValue(sourceStatus(command.getStatus()))
+        stringValue(sourceStatus(command))
     );
 
     values.put(
@@ -326,7 +329,7 @@ public final class CommerceCatalogItemMapper {
 
     values.put(
         CommerceCatalogDdbExpressions.valueOwnerEmojiItemKey(),
-        nullValue()
+        nullableStringValue(ownerEmojiItemKey(command))
     );
 
     values.put(
@@ -361,7 +364,7 @@ public final class CommerceCatalogItemMapper {
 
     values.put(
         CommerceCatalogDdbExpressions.valueUpdatedAt(),
-        instantValue(Instant.now())
+        instantValue(parseInstant("projectedAt", command.getProjectedAt()))
     );
 
     values.put(
@@ -389,7 +392,7 @@ public final class CommerceCatalogItemMapper {
 
     values.put(
         CommerceCatalogDdbExpressions.valueSourceType(),
-        stringValue(SOURCE_TYPE.getCode())
+        stringValue(sourceType(command).getCode())
     );
 
     values.put(
@@ -399,17 +402,17 @@ public final class CommerceCatalogItemMapper {
 
     values.put(
         CommerceCatalogDdbExpressions.valueCatalogStatus(),
-        stringValue(catalogStatus(command.getStatus()))
+        stringValue(catalogStatus(command))
     );
 
     values.put(
         CommerceCatalogDdbExpressions.valueSourceStatus(),
-        stringValue(sourceStatus(command.getStatus()))
+        stringValue(sourceStatus(command))
     );
 
     values.put(
         CommerceCatalogDdbExpressions.valueOwnerEmojiItemKey(),
-        nullValue()
+        nullableStringValue(ownerEmojiItemKey(command))
     );
 
     values.put(
@@ -419,7 +422,7 @@ public final class CommerceCatalogItemMapper {
 
     values.put(
         CommerceCatalogDdbExpressions.valueUpdatedAt(),
-        instantValue(Instant.now())
+        instantValue(parseInstant("projectedAt", command.getProjectedAt()))
     );
 
     values.put(
@@ -436,19 +439,34 @@ public final class CommerceCatalogItemMapper {
   }
 
   public static String catalogId(CommerceCatalogCommand command) {
-    return SOURCE_TYPE.getCode() + "#" + command.getId();
+    return sourceType(command).getCode() + "#" + command.getId();
   }
 
   public static AttributeValue stringAttr(String value) {
     return AttributeValue.fromS(value);
   }
 
-  private static String catalogStatus(String status) {
-    return CATALOG_TYPE.getCode() + "#" + normalizeStatus(status);
+  private static String catalogStatus(CommerceCatalogCommand command) {
+    return catalogType(command).getCode() + "#" + normalizeStatus(command.getStatus());
   }
 
-  private static String sourceStatus(String status) {
-    return SOURCE_TYPE.getCode() + "#" + normalizeStatus(status);
+  private static String sourceStatus(CommerceCatalogCommand command) {
+    return sourceType(command).getCode() + "#" + normalizeStatus(command.getStatus());
+  }
+
+  private static CommerceCatalogSourceType sourceType(CommerceCatalogCommand command) {
+    return CommerceCatalogSourceType.fromCode(command.getSourceType());
+  }
+
+  private static CommerceCatalogType catalogType(CommerceCatalogCommand command) {
+    return CommerceCatalogType.fromCode(command.getCatalogType());
+  }
+
+  private static String ownerEmojiItemKey(CommerceCatalogCommand command) {
+    if (catalogType(command) != CommerceCatalogType.EMOJI_ITEM) {
+      return null;
+    }
+    return CommerceCatalog.ownerEmojiItemKeyOf(command.getOwnerSub());
   }
 
   private static String normalizeStatus(String status) {

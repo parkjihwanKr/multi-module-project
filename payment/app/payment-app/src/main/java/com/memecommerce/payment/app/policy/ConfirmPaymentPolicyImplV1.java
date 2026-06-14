@@ -127,6 +127,17 @@ public class ConfirmPaymentPolicyImplV1 implements ConfirmPaymentPolicy {
         "PG 승인 금액과 주문 금액이 일치해야 합니다.");
   }
 
+  @Override
+  public void targetPlan(
+      String providerStatus, BigDecimal requestAmount, Long providerResultAmount) {
+    ValidationAssert.requireTrue(
+        PROVIDER_STATUS_DONE.equalsIgnoreCase(providerStatus),
+        "PG 결제가 완료되지 않았습니다.");
+    ValidationAssert.requireTrue(
+        requestAmount.compareTo(BigDecimal.valueOf(providerResultAmount)) == 0,
+        "PG 승인 금액과 요청 금액이 일치해야 합니다.");
+  }
+
   private boolean isKnownProviderStatus(String providerStatus) {
     return PROVIDER_STATUS_DONE.equals(providerStatus)
         || PROVIDER_STATUS_FAILED.equals(providerStatus);

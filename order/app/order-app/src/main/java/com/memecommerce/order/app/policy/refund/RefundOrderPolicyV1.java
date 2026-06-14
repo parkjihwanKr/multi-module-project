@@ -5,7 +5,7 @@ import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.usecase.request.RefundOrderRequest;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 
-/** 환불 요청을 도메인 처리 계획으로 변환한다. */
+/** ?섎텋 ?붿껌???꾨찓??泥섎━ 怨꾪쉷?쇰줈 蹂?섑븳?? */
 public interface RefundOrderPolicyV1 {
   RefundOrderPlan plan(
       RefundOrderRequest cmd, Order order, ProductSnapshot productSnapshot);

@@ -291,16 +291,6 @@ Idempotency-Key: {idempotencyKey}
 ### 4.1 기본 정보
 
 ```text
-PATCH /v1/orders/{id}
-```
-
-| 항목 | 값 |
-|---|---|
-| Lambda Function Name | `patch-order-adapters` |
-| Handler | `PatchMyOrderHandler` |
-| 인증 | 필요 |
-| 요청 Body | JSON |
-| 응답 Body | `StandardResponse<PatchOrderResponse>` |
 
 ### 4.2 Path Parameter
 

@@ -82,11 +82,11 @@ Resources:
           AttributeType: S
         - AttributeName: orderedSub
           AttributeType: S
-        - AttributeName: productId
+        - AttributeName: targetId
           AttributeType: S
         - AttributeName: createdAt
           AttributeType: N
-        - AttributeName: productOwnerSub
+        - AttributeName: itemOwnerSub
           AttributeType: S
         - AttributeName: idempotencyKey
           AttributeType: S
@@ -96,11 +96,11 @@ Resources:
         - AttributeName: id
           KeyType: HASH
       GlobalSecondaryIndexes:
-        - IndexName: orderedSubProductIdIndex
+        - IndexName: orderedSubTargetIdIndex
           KeySchema:
             - AttributeName: orderedSub
               KeyType: HASH
-            - AttributeName: productId
+            - AttributeName: targetId
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
@@ -112,9 +112,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
-        - IndexName: productOwnerSubIndex
+        - IndexName: itemOwnerSubIndex
           KeySchema:
-            - AttributeName: productOwnerSub
+            - AttributeName: itemOwnerSub
               KeyType: HASH
           Projection:
             ProjectionType: ALL
@@ -124,9 +124,9 @@ Resources:
               KeyType: HASH
           Projection:
             ProjectionType: ALL
-        - IndexName: productIdPaidAtIndex
+        - IndexName: targetIdPaidAtIndex
           KeySchema:
-            - AttributeName: productId
+            - AttributeName: targetId
               KeyType: HASH
             - AttributeName: paidAt
               KeyType: RANGE
@@ -408,23 +408,6 @@ Resources:
           ORDER_TABLE_NAME: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
 
-  PatchOrderFn:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub "patch-order-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.PatchMyOrderHandler::handleRequest"
-      Role: !GetAtt OrderLambdaRole.Arn
-      Code:
-        S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
-      MemorySize: !Ref MemorySize
-      Timeout: !Ref Timeout
-      Environment:
-        Variables:
-          ORDER_TABLE_NAME: !Ref OrdersTable
-          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
-
   CancelOrderFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -622,21 +605,6 @@ Resources:
       RouteKey: "GET /v1/orders/summarized"
       Target: !Sub "integrations/${IntegGetMyProductOrders}"
 
-  IntegPatchOrder:
-    Type: AWS::ApiGatewayV2::Integration
-    Properties:
-      ApiId: !Ref OrderHttpApi
-      IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PatchOrderFn.Arn}/invocations"
-      PayloadFormatVersion: "2.0"
-
-  RoutePatchOrder:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref OrderHttpApi
-      RouteKey: "PATCH /v1/orders/{id}"
-      Target: !Sub "integrations/${IntegPatchOrder}"
-
   IntegCancelOrder:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -742,14 +710,6 @@ Resources:
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref GetMyProductOrdersFn
-      Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
-
-  PermInvokePatchOrder:
-    Type: AWS::Lambda::Permission
-    Properties:
-      Action: lambda:InvokeFunction
-      FunctionName: !Ref PatchOrderFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
 
@@ -873,10 +833,6 @@ Outputs:
   GetMyProductOrdersFunctionName:
     Description: "Get my product orders lambda function name"
     Value: !Ref GetMyProductOrdersFn
-
-  PatchOrderFunctionName:
-    Description: "Patch order lambda function name"
-    Value: !Ref PatchOrderFn
 
   CancelOrderFunctionName:
     Description: "Cancel order lambda function name"

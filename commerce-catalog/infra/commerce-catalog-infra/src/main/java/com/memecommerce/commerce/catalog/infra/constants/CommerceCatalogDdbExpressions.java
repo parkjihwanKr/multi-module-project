@@ -24,6 +24,13 @@ public final class CommerceCatalogDdbExpressions {
         + " = " + CommerceCatalogDdbTokens.VALUE_SOURCE_TYPE;
   }
 
+  public static String conditionExistsSourceAndNotStale() {
+    return conditionExistsIdAndMatchSource()
+        + " AND (attribute_not_exists(" + CommerceCatalogDdbTokens.NAME_UPDATED_AT + ")"
+        + " OR " + CommerceCatalogDdbTokens.NAME_UPDATED_AT
+        + " <= " + CommerceCatalogDdbTokens.VALUE_UPDATED_AT + ")";
+  }
+
   public static String conditionExistsIdAndVer() {
     return "attribute_exists(" + CommerceCatalogDdbTokens.NAME_ID + ")"
         + " AND " + CommerceCatalogDdbTokens.NAME_VER

@@ -1,6 +1,5 @@
 package com.memecommerce.payment.app;
 
-import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
@@ -33,7 +32,6 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class ConfirmPaymentApplicationServiceImplV1 implements PaymentApplicationServiceV1 {
-  private static final String PROVIDER_STATUS_DONE = "DONE";
   private static final String PROVIDER_STATUS_FAILED = "FAILED";
 
   private final ConfirmPaymentPolicy confirmPolicy;
@@ -129,12 +127,8 @@ public class ConfirmPaymentApplicationServiceImplV1 implements PaymentApplicatio
 
     try {
       // 2) PG 승인 결과 검증
-      ValidationAssert.requireTrue(
-          PROVIDER_STATUS_DONE.equalsIgnoreCase(providerResult.getProviderStatus()),
-          "PG 결제가 완료되지 않았습니다.");
-      ValidationAssert.requireTrue(
-          request.getAmount().compareTo(BigDecimal.valueOf(providerResult.getAmount())) == 0,
-          "PG 승인 금액과 요청 금액이 일치해야 합니다.");
+      confirmPolicy.targetPlan(
+          providerResult.getProviderStatus(), request.getAmount(), providerResult.getAmount());
 
       // 3) 대상 결제 저장
       Payment payment =

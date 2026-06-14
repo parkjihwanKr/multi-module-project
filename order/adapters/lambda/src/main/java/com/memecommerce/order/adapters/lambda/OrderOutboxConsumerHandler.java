@@ -15,7 +15,8 @@ import java.util.List;
 import java.util.Map;
 
 public class OrderOutboxConsumerHandler implements RequestHandler<SQSEvent, SQSBatchResponse> {
-  private static final String TYPE_REFUND_REQUESTED = "TYPE_REFUND_REQUESTED";
+  private static final String ORDER_REFUND_REQUESTED = "ORDER_REFUND_REQUESTED";
+  private static final String LEGACY_TYPE_REFUND_REQUESTED = "TYPE_REFUND_REQUESTED";
 
   private final OrderEventApplicationServiceV1 orderEventApplicationService;
 
@@ -70,6 +71,8 @@ public class OrderOutboxConsumerHandler implements RequestHandler<SQSEvent, SQSB
       return false;
     }
     Object type = envelope.get("type");
-    return type != null && TYPE_REFUND_REQUESTED.equals(String.valueOf(type));
+    String value = String.valueOf(type);
+    return type != null
+        && (ORDER_REFUND_REQUESTED.equals(value) || LEGACY_TYPE_REFUND_REQUESTED.equals(value));
   }
 }

@@ -14,13 +14,9 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-/** 생성 요청을 검증하고 생성 트랜잭션 명세를 만든다. */
 public class CreateOrderPolicyImplV1 implements CreateOrderPolicyV1 {
 
   private static final Duration REUSE_MIN_REMAINING = Duration.ofSeconds(30);
-
-  // private final InventoryReservationOutboundPortV1 inventoryReservationOutboundPort;
-
   @Override
   public CreateOrderPlan plan(
       CreateOrderCommand cmd, ProductSnapshot snapshot, Optional<Order> existingOrderOpt) {
@@ -45,11 +41,6 @@ public class CreateOrderPolicyImplV1 implements CreateOrderPolicyV1 {
         throw new OrderCustomException(OrderExceptionCode.CONFLICT);
       }
     }
-
-    // 2) Hold TTL 여유 검증(최소 30초 남아있어야 create 진행)
-    //    - consume/txn 사이 TTL 경계 실패 UX를 줄임
-    // inventoryReservationOutboundPort.assertReusableTtl(
-    //     cmd.getId(), cmd.getProductId());
 
     // 3) 최종 트랜잭션 명세(포트 커맨드) 조립
     CreateTxnCommand txn = CreateTxnCommand.of(

@@ -40,7 +40,7 @@ public final class CreateOrderFromCartResponse {
   public static final class Item {
     private final String cartItemId;
     private final String productId;
-    private final String productName;
+    private final String itemName;
     private final long quantity;
     private final BigDecimal unitPrice;
     private final BigDecimal totalPrice;

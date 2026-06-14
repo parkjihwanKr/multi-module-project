@@ -9,8 +9,8 @@ import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PatchTxnCommand;
 import com.memecommerce.order.port.usecase.txn.result.PatchTxnResult;
 
-// CommandService : 반환은 무조건 Order
-//  그러나, OrderOutbox의 정보를 반환해야할 경우에만, Projection 허용 -> 거의 없음
+// CommandService : 諛섑솚? 臾댁“嫄?Order
+//  洹몃윭?? OrderOutbox???뺣낫瑜?諛섑솚?댁빞??寃쎌슦?먮쭔, Projection ?덉슜 -> 嫄곗쓽 ?놁쓬
 public interface OrderCommandServiceV1 {
   Order prepare(DraftPrepareCommand cmd);
   Order cancel(CancelTxnCommand cmd);

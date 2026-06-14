@@ -6,7 +6,9 @@ import com.memecommerce.order.domain.entity.OrderTerminationReason;
 import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.infra.constants.OrderDdbConstants;
+import com.memecommerce.order.infra.constants.OrderDdbExpressions;
+import com.memecommerce.order.infra.constants.OrderDdbSchema;
+import com.memecommerce.order.infra.constants.OrderDdbTokens;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashMap;
@@ -18,39 +20,39 @@ public abstract class OrderItemMapper {
 
   public static Map<String, AttributeValue> toItem(Order order) {
     Map<String, AttributeValue> item = new HashMap<>();
-    putString(item, OrderDdbConstants.FIELD_ID, order.getId());
-    putString(item, OrderDdbConstants.FIELD_ORDER_TYPE, order.getOrderType().getCode());
-    putString(item, OrderDdbConstants.FIELD_PRODUCT_ID, order.getProductId());
-    putDecimal(item, OrderDdbConstants.FIELD_PRICE, order.getPrice());
-    putDecimal(item, OrderDdbConstants.FIELD_TOTAL_PRICE, order.getTotalPrice());
-    putLong(item, OrderDdbConstants.FIELD_QUANTITY, order.getQuantity());
+    putString(item, OrderDdbSchema.FIELD_ID, order.getId());
+    putString(item, OrderDdbSchema.FIELD_ORDER_TYPE, order.getOrderType().getCode());
+    putString(item, OrderDdbSchema.FIELD_TARGET_ID, order.getTargetId());
+    putDecimal(item, OrderDdbSchema.FIELD_PRICE, order.getPrice());
+    putDecimal(item, OrderDdbSchema.FIELD_TOTAL_PRICE, order.getTotalPrice());
+    putLong(item, OrderDdbSchema.FIELD_QUANTITY, order.getQuantity());
     putString(
         item,
-        OrderDdbConstants.FIELD_STATUS,
+        OrderDdbSchema.FIELD_STATUS,
         order.getStatus() == null ? null : order.getStatus().getCode());
-    putInstant(item, OrderDdbConstants.FIELD_CREATED_AT, order.getCreatedAt());
-    putInstant(item, OrderDdbConstants.FIELD_UPDATED_AT, order.getUpdatedAt());
-    putInstant(item, OrderDdbConstants.FIELD_PAID_AT, order.getPaidAt());
-    putLong(item, OrderDdbConstants.FIELD_VER, order.getVer());
-    putString(item, OrderDdbConstants.FIELD_ORDERED_SUB, order.getOrderedSub());
-    putString(item, OrderDdbConstants.FIELD_PRODUCT_OWNER_SUB, order.getProductOwnerSub());
-    putString(item, OrderDdbConstants.FIELD_PRODUCT_OWNER_NICKNAME, order.getProductOwnerNickname());
-    putString(item, OrderDdbConstants.FIELD_PRODUCT_COVER_IMAGE_KEY, order.getProductCoverImageKey());
-    putString(item, OrderDdbConstants.FIELD_PRODUCT_NAME, order.getProductName());
-    putString(item, OrderDdbConstants.FIELD_PRODUCT_DESCRIPTION, order.getProductDescription());
-    putString(item, OrderDdbConstants.FIELD_IDEMPOTENCY_KEY, order.getIdempotencyKey());
-    putString(item, OrderDdbConstants.FIELD_PAYMENT_PROVIDER, order.getPaymentProvider());
-    putString(item, OrderDdbConstants.FIELD_PAYMENT_METHOD, order.getPaymentMethod());
-    putInstant(item, OrderDdbConstants.FIELD_CANCELLED_AT, order.getCancelledAt());
+    putInstant(item, OrderDdbSchema.FIELD_CREATED_AT, order.getCreatedAt());
+    putInstant(item, OrderDdbSchema.FIELD_UPDATED_AT, order.getUpdatedAt());
+    putInstant(item, OrderDdbSchema.FIELD_PAID_AT, order.getPaidAt());
+    putLong(item, OrderDdbSchema.FIELD_VER, order.getVer());
+    putString(item, OrderDdbSchema.FIELD_ORDERED_SUB, order.getOrderedSub());
+    putString(item, OrderDdbSchema.FIELD_ITEM_OWNER_SUB, order.getItemOwnerSub());
+    putString(item, OrderDdbSchema.FIELD_ITEM_OWNER_NICKNAME, order.getItemOwnerNickname());
+    putString(item, OrderDdbSchema.FIELD_ITEM_COVER_IMAGE_KEY, order.getItemCoverImageKey());
+    putString(item, OrderDdbSchema.FIELD_ITEM_NAME, order.getItemName());
+    putString(item, OrderDdbSchema.FIELD_ITEM_DESCRIPTION, order.getItemDescription());
+    putString(item, OrderDdbSchema.FIELD_IDEMPOTENCY_KEY, order.getIdempotencyKey());
+    putString(item, OrderDdbSchema.FIELD_PAYMENT_PROVIDER, order.getPaymentProvider());
+    putString(item, OrderDdbSchema.FIELD_PAYMENT_METHOD, order.getPaymentMethod());
+    putInstant(item, OrderDdbSchema.FIELD_CANCELLED_AT, order.getCancelledAt());
     putString(
         item,
-        OrderDdbConstants.FIELD_CANCEL_REASON,
+        OrderDdbSchema.FIELD_CANCEL_REASON,
         order.getCancelReason() == null ? null : order.getCancelReason().getCode());
-    putBoolean(item, OrderDdbConstants.FIELD_IS_DELETED, order.getIsDeleted());
-    putString(item, OrderDdbConstants.FIELD_RECIPIENT_NAME, order.getRecipientName());
-    putString(item, OrderDdbConstants.FIELD_RECIPIENT_PHONE_NUMBER, order.getRecipientPhoneNumber());
-    putString(item, OrderDdbConstants.FIELD_RECIPIENT_ADDRESS, order.getRecipientAddress());
-    putString(item, OrderDdbConstants.FIELD_SHIPPING_MEMO, order.getShippingMemo());
+    putBoolean(item, OrderDdbSchema.FIELD_IS_DELETED, order.getIsDeleted());
+    putString(item, OrderDdbSchema.FIELD_RECIPIENT_NAME, order.getRecipientName());
+    putString(item, OrderDdbSchema.FIELD_RECIPIENT_PHONE_NUMBER, order.getRecipientPhoneNumber());
+    putString(item, OrderDdbSchema.FIELD_RECIPIENT_ADDRESS, order.getRecipientAddress());
+    putString(item, OrderDdbSchema.FIELD_SHIPPING_MEMO, order.getShippingMemo());
     return item;
   }
 
@@ -79,39 +81,39 @@ public abstract class OrderItemMapper {
       throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
     }
 
-    String id = stringValue(attrs, OrderDdbConstants.FIELD_ID);
+    String id = stringValue(attrs, OrderDdbSchema.FIELD_ID);
     if (id == null || id.isBlank()) {
       throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
     }
 
     return Order.Builder.builder()
         .id(id)
-        .orderType(orderTypeValue(attrs, OrderDdbConstants.FIELD_ORDER_TYPE))
-        .productId(stringValue(attrs, OrderDdbConstants.FIELD_PRODUCT_ID))
-        .price(decimalValue(attrs, OrderDdbConstants.FIELD_PRICE))
-        .totalPrice(decimalValue(attrs, OrderDdbConstants.FIELD_TOTAL_PRICE))
-        .quantity(longValue(attrs, OrderDdbConstants.FIELD_QUANTITY))
-        .status(statusValue(attrs, OrderDdbConstants.FIELD_STATUS))
-        .createdAt(instantEpochMillisValue(attrs, OrderDdbConstants.FIELD_CREATED_AT))
-        .updatedAt(instantEpochMillisValue(attrs, OrderDdbConstants.FIELD_UPDATED_AT))
-        .paidAt(instantEpochMillisValue(attrs, OrderDdbConstants.FIELD_PAID_AT))
-        .ver(longValue(attrs, OrderDdbConstants.FIELD_VER))
-        .orderedSub(stringValue(attrs, OrderDdbConstants.FIELD_ORDERED_SUB))
-        .productOwnerSub(stringValue(attrs, OrderDdbConstants.FIELD_PRODUCT_OWNER_SUB))
-        .productOwnerNickname(stringValue(attrs, OrderDdbConstants.FIELD_PRODUCT_OWNER_NICKNAME))
-        .productCoverImageKey(stringValue(attrs, OrderDdbConstants.FIELD_PRODUCT_COVER_IMAGE_KEY))
-        .productName(stringValue(attrs, OrderDdbConstants.FIELD_PRODUCT_NAME))
-        .productDescription(stringValue(attrs, OrderDdbConstants.FIELD_PRODUCT_DESCRIPTION))
-        .idempotencyKey(stringValue(attrs, OrderDdbConstants.FIELD_IDEMPOTENCY_KEY))
-        .paymentProvider(stringValue(attrs, OrderDdbConstants.FIELD_PAYMENT_PROVIDER))
-        .paymentMethod(stringValue(attrs, OrderDdbConstants.FIELD_PAYMENT_METHOD))
-        .cancelledAt(instantEpochMillisValue(attrs, OrderDdbConstants.FIELD_CANCELLED_AT))
-        .cancelReason(cancelReasonValue(attrs, OrderDdbConstants.FIELD_CANCEL_REASON))
-        .isDeleted(boolValue(attrs, OrderDdbConstants.FIELD_IS_DELETED, false))
-        .recipientName(stringValue(attrs, OrderDdbConstants.FIELD_RECIPIENT_NAME))
-        .recipientPhoneNumber(stringValue(attrs, OrderDdbConstants.FIELD_RECIPIENT_PHONE_NUMBER))
-        .recipientAddress(stringValue(attrs, OrderDdbConstants.FIELD_RECIPIENT_ADDRESS))
-        .shippingMemo(stringValue(attrs, OrderDdbConstants.FIELD_SHIPPING_MEMO))
+        .orderType(orderTypeValue(attrs, OrderDdbSchema.FIELD_ORDER_TYPE))
+        .productId(stringValue(attrs, OrderDdbSchema.FIELD_TARGET_ID))
+        .price(decimalValue(attrs, OrderDdbSchema.FIELD_PRICE))
+        .totalPrice(decimalValue(attrs, OrderDdbSchema.FIELD_TOTAL_PRICE))
+        .quantity(longValue(attrs, OrderDdbSchema.FIELD_QUANTITY))
+        .status(statusValue(attrs, OrderDdbSchema.FIELD_STATUS))
+        .createdAt(instantEpochMillisValue(attrs, OrderDdbSchema.FIELD_CREATED_AT))
+        .updatedAt(instantEpochMillisValue(attrs, OrderDdbSchema.FIELD_UPDATED_AT))
+        .paidAt(instantEpochMillisValue(attrs, OrderDdbSchema.FIELD_PAID_AT))
+        .ver(longValue(attrs, OrderDdbSchema.FIELD_VER))
+        .orderedSub(stringValue(attrs, OrderDdbSchema.FIELD_ORDERED_SUB))
+        .itemOwnerSub(stringValue(attrs, OrderDdbSchema.FIELD_ITEM_OWNER_SUB))
+        .itemOwnerNickname(stringValue(attrs, OrderDdbSchema.FIELD_ITEM_OWNER_NICKNAME))
+        .itemCoverImageKey(stringValue(attrs, OrderDdbSchema.FIELD_ITEM_COVER_IMAGE_KEY))
+        .itemName(stringValue(attrs, OrderDdbSchema.FIELD_ITEM_NAME))
+        .itemDescription(stringValue(attrs, OrderDdbSchema.FIELD_ITEM_DESCRIPTION))
+        .idempotencyKey(stringValue(attrs, OrderDdbSchema.FIELD_IDEMPOTENCY_KEY))
+        .paymentProvider(stringValue(attrs, OrderDdbSchema.FIELD_PAYMENT_PROVIDER))
+        .paymentMethod(stringValue(attrs, OrderDdbSchema.FIELD_PAYMENT_METHOD))
+        .cancelledAt(instantEpochMillisValue(attrs, OrderDdbSchema.FIELD_CANCELLED_AT))
+        .cancelReason(cancelReasonValue(attrs, OrderDdbSchema.FIELD_CANCEL_REASON))
+        .isDeleted(boolValue(attrs, OrderDdbSchema.FIELD_IS_DELETED, false))
+        .recipientName(stringValue(attrs, OrderDdbSchema.FIELD_RECIPIENT_NAME))
+        .recipientPhoneNumber(stringValue(attrs, OrderDdbSchema.FIELD_RECIPIENT_PHONE_NUMBER))
+        .recipientAddress(stringValue(attrs, OrderDdbSchema.FIELD_RECIPIENT_ADDRESS))
+        .shippingMemo(stringValue(attrs, OrderDdbSchema.FIELD_SHIPPING_MEMO))
         .build();
   }
 

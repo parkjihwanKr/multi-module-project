@@ -40,6 +40,7 @@ import com.memecommerce.payment.port.app.PaymentApplicationServiceV1;
 import com.memecommerce.payment.port.app.PaymentEventApplicationServiceV1;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
+import com.memecommerce.payment.port.export.PaymentRefundOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
@@ -221,6 +222,7 @@ public final class PlatformWiring {
   private static volatile PaymentEventApplicationServiceV1 cachedPaymentEventApp;
   private static volatile PaymentQueryOutboundPortV1 cachedPaymentQueryOutboundPort;
   private static volatile PaymentCommandOutboundPortV1 cachedPaymentCommandOutboundPort;
+  private static volatile PaymentRefundOutboundPortV1 cachedPaymentRefundOutboundPort;
   private static volatile PaymentOutboxProcessorServiceV1 cachedPaymentOutboxProcessorService;
   private static volatile PaymentCommandServiceV1 cachedPaymentCommandService;
   private static volatile PaymentProviderGatewayServiceV1 cachedPaymentProviderGatewayService;
@@ -338,7 +340,9 @@ public final class PlatformWiring {
                 inventoryReservationOutboundPort(),
                 inventoryQueryOutboundPort(),
                 inventoryCommandOutboundPort(),
-                paymentQueryOutboundPort(), paymentCommandOutboundPort());
+                paymentQueryOutboundPort(),
+                paymentCommandOutboundPort(),
+                paymentRefundOutboundPort());
       }
       return cachedOrderEventApp;
     }
@@ -488,6 +492,19 @@ public final class PlatformWiring {
         cachedPaymentCommandOutboundPort = PaymentWiring.paymentCommandOutboundPort();
       }
       return cachedPaymentCommandOutboundPort;
+    }
+  }
+
+  public static PaymentRefundOutboundPortV1 paymentRefundOutboundPort() {
+    if (cachedPaymentRefundOutboundPort != null) {
+      return cachedPaymentRefundOutboundPort;
+    }
+
+    synchronized (PlatformWiring.class) {
+      if (cachedPaymentRefundOutboundPort == null) {
+        cachedPaymentRefundOutboundPort = PaymentWiring.paymentRefundOutboundPort();
+      }
+      return cachedPaymentRefundOutboundPort;
     }
   }
 
@@ -653,7 +670,6 @@ public final class PlatformWiring {
                 memeEmojiQueryOutboundPort(),
                 emojiQueryOutboundPort(),
                 orderQueryOutboundPort(),
-                paymentApplicationService(),
                 paymentCommandOutboundPort(),
                 paymentProviderGatewayService(),
                 notificationCommandOutboundPort());

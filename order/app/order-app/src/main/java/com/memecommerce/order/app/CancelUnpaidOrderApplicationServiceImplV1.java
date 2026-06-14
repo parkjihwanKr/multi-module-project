@@ -8,7 +8,7 @@ import com.memecommerce.order.app.policy.OrderPolicies;
 import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
-import com.memecommerce.order.port.app.CancelOrderApplicationServiceV1;
+import com.memecommerce.order.port.app.CancelUnpaidOrderApplicationServiceV1;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;
 import com.memecommerce.order.port.service.OrderQueryServiceV1;
 import com.memecommerce.order.port.usecase.request.CancelOrderRequest;
@@ -20,7 +20,8 @@ import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class CancelOrderApplicationServiceImplV1 implements CancelOrderApplicationServiceV1 {
+public class CancelUnpaidOrderApplicationServiceImplV1 implements
+    CancelUnpaidOrderApplicationServiceV1 {
   private final UserQueryOutboundPortV1 userOutboundPort;
   private final OrderQueryServiceV1 orderQueryService;
   private final OrderPolicies policies;
@@ -56,7 +57,7 @@ public class CancelOrderApplicationServiceImplV1 implements CancelOrderApplicati
         HoldInventoryReservationCommand.of(
             null,
             cancelled.getId(),
-            cancelled.getProductId(),
+            cancelled.getTargetId(),
             cancelled.getQuantity(),
             Duration.ofMinutes(10),
             cancelled.getOrderedSub(),
@@ -64,11 +65,11 @@ public class CancelOrderApplicationServiceImplV1 implements CancelOrderApplicati
   }
 
   private void releaseInventoryIfNeeded(Order cancelled) {
-    InventorySnapshot inventory = inventoryQueryOutboundPort.getById(cancelled.getProductId());
+    InventorySnapshot inventory = inventoryQueryOutboundPort.getById(cancelled.getTargetId());
     long reservedQty = inventory.getReservedQty() == null ? 0L : inventory.getReservedQty();
     if (reservedQty < cancelled.getQuantity()) {
       return;
     }
-    inventoryCommandOutboundPort.release(cancelled.getProductId(), cancelled.getQuantity());
+    inventoryCommandOutboundPort.release(cancelled.getTargetId(), cancelled.getQuantity());
   }
 }

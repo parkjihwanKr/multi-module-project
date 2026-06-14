@@ -10,6 +10,7 @@ import com.memecommerce.notifcation.port.usecase.outbox.NotificationOutboxAction
 import com.memecommerce.notifcation.port.usecase.outbox.PublishNotificationOutboxToQueueCommand;
 import com.memecommerce.notifcation.port.usecase.sqs.event.NotificationOutboxQueueMessage;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
+import com.memecommerce.platform.core.sqs.SqsPublishTargets;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -29,9 +30,14 @@ public class NotificationOutboxProcessorServiceImplV1 implements NotificationOut
 
     for (String notificationId : command.getNotificationIds()) {
       if (notificationId == null || notificationId.isBlank()) continue;
+      NotificationOutboxActionType actionType = command.getActionType();
+      NotificationOutboxQueueMessage message =
+          NotificationOutboxQueueMessage.of(notificationId, actionType);
       sqsEventPublisher.publish(
           queueUrl,
-          NotificationOutboxQueueMessage.of(notificationId, command.getActionType()));
+          message,
+          SqsPublishTargets.group(actionType.name(), notificationId),
+          SqsPublishTargets.dedup(notificationId + "#" + actionType.name()));
     }
   }
 
@@ -41,12 +47,12 @@ public class NotificationOutboxProcessorServiceImplV1 implements NotificationOut
       return;
     }
 
-    if (message.actionType() == NotificationOutboxActionType.MARK_READ) {
+    if (message.actionType() == NotificationOutboxActionType.NOTIFICATION_MARK_READ) {
       markRead(message.notificationId());
       return;
     }
 
-    if (message.actionType() == NotificationOutboxActionType.SOFT_DELETE) {
+    if (message.actionType() == NotificationOutboxActionType.NOTIFICATION_SOFT_DELETE) {
       handleSoftDelete(message.notificationId());
       return;
     }

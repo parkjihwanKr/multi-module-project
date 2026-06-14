@@ -54,9 +54,12 @@ public class OrderCompensateApplicationServiceImplV1 implements OrderCompensateA
   @Override
   public void compensateCartCheckoutFailure(CompensateCartCheckoutFailureCommand command) {
     for (CheckoutOrderItem item : command.getCheckoutItems()) {
+      boolean holdRollbackFailed = false;
+      boolean invRollbackFailed = false;
+      String reservationId =
+          CheckoutReservationIds.orderProduct(item.getProductId(), command.getOrderId());
+
       try {
-        String reservationId =
-            CheckoutReservationIds.orderProduct(item.getProductId(), command.getOrderId());
         inventoryReservationCommandOutboundPort.release(
             HoldInventoryReservationCommand.of(
                 reservationId,
@@ -66,12 +69,31 @@ public class OrderCompensateApplicationServiceImplV1 implements OrderCompensateA
                 CART_CHECKOUT_HOLD_TTL,
                 command.getOrderedSub(),
                 command.getIdempotencyKey()));
-      } catch (Exception ignored) {
+      } catch (Exception rollbackFailure) {
+        holdRollbackFailed = true;
       }
 
       try {
         inventoryCommandOutboundPort.release(item.getProductId(), item.getQuantity());
-      } catch (Exception ignored) {
+      } catch (Exception rollbackFailure) {
+        invRollbackFailed = true;
+      }
+
+      if (holdRollbackFailed || invRollbackFailed) {
+        orderOutboxCompensateService.request(
+            OrderOutboxPrepareCompensateRequest.of(
+                reservationId,
+                command.getIdempotencyKey(),
+                item.getProductId(),
+                command.getOrderedSub(),
+                item.getQuantity(),
+                PrepareMode.NEW,
+                InventoryAction.INCREASE_RESERVED.name(),
+                item.getQuantity(),
+                true,
+                true,
+                invRollbackFailed,
+                holdRollbackFailed));
       }
     }
   }
@@ -88,7 +110,7 @@ public class OrderCompensateApplicationServiceImplV1 implements OrderCompensateA
             command.getTargetId(),
             InventoryAction.valueOf(command.getInventoryAction()),
             command.getAppliedDelta());
-      } catch (Exception ignore) {
+      } catch (Exception rollbackFailure) {
         invRollbackFailed = true;
       }
     }
@@ -104,7 +126,7 @@ public class OrderCompensateApplicationServiceImplV1 implements OrderCompensateA
                 Duration.ofMinutes(10),
                 command.getOrderedSub(),
                 command.getIdempotencyKey()));
-      } catch (Exception ignore) {
+      } catch (Exception rollbackFailure) {
         holdRollbackFailed = true;
       }
     }

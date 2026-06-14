@@ -8,6 +8,7 @@ import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.payment.app.ConfirmPaymentApplicationServiceImplV1;
 import com.memecommerce.payment.app.PaymentCompensateApplicationServiceImplV1;
 import com.memecommerce.payment.app.PaymentOutboxConsumeApplicationServiceImplV1;
+import com.memecommerce.payment.app.PaymentRefundOutboundPortImplV1;
 import com.memecommerce.payment.app.policy.ConfirmPaymentPolicy;
 import com.memecommerce.payment.app.policy.ConfirmPaymentPolicyImplV1;
 import com.memecommerce.payment.domain.factory.PaymentFactory;
@@ -27,6 +28,7 @@ import com.memecommerce.payment.infra.validator.PaymentOutboxValidator;
 import com.memecommerce.payment.infra.validator.PaymentValidator;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
+import com.memecommerce.payment.port.export.PaymentRefundOutboundPortV1;
 import com.memecommerce.payment.port.repository.PaymentAtomicRepositoryV1;
 import com.memecommerce.payment.port.repository.PaymentOutboxRepositoryV1;
 import com.memecommerce.payment.port.repository.PaymentQueryRepositoryV1;
@@ -99,6 +101,7 @@ public class PaymentWiring {
 
   private static volatile PaymentQueryOutboundPortV1 cachedPaymentQueryOutboundPort;
   private static volatile PaymentCommandOutboundPortV1 cachedPaymentCommandOutboundPort;
+  private static volatile PaymentRefundOutboundPortV1 cachedPaymentRefundOutboundPort;
 
   private static volatile PaymentQueryServiceV1 cachedPaymentQueryService;
   private static volatile PaymentCommandServiceV1 cachedPaymentCommandService;
@@ -326,13 +329,25 @@ public class PaymentWiring {
         cachedPaymentCommandOutboundPort =
             new PaymentCommandOutboundPortImplV1(
                 clock(),
-                paymentProviderGatewayService(),
                 paymentCommandService(),
                 paymentQueryRepository(),
-                paymentAtomicRepository(),
-                paymentTxnRepository());
+                paymentAtomicRepository());
       }
       return cachedPaymentCommandOutboundPort;
+    }
+  }
+
+  public static PaymentRefundOutboundPortV1 paymentRefundOutboundPort() {
+    PaymentRefundOutboundPortV1 local = cachedPaymentRefundOutboundPort;
+    if (local != null) return local;
+
+    synchronized (PaymentWiring.class) {
+      if (cachedPaymentRefundOutboundPort == null) {
+        cachedPaymentRefundOutboundPort =
+            new PaymentRefundOutboundPortImplV1(
+                clock(), paymentProviderGatewayService(), paymentCommandService());
+      }
+      return cachedPaymentRefundOutboundPort;
     }
   }
 

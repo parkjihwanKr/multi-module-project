@@ -68,7 +68,7 @@ public class RefundOrderOutboxProcessorServiceImplV1 implements RefundOrderOutbo
         payload = Map.of("id", id, "orderId", orderId, "type", type, "status", status);
       }
 
-      String groupId = SqsPublishTargets.group("refund", orderId);
+      String groupId = SqsPublishTargets.group(OrderOutboxType.TYPE_REFUND_REQUESTED.getCode(), orderId);
       String dedupId = SqsPublishTargets.dedup(id);
 
       publisher.publish(refundQueueUrl, payload, groupId, dedupId);

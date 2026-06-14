@@ -32,22 +32,36 @@ public class PromotionCompensateApplicationServiceImplV1
 
   @Override
   public void confirmPaymentFailure(CompensatePromotionPaymentCommand command) {
+    confirmPromotionActivationFailure(command);
+  }
+
+  @Override
+  public void confirmPaymentStorageFailure(CompensatePromotionPaymentCommand command) {
     try {
       if (!PROVIDER_STATUS_DONE.equalsIgnoreCase(command.getProviderStatus())) return;
 
       String refundIdempotencyKey =
           processIdempotencyKey("REFUND_PROMOTION", command.getIdempotencyKey());
 
-      paymentProviderGatewayService.refundPromotion(
-          RefundPromotionProviderCommand.of(
-              command.getPromotionId(),
-              command.getPaymentKey(),
-              command.getFailureReason(),
-              command.getProvider(),
-              BigDecimal.valueOf(command.getAmount()),
-              null,
-              refundIdempotencyKey));
+      refundProvider(command, refundIdempotencyKey);
 
+      promotionCommandService.patch(
+          PatchPromotionCommand.paymentFailed(command.getPromotionId()));
+
+    } catch (Exception compensateFailure) {
+      markCompensationRequiredAndNotify(command, compensateFailure);
+    }
+  }
+
+  @Override
+  public void confirmPromotionActivationFailure(CompensatePromotionPaymentCommand command) {
+    try {
+      if (!PROVIDER_STATUS_DONE.equalsIgnoreCase(command.getProviderStatus())) return;
+
+      String refundIdempotencyKey =
+          processIdempotencyKey("REFUND_PROMOTION", command.getIdempotencyKey());
+
+      refundProvider(command, refundIdempotencyKey);
       paymentCommandOutboundPort.refundTarget(
           RefundTargetPaymentCommand.of(
               PAYMENT_TARGET_TYPE_PROMOTION,
@@ -59,19 +73,53 @@ public class PromotionCompensateApplicationServiceImplV1
           PatchPromotionCommand.paymentFailed(command.getPromotionId()));
 
     } catch (Exception compensateFailure) {
-      Promotion failurePromotion = promotionCommandService.patch(
-          PatchPromotionCommand.paymentCompensationRequired(
-              command.getPromotionId(),
-              compensateFailure.getMessage()));
-
-      UserIdentitySnapshot adminSnapshot = userQueryOutboundPort.getAdmin();
-      notificationCommandOutboundPort.sendPromotionPaymentFailure(
-          sendPromotionCommand(adminSnapshot, failurePromotion, command, compensateFailure));
-
-      throw new PromotionCustomException(
-          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
-          "Promotion payment compensation failed. Manual recovery is required.");
+      markCompensationRequiredAndNotify(command, compensateFailure);
     }
+  }
+
+  @Override
+  public void confirmPostActivationFailure(CompensatePromotionPaymentCommand command) {
+    markCompensationRequiredAndNotify(
+        command,
+        new IllegalStateException(command.getFailureReason()));
+  }
+
+  private void refundProvider(
+      CompensatePromotionPaymentCommand command,
+      String refundIdempotencyKey) {
+    paymentProviderGatewayService.refundPromotion(
+        RefundPromotionProviderCommand.of(
+            command.getPromotionId(),
+            providerPaymentKey(command),
+            command.getFailureReason(),
+            command.getProvider(),
+            BigDecimal.valueOf(command.getAmount()),
+            null,
+            refundIdempotencyKey));
+  }
+
+  private String providerPaymentKey(CompensatePromotionPaymentCommand command) {
+    return command.getProviderPaymentKey() == null || command.getProviderPaymentKey().isBlank()
+        ? command.getPaymentKey()
+        : command.getProviderPaymentKey();
+  }
+
+  private void markCompensationRequiredAndNotify(
+      CompensatePromotionPaymentCommand command,
+      Exception compensateFailure) {
+    Promotion failurePromotion =
+        promotionCommandService.patch(
+            PatchPromotionCommand.paymentCompensationRequired(
+                command.getPromotionId(),
+                compensateFailure.getMessage()));
+
+    UserIdentitySnapshot adminSnapshot = userQueryOutboundPort.getAdmin();
+    notificationCommandOutboundPort.sendPromotionPaymentFailure(
+        sendPromotionCommand(adminSnapshot, failurePromotion, command, compensateFailure));
+
+    throw new PromotionCustomException(
+        PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+        "Promotion payment compensation failed. Manual recovery is required.");
   }
 
   private SendPromotionCommand sendPromotionCommand(

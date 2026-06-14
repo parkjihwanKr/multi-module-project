@@ -7,13 +7,13 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
- * Order 생성/부분 업데이트용 팩토리.
- * - 도메인 Entity인 Order만 알고, port Spec은 전혀 모른다.
- * - Service/port 계층에서 Spec → 원시 값으로 풀어서 넘겨준다.
+ * Order ?앹꽦/遺遺??낅뜲?댄듃???⑺넗由?
+ * - ?꾨찓??Entity??Order留??뚭퀬, port Spec? ?꾪? 紐⑤Ⅸ??
+ * - Service/port 怨꾩링?먯꽌 Spec ???먯떆 媛믪쑝濡???댁꽌 ?섍꺼以??
  */
 public class OrderFactory {
 
-  // OrderFactory 내부에 추가
+  // OrderFactory ?대???異붽?
   public Order fromDraft(
       String orderId,
       String idempotencyKey,
