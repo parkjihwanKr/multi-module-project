@@ -8,20 +8,20 @@ import java.util.Set;
 
 public enum OrderStatus {
   // SUCCESS Status
-  PREPARE("PREPARE"),       // 주문 초안(예약 HOLD 등 선행 가능)
-  PAYMENT_PENDING("PAYMENT_PENDING"),     // 주문 초안 생성 시, 초기 상태
+  PREPARE("PREPARE"),       // 二쇰Ц 珥덉븞(?덉빟 HOLD ???좏뻾 媛??
+  PAYMENT_PENDING("PAYMENT_PENDING"),     // 二쇰Ц 珥덉븞 ?앹꽦 ?? 珥덇린 ?곹깭
   // CONFIRM("CONFIRM"),
-  PAID("PAID"),             // 결제 검증 완료 + 주문 결제 확정
-  SHIPPING("SHIPPING"),     // 배송 시작
-  COMPLETED("COMPLETED"),   // 배송 완료/구매 확정
+  PAID("PAID"),             // 寃곗젣 寃利??꾨즺 + 二쇰Ц 寃곗젣 ?뺤젙
+  SHIPPING("SHIPPING"),     // 諛곗넚 ?쒖옉
+  COMPLETED("COMPLETED"),   // 諛곗넚 ?꾨즺/援щℓ ?뺤젙
 
   // FAIL Status
-  REJECTED("REJECTED"),     // 결제 실패/재고 문제 등으로 거절(종결)
+  REJECTED("REJECTED"),     // 寃곗젣 ?ㅽ뙣/?ш퀬 臾몄젣 ?깆쑝濡?嫄곗젅(醫낃껐)
 
   // CANCEL Status
-  REFUNDING("REFUNDING"),   // PG사의 환불 요청
-  CANCELLED("CANCELLED"),   // 사용자/시스템 취소(종결)
-  REFUNDED("REFUNDED"),     // 환불 완료(종결)
+  REFUNDING("REFUNDING"),   // PG?ъ쓽 ?섎텋 ?붿껌
+  CANCELLED("CANCELLED"),   // ?ъ슜???쒖뒪??痍⑥냼(醫낃껐)
+  REFUNDED("REFUNDED"),     // ?섎텋 ?꾨즺(醫낃껐)
 
   ;
   private final String code;
@@ -36,9 +36,9 @@ public enum OrderStatus {
   }
 
   /**
-   * 저장된 문자열 -> enum 복원.
-   * - 과거 데이터 호환 유지
-   * - 알 수 없는 값은 안전하게 PREPARE로(또는 네 정책에 맞게 바꿔도 됨)
+   * ??λ맂 臾몄옄??-> enum 蹂듭썝.
+   * - 怨쇨굅 ?곗씠???명솚 ?좎?
+   * - ?????녿뒗 媛믪? ?덉쟾?섍쾶 PREPARE濡??먮뒗 ???뺤콉??留욊쾶 諛붽퓭????
    */
   @JsonCreator
   public static OrderStatus from(String v) {
@@ -79,7 +79,7 @@ public enum OrderStatus {
 
   public boolean canTransitTo(OrderStatus target) {
     if (target == null) return false;
-    if (this == target) return true; // 멱등 호출 허용(원하면 false로 바꿔도 됨)
+    if (this == target) return true; // 硫깅벑 ?몄텧 ?덉슜(?먰븯硫?false濡?諛붽퓭????
 
     return switch (this) {
       case PREPARE, PAYMENT_PENDING ->
@@ -92,7 +92,7 @@ public enum OrderStatus {
           target == COMPLETED || target == CANCELLED || target == REFUNDED;
 
       case COMPLETED ->
-        // 완료 후 환불 허용 여부는 정책에 따라:
+        // ?꾨즺 ???섎텋 ?덉슜 ?щ????뺤콉???곕씪:
           target == REFUNDED;
 
       case REJECTED, CANCELLED, REFUNDED, REFUNDING ->
@@ -116,7 +116,7 @@ public enum OrderStatus {
     return currentStatus != null && currentStatus.canTransitTo(PAID);
   }
 
-  /** 취소 가능한가(현재 상태 기준) */
+  /** 痍⑥냼 媛?ν븳媛(?꾩옱 ?곹깭 湲곗?) */
   public static boolean isAllowedCancelled(OrderStatus currentStatus) {
     return currentStatus != null && currentStatus.canTransitTo(CANCELLED);
   }
@@ -133,7 +133,7 @@ public enum OrderStatus {
     return status != null && status.isTerminal();
   }
 
-  // softDelete 상태가 될 수 있는지?
+  // softDelete ?곹깭媛 ?????덈뒗吏?
   public static boolean isDeletedStatus(OrderStatus currentStatus){
     Set<OrderStatus> allowDeletedStatus = Set.of(
         OrderStatus.REJECTED, OrderStatus.COMPLETED, OrderStatus.REFUNDED);
@@ -169,9 +169,9 @@ public enum OrderStatus {
   }
 
   public static boolean isTransitToSoftDeleteOrRestore(OrderStatus status){
-    // PREPARE, PAYMENT_PENDING, PAID, SHIPPING 상태는 softDelete/Restore가 아니라, Cancel을 통해 처리 가능
-    // 그러므로, 해당 메서드 안에서는 처리를 할 수 없게 함.
-    // 결론 : 아래의 상태는 프로세스 진행 중에 있는 상태이기에 처리 불가능
+    // PREPARE, PAYMENT_PENDING, PAID, SHIPPING ?곹깭??softDelete/Restore媛 ?꾨땲?? Cancel???듯빐 泥섎━ 媛??
+    // 洹몃윭誘濡? ?대떦 硫붿꽌???덉뿉?쒕뒗 泥섎━瑜??????녾쾶 ??
+    // 寃곕줎 : ?꾨옒???곹깭???꾨줈?몄뒪 吏꾪뻾 以묒뿉 ?덈뒗 ?곹깭?닿린??泥섎━ 遺덇???
     Set<OrderStatus> cannotTransitToResultSet
         = Set.of(PREPARE, PAYMENT_PENDING, PAID, SHIPPING, REFUNDING);
     for (OrderStatus orderStatus : cannotTransitToResultSet)

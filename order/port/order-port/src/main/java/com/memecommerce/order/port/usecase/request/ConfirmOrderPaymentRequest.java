@@ -68,13 +68,13 @@ public class ConfirmOrderPaymentRequest {
       String paymentKey,
       String currency) {
 
-    // 1) 怨듯넻 ?앸퀎??寃利?
+    // 1) ?⑤벏????명??野꺜筌?
     ValidationAssert.ValidationErrors errors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("orderId", orderId),
             () -> ValidationAssert.requireNonBlank("productId", productId));
 
-    // 2) Payment ?꾨뱶 寃利?
+    // 2) Payment ?袁⑤굡 野꺜筌?
     ValidationAssert.ValidationErrors paymentErrors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey),

@@ -17,36 +17,36 @@ public final class Payment {
   private final String id;
   private final PaymentTargetType targetType;
   private final String targetId;
-  private final PaymentStatus status;     // 결제 상태
+  private final PaymentStatus status;     // 寃곗젣 ?곹깭
   private final Instant createdAt;
   private final Instant updatedAt;
   private final Long ver;
 
 
-  private final String productId;
+  private final String itemTargetId;
   private final Long productQty;
 
-  // 결제 원장(ledger)
-  private final BigDecimal amount;        // 결제 승인/환불 기준 금액
+  // 寃곗젣 ?먯옣(ledger)
+  private final BigDecimal amount;        // 寃곗젣 ?뱀씤/?섎텋 湲곗? 湲덉븸
   private final String currency;
 
-  // PG 정보
+  // PG ?뺣낫
   private final PaymentProvider provider;
   private final String paymentMethod;
 
   // order.idempotencyKey
   private final String paymentIntentId;
   private final String receiptUrl;
-  // pg사에서 요구하는 paymentKey = paymentKeyId
+  // pg?ъ뿉???붽뎄?섎뒗 paymentKey = paymentKeyId
   private final String paymentKeyId;
   private final PaymentProviderStatus providerStatus;
   private final Instant approvedAt;
 
-  // 환불 상태
+  // ?섎텋 ?곹깭
   private final RefundStatus refundStatus;
   private final Instant refundRequestedAt;
-  private final Instant refundProcessedAt;   // PROCESSING으로 전이한 시각(락 역할)
-  private final Instant refundCompletedAt;   // SUCCEEDED/FAILED 확정 시각
+  private final Instant refundProcessedAt;   // PROCESSING?쇰줈 ?꾩씠???쒓컖(????븷)
+  private final Instant refundCompletedAt;   // SUCCEEDED/FAILED ?뺤젙 ?쒓컖
   private final String refundReason;         // cancelReason code or PG reason
 
   @DynamoDbPartitionKey
@@ -75,8 +75,8 @@ public final class Payment {
   @DynamoDbVersionAttribute
   public Long getVer() { return ver; }
 
-  @DynamoDbAttribute("productId")
-  public String getProductId() { return productId; }
+  @DynamoDbAttribute("itemTargetId")
+  public String getItemTargetId() { return itemTargetId; }
 
   @DynamoDbAttribute("productQty")
   public Long getproductQty() { return productQty; }
@@ -141,7 +141,7 @@ public final class Payment {
       PaymentTargetType targetType,
       String targetId,
       PaymentStatus status, Instant createdAt, Instant updatedAt, Long ver,
-      String productId, Long productQty, BigDecimal amount,
+      String itemTargetId, Long productQty, BigDecimal amount,
       String currency, PaymentProvider provider, String paymentMethod, String paymentIntentId,
       String receiptUrl, String paymentKeyId, Instant approvedAt, PaymentProviderStatus providerStatus,
       RefundStatus refundStatus, Instant refundRequestedAt, Instant refundProcessedAt,
@@ -154,7 +154,7 @@ public final class Payment {
     this.updatedAt = updatedAt;
     this.ver = ver;
 
-    this.productId = productId;
+    this.itemTargetId = itemTargetId;
     this.productQty = productQty;
 
     this.amount = amount;
@@ -184,7 +184,7 @@ public final class Payment {
     private Instant updatedAt;
     private Long ver;
 
-    private String productId;
+    private String itemTargetId;
     private Long productQty;
 
     private BigDecimal amount;
@@ -212,7 +212,7 @@ public final class Payment {
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
 
-    public Builder productId(String v) { this.productId = v; return this; }
+    public Builder itemTargetId(String v) { this.itemTargetId = v; return this; }
     public Builder productQty(Long v) { this.productQty = v; return this; }
 
     public Builder amount(BigDecimal v) { this.amount = v; return this; }
@@ -241,7 +241,7 @@ public final class Payment {
     public Payment build() {
       return new Payment(
           id, targetType, targetId, status, createdAt, updatedAt, ver,
-          productId, productQty,
+          itemTargetId, productQty,
           amount, currency,
           provider, paymentMethod, paymentIntentId, receiptUrl, paymentKeyId,
           approvedAt, providerStatus, refundStatus, refundRequestedAt,

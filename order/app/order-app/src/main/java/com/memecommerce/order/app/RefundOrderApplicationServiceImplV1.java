@@ -38,9 +38,10 @@ public class RefundOrderApplicationServiceImplV1 implements RefundOrderApplicati
 
     // 3) 환불 진행 중/완료 상태의 재시도는 같은 멱등키일 때만 남은 후처리
     PaymentSnapshot paymentSnapshot = paymentQueryOutboundPort.get(
-        GetPaymentQuery.of(order.getId(), order.getProductId(), request.getPaymentKey()));
+        GetPaymentQuery.of(order.getId(), order.getTargetId(), request.getPaymentKey()));
     if (order.getStatus() == OrderStatus.REFUNDING || order.getStatus() == OrderStatus.REFUNDED) {
-      OrderAssert.assertMatchedIdempotencyKey(order.getIdempotencyKey(), request.getIdempotencyKey());
+      OrderAssert.assertMatchedIdempotencyKey(
+          order.getIdempotencyKey(), request.getIdempotencyKey());
       markPaymentRefunding(request, order, paymentSnapshot.getVer());
       return RefundOrderResponse.from(order);
     }
@@ -55,7 +56,7 @@ public class RefundOrderApplicationServiceImplV1 implements RefundOrderApplicati
         RefundSyncOrderCommand.of(
             request.getSub(),
             order.getId(),
-            order.getProductId(),
+            order.getTargetId(),
             request.getIdempotencyKey(),
             order.getVer(),
             request.getReasonCode()));
@@ -72,7 +73,7 @@ public class RefundOrderApplicationServiceImplV1 implements RefundOrderApplicati
     if (!order.getOrderedSub().equals(request.getSub())) {
       throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_ORDERED_SUB);
     }
-    if (!order.getProductId().equals(request.getProductId())) {
+    if (!order.getTargetId().equals(request.getProductId())) {
       throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_REQUEST_ORDER_AND_PRODUCT);
     }
   }
@@ -81,7 +82,7 @@ public class RefundOrderApplicationServiceImplV1 implements RefundOrderApplicati
     paymentCommandOutboundPort.updateRefund(
         UpdateRefundPaymentCommand.of(
             order.getId(),
-            order.getProductId(),
+            order.getTargetId(),
             paymentExpectVer,
             request.getPaymentKey(),
             request.getIdempotencyKey()));

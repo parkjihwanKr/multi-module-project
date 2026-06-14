@@ -144,12 +144,16 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
 
     } catch (Exception failure) {
       // 15) Cart Checkout 중간 실패 시 생성된 예약/재고 반영분을 기준으로 보상 처리를 요청한다.
-      compensateApplicationService.compensateCartCheckoutFailure(
-          CompensateCartCheckoutFailureCommand.of(
-              orderId,
-              idempotencyKey,
-              request.getOrderedSub(),
-              checkoutItems));
+      try {
+        compensateApplicationService.compensateCartCheckoutFailure(
+            CompensateCartCheckoutFailureCommand.of(
+                orderId,
+                idempotencyKey,
+                request.getOrderedSub(),
+                checkoutItems));
+      } catch (Exception compensateFailure) {
+        failure.addSuppressed(compensateFailure);
+      }
 
       // 16) 보상 요청 이후 원본 예외를 전파한다.
       throw failure;
@@ -205,10 +209,10 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
 
   private static String orderName(List<CheckoutOrderItem> items) {
     // 1) 단일 상품 주문이면 상품명을 그대로 주문명으로 사용한다.
-    if (items.size() == 1) return items.get(0).getProductName();
+    if (items.size() == 1) return items.get(0).getItemName();
 
     // 2) 다건 상품 주문이면 첫 상품명과 나머지 건수로 주문명을 구성한다.
-    return items.get(0).getProductName() + " 외 " + (items.size() - 1) + "건";
+    return items.get(0).getItemName() + " 외 " + (items.size() - 1) + "건";
   }
 
   private String generateId() {

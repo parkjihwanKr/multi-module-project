@@ -12,9 +12,9 @@ import java.time.OffsetDateTime;
 
 public class PaymentFactory {
 
-  // PG confirm 실패 결과를 내부 Payment 레코드로 남길 때 사용한다.
+  // PG confirm ?ㅽ뙣 寃곌낵瑜??대? Payment ?덉퐫?쒕줈 ?④만 ???ъ슜?쒕떎.
   public Payment of(
-      String productId,
+      String itemTargetId,
       String orderId,
       String idempotencyKey,
       Long productQty,
@@ -33,7 +33,7 @@ public class PaymentFactory {
         .id(paymentId(PaymentTargetType.ORDER, orderId))
         .targetType(PaymentTargetType.ORDER)
         .targetId(orderId)
-        .productId(productId)
+        .itemTargetId(itemTargetId)
         .status(status)
         .paymentIntentId(idempotencyKey)
         .productQty(productQty)
@@ -49,7 +49,7 @@ public class PaymentFactory {
   public Payment target(
       PaymentTargetType targetType,
       String targetId,
-      String productId,
+      String itemTargetId,
       String idempotencyKey,
       Long productQty,
       String provider,
@@ -74,7 +74,7 @@ public class PaymentFactory {
         .id(paymentId(targetType, targetId))
         .targetType(targetType)
         .targetId(targetId)
-        .productId(productId)
+        .itemTargetId(itemTargetId)
         .status(status)
         .paymentIntentId(idempotencyKey)
         .productQty(productQty)
@@ -91,10 +91,10 @@ public class PaymentFactory {
         .build();
   }
 
-  // PG confirm 성공 후 payment/outbox 트랜잭션에 사용할 Payment를 생성한다.
+  // PG confirm ?깃났 ??payment/outbox ?몃옖??뀡???ъ슜??Payment瑜??앹꽦?쒕떎.
   public Payment of(
       String orderId,
-      String productId,
+      String itemTargetId,
       String idempotencyKey,
       String provider,
       String paymentKey,
@@ -115,7 +115,7 @@ public class PaymentFactory {
         .id(paymentId(PaymentTargetType.ORDER, orderId))
         .targetType(PaymentTargetType.ORDER)
         .targetId(orderId)
-        .productId(productId)
+        .itemTargetId(itemTargetId)
         .status(PaymentStatus.PENDING)
         .paymentIntentId(idempotencyKey)
         .productQty(productQty)
@@ -131,7 +131,7 @@ public class PaymentFactory {
         .build();
   }
 
-  // paymentId의 조립하는 형태는 private
+  // paymentId??議곕┰?섎뒗 ?뺥깭??private
   private static String paymentId(PaymentTargetType targetType, String targetId) {
     DomainAssert.requireNonNull("targetType", targetType);
     DomainAssert.requireNonBlank("targetId", targetId);

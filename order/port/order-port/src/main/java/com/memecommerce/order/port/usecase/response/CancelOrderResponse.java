@@ -10,7 +10,7 @@ public class CancelOrderResponse {
   private final String orderId;
   private final String productId;
   private final Long quantity;
-  private final String productOwnerSub;
+  private final String itemOwnerSub;
   private final String orderedSub;
   private final String idempotencyKey;
   private final String orderStatus;
@@ -18,10 +18,10 @@ public class CancelOrderResponse {
   public static CancelOrderResponse from(Order order){
     return CancelOrderResponse.builder()
         .orderId(order.getId())
-        .productId(order.getProductId())
+        .productId(order.getTargetId())
         .quantity(order.getQuantity())
         .orderedSub(order.getOrderedSub())
-        .productOwnerSub(order.getProductOwnerSub())
+        .itemOwnerSub(order.getItemOwnerSub())
         .idempotencyKey(order.getIdempotencyKey())
         .orderStatus(order.getStatus().getCode())
         .build();

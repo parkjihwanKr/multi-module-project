@@ -36,7 +36,7 @@ public final class CreateOrderFromCartRequest {
     if (this.cartItemIds.isEmpty()) {
       throw new CartCustomException(
           CartExceptionCode.REQUIRED_FIELD,
-          "장바구니 항목 ID 목록은 비어 있을 수 없습니다.");
+          "?λ컮援щ땲 ??ぉ ID 紐⑸줉? 鍮꾩뼱 ?덉쓣 ???놁뒿?덈떎.");
     }
     ValidationAssert.requireNoBlankElements("cartItemIds", this.cartItemIds);
     this.useProfileShippingInfo =

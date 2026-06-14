@@ -9,20 +9,14 @@ import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.repository.PaymentAtomicRepositoryV1;
 import com.memecommerce.payment.port.repository.PaymentQueryRepositoryV1;
-import com.memecommerce.payment.port.repository.PaymentTxnRepositoryV2;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
-import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.port.snapshot.PaymentSnapshot;
 import com.memecommerce.payment.port.usecase.command.ConfirmPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.CreatePaymentCommand;
 import com.memecommerce.payment.port.usecase.command.CreateTargetPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.MarkRefundPaymentCommand;
-import com.memecommerce.payment.port.usecase.command.RefundPaymentCommand;
-import com.memecommerce.payment.port.usecase.command.RefundPaymentTxnCommand;
 import com.memecommerce.payment.port.usecase.command.RefundTargetPaymentCommand;
-import com.memecommerce.payment.port.usecase.command.provider.RefundOrderProviderCommand;
 import com.memecommerce.payment.port.usecase.command.UpdateRefundPaymentCommand;
-import com.memecommerce.payment.port.usecase.result.provider.RefundProviderResult;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -31,33 +25,20 @@ import lombok.RequiredArgsConstructor;
 public class PaymentCommandOutboundPortImplV1 implements PaymentCommandOutboundPortV1 {
 
   private final Clock clock;
-  private final PaymentProviderGatewayServiceV1 paymentProviderGatewayService;
   private final PaymentCommandServiceV1 paymentCommandService;
   private final PaymentQueryRepositoryV1 paymentQueryRepository;
   private final PaymentAtomicRepositoryV1 paymentAtomicRepository;
-  private final PaymentTxnRepositoryV2 paymentTxnRepository;
-
-  @Override
-  public PaymentSnapshot refund(RefundPaymentCommand command) {
-    // 1) PG 사의 환불
-    RefundProviderResult refundProviderResult
-        = paymentProviderGatewayService.refund(RefundOrderProviderCommand.from(command));
-
-    // 2) PG 사의 환불 토대로 Ddb도 환불 기록
-    Payment payment = paymentTxnRepository.refund(
-        RefundPaymentTxnCommand.from(command, refundProviderResult, getNow(clock)));
-
-    // 3) PaymentSnapshot 반환
-    return PaymentSnapshot.from(payment);
-  }
 
   @Override
   public PaymentSnapshot updateRefund(UpdateRefundPaymentCommand command) {
     try {
-      Payment updated = paymentAtomicRepository.markRefunding(
-          MarkRefundPaymentCommand.of(
-              command.getOrderId(), command.getVer(),
-              getNow(clock), command.getPaymentIntentId()));
+      Payment updated =
+          paymentAtomicRepository.markRefunding(
+              MarkRefundPaymentCommand.of(
+                  command.getOrderId(),
+                  command.getVer(),
+                  getNow(clock),
+                  command.getPaymentIntentId()));
       return PaymentSnapshot.from(updated);
     } catch (PaymentCustomException e) {
       if (e.getCode() != PaymentExceptionCode.CONFLICT) {
@@ -96,7 +77,8 @@ public class PaymentCommandOutboundPortImplV1 implements PaymentCommandOutboundP
 
   private PaymentSnapshot handleRefundingConflict(UpdateRefundPaymentCommand command) {
     Payment current =
-        paymentQueryRepository.getPaymentWithVerById(command.getOrderId())
+        paymentQueryRepository
+            .getPaymentWithVerById(command.getOrderId())
             .orElseThrow(() -> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
 
     boolean sameIdempotencyKey =

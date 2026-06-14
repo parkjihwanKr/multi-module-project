@@ -18,7 +18,7 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
-/** 준비 요청을 검증하고 신규/재사용/덮어쓰기 계획으로 풀어낸다. */
+/** 以鍮??붿껌??寃利앺븯怨??좉퇋/?ъ궗????뼱?곌린 怨꾪쉷?쇰줈 ??대궦?? */
 public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
   private static final Duration HOLD_TTL = Duration.ofMinutes(15);
 
@@ -215,7 +215,7 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
     return UUID.randomUUID().toString();
   }
 
-  /** 준비 처리에서 사용할 수취인 정보를 정규화해 담는다. */
+  /** 以鍮?泥섎━?먯꽌 ?ъ슜???섏랬???뺣낫瑜??뺢퇋?뷀빐 ?대뒗?? */
   private record RecipientFields(
       boolean useProfileShippingInfo,
       String recipientName,

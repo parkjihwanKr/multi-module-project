@@ -25,7 +25,6 @@ public interface OrderApplicationServiceV2 {
   PageResult<GetMyOrderResponse> getMySummaryPage(GetMyOrderPageRequest request);
   PageResult<GetMyItemOrderResponse> getMyItemSummaryPage(
       GetMyItemOrderPageRequest request);
-  PatchOrderResponse patch(PatchOrderRequest request);
   RefundOrderResponse refundSync(RefundOrderRequest request);
   void softDeleteOrRestore(DeleteRestoreOrderRequest request);
   GetOrderResponse get(GetOrderRequest request);

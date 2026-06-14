@@ -2,16 +2,20 @@ package com.memecommerce.payment.app.policy;
 
 import com.memecommerce.order.port.snapshot.OrderSnapshot;
 import com.memecommerce.payment.app.plan.ConfirmPaymentPlan;
-import com.memecommerce.payment.domain.entity.Payment;
+import com.memecommerce.payment.app.support.ItemTargetSnapshot;
+import com.memecommerce.payment.port.usecase.request.ConfirmOrderPaymentRequest;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
-import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSnapshot;
+import java.math.BigDecimal;
 
 public interface ConfirmPaymentPolicy {
   ConfirmPaymentPlan plan(
+      ConfirmOrderPaymentRequest request,
       OrderSnapshot orderSnapshot,
-      ProductSnapshot productSnapshot,
+      ItemTargetSnapshot itemSnapshot,
       InventoryReservationSnapshot inventoryReservationSnapshot,
-      Payment before,
-      ConfirmProviderResult providerConfirmResult);
+      ConfirmProviderResult providerConfirmResult,
+      String confirmIdempotencyKey);
+  void targetPlan(
+      String providerStatus, BigDecimal requestAmount, Long providerResultAmount);
 }

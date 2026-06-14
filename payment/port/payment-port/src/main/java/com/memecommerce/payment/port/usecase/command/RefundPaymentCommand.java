@@ -13,7 +13,7 @@ import lombok.Getter;
 public class RefundPaymentCommand {
 
   private final String orderId;
-  private final String productId;
+  private final String itemTargetId;
   private final String paymentKeyId;
 
   private final String cancelReason;
@@ -25,7 +25,7 @@ public class RefundPaymentCommand {
 
   public RefundPaymentCommand(
       String orderId,
-      String productId,
+      String itemTargetId,
       String paymentKeyId,
       String cancelReason,
       Long cancelAmount,
@@ -36,7 +36,7 @@ public class RefundPaymentCommand {
 
     validateAll(
         orderId,
-        productId,
+        itemTargetId,
         paymentKeyId,
         cancelReason,
         cancelAmount,
@@ -46,7 +46,7 @@ public class RefundPaymentCommand {
         expectedVer);
 
     this.orderId = orderId;
-    this.productId = productId;
+    this.itemTargetId = itemTargetId;
     this.paymentKeyId = paymentKeyId;
     this.cancelReason = cancelReason;
     this.cancelAmount = cancelAmount;
@@ -58,7 +58,7 @@ public class RefundPaymentCommand {
 
   private static void validateAll(
       String orderId,
-      String productId,
+      String itemTargetId,
       String paymentKeyId,
       String cancelReason,
       Long cancelAmount,
@@ -67,13 +67,13 @@ public class RefundPaymentCommand {
       String provider,
       Long expectedVer) {
 
-    // 1) 怨듯넻 ?앸퀎??寃利?
+    // 1) ?⑤벏????명??野꺜筌?
     ValidationAssert.ValidationErrors errors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("orderId", orderId),
-            () -> ValidationAssert.requireNonBlank("productId", productId));
+            () -> ValidationAssert.requireNonBlank("itemTargetId", itemTargetId));
 
-    // 2) Payment ?꾨뱶 寃利?
+    // 2) Payment ?袁⑤굡 野꺜筌?
     ValidationAssert.ValidationErrors paymentErrors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("paymentKeyId", paymentKeyId),
@@ -82,7 +82,7 @@ public class RefundPaymentCommand {
             () -> PaymentAssert.requireProvider("provider", provider),
             () -> ValidationAssert.requirePositive("expectedVer", expectedVer));
 
-    // 3) ?좏깮 ?꾨뱶 寃利?
+    // 3) ?醫뤾문 ?袁⑤굡 野꺜筌?
     if (taxFreeAmount != null) {
       paymentErrors.merge(
           ValidationAssert.collect(
@@ -95,10 +95,10 @@ public class RefundPaymentCommand {
               () -> ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey)));
     }
 
-    // 4) ?먮윭 蹂묓빀
+    // 4) ?癒?쑎 癰귣쵑鍮
     errors.merge(paymentErrors);
 
-    // 5) 寃곗젣 ?덉쇅濡?蹂??
+    // 5) 野껉퀣????됱뇚嚥?癰궰??
     if (errors.hasErrors()) {
       throw new PaymentCustomException(
           PaymentExceptionCode.REQUIRED_FIELDS,
@@ -108,7 +108,7 @@ public class RefundPaymentCommand {
 
   public static RefundPaymentCommand of(
       String orderId,
-      String productId,
+      String itemTargetId,
       String paymentKeyId,
       String cancelReason,
       Long cancelAmount,
@@ -119,7 +119,7 @@ public class RefundPaymentCommand {
 
     return RefundPaymentCommand.builder()
         .orderId(orderId)
-        .productId(productId)
+        .itemTargetId(itemTargetId)
         .paymentKeyId(paymentKeyId)
         .cancelReason(cancelReason)
         .cancelAmount(cancelAmount)
@@ -138,7 +138,7 @@ public class RefundPaymentCommand {
 
     return RefundPaymentCommand.builder()
         .orderId(refundPaymentSnapshot.getOrderId())
-        .productId(refundPaymentSnapshot.getProductId())
+        .itemTargetId(refundPaymentSnapshot.getItemTargetId())
         .paymentKeyId(refundPaymentSnapshot.getPaymentKey())
         .cancelReason(cancelReason)
         .cancelAmount(refundPaymentSnapshot.getAmount())

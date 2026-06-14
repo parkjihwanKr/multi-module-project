@@ -13,7 +13,7 @@ public class CreatePaymentCommand {
 
   private final String orderId;
   private final String idempotencyKey;
-  private final String productId;
+  private final String itemTargetId;
   private final BigDecimal price;
   private final Long productQty;
   private final String provider;
@@ -24,7 +24,7 @@ public class CreatePaymentCommand {
   private CreatePaymentCommand(
       String orderId,
       String idempotencyKey,
-      String productId,
+      String itemTargetId,
       BigDecimal price,
       Long productQty,
       String provider,
@@ -34,7 +34,7 @@ public class CreatePaymentCommand {
     validateAll(
         orderId,
         idempotencyKey,
-        productId,
+        itemTargetId,
         price,
         productQty,
         provider,
@@ -43,7 +43,7 @@ public class CreatePaymentCommand {
 
     this.orderId = orderId;
     this.idempotencyKey = idempotencyKey;
-    this.productId = productId;
+    this.itemTargetId = itemTargetId;
     this.price = price;
     this.productQty = productQty;
     this.provider = provider;
@@ -54,20 +54,20 @@ public class CreatePaymentCommand {
   private static void validateAll(
       String orderId,
       String idempotencyKey,
-      String productId,
+      String itemTargetId,
       BigDecimal price,
       Long productQty,
       String provider,
       String providerPaymentKey,
       String providerStatus) {
 
-    // 1) 怨듯넻 ?앸퀎??寃利?
+    // 1) ?⑤벏????명??野꺜筌?
     ValidationAssert.ValidationErrors errors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("orderId", orderId),
-            () -> ValidationAssert.requireNonBlank("productId", productId));
+            () -> ValidationAssert.requireNonBlank("itemTargetId", itemTargetId));
 
-    // 2) Payment ?꾨뱶 寃利?
+    // 2) Payment ?袁⑤굡 野꺜筌?
     ValidationAssert.ValidationErrors paymentErrors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey),
@@ -77,10 +77,10 @@ public class CreatePaymentCommand {
             () -> ValidationAssert.requireNonBlank("providerPaymentKey", providerPaymentKey),
             () -> ValidationAssert.requireNonBlank("providerStatus", providerStatus));
 
-    // 3) ?먮윭 蹂묓빀
+    // 3) ?癒?쑎 癰귣쵑鍮
     errors.merge(paymentErrors);
 
-    // 4) 寃곗젣 ?덉쇅濡?蹂??
+    // 4) 野껉퀣????됱뇚嚥?癰궰??
     if (errors.hasErrors()) {
       throw new PaymentCustomException(
           PaymentExceptionCode.REQUIRED_FIELDS,
@@ -91,7 +91,7 @@ public class CreatePaymentCommand {
   public static CreatePaymentCommand of(
       String orderId,
       String idempotencyKey,
-      String productId,
+      String itemTargetId,
       BigDecimal price,
       Long productQty,
       String provider,
@@ -101,7 +101,7 @@ public class CreatePaymentCommand {
     return CreatePaymentCommand.builder()
         .orderId(orderId)
         .idempotencyKey(idempotencyKey)
-        .productId(productId)
+        .itemTargetId(itemTargetId)
         .price(price)
         .productQty(productQty)
         .provider(provider)

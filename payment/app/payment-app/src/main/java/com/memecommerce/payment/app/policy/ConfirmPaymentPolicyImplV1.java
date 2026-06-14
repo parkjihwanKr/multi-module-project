@@ -3,11 +3,10 @@ package com.memecommerce.payment.app.policy;
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.order.port.snapshot.OrderSnapshot;
 import com.memecommerce.payment.app.plan.ConfirmPaymentPlan;
-import com.memecommerce.payment.domain.entity.Payment;
-import com.memecommerce.payment.domain.entity.PaymentStatus;
+import com.memecommerce.payment.app.support.ItemTargetSnapshot;
 import com.memecommerce.payment.domain.support.PaymentAssert;
+import com.memecommerce.payment.port.usecase.request.ConfirmOrderPaymentRequest;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
-import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSnapshot;
 import java.math.BigDecimal;
 import java.util.Objects;
@@ -15,93 +14,68 @@ import java.util.Objects;
 public class ConfirmPaymentPolicyImplV1 implements ConfirmPaymentPolicy {
 
   private static final String ORDER_STATUS_PREPARE = "PREPARE";
-  private static final String PRODUCT_STATUS_ACTIVE = "ACTIVE";
+  private static final String ORDER_STATUS_PAYMENT_PENDING = "PAYMENT_PENDING";
   private static final String RESERVATION_STATUS_HELD = "HELD";
   private static final String PROVIDER_STATUS_DONE = "DONE";
   private static final String PROVIDER_STATUS_FAILED = "FAILED";
 
   @Override
   public ConfirmPaymentPlan plan(
+      ConfirmOrderPaymentRequest request,
       OrderSnapshot orderSnapshot,
-      ProductSnapshot productSnapshot,
+      ItemTargetSnapshot itemSnapshot,
       InventoryReservationSnapshot inventoryReservationSnapshot,
-      Payment before,
-      ConfirmProviderResult providerConfirmResult) {
+      ConfirmProviderResult providerConfirmResult,
+      String confirmIdempotencyKey) {
 
-    // 1) 정책 판단 대상 검증
-    ValidationAssert.requireNonNull("orderSnapshot", orderSnapshot);
-    ValidationAssert.requireNonNull("productSnapshot", productSnapshot);
-    ValidationAssert.requireNonNull("inventoryReservationSnapshot", inventoryReservationSnapshot);
-    ValidationAssert.requireNonNull("before", before);
-    ValidationAssert.requireNonNull("providerConfirmResult", providerConfirmResult);
-
-    // 2) 주문/상품/예약/결제 금액 및 수량 검증
-    PaymentAssert.requireTotalPrice("orderSnapshot.price", orderSnapshot.getPrice());
-    PaymentAssert.requireProductQty("orderSnapshot.productQty", orderSnapshot.getProductQty());
-    PaymentAssert.requireProductPrice("productSnapshot.price", productSnapshot.getPrice());
-    PaymentAssert.requireProductQty(
-        "inventoryReservationSnapshot.reservedQty",
-        inventoryReservationSnapshot.getReservedQty());
-    PaymentAssert.requireTotalPrice("before.amount", before.getAmount());
-    PaymentAssert.requireProductQty("before.productQty", before.getproductQty());
-
-    // 3) 주문/상품/예약/결제 정합성 검증
+    // 1) 주문/요청자/금액 검증
+    ValidationAssert.requireNonBlank("confirmIdempotencyKey", confirmIdempotencyKey);
     ValidationAssert.requireTrue(
-        Objects.equals(orderSnapshot.getId(), before.getId()),
-        "결제 ID는 주문 ID와 일치해야 합니다.");
+        request.getSub().equals(orderSnapshot.getOrderedSub()),
+        "주문자만 결제를 확정할 수 있습니다.");
     ValidationAssert.requireTrue(
-        Objects.equals(orderSnapshot.getIdempotencyKey(), before.getPaymentIntentId()),
-        "결제 의도 ID는 주문 멱등성 키와 일치해야 합니다.");
+        orderSnapshot.getPrice().compareTo(BigDecimal.valueOf(request.getAmount())) == 0,
+        "결제 요청 금액과 주문 금액이 일치해야 합니다.");
+
+    // 2) 주문 대상과 결제 대상 검증
+    ValidationAssert.requireTrue(
+        Objects.equals(orderSnapshot.getTargetId(), itemSnapshot.getTargetId()),
+        "주문 대상 ID와 결제 대상 ID가 일치해야 합니다.");
     requireAmountEquals(
         orderSnapshot.getPrice(),
-        before.getAmount(),
-        "결제 금액은 주문 금액과 일치해야 합니다.");
-    ValidationAssert.requireTrue(
-        Objects.equals(orderSnapshot.getProductId(), before.getProductId()),
-        "결제 상품 ID는 주문 상품 ID와 일치해야 합니다.");
-    ValidationAssert.requireTrue(
-        Objects.equals(orderSnapshot.getProductQty(), before.getproductQty()),
-        "결제 상품 수량은 주문 상품 수량과 일치해야 합니다.");
-    ValidationAssert.requireTrue(
-        Objects.equals(orderSnapshot.getProductId(), productSnapshot.getId()),
-        "상품 ID는 주문 상품 ID와 일치해야 합니다.");
-    requireAmountEquals(
-        orderSnapshot.getPrice(),
-        productSnapshot.getPrice(),
-        "상품 금액은 주문 금액과 일치해야 합니다.");
-    ValidationAssert.requireTrue(
-        Objects.equals(orderSnapshot.getProductId(), inventoryReservationSnapshot.getProductId()),
-        "재고 예약 상품 ID는 주문 상품 ID와 일치해야 합니다.");
-    ValidationAssert.requireTrue(
-        Objects.equals(orderSnapshot.getProductQty(), inventoryReservationSnapshot.getReservedQty()),
-        "재고 예약 수량은 주문 상품 수량과 일치해야 합니다.");
+        itemSnapshot.getPrice().multiply(BigDecimal.valueOf(orderSnapshot.getProductQty())),
+        "주문 금액과 대상 금액이 일치해야 합니다.");
 
-    // 4) 결제 확정 가능 상태 검증
+    // 3) Product 주문만 재고 예약 검증
+    if (itemSnapshot.requiresInventoryReservation()) {
+      ValidationAssert.requireNonNull("inventoryReservationSnapshot", inventoryReservationSnapshot);
+      ValidationAssert.requireTrue(
+          Objects.equals(orderSnapshot.getProductQty(), inventoryReservationSnapshot.getReservedQty()),
+          "재고 예약 수량과 주문 수량이 일치해야 합니다.");
+      ValidationAssert.requireTrue(
+          RESERVATION_STATUS_HELD.equals(inventoryReservationSnapshot.getStatus()),
+          "재고 예약 상태는 HELD여야 합니다.");
+    }
+
+    // 4) 결제 확정 가능한 주문 상태 검증
     ValidationAssert.requireTrue(
-        ORDER_STATUS_PREPARE.equals(orderSnapshot.getStatus()),
+        ORDER_STATUS_PREPARE.equals(orderSnapshot.getStatus())
+            || ORDER_STATUS_PAYMENT_PENDING.equals(orderSnapshot.getStatus()),
         "주문 상태는 결제 확정 가능한 상태여야 합니다.");
-    ValidationAssert.requireTrue(
-        PRODUCT_STATUS_ACTIVE.equals(productSnapshot.getStatus()),
-        "상품 상태는 판매 가능한 상태여야 합니다.");
-    ValidationAssert.requireTrue(
-        RESERVATION_STATUS_HELD.equals(inventoryReservationSnapshot.getStatus()),
-        "재고 예약 상태는 유지 상태여야 합니다.");
-    ValidationAssert.requireTrue(
-        before.getStatus() == PaymentStatus.PENDING,
-        "결제 상태는 승인 대기 상태여야 합니다.");
 
-    // 5) PG 승인 결과 검증
     validateProviderResult(orderSnapshot, providerConfirmResult);
 
-    // 6) 결제 확정 계획 생성
+    String reservationStatus =
+        inventoryReservationSnapshot == null ? null : inventoryReservationSnapshot.getStatus();
+
     return ConfirmPaymentPlan.builder()
         .orderId(orderSnapshot.getId())
-        .idempotencyKey(orderSnapshot.getIdempotencyKey())
-        .productId(orderSnapshot.getProductId())
+        .idempotencyKey(confirmIdempotencyKey)
+        .targetId(orderSnapshot.getTargetId())
         .price(orderSnapshot.getPrice())
         .productQty(orderSnapshot.getProductQty())
         .orderStatus(orderSnapshot.getStatus())
-        .reservationStatus(inventoryReservationSnapshot.getStatus())
+        .reservationStatus(reservationStatus)
         .provider(providerConfirmResult.getProvider())
         .providerPaymentKey(providerConfirmResult.getProviderPaymentKey())
         .providerStatus(providerConfirmResult.getProviderStatus())
@@ -150,7 +124,18 @@ public class ConfirmPaymentPolicyImplV1 implements ConfirmPaymentPolicy {
     requireAmountEquals(
         orderSnapshot.getPrice(),
         BigDecimal.valueOf(providerConfirmResult.getAmount()),
-        "PG 승인 금액은 주문 금액과 일치해야 합니다.");
+        "PG 승인 금액과 주문 금액이 일치해야 합니다.");
+  }
+
+  @Override
+  public void targetPlan(
+      String providerStatus, BigDecimal requestAmount, Long providerResultAmount) {
+    ValidationAssert.requireTrue(
+        PROVIDER_STATUS_DONE.equalsIgnoreCase(providerStatus),
+        "PG 결제가 완료되지 않았습니다.");
+    ValidationAssert.requireTrue(
+        requestAmount.compareTo(BigDecimal.valueOf(providerResultAmount)) == 0,
+        "PG 승인 금액과 요청 금액이 일치해야 합니다.");
   }
 
   private boolean isKnownProviderStatus(String providerStatus) {

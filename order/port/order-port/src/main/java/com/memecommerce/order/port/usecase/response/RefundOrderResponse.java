@@ -20,7 +20,7 @@ public class RefundOrderResponse {
     return RefundOrderResponse.builder()
         .orderId(order.getId())
         .outboxId(null)
-        .productId(order.getProductId())
+        .productId(order.getTargetId())
         .idempotencyKey(order.getIdempotencyKey())
         .status(order.getStatus() == null ? null : order.getStatus().getCode())
         .build();

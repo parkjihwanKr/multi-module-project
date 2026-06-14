@@ -28,7 +28,7 @@ public class PatchTxnCommand {
   private final BigDecimal totalPrice;
   private final String currency;
 
-  // (옵션) 트랜잭션에 함께 기록할 refund outbox 의도
+  // (?듭뀡) ?몃옖??뀡???④퍡 湲곕줉??refund outbox ?섎룄
   private final RefundOutboxCommand refundOutboxCommand;
 
   @Builder

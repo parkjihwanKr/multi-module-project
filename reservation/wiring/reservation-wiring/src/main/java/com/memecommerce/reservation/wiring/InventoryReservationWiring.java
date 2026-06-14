@@ -14,6 +14,7 @@ import com.memecommerce.reservation.port.repository.InventoryReservationQueryRep
 import com.memecommerce.reservation.port.repository.InventoryReservationTxnRepositoryV1;
 import com.memecommerce.platform.core.time.PlatformClocks;
 import java.time.Clock;
+import java.util.Optional;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
@@ -21,7 +22,8 @@ public final class InventoryReservationWiring {
   private InventoryReservationWiring() {}
 
   private static final String ENV_TABLE =
-      System.getenv().getOrDefault("ENV_TABLE", "memecommerce-inventory");
+      Optional.ofNullable(System.getenv("RESERVATION_TABLE_NAME"))
+          .orElse(System.getenv().getOrDefault("ENV_TABLE", "memecommerce-inventory"));
 
   private static volatile InventoryReservationFactory cachedInventoryReservationFactory;
   private static volatile InventoryReservationCommandOutboundPortV1 cachedCommandOutboundPort;

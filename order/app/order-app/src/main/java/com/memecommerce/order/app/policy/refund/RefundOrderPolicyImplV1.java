@@ -5,7 +5,7 @@ import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.usecase.request.RefundOrderRequest;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 
-/** 환불 요청을 검증하고 환불 처리 계획을 만든다. */
+/** ?섎텋 ?붿껌??寃利앺븯怨??섎텋 泥섎━ 怨꾪쉷??留뚮뱺?? */
 public class RefundOrderPolicyImplV1 implements RefundOrderPolicyV1 {
 
   @Override

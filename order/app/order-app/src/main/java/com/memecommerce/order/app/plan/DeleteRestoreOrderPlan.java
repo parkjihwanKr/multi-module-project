@@ -5,7 +5,7 @@ import lombok.Getter;
 
 @Getter
 @Builder
-/** 소프트 삭제/복구 처리에 필요한 기대 상태를 담는다. */
+/** ?뚰봽????젣/蹂듦뎄 泥섎━???꾩슂??湲곕? ?곹깭瑜??대뒗?? */
 public class DeleteRestoreOrderPlan {
   private final String orderId;
   private final boolean flag;

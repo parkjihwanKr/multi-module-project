@@ -6,15 +6,15 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * SQS Consumer 입력을 app 레벨로 전달하기 위한 커맨드.
- * - AWS SQSEvent 같은 런타임 타입을 app이 알지 않도록, body 문자열만 전달한다.
+ * SQS Consumer ?낅젰??app ?덈꺼濡??꾨떖?섍린 ?꾪븳 而ㅻ㎤??
+ * - AWS SQSEvent 媛숈? ?고?????낆쓣 app???뚯? ?딅룄濡? body 臾몄옄?대쭔 ?꾨떖?쒕떎.
  */
 public final class OrderOutboxConsumeCommand {
 
   private final List<String> bodies;
 
   private OrderOutboxConsumeCommand(List<String> bodies) {
-    // 내부 방어적 복사 + 불변 리스트화
+    // ?대? 諛⑹뼱??蹂듭궗 + 遺덈? 由ъ뒪?명솕
     this.bodies = Collections.unmodifiableList(new ArrayList<>(bodies));
   }
 
@@ -23,7 +23,7 @@ public final class OrderOutboxConsumeCommand {
       return new OrderOutboxConsumeCommand(List.of());
     }
 
-    // null/blank 제거(여기서 정책을 통일)
+    // null/blank ?쒓굅(?ш린???뺤콉???듭씪)
     List<String> filtered = new ArrayList<>();
     for (String b : bodies) {
       if (b != null && !b.isBlank()) filtered.add(b);

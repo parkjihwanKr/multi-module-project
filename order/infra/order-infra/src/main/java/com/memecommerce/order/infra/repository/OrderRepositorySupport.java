@@ -2,7 +2,9 @@ package com.memecommerce.order.infra.repository;
 
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.infra.constants.OrderDdbConstants;
+import com.memecommerce.order.infra.constants.OrderDdbExpressions;
+import com.memecommerce.order.infra.constants.OrderDdbSchema;
+import com.memecommerce.order.infra.constants.OrderDdbTokens;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -28,6 +30,6 @@ final class OrderRepositorySupport {
     if (id == null || id.isBlank()) {
       throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
     }
-    return Map.of(OrderDdbConstants.FIELD_ID, AttributeValue.fromS(id));
+    return Map.of(OrderDdbSchema.FIELD_ID, AttributeValue.fromS(id));
   }
 }

@@ -11,6 +11,7 @@ import com.memecommerce.payment.port.usecase.command.ConfirmPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.CreatePaymentCommand;
 import com.memecommerce.payment.port.usecase.command.CreateTargetPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.MarkRefundPaymentCommand;
+import com.memecommerce.payment.port.usecase.command.RefundPaymentTxnCommand;
 import com.memecommerce.payment.port.usecase.command.RefundTargetPaymentCommand;
 import java.time.Clock;
 import java.time.Instant;
@@ -27,19 +28,15 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
 
   @Override
   public Payment create(CreatePaymentCommand command) {
-    // 1) 현재 시간 조회
     Instant now = Instant.now(clock);
-    
-    // 2) Payment 조립 - Order 전용
+
     Payment payment = paymentFactory.of(
-        command.getProductId(), command.getOrderId(), command.getIdempotencyKey(),
+        command.getItemTargetId(), command.getOrderId(), command.getIdempotencyKey(),
         command.getProductQty(), command.getProvider(), command.getPrice(),
         command.getProviderPaymentKey(), command.getProviderStatus(), now);
 
-    // 3) Payment 저장
     paymentAtomicRepository.create(payment);
 
-    // 4) 반환
     return payment;
   }
 
@@ -51,7 +48,7 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
         paymentFactory.target(
             targetType,
             command.getTargetId(),
-            command.getProductId(),
+            command.getItemTargetId(),
             command.getIdempotencyKey(),
             command.getProductQty(),
             command.getProvider(),
@@ -70,17 +67,14 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
   
   @Override
   public Payment confirmSync(ConfirmPaymentCommand command) {
-    // 1) Payment 조립
     Payment payment = paymentFactory.of(
-        command.getOrderId(), command.getProductId(), command.getIdempotencyKey(),
+        command.getOrderId(), command.getItemTargetId(), command.getIdempotencyKey(),
         command.getProvider(), command.getPaymentKey(), command.getProviderMethod(),
         command.getCurrency(), command.getAmount(), command.getApprovedAt(),
         command.getRawReceipt(), command.getProductQty());
 
-    // 2) Payment 저장 및 후속 처리를 위한 Outbox에 담아서 처리
     paymentTxnRepository.confirmSync(payment);
 
-    // 3) 반환
     return payment;
   }
 
@@ -102,5 +96,10 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
             payment.getVer(),
             now,
             command.getIdempotencyKey()));
+  }
+
+  @Override
+  public Payment refund(RefundPaymentTxnCommand command) {
+    return paymentTxnRepository.refund(command);
   }
 }

@@ -589,8 +589,8 @@ public final class PromotionWiring {
               userQueryOutboundPort,
               targetResolver(
                   productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
-              paymentCommandOutboundPort,
               paymentProviderGatewayService,
+              paymentCommandOutboundPort,
               notificationCommandOutboundPort,
               schedulerService());
       return cachedConfirmPaymentApplicationService;

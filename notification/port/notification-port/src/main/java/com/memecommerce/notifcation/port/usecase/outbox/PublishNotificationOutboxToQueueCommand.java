@@ -14,27 +14,27 @@ public final class PublishNotificationOutboxToQueueCommand {
   ) {
     this.notificationIds = notificationIds == null ? List.of() : List.copyOf(notificationIds);
     this.actionType =
-        actionType == null ? NotificationOutboxActionType.PROCESS_DELIVERY : actionType;
+        actionType == null ? NotificationOutboxActionType.NOTIFICATION_PROCESS_DELIVERY : actionType;
   }
 
   public static PublishNotificationOutboxToQueueCommand of(List<String> notificationIds) {
     return new PublishNotificationOutboxToQueueCommand(
-        notificationIds, NotificationOutboxActionType.PROCESS_DELIVERY);
+        notificationIds, NotificationOutboxActionType.NOTIFICATION_PROCESS_DELIVERY);
   }
 
   public static PublishNotificationOutboxToQueueCommand markRead(List<String> notificationIds) {
     return new PublishNotificationOutboxToQueueCommand(
-        notificationIds, NotificationOutboxActionType.MARK_READ);
+        notificationIds, NotificationOutboxActionType.NOTIFICATION_MARK_READ);
   }
 
   public static PublishNotificationOutboxToQueueCommand softDelete(List<String> notificationIds) {
     return new PublishNotificationOutboxToQueueCommand(
-        notificationIds, NotificationOutboxActionType.SOFT_DELETE);
+        notificationIds, NotificationOutboxActionType.NOTIFICATION_SOFT_DELETE);
   }
 
   public static PublishNotificationOutboxToQueueCommand empty() {
     return new PublishNotificationOutboxToQueueCommand(
-        Collections.emptyList(), NotificationOutboxActionType.PROCESS_DELIVERY);
+        Collections.emptyList(), NotificationOutboxActionType.NOTIFICATION_PROCESS_DELIVERY);
   }
 
   public List<String> getNotificationIds() {

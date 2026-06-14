@@ -26,7 +26,7 @@ public class PrepareOrderResponse {
         .orderId(order.getId())
         .orderType(order.getOrderType().getCode())
         .idempotencyKey(order.getIdempotencyKey())
-        .productId(order.getProductId())
+        .productId(order.getTargetId())
         .quantity(order.getQuantity())
         .totalPrice(order.getTotalPrice())
         .status(order.getStatus().name())

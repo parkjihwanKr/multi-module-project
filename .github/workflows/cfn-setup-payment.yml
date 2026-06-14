@@ -92,6 +92,8 @@ jobs:
       PRODUCT_TABLE_NAME: memecommerce-products
       INVENTORY_TABLE_NAME: memecommerce-inventories
       RESERVATION_TABLE_NAME: memecommerce-reservations
+      EMOJI_TABLE_NAME: memecommerce-emojis
+      MEME_EMOJI_TABLE_NAME: memecommerce-meme-emojis
       TOSS_BASE_URL: https://api.tosspayments.com
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
@@ -145,6 +147,8 @@ jobs:
               ProductTableName="${PRODUCT_TABLE_NAME}" \
               InventoryTableName="${INVENTORY_TABLE_NAME}" \
               ReservationTableName="${RESERVATION_TABLE_NAME}" \
+              EmojiTableName="${EMOJI_TABLE_NAME}" \
+              MemeEmojiTableName="${MEME_EMOJI_TABLE_NAME}" \
               TossBaseUrl="${TOSS_BASE_URL}" \
               TossSecretKey="${TOSS_SECRET_KEY}"
       - name: Print stack status on failure

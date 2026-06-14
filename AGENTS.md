@@ -533,6 +533,14 @@ ApiErrorResponses.from(exception)
 
 ---
 
+### app → 다른 BC와의 연결
+
+ApplicationServiceImplV1 내부에서 다른 영역의 port를 주입 받을 수 있다.
+
+단, 순환 참조 이슈로 인한 ...OutboundPort의 이름을 가진 Port를 제외하고는 다른 Port를 주입 받을 수 없다.
+
+DO NOT : ProductApplicationServiceImplV1 → OrderApplicationServiceV1
+
 ### app → infra / service
 
 ApplicationServiceImplV1에서 infra ServiceImplV1 또는 repository로 이동할 때는 상황에 따라 Request, Query, Command, TxnCommand를 사용한다.

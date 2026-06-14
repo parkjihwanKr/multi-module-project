@@ -32,6 +32,6 @@ public enum GetMyOrderPageType {
       }
     }
 
-    throw new IllegalArgumentException("지원하지 않는 주문 조회 type입니다: " + rawType);
+    throw new IllegalArgumentException("吏?먰븯吏 ?딅뒗 二쇰Ц 議고쉶 type?낅땲?? " + rawType);
   }
 }

@@ -7,4 +7,6 @@ dependencies {
     implementation project(":inventory:port:inventory-port")
     implementation project(":reservation:port:reservation-port")
     implementation project(":notification:port:notification-port")
+    implementation project(":emoji:port:emoji-port")
+    implementation project(":meme-emoji:port:meme-emoji-port")
 }

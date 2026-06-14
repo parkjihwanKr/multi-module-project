@@ -6,7 +6,7 @@ import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import java.util.Optional;
 
-/** 생성 요청을 도메인 처리 계획으로 변환한다. */
+/** ?앹꽦 ?붿껌???꾨찓??泥섎━ 怨꾪쉷?쇰줈 蹂?섑븳?? */
 public interface CreateOrderPolicyV1 {
   CreateOrderPlan plan(
       CreateOrderCommand cmd, ProductSnapshot snapshot, Optional<Order> existingOrderOpt);

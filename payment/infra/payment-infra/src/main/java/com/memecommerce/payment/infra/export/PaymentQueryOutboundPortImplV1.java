@@ -29,7 +29,7 @@ public class PaymentQueryOutboundPortImplV1 implements PaymentQueryOutboundPortV
 
   @Override
   public PaymentSnapshot getByOrderId(String orderId) {
-    Payment payment = paymentQueryRepository.getPaymentWithVerById(orderId)
+    Payment payment = paymentQueryRepository.getPaymentWithVerById("ORDER#"+orderId)
         .orElseThrow(()-> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
     return PaymentSnapshot.from(payment);
   }

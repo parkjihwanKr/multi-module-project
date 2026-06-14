@@ -13,8 +13,11 @@ import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
+import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public class CommerceCatalogAtomicRepositoryImplV1 implements
     CommerceCatalogAtomicRepositoryV1 {
@@ -47,6 +50,9 @@ public class CommerceCatalogAtomicRepositoryImplV1 implements
               .expressionAttributeNames(names(CommerceCatalogDdbSchema.FIELD_ID))
               .build());
     } catch (ConditionalCheckFailedException exception) {
+      if (isAlreadyProjected(command)) {
+        return;
+      }
       throw new CommerceCatalogCustomException(
           CommerceCatalogExceptionCode.ALREADY_EXISTS
       );
@@ -66,7 +72,7 @@ public class CommerceCatalogAtomicRepositoryImplV1 implements
           UpdateItemRequest.builder()
               .tableName(table)
               .key(CommerceCatalogRepositorySupport.pk(CommerceCatalogItemMapper.catalogId(command)))
-              .conditionExpression(CommerceCatalogDdbExpressions.conditionExistsIdAndMatchSource())
+              .conditionExpression(CommerceCatalogDdbExpressions.conditionExistsSourceAndNotStale())
               .updateExpression(CommerceCatalogDdbExpressions.updatePatchCatalogFields())
               .expressionAttributeNames(
                   names(
@@ -93,6 +99,9 @@ public class CommerceCatalogAtomicRepositoryImplV1 implements
               .build()
       );
     } catch (ConditionalCheckFailedException exception) {
+      if (isStaleProjection(command)) {
+        return;
+      }
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.NOT_FOUND);
     } catch (DynamoDbException exception) {
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
@@ -127,7 +136,7 @@ public class CommerceCatalogAtomicRepositoryImplV1 implements
           UpdateItemRequest.builder()
               .tableName(table)
               .key(CommerceCatalogRepositorySupport.pk(CommerceCatalogItemMapper.catalogId(command)))
-              .conditionExpression(CommerceCatalogDdbExpressions.conditionExistsIdAndMatchSource())
+              .conditionExpression(CommerceCatalogDdbExpressions.conditionExistsSourceAndNotStale())
               .updateExpression(CommerceCatalogDdbExpressions.updateSetStatusFields())
               .expressionAttributeNames(
                   names(
@@ -147,6 +156,9 @@ public class CommerceCatalogAtomicRepositoryImplV1 implements
               .build()
       );
     } catch (ConditionalCheckFailedException exception) {
+      if (isStaleProjection(command)) {
+        return;
+      }
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.NOT_FOUND);
     } catch (DynamoDbException exception) {
       throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
@@ -164,6 +176,71 @@ public class CommerceCatalogAtomicRepositoryImplV1 implements
     }
 
     return names;
+  }
+
+  private boolean isAlreadyProjected(CommerceCatalogCommand command) {
+    Map<String, AttributeValue> item = getCurrentItem(command);
+    if (item.isEmpty()) {
+      return false;
+    }
+
+    return isSameSource(item, command) && !isIncomingNewer(item, command);
+  }
+
+  private boolean isStaleProjection(CommerceCatalogCommand command) {
+    Map<String, AttributeValue> item = getCurrentItem(command);
+    if (item.isEmpty() || !isSameSource(item, command)) {
+      return false;
+    }
+
+    return !isIncomingNewer(item, command);
+  }
+
+  private Map<String, AttributeValue> getCurrentItem(CommerceCatalogCommand command) {
+    try {
+      GetItemResponse response =
+          dynamoDbClient.getItem(
+              GetItemRequest.builder()
+                  .tableName(table)
+                  .key(CommerceCatalogRepositorySupport.pk(CommerceCatalogItemMapper.catalogId(command)))
+                  .consistentRead(true)
+                  .build());
+
+      return response.hasItem() ? response.item() : Map.of();
+    } catch (DynamoDbException exception) {
+      throw new CommerceCatalogCustomException(CommerceCatalogExceptionCode.DDB_OPERATION_FAILED);
+    }
+  }
+
+  private boolean isSameSource(Map<String, AttributeValue> item, CommerceCatalogCommand command) {
+    return command.getId().equals(readString(item, CommerceCatalogDdbSchema.FIELD_SOURCE_ID))
+        && command.getSourceType().equals(readString(item, CommerceCatalogDdbSchema.FIELD_SOURCE_TYPE));
+  }
+
+  private boolean isIncomingNewer(Map<String, AttributeValue> item, CommerceCatalogCommand command) {
+    Long currentUpdatedAt = readLong(item, CommerceCatalogDdbSchema.FIELD_UPDATED_AT);
+    Long incomingUpdatedAt = parseEpochMillis(command.getProjectedAt());
+    return currentUpdatedAt == null || incomingUpdatedAt > currentUpdatedAt;
+  }
+
+  private static String readString(Map<String, AttributeValue> item, String field) {
+    AttributeValue value = item.get(field);
+    if (value == null || value.s() == null || value.s().isBlank()) {
+      return null;
+    }
+    return value.s();
+  }
+
+  private static Long readLong(Map<String, AttributeValue> item, String field) {
+    AttributeValue value = item.get(field);
+    if (value == null || value.n() == null || value.n().isBlank()) {
+      return null;
+    }
+    return Long.valueOf(value.n());
+  }
+
+  private static Long parseEpochMillis(String instant) {
+    return java.time.Instant.parse(instant).toEpochMilli();
   }
 
   private static CommerceCatalogValidator requireValidator(CommerceCatalogValidator validator) {

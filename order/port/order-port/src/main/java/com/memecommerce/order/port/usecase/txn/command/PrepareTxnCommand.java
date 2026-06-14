@@ -15,30 +15,30 @@ public class PrepareTxnCommand {
 
   private final PrepareMode mode;
 
-  // NEW / OVERWRITE에서 사용
+  // NEW / OVERWRITE?먯꽌 ?ъ슜
   private final String orderId;
   private final String idempotencyKey;
 
-  // 공통
+  // 怨듯넻
   private final String productId;
   private final long quantity;
   private final String orderedSub;
   private final Duration holdTtl;
 
-  // 수령인 정보
+  // ?섎졊???뺣낫
   private final Boolean useProfileShippingInfo;
   private final String recipientName;
   private final String recipientPhoneNumber;
   private final String recipientAddress;
   private final String shippingMemo;
 
-  // 중복 케이스
-  private final String prevOrderId; // REUSE/OVERWRITE 필수
-  private final long prevQuantity;  // OVERWRITE 필수
+  // 以묐났 耳?댁뒪
+  private final String prevOrderId; // REUSE/OVERWRITE ?꾩닔
+  private final long prevQuantity;  // OVERWRITE ?꾩닔
 
   private final String expectedPrevIdempotencyKey;
-  private final String productOwnerSub;
-  private final String productOwnerNickname;
+  private final String itemOwnerSub;
+  private final String itemOwnerNickname;
 
   @Builder
   private PrepareTxnCommand(
@@ -47,20 +47,20 @@ public class PrepareTxnCommand {
       Boolean useProfileShippingInfo, String recipientName,
       String recipientPhoneNumber, String recipientAddress, String shippingMemo,
       String prevOrderId, long prevQuantity, String expectedPrevIdempotencyKey,
-      String productOwnerSub, String productOwnerNickname) {
+      String itemOwnerSub, String itemOwnerNickname) {
     DomainAssert.requireNonNull("mode", mode);
     DomainAssert.requireNonBlank("productId", productId);
     OrderAssert.requirePositiveQuantity(quantity);
     DomainAssert.requireNonBlank("orderedSub", orderedSub);
 
-    // REUSE는 "쓰기 없음"이므로 TTL/수령인 검증을 강제하지 않음
+    // REUSE??"?곌린 ?놁쓬"?대?濡?TTL/?섎졊??寃利앹쓣 媛뺤젣?섏? ?딆쓬
     if (mode != PrepareMode.REUSE) {
       DomainAssert.requireNonNull("holdTtl", holdTtl);
-      DomainAssert.requireNonBlank("productOwnerSub", productOwnerSub);
-      DomainAssert.requireNonBlank("productOwnerNickname", productOwnerNickname);
+      DomainAssert.requireNonBlank("itemOwnerSub", itemOwnerSub);
+      DomainAssert.requireNonBlank("itemOwnerNickname", itemOwnerNickname);
 
-      // 프로필 배송정보를 쓰지 않으면, 수령인 필드는 필수로 받는 게 안전
-      // (정책으로 빼도 되지만, txn 커맨드에서도 최소한의 불변조건 보장)
+      // ?꾨줈??諛곗넚?뺣낫瑜??곗? ?딆쑝硫? ?섎졊???꾨뱶???꾩닔濡?諛쏅뒗 寃??덉쟾
+      // (?뺤콉?쇰줈 鍮쇰룄 ?섏?留? txn 而ㅻ㎤?쒖뿉?쒕룄 理쒖냼?쒖쓽 遺덈?議곌굔 蹂댁옣)
       if (!Boolean.TRUE.equals(useProfileShippingInfo)) {
         DomainAssert.requireNonBlank("recipientName", recipientName);
         DomainAssert.requireNonBlank("recipientPhoneNumber", recipientPhoneNumber);
@@ -110,7 +110,7 @@ public class PrepareTxnCommand {
             ? null
             : OrderAssert.requireIdempotencyKey(
                 "expectedPrevIdempotencyKey", expectedPrevIdempotencyKey);
-    this.productOwnerNickname = productOwnerNickname;
-    this.productOwnerSub = productOwnerSub;
+    this.itemOwnerNickname = itemOwnerNickname;
+    this.itemOwnerSub = itemOwnerSub;
   }
 }

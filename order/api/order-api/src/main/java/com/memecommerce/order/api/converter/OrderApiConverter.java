@@ -124,7 +124,7 @@ public final class OrderApiConverter {
     }
 
     if (amount <= 0) {
-      throw new IllegalArgumentException("amount는 0보다 커야 합니다.");
+      throw new IllegalArgumentException("amount??0蹂대떎 而ㅼ빞 ?⑸땲??");
     }
 
     return BigDecimal.valueOf(amount);

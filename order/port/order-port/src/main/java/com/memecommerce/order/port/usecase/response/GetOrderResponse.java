@@ -20,10 +20,10 @@ public class GetOrderResponse {
   private final Instant paidAt;
   private final Instant cancelledAt;
   private final String cancelReason;
-  private final String productName;
-  private final String productDescription;
-  private final String productCoverImageKey;
-  private final String productOwnerNickname;
+  private final String itemName;
+  private final String itemDescription;
+  private final String itemCoverImageKey;
+  private final String itemOwnerNickname;
   private final String recipientName;
   private final String recipientPhoneNumber;
   private final String recipientAddress;
@@ -33,7 +33,7 @@ public class GetOrderResponse {
     return GetOrderResponse.builder()
         .id(order.getId())
         .orderType(order.getOrderType().getCode())
-        .productId(order.getProductId())
+        .productId(order.getTargetId())
         .quantity(order.getQuantity())
         .orderStatus(order.getStatus() == null ? null : order.getStatus().getCode())
         .idempotencyKey(order.getIdempotencyKey())
@@ -42,10 +42,10 @@ public class GetOrderResponse {
         .paidAt(order.getPaidAt())
         .cancelledAt(order.getCancelledAt())
         .cancelReason(order.getCancelReason() == null ? null : order.getCancelReason().getCode())
-        .productName(order.getProductName())
-        .productDescription(order.getProductDescription())
-        .productCoverImageKey(order.getProductCoverImageKey())
-        .productOwnerNickname(order.getProductOwnerNickname())
+        .itemName(order.getItemName())
+        .itemDescription(order.getItemDescription())
+        .itemCoverImageKey(order.getItemCoverImageKey())
+        .itemOwnerNickname(order.getItemOwnerNickname())
         .recipientName(order.getRecipientName())
         .recipientPhoneNumber(order.getRecipientPhoneNumber())
         .recipientAddress(order.getRecipientAddress())

@@ -15,26 +15,26 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 @AllArgsConstructor
 @DynamoDbImmutable(builder = Order.Builder.class)
 public final class Order {
-  private final String id;                    // 테이블 PK (HASH)
+  private final String id;                    // ?뚯씠釉?PK (HASH)
   private final OrderType orderType;
-  private final String productId;             // 상품 ID
-  private final BigDecimal price;             // GSI: StatusPriceIndex의 SK
+  private final String targetId;
+  private final BigDecimal price;             // GSI: StatusPriceIndex??SK
   private final BigDecimal totalPrice;
   private final Long quantity;
   
   private final OrderStatus status;           // PAYMENT_PENDING, ORDER_REJECTED, ORDER_SUCCEED
-  private final Instant createdAt;            // 여러 GSI의 SK (NameIndex, StatusCreatedAtIndex)
-  private final Instant updatedAt;            // GSI: UpdatedAtIndex의 SK
+  private final Instant createdAt;            // ?щ윭 GSI??SK (NameIndex, StatusCreatedAtIndex)
+  private final Instant updatedAt;            // GSI: UpdatedAtIndex??SK
   private final Instant paidAt;
   private final Long ver;
-  private final String orderedSub;            // 주문한 사람의 닉네임
+  private final String orderedSub;            // 二쇰Ц???щ엺???됰꽕??
 
   // product snapshot info
-  private final String productOwnerSub;       // 상품 소유자 닉네임
-  private final String productOwnerNickname;
-  private final String productCoverImageKey;
-  private final String productName;
-  private final String productDescription;
+  private final String itemOwnerSub;       // ?곹뭹 ?뚯쑀???됰꽕??
+  private final String itemOwnerNickname;
+  private final String itemCoverImageKey;
+  private final String itemName;
+  private final String itemDescription;
 
   private final String idempotencyKey;        // GSI 1 partitionKey
   private final String paymentProvider;
@@ -60,12 +60,12 @@ public final class Order {
     return orderType == null ? OrderType.PRODUCT : orderType;
   }
 
-  @DynamoDbAttribute("productId")
-  @DynamoDbSecondaryPartitionKey(indexNames = { "productIdPaidAtIndex" })
+  @DynamoDbAttribute("targetId")
+  @DynamoDbSecondaryPartitionKey(indexNames = { "targetIdPaidAtIndex" })
   @DynamoDbSecondarySortKey(
       indexNames = {
-          "orderedSubProductIdIndex" })
-  public String getProductId() { return productId; }
+          "orderedSubTargetIdIndex" })
+  public String getTargetId() { return targetId; }
 
   @DynamoDbAttribute("createdAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
@@ -75,7 +75,7 @@ public final class Order {
 
   @DynamoDbAttribute("paidAt")
   @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
-  @DynamoDbSecondarySortKey(indexNames = { "productIdPaidAtIndex" })
+  @DynamoDbSecondarySortKey(indexNames = { "targetIdPaidAtIndex" })
   public Instant getPaidAt() { return paidAt; }
 
   @DynamoDbAttribute("status")
@@ -100,15 +100,15 @@ public final class Order {
 
   @DynamoDbAttribute("orderedSub")
   @DynamoDbSecondaryPartitionKey(
-      indexNames = {"orderedSubProductIdIndex", "orderedSubCreatedAtIndex" })
+      indexNames = {"orderedSubTargetIdIndex", "orderedSubCreatedAtIndex" })
   public String getOrderedSub(){
     return orderedSub;
   }
 
-  @DynamoDbAttribute("productOwnerSub")
-  @DynamoDbSecondaryPartitionKey(indexNames = { "productOwnerSubIndex" })
-  public String getProductOwnerSub(){
-    return productOwnerSub;
+  @DynamoDbAttribute("itemOwnerSub")
+  @DynamoDbSecondaryPartitionKey(indexNames = { "itemOwnerSubIndex" })
+  public String getItemOwnerSub(){
+    return itemOwnerSub;
   }
 
   @DynamoDbAttribute("idempotencyKey")
@@ -139,35 +139,35 @@ public final class Order {
   public String getRecipientAddress() { return recipientAddress; }
   @DynamoDbAttribute("shippingMemo")
   public String getShippingMemo() { return shippingMemo; }
-  @DynamoDbAttribute("productOwnerNickname")
-  public String getProductOwnerNickname(){
-    return productOwnerNickname;
+  @DynamoDbAttribute("itemOwnerNickname")
+  public String getItemOwnerNickname(){
+    return itemOwnerNickname;
   }
-  @DynamoDbAttribute("productCoverImageKey")
-  public String getProductCoverImageKey(){
-    return productCoverImageKey;
+  @DynamoDbAttribute("itemCoverImageKey")
+  public String getItemCoverImageKey(){
+    return itemCoverImageKey;
   }
-  @DynamoDbAttribute("productName")
-  public String getProductName(){
-    return productName;
+  @DynamoDbAttribute("itemName")
+  public String getItemName(){
+    return itemName;
   }
-  @DynamoDbAttribute("productDescription")
-  public String getProductDescription(){
-    return productDescription;
+  @DynamoDbAttribute("itemDescription")
+  public String getItemDescription(){
+    return itemDescription;
   }
   public static final class Builder {
-    private String id;            // 테이블 PK (HASH)
+    private String id;            // ?뚯씠釉?PK (HASH)
     private OrderType orderType = OrderType.PRODUCT;
-    private String productId;     // 상품 ID
-    private BigDecimal price;           // GSI: StatusPriceIndex의 SK
+    private String targetId;
+    private BigDecimal price;           // GSI: StatusPriceIndex??SK
     private BigDecimal totalPrice;
     private Long quantity;
-    private OrderStatus status;        // 여러 GSI의 PK (Status* 계열, UpdatedAtIndex 등)
-    private Instant createdAt;    // 여러 GSI의 SK (NameIndex, StatusCreatedAtIndex)
-    private Instant updatedAt;    // GSI: UpdatedAtIndex의 SK
+    private OrderStatus status;        // ?щ윭 GSI??PK (Status* 怨꾩뿴, UpdatedAtIndex ??
+    private Instant createdAt;    // ?щ윭 GSI??SK (NameIndex, StatusCreatedAtIndex)
+    private Instant updatedAt;    // GSI: UpdatedAtIndex??SK
     private Long ver;
-    private String orderedSub;       // 주문한 사람의 닉네임
-    private String productOwnerSub;  // 상품 소유자 닉네임
+    private String orderedSub;       // 二쇰Ц???щ엺???됰꽕??
+    private String itemOwnerSub;  // ?곹뭹 ?뚯쑀???됰꽕??
     private Instant paidAt;
     private String idempotencyKey;
     private String paymentKey;
@@ -180,10 +180,10 @@ public final class Order {
     private String recipientPhoneNumber;
     private String recipientAddress;
     private String shippingMemo;
-    private String productOwnerNickname;
-    private String productCoverImageKey;
-    private String productName;
-    private String productDescription;
+    private String itemOwnerNickname;
+    private String itemCoverImageKey;
+    private String itemName;
+    private String itemDescription;
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
@@ -191,7 +191,9 @@ public final class Order {
       this.orderType = v == null ? OrderType.PRODUCT : v;
       return this;
     }
-    public Builder productId(String v) { this.productId = v; return this; }
+    public Builder targetId(String v) { this.targetId = v; return this; }
+    @Deprecated
+    public Builder productId(String v) { this.targetId = v; return this; }
 
     public Builder price(BigDecimal v) { this.price = v; return this; }
     public Builder totalPrice(BigDecimal v) { this.totalPrice = v; return this; }
@@ -202,7 +204,7 @@ public final class Order {
     public Builder paidAt(Instant v) { this.paidAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this;}
     public Builder orderedSub(String v) { this.orderedSub = v; return this;}
-    public Builder productOwnerSub(String v) { this.productOwnerSub = v; return this;}
+    public Builder itemOwnerSub(String v) { this.itemOwnerSub = v; return this;}
     public Builder idempotencyKey(String v) {this.idempotencyKey = v; return this;}
     public Builder paymentKey(String v) {this.paymentKey = v; return this;}
     public Builder paymentProvider(String v) {this.paymentProvider = v; return this;}
@@ -214,21 +216,21 @@ public final class Order {
     public Builder recipientPhoneNumber(String v) { this.recipientPhoneNumber = v; return this; }
     public Builder recipientAddress(String v) { this.recipientAddress = v; return this; }
     public Builder shippingMemo(String v) { this.shippingMemo = v; return this; }
-    public Builder productOwnerNickname(String v) { this.productOwnerNickname = v; return this; }
-    public Builder productCoverImageKey(String v) { this.productCoverImageKey = v; return this; }
-    public Builder productName(String v) { this.productName = v; return this; }
-    public Builder productDescription(String v) { this.productDescription = v; return this; }
+    public Builder itemOwnerNickname(String v) { this.itemOwnerNickname = v; return this; }
+    public Builder itemCoverImageKey(String v) { this.itemCoverImageKey = v; return this; }
+    public Builder itemName(String v) { this.itemName = v; return this; }
+    public Builder itemDescription(String v) { this.itemDescription = v; return this; }
     public static Builder builder() {
       return new Builder();
     }
 
     public Order build() {
       return new Order(
-          id, orderType, productId, price, totalPrice, quantity,
+          id, orderType, targetId, price, totalPrice, quantity,
           status, createdAt, updatedAt, paidAt, ver,
-          orderedSub, productOwnerSub, productOwnerNickname,
-          idempotencyKey, paymentProvider, paymentMethod, productCoverImageKey,
-          productName, productDescription,
+          orderedSub, itemOwnerSub, itemOwnerNickname,
+          idempotencyKey, paymentProvider, paymentMethod, itemCoverImageKey,
+          itemName, itemDescription,
           cancelledAt, cancelReason, isDeleted, recipientName,
           recipientPhoneNumber, recipientAddress, shippingMemo
       );
@@ -239,7 +241,7 @@ public final class Order {
     return Builder.builder()
         .id(id)
         .orderType(getOrderType())
-        .productId(productId)
+        .targetId(targetId)
         .price(price)
         .totalPrice(totalPrice)
         .quantity(quantity)
@@ -249,7 +251,7 @@ public final class Order {
         .paidAt(paidAt)
         .ver(ver)
         .orderedSub(orderedSub)
-        .productOwnerSub(productOwnerSub)
+        .itemOwnerSub(itemOwnerSub)
         .idempotencyKey(idempotencyKey)
         .paymentProvider(paymentProvider)
         .paymentMethod(paymentMethod)
@@ -260,9 +262,9 @@ public final class Order {
         .recipientPhoneNumber(recipientPhoneNumber)
         .recipientAddress(recipientAddress)
         .shippingMemo(shippingMemo)
-        .productOwnerNickname(productOwnerNickname)
-        .productCoverImageKey(productCoverImageKey)
-        .productName(productName)
-        .productDescription(productDescription);
+        .itemOwnerNickname(itemOwnerNickname)
+        .itemCoverImageKey(itemCoverImageKey)
+        .itemName(itemName)
+        .itemDescription(itemDescription);
   }
 }

@@ -15,7 +15,7 @@ public class CancelPaidTxnCommand {
   private final String paymentKey;
   private final long amount;
 
-  private final String cancelReason;  // code ("OUT_OF_STOCK" 등)
+  private final String cancelReason;  // code ("OUT_OF_STOCK" ??
   private final long quantity;
 
   public static CancelPaidTxnCommand of(

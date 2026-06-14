@@ -10,7 +10,7 @@ import lombok.Getter;
 public class CreateTargetPaymentCommand {
   private final String targetType;
   private final String targetId;
-  private final String productId;
+  private final String itemTargetId;
   private final String idempotencyKey;
   private final Long productQty;
   private final String provider;
@@ -26,7 +26,7 @@ public class CreateTargetPaymentCommand {
   private CreateTargetPaymentCommand(
       String targetType,
       String targetId,
-      String productId,
+      String itemTargetId,
       String idempotencyKey,
       Long productQty,
       String provider,
@@ -48,7 +48,7 @@ public class CreateTargetPaymentCommand {
 
     this.targetType = targetType;
     this.targetId = targetId;
-    this.productId = productId;
+    this.itemTargetId = itemTargetId;
     this.idempotencyKey = idempotencyKey;
     this.productQty = productQty;
     this.provider = provider;
@@ -64,7 +64,7 @@ public class CreateTargetPaymentCommand {
   public static CreateTargetPaymentCommand of(
       String targetType,
       String targetId,
-      String productId,
+      String itemTargetId,
       String idempotencyKey,
       Long productQty,
       String provider,
@@ -78,7 +78,7 @@ public class CreateTargetPaymentCommand {
     return CreateTargetPaymentCommand.builder()
         .targetType(targetType)
         .targetId(targetId)
-        .productId(productId)
+        .itemTargetId(itemTargetId)
         .idempotencyKey(idempotencyKey)
         .productQty(productQty)
         .provider(provider)

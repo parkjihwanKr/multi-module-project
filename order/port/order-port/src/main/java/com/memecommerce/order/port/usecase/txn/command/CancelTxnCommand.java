@@ -25,7 +25,7 @@ public class CancelTxnCommand {
   private CancelTxnCommand(
       String id, String idempotencyKey, Long expectedVer, String productId,
       Long quantity, String orderedSub, String reason, String reasonCode){
-    // 1) 검증
+    // 1) 寃利?
     DomainAssert.requireNonBlank("id", id);
     OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     DomainAssert.requireNonBlank("productId", productId);
@@ -35,7 +35,7 @@ public class CancelTxnCommand {
     DomainAssert.requireNonBlank("reason", reason);
     DomainAssert.requireNonBlank("reasonCode", reasonCode);
 
-    // 2) 서버에 부합하는 삭제 사유 코드가 있는지? -> Client에서 이상한 코드 공격 방지
+    // 2) ?쒕쾭??遺?⑺븯????젣 ?ъ쑀 肄붾뱶媛 ?덈뒗吏? -> Client?먯꽌 ?댁긽??肄붾뱶 怨듦꺽 諛⑹?
     OrderTerminationReason cr = OrderTerminationReason.fromCode(reasonCode);
     if (!OrderTerminationReason.exist(cr))
       throw new OrderCustomException(OrderExceptionCode.NOT_EXIST_REASON_CODE);

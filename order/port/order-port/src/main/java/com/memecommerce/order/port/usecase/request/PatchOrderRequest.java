@@ -7,8 +7,8 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * Prepare 과정으로 응답이 id, idempotencyKey를 내려주기에,
- * 이에 따라, CreateOrderCommand 또한, client에서 보내주는 값으로 id/idempotencyKey를 알고 있는게 맞음.
+ * Prepare 怨쇱젙?쇰줈 ?묐떟??id, idempotencyKey瑜??대젮二쇨린??
+ * ?댁뿉 ?곕씪, CreateOrderCommand ?먰븳, client?먯꽌 蹂대궡二쇰뒗 媛믪쑝濡?id/idempotencyKey瑜??뚭퀬 ?덈뒗寃?留욎쓬.
  * */
 @Getter
 public final class PatchOrderRequest {

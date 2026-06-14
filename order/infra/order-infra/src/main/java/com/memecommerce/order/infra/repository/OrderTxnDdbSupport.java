@@ -1,7 +1,9 @@
 package com.memecommerce.order.infra.repository;
 
 import com.memecommerce.order.domain.OrderAssert;
-import com.memecommerce.order.infra.constants.OrderDdbConstants;
+import com.memecommerce.order.infra.constants.OrderDdbExpressions;
+import com.memecommerce.order.infra.constants.OrderDdbSchema;
+import com.memecommerce.order.infra.constants.OrderDdbTokens;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
@@ -28,7 +30,7 @@ final class OrderTxnDdbSupport {
   }
 
   static String generateOutboxId(String type, String id) {
-    return type + OrderDdbConstants.OUTBOX_ID_DELIMITER + id;
+    return type + OrderDdbSchema.OUTBOX_ID_DELIMITER + id;
   }
 
   static void validRefundPrefix(String idempotencyKey) {
@@ -36,7 +38,7 @@ final class OrderTxnDdbSupport {
   }
 
   static boolean isConditionalCheckFailed(String code) {
-    return OrderDdbConstants.CANCELLATION_CODE_CONDITIONAL_CHECK_FAILED.equals(code);
+    return OrderDdbSchema.CANCELLATION_CODE_CONDITIONAL_CHECK_FAILED.equals(code);
   }
 
   static boolean isIdempotentPutConflict(TransactionCanceledException exception) {

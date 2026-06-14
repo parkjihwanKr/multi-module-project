@@ -11,7 +11,7 @@ public class PatchOrderResponse {
   private final String orderId;
   private final String productId;
   private final Long quantity;
-  private final String productOwnerSub;
+  private final String itemOwnerSub;
   private final String orderedSub;
   private final String idempotencyKey;
   private final String orderStatus;
@@ -23,7 +23,7 @@ public class PatchOrderResponse {
         .productId(patchTxnResult.getProductId())
         .quantity(patchTxnResult.getQuantity())
         //.orderedSub(patchTxnResult.getOrderedSub())
-        //.productOwnerSub(patchTxnResult.getProductOwnerSub())
+        //.itemOwnerSub(patchTxnResult.getItemOwnerSub())
         .idempotencyKey(patchTxnResult.getIdempotencyKey())
         .orderStatus(patchTxnResult.getOrderStatus())
         .expiresAt(patchTxnResult.getExpiresAt())

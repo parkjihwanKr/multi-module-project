@@ -2,6 +2,8 @@ package com.memecommerce.commerce.catalog.app;
 
 import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogCustomException;
 import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogExceptionCode;
+import com.memecommerce.commerce.catalog.domain.entity.CommerceCatalogSourceType;
+import com.memecommerce.commerce.catalog.domain.entity.CommerceCatalogType;
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
 import com.memecommerce.commerce.catalog.port.app.CommerceCatalogEventApplicationServiceV1;
@@ -26,7 +28,8 @@ public class CommerceCatalogEventApplicationServiceImplV1 implements
 
     validateSourceId(command, catalogCommand);
 
-    CommerceCatalogCommand baseCommand = toCommerceCatalogCommand(catalogCommand);
+    CommerceCatalogCommand baseCommand =
+        toCommerceCatalogCommand(catalogCommand, command, command.getOccurredAt().toString());
 
     switch (command.getEventType()) {
       case "CREATED" -> commandService.create(baseCommand);
@@ -68,10 +71,14 @@ public class CommerceCatalogEventApplicationServiceImplV1 implements
   }
 
   private static CommerceCatalogCommand toCommerceCatalogCommand(
-      SerializeProductCatalogCommand catalogCommand
+      SerializeProductCatalogCommand catalogCommand,
+      ProjectCommerceCatalogCommand command,
+      String projectedAt
   ) {
     return CommerceCatalogCommand.of(
         catalogCommand.getId(),
+        commandSourceType(command),
+        commandCatalogType(command),
         catalogCommand.getName(),
         catalogCommand.getDescription(),
         catalogCommand.getPrice(),
@@ -85,9 +92,22 @@ public class CommerceCatalogEventApplicationServiceImplV1 implements
         catalogCommand.getSearchBoostScore(),
         catalogCommand.getStatus(),
         catalogCommand.getCreatedAt(),
+        projectedAt,
         catalogCommand.getSaleStartAt(),
         catalogCommand.getSaleEndAt()
     );
+  }
+
+  private static String commandSourceType(ProjectCommerceCatalogCommand command) {
+    return CommerceCatalogSourceType.fromCode(command.getSourceType()).getCode();
+  }
+
+  private static String commandCatalogType(ProjectCommerceCatalogCommand command) {
+    CommerceCatalogSourceType sourceType = CommerceCatalogSourceType.fromCode(command.getSourceType());
+    if (sourceType == CommerceCatalogSourceType.PRODUCT) {
+      return CommerceCatalogType.PRODUCT.getCode();
+    }
+    return CommerceCatalogType.EMOJI_ITEM.getCode();
   }
 
   private static void requireProjectCommand(

@@ -12,7 +12,7 @@ public class CreateTxnResult {
   private final Instant expiresAt;
   private final String productId;
   private final Long quantity;
-  private final String productOwnerSub;
+  private final String itemOwnerSub;
   private final String orderedSub;
   private final String orderStatus;
   private final boolean duplicated;

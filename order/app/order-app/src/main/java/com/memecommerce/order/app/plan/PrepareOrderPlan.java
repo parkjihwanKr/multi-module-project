@@ -8,10 +8,10 @@ import lombok.Getter;
 
 @Getter
 @Builder
-/** 주문 준비 단계에서 필요한 명령과 보조 정보를 담는다. */
+/** 二쇰Ц 以鍮??④퀎?먯꽌 ?꾩슂??紐낅졊怨?蹂댁“ ?뺣낫瑜??대뒗?? */
 public class PrepareOrderPlan {
 
-  /** 준비 처리 시 재고 예약 수량을 어떻게 조정할지 나타낸다. */
+  /** 以鍮?泥섎━ ???ш퀬 ?덉빟 ?섎웾???대뼸寃?議곗젙?좎? ?섑??몃떎. */
   public enum InventoryAction {
     NONE,
     INCREASE_RESERVED,

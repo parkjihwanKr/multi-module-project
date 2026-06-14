@@ -10,7 +10,7 @@ import lombok.Getter;
 public final class CheckoutOrderItem {
   private final String cartItemId;
   private final String productId;
-  private final String productName;
+  private final String itemName;
   private final long quantity;
   private final BigDecimal unitPrice;
   private final BigDecimal totalPrice;
@@ -19,13 +19,13 @@ public final class CheckoutOrderItem {
   private CheckoutOrderItem(
       String cartItemId,
       String productId,
-      String productName,
+      String itemName,
       long quantity,
       BigDecimal unitPrice,
       BigDecimal totalPrice) {
     this.cartItemId = ValidationAssert.requireNonBlank("cartItemId", cartItemId);
     this.productId = ValidationAssert.requireNonBlank("productId", productId);
-    this.productName = ValidationAssert.requireNonBlank("productName", productName);
+    this.itemName = ValidationAssert.requireNonBlank("itemName", itemName);
     this.quantity = ValidationAssert.requirePositive("quantity", quantity);
     this.unitPrice = ValidationAssert.requirePositive("unitPrice", unitPrice);
     this.totalPrice = ValidationAssert.requirePositive("totalPrice", totalPrice);
@@ -34,14 +34,14 @@ public final class CheckoutOrderItem {
   public static CheckoutOrderItem of(
       String cartItemId,
       String productId,
-      String productName,
+      String itemName,
       long quantity,
       BigDecimal unitPrice,
       BigDecimal totalPrice) {
     return CheckoutOrderItem.builder()
         .cartItemId(cartItemId)
         .productId(productId)
-        .productName(productName)
+        .itemName(itemName)
         .quantity(quantity)
         .unitPrice(unitPrice)
         .totalPrice(totalPrice)
@@ -52,7 +52,7 @@ public final class CheckoutOrderItem {
     return CreateOrderFromCartResponse.Item.builder()
         .cartItemId(cartItemId)
         .productId(productId)
-        .productName(productName)
+        .itemName(itemName)
         .quantity(quantity)
         .unitPrice(unitPrice)
         .totalPrice(totalPrice)

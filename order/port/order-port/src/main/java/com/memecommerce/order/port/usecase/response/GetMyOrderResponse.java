@@ -12,7 +12,7 @@ public class GetMyOrderResponse {
   private final String orderType;
   private final String productId;
   private final Long quantity;
-  private final String productOwnerNickname;
+  private final String itemOwnerNickname;
   private final String orderStatus;
   private final BigDecimal totalPrice;
   private final String createdAt;
@@ -21,13 +21,13 @@ public class GetMyOrderResponse {
   private final String cancelReason;
   private final String paymentProvider;
   private final String paymentMethod;
-  private final String productCoverImageKey;
+  private final String itemCoverImageKey;
 
   public static GetMyOrderResponse toGetMyOrderResult(Order order) {
     return GetMyOrderResponse.builder()
         .id(order.getId())
         .orderType(order.getOrderType().getCode())
-        .productId(order.getProductId())
+        .productId(order.getTargetId())
         .orderStatus(order.getStatus().getCode())
         .quantity(order.getQuantity())
         .createdAt(order.getCreatedAt() != null ? order.getCreatedAt().toString() : null)
@@ -40,8 +40,8 @@ public class GetMyOrderResponse {
         .totalPrice(order.getTotalPrice())
         .paymentProvider(order.getPaymentProvider())
         .paymentMethod(order.getPaymentMethod())
-        .productOwnerNickname(order.getProductOwnerNickname())
-        .productCoverImageKey(order.getProductCoverImageKey())
+        .itemOwnerNickname(order.getItemOwnerNickname())
+        .itemCoverImageKey(order.getItemCoverImageKey())
         .build();
   }
 }

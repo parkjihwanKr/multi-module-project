@@ -18,6 +18,7 @@ import com.memecommerce.order.port.usecase.outbox.result.ConsumeOrderOutboxMessa
 import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
+import com.memecommerce.payment.port.export.PaymentRefundOutboundPortV1;
 import com.memecommerce.payment.port.snapshot.RefundPaymentSnapshot;
 import com.memecommerce.payment.port.usecase.command.RefundPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.UpdateRefundPaymentCommand;
@@ -29,9 +30,12 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class OrderEventApplicationServiceImplV1 implements OrderEventApplicationServiceV1 {
-  private static final String TYPE_PREPARE_COMPENSATE = "TYPE_PREPARE_COMPENSATE";
-  private static final String TYPE_STATUS_REQUESTED = "TYPE_STATUS_REQUESTED";
-  private static final String TYPE_CONFIRM_PAYMENT_FAILED = "TYPE_CONFIRM_PAYMENT_FAILED";
+  private static final String ORDER_PREPARE_COMPENSATE = "ORDER_PREPARE_COMPENSATE";
+  private static final String ORDER_PAYMENT_CONFIRMED = "ORDER_PAYMENT_CONFIRMED";
+  private static final String ORDER_CONFIRM_PAYMENT_FAILED = "ORDER_CONFIRM_PAYMENT_FAILED";
+  private static final String LEGACY_TYPE_PREPARE_COMPENSATE = "TYPE_PREPARE_COMPENSATE";
+  private static final String LEGACY_TYPE_STATUS_REQUESTED = "TYPE_STATUS_REQUESTED";
+  private static final String LEGACY_TYPE_CONFIRM_PAYMENT_FAILED = "TYPE_CONFIRM_PAYMENT_FAILED";
   private static final Duration HOLD_TTL = Duration.ofMinutes(15);
 
   private final OrderQueryServiceV1 orderQueryService;
@@ -43,6 +47,7 @@ public class OrderEventApplicationServiceImplV1 implements OrderEventApplication
   private final OrderConfirmedPaymentCompletionService confirmedPaymentCompletionService;
   private final PaymentQueryOutboundPortV1 paymentQueryOutboundPort;
   private final PaymentCommandOutboundPortV1 paymentCommandOutboundPort;
+  private final PaymentRefundOutboundPortV1 paymentRefundOutboundPort;
 
   @Override
   public void publishToQueue(PublishOrderOutboxToQueueCommand cmd) {
@@ -73,22 +78,35 @@ public class OrderEventApplicationServiceImplV1 implements OrderEventApplication
 
   private void consumeOrderOutbox(ConsumeOrderOutboxMessageResult messageResult) {
     String type = messageResult.getType();
-    if (TYPE_STATUS_REQUESTED.equals(type)) {
+    if (isPaymentConfirmed(type)) {
       confirmedPaymentCompletionService.complete(messageResult.getOrderId());
       return;
     }
 
-    if (TYPE_CONFIRM_PAYMENT_FAILED.equals(type)) {
+    if (isConfirmPaymentFailed(type)) {
       compensateConfirmPaymentFailure(messageResult);
       return;
     }
 
-    if (TYPE_PREPARE_COMPENSATE.equals(type)) {
+    if (isPrepareCompensate(type)) {
       compensatePrepareOutbox(messageResult);
       return;
     }
 
     throw new IllegalArgumentException("Unsupported order outbox type: " + type);
+  }
+
+  private boolean isPaymentConfirmed(String type) {
+    return ORDER_PAYMENT_CONFIRMED.equals(type) || LEGACY_TYPE_STATUS_REQUESTED.equals(type);
+  }
+
+  private boolean isConfirmPaymentFailed(String type) {
+    return ORDER_CONFIRM_PAYMENT_FAILED.equals(type)
+        || LEGACY_TYPE_CONFIRM_PAYMENT_FAILED.equals(type);
+  }
+
+  private boolean isPrepareCompensate(String type) {
+    return ORDER_PREPARE_COMPENSATE.equals(type) || LEGACY_TYPE_PREPARE_COMPENSATE.equals(type);
   }
 
   private void compensateConfirmPaymentFailure(ConsumeOrderOutboxMessageResult messageResult) {
@@ -104,7 +122,7 @@ public class OrderEventApplicationServiceImplV1 implements OrderEventApplication
               CancelTxnCommand.of(
                   order.getId(),
                   order.getIdempotencyKey(),
-                  order.getProductId(),
+                  order.getTargetId(),
                   order.getQuantity(),
                   order.getOrderedSub(),
                   reason.getDisplay(),
@@ -115,23 +133,17 @@ public class OrderEventApplicationServiceImplV1 implements OrderEventApplication
   }
 
   private void releasePaymentFailureResources(Order order) {
-    try {
-      inventoryReservationCommandOutboundPort.release(
-          HoldInventoryReservationCommand.of(
-              order.getId(),
-              order.getId(),
-              order.getProductId(),
-              order.getQuantity(),
-              HOLD_TTL,
-              order.getOrderedSub(),
-              order.getIdempotencyKey()));
-    } catch (Exception ignored) {
-    }
+    inventoryReservationCommandOutboundPort.release(
+        HoldInventoryReservationCommand.of(
+            order.getId(),
+            order.getId(),
+            order.getTargetId(),
+            order.getQuantity(),
+            HOLD_TTL,
+            order.getOrderedSub(),
+            order.getIdempotencyKey()));
 
-    try {
-      inventoryCommandOutboundPort.release(order.getProductId(), order.getQuantity());
-    } catch (Exception ignored) {
-    }
+    inventoryCommandOutboundPort.release(order.getTargetId(), order.getQuantity());
   }
 
   private void compensatePrepareOutbox(ConsumeOrderOutboxMessageResult messageResult) {
@@ -201,7 +213,7 @@ public class OrderEventApplicationServiceImplV1 implements OrderEventApplication
         refundPaymentSnapshot =
             paymentQueryOutboundPort.getRefundSnapshot(GetPaymentQuery.of(orderId, productId, null));
 
-        paymentCommandOutboundPort.refund(
+        paymentRefundOutboundPort.refund(
             RefundPaymentCommand.from(
                 refundPaymentSnapshot, order.getCancelReason().getDisplay()));
 

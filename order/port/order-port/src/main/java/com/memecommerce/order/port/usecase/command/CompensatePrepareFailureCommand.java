@@ -8,7 +8,7 @@ import lombok.Getter;
 public class CompensatePrepareFailureCommand {
   private final String orderId;
   private final String idempotencyKey;
-  private final String productId;
+  private final String targetId;
   private final String orderedSub;
   private final Long reservedQty;
   private final String prepareMode;
@@ -21,7 +21,7 @@ public class CompensatePrepareFailureCommand {
   private CompensatePrepareFailureCommand(
       String orderId,
       String idempotencyKey,
-      String productId,
+      String targetId,
       String orderedSub,
       Long reservedQty,
       String prepareMode,
@@ -31,7 +31,7 @@ public class CompensatePrepareFailureCommand {
       boolean inventoryApplied) {
     this.orderId = ValidationAssert.requireNonBlank("orderId", orderId);
     this.idempotencyKey = ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
-    this.productId = ValidationAssert.requireNonBlank("productId", productId);
+    this.targetId = ValidationAssert.requireNonBlank("targetId", targetId);
     this.orderedSub = ValidationAssert.requireNonBlank("orderedSub", orderedSub);
     this.reservedQty = ValidationAssert.requireNonNull("reservedQty", reservedQty);
     this.prepareMode = ValidationAssert.requireNonBlank("prepareMode", prepareMode);

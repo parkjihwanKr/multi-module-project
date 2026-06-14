@@ -18,17 +18,17 @@ public class RefundOutboxCommand {
   private final String orderId;
   private final String orderedSub;
 
-  // 결제 식별
+  // 寃곗젣 ?앸퀎
   private final String paymentKey;
   private final String paymentProvider;
   private final String paymentMethod;
 
-  // 환불 정책 결정값
+  // ?섎텋 ?뺤콉 寃곗젙媛?
   private final RefundMode mode;
-  private final int refundRate; // 100 or 70 같은 퍼센트
+  private final int refundRate; // 100 or 70 媛숈? ?쇱꽱??
   private final String reason;
 
-  // 멱등/추적
+  // 硫깅벑/異붿쟻
   private final String idempotencyKey;
   private final Instant requestedAt;
 

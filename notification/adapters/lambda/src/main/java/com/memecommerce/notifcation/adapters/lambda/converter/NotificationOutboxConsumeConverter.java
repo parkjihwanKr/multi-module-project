@@ -1,10 +1,16 @@
 package com.memecommerce.notifcation.adapters.lambda.converter;
 
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.notifcation.port.usecase.outbox.NotificationOutboxActionType;
 import com.memecommerce.notifcation.port.usecase.sqs.event.NotificationOutboxQueueMessage;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
+import java.util.Map;
 
 public final class NotificationOutboxConsumeConverter {
+  private static final ObjectMapper MAPPER = JsonMapperFactory.defaultMapper();
+  private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
   private NotificationOutboxConsumeConverter() {}
 
@@ -14,10 +20,17 @@ public final class NotificationOutboxConsumeConverter {
     }
 
     try {
-      return JsonMapperFactory.defaultMapper()
-          .readValue(record.getBody(), NotificationOutboxQueueMessage.class);
+      Map<String, Object> body = MAPPER.readValue(record.getBody(), MAP_TYPE);
+      String notificationId = stringValue(body.get("notificationId"));
+      NotificationOutboxActionType actionType =
+          NotificationOutboxActionType.from(stringValue(body.get("actionType")));
+      return NotificationOutboxQueueMessage.of(notificationId, actionType);
     } catch (Exception e) {
       throw new IllegalArgumentException("Failed to parse notification outbox message", e);
     }
+  }
+
+  private static String stringValue(Object value) {
+    return value == null ? null : String.valueOf(value);
   }
 }

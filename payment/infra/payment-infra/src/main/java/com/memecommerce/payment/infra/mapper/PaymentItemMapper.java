@@ -6,7 +6,9 @@ import com.memecommerce.payment.domain.entity.PaymentStatus;
 import com.memecommerce.payment.domain.entity.RefundStatus;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
-import com.memecommerce.payment.infra.constants.PaymentDdbConstants;
+import com.memecommerce.payment.infra.constants.PaymentDdbExpressions;
+import com.memecommerce.payment.infra.constants.PaymentDdbSchema;
+import com.memecommerce.payment.infra.constants.PaymentDdbTokens;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
@@ -20,7 +22,7 @@ public abstract class PaymentItemMapper {
       throw new PaymentCustomException(PaymentExceptionCode.NOT_FOUND);
     }
 
-    String id = stringValue(attrs, PaymentDdbConstants.FIELD_ID);
+    String id = stringValue(attrs, PaymentDdbSchema.FIELD_ID);
     if (id == null || id.isBlank()) {
       throw new PaymentCustomException(PaymentExceptionCode.NOT_FOUND);
     }
@@ -29,31 +31,31 @@ public abstract class PaymentItemMapper {
         .id(id)
         .targetType(
             com.memecommerce.payment.domain.entity.PaymentTargetType.from(
-                stringValue(attrs, PaymentDdbConstants.FIELD_TARGET_TYPE)))
+                stringValue(attrs, PaymentDdbSchema.FIELD_TARGET_TYPE)))
         .targetId(resolveTargetId(attrs, id))
-        .status(statusValue(attrs, PaymentDdbConstants.FIELD_STATUS))
-        .createdAt(instantEpochMillisValue(attrs, PaymentDdbConstants.FIELD_CREATED_AT))
-        .updatedAt(instantEpochMillisValue(attrs, PaymentDdbConstants.FIELD_UPDATED_AT))
-        .ver(longValue(attrs, PaymentDdbConstants.FIELD_VER))
-        .productId(stringValue(attrs, PaymentDdbConstants.FIELD_PRODUCT_ID))
-        .productQty(longValue(attrs, PaymentDdbConstants.FIELD_PRODUCT_QTY))
-        .amount(decimalValue(attrs, PaymentDdbConstants.FIELD_AMOUNT))
-        .currency(stringValue(attrs, PaymentDdbConstants.FIELD_CURRENCY))
-        .provider(providerValue(attrs, PaymentDdbConstants.FIELD_PROVIDER))
-        .paymentMethod(stringValue(attrs, PaymentDdbConstants.FIELD_PAYMENT_METHOD))
-        .paymentIntentId(stringValue(attrs, PaymentDdbConstants.FIELD_PAYMENT_INTENT_ID))
-        .receiptUrl(stringValue(attrs, PaymentDdbConstants.FIELD_RECEIPT_URL))
-        .paymentKeyId(stringValue(attrs, PaymentDdbConstants.FIELD_PAYMENT_KEY_ID))
-        .providerStatus(stringValue(attrs, PaymentDdbConstants.FIELD_PROVIDER_STATUS))
-        .approvedAt(instantEpochMillisValue(attrs, PaymentDdbConstants.FIELD_APPROVED_AT))
-        .refundStatus(refundStatusValue(attrs, PaymentDdbConstants.FIELD_REFUND_STATUS))
+        .status(statusValue(attrs, PaymentDdbSchema.FIELD_STATUS))
+        .createdAt(instantEpochMillisValue(attrs, PaymentDdbSchema.FIELD_CREATED_AT))
+        .updatedAt(instantEpochMillisValue(attrs, PaymentDdbSchema.FIELD_UPDATED_AT))
+        .ver(longValue(attrs, PaymentDdbSchema.FIELD_VER))
+        .itemTargetId(stringValue(attrs, PaymentDdbSchema.FIELD_ITEM_TARGET_ID))
+        .productQty(longValue(attrs, PaymentDdbSchema.FIELD_PRODUCT_QTY))
+        .amount(decimalValue(attrs, PaymentDdbSchema.FIELD_AMOUNT))
+        .currency(stringValue(attrs, PaymentDdbSchema.FIELD_CURRENCY))
+        .provider(providerValue(attrs, PaymentDdbSchema.FIELD_PROVIDER))
+        .paymentMethod(stringValue(attrs, PaymentDdbSchema.FIELD_PAYMENT_METHOD))
+        .paymentIntentId(stringValue(attrs, PaymentDdbSchema.FIELD_PAYMENT_INTENT_ID))
+        .receiptUrl(stringValue(attrs, PaymentDdbSchema.FIELD_RECEIPT_URL))
+        .paymentKeyId(stringValue(attrs, PaymentDdbSchema.FIELD_PAYMENT_KEY_ID))
+        .providerStatus(stringValue(attrs, PaymentDdbSchema.FIELD_PROVIDER_STATUS))
+        .approvedAt(instantEpochMillisValue(attrs, PaymentDdbSchema.FIELD_APPROVED_AT))
+        .refundStatus(refundStatusValue(attrs, PaymentDdbSchema.FIELD_REFUND_STATUS))
         .refundRequestedAt(
-            instantEpochMillisValue(attrs, PaymentDdbConstants.FIELD_REFUND_REQUESTED_AT))
+            instantEpochMillisValue(attrs, PaymentDdbSchema.FIELD_REFUND_REQUESTED_AT))
         .refundProcessedAt(
-            instantEpochMillisValue(attrs, PaymentDdbConstants.FIELD_REFUND_PROCESSED_AT))
+            instantEpochMillisValue(attrs, PaymentDdbSchema.FIELD_REFUND_PROCESSED_AT))
         .refundCompletedAt(
-            instantEpochMillisValue(attrs, PaymentDdbConstants.FIELD_REFUND_COMPLETED_AT))
-        .refundReason(stringValue(attrs, PaymentDdbConstants.FIELD_REFUND_REASON))
+            instantEpochMillisValue(attrs, PaymentDdbSchema.FIELD_REFUND_COMPLETED_AT))
+        .refundReason(stringValue(attrs, PaymentDdbSchema.FIELD_REFUND_REASON))
         .build();
   }
 
@@ -67,7 +69,7 @@ public abstract class PaymentItemMapper {
   }
 
   private static String resolveTargetId(Map<String, AttributeValue> attrs, String id) {
-    String targetId = stringValue(attrs, PaymentDdbConstants.FIELD_TARGET_ID);
+    String targetId = stringValue(attrs, PaymentDdbSchema.FIELD_TARGET_ID);
     if (targetId != null) return targetId;
     int separator = id == null ? -1 : id.indexOf('#');
     return separator < 0 || separator == id.length() - 1 ? id : id.substring(separator + 1);

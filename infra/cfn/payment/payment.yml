@@ -60,6 +60,14 @@ Parameters:
     Type: String
     Default: "memecommerce-reservations"
 
+  EmojiTableName:
+    Type: String
+    Default: "memecommerce-emojis"
+
+  MemeEmojiTableName:
+    Type: String
+    Default: "memecommerce-meme-emojis"
+
   TossBaseUrl:
     Type: String
     Default: "https://api.tosspayments.com"
@@ -247,6 +255,10 @@ Resources:
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}/index/*"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojiTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojiTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojiTableName}/index/*"
 
         # SQS access
         - PolicyName: payment-sqs
@@ -282,6 +294,59 @@ Resources:
       ApiId: !Ref PaymentHttpApi
       StageName: !Ref DeployEnv
       AutoDeploy: true
+
+  # Confirms an order payment through the configured PG and persists Payment.
+  ConfirmOrderPaymentFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "confirm-order-payment-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.payment.adapters.lambda.ConfirmOrderPaymentHandler::handleRequest"
+      Role: !GetAtt PaymentLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          ENV_TABLE: !Ref PaymentsTable
+          ENV_OUT_BOX: !Ref PaymentsOutboxTable
+          PAYMENT_PROVIDER: "toss"
+          PAYMENT_TABLE_NAME: !Ref PaymentsTable
+          PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentsOutboxTable
+          ORDER_TABLE_NAME: !Ref OrderTableName
+          ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTableName
+          PRODUCTS_TABLE: !Ref ProductTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          RESERVATION_TABLE_NAME: !Ref ReservationTableName
+          EMOJIS_TABLE: !Ref EmojiTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojiTableName
+          TOSS_BASE_URL: !Ref TossBaseUrl
+          TOSS_SECRET_KEY: !Ref TossSecretKey
+
+  ConfirmOrderPaymentIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PaymentHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ConfirmOrderPaymentFn.Arn
+      PayloadFormatVersion: "2.0"
+
+  RouteConfirmOrderPayment:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PaymentHttpApi
+      RouteKey: "POST /v1/payments/confirm"
+      Target: !Sub "integrations/${ConfirmOrderPaymentIntegration}"
+
+  ConfirmOrderPaymentPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ConfirmOrderPaymentFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PaymentHttpApi}/*/*/v1/payments/confirm"
 
   # Stream handler for payment outbox
   # Reads DynamoDB Stream and publishes to SQS
@@ -395,6 +460,10 @@ Outputs:
   PaymentOutboxConsumerFnName:
     Description: "Payment outbox consumer lambda"
     Value: !Ref PaymentOutboxConsumerFn
+
+  ConfirmOrderPaymentFnName:
+    Description: "Confirm order payment lambda"
+    Value: !Ref ConfirmOrderPaymentFn
 
   PaymentApiId:
     Description: "HTTP API id for payment"

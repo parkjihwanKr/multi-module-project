@@ -8,19 +8,19 @@ import lombok.Getter;
 
 @Getter
 public class DraftPrepareCommand {
-  // 주문
+  // 二쇰Ц
   private final String prevOrderId;
   private final String currentOrderId;
   private final String idempotencyKey;
   private final String orderedSub;
   private final OrderType orderType;
 
-  // 상품
+  // ?곹뭹
   private final String productId;
   private final long quantity;
   private final long amount;
 
-  // 수령인 정보
+  // ?섎졊???뺣낫
   private final String recipientName;
   private final String recipientAddress;
   private final String recipientPhoneNumber;
