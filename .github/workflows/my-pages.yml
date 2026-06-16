@@ -1,0 +1,28 @@
+name: My Pages
+
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'my-page/**'
+#      - 'infra/cfn/my-page/my-page.yml'
+#      - '.github/workflows/my-pages.yml'
+#      - '.github/workflows/my-page-adapters.yml'
+#      - '.github/workflows/cfn-setup-my-page.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  my-page-adapters:
+    uses: ./.github/workflows/my-page-adapters.yml
+    secrets: inherit
+
+  cfn-setup-my-page:
+    if: github.event_name == 'push'
+    needs: my-page-adapters
+    uses: ./.github/workflows/cfn-setup-my-page.yml
+    secrets: inherit
+    with:
+      artifact_key: ${{ needs.my-page-adapters.outputs.artifact_key }}

@@ -1,0 +1,341 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce Commerce Catalog - HTTP API + Lambda + DynamoDB + Outbox Stream"
+
+Parameters:
+  ApiName:
+    Type: String
+    Default: "api-commerce-catalog"
+  DeployEnv:
+    Type: String
+    Default: "dev"
+  CatalogTableName:
+    Type: String
+    Default: "memecommerce-catalog"
+  CommerceCatalogOutboxTableName:
+    Type: String
+    Default: "memecommerce-catalog-outbox"
+  UsersTableName:
+    Type: String
+    Default: "memecommerce-users"
+  ProductsTableName:
+    Type: String
+    Default: "memecommerce-products"
+  EmojisTableName:
+    Type: String
+    Default: "memecommerce-emojis"
+  MemeEmojisTableName:
+    Type: String
+    Default: "memecommerce-meme-emojis"
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing commerce catalog adapters jar"
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing commerce catalog adapters jar"
+  Runtime:
+    Type: String
+    Default: "java17"
+  MemorySize:
+    Type: Number
+    Default: 1024
+  Timeout:
+    Type: Number
+    Default: 30
+  StreamBatchSize:
+    Type: Number
+    Default: 10
+
+Resources:
+  CommerceCatalogTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref CatalogTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: catalogType
+          AttributeType: S
+        - AttributeName: sourceType
+          AttributeType: S
+        - AttributeName: catalogStatus
+          AttributeType: S
+        - AttributeName: sourceStatus
+          AttributeType: S
+        - AttributeName: ownerEmojiItemKey
+          AttributeType: S
+        - AttributeName: updatedAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: CatalogTypeUpdatedAtIndex
+          KeySchema:
+            - AttributeName: catalogType
+              KeyType: HASH
+            - AttributeName: updatedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: SourceTypeUpdatedAtIndex
+          KeySchema:
+            - AttributeName: sourceType
+              KeyType: HASH
+            - AttributeName: updatedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: CatalogStatusUpdatedAtIndex
+          KeySchema:
+            - AttributeName: catalogStatus
+              KeyType: HASH
+            - AttributeName: updatedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: SourceStatusUpdatedAtIndex
+          KeySchema:
+            - AttributeName: sourceStatus
+              KeyType: HASH
+            - AttributeName: updatedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: OwnerEmojiItemUpdatedAtIndex
+          KeySchema:
+            - AttributeName: ownerEmojiItemKey
+              KeyType: HASH
+            - AttributeName: updatedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: commerce-catalog
+
+  CommerceCatalogOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref CommerceCatalogOutboxTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: memecommerce
+        - Key: Domain
+          Value: commerce-catalog-outbox
+
+  CommerceCatalogLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-commerce-catalog-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: commerce-catalog-lambda-dynamodb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: CommerceCatalogTables
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchGetItem
+                  - dynamodb:DescribeStream
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                  - dynamodb:PutItem
+                  - dynamodb:Query
+                  - dynamodb:UpdateItem
+                Resource:
+                  - !GetAtt CommerceCatalogTable.Arn
+                  - !Sub "${CommerceCatalogTable.Arn}/index/*"
+                  - !GetAtt CommerceCatalogOutboxTable.Arn
+                  - !GetAtt CommerceCatalogOutboxTable.StreamArn
+              - Sid: CommerceCatalogCrossDomainRead
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchGetItem
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}/index/*"
+
+  CommerceCatalogHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+
+  CommerceCatalogHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  GetCommerceCatalogSummaryPageFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-commerce-catalog-summary-page-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.GetCommerceCatalogSummaryPageHandler::handleRequest"
+      Role: !GetAtt CommerceCatalogLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          CATALOG_TABLE: !Ref CommerceCatalogTable
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+
+  GetMyEmojiItemSummaryPageFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-my-emoji-item-summary-page-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.GetMyEmojiItemSummaryPageHandler::handleRequest"
+      Role: !GetAtt CommerceCatalogLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          CATALOG_TABLE: !Ref CommerceCatalogTable
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTable
+          USERS_TABLE: !Ref UsersTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+
+  CommerceCatalogOutboxStreamFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "commerce-catalog-outbox-stream-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.CommerceCatalogOutboxStreamHandler::handleRequest"
+      Role: !GetAtt CommerceCatalogLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          CATALOG_TABLE: !Ref CommerceCatalogTable
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTable
+
+  CommerceCatalogOutboxEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      FunctionName: !Ref CommerceCatalogOutboxStreamFn
+      EventSourceArn: !GetAtt CommerceCatalogOutboxTable.StreamArn
+      StartingPosition: LATEST
+      BatchSize: !Ref StreamBatchSize
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+
+  IntegGetCommerceCatalogSummaryPage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetCommerceCatalogSummaryPageFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetCommerceCatalogSummaryPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      RouteKey: "GET /v1/commerce-catalogs"
+      Target: !Sub "integrations/${IntegGetCommerceCatalogSummaryPage}"
+
+  IntegGetMyEmojiItemSummaryPage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetMyEmojiItemSummaryPageFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetMyEmojiItemSummaryPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      RouteKey: "GET /v1/commerce-catalogs/emoji-items/my"
+      Target: !Sub "integrations/${IntegGetMyEmojiItemSummaryPage}"
+
+  PermInvokeGetCommerceCatalogSummaryPage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetCommerceCatalogSummaryPageFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/*/*/*"
+
+  PermInvokeGetMyEmojiItemSummaryPage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetMyEmojiItemSummaryPageFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/*/*/*"
+
+Outputs:
+  CommerceCatalogApiId:
+    Description: "HTTP API id for commerce catalog"
+    Value: !Ref CommerceCatalogHttpApi
+  CommerceCatalogApiStage:
+    Description: "HTTP API stage name"
+    Value: !Ref DeployEnv
+  CommerceCatalogTableName:
+    Description: "Commerce catalog DynamoDB table name"
+    Value: !Ref CommerceCatalogTable
+  CommerceCatalogOutboxTableName:
+    Description: "Commerce catalog outbox DynamoDB table name"
+    Value: !Ref CommerceCatalogOutboxTable
+  CommerceCatalogOutboxStreamFunctionName:
+    Description: "Commerce catalog outbox stream Lambda function name"
+    Value: !Ref CommerceCatalogOutboxStreamFn
