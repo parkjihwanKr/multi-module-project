@@ -44,10 +44,12 @@ import com.memecommerce.promotion.app.policy.softdelete.SoftDeleteOrRestorePromo
 import com.memecommerce.promotion.app.support.PromotionTargetResolver;
 import com.memecommerce.promotion.domain.factory.DailyPromotionPerformanceFactory;
 import com.memecommerce.promotion.domain.factory.PromotionFactory;
+import com.memecommerce.promotion.infra.export.PromotionQueryOutboundPortImplV1;
 import com.memecommerce.promotion.infra.repository.PromotionAtomicRepositoryImplV1;
 import com.memecommerce.promotion.infra.repository.PromotionQueryRepositoryImplV1;
 import com.memecommerce.promotion.infra.repository.DailyPromotionPerformanceAtomicRepositoryImplV1;
 import com.memecommerce.promotion.infra.repository.DailyPromotionPerformanceQueryRepositoryImplV1;
+import com.memecommerce.promotion.infra.repository.PromotionTxnRepositoryImplV1;
 import com.memecommerce.promotion.infra.service.PromotionCommandServiceImplV1;
 import com.memecommerce.promotion.infra.service.PromotionQueryServiceImplV1;
 import com.memecommerce.promotion.infra.service.DailyPromotionPerformanceCommandServiceImplV1;
@@ -68,10 +70,12 @@ import com.memecommerce.promotion.port.app.ProcessDailyPromotionPerformanceAppli
 import com.memecommerce.promotion.port.app.RefundPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.RegisterPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.RejectPromotionApplicationServiceV1;
+import com.memecommerce.promotion.port.export.PromotionQueryOutboundPortV1;
 import com.memecommerce.promotion.port.repository.PromotionAtomicRepositoryV1;
 import com.memecommerce.promotion.port.repository.PromotionQueryRepositoryV1;
 import com.memecommerce.promotion.port.repository.DailyPromotionPerformanceAtomicRepositoryV1;
 import com.memecommerce.promotion.port.repository.DailyPromotionPerformanceQueryRepositoryV1;
+import com.memecommerce.promotion.port.repository.PromotionTxnRepositoryV1;
 import com.memecommerce.promotion.port.service.PromotionCommandServiceV1;
 import com.memecommerce.promotion.port.service.PromotionQueryServiceV1;
 import com.memecommerce.promotion.port.service.PromotionSchedulerServiceV1;
@@ -100,6 +104,7 @@ public final class PromotionWiring {
   private static volatile DailyPromotionPerformanceValidator cachedDailyPerformanceValidator;
   private static volatile PromotionAtomicRepositoryV1 cachedAtomicRepository;
   private static volatile PromotionQueryRepositoryV1 cachedQueryRepository;
+  private static volatile PromotionTxnRepositoryV1 cachedTxnRepository;
   private static volatile DailyPromotionPerformanceAtomicRepositoryV1
       cachedDailyPerformanceAtomicRepository;
   private static volatile DailyPromotionPerformanceQueryRepositoryV1
@@ -134,6 +139,7 @@ public final class PromotionWiring {
   private static volatile ProcessDailyPromotionPerformanceApplicationServiceV1
       cachedDailyPerformanceApplicationService;
   private static volatile PromotionSchedulerServiceV1 cachedSchedulerService;
+  private static volatile PromotionQueryOutboundPortV1 cachedQueryOutboundPort;
 
   private static DynamoDbClient ddb() { return AwsClients.DDB; }
   private static Clock clock() { return PlatformClocks.utc(); }
@@ -228,6 +234,17 @@ public final class PromotionWiring {
     }
   }
 
+  public static PromotionTxnRepositoryV1 txnRepository() {
+    PromotionTxnRepositoryV1 local = cachedTxnRepository;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedTxnRepository != null) return cachedTxnRepository;
+      cachedTxnRepository = new PromotionTxnRepositoryImplV1(PROMOTION_TABLE, ddb(), validator());
+      return cachedTxnRepository;
+    }
+  }
+
   private static DailyPromotionPerformanceAtomicRepositoryV1 dailyPerformanceAtomicRepository() {
     DailyPromotionPerformanceAtomicRepositoryV1 local = cachedDailyPerformanceAtomicRepository;
     if (local != null) return local;
@@ -265,7 +282,7 @@ public final class PromotionWiring {
     synchronized (PromotionWiring.class) {
       if (cachedCommandService != null) return cachedCommandService;
       cachedCommandService =
-          new PromotionCommandServiceImplV1(clock(), factory(), atomicRepository());
+          new PromotionCommandServiceImplV1(clock(), factory(), atomicRepository(), txnRepository());
       return cachedCommandService;
     }
   }
@@ -728,6 +745,19 @@ public final class PromotionWiring {
                   productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
               orderQueryOutboundPort);
       return cachedDailyPerformanceApplicationService;
+    }
+  }
+
+  public static PromotionQueryOutboundPortV1 queryOutboundPort(){
+    PromotionQueryOutboundPortV1 local = cachedQueryOutboundPort;
+    if (local != null) return local;
+
+    synchronized (PromotionWiring.class) {
+      if (cachedQueryOutboundPort != null) {
+        return cachedQueryOutboundPort;
+      }
+      cachedQueryOutboundPort = new PromotionQueryOutboundPortImplV1(queryRepository());
+      return cachedQueryOutboundPort;
     }
   }
 

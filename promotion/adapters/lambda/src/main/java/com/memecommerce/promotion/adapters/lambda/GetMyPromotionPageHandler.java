@@ -25,7 +25,7 @@ import com.memecommerce.promotion.port.usecase.response.GetMyPromotionResponse;
 import lombok.extern.slf4j.Slf4j;
 
 // Lambda Func name : get-my-promotion-page-adapters
-// Route Path : GET /v1/promotions/my?size=10&status=ACTIVE&displayAt=2026-05-10T00:00:00Z
+// Route Path : GET /v1/promotions/my?size=10&status=IN_PROGRESS&displayAt=2026-05-10T00:00:00Z
 @Slf4j
 public class GetMyPromotionPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

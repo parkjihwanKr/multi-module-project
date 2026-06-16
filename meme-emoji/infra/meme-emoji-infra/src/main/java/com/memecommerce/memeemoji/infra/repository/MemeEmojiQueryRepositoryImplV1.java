@@ -34,6 +34,7 @@ import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.KeysAndAttributes;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
+import software.amazon.awssdk.services.dynamodb.model.Select;
 
 @RequiredArgsConstructor
 public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV1 {
@@ -158,6 +159,43 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
             : encodeCursor(response.lastEvaluatedKey());
 
     return PageResult.of(items, nextCursor);
+  }
+
+  @Override
+  public int getMyMemeEmojiTotalCount(String ownerSub) {
+    validator.validateOwnerSub(ownerSub);
+
+    Map<String, AttributeValue> values = Map.of(
+        MemeEmojiDdbExpressions.valueOwnerSub(),
+        AttributeValue.builder().s(ownerSub).build(),
+        MemeEmojiDdbExpressions.valueIsDeleted(),
+        AttributeValue.builder().bool(false).build());
+
+    Map<String, AttributeValue> exclusiveStartKey = Map.of();
+    int totalCount = 0;
+
+    do {
+      QueryRequest.Builder builder = QueryRequest.builder()
+          .tableName(table)
+          .indexName(MemeEmojiPack.OWNER_SUB_CREATED_AT_INDEX)
+          .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionOwnerSub())
+          .filterExpression(MemeEmojiDdbExpressions.filterIsNotDeleted())
+          .expressionAttributeNames(MemeEmojiDdbExpressions.namesForSummary())
+          .expressionAttributeValues(values)
+          .select(Select.COUNT);
+
+      if (!exclusiveStartKey.isEmpty()) {
+        builder.exclusiveStartKey(exclusiveStartKey);
+      }
+
+      QueryResponse response = dynamoDbClient.query(builder.build());
+      totalCount += response.count();
+      exclusiveStartKey = response.lastEvaluatedKey() == null
+          ? Map.of()
+          : response.lastEvaluatedKey();
+    } while (!exclusiveStartKey.isEmpty());
+
+    return totalCount;
   }
 
   private String encodeCursor(Map<String, AttributeValue> lastEvaluatedKey) {

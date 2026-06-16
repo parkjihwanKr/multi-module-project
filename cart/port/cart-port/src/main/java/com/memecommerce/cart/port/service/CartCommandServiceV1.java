@@ -8,5 +8,5 @@ import java.util.List;
 public interface CartCommandServiceV1 {
   Cart create(CreateCartCommand command);
   Cart patchItemQuantity(PatchCartItemQuantityCommand command);
-  void hardDeleteByIdList(List<String> idList);
+  void hardDeleteByIdList(List<String> idList, String sub);
 }

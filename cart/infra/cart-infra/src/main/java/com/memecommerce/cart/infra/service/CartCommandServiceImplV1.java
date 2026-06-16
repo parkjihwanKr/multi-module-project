@@ -3,6 +3,7 @@ package com.memecommerce.cart.infra.service;
 import com.memecommerce.cart.domain.entity.Cart;
 import com.memecommerce.cart.domain.factory.CartFactory;
 import com.memecommerce.cart.port.repository.CartAtomicRepositoryV1;
+import com.memecommerce.cart.port.repository.CartTxnRepositoryV1;
 import com.memecommerce.cart.port.service.CartCommandServiceV1;
 import com.memecommerce.cart.port.usecase.command.CreateCartCommand;
 import com.memecommerce.cart.port.usecase.command.PatchCartItemQuantityCommand;
@@ -17,6 +18,7 @@ public class CartCommandServiceImplV1 implements CartCommandServiceV1 {
   private final Clock clock;
   private final CartFactory factory;
   private final CartAtomicRepositoryV1 atomicRepository;
+  private final CartTxnRepositoryV1 txnRepository;
 
   @Override
   public Cart create(CreateCartCommand command) {
@@ -30,7 +32,7 @@ public class CartCommandServiceImplV1 implements CartCommandServiceV1 {
         command.getUnitPrice(),
         getNow());
 
-    atomicRepository.create(cart);
+    txnRepository.create(cart);
 
     return cart;
   }
@@ -41,8 +43,8 @@ public class CartCommandServiceImplV1 implements CartCommandServiceV1 {
   }
 
   @Override
-  public void hardDeleteByIdList(List<String> idList) {
-    atomicRepository.hardDeleteByIdList(idList);
+  public void hardDeleteByIdList(List<String> idList, String sub) {
+    txnRepository.hardDeleteByIdList(idList, sub, getNow());
   }
   private Instant getNow(){
     return Instant.now(clock);

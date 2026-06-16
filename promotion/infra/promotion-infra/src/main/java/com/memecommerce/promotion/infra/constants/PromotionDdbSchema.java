@@ -26,6 +26,15 @@ public final class PromotionDdbSchema {
   public static final String FIELD_CREATED_AT = "createdAt";
   public static final String FIELD_UPDATED_AT = "updatedAt";
   public static final String FIELD_DELETED_AT = "deletedAt";
+  public static final String FIELD_TOTAL_COUNT = "totalCount";
+  public static final String FIELD_VIEW_COUNT = "viewCount";
+  public static final String FIELD_PAYMENT_PENDING_COUNT = "paymentPendingCount";
+  public static final String FIELD_DRAFT_SUBMITTED_COUNT = "draftSubmittedCount";
+  public static final String FIELD_SCHEDULED_COUNT = "scheduledCount";
+  public static final String FIELD_IN_PROGRESS_COUNT = "inProgressCount";
+  public static final String FIELD_ENDED_COUNT = "endedCount";
+  public static final String FIELD_DRAFT_REJECTED_COUNT = "draftRejectedCount";
+  public static final String FIELD_DELETED_COUNT = "deletedCount";
 
   public static final String INDEX_PRODUCT_ID = "ProductIdIndex";
   public static final String INDEX_USER_SUB_CREATED_AT = "UserSubCreatedAtIndex";

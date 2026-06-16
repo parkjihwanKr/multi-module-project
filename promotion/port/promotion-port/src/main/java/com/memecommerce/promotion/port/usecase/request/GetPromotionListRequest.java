@@ -29,7 +29,7 @@ public class GetPromotionListRequest {
     this.size = Math.min(requestedSize, MAX_SIZE);
     this.productId = ValidationAssert.trimToNull(productId);
     this.type = ValidationAssert.trimToNull(type);
-    this.status = status == null ? PromotionStatus.ACTIVE : status;
+    this.status = status == null ? PromotionStatus.IN_PROGRESS : status;
     this.displayAt = displayAt == null ? Instant.now() : displayAt;
   }
 
@@ -44,7 +44,7 @@ public class GetPromotionListRequest {
         .size(size)
         .productId(productId)
         .type(type)
-        .status(status == null || status.isBlank() ? PromotionStatus.ACTIVE : PromotionStatus.from(status))
+        .status(status == null || status.isBlank() ? PromotionStatus.IN_PROGRESS : PromotionStatus.from(status))
         .displayAt(displayAt)
         .build();
   }

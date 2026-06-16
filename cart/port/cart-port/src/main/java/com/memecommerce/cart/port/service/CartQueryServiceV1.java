@@ -8,6 +8,7 @@ import java.util.List;
 
 public interface CartQueryServiceV1 {
   Cart getById(String id);
+  int getMyCartTotalCount(String sub);
   PageResult<Cart> getSummaryPage(GetCartSummaryPageQuery query);
   List<Cart> getAll(GetCartQuery query);
 }

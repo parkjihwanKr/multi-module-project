@@ -6,6 +6,7 @@ import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
+import com.memecommerce.user.port.snapshot.MyPageUserIdentitySnapshot;
 import com.memecommerce.user.port.snapshot.UserFileIdentitySnapshot;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import com.memecommerce.user.port.snapshot.UserSnapshot;
@@ -119,6 +120,13 @@ public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
     if (!user.getRole().equals(Role.SELLER))
       throw new UserCustomException(UserExceptionCode.UNAUTHORIZED_USER);
     return UserIdentitySnapshot.from(user);
+  }
+
+  @Override
+  public MyPageUserIdentitySnapshot getMyPageIdentitySnapshot(String sub) {
+    User user = userQueryRepository.findBySub(sub).orElseThrow(
+        ()-> new UserCustomException(UserExceptionCode.NOT_FOUND));
+    return MyPageUserIdentitySnapshot.from(user);
   }
 
   private int getRandomIndex(int size) {

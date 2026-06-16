@@ -70,6 +70,11 @@ public class EmojiQueryOutboundPortImplV1 implements EmojiQueryOutboundPortV1 {
     return null;
   }
 
+  @Override
+  public int getMyEmojiTotalCount(String ownerSub) {
+    return emojiQueryRepository.getMyEmojiTotalCount(ownerSub);
+  }
+
   private EmojiPackImageSnapshot toImageSnapshot(EmojiPack emojiPack, String imageId) {
     EmojiImageRef imageRef = emojiPack.getEmojiImageRefs().stream()
         .filter(ref -> imageId.equals(ref.getId()))

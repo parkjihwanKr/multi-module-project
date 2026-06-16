@@ -38,6 +38,19 @@ public final class OrderDdbSchema {
   public static final String FIELD_RECIPIENT_PHONE_NUMBER = "recipientPhoneNumber";
   public static final String FIELD_RECIPIENT_ADDRESS = "recipientAddress";
   public static final String FIELD_SHIPPING_MEMO = "shippingMemo";
+  public static final String FIELD_USER_SUB = "userSub";
+  public static final String FIELD_AGGREGATION_DATE = "aggregationDate";
+  public static final String FIELD_TOTAL_COUNT = "totalCount";
+  public static final String FIELD_PREPARE_COUNT = "prepareCount";
+  public static final String FIELD_PAYMENT_PENDING_COUNT = "paymentPendingCount";
+  public static final String FIELD_PAID_COUNT = "paidCount";
+  public static final String FIELD_SHIPPING_COUNT = "shippingCount";
+  public static final String FIELD_COMPLETED_COUNT = "completedCount";
+  public static final String FIELD_REJECTED_COUNT = "rejectedCount";
+  public static final String FIELD_REFUNDING_COUNT = "refundingCount";
+  public static final String FIELD_CANCELLED_COUNT = "cancelledCount";
+  public static final String FIELD_REFUNDED_COUNT = "refundedCount";
+  public static final String FIELD_DELETED_COUNT = "deletedCount";
 
   public static final String OUTBOX_FIELD_ID = "id";
   public static final String OUTBOX_FIELD_ORDER_ID = "orderId";

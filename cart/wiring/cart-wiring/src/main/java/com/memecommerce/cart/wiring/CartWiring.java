@@ -12,6 +12,7 @@ import com.memecommerce.cart.domain.factory.CartFactory;
 import com.memecommerce.cart.infra.repository.CartAtomicRepositoryImplV1;
 import com.memecommerce.cart.infra.export.CartQueryOutboundPortImplV1;
 import com.memecommerce.cart.infra.repository.CartQueryRepositoryImplV1;
+import com.memecommerce.cart.infra.repository.CartTxnRepositoryImplV1;
 import com.memecommerce.cart.infra.service.CartQueryServiceImplV1;
 import com.memecommerce.cart.infra.service.CartCommandServiceImplV1;
 import com.memecommerce.cart.infra.validator.CartValidator;
@@ -19,6 +20,7 @@ import com.memecommerce.cart.port.app.CartApplicationServiceV1;
 import com.memecommerce.cart.port.export.CartQueryOutboundPortV1;
 import com.memecommerce.cart.port.repository.CartAtomicRepositoryV1;
 import com.memecommerce.cart.port.repository.CartQueryRepositoryV1;
+import com.memecommerce.cart.port.repository.CartTxnRepositoryV1;
 import com.memecommerce.cart.port.service.CartCommandServiceV1;
 import com.memecommerce.cart.port.service.CartQueryServiceV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
@@ -49,6 +51,7 @@ public class CartWiring {
   private static volatile CartCommandServiceV1 cachedCommandService;
   private static volatile CartQueryRepositoryV1 cachedQueryRepository;
   private static volatile CartAtomicRepositoryV1 cachedAtomicRepository;
+  private static volatile CartTxnRepositoryV1 cachedTxnRepository;
   private static volatile CartQueryOutboundPortV1 cachedQueryOutboundPort;
 
   private static DynamoDbClient ddb() {
@@ -189,9 +192,25 @@ public class CartWiring {
         cachedCommandService = new CartCommandServiceImplV1(
             clock(),
             factory(),
-            atomicRepository());
+            atomicRepository(),
+            txnRepository());
       }
       return cachedCommandService;
+    }
+  }
+
+  public static CartTxnRepositoryV1 txnRepository() {
+    CartTxnRepositoryV1 local = cachedTxnRepository;
+    if (local != null) return local;
+
+    synchronized (CartWiring.class) {
+      if (cachedTxnRepository == null) {
+        cachedTxnRepository = new CartTxnRepositoryImplV1(
+            ddb(),
+            CARTS_TABLE,
+            validator());
+      }
+      return cachedTxnRepository;
     }
   }
 

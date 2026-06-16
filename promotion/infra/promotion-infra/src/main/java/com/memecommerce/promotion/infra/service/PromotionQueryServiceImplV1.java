@@ -3,6 +3,7 @@ package com.memecommerce.promotion.infra.service;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.entity.PromotionSummary;
 import com.memecommerce.promotion.domain.entity.PromotionType;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
@@ -13,6 +14,7 @@ import com.memecommerce.promotion.port.usecase.query.GetPromotionListQuery;
 import com.memecommerce.promotion.port.usecase.query.GetPromotionSummaryPageQuery;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -38,6 +40,11 @@ public class PromotionQueryServiceImplV1 implements PromotionQueryServiceV1 {
   @Override
   public PageResult<Promotion> getMyPromotionPage(GetMyPromotionPageQuery query) {
     return queryRepository.getMyPromotionPage(query);
+  }
+
+  @Override
+  public Optional<PromotionSummary> getSummaryBySub(String sub) {
+    return queryRepository.getSummaryBySub(sub);
   }
 
   @Override

@@ -1,4 +1,4 @@
-package com.memecommerce.order.port.snapshot;
+package com.memecommerce.order.port.usecase.snapshot;
 
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.order.domain.entity.Order;

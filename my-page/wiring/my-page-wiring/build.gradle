@@ -1,0 +1,17 @@
+dependencies {
+    implementation project(":my-page:port:my-page-port")
+    implementation project(":my-page:app:my-page-app")
+
+    implementation project(":user:port:user-port")
+    implementation project(":product:port:product-port")
+    implementation project(":meme-emoji:port:meme-emoji-port")
+    implementation project(":emoji:port:emoji-port")
+    implementation project(":order:port:order-port")
+    implementation project(":cart:port:cart-port")
+    implementation project(":promotion:port:promotion-port")
+    
+    implementation project(':platform:core')
+    implementation project(':platform:aws:ddb')
+
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+}

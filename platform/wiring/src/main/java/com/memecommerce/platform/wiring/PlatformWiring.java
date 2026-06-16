@@ -27,6 +27,8 @@ import com.memecommerce.meme.wiring.MemeWiring;
 import com.memecommerce.memeemoji.port.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
+import com.memecommerce.mypage.port.app.MyPageApplicationServiceV1;
+import com.memecommerce.mypage.wiring.MyPageWiring;
 import com.memecommerce.notifcation.adapters.lambda.wiring.NotificationWiring;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
@@ -57,6 +59,7 @@ import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PromotionRetentionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.ProcessPromotionScheduleApplicationServiceV1;
 import com.memecommerce.promotion.port.app.ProcessDailyPromotionPerformanceApplicationServiceV1;
+import com.memecommerce.promotion.port.export.PromotionQueryOutboundPortV1;
 import com.memecommerce.promotion.wiring.PromotionWiring;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
 import com.memecommerce.reaction.port.app.ReactionCleanupApplicationServiceV1;
@@ -249,6 +252,7 @@ public final class PlatformWiring {
       cachedProcessPromotionScheduleApplicationService;
   private static volatile ProcessDailyPromotionPerformanceApplicationServiceV1
       cachedProcessDailyPromotionPerformanceApplicationService;
+  private static volatile PromotionQueryOutboundPortV1 cachedPromotionQueryOutboundPort;
 
   // Post BC
   private static volatile PostApplicationServiceV1 cachedPostApplicationService;
@@ -270,8 +274,10 @@ public final class PlatformWiring {
 
   // Commerce-Catalog
   private static volatile CommerceCatalogApplicationServiceV1 cachedCatalogApplicationService;
-
   private static volatile CommerceCatalogOutboxOutboundPortV1 cachedCatalogOutboxOutboundPort;
+
+  // my-page
+  private static volatile MyPageApplicationServiceV1 cachedMyPageApplicationService ;
 
   public static ProductApplicationServiceV1 productApplicationService() {
     if (cachedProductApp != null) return cachedProductApp;
@@ -729,6 +735,18 @@ public final class PlatformWiring {
     }
   }
 
+  public static PromotionQueryOutboundPortV1 promotionQueryOutboundPort() {
+    if (cachedPromotionQueryOutboundPort != null)
+      return cachedPromotionQueryOutboundPort;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedPromotionQueryOutboundPort == null) {
+        cachedPromotionQueryOutboundPort = PromotionWiring.queryOutboundPort();
+      }
+      return cachedPromotionQueryOutboundPort;
+    }
+  }
+
   public static PostApplicationServiceV1 postApplicationService() {
     if (cachedPostApplicationService != null)
       return cachedPostApplicationService;
@@ -901,6 +919,24 @@ public final class PlatformWiring {
         cachedCatalogOutboxOutboundPort = CommerceCatalogOutboxWiring.outboundPort();
       }
       return cachedCatalogOutboxOutboundPort;
+    }
+  }
+
+  public static MyPageApplicationServiceV1 myPageApplicationService(){
+    if (cachedMyPageApplicationService != null) return cachedMyPageApplicationService;
+
+    synchronized (PlatformWiring.class) {
+      if (cachedMyPageApplicationService == null) {
+        cachedMyPageApplicationService = MyPageWiring.applicationService(
+            userQueryOutboundPort(),
+            productQueryOutboundPort(),
+            emojiQueryOutboundPort(),
+            memeEmojiQueryOutboundPort(),
+            cartQueryOutboundPort(),
+            promotionQueryOutboundPort(),
+            orderQueryOutboundPort());
+      }
+      return cachedMyPageApplicationService;
     }
   }
 }

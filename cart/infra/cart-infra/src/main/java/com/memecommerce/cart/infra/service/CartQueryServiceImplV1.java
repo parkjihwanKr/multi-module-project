@@ -22,6 +22,11 @@ public class CartQueryServiceImplV1 implements CartQueryServiceV1 {
   }
 
   @Override
+  public int getMyCartTotalCount(String sub) {
+    return queryRepository.getMyCartTotalCount(sub);
+  }
+
+  @Override
   public PageResult<Cart> getSummaryPage(GetCartSummaryPageQuery query) {
     return queryRepository.getSummaryPage(query);
   }

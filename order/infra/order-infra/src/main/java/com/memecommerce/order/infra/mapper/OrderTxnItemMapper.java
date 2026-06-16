@@ -37,6 +37,10 @@ public final class OrderTxnItemMapper {
     item.put(OrderDdbSchema.FIELD_STATUS, s(OrderStatus.PAYMENT_PENDING.getCode()));
     item.put(OrderDdbSchema.FIELD_TARGET_ID, s(command.getProductId()));
     item.put(OrderDdbSchema.FIELD_ORDERED_SUB, s(command.getOrderedSub()));
+    putNullableString(item, OrderDdbSchema.FIELD_ITEM_OWNER_SUB, command.getItemOwnerSub());
+    putNullableString(item, OrderDdbSchema.FIELD_ITEM_OWNER_NICKNAME, command.getItemOwnerNickname());
+    putNullableString(item, OrderDdbSchema.FIELD_ITEM_COVER_IMAGE_KEY, command.getItemCoverImageKey());
+    putNullableString(item, OrderDdbSchema.FIELD_ITEM_NAME, command.getItemName());
     item.put(OrderDdbSchema.FIELD_QUANTITY, n(command.getQuantity()));
     item.put(OrderDdbSchema.FIELD_PRICE, n(command.getAmount()));
     item.put(OrderDdbSchema.FIELD_TOTAL_PRICE, n(command.getAmount()));
@@ -191,6 +195,14 @@ public final class OrderTxnItemMapper {
 
   private static AttributeValue s(String value) {
     return AttributeValue.builder().s(value).build();
+  }
+
+  private static void putNullableString(
+      Map<String, AttributeValue> item, String fieldName, String value) {
+    if (value == null || value.isBlank()) {
+      return;
+    }
+    item.put(fieldName, s(value));
   }
 
   private static AttributeValue n(long value) {

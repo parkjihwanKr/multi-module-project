@@ -3,6 +3,7 @@ package com.memecommerce.product.infra.repository;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.infra.constants.ProductDdbSchema;
 import com.memecommerce.product.infra.mapper.CommerceCatalogOutboxPutMapper;
+import com.memecommerce.product.infra.mapper.ProductItemMapper;
 import com.memecommerce.product.infra.mapper.ProductTxnRequestMapper;
 import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
@@ -58,7 +59,8 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
     // 3) Product 생성 요청 검증
     validator.validateCreateTxn(cmd, productId, now);
 
-    // 5) Product와 Commerce Catalog Outbox 원자적 저장
+    // 4) Product 관련 table 모두 저장,
+    //  UpdateItemRequest는 조건식이 일치하지 않는 조건이라면, 해당 id를 부분 패치하는 것이 아닌, PutItemRequest의 성격을 가진다.
     dynamoDb.transactWriteItems(
         TransactWriteItemsRequest.builder()
             .transactItems(
@@ -71,6 +73,9 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
                 TransactWriteItem.builder()
                     .put(ProductTxnRequestMapper.buildCreateUniqueNamePut(
                         productTable, productId, cmd.getName(), now)).build(),
+                TransactWriteItem.builder()
+                    .update(ProductTxnRequestMapper.buildCreateProductSummaryUpdate(
+                        productTable, cmd, now)).build(),
                 TransactWriteItem.builder()
                     .put(CommerceCatalogOutboxPutMapper.buildCreateProductOutboxPut(
                         commerceCatalogOutboxTable, cmd.getCatalogOutboxId(), productId, cmd.getCatalogPayload(), now)).build())
@@ -119,6 +124,17 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
                 ProductTxnRequestMapper.buildUpdateProduct(
                     productTable,
                     cmd,
+                    now))
+            .build());
+
+    txItems.add(
+        TransactWriteItem.builder()
+            .update(
+                ProductTxnRequestMapper.buildProductSummaryStatusTransitionUpdate(
+                    productTable,
+                    cmd.getUserSub(),
+                    cmd.getPreviousStatus(),
+                    cmd.getStatus(),
                     now))
             .build());
 
@@ -240,6 +256,7 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
 
     // 2) Commerce Catalog Outbox 식별자 생성
     String outboxId = command.getCatalogOutboxId();
+    String userSub = ProductItemMapper.stringValue(readProductItem(command.getId()), ProductDdbSchema.FIELD_USER_SUB);
 
     // 3) Product 태그 수정과 Commerce Catalog Outbox 저장을
     //    하나의 DynamoDB 트랜잭션으로 처리
@@ -251,6 +268,13 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
                         ProductTxnRequestMapper.buildUpdateProductTag(
                             productTable,
                             command,
+                            now))
+                    .build(),
+                TransactWriteItem.builder()
+                    .update(
+                        ProductTxnRequestMapper.buildTouchProductSummaryUpdate(
+                            productTable,
+                            userSub,
                             now))
                     .build(),
 
@@ -295,6 +319,16 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
                                 now))
                     .build(),
                 TransactWriteItem.builder()
+                    .update(
+                        ProductTxnRequestMapper
+                            .buildProductSummaryStatusTransitionUpdate(
+                                productTable,
+                                command.getSub(),
+                                ProductStatus.REVIEW_PENDING,
+                                status,
+                                now))
+                    .build(),
+                TransactWriteItem.builder()
                     .put(
                         CommerceCatalogOutboxPutMapper
                             .buildPatchProductOutboxPut(
@@ -331,6 +365,16 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
                                 now))
                     .build(),
                 TransactWriteItem.builder()
+                    .update(
+                        ProductTxnRequestMapper
+                            .buildProductSummaryStatusTransitionUpdate(
+                                productTable,
+                                command.getUserSub(),
+                                command.getExpectedStatus(),
+                                command.getTargetStatus(),
+                                now))
+                    .build(),
+                TransactWriteItem.builder()
                     .put(
                         CommerceCatalogOutboxPutMapper
                             .buildPatchProductOutboxPut(
@@ -357,34 +401,14 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
       String id, Map<String, AttributeValue> item) {
     return ApproveRejectProductTxnResult.of(
         id,
-        ProductStatus.from(stringValue(item, ProductDdbSchema.FIELD_STATUS)),
-        instantValue(item, ProductDdbSchema.FIELD_UPDATED_AT));
+        ProductStatus.from(ProductItemMapper.stringValue(item, ProductDdbSchema.FIELD_STATUS)),
+        ProductItemMapper.instantValue(item, ProductDdbSchema.FIELD_UPDATED_AT));
   }
 
   private SoftDeleteProductTxnResult softDeleteResultFromStoredItem(
       SoftDeleteRestoreProductTxnCommand command, Map<String, AttributeValue> item) {
     return SoftDeleteProductTxnResult.from(
         command,
-        ProductStatus.from(stringValue(item, ProductDdbSchema.FIELD_STATUS)));
+        ProductStatus.from(ProductItemMapper.stringValue(item, ProductDdbSchema.FIELD_STATUS)));
   }
-
-  private static String stringValue(Map<String, AttributeValue> item, String fieldName) {
-    AttributeValue value = item.get(fieldName);
-    return value == null ? null : value.s();
-  }
-
-  private static Instant instantValue(Map<String, AttributeValue> item, String fieldName) {
-    AttributeValue value = item.get(fieldName);
-    if (value == null) {
-      return null;
-    }
-    if (value.n() != null && !value.n().isBlank()) {
-      return Instant.ofEpochMilli(Long.parseLong(value.n()));
-    }
-    if (value.s() != null && !value.s().isBlank()) {
-      return Instant.parse(value.s());
-    }
-    return null;
-  }
-
 }

@@ -38,6 +38,10 @@ public class EmojiValidator {
     requireNonBlank(EmojiDdbConstants.ID, id);
   }
 
+  public void validateOwnerSub(String ownerSub) {
+    requireNonBlank(EmojiDdbConstants.OWNER_SUB, ownerSub);
+  }
+
   public void validateFindByIds(Set<String> ids) {
     if (ids == null) {
       throw new EmojiCustomException(EmojiExceptionCode.INVALID_ARGUMENT, "ids must not be null");

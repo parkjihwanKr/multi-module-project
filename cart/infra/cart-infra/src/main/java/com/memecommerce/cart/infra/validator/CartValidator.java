@@ -35,6 +35,11 @@ public class CartValidator {
       throw new CartCustomException(CartExceptionCode.REQUIRED_FIELD, "id");
   }
 
+  public void validateSub(String sub) {
+    if (isBlank(sub))
+      throw new CartCustomException(CartExceptionCode.REQUIRED_FIELD, "sub");
+  }
+
   public void validateGetSummaryPage(GetCartSummaryPageQuery query) {
     if (query == null
         || isBlank(query.getSub())

@@ -10,4 +10,5 @@ public interface ProductQueryRepositoryV1 {
   Optional<Product> findById(String productId);
   void assertNameNotDuplicated(String name);
   PageResult<GetProductSummaryResult> getSummaryPage(GetProductSummaryPageQuery query);
+  int getMyProductTotalCount(String sub);
 }

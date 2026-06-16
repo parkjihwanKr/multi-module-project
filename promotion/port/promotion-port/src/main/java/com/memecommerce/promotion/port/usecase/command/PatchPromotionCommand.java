@@ -77,8 +77,8 @@ public class PatchPromotionCommand {
     return PatchPromotionCommand.builder()
         .sub(before.getUserSub())
         .id(request.getId())
-        .status(PromotionStatus.REJECTED)
-        .expectedStatus(PromotionStatus.REQUESTED)
+        .status(PromotionStatus.DRAFT_REJECTED)
+        .expectedStatus(PromotionStatus.DRAFT_SUBMITTED)
         .previousStatus(before.getStatus())
         .cancelReason(request.getCancelReason())
         .build();
@@ -88,8 +88,8 @@ public class PatchPromotionCommand {
     return PatchPromotionCommand.builder()
         .sub(before.getUserSub())
         .id(before.getId())
-        .status(PromotionStatus.REJECTED)
-        .expectedStatus(PromotionStatus.ACTIVE)
+        .status(PromotionStatus.DRAFT_REJECTED)
+        .expectedStatus(PromotionStatus.IN_PROGRESS)
         .previousStatus(before.getStatus())
         .cancelReason(request.getCancelReason())
         .build();
@@ -100,7 +100,7 @@ public class PatchPromotionCommand {
         .sub(before.getUserSub())
         .id(request.getId())
         .status(PromotionStatus.PAYMENT_PENDING)
-        .expectedStatus(PromotionStatus.REQUESTED)
+        .expectedStatus(PromotionStatus.DRAFT_SUBMITTED)
         .previousStatus(before.getStatus())
         .build();
   }
@@ -109,7 +109,7 @@ public class PatchPromotionCommand {
     return PatchPromotionCommand.builder()
         .sub(before.getUserSub())
         .id(before.getId())
-        .status(PromotionStatus.ACTIVE)
+        .status(PromotionStatus.SCHEDULED)
         .expectedStatus(PromotionStatus.PAYMENT_PENDING)
         .previousStatus(before.getStatus())
         .build();

@@ -31,6 +31,7 @@ public final class OrderDdbTokens {
   public static final String NAME_DELETED_AT = "#deletedAt";
   public static final String NAME_IS_DELETED = "#isDeleted";
   public static final String NAME_UPDATED_AT = "#updatedAt";
+  public static final String NAME_CREATED_AT = "#createdAt";
   public static final String NAME_VER = "#ver";
   public static final String NAME_LAST_ERROR = "#lastError";
   public static final String NAME_PAID_AT = "#paidAt";

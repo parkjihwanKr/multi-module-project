@@ -3,7 +3,7 @@ package com.memecommerce.order.infra.export;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
 import com.memecommerce.order.port.repository.OrderAtomicRepositoryV1;
-import com.memecommerce.order.port.snapshot.OrderSnapshot;
+import com.memecommerce.order.port.usecase.snapshot.OrderSnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

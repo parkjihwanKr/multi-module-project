@@ -8,6 +8,7 @@ import com.memecommerce.order.infra.constants.OrderDdbExpressions;
 import com.memecommerce.order.infra.constants.OrderDdbSchema;
 import com.memecommerce.order.infra.constants.OrderDdbTokens;
 import com.memecommerce.order.infra.mapper.OrderItemMapper;
+import com.memecommerce.order.infra.mapper.OrderTxnRequestMapper;
 import com.memecommerce.order.infra.validator.OrderValidator;
 import com.memecommerce.order.port.repository.OrderAtomicRepositoryV1;
 import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
@@ -20,6 +21,9 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
+import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
@@ -131,42 +135,47 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
     validator.validateId(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, orderId);
     Instant now = Instant.now();
 
-    Map<String, String> names = new HashMap<>();
-    names.put(OrderDdbTokens.NAME_STATUS, OrderDdbSchema.FIELD_STATUS);
-    names.put(OrderDdbTokens.NAME_PAID_AT, OrderDdbSchema.FIELD_PAID_AT);
-    names.put(OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT);
-    names.put(OrderDdbTokens.NAME_VER, OrderDdbSchema.FIELD_VER);
-
-    Map<String, AttributeValue> values = new HashMap<>();
-    values.put(OrderDdbTokens.VALUE_PAID, AttributeValue.fromS(OrderStatus.PAID.getCode()));
-    values.put(OrderDdbTokens.VALUE_PREPARE, AttributeValue.fromS(OrderStatus.PREPARE.getCode()));
-    values.put(
-        OrderDdbTokens.VALUE_PAYMENT_PENDING,
-        AttributeValue.fromS(OrderStatus.PAYMENT_PENDING.getCode()));
-    values.put(
-        OrderDdbTokens.VALUE_PAID_AT,
-        AttributeValue.fromN(Long.toString(now.toEpochMilli())));
-    values.put(
-        OrderDdbTokens.VALUE_UPDATED_AT,
-        AttributeValue.fromN(Long.toString(now.toEpochMilli())));
-    values.put(OrderDdbTokens.VALUE_INITIAL_VER, AttributeValue.fromN("0"));
-    values.put(OrderDdbTokens.VALUE_VER_INCREMENT, AttributeValue.fromN("1"));
-
-    UpdateItemRequest request =
-        UpdateItemRequest.builder()
-            .tableName(tableName)
-            .key(OrderRepositorySupport.pk(orderId))
-            .updateExpression(OrderDdbExpressions.UPDATE_SET_MARK_PAID_IF_AWAITING_PAYMENT)
-            .conditionExpression(OrderDdbExpressions.CONDITION_MARK_PAID_IF_AWAITING_PAYMENT)
-            .expressionAttributeNames(names)
-            .expressionAttributeValues(values)
-            .returnValues(ReturnValue.ALL_NEW)
-            .build();
-
     try {
-      UpdateItemResponse response = dynamoDbClient.updateItem(request);
-      return OrderItemMapper.toDomain(response.attributes());
-    } catch (Exception ex) {
+      Order before = findCurrent(orderId);
+      if (before == null) {
+        throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
+      }
+
+      dynamoDbClient.transactWriteItems(
+          TransactWriteItemsRequest.builder()
+              .transactItems(
+                  TransactWriteItem.builder()
+                      .update(OrderTxnRequestMapper.buildMarkPaidIfAwaitingPaymentUpdate(
+                          tableName, orderId, now))
+                      .build(),
+                  TransactWriteItem.builder()
+                      .update(OrderTxnRequestMapper.buildMarkPaidOrderHistorySummaryUpdate(
+                          tableName, orderId, now))
+                      .build(),
+                  TransactWriteItem.builder()
+                      .update(OrderTxnRequestMapper.buildOrderSummaryStatusTransitionUpdate(
+                          tableName,
+                          before.getOrderedSub(),
+                          before.getStatus(),
+                          OrderStatus.PAID,
+                          now))
+                      .build(),
+                  TransactWriteItem.builder()
+                      .update(OrderTxnRequestMapper.buildProductDailyPaidSummaryUpdate(
+                          tableName,
+                          before.getTargetId(),
+                          now,
+                          now))
+                      .build())
+              .build());
+
+      Order current = findCurrent(orderId);
+      if (current == null) {
+        throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
+      }
+      return current;
+
+    } catch (TransactionCanceledException | ConditionalCheckFailedException ex) {
       Order current = findCurrent(orderId);
       if (current != null && current.getStatus() == OrderStatus.PAID) {
         return current;

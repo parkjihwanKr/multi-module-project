@@ -110,7 +110,7 @@ public class RefundPromotionApplicationServiceImplV1
   }
 
   private void validateRefundable(Promotion promotion) {
-    if (promotion.getStatus() != PromotionStatus.ACTIVE) {
+    if (promotion.getStatus() != PromotionStatus.IN_PROGRESS) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
           "결제가 완료된 활성 프로모션만 환불할 수 있습니다.");

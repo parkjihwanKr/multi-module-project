@@ -2,6 +2,7 @@ package com.memecommerce.promotion.port.repository;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.entity.PromotionSummary;
 import com.memecommerce.promotion.domain.entity.PromotionType;
 import com.memecommerce.promotion.port.usecase.query.GetMyPromotionPageQuery;
 import com.memecommerce.promotion.port.usecase.query.GetPromotionListQuery;
@@ -15,6 +16,7 @@ public interface PromotionQueryRepositoryV1 {
   List<Promotion> getList(GetPromotionListQuery query);
   PageResult<Promotion> getPromotionSummaryPage(GetPromotionSummaryPageQuery query);
   PageResult<Promotion> getMyPromotionPage(GetMyPromotionPageQuery query);
+  Optional<PromotionSummary> getSummaryBySub(String sub);
   List<Promotion> getSoftDeleteTargets(Instant now);
   List<Promotion> getHardDeleteTargets(Instant now);
   List<Promotion> getMyList(String sub);

@@ -22,6 +22,7 @@ dependencies {
     implementation project(":cart:wiring:cart-wiring")
     implementation project(":commerce-catalog:wiring:commerce-catalog-wiring")
     implementation project(":commerce-catalog-outbox:wiring:commerce-catalog-outbox-wiring")
+    implementation project(":my-page:wiring:my-page-wiring")
 
     implementation project(":user:port:user-port")
     implementation project(":product:port:product-port")
@@ -42,6 +43,7 @@ dependencies {
     implementation project(":cart:port:cart-port")
     implementation project(":commerce-catalog:port:commerce-catalog-port")
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
+    implementation project(":my-page:port:my-page-port")
 
     implementation project(":common:domain")
     implementation project(":platform:aws:ddb")

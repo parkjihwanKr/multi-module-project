@@ -43,8 +43,6 @@ public class ProcessDailyPromotionPerformanceApplicationServiceImplV1
         targetResolver.get(promotion.getTargetType(), promotion.getTargetId());
     Instant aggregatedAt = Instant.now(clock);
     long cumulativeViewCount = target.requireViewCount();
-    long cumulativeOrderCount =
-        getOrderCount(target.getType(), target.getId(), aggregatedAt);
 
     // 3) 직전 누적 성과 또는 프로모션 시작 기준값 조회
     DailyPromotionPerformance previous =
@@ -59,6 +57,9 @@ public class ProcessDailyPromotionPerformanceApplicationServiceImplV1
         previous == null
             ? defaultCount(promotion.getBeforePromotionOrderCount())
             : defaultCount(previous.getCumulativeOrderCount());
+    long cumulativeOrderCount =
+        previousOrderCount
+            + getOrderCount(target.getType(), target.getId(), request.getAggregationDate());
 
     // 4) 동일 집계일에 최초 한 번만 일별 성과 저장
     DailyPromotionPerformanceCommand command =
@@ -80,13 +81,14 @@ public class ProcessDailyPromotionPerformanceApplicationServiceImplV1
     }
   }
 
-  private long getOrderCount(PromotionTargetType targetType, String targetId, Instant aggregatedAt) {
+  private long getOrderCount(
+      PromotionTargetType targetType, String targetId, LocalDate aggregationDate) {
     if (targetType != PromotionTargetType.PRODUCT) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_ARGUMENT,
           targetType.getCode() + " 대상의 주문 집계 OutboundPort가 필요합니다.");
     }
-    return orderQueryOutboundPort.countPaidByProductIdUntil(targetId, aggregatedAt);
+    return orderQueryOutboundPort.countPaidByProductIdOnDate(targetId, aggregationDate);
   }
 
   private long defaultCount(Long value) {

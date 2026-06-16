@@ -31,6 +31,10 @@ public class ProductValidator {
     requireValidSalePeriod(product.getSaleStartAt(), product.getSaleEndAt());
   }
 
+  public void validateSub(String sub){
+    requireNonNull("sub", sub);
+  }
+
   public void validateCreateTxn(CreateTxnCommand command, String id, Instant now){
     requireNonNull("command", command);
     requireNonBlank(ProductDdbSchema.FIELD_ID, id);

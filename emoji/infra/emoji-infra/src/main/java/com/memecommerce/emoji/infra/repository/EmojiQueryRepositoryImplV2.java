@@ -48,6 +48,7 @@ import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.KeysAndAttributes;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
+import software.amazon.awssdk.services.dynamodb.model.Select;
 
 public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
   private final String emojiTable;
@@ -273,6 +274,51 @@ public class EmojiQueryRepositoryImplV2 implements EmojiQueryRepositoryV2 {
         .nextCursor(nextCursor)
         .hasMore(nextCursor != null)
         .build();
+  }
+
+  @Override
+  public int getMyEmojiTotalCount(String ownerSub) {
+    emojiValidator.validateOwnerSub(ownerSub);
+
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(VALUE_OWNER_SUB, AttributeValue.builder()
+        .s(ownerSub)
+        .build());
+    values.put(VALUE_IS_DELETED, AttributeValue.builder()
+        .bool(false)
+        .build());
+
+    Map<String, AttributeValue> exclusiveStartKey = null;
+    int totalCount = 0;
+
+    do {
+      QueryRequest.Builder builder = QueryRequest.builder()
+          .tableName(emojiTable)
+          .indexName(INDEX_OWNER_BY_CREATED_AT)
+          .keyConditionExpression(NAME_OWNER_SUB + " = " + VALUE_OWNER_SUB)
+          .filterExpression(NAME_IS_DELETED + " = " + VALUE_IS_DELETED)
+          .expressionAttributeNames(Map.of(
+              NAME_OWNER_SUB, EmojiDdbConstants.OWNER_SUB,
+              NAME_IS_DELETED, EmojiDdbConstants.IS_DELETED))
+          .expressionAttributeValues(values)
+          .select(Select.COUNT);
+
+      if (exclusiveStartKey != null && !exclusiveStartKey.isEmpty()) {
+        builder.exclusiveStartKey(exclusiveStartKey);
+      }
+
+      QueryResponse response;
+      try {
+        response = dynamoDbClient.query(builder.build());
+      } catch (DynamoDbException ddbException) {
+        throw new EmojiCustomException(EmojiExceptionCode.DDB_ERROR);
+      }
+
+      totalCount += response.count();
+      exclusiveStartKey = response.lastEvaluatedKey();
+    } while (exclusiveStartKey != null && !exclusiveStartKey.isEmpty());
+
+    return totalCount;
   }
 
   private QueryPlan resolvePlan(GetEmojiSummaryQuery query) {

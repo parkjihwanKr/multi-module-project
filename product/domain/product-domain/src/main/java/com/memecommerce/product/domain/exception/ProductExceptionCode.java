@@ -223,6 +223,9 @@ public enum ProductExceptionCode {
       HttpStatusCode.BAD_REQUEST,
       "PRODUCT-046", "대표 이미지 키가 상품 이미지 목록에 존재하지 않습니다."
   ),
+  DDB_ERROR(
+      HttpStatusCode.INTERNAL_SERVER_ERROR, "PRODUCT-047",
+      "상품 데이터 처리 중 오류가 발생했습니다."),
   ;
 
   private final int httpStatus;

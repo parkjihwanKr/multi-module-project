@@ -34,19 +34,19 @@ public class OrderConfirmedPaymentCompletionService {
   private final ProductCommandOutboundPortV1 productCommandOutboundPort;
 
   public void complete(String orderId){
-    // 1) Outbox?먯꽌??order??議고쉶媛 ?꾩슂?섍린 ?뚮Ц??complete ?⑥닔濡??ъ슜
+    // 1) Outbox에서는 order의 조회가 필요하기 때문에 complete 함수로 사용
     Order order = orderQueryService.getById(orderId);
 
-    // 2) ?댄썑???꾨줈?몄뒪??ConfirmPaymentApplicationServiceImplV1? ?숈씪
+    // 2) 이후의 프로세스는 ConfirmPaymentApplicationServiceImplV1와 동일
     completePayment(order.getId());
   }
 
   public Order completePayment(String orderId) {
-    // 1) 寃곗젣 ?뺤젙 ?꾩냽 泥섎━ ???二쇰Ц??議고쉶?쒕떎.
+    // 1) 결제 확정 후속 처리 대상 주문을 조회한다.
     Order order = orderQueryService.getById(orderId);
 
-    // 2) ?대? PAID ?곹깭??二쇰Ц?대㈃ 硫깅벑 ?깃났?쇰줈 蹂닿퀬 ?꾩옱 二쇰Ц??諛섑솚?쒕떎.
-    // 蹂寃??щ?瑜??뺤씤?섎뒗 寃껋씠湲??뚮Ц?? ?대떦 寃利앹? ??뱁븿.
+    // 2) 이미 PAID 상태인 주문이면 멱등 성공으로 보고 현재 주문을 반환한다.
+    // 변경 여부를 확인하는 것이기 때문에, 해당 검증은 타당함.
     if (order.getStatus() == OrderStatus.PAID) {
       return order;
     }
@@ -55,16 +55,16 @@ public class OrderConfirmedPaymentCompletionService {
       return orderCommandService.markPaidIfAwaitingPayment(order.getId());
     }
 
-    // 3) 二쇰Ц???곌껐???ш퀬 ?덉빟 ?ㅻ깄?룹쓣 議고쉶?쒕떎.
+    // 3) 주문에 연결된 재고 예약 스냅샷을 조회한다.
     InventoryReservationSnapshot reservationSnapshot =
         inventoryReservationQueryOutboundPort.get(
             GetInventoryReservationQuery.of(order.getId(), order.getQuantity()));
 
-    // 4) ?ш퀬 ?덉빟 ?곹깭瑜?湲곗??쇰줈 ?꾩냽 泥섎━ 諛⑺뼢??寃곗젙?쒕떎.
+    // 4) 재고 예약 상태를 기준으로 후속 처리 방향을 결정한다.
     String reservationStatus = reservationSnapshot.getStatus();
 
     if (RESERVATION_STATUS_HELD.equals(reservationStatus)) {
-      // 5) HELD ?곹깭???ш퀬 ?덉빟??RELEASED ?곹깭濡?蹂寃쏀븳??
+      // 5) HELD 상태의 재고 예약을 RELEASED 상태로 변경한다.
       inventoryReservationCommandOutboundPort.release(
           HoldInventoryReservationCommand.of(
               order.getId(),
@@ -76,20 +76,20 @@ public class OrderConfirmedPaymentCompletionService {
               order.getIdempotencyKey()));
     }
 
-    // 6) ?곹뭹 ?ш퀬 ?ㅻ깄?룹쓣 議고쉶?쒕떎.
+    // 6) 상품 재고 스냅샷을 조회한다.
     InventorySnapshot inventorySnapshot = inventoryQueryOutboundPort.getById(order.getTargetId());
 
-    // 7) ?덉빟 ?섎웾??null??寃쎌슦 0?쇰줈 蹂댁젙?쒕떎.
+    // 7) 예약 수량이 null인 경우 0으로 보정한다.
     long reservedQty =
         inventorySnapshot.getReservedQty() == null ? 0L : inventorySnapshot.getReservedQty();
 
     if (reservedQty >= order.getQuantity()) {
-      // 8) ?덉빟 ?섎웾??二쇰Ц ?섎웾 ?댁긽?대㈃ ?ㅼ젣 ?ш퀬瑜?李④컧?섍퀬 ?덉빟 ?섎웾???뚮퉬 泥섎━?쒕떎.
+      // 8) 예약 수량이 주문 수량 이상이면 실제 재고를 차감하고 예약 수량을 소비 처리한다.
       inventorySnapshot =
           inventoryCommandOutboundPort.consume(order.getTargetId(), order.getQuantity());
 
     } else if (!isAlreadyReleasedOrConsumed(reservationStatus)) {
-      // 9) ?덉빟 ?섎웾??遺議깊븯怨??대? release/consume ???곹깭???꾨땲硫??뺥빀???ㅻ쪟濡?泥섎━?쒕떎.
+      // 9) 예약 수량이 부족하고 이미 release/consume 된 상태도 아니면 정합성 오류로 처리한다.
       throw new IllegalStateException(
           "inventory reserved quantity is insufficient for confirmed payment. orderId="
               + order.getId()
@@ -103,17 +103,17 @@ public class OrderConfirmedPaymentCompletionService {
               + reservationStatus);
     }
 
-    // 10) 李④컧 ?댄썑 ?먮ℓ 媛???섎웾??0?대㈃ ?곹뭹??SOLD_OUT ?곹깭濡?蹂寃쏀븳??
+    // 10) 차감 이후 판매 가능 수량이 0이면 상품을 SOLD_OUT 상태로 변경한다.
     if (inventorySnapshot.getAvailableQty() == 0L) {
       productCommandOutboundPort.updateSoldOut(inventorySnapshot.getProductId());
     }
 
-    // 11) 二쇰Ц??寃곗젣 ?湲??곹깭?대㈃ PAID ?곹깭濡?蹂寃쏀븯怨?理쒖쥌 二쇰Ц??諛섑솚?쒕떎.
+    // 11) 주문이 결제 대기 상태이면 PAID 상태로 변경하고 최종 주문을 반환한다.
     return orderCommandService.markPaidIfAwaitingPayment(order.getId());
   }
 
   private boolean isAlreadyReleasedOrConsumed(String reservationStatus) {
-    // 1) ?ш퀬 ?덉빟???대? ?댁젣 ?먮뒗 ?뚮퉬???곹깭?몄? ?뺤씤?쒕떎.
+    // 1) 재고 예약이 이미 해제 또는 소비된 상태인지 확인한다.
     return RESERVATION_STATUS_RELEASED.equals(reservationStatus)
         || RESERVATION_STATUS_CONSUMED.equals(reservationStatus);
   }
