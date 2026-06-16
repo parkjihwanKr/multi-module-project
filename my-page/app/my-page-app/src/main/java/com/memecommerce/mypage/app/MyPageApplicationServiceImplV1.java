@@ -30,6 +30,7 @@ public class MyPageApplicationServiceImplV1 implements MyPageApplicationServiceV
   private final OrderQueryOutboundPortV1 orderQueryOutboundPort;
   @Override
   public GetMyPageResponse getMyPage(GetMyPageRequest request){
+    // 1) 마이 페이지에서 다른 DB들 요청
     MyPageUserIdentitySnapshot userIdentitySnapshot
         = userQueryOutboundPort.getMyPageIdentitySnapshot(request.getSub());
     Integer myCartTotalCount = cartQueryOutboundPort.getMyCartTotalCount(
@@ -45,6 +46,7 @@ public class MyPageApplicationServiceImplV1 implements MyPageApplicationServiceV
     OrderSummaryHistorySnapshot orderSummaryHistorySnapshot
         = orderQueryOutboundPort.getSummaryHistorySnapshotBySub(userIdentitySnapshot.getSub());
 
+    // 2) 마이 페이지 최종 응답
     return GetMyPageResponse.from(
         userIdentitySnapshot.getSub(),
         userIdentitySnapshot.getNickname(),
