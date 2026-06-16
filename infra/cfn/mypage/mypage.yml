@@ -1,0 +1,165 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "MemeCommerce My Page - HTTP API + Lambda"
+
+Parameters:
+  ApiName:
+    Type: String
+    Default: "api-my-page"
+  DeployEnv:
+    Type: String
+    Default: "dev"
+  UsersTableName:
+    Type: String
+    Default: "memecommerce-users"
+  CartsTableName:
+    Type: String
+    Default: "memecommerce-carts"
+  ProductsTableName:
+    Type: String
+    Default: "memecommerce-products"
+  PromotionsTableName:
+    Type: String
+    Default: "memecommerce-promotions"
+  EmojisTableName:
+    Type: String
+    Default: "memecommerce-emojis"
+  MemeEmojisTableName:
+    Type: String
+    Default: "memecommerce-meme-emojis"
+  OrdersTableName:
+    Type: String
+    Default: "memecommerce-orders"
+  CommerceCatalogOutboxTableName:
+    Type: String
+    Default: "memecommerce-catalog-outbox"
+  ArtifactBucket:
+    Type: String
+    Description: "S3 bucket containing my-page adapters jar"
+  ArtifactKey:
+    Type: String
+    Description: "S3 key containing my-page adapters jar"
+  Runtime:
+    Type: String
+    Default: "java17"
+  MemorySize:
+    Type: Number
+    Default: 1024
+  Timeout:
+    Type: Number
+    Default: 30
+
+Resources:
+  MyPageLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-my-page-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: my-page-lambda-dynamodb-read
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: MyPageCrossDomainRead
+                Effect: Allow
+                Action:
+                  - dynamodb:BatchGetItem
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CartsTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CartsTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionsTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PromotionsTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EmojisTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceCatalogOutboxTableName}/index/*"
+
+  MyPageHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${ApiName}-${DeployEnv}"
+      ProtocolType: HTTP
+
+  MyPageHttpStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref MyPageHttpApi
+      StageName: !Ref DeployEnv
+      AutoDeploy: true
+
+  GetMyPageFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "get-my-page-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.mypage.adapters.lambda.GetMyPageHandler::handleRequest"
+      Role: !GetAtt MyPageLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          USERS_TABLE: !Ref UsersTableName
+          CARTS_TABLE: !Ref CartsTableName
+          PRODUCTS_TABLE: !Ref ProductsTableName
+          PROMOTION_TABLE: !Ref PromotionsTableName
+          EMOJIS_TABLE: !Ref EmojisTableName
+          MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+          ORDERS_TABLE: !Ref OrdersTableName
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTableName
+
+  IntegGetMyPage:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref MyPageHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetMyPageFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteGetMyPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref MyPageHttpApi
+      RouteKey: "GET /v1/my-page"
+      Target: !Sub "integrations/${IntegGetMyPage}"
+
+  PermInvokeGetMyPage:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetMyPageFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${MyPageHttpApi}/*/*/*"
+
+Outputs:
+  MyPageApiId:
+    Description: "HTTP API id for my page"
+    Value: !Ref MyPageHttpApi
+  MyPageApiStage:
+    Description: "HTTP API stage name"
+    Value: !Ref DeployEnv
+  GetMyPageFunctionName:
+    Description: "Get my page Lambda function name"
+    Value: !Ref GetMyPageFn

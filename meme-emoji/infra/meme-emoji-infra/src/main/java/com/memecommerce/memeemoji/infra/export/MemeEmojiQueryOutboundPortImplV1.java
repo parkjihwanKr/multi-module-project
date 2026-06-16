@@ -50,4 +50,9 @@ public class MemeEmojiQueryOutboundPortImplV1 implements MemeEmojiQueryOutboundP
             .stream()
             .toList());
   }
+
+  @Override
+  public int getMyMemeEmojiTotalCount(String ownerSub) {
+    return queryRepository.getMyMemeEmojiTotalCount(ownerSub);
+  }
 }

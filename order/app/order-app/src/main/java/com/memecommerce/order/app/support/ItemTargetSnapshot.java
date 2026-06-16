@@ -95,6 +95,46 @@ public class ItemTargetSnapshot {
     return memeEmojiPackSnapshot.getPrice();
   }
 
+  public String getName() {
+    if (productSnapshot != null) {
+      return productSnapshot.getName();
+    }
+    if (emojiPackSnapshot != null) {
+      return emojiPackSnapshot.getName();
+    }
+    return memeEmojiPackSnapshot.getName();
+  }
+
+  public String getDescription() {
+    if (productSnapshot != null) {
+      return productSnapshot.getDescription();
+    }
+    if (emojiPackSnapshot != null) {
+      return emojiPackSnapshot.getDescription();
+    }
+    return memeEmojiPackSnapshot.getDescription();
+  }
+
+  public String getCoverImageKey() {
+    if (productSnapshot != null) {
+      return productSnapshot.getCoverImageKey();
+    }
+    if (emojiPackSnapshot != null) {
+      return emojiPackSnapshot.getPrimaryImageKey();
+    }
+    return memeEmojiPackSnapshot.getPrimaryImageKey();
+  }
+
+  public String getOwnerSub() {
+    if (productSnapshot != null) {
+      return productSnapshot.getOwnerSub();
+    }
+    if (emojiPackSnapshot != null) {
+      return emojiPackSnapshot.getOwnerSub();
+    }
+    return memeEmojiPackSnapshot.getOwnerSub();
+  }
+
   public boolean requiresInventoryReservation() {
     return productSnapshot != null;
   }

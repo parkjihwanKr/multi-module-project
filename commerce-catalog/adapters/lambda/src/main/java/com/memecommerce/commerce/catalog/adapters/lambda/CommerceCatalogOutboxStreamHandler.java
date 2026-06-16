@@ -4,6 +4,8 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
 import com.amazonaws.services.lambda.runtime.events.StreamsEventResponse;
+import com.memecommerce.commerce.catalog.outbox.wiring.CommerceCatalogOutboxWiring;
+import com.memecommerce.commerce.catalog.wiring.CatalogWiring;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -18,7 +20,13 @@ public final class CommerceCatalogOutboxStreamHandler
     implements RequestHandler<DynamodbEvent, StreamsEventResponse> {
   private final CommerceCatalogOutboxConsumerHandler consumerHandler;
 
-  CommerceCatalogOutboxStreamHandler(
+  public CommerceCatalogOutboxStreamHandler() {
+    this(new CommerceCatalogOutboxConsumerHandler(
+        CatalogWiring.eventApplicationService(
+            CommerceCatalogOutboxWiring.outboundPort())));
+  }
+
+  public CommerceCatalogOutboxStreamHandler(
       CommerceCatalogOutboxConsumerHandler consumerHandler
   ) {
     this.consumerHandler =

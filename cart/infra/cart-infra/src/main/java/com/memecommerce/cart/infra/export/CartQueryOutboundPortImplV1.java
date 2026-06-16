@@ -18,4 +18,9 @@ public class CartQueryOutboundPortImplV1 implements CartQueryOutboundPortV1{
     List<Cart> carts = cartQueryRepository.findAll(query);
     return CartSnapshot.listOf(carts);
   }
+
+  @Override
+  public int getMyCartTotalCount(String sub) {
+    return cartQueryRepository.getMyCartTotalCount(sub);
+  }
 }

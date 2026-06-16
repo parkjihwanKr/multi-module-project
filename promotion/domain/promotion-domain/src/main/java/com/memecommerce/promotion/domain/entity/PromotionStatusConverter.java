@@ -8,13 +8,13 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 public class PromotionStatusConverter implements AttributeConverter<PromotionStatus> {
   @Override
   public AttributeValue transformFrom(PromotionStatus input) {
-    String s = (input == null ? PromotionStatus.REQUESTED : input).getCode();
+    String s = (input == null ? PromotionStatus.DRAFT_SUBMITTED : input).getCode();
     return AttributeValue.fromS(s);
   }
 
   @Override
   public PromotionStatus transformTo(AttributeValue av) {
-    if (av == null || av.s() == null) return PromotionStatus.REQUESTED;
+    if (av == null || av.s() == null) return PromotionStatus.DRAFT_SUBMITTED;
     return PromotionStatus.from(av.s());
   }
 

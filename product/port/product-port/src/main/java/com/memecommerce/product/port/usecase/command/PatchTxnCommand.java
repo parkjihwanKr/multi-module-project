@@ -23,6 +23,7 @@ public class PatchTxnCommand {
   private final String ownerNickname;
   private final String description;
   private final ProductStatus status;
+  private final ProductStatus previousStatus;
   private final Long quantity;
   private final BigDecimal price;
   private final ProductCategory category;
@@ -49,13 +50,14 @@ public class PatchTxnCommand {
       List<String> imageKeyList, List<String> certificateKeyList, boolean isCertVisibility,
       List<CatalogTag> tags, boolean searchable, String previousNormalizedName, Instant createdAt,
       String catalogOutboxId, String catalogPayloadToJson, long expectedVer,
-      Instant saleStartAt, Instant saleEndAt) {
+      Instant saleStartAt, Instant saleEndAt, ProductStatus previousStatus) {
     this.id = id;
     this.userSub = userSub;
     this.name = name;
     this.ownerNickname = ownerNickname;
     this.description = description;
     this.status = status;
+    this.previousStatus = previousStatus;
     this.quantity = quantity;
     this.price = price;
     this.category = category;
@@ -91,6 +93,7 @@ public class PatchTxnCommand {
         .ownerNickname(before.getOwnerNickname())
         .description(request.getDescription())
         .status(ProductStatus.REVIEW_PENDING)
+        .previousStatus(before.getStatus())
         .quantity(request.getQuantity())
         .price(request.getPrice())
         .category(request.getCategory())

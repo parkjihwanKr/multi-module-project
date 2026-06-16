@@ -1,9 +1,11 @@
 package com.memecommerce.product.infra.mapper;
 
 import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.product.domain.entity.ProductSummary;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.infra.constants.ProductDdbExpressions;
 import com.memecommerce.product.infra.constants.ProductDdbSchema;
+import com.memecommerce.product.infra.constants.ProductDdbTokens;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
@@ -118,6 +120,92 @@ public final class ProductTxnRequestMapper {
         .item(item)
         .conditionExpression(ProductDdbExpressions.conditionAttributeNotExistsId())
         .expressionAttributeNames(namesOfProduct(ProductDdbSchema.FIELD_ID))
+        .build();
+  }
+
+  public static Update buildCreateProductSummaryUpdate(
+      String productTable,
+      CreateTxnCommand command,
+      Instant now
+  ) {
+    String statusCountName = statusCountAttributeName(command.getStatus());
+
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(ProductDdbTokens.VALUE_USER_SUB, AttributeValue.fromS(command.getUserSub()));
+    values.put(
+        ProductDdbTokens.VALUE_CREATED_AT,
+        AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    values.put(
+        ProductDdbTokens.VALUE_UPDATED_AT,
+        AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    values.put(ProductDdbTokens.VALUE_ZERO, AttributeValue.fromN("0"));
+    values.put(ProductDdbTokens.VALUE_ONE, AttributeValue.fromN("1"));
+
+    return Update.builder()
+        .tableName(productTable)
+        .key(Map.of(
+            ProductDdbSchema.FIELD_ID,
+            AttributeValue.fromS(ProductSummary.idOf(command.getUserSub()))))
+        .updateExpression(ProductDdbExpressions.updateCreateProductSummary(
+            statusCountName != null))
+        .expressionAttributeNames(ProductDdbExpressions.namesForProductSummaryFields(
+            statusCountName))
+        .expressionAttributeValues(values)
+        .build();
+  }
+
+  public static Update buildTouchProductSummaryUpdate(
+      String productTable,
+      String userSub,
+      Instant now
+  ) {
+    return Update.builder()
+        .tableName(productTable)
+        .key(Map.of(
+            ProductDdbSchema.FIELD_ID,
+            AttributeValue.fromS(ProductSummary.idOf(userSub))))
+        .updateExpression(ProductDdbExpressions.updateTouchProductSummary())
+        .expressionAttributeNames(ProductDdbExpressions.namesForProductSummaryTouch())
+        .expressionAttributeValues(Map.of(
+            ProductDdbTokens.VALUE_UPDATED_AT,
+            AttributeValue.fromN(Long.toString(now.toEpochMilli()))))
+        .build();
+  }
+
+  public static Update buildProductSummaryStatusTransitionUpdate(
+      String productTable,
+      String userSub,
+      ProductStatus fromStatus,
+      ProductStatus toStatus,
+      Instant now
+  ) {
+    if (fromStatus == toStatus) {
+      return buildTouchProductSummaryUpdate(productTable, userSub, now);
+    }
+
+    String fromStatusCountName = statusCountAttributeName(fromStatus);
+    String toStatusCountName = statusCountAttributeName(toStatus);
+
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(
+        ProductDdbTokens.VALUE_UPDATED_AT,
+        AttributeValue.fromN(Long.toString(now.toEpochMilli())));
+    values.put(ProductDdbTokens.VALUE_ZERO, AttributeValue.fromN("0"));
+    values.put(ProductDdbTokens.VALUE_ONE, AttributeValue.fromN("1"));
+
+    return Update.builder()
+        .tableName(productTable)
+        .key(Map.of(
+            ProductDdbSchema.FIELD_ID,
+            AttributeValue.fromS(ProductSummary.idOf(userSub))))
+        .updateExpression(ProductDdbExpressions.updateProductSummaryStatusTransition(
+            fromStatusCountName != null,
+            toStatusCountName != null))
+        .expressionAttributeNames(
+            ProductDdbExpressions.namesForProductSummaryStatusTransition(
+                fromStatusCountName,
+                toStatusCountName))
+        .expressionAttributeValues(values)
         .build();
   }
 
@@ -502,6 +590,21 @@ public final class ProductTxnRequestMapper {
 
   private static String statusCreatedAt(ProductStatus status, Instant now) {
     return status.getCode() + "#" + now.toEpochMilli();
+  }
+
+  private static String statusCountAttributeName(ProductStatus status) {
+    if (status == null) {
+      return null;
+    }
+    return switch (status) {
+      case ON_SALE -> ProductDdbSchema.FIELD_ON_SALE_COUNT;
+      case COMING_SOON -> ProductDdbSchema.FIELD_COMING_SOON_COUNT;
+      case SOLD_OUT -> ProductDdbSchema.FIELD_SOLD_OUT_COUNT;
+      case REVIEW_PENDING -> ProductDdbSchema.FIELD_REVIEW_PENDING_COUNT;
+      case REJECTED -> ProductDdbSchema.FIELD_REJECTED_COUNT;
+      case DELETED -> ProductDdbSchema.FIELD_DELETED_COUNT;
+      case ACTIVE -> ProductDdbSchema.FIELD_ACTIVE_COUNT;
+    };
   }
 
   private static Map<String, String> namesOfProduct(String... fields) {

@@ -26,7 +26,7 @@ public class GetPromotionSummaryPageQuery {
   public static GetPromotionSummaryPageQuery from(GetPromotionSummaryPageRequest request) {
     return GetPromotionSummaryPageQuery.builder()
         .pageRequest(request.getPageRequest())
-        .status(PromotionStatus.ACTIVE)
+        .status(PromotionStatus.IN_PROGRESS)
         .displayAt(request.getDisplayAt())
         .build();
   }

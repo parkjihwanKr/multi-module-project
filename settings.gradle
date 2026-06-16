@@ -351,6 +351,22 @@ include(
         ":commerce-catalog-outbox:contract:commerce-catalog-outbox-contract",
 )
 
+include(
+        ":my-page",
+        ":my-page:port",
+        ":my-page:port:my-page-port",
+        ":my-page:app",
+        ":my-page:app:my-page-app",
+        ":my-page:api",
+        ":my-page:api:my-page-api",
+        ":my-page:port",
+        ":my-page:port:my-page-port",
+        ":my-page:wiring",
+        ":my-page:wiring:my-page-wiring",
+        ":my-page:adapters",
+        ":my-page:adapters:lambda",
+)
+
 // adapters:lambda leaf name 충돌 방지
 project(":order:adapters:lambda").name = "order-adapters-lambda"
 project(":payment:adapters:lambda").name = "payment-adapters-lambda"
@@ -367,3 +383,4 @@ project(":comment:adapters:lambda").name = "comment-adapters-lambda"
 project(":reaction:adapters:lambda").name = "reaction-adapters-lambda"
 project(":cart:adapters:lambda").name = "cart-adapters-lambda"
 project(":commerce-catalog:adapters:lambda").name = "commerce-catalog-adapters-lambda"
+project(":my-page:adapters:lambda").name = "my-page-adapters-lambda"

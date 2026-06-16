@@ -20,6 +20,11 @@ final class PromotionDdbTokens {
   static final String NAME_VIEW_COUNT = "#viewCount";
   static final String NAME_ORDER_COUNT = "#orderCount";
   static final String NAME_CAPTURED_AT = "#capturedAt";
+  static final String NAME_TOTAL_COUNT = "#totalCount";
+  static final String NAME_STATUS_COUNT = "#statusCount";
+  static final String NAME_FROM_STATUS_COUNT = "#fromStatusCount";
+  static final String NAME_TO_STATUS_COUNT = "#toStatusCount";
+  static final String NAME_CREATED_AT = "#createdAt";
 
   static final String VALUE_PRODUCT_ID = ":productId";
   static final String VALUE_USER_SUB = ":userSub";
@@ -39,9 +44,13 @@ final class PromotionDdbTokens {
   static final String VALUE_UPDATED_AT_THRESHOLD = ":updatedAtThreshold";
   static final String VALUE_DELETED_AT_THRESHOLD = ":deletedAtThreshold";
   static final String VALUE_UPDATED_AT_CANDIDATE_THRESHOLD = ":updatedAtCandidateThreshold";
-  static final String VALUE_ACTIVE = ":active";
+  static final String VALUE_SCHEDULED = ":scheduled";
+  static final String VALUE_IN_PROGRESS = ":inProgress";
   static final String VALUE_ENDED = ":ended";
   static final String VALUE_VIEW_COUNT = ":viewCount";
   static final String VALUE_ORDER_COUNT = ":orderCount";
   static final String VALUE_CAPTURED_AT = ":capturedAt";
+  static final String VALUE_CREATED_AT = ":createdAt";
+  static final String VALUE_ZERO = ":zero";
+  static final String VALUE_ONE = ":one";
 }

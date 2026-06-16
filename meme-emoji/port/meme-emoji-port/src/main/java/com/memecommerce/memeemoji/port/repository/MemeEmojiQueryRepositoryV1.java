@@ -12,4 +12,5 @@ public interface MemeEmojiQueryRepositoryV1 {
   Optional<MemeEmojiPack> findById(String id);
   Map<String, MemeEmojiPack> findByIds(Set<String> ids);
   PageResult<GetSummarizedMemeEmojiResult> getSummaries(GetSummarizedMemeEmojiQuery query);
+  int getMyMemeEmojiTotalCount(String ownerSub);
 }

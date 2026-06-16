@@ -95,7 +95,7 @@ public abstract class ProductItemMapper {
         .build();
   }
 
-  protected static String stringValue(Map<String, AttributeValue> item, String fieldName) {
+  public static String stringValue(Map<String, AttributeValue> item, String fieldName) {
     AttributeValue attributeValue = item.get(fieldName);
     if (attributeValue == null || Boolean.TRUE.equals(attributeValue.nul())) {
       return null;
@@ -185,5 +185,19 @@ public abstract class ProductItemMapper {
       values.add(CatalogTag.fromCode(entry.s()));
     }
     return values;
+  }
+
+  public static Instant instantValue(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue value = item.get(fieldName);
+    if (value == null) {
+      return null;
+    }
+    if (value.n() != null && !value.n().isBlank()) {
+      return Instant.ofEpochMilli(Long.parseLong(value.n()));
+    }
+    if (value.s() != null && !value.s().isBlank()) {
+      return Instant.parse(value.s());
+    }
+    return null;
   }
 }

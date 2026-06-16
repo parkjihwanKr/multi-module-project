@@ -1,0 +1,160 @@
+name: cfn - Deploy Commerce Catalog infra
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_key:
+        description: "S3 key containing commerce catalog adapters jar"
+        required: true
+      deploy_env:
+        description: "Environment"
+        required: false
+        default: "dev"
+      stack_name:
+        description: "CloudFormation stack name"
+        required: false
+        default: "memecommerce-commerce-catalog-dev"
+  workflow_call:
+    inputs:
+      artifact_key:
+        required: true
+        type: string
+      deploy_env:
+        required: false
+        type: string
+        default: "dev"
+      stack_name:
+        required: false
+        type: string
+        default: "memecommerce-commerce-catalog-dev"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cfn-commerce-catalog-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      TEMPLATE_FILE: infra/cfn/commercecatalog/commerce.catalog.yml
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Init submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupCommerceCatalogValidate
+      - name: Validate CloudFormation template
+        shell: bash
+        run: aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+
+  deploy:
+    needs: validate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
+      TEMPLATE_FILE: infra/cfn/commercecatalog/commerce.catalog.yml
+      DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-commerce-catalog-dev' }}
+      ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
+      API_NAME: api-commerce-catalog
+      CATALOG_TABLE_NAME: memecommerce-catalog
+      COMMERCE_CATALOG_OUTBOX_TABLE_NAME: memecommerce-catalog-outbox
+      USERS_TABLE_NAME: memecommerce-users
+      PRODUCTS_TABLE_NAME: memecommerce-products
+      EMOJIS_TABLE_NAME: memecommerce-emojis
+      MEME_EMOJIS_TABLE_NAME: memecommerce-meme-emojis
+      RUNTIME: java17
+      MEMORY_SIZE: "1024"
+      TIMEOUT: "30"
+      STREAM_BATCH_SIZE: "10"
+      SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Init submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: cfnSetupCommerceCatalogDeploy
+      - name: Validate deploy parameters
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_ENV:?DEPLOY_ENV is required}"
+          : "${STACK_NAME:?STACK_NAME is required}"
+          : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
+          : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
+          : "${CATALOG_TABLE_NAME:?CATALOG_TABLE_NAME is required}"
+          : "${COMMERCE_CATALOG_OUTBOX_TABLE_NAME:?COMMERCE_CATALOG_OUTBOX_TABLE_NAME is required}"
+      - name: Deploy CloudFormation stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation deploy \
+            --stack-name "${STACK_NAME}" \
+            --template-file "${TEMPLATE_FILE}" \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              "ApiName=${API_NAME}" \
+              "DeployEnv=${DEPLOY_ENV}" \
+              "CatalogTableName=${CATALOG_TABLE_NAME}" \
+              "CommerceCatalogOutboxTableName=${COMMERCE_CATALOG_OUTBOX_TABLE_NAME}" \
+              "UsersTableName=${USERS_TABLE_NAME}" \
+              "ProductsTableName=${PRODUCTS_TABLE_NAME}" \
+              "EmojisTableName=${EMOJIS_TABLE_NAME}" \
+              "MemeEmojisTableName=${MEME_EMOJIS_TABLE_NAME}" \
+              "ArtifactBucket=${ARTIFACT_BUCKET}" \
+              "ArtifactKey=${ARTIFACT_KEY}" \
+              "Runtime=${RUNTIME}" \
+              "MemorySize=${MEMORY_SIZE}" \
+              "Timeout=${TIMEOUT}" \
+              "StreamBatchSize=${STREAM_BATCH_SIZE}"
+      - name: Print stack status on failure
+        if: failure()
+        shell: bash
+        run: |
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query 'Stacks[0].{Name:StackName,Status:StackStatus,Reason:StackStatusReason}' \
+            --output table || true
+      - name: Print stack outputs
+        if: success()
+        shell: bash
+        run: |
+          aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query "Stacks[0].Outputs" \
+            --output table

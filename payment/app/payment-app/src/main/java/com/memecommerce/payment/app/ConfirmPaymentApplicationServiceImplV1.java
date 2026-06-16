@@ -3,7 +3,7 @@ package com.memecommerce.payment.app;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
-import com.memecommerce.order.port.snapshot.OrderSnapshot;
+import com.memecommerce.order.port.usecase.snapshot.OrderSnapshot;
 import com.memecommerce.payment.app.plan.ConfirmPaymentPlan;
 import com.memecommerce.payment.app.policy.ConfirmPaymentPolicy;
 import com.memecommerce.payment.app.support.ItemTargetSnapshot;

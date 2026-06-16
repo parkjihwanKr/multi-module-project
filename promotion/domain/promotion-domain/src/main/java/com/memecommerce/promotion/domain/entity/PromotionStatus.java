@@ -9,10 +9,11 @@ import java.util.Set;
 
 public enum PromotionStatus {
   PAYMENT_PENDING("PAYMENT_PENDING"),
-  REQUESTED("REQUESTED"),
-  ACTIVE("ACTIVE"),
+  DRAFT_SUBMITTED("DRAFT_SUBMITTED"),
+  SCHEDULED("SCHEDULED"),
+  IN_PROGRESS("IN_PROGRESS"),
   ENDED("ENDED"),
-  REJECTED("REJECTED"),
+  DRAFT_REJECTED("DRAFT_REJECTED"),
   DELETED("DELETED");
 
   private final String code;
@@ -28,25 +29,31 @@ public enum PromotionStatus {
 
   @JsonCreator
   public static PromotionStatus from(String value) {
-    if (value == null) return REQUESTED;
+    if (value == null) return DRAFT_SUBMITTED;
     String code = value.trim().toUpperCase(Locale.ROOT);
+    if ("REQUESTED".equals(code) || "REVIEW_PENDING".equals(code)) return DRAFT_SUBMITTED;
+    if ("ACTIVE".equals(code)) return IN_PROGRESS;
+    if ("REJECTED".equals(code)) return DRAFT_REJECTED;
 
     for (PromotionStatus status : values()) {
       if (status.code.equals(code)) return status;
     }
 
-    return REQUESTED;
+    return DRAFT_SUBMITTED;
   }
 
   public static PromotionStatus fromCode(String value) {
     if (value == null) throw new PromotionCustomException(PromotionExceptionCode.NOT_EXIST_STATUS);
     String code = value.trim().toUpperCase(Locale.ROOT);
+    if ("REQUESTED".equals(code) || "REVIEW_PENDING".equals(code)) return DRAFT_SUBMITTED;
+    if ("ACTIVE".equals(code)) return IN_PROGRESS;
+    if ("REJECTED".equals(code)) return DRAFT_REJECTED;
 
     for (PromotionStatus status : values()) {
       if (status.code.equals(code)) return status;
     }
 
-    return REQUESTED;
+    return DRAFT_SUBMITTED;
   }
 
   public static boolean isValid(String value) {
@@ -61,7 +68,7 @@ public enum PromotionStatus {
   }
 
   public static void isDisplayStatus(PromotionStatus status){
-    Set<PromotionStatus> completedSet = Set.of(ENDED, ACTIVE);
+    Set<PromotionStatus> completedSet = Set.of(ENDED, IN_PROGRESS);
     for (PromotionStatus promotionStatus : completedSet) {
       if (status.equals(promotionStatus))
         return;
@@ -70,11 +77,11 @@ public enum PromotionStatus {
   }
 
   public static boolean isAllowedPatchStatus(PromotionStatus status){
-    return Set.of(REQUESTED, REJECTED).contains(status);
+    return Set.of(DRAFT_SUBMITTED, DRAFT_REJECTED).contains(status);
   }
 
   public static boolean isAvailableSoftDelete(PromotionStatus status) {
-    Set<PromotionStatus> availableSet = Set.of(ENDED, REJECTED, DELETED);
+    Set<PromotionStatus> availableSet = Set.of(ENDED, DRAFT_REJECTED, DELETED);
     for (PromotionStatus promotionStatus : availableSet) {
       if (status.equals(promotionStatus))
         return true;

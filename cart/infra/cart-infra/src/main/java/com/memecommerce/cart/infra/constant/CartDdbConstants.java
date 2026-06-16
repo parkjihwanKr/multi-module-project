@@ -11,6 +11,7 @@ public class CartDdbConstants {
   public static final String FIELD_QUANTITY = "quantity";
   public static final String FIELD_UNIT_PRICE = "unitPrice";
   public static final String FIELD_TOTAL_PRICE = "totalPrice";
+  public static final String FIELD_TOTAL_COUNT = "totalCount";
   public static final String FIELD_SELECTED = "selected";
   public static final String FIELD_CREATED_AT = "createdAt";
   public static final String FIELD_UPDATED_AT = "updatedAt";
@@ -25,6 +26,7 @@ public class CartDdbConstants {
   public static final String NAME_QUANTITY = "#quantity";
   public static final String NAME_UNIT_PRICE = "#unitPrice";
   public static final String NAME_TOTAL_PRICE = "#totalPrice";
+  public static final String NAME_TOTAL_COUNT = "#totalCount";
   public static final String NAME_SELECTED = "#selected";
   public static final String NAME_CREATED_AT = "#createdAt";
   public static final String NAME_UPDATED_AT = "#updatedAt";
@@ -33,7 +35,10 @@ public class CartDdbConstants {
   public static final String VALUE_USER_SUB = ":userSub";
   public static final String VALUE_QUANTITY = ":quantity";
   public static final String VALUE_TOTAL_PRICE = ":totalPrice";
+  public static final String VALUE_TOTAL_COUNT_DELTA = ":totalCountDelta";
+  public static final String VALUE_DELETE_COUNT = ":deleteCount";
   public static final String VALUE_UPDATED_AT = ":updatedAt";
+  public static final String VALUE_CREATED_AT = ":createdAt";
   public static final String VALUE_VER = ":ver";
   public static final String VALUE_VER_INC = ":verInc";
 
@@ -70,6 +75,10 @@ public class CartDdbConstants {
 
   public static final String CONDITION_EXISTS_ID =
       "attribute_exists(" + NAME_ID + ")";
+
+  public static final String CONDITION_SUMMARY_COUNT_CAN_DECREASE =
+      "attribute_not_exists(" + NAME_TOTAL_COUNT + ") OR "
+          + NAME_TOTAL_COUNT + " >= " + VALUE_DELETE_COUNT;
 
   public static final String CONDITION_EXISTS_ID_AND_VER =
       CONDITION_EXISTS_ID + " "

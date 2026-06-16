@@ -134,6 +134,7 @@ public class CartApplicationServiceImplV1 implements CartApplicationServiceV1 {
     commandService.hardDeleteByIdList(
         carts.stream()
             .map(Cart::getId)
-            .toList());
+            .toList(),
+        userIdentitySnapshot.getSub());
   }
 }

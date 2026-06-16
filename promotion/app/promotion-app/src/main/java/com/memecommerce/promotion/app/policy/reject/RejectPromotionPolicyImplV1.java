@@ -9,7 +9,7 @@ public class RejectPromotionPolicyImplV1 implements RejectPromotionPolicy {
 
   @Override
   public void validate(PromotionStatus status, PromotionCancelReason reason) {
-    if (status != PromotionStatus.REQUESTED) {
+    if (status != PromotionStatus.DRAFT_SUBMITTED) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
           "요청 상태의 프로모션만 거절할 수 있습니다.");

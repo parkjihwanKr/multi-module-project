@@ -1,5 +1,6 @@
 package com.memecommerce.user.port.export;
 
+import com.memecommerce.user.port.snapshot.MyPageUserIdentitySnapshot;
 import com.memecommerce.user.port.snapshot.UserFileIdentitySnapshot;
 import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
 import com.memecommerce.user.port.snapshot.UserSnapshot;
@@ -18,4 +19,5 @@ public interface UserQueryOutboundPortV1 {
   String getNickname(String sub);
   UserIdentitySnapshot getAdmin();
   UserIdentitySnapshot getSeller(String sub);
+  MyPageUserIdentitySnapshot getMyPageIdentitySnapshot(String sub);
 }

@@ -14,4 +14,5 @@ public interface EmojiQueryOutboundPortV1 {
   Map<String, EmojiPackImageSnapshot> getImageSnapshotsByIds(Set<String> ids);
   List<EmojiImageSummarySnapshot> getImageSummarySnapshotsByIds(List<String> ids);
   List<EmojiPackSnapshot> getSnapshotsByUpdatedAtIndex();
+  int getMyEmojiTotalCount(String ownerSub);
 }

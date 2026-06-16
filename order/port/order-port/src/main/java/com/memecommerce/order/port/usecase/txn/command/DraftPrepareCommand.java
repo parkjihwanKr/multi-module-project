@@ -19,6 +19,10 @@ public class DraftPrepareCommand {
   private final String productId;
   private final long quantity;
   private final long amount;
+  private final String itemName;
+  private final String itemCoverImageKey;
+  private final String itemOwnerSub;
+  private final String itemOwnerNickname;
 
   // ?섎졊???뺣낫
   private final String recipientName;
@@ -30,6 +34,7 @@ public class DraftPrepareCommand {
   private DraftPrepareCommand(
       String prevOrderId, String currentOrderId, String idempotencyKey,
       String orderedSub, OrderType orderType, String productId, long quantity, long amount,
+      String itemName, String itemCoverImageKey, String itemOwnerSub, String itemOwnerNickname,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
     DomainAssert.requireNonBlank("prevOrderId", prevOrderId);
@@ -51,6 +56,10 @@ public class DraftPrepareCommand {
     this.productId = productId;
     this.quantity = OrderAssert.requirePositiveQuantity(quantity);
     this.amount = amount;
+    this.itemName = itemName;
+    this.itemCoverImageKey = itemCoverImageKey;
+    this.itemOwnerSub = itemOwnerSub;
+    this.itemOwnerNickname = itemOwnerNickname;
 
     this.recipientName = recipientName;
     this.recipientAddress = recipientAddress;
@@ -72,6 +81,10 @@ public class DraftPrepareCommand {
         productId,
         amount,
         quantity,
+        null,
+        null,
+        null,
+        null,
         recipientName,
         recipientAddress,
         recipientPhoneNumber,
@@ -81,6 +94,7 @@ public class DraftPrepareCommand {
   public static DraftPrepareCommand of(
       String prevOrderId, String currentOrderId, String idempotencyKey,
       String orderedSub, OrderType orderType, String productId, long amount, long quantity,
+      String itemName, String itemCoverImageKey, String itemOwnerSub, String itemOwnerNickname,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
     return DraftPrepareCommand.builder()
@@ -92,11 +106,39 @@ public class DraftPrepareCommand {
         .productId(productId)
         .amount(amount)
         .quantity(quantity)
+        .itemName(itemName)
+        .itemCoverImageKey(itemCoverImageKey)
+        .itemOwnerSub(itemOwnerSub)
+        .itemOwnerNickname(itemOwnerNickname)
         .recipientName(recipientName)
         .recipientAddress(recipientAddress)
         .recipientPhoneNumber(recipientPhoneNumber)
         .shippingMemo(shippingMemo)
         .build();
+  }
+
+  public static DraftPrepareCommand of(
+      String prevOrderId, String currentOrderId, String idempotencyKey,
+      String orderedSub, OrderType orderType, String productId, long amount, long quantity,
+      String recipientName, String recipientAddress, String recipientPhoneNumber,
+      String shippingMemo) {
+    return of(
+        prevOrderId,
+        currentOrderId,
+        idempotencyKey,
+        orderedSub,
+        orderType,
+        productId,
+        amount,
+        quantity,
+        null,
+        null,
+        null,
+        null,
+        recipientName,
+        recipientAddress,
+        recipientPhoneNumber,
+        shippingMemo);
   }
 
   public boolean isOverwrite() {

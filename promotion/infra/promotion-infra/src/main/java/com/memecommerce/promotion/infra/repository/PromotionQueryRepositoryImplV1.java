@@ -3,11 +3,13 @@ package com.memecommerce.promotion.infra.repository;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.platform.aws.ddb.codec.CursorCodec;
 import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.entity.PromotionSummary;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.domain.entity.PromotionType;
 import com.memecommerce.promotion.infra.constants.PromotionDdbExpressions;
 import com.memecommerce.promotion.infra.constants.PromotionDdbSchema;
 import com.memecommerce.promotion.infra.mapper.PromotionItemMapper;
+import com.memecommerce.promotion.infra.mapper.PromotionSummaryMapper;
 import com.memecommerce.promotion.infra.validator.PromotionValidator;
 import com.memecommerce.promotion.port.repository.PromotionQueryRepositoryV1;
 import com.memecommerce.promotion.port.usecase.query.GetMyPromotionPageQuery;
@@ -150,7 +152,7 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
             GetPromotionSummaryPageRequest.DEFAULT_SIZE,
             GetPromotionSummaryPageRequest.MAX_SIZE);
 
-    // 2) ACTIVE Promotion 페이지 조회 조건 구성
+    // 2) IN_PROGRESS Promotion 페이지 조회 조건 구성
     Map<String, String> names = new HashMap<>();
     names.put(PromotionDdbExpressions.NAME_STATUS, PromotionDdbSchema.FIELD_STATUS);
     names.put(PromotionDdbExpressions.NAME_START_AT, PromotionDdbSchema.FIELD_START_AT);
@@ -263,6 +265,28 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
             .limit(size)
             .toList(),
         nextCursor);
+  }
+
+  @Override
+  public Optional<PromotionSummary> getSummaryBySub(String sub) {
+    validator.requireNonBlank("sub", sub);
+
+    Map<String, AttributeValue> item =
+        dynamoDbClient.getItem(
+                GetItemRequest.builder()
+                    .tableName(table)
+                    .key(Map.of(
+                        PromotionDdbSchema.FIELD_ID,
+                        stringAttr(PromotionSummary.idOf(sub))))
+                    .consistentRead(true)
+                    .build())
+            .item();
+
+    if (item == null || item.isEmpty()) {
+      return Optional.empty();
+    }
+
+    return Optional.ofNullable(PromotionSummaryMapper.toDomain(item));
   }
 
   @Override
@@ -406,8 +430,9 @@ public class PromotionQueryRepositoryImplV1 implements PromotionQueryRepositoryV
   private static List<PromotionStatus> registrationCandidateStatuses() {
     return List.of(
         PromotionStatus.PAYMENT_PENDING,
-        PromotionStatus.REQUESTED,
-        PromotionStatus.ACTIVE);
+        PromotionStatus.DRAFT_SUBMITTED,
+        PromotionStatus.SCHEDULED,
+        PromotionStatus.IN_PROGRESS);
   }
 
   private List<Promotion> queryRetentionTargets(

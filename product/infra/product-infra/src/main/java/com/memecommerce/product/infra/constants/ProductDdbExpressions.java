@@ -135,6 +135,46 @@ public final class ProductDdbExpressions {
         + ProductDdbTokens.VALUE_ONE;
   }
 
+  public static String updateCreateProductSummary(boolean hasStatusCount) {
+    String expression = "SET "
+        + ProductDdbTokens.NAME_USER_SUB + " = if_not_exists("
+        + ProductDdbTokens.NAME_USER_SUB + ", " + ProductDdbTokens.VALUE_USER_SUB + "), "
+        + ProductDdbTokens.NAME_CREATED_AT + " = if_not_exists("
+        + ProductDdbTokens.NAME_CREATED_AT + ", " + ProductDdbTokens.VALUE_CREATED_AT + "), "
+        + ProductDdbTokens.NAME_UPDATED_AT + " = " + ProductDdbTokens.VALUE_UPDATED_AT + ", "
+        + ProductDdbTokens.NAME_VIEW_COUNT + " = if_not_exists("
+        + ProductDdbTokens.NAME_VIEW_COUNT + ", " + ProductDdbTokens.VALUE_ZERO + ") "
+        + "ADD " + ProductDdbTokens.NAME_TOTAL_COUNT + " " + ProductDdbTokens.VALUE_ONE;
+
+    if (hasStatusCount) {
+      expression += ", " + ProductDdbTokens.NAME_STATUS_COUNT + " " + ProductDdbTokens.VALUE_ONE;
+    }
+    return expression;
+  }
+
+  public static String updateTouchProductSummary() {
+    return "SET " + ProductDdbTokens.NAME_UPDATED_AT + " = "
+        + ProductDdbTokens.VALUE_UPDATED_AT;
+  }
+
+  public static String updateProductSummaryStatusTransition(boolean hasFromStatus, boolean hasToStatus) {
+    String expression = updateTouchProductSummary();
+
+    if (hasFromStatus) {
+      expression += ", " + ProductDdbTokens.NAME_FROM_STATUS_COUNT + " = if_not_exists("
+          + ProductDdbTokens.NAME_FROM_STATUS_COUNT + ", " + ProductDdbTokens.VALUE_ZERO + ") - "
+          + ProductDdbTokens.VALUE_ONE;
+    }
+
+    if (hasToStatus) {
+      expression += ", " + ProductDdbTokens.NAME_TO_STATUS_COUNT + " = if_not_exists("
+          + ProductDdbTokens.NAME_TO_STATUS_COUNT + ", " + ProductDdbTokens.VALUE_ZERO + ") + "
+          + ProductDdbTokens.VALUE_ONE;
+    }
+
+    return expression;
+  }
+
   public static String updateSetTxnProductFields() {
     return "SET "
         + ProductDdbTokens.NAME_NAME + " = " + ProductDdbTokens.VALUE_NAME
@@ -181,6 +221,7 @@ public final class ProductDdbExpressions {
     names.put(ProductDdbTokens.NAME_SEARCHABLE, ProductDdbSchema.FIELD_SEARCHABLE);
     names.put(ProductDdbTokens.NAME_SEARCH_BOOST_SCORE, ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE);
     names.put(ProductDdbTokens.NAME_VIEW_COUNT, ProductDdbSchema.FIELD_VIEW_COUNT);
+    names.put(ProductDdbTokens.NAME_TOTAL_COUNT, ProductDdbSchema.FIELD_TOTAL_COUNT);
     names.put(ProductDdbTokens.NAME_STATUS, ProductDdbSchema.FIELD_STATUS);
     names.put(ProductDdbTokens.NAME_CREATED_AT, ProductDdbSchema.FIELD_CREATED_AT);
     names.put(ProductDdbTokens.NAME_UPDATED_AT, ProductDdbSchema.FIELD_UPDATED_AT);
@@ -193,6 +234,39 @@ public final class ProductDdbExpressions {
     names.put(ProductDdbTokens.NAME_VER, ProductDdbSchema.FIELD_VER);
     names.put(ProductDdbTokens.NAME_SALE_START_AT, ProductDdbSchema.FIELD_SALE_START_AT);
     names.put(ProductDdbTokens.NAME_SALE_END_AT, ProductDdbSchema.FIELD_SALE_END_AT);
+    return names;
+  }
+
+  public static Map<String, String> namesForProductSummaryFields(String statusCountName) {
+    Map<String, String> names = new LinkedHashMap<>();
+    names.put(ProductDdbTokens.NAME_USER_SUB, ProductDdbSchema.FIELD_USER_SUB);
+    names.put(ProductDdbTokens.NAME_CREATED_AT, ProductDdbSchema.FIELD_CREATED_AT);
+    names.put(ProductDdbTokens.NAME_UPDATED_AT, ProductDdbSchema.FIELD_UPDATED_AT);
+    names.put(ProductDdbTokens.NAME_VIEW_COUNT, ProductDdbSchema.FIELD_VIEW_COUNT);
+    names.put(ProductDdbTokens.NAME_TOTAL_COUNT, ProductDdbSchema.FIELD_TOTAL_COUNT);
+    if (statusCountName != null) {
+      names.put(ProductDdbTokens.NAME_STATUS_COUNT, statusCountName);
+    }
+    return names;
+  }
+
+  public static Map<String, String> namesForProductSummaryTouch() {
+    Map<String, String> names = new LinkedHashMap<>();
+    names.put(ProductDdbTokens.NAME_UPDATED_AT, ProductDdbSchema.FIELD_UPDATED_AT);
+    return names;
+  }
+
+  public static Map<String, String> namesForProductSummaryStatusTransition(
+      String fromStatusCountName,
+      String toStatusCountName
+  ) {
+    Map<String, String> names = namesForProductSummaryTouch();
+    if (fromStatusCountName != null) {
+      names.put(ProductDdbTokens.NAME_FROM_STATUS_COUNT, fromStatusCountName);
+    }
+    if (toStatusCountName != null) {
+      names.put(ProductDdbTokens.NAME_TO_STATUS_COUNT, toStatusCountName);
+    }
     return names;
   }
 

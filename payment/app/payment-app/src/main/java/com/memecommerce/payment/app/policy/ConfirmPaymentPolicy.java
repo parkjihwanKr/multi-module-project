@@ -1,6 +1,6 @@
 package com.memecommerce.payment.app.policy;
 
-import com.memecommerce.order.port.snapshot.OrderSnapshot;
+import com.memecommerce.order.port.usecase.snapshot.OrderSnapshot;
 import com.memecommerce.payment.app.plan.ConfirmPaymentPlan;
 import com.memecommerce.payment.app.support.ItemTargetSnapshot;
 import com.memecommerce.payment.port.usecase.request.ConfirmOrderPaymentRequest;

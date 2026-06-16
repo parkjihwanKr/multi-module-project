@@ -6,4 +6,6 @@ import java.util.List;
 
 public interface CartQueryOutboundPortV1 {
   List<CartSnapshot> getSnapshot(GetCartQuery query);
+  int getMyCartTotalCount(String sub);
+
 }

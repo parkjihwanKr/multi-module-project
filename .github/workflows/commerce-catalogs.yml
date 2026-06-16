@@ -1,0 +1,29 @@
+name: Commerce Catalogs
+
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'commerce-catalog/**'
+#      - 'commerce-catalog-outbox/**'
+#      - 'infra/cfn/commercecatalog/commerce.catalog.yml'
+#      - '.github/workflows/commerce-catalogs.yml'
+#      - '.github/workflows/commerce-catalog-adapters.yml'
+#      - '.github/workflows/cfn-setup-commerce-catalog.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  commerce-catalog-adapters:
+    uses: ./.github/workflows/commerce-catalog-adapters.yml
+    secrets: inherit
+
+  cfn-setup-commerce-catalog:
+    if: github.event_name == 'push'
+    needs: commerce-catalog-adapters
+    uses: ./.github/workflows/cfn-setup-commerce-catalog.yml
+    secrets: inherit
+    with:
+      artifact_key: ${{ needs.commerce-catalog-adapters.outputs.artifact_key }}

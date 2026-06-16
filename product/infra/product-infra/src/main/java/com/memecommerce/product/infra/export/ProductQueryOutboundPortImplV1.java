@@ -8,7 +8,6 @@ import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.repository.ProductQueryRepositoryV1;
 import com.memecommerce.product.port.snapshot.ProductSalesSnapshot;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -39,8 +38,8 @@ public class ProductQueryOutboundPortImplV1 implements ProductQueryOutboundPortV
   }
 
   @Override
-  public List<ProductSnapshot> getSnapshotsByUpdatedAtIndex() {
-    return null;
+  public int getMyProductTotalCount(String sub) {
+    return productQueryRepository.getMyProductTotalCount(sub);
   }
 
   private Product findById(String productId){

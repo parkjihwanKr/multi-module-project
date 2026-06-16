@@ -29,7 +29,7 @@ public class PromotionFactory {
         .targetId(targetId)
         .userSub(userSub)
         .type(type)
-        .status(PromotionStatus.REQUESTED)
+        .status(PromotionStatus.DRAFT_SUBMITTED)
         .title(title)
         .description(description)
         .promotionFee(promotionFee)

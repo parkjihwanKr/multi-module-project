@@ -1,10 +1,12 @@
 package com.memecommerce.cart.infra.repository;
 
 import com.memecommerce.cart.domain.entity.Cart;
+import com.memecommerce.cart.domain.entity.CartSummary;
 import com.memecommerce.cart.domain.exception.CartCustomException;
 import com.memecommerce.cart.domain.exception.CartExceptionCode;
 import com.memecommerce.cart.infra.constant.CartDdbConstants;
 import com.memecommerce.cart.infra.mapper.CartItemMapper;
+import com.memecommerce.cart.infra.mapper.CartSummaryMapper;
 import com.memecommerce.cart.infra.validator.CartValidator;
 import com.memecommerce.cart.port.repository.CartQueryRepositoryV1;
 import com.memecommerce.cart.port.usecase.query.GetCartSummaryPageQuery;
@@ -70,6 +72,32 @@ public class CartQueryRepositoryImplV1 implements CartQueryRepositoryV1 {
 
     // 6) 조회된 Item을 도메인 객체로 변환
     return Optional.of(CartItemMapper.toDomain(response.item()));
+  }
+
+  private Optional<CartSummary> findSummaryBySub(String sub) {
+    validator.validateSub(sub);
+
+    GetItemResponse response;
+    try {
+      response = dynamoDbClient.getItem(
+          GetItemRequest.builder()
+              .tableName(table)
+              .key(CartRepositorySupport.pk(CartSummary.idOf(sub)))
+              .build());
+    } catch (DynamoDbException ddbException) {
+      throw new CartCustomException(CartExceptionCode.DDB_ERROR);
+    }
+
+    if (response.item() == null || response.item().isEmpty()) return Optional.empty();
+
+    return Optional.of(CartSummaryMapper.toDomain(response.item()));
+  }
+
+  @Override
+  public int getMyCartTotalCount(String sub) {
+    return findSummaryBySub(sub)
+        .map(summary -> Math.max(summary.getTotalCount(), 0))
+        .orElse(0);
   }
 
   @Override

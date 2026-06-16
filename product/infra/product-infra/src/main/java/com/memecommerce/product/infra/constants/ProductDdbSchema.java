@@ -18,6 +18,14 @@ public final class ProductDdbSchema {
   public static final String FIELD_SEARCHABLE = "searchable";
   public static final String FIELD_SEARCH_BOOST_SCORE = "searchBoostScore";
   public static final String FIELD_VIEW_COUNT = "viewCount";
+  public static final String FIELD_TOTAL_COUNT = "totalCount";
+  public static final String FIELD_ACTIVE_COUNT = "activeCount";
+  public static final String FIELD_ON_SALE_COUNT = "onSaleCount";
+  public static final String FIELD_COMING_SOON_COUNT = "comingSoonCount";
+  public static final String FIELD_SOLD_OUT_COUNT = "soldOutCount";
+  public static final String FIELD_REVIEW_PENDING_COUNT = "reviewPendingCount";
+  public static final String FIELD_REJECTED_COUNT = "rejectedCount";
+  public static final String FIELD_DELETED_COUNT = "deletedCount";
   public static final String FIELD_STATUS = "status";
   public static final String FIELD_CREATED_AT = "createdAt";
   public static final String FIELD_UPDATED_AT = "updatedAt";
