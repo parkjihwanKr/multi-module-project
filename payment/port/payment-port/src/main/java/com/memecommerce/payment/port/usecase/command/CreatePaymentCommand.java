@@ -61,13 +61,11 @@ public class CreatePaymentCommand {
       String providerPaymentKey,
       String providerStatus) {
 
-    // 1) ?⑤벏????명??野꺜筌?
     ValidationAssert.ValidationErrors errors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("orderId", orderId),
             () -> ValidationAssert.requireNonBlank("itemTargetId", itemTargetId));
 
-    // 2) Payment ?袁⑤굡 野꺜筌?
     ValidationAssert.ValidationErrors paymentErrors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey),
@@ -77,10 +75,8 @@ public class CreatePaymentCommand {
             () -> ValidationAssert.requireNonBlank("providerPaymentKey", providerPaymentKey),
             () -> ValidationAssert.requireNonBlank("providerStatus", providerStatus));
 
-    // 3) ?癒?쑎 癰귣쵑鍮
     errors.merge(paymentErrors);
 
-    // 4) 野껉퀣????됱뇚嚥?癰궰??
     if (errors.hasErrors()) {
       throw new PaymentCustomException(
           PaymentExceptionCode.REQUIRED_FIELDS,

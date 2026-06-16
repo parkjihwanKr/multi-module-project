@@ -1,11 +1,11 @@
 # Product API Documentation
 
-> 기준 파일: Product Lambda Handler, ProductRequestDto, ProductApiConverter, ProductApiParser, ProductSearchQueryParamParser, SearchProductQueryParams  
-> 문서 파일명: `product-api-documentation.md`
+> 湲곗? ?뚯씪: Product Lambda Handler, ProductRequestDto, ProductApiConverter, ProductApiParser  
+> 臾몄꽌 ?뚯씪紐? `product-api-documentation.md`
 
 ---
 
-## 1. 공통 사항
+## 1. 怨듯넻 ?ы빆
 
 ### 1.1 Base Path
 
@@ -13,30 +13,30 @@
 /v1/products
 ```
 
-### 1.2 인증 방식
+### 1.2 ?몄쬆 諛⑹떇
 
-대부분의 Product API는 JWT 기반 인증 정보를 사용한다.
+?遺遺꾩쓽 Product API??JWT 湲곕컲 ?몄쬆 ?뺣낫瑜??ъ슜?쒕떎.
 
 ```http
 Authorization: Bearer {accessToken}
 ```
 
-Handler 기준으로 `AuthClaims.extractSub(...)`를 통해 사용자 식별자 `sub`를 추출한다.
+Handler 湲곗??쇰줈 `AuthClaims.extractSub(...)`瑜??듯빐 ?ъ슜???앸퀎??`sub`瑜?異붿텧?쒕떎.
 
-단, 현재 Handler 기준으로 아래 API는 인증 검증이 없다.
+?? ?꾩옱 Handler 湲곗??쇰줈 ?꾨옒 API???몄쬆 寃利앹씠 ?녿떎.
 
-| API | 인증 |
+| API | ?몄쬆 |
 |---|---|
-| `GET /v1/products/search` | Handler 기준 인증 없음 |
-| `GET /v1/products/health` | Handler 기준 인증 없음 |
+| `GET /v1/products/search` | Handler 湲곗? ?몄쬆 ?놁쓬 |
+| `GET /v1/products/health` | Handler 湲곗? ?몄쬆 ?놁쓬 |
 
-### 1.3 멱등성 키
+### 1.3 硫깅벑????
 
-현재 Product API 문서 기준으로 멱등성 키를 Header 또는 Body에서 받는 API는 없다.
+?꾩옱 Product API 臾몄꽌 湲곗??쇰줈 硫깅벑???ㅻ? Header ?먮뒗 Body?먯꽌 諛쏅뒗 API???녿떎.
 
-### 1.4 공통 성공 응답 형식
+### 1.4 怨듯넻 ?깃났 ?묐떟 ?뺤떇
 
-대부분의 성공 응답은 `StandardResponse.ok(...)` 형태로 감싸서 반환한다.
+?遺遺꾩쓽 ?깃났 ?묐떟? `StandardResponse.ok(...)` ?뺥깭濡?媛먯떥??諛섑솚?쒕떎.
 
 ```json
 {
@@ -45,51 +45,51 @@ Handler 기준으로 `AuthClaims.extractSub(...)`를 통해 사용자 식별자 
 }
 ```
 
-단, `soft-delete`, `restore` 계열은 `204 No Content` 응답을 반환한다.
+?? `soft-delete`, `restore` 怨꾩뿴? `204 No Content` ?묐떟??諛섑솚?쒕떎.
 
-### 1.5 공통 에러 응답
+### 1.5 怨듯넻 ?먮윭 ?묐떟
 
-| 상황 | 응답 |
+| ?곹솴 | ?묐떟 |
 |---|---|
-| 인증 정보 없음 | `403 Forbidden` |
-| 요청 값 검증 실패 | `400 Bad Request` |
-| Bean Validation 실패 | `400 Bad Request` / `VALIDATION_ERROR` |
-| 리소스 없음 | `404 Not Found` |
-| 도메인 비즈니스 예외 | `DomainErrorHttpMapper` 기준 상태 코드 |
-| 조건부 업데이트 충돌 | `409 Conflict` |
-| 알 수 없는 서버 오류 | `500 Internal Server Error` |
+| ?몄쬆 ?뺣낫 ?놁쓬 | `403 Forbidden` |
+| ?붿껌 媛?寃利??ㅽ뙣 | `400 Bad Request` |
+| Bean Validation ?ㅽ뙣 | `400 Bad Request` / `VALIDATION_ERROR` |
+| 由ъ냼???놁쓬 | `404 Not Found` |
+| ?꾨찓??鍮꾩쫰?덉뒪 ?덉쇅 | `DomainErrorHttpMapper` 湲곗? ?곹깭 肄붾뱶 |
+| 議곌굔遺 ?낅뜲?댄듃 異⑸룎 | `409 Conflict` |
+| ?????녿뒗 ?쒕쾭 ?ㅻ쪟 | `500 Internal Server Error` |
 
 ---
 
-## 2. 상품 초안 생성 API
+## 2. ?곹뭹 珥덉븞 ?앹꽦 API
 
-### 2.1 기본 정보
+### 2.1 湲곕낯 ?뺣낫
 
 ```http
 POST /v1/products/drafts
 ```
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Lambda Function Name | `create-product-draft-adapters` |
 | Handler | `CreateProductDraftHandler` |
-| 인증 | 필요 |
-| 요청 Body | JSON |
-| 응답 Body | `StandardResponse<CreateProductDraftResponse>` |
+| ?몄쬆 | ?꾩슂 |
+| ?붿껌 Body | JSON |
+| ?묐떟 Body | `StandardResponse<CreateProductDraftResponse>` |
 
-### 2.2 요청 Header
+### 2.2 ?붿껌 Header
 
 ```http
 Authorization: Bearer {accessToken}
 Content-Type: application/json
 ```
 
-### 2.3 요청 Body
+### 2.3 ?붿껌 Body
 
 ```json
 {
-  "name": "상품명",
-  "description": "상품 설명",
+  "name": "?곹뭹紐?,
+  "description": "?곹뭹 ?ㅻ챸",
   "quantity": 10,
   "price": "12000",
   "categories": "EMOJI",
@@ -127,42 +127,42 @@ Content-Type: application/json
 }
 ```
 
-### 2.4 요청 필드
+### 2.4 ?붿껌 ?꾨뱶
 
-| 필드 | 타입 | 필수 여부 | 설명 |
+| ?꾨뱶 | ???| ?꾩닔 ?щ? | ?ㅻ챸 |
 |---|---:|---:|---|
-| `name` | String | 권장 | 상품명 |
-| `description` | String | 선택 | 상품 설명 |
-| `quantity` | Long | 권장 | 상품 수량 |
-| `price` | String | 필수 | 상품 가격. API에서는 String으로 받고 App 계층으로 넘길 때 BigDecimal로 변환 |
-| `categories` | String | 선택 | 상품 카테고리 |
-| `coverImageKey` | String | 권장 | 대표 이미지 S3 Key |
-| `imageKeyList` | List<String> | 선택 | 이미지 S3 Key 목록 |
-| `certificateKeyList` | List<String> | 선택 | 인증서 S3 Key 목록 |
-| `images` | List<S3ObjectMeta> | 선택 | 이미지 메타데이터 목록 |
-| `certificates` | List<S3ObjectMeta> | 선택 | 인증서 메타데이터 목록 |
-| `isCertificateVisible` | boolean | 선택 | 인증서 노출 여부 |
-| `productTags` | List<String> | 권장 | 상품 태그 목록 |
-| `searchable` | boolean | 선택 | 검색 노출 여부 |
-| `searchBoostScore` | Long | 선택 | 검색 가중치 점수 |
+| `name` | String | 沅뚯옣 | ?곹뭹紐?|
+| `description` | String | ?좏깮 | ?곹뭹 ?ㅻ챸 |
+| `quantity` | Long | 沅뚯옣 | ?곹뭹 ?섎웾 |
+| `price` | String | ?꾩닔 | ?곹뭹 媛寃? API?먯꽌??String?쇰줈 諛쏄퀬 App 怨꾩링?쇰줈 ?섍만 ??BigDecimal濡?蹂??|
+| `categories` | String | ?좏깮 | ?곹뭹 移댄뀒怨좊━ |
+| `coverImageKey` | String | 沅뚯옣 | ????대?吏 S3 Key |
+| `imageKeyList` | List<String> | ?좏깮 | ?대?吏 S3 Key 紐⑸줉 |
+| `certificateKeyList` | List<String> | ?좏깮 | ?몄쬆??S3 Key 紐⑸줉 |
+| `images` | List<S3ObjectMeta> | ?좏깮 | ?대?吏 硫뷀??곗씠??紐⑸줉 |
+| `certificates` | List<S3ObjectMeta> | ?좏깮 | ?몄쬆??硫뷀??곗씠??紐⑸줉 |
+| `isCertificateVisible` | boolean | ?좏깮 | ?몄쬆???몄텧 ?щ? |
+| `productTags` | List<String> | 沅뚯옣 | ?곹뭹 ?쒓렇 紐⑸줉 |
+| `searchable` | boolean | ?좏깮 | 寃???몄텧 ?щ? |
+| `searchBoostScore` | Long | ?좏깮 | 寃??媛以묒튂 ?먯닔 |
 
-### 2.5 검증 조건
+### 2.5 寃利?議곌굔
 
-| 필드 | 조건 |
+| ?꾨뱶 | 議곌굔 |
 |---|---|
-| `name` | 1자 이상 30자 이하 |
-| `description` | 1000자 이하 |
-| `quantity` | 0보다 커야 함 |
-| `price` | 1자 이상 32자 이하, 숫자 형식, 0보다 커야 함 |
-| `categories` | 32자 이하 |
-| `coverImageKey` | 1자 이상 512자 이하 |
-| `imageKeyList` | 최대 20개, 각 요소 1자 이상 512자 이하 |
-| `certificateKeyList` | 최대 20개, 각 요소 1자 이상 512자 이하 |
-| `images` | 최대 20개 |
-| `certificates` | 최대 20개 |
-| `productTags` | 최소 1개, 최대 3개 |
+| `name` | 1???댁긽 30???댄븯 |
+| `description` | 1000???댄븯 |
+| `quantity` | 0蹂대떎 而ㅼ빞 ??|
+| `price` | 1???댁긽 32???댄븯, ?レ옄 ?뺤떇, 0蹂대떎 而ㅼ빞 ??|
+| `categories` | 32???댄븯 |
+| `coverImageKey` | 1???댁긽 512???댄븯 |
+| `imageKeyList` | 理쒕? 20媛? 媛??붿냼 1???댁긽 512???댄븯 |
+| `certificateKeyList` | 理쒕? 20媛? 媛??붿냼 1???댁긽 512???댄븯 |
+| `images` | 理쒕? 20媛?|
+| `certificates` | 理쒕? 20媛?|
+| `productTags` | 理쒖냼 1媛? 理쒕? 3媛?|
 
-### 2.6 성공 응답 예시
+### 2.6 ?깃났 ?묐떟 ?덉떆
 
 ```json
 {
@@ -176,43 +176,43 @@ Content-Type: application/json
 
 ---
 
-## 3. 상품 상세 조회 API
+## 3. ?곹뭹 ?곸꽭 議고쉶 API
 
-### 3.1 기본 정보
+### 3.1 湲곕낯 ?뺣낫
 
 ```http
 GET /v1/products/{id}
 ```
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Lambda Function Name | `get-product-details-adapters` |
 | Handler | `GetProductDetailsHandler` |
-| 인증 | 필요 |
-| 요청 Body | 없음 |
-| 응답 Body | `StandardResponse<GetProductResponse>` |
+| ?몄쬆 | ?꾩슂 |
+| ?붿껌 Body | ?놁쓬 |
+| ?묐떟 Body | `StandardResponse<GetProductResponse>` |
 
 ### 3.2 Path Parameter
 
-| 이름 | 타입 | 필수 여부 | 설명 |
+| ?대쫫 | ???| ?꾩닔 ?щ? | ?ㅻ챸 |
 |---|---:|---:|---|
-| `id` | String | 필수 | 조회할 상품 ID |
+| `id` | String | ?꾩닔 | 議고쉶???곹뭹 ID |
 
-### 3.3 요청 Header
+### 3.3 ?붿껌 Header
 
 ```http
 Authorization: Bearer {accessToken}
 ```
 
-### 3.4 성공 응답 예시
+### 3.4 ?깃났 ?묐떟 ?덉떆
 
 ```json
 {
   "ok": true,
   "data": {
     "id": "product-001",
-    "name": "상품명",
-    "description": "상품 설명",
+    "name": "?곹뭹紐?,
+    "description": "?곹뭹 ?ㅻ챸",
     "quantity": 10,
     "price": "12000",
     "status": "ON_SALE",
@@ -233,23 +233,23 @@ Authorization: Bearer {accessToken}
 
 ---
 
-## 4. 상품 요약 목록 조회 API
+## 4. ?곹뭹 ?붿빟 紐⑸줉 議고쉶 API
 
-### 4.1 기본 정보
+### 4.1 湲곕낯 ?뺣낫
 
 ```http
 GET /v1/products/summarized
 ```
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Lambda Function Name | `get-product-summary-page-adapters` |
 | Handler | `GetProductSummaryPageHandler` |
-| 인증 | 필요 |
-| 요청 Body | 없음 |
-| 응답 Body | `StandardResponse<PageResult<GetSummarizedProductResponse>>` |
+| ?몄쬆 | ?꾩슂 |
+| ?붿껌 Body | ?놁쓬 |
+| ?묐떟 Body | `StandardResponse<PageResult<GetSummarizedProductResponse>>` |
 
-### 4.2 요청 Header
+### 4.2 ?붿껌 Header
 
 ```http
 Authorization: Bearer {accessToken}
@@ -261,38 +261,38 @@ Authorization: Bearer {accessToken}
 GET /v1/products/summarized?cursor=xxx&size=20&status=ON_SALE&mine=true
 ```
 
-| 이름 | 타입 | 필수 여부 | 설명 |
+| ?대쫫 | ???| ?꾩닔 ?щ? | ?ㅻ챸 |
 |---|---:|---:|---|
-| `cursor` | String | 선택 | 커서 기반 페이지 조회용 cursor |
-| `size` | String / Number | 선택 | 페이지 크기 |
-| `mine` | String | 선택 | 내 상품만 조회할지 여부 |
-| `status` | String | 선택 | 상품 상태 |
-| `index` | String | 선택 | 조회 인덱스 |
-| `asc` | String | 선택 | 오름차순 여부 |
-| `statusPrefix` | String | 선택 | 상태 Prefix 조건 |
-| `name` | String | 선택 | 상품명 조건 |
-| `namePrefix` | String | 선택 | 상품명 Prefix 조건 |
-| `priceFrom` | String | 선택 | 최소 가격 |
-| `priceTo` | String | 선택 | 최대 가격 |
-| `createdFrom` | String | 선택 | 생성일 시작 조건 |
-| `createdTo` | String | 선택 | 생성일 종료 조건 |
-| `updatedFrom` | String | 선택 | 수정일 시작 조건 |
-| `updatedTo` | String | 선택 | 수정일 종료 조건 |
+| `cursor` | String | ?좏깮 | 而ㅼ꽌 湲곕컲 ?섏씠吏 議고쉶??cursor |
+| `size` | String / Number | ?좏깮 | ?섏씠吏 ?ш린 |
+| `mine` | String | ?좏깮 | ???곹뭹留?議고쉶?좎? ?щ? |
+| `status` | String | ?좏깮 | ?곹뭹 ?곹깭 |
+| `index` | String | ?좏깮 | 議고쉶 ?몃뜳??|
+| `asc` | String | ?좏깮 | ?ㅻ쫫李⑥닚 ?щ? |
+| `statusPrefix` | String | ?좏깮 | ?곹깭 Prefix 議곌굔 |
+| `name` | String | ?좏깮 | ?곹뭹紐?議곌굔 |
+| `namePrefix` | String | ?좏깮 | ?곹뭹紐?Prefix 議곌굔 |
+| `priceFrom` | String | ?좏깮 | 理쒖냼 媛寃?|
+| `priceTo` | String | ?좏깮 | 理쒕? 媛寃?|
+| `createdFrom` | String | ?좏깮 | ?앹꽦???쒖옉 議곌굔 |
+| `createdTo` | String | ?좏깮 | ?앹꽦??醫낅즺 議곌굔 |
+| `updatedFrom` | String | ?좏깮 | ?섏젙???쒖옉 議곌굔 |
+| `updatedTo` | String | ?좏깮 | ?섏젙??醫낅즺 議곌굔 |
 
-### 4.4 QueryString 검증 조건
+### 4.4 QueryString 寃利?議곌굔
 
-| 필드 | 조건 |
+| ?꾨뱶 | 議곌굔 |
 |---|---|
-| `cursor` | 값이 있으면 커서 파서가 처리할 수 있는 형식 |
-| `size` | 값이 있으면 숫자 형식 |
-| `mine` | 값이 있으면 boolean으로 해석 가능한 형식 |
-| `asc` | 값이 있으면 boolean으로 해석 가능한 형식 |
-| `priceFrom` | 값이 있으면 숫자 형식 |
-| `priceTo` | 값이 있으면 숫자 형식 |
-| `createdFrom`, `createdTo` | 값이 있으면 날짜/시간 필터로 해석 가능한 형식 |
-| `updatedFrom`, `updatedTo` | 값이 있으면 날짜/시간 필터로 해석 가능한 형식 |
+| `cursor` | 媛믪씠 ?덉쑝硫?而ㅼ꽌 ?뚯꽌媛 泥섎━?????덈뒗 ?뺤떇 |
+| `size` | 媛믪씠 ?덉쑝硫??レ옄 ?뺤떇 |
+| `mine` | 媛믪씠 ?덉쑝硫?boolean?쇰줈 ?댁꽍 媛?ν븳 ?뺤떇 |
+| `asc` | 媛믪씠 ?덉쑝硫?boolean?쇰줈 ?댁꽍 媛?ν븳 ?뺤떇 |
+| `priceFrom` | 媛믪씠 ?덉쑝硫??レ옄 ?뺤떇 |
+| `priceTo` | 媛믪씠 ?덉쑝硫??レ옄 ?뺤떇 |
+| `createdFrom`, `createdTo` | 媛믪씠 ?덉쑝硫??좎쭨/?쒓컙 ?꾪꽣濡??댁꽍 媛?ν븳 ?뺤떇 |
+| `updatedFrom`, `updatedTo` | 媛믪씠 ?덉쑝硫??좎쭨/?쒓컙 ?꾪꽣濡??댁꽍 媛?ν븳 ?뺤떇 |
 
-### 4.5 성공 응답 예시
+### 4.5 ?깃났 ?묐떟 ?덉떆
 
 ```json
 {
@@ -301,8 +301,8 @@ GET /v1/products/summarized?cursor=xxx&size=20&status=ON_SALE&mine=true
     "items": [
       {
         "id": "product-001",
-        "name": "상품명",
-        "description": "상품 설명",
+        "name": "?곹뭹紐?,
+        "description": "?곹뭹 ?ㅻ챸",
         "price": "12000",
         "categories": "EMOJI",
         "ownerNickname": "seller",
@@ -323,128 +323,41 @@ GET /v1/products/summarized?cursor=xxx&size=20&status=ON_SALE&mine=true
 }
 ```
 
-### 4.6 응답 Item 필드
+### 4.6 ?묐떟 Item ?꾨뱶
 
-| 필드 | 타입 | 설명 |
+| ?꾨뱶 | ???| ?ㅻ챸 |
 |---|---:|---|
-| `id` | String | 상품 ID |
-| `name` | String | 상품명 |
-| `description` | String | 상품 설명 |
-| `price` | BigDecimal | 상품 가격 |
-| `categories` | ProductCategory | 상품 카테고리 |
-| `ownerNickname` | String | 상품 소유자 닉네임 |
-| `createdAt` | String | 상품 생성 시각 |
-| `certificateKeyList` | List<String> | 인증서 S3 Key 목록 |
-| `imageKeyList` | List<String> | 이미지 S3 Key 목록 |
-| `coverImageKey` | String | 대표 이미지 S3 Key |
-| `certVisibility` | boolean | 인증서 노출 여부 |
+| `id` | String | ?곹뭹 ID |
+| `name` | String | ?곹뭹紐?|
+| `description` | String | ?곹뭹 ?ㅻ챸 |
+| `price` | BigDecimal | ?곹뭹 媛寃?|
+| `categories` | ProductCategory | ?곹뭹 移댄뀒怨좊━ |
+| `ownerNickname` | String | ?곹뭹 ?뚯쑀???됰꽕??|
+| `createdAt` | String | ?곹뭹 ?앹꽦 ?쒓컖 |
+| `certificateKeyList` | List<String> | ?몄쬆??S3 Key 紐⑸줉 |
+| `imageKeyList` | List<String> | ?대?吏 S3 Key 紐⑸줉 |
+| `coverImageKey` | String | ????대?吏 S3 Key |
+| `certVisibility` | boolean | ?몄쬆???몄텧 ?щ? |
 
 ---
 
-## 5. 상품 검색 API
+## 6. ?곹뭹紐?以묐났 ?뺤씤 API
 
-### 5.1 기본 정보
-
-```http
-GET /v1/products/search
-```
-
-| 항목 | 값 |
-|---|---|
-| Lambda Function Name | `search-products-adapters` |
-| Handler | `SearchProductsHandler` |
-| 인증 | Handler 기준 인증 없음 |
-| 요청 Body | 없음 |
-| 응답 Body | `StandardResponse<PageResult<SearchProductsResponse>>` |
-
-### 5.2 QueryString Parameters
-
-```http
-GET /v1/products/search?title=dddd&category=EMOJI&tags=CUTE,FUNNY&minPrice=1000&maxPrice=30000&sort=RELEVANCE&limit=20&nextToken=xxx
-```
-
-| 이름 | 타입 | 필수 여부 | 기본값 | 설명 |
-|---|---:|---:|---:|---|
-| `title` | String | 선택 | null | 검색어 |
-| `category` | String | 선택 | null | 상품 카테고리 |
-| `tags` | String | 선택 | 빈 목록 | 콤마 구분 태그 목록 |
-| `minPrice` | String / Number | 선택 | null | 최소 가격 |
-| `maxPrice` | String / Number | 선택 | null | 최대 가격 |
-| `sort` | String | 선택 | `RELEVANCE` | 정렬 조건 |
-| `limit` | String / Number | 선택 | `20` | 조회 개수 |
-| `nextToken` | String | 선택 | null | 다음 페이지 토큰 |
-
-### 5.3 QueryString 검증 조건
-
-| 필드 | 조건 |
-|---|---|
-| `tags` | 콤마(`,`) 기준으로 분리하고 blank 값은 제외 |
-| `minPrice` | 숫자 형식, 0 이상 |
-| `maxPrice` | 숫자 형식, 0 이상 |
-| `minPrice`, `maxPrice` | 둘 다 있으면 `minPrice <= maxPrice` |
-| `sort` | `RELEVANCE`, `LATEST`, `PRICE_ASC`, `PRICE_DESC` 중 하나 |
-| `limit` | 1 이상 50 이하 |
-
-### 5.4 성공 응답 예시
-
-```json
-{
-  "ok": true,
-  "data": {
-    "items": [
-      {
-        "id": "product-001",
-        "title": "검색된 상품",
-        "description": "상품 설명",
-        "category": "EMOJI",
-        "tags": [
-          "CUTE",
-          "FUNNY"
-        ],
-        "price": "12000",
-        "coverImageKey": "products/cover.png",
-        "searchBoostScore": 10,
-        "createdAt": "2026-06-02T00:00:00Z"
-      }
-    ],
-    "nextToken": "next-token-value"
-  }
-}
-```
-
-### 5.5 응답 Item 필드
-
-| 필드 | 타입 | 설명 |
-|---|---:|---|
-| `id` | String | 상품 ID |
-| `title` | String | 검색 결과 제목 |
-| `description` | String | 상품 설명 |
-| `category` | String | 상품 카테고리 |
-| `tags` | List<String> | 상품 태그 목록 |
-| `price` | BigDecimal | 상품 가격 |
-| `coverImageKey` | String | 대표 이미지 S3 Key |
-| `searchBoostScore` | Long | 검색 가중치 점수 |
-| `createdAt` | Instant | 상품 생성 시각 |
-
----
-
-## 6. 상품명 중복 확인 API
-
-### 6.1 기본 정보
+### 6.1 湲곕낯 ?뺣낫
 
 ```http
 GET /v1/products/name/duplicate
 ```
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Lambda Function Name | `check-product-name-availability-adapters` |
 | Handler | `CheckProductNameAvailabilityHandler` |
-| 인증 | 필요 |
-| 요청 Body | 없음 |
-| 응답 Body | `StandardResponse<String>` |
+| ?몄쬆 | ?꾩슂 |
+| ?붿껌 Body | ?놁쓬 |
+| ?묐떟 Body | `StandardResponse<String>` |
 
-### 6.2 요청 Header
+### 6.2 ?붿껌 Header
 
 ```http
 Authorization: Bearer {accessToken}
@@ -453,66 +366,66 @@ Authorization: Bearer {accessToken}
 ### 6.3 QueryString Parameters
 
 ```http
-GET /v1/products/name/duplicate?productName=상품명
+GET /v1/products/name/duplicate?productName=?곹뭹紐?
 ```
 
-| 이름 | 타입 | 필수 여부 | 설명 |
+| ?대쫫 | ???| ?꾩닔 ?щ? | ?ㅻ챸 |
 |---|---:|---:|---|
-| `productName` | String | 필수 | 중복 확인할 상품명 |
+| `productName` | String | ?꾩닔 | 以묐났 ?뺤씤???곹뭹紐?|
 
-### 6.4 QueryString 검증 조건
+### 6.4 QueryString 寃利?議곌굔
 
-| 필드 | 조건 |
+| ?꾨뱶 | 議곌굔 |
 |---|---|
-| `productName` | blank 불가 |
+| `productName` | blank 遺덇? |
 
-### 6.5 성공 응답 예시
+### 6.5 ?깃났 ?묐떟 ?덉떆
 
 ```json
 {
   "ok": true,
-  "data": "해당 상품명을 사용할 수 있습니다."
+  "data": "?대떦 ?곹뭹紐낆쓣 ?ъ슜?????덉뒿?덈떎."
 }
 ```
 
 ---
 
-## 7. 상품 수정 API
+## 7. ?곹뭹 ?섏젙 API
 
-### 7.1 기본 정보
+### 7.1 湲곕낯 ?뺣낫
 
 ```http
 PATCH /v1/products/{id}
 ```
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Lambda Function Name | `patch-product-adapters` |
 | Handler | `PatchProductHandler` |
-| 인증 | 필요 |
-| 권한 | `SELLER` 또는 `ADMIN` |
-| 요청 Body | JSON |
-| 응답 Body | `StandardResponse<PatchProductResponse>` |
+| ?몄쬆 | ?꾩슂 |
+| 沅뚰븳 | `SELLER` ?먮뒗 `ADMIN` |
+| ?붿껌 Body | JSON |
+| ?묐떟 Body | `StandardResponse<PatchProductResponse>` |
 
 ### 7.2 Path Parameter
 
-| 이름 | 타입 | 필수 여부 | 설명 |
+| ?대쫫 | ???| ?꾩닔 ?щ? | ?ㅻ챸 |
 |---|---:|---:|---|
-| `id` | String | 필수 | 수정할 상품 ID |
+| `id` | String | ?꾩닔 | ?섏젙???곹뭹 ID |
 
-### 7.3 요청 Header
+### 7.3 ?붿껌 Header
 
 ```http
 Authorization: Bearer {accessToken}
 Content-Type: application/json
 ```
 
-### 7.4 요청 Body
+### 7.4 ?붿껌 Body
 
 ```json
 {
-  "name": "수정 상품명",
-  "description": "수정 상품 설명",
+  "name": "?섏젙 ?곹뭹紐?,
+  "description": "?섏젙 ?곹뭹 ?ㅻ챸",
   "quantity": 20,
   "price": "15000",
   "categories": "EMOJI",
@@ -550,50 +463,50 @@ Content-Type: application/json
 }
 ```
 
-### 7.5 요청 필드
+### 7.5 ?붿껌 ?꾨뱶
 
-| 필드 | 타입 | 필수 여부 | 설명 |
+| ?꾨뱶 | ???| ?꾩닔 ?щ? | ?ㅻ챸 |
 |---|---:|---:|---|
-| `name` | String | 선택 | 상품명 |
-| `description` | String | 선택 | 상품 설명 |
-| `quantity` | Long | 선택 | 상품 수량 |
-| `price` | String | 선택 | 상품 가격. 존재하면 BigDecimal로 변환 |
-| `categories` | String | 선택 | 상품 카테고리 |
-| `coverImageKey` | String | 선택 | 대표 이미지 S3 Key |
-| `imageKeyList` | List<String> | 선택 | 이미지 S3 Key 목록 |
-| `certificateKeyList` | List<String> | 선택 | 인증서 S3 Key 목록 |
-| `images` | List<S3ObjectMeta> | 선택 | 이미지 메타데이터 목록 |
-| `certificates` | List<S3ObjectMeta> | 선택 | 인증서 메타데이터 목록 |
-| `isCertVisibility` | Boolean | 선택 | 인증서 노출 여부 |
-| `productTags` | List<String> | 선택 | 상품 태그 목록 |
-| `searchable` | Boolean | 선택 | 검색 노출 여부 |
-| `searchBoostScore` | Long | 선택 | 검색 가중치 점수 |
+| `name` | String | ?좏깮 | ?곹뭹紐?|
+| `description` | String | ?좏깮 | ?곹뭹 ?ㅻ챸 |
+| `quantity` | Long | ?좏깮 | ?곹뭹 ?섎웾 |
+| `price` | String | ?좏깮 | ?곹뭹 媛寃? 議댁옱?섎㈃ BigDecimal濡?蹂??|
+| `categories` | String | ?좏깮 | ?곹뭹 移댄뀒怨좊━ |
+| `coverImageKey` | String | ?좏깮 | ????대?吏 S3 Key |
+| `imageKeyList` | List<String> | ?좏깮 | ?대?吏 S3 Key 紐⑸줉 |
+| `certificateKeyList` | List<String> | ?좏깮 | ?몄쬆??S3 Key 紐⑸줉 |
+| `images` | List<S3ObjectMeta> | ?좏깮 | ?대?吏 硫뷀??곗씠??紐⑸줉 |
+| `certificates` | List<S3ObjectMeta> | ?좏깮 | ?몄쬆??硫뷀??곗씠??紐⑸줉 |
+| `isCertVisibility` | Boolean | ?좏깮 | ?몄쬆???몄텧 ?щ? |
+| `productTags` | List<String> | ?좏깮 | ?곹뭹 ?쒓렇 紐⑸줉 |
+| `searchable` | Boolean | ?좏깮 | 寃???몄텧 ?щ? |
+| `searchBoostScore` | Long | ?좏깮 | 寃??媛以묒튂 ?먯닔 |
 
-### 7.6 검증 조건
+### 7.6 寃利?議곌굔
 
-| 필드 | 조건 |
+| ?꾨뱶 | 議곌굔 |
 |---|---|
-| `name` | 1자 이상 80자 이하 |
-| `description` | 1000자 이하 |
-| `quantity` | 0보다 커야 함 |
-| `price` | 1자 이상 32자 이하, 존재하면 숫자 형식, 0보다 커야 함 |
-| `categories` | 32자 이하 |
-| `coverImageKey` | 1자 이상 512자 이하 |
-| `imageKeyList` | 최대 20개, 각 요소 1자 이상 512자 이하 |
-| `certificateKeyList` | 최대 20개, 각 요소 1자 이상 512자 이하 |
-| `images` | 최대 20개 |
-| `certificates` | 최대 20개 |
-| `coverImageKey` | 값이 있으면 `imageKeyList` 안에 포함되어야 함 |
-| `productTags` | 값이 있으면 최소 1개, 최대 3개 |
+| `name` | 1???댁긽 80???댄븯 |
+| `description` | 1000???댄븯 |
+| `quantity` | 0蹂대떎 而ㅼ빞 ??|
+| `price` | 1???댁긽 32???댄븯, 議댁옱?섎㈃ ?レ옄 ?뺤떇, 0蹂대떎 而ㅼ빞 ??|
+| `categories` | 32???댄븯 |
+| `coverImageKey` | 1???댁긽 512???댄븯 |
+| `imageKeyList` | 理쒕? 20媛? 媛??붿냼 1???댁긽 512???댄븯 |
+| `certificateKeyList` | 理쒕? 20媛? 媛??붿냼 1???댁긽 512???댄븯 |
+| `images` | 理쒕? 20媛?|
+| `certificates` | 理쒕? 20媛?|
+| `coverImageKey` | 媛믪씠 ?덉쑝硫?`imageKeyList` ?덉뿉 ?ы븿?섏뼱????|
+| `productTags` | 媛믪씠 ?덉쑝硫?理쒖냼 1媛? 理쒕? 3媛?|
 
-### 7.7 성공 응답 예시
+### 7.7 ?깃났 ?묐떟 ?덉떆
 
 ```json
 {
   "ok": true,
   "data": {
     "id": "product-001",
-    "name": "수정 상품명",
+    "name": "?섏젙 ?곹뭹紐?,
     "status": "ON_SALE"
   }
 }
@@ -601,37 +514,37 @@ Content-Type: application/json
 
 ---
 
-## 8. 상품 태그 수정 API
+## 8. ?곹뭹 ?쒓렇 ?섏젙 API
 
-### 8.1 기본 정보
+### 8.1 湲곕낯 ?뺣낫
 
 ```http
 PATCH /v1/products/{id}/tags
 ```
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Lambda Function Name | `patch-product-tags-adapters` |
 | Handler | `PatchProductTagsHandler` |
-| 인증 | 필요 |
-| 권한 | `SELLER` |
-| 요청 Body | JSON |
-| 응답 Body | `StandardResponse<PatchProductTagsResponse>` |
+| ?몄쬆 | ?꾩슂 |
+| 沅뚰븳 | `SELLER` |
+| ?붿껌 Body | JSON |
+| ?묐떟 Body | `StandardResponse<PatchProductTagsResponse>` |
 
 ### 8.2 Path Parameter
 
-| 이름 | 타입 | 필수 여부 | 설명 |
+| ?대쫫 | ???| ?꾩닔 ?щ? | ?ㅻ챸 |
 |---|---:|---:|---|
-| `id` | String | 필수 | 태그를 수정할 상품 ID |
+| `id` | String | ?꾩닔 | ?쒓렇瑜??섏젙???곹뭹 ID |
 
-### 8.3 요청 Header
+### 8.3 ?붿껌 Header
 
 ```http
 Authorization: Bearer {accessToken}
 Content-Type: application/json
 ```
 
-### 8.4 요청 Body
+### 8.4 ?붿껌 Body
 
 ```json
 {
@@ -643,19 +556,19 @@ Content-Type: application/json
 }
 ```
 
-### 8.5 요청 필드
+### 8.5 ?붿껌 ?꾨뱶
 
-| 필드 | 타입 | 필수 여부 | 설명 |
+| ?꾨뱶 | ???| ?꾩닔 ?щ? | ?ㅻ챸 |
 |---|---:|---:|---|
-| `productTags` | List<String> | 필수 | 변경할 상품 태그 목록 |
+| `productTags` | List<String> | ?꾩닔 | 蹂寃쏀븷 ?곹뭹 ?쒓렇 紐⑸줉 |
 
-### 8.6 검증 조건
+### 8.6 寃利?議곌굔
 
-| 필드 | 조건 |
+| ?꾨뱶 | 議곌굔 |
 |---|---|
-| `productTags` | 최소 1개, 최대 3개 |
+| `productTags` | 理쒖냼 1媛? 理쒕? 3媛?|
 
-### 8.7 성공 응답 예시
+### 8.7 ?깃났 ?묐떟 ?덉떆
 
 ```json
 {
@@ -673,35 +586,35 @@ Content-Type: application/json
 
 ---
 
-## 9. 상품 승인 API
+## 9. ?곹뭹 ?뱀씤 API
 
-### 9.1 기본 정보
+### 9.1 湲곕낯 ?뺣낫
 
 ```http
 PATCH /v1/products/{id}/approve
 ```
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Lambda Function Name | `approve-product-adapters` |
 | Handler | `ApproveProductHandler` |
-| 인증 | 필요 |
-| 요청 Body | 없음 |
-| 응답 Body | `StandardResponse<ApproveRejectProductResponse>` |
+| ?몄쬆 | ?꾩슂 |
+| ?붿껌 Body | ?놁쓬 |
+| ?묐떟 Body | `StandardResponse<ApproveRejectProductResponse>` |
 
 ### 9.2 Path Parameter
 
-| 이름 | 타입 | 필수 여부 | 설명 |
+| ?대쫫 | ???| ?꾩닔 ?щ? | ?ㅻ챸 |
 |---|---:|---:|---|
-| `id` | String | 필수 | 승인할 상품 ID |
+| `id` | String | ?꾩닔 | ?뱀씤???곹뭹 ID |
 
-### 9.3 요청 Header
+### 9.3 ?붿껌 Header
 
 ```http
 Authorization: Bearer {accessToken}
 ```
 
-### 9.4 성공 응답 예시
+### 9.4 ?깃났 ?묐떟 ?덉떆
 
 ```json
 {
@@ -710,42 +623,42 @@ Authorization: Bearer {accessToken}
     "id": "product-001",
     "status": "ON_SALE",
     "updatedAt": "2026-06-02T00:00:00Z",
-    "message": "해당 상품 판매를 승인하였습니다. "
+    "message": "?대떦 ?곹뭹 ?먮ℓ瑜??뱀씤?섏??듬땲?? "
   }
 }
 ```
 
 ---
 
-## 10. 상품 반려 API
+## 10. ?곹뭹 諛섎젮 API
 
-### 10.1 기본 정보
+### 10.1 湲곕낯 ?뺣낫
 
 ```http
 PATCH /v1/products/{id}/reject
 ```
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Lambda Function Name | `reject-product-adapters` |
 | Handler | `RejectProductHandler` |
-| 인증 | 필요 |
-| 요청 Body | 없음 |
-| 응답 Body | `StandardResponse<ApproveRejectProductResponse>` |
+| ?몄쬆 | ?꾩슂 |
+| ?붿껌 Body | ?놁쓬 |
+| ?묐떟 Body | `StandardResponse<ApproveRejectProductResponse>` |
 
 ### 10.2 Path Parameter
 
-| 이름 | 타입 | 필수 여부 | 설명 |
+| ?대쫫 | ???| ?꾩닔 ?щ? | ?ㅻ챸 |
 |---|---:|---:|---|
-| `id` | String | 필수 | 반려할 상품 ID |
+| `id` | String | ?꾩닔 | 諛섎젮???곹뭹 ID |
 
-### 10.3 요청 Header
+### 10.3 ?붿껌 Header
 
 ```http
 Authorization: Bearer {accessToken}
 ```
 
-### 10.4 성공 응답 예시
+### 10.4 ?깃났 ?묐떟 ?덉떆
 
 ```json
 {
@@ -754,42 +667,42 @@ Authorization: Bearer {accessToken}
     "id": "product-001",
     "status": "REJECTED",
     "updatedAt": "2026-06-02T00:00:00Z",
-    "message": "해당 상품 판매를 거절하였습니다."
+    "message": "?대떦 ?곹뭹 ?먮ℓ瑜?嫄곗젅?섏??듬땲??"
   }
 }
 ```
 
 ---
 
-## 11. 상품 소프트 삭제 API
+## 11. ?곹뭹 ?뚰봽????젣 API
 
-### 11.1 기본 정보
+### 11.1 湲곕낯 ?뺣낫
 
 ```http
 PATCH /v1/products/{id}/soft-delete
 ```
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Lambda Function Name | `soft-delete-product-adapters` |
 | Handler | `SoftDeleteProductHandler` |
-| 인증 | 필요 |
-| 요청 Body | 없음 |
-| 응답 Body | 없음 |
+| ?몄쬆 | ?꾩슂 |
+| ?붿껌 Body | ?놁쓬 |
+| ?묐떟 Body | ?놁쓬 |
 
 ### 11.2 Path Parameter
 
-| 이름 | 타입 | 필수 여부 | 설명 |
+| ?대쫫 | ???| ?꾩닔 ?щ? | ?ㅻ챸 |
 |---|---:|---:|---|
-| `id` | String | 필수 | 소프트 삭제할 상품 ID |
+| `id` | String | ?꾩닔 | ?뚰봽????젣???곹뭹 ID |
 
-### 11.3 요청 Header
+### 11.3 ?붿껌 Header
 
 ```http
 Authorization: Bearer {accessToken}
 ```
 
-### 11.4 성공 응답
+### 11.4 ?깃났 ?묐떟
 
 ```http
 204 No Content
@@ -797,35 +710,35 @@ Authorization: Bearer {accessToken}
 
 ---
 
-## 12. 상품 복구 API
+## 12. ?곹뭹 蹂듦뎄 API
 
-### 12.1 기본 정보
+### 12.1 湲곕낯 ?뺣낫
 
 ```http
 PATCH /v1/products/{id}/restore
 ```
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Lambda Function Name | `restore-product-adapters` |
 | Handler | `RestoreProductHandler` |
-| 인증 | 필요 |
-| 요청 Body | 없음 |
-| 응답 Body | 없음 |
+| ?몄쬆 | ?꾩슂 |
+| ?붿껌 Body | ?놁쓬 |
+| ?묐떟 Body | ?놁쓬 |
 
 ### 12.2 Path Parameter
 
-| 이름 | 타입 | 필수 여부 | 설명 |
+| ?대쫫 | ???| ?꾩닔 ?щ? | ?ㅻ챸 |
 |---|---:|---:|---|
-| `id` | String | 필수 | 복구할 상품 ID |
+| `id` | String | ?꾩닔 | 蹂듦뎄???곹뭹 ID |
 
-### 12.3 요청 Header
+### 12.3 ?붿껌 Header
 
 ```http
 Authorization: Bearer {accessToken}
 ```
 
-### 12.4 성공 응답
+### 12.4 ?깃났 ?묐떟
 
 ```http
 204 No Content
@@ -833,23 +746,23 @@ Authorization: Bearer {accessToken}
 
 ---
 
-## 13. 상품 헬스 체크 API
+## 13. ?곹뭹 ?ъ뒪 泥댄겕 API
 
-### 13.1 기본 정보
+### 13.1 湲곕낯 ?뺣낫
 
 ```http
 GET /v1/products/health
 ```
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Lambda Function Name | `health-check-product-adapters` |
 | Handler | `HealthCheckProductHandler` |
-| 인증 | Handler 기준 인증 없음 |
-| 요청 Body | 없음 |
-| 응답 Body | `StandardResponse<Map<String, Object>>` |
+| ?몄쬆 | Handler 湲곗? ?몄쬆 ?놁쓬 |
+| ?붿껌 Body | ?놁쓬 |
+| ?묐떟 Body | `StandardResponse<Map<String, Object>>` |
 
-### 13.2 성공 응답 예시
+### 13.2 ?깃났 ?묐떟 ?덉떆
 
 ```json
 {
@@ -865,77 +778,77 @@ GET /v1/products/health
 
 ---
 
-## 14. 내부 이벤트 Handler
+## 14. ?대? ?대깽??Handler
 
-아래 Handler는 HTTP API가 아니라 내부 이벤트 처리용이다.
+?꾨옒 Handler??HTTP API媛 ?꾨땲???대? ?대깽??泥섎━?⑹씠??
 
 ### 14.1 ProductDraftCreatedStreamHandler
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Trigger | DynamoDB Stream |
 | Handler | `ProductDraftCreatedStreamHandler` |
 | Converter | `ProductDraftCreatedStreamCommandConverter` |
 | Service | `ProductEventApplicationServiceV1.publishDraftCreated(...)` |
-| 역할 | Product Draft 생성 이벤트 중 `REVIEW_PENDING` 상태의 Insert 이벤트를 추출하여 Queue 발행 Command로 변환 |
+| ??븷 | Product Draft ?앹꽦 ?대깽??以?`REVIEW_PENDING` ?곹깭??Insert ?대깽?몃? 異붿텧?섏뿬 Queue 諛쒗뻾 Command濡?蹂??|
 
 ### 14.2 ProductDraftCreatedConsumeHandler
 
-| 항목 | 값 |
+| ??ぉ | 媛?|
 |---|---|
 | Trigger | SQS |
 | Handler | `ProductDraftCreatedConsumeHandler` |
 | Converter | `ProductDraftCreatedConsumeConverter` |
 | Service | `ProductEventApplicationServiceV1.consumeDraftCreated(...)` |
-| 역할 | Queue 메시지를 `ProductDraftCreatedQueueMessage`로 역직렬화 후 상품 초안 생성 이벤트 소비 |
-| 실패 처리 | 실패한 SQS Message ID를 `SQSBatchResponse.BatchItemFailure`로 반환 |
+| ??븷 | Queue 硫붿떆吏瑜?`ProductDraftCreatedQueueMessage`濡???쭅?ы솕 ???곹뭹 珥덉븞 ?앹꽦 ?대깽???뚮퉬 |
+| ?ㅽ뙣 泥섎━ | ?ㅽ뙣??SQS Message ID瑜?`SQSBatchResponse.BatchItemFailure`濡?諛섑솚 |
 
 ---
 
-## 15. 권한 요약
+## 15. 沅뚰븳 ?붿빟
 
-| API | 인증 | Handler 기준 권한 체크 |
+| API | ?몄쬆 | Handler 湲곗? 沅뚰븳 泥댄겕 |
 |---|---:|---|
-| `POST /v1/products/drafts` | 필요 | sub 존재 여부 |
-| `GET /v1/products/{id}` | 필요 | sub 존재 여부 |
-| `GET /v1/products/summarized` | 필요 | sub 존재 여부 |
-| `GET /v1/products/search` | 없음 | 없음 |
-| `GET /v1/products/name/duplicate` | 필요 | sub 존재 여부 |
-| `PATCH /v1/products/{id}` | 필요 | `SELLER` 또는 `ADMIN` |
-| `PATCH /v1/products/{id}/tags` | 필요 | `SELLER` |
-| `PATCH /v1/products/{id}/approve` | 필요 | sub 존재 여부 |
-| `PATCH /v1/products/{id}/reject` | 필요 | sub 존재 여부 |
-| `PATCH /v1/products/{id}/soft-delete` | 필요 | sub 존재 여부 |
-| `PATCH /v1/products/{id}/restore` | 필요 | sub 존재 여부 |
-| `GET /v1/products/health` | 없음 | 없음 |
+| `POST /v1/products/drafts` | ?꾩슂 | sub 議댁옱 ?щ? |
+| `GET /v1/products/{id}` | ?꾩슂 | sub 議댁옱 ?щ? |
+| `GET /v1/products/summarized` | ?꾩슂 | sub 議댁옱 ?щ? |
+| `GET /v1/products/search` | ?놁쓬 | ?놁쓬 |
+| `GET /v1/products/name/duplicate` | ?꾩슂 | sub 議댁옱 ?щ? |
+| `PATCH /v1/products/{id}` | ?꾩슂 | `SELLER` ?먮뒗 `ADMIN` |
+| `PATCH /v1/products/{id}/tags` | ?꾩슂 | `SELLER` |
+| `PATCH /v1/products/{id}/approve` | ?꾩슂 | sub 議댁옱 ?щ? |
+| `PATCH /v1/products/{id}/reject` | ?꾩슂 | sub 議댁옱 ?щ? |
+| `PATCH /v1/products/{id}/soft-delete` | ?꾩슂 | sub 議댁옱 ?щ? |
+| `PATCH /v1/products/{id}/restore` | ?꾩슂 | sub 議댁옱 ?щ? |
+| `GET /v1/products/health` | ?놁쓬 | ?놁쓬 |
 
 ---
 
-## 16. 정리 포인트
+## 16. ?뺣━ ?ъ씤??
 
-현재 Product API는 크게 네 그룹으로 나뉜다.
+?꾩옱 Product API???ш쾶 ??洹몃９?쇰줈 ?섎돏??
 
-### 16.1 상품 생성/수정 계열
+### 16.1 ?곹뭹 ?앹꽦/?섏젙 怨꾩뿴
 
 - `POST /v1/products/drafts`
 - `PATCH /v1/products/{id}`
 - `PATCH /v1/products/{id}/tags`
 
-### 16.2 상품 조회/검색 계열
+### 16.2 ?곹뭹 議고쉶/寃??怨꾩뿴
 
 - `GET /v1/products/{id}`
 - `GET /v1/products/summarized`
 - `GET /v1/products/search`
 - `GET /v1/products/name/duplicate`
 
-### 16.3 상품 상태 전이 계열
+### 16.3 ?곹뭹 ?곹깭 ?꾩씠 怨꾩뿴
 
 - `PATCH /v1/products/{id}/approve`
 - `PATCH /v1/products/{id}/reject`
 - `PATCH /v1/products/{id}/soft-delete`
 - `PATCH /v1/products/{id}/restore`
 
-### 16.4 운영/이벤트 계열
+### 16.4 ?댁쁺/?대깽??怨꾩뿴
 
 - `GET /v1/products/health`
 - `ProductDraftCreatedStreamHandler`
@@ -943,54 +856,54 @@ GET /v1/products/health
 
 ---
 
-## 17. 주의 사항
+## 17. 二쇱쓽 ?ы빆
 
-`approve`, `reject`, `soft-delete`, `restore` Handler는 현재 Handler 코드 기준으로는 `sub` 존재 여부를 직접 확인하거나 App 계층으로 전달하는 형태다.
+`approve`, `reject`, `soft-delete`, `restore` Handler???꾩옱 Handler 肄붾뱶 湲곗??쇰줈??`sub` 議댁옱 ?щ?瑜?吏곸젒 ?뺤씤?섍굅??App 怨꾩링?쇰줈 ?꾨떖?섎뒗 ?뺥깭??
 
-`approve`, `reject` API의 관리자 권한 검증은 `ApproveRejectProductApplicationServiceImplV1`에서 `userQueryOutboundPort.validAdminRole(sub)` 호출로 수행한다. Handler는 role 값을 직접 확인하지 않고 `sub`와 상품 ID, 승인 여부만 `ApproveRejectProductRequest`로 전달한다.
+`approve`, `reject` API??愿由ъ옄 沅뚰븳 寃利앹? `ApproveRejectProductApplicationServiceImplV1`?먯꽌 `userQueryOutboundPort.validAdminRole(sub)` ?몄텧濡??섑뻾?쒕떎. Handler??role 媛믪쓣 吏곸젒 ?뺤씤?섏? ?딄퀬 `sub`? ?곹뭹 ID, ?뱀씤 ?щ?留?`ApproveRejectProductRequest`濡??꾨떖?쒕떎.
 
-`PATCH /v1/products/{id}`는 Handler에서 `AuthClaims.extractRole(...)`로 role을 추출하고 `SELLER` 또는 `ADMIN`인지 검증한다.
+`PATCH /v1/products/{id}`??Handler?먯꽌 `AuthClaims.extractRole(...)`濡?role??異붿텧?섍퀬 `SELLER` ?먮뒗 `ADMIN`?몄? 寃利앺븳??
 
-또한 `GET /v1/products/search`와 `GET /v1/products/health`는 Handler 기준 인증 검증이 없다. 공개 API로 둘 의도가 아니라면 JWT Authorizer 또는 Handler 내부 인증 검증 추가가 필요하다.
+?먰븳 `GET /v1/products/search`? `GET /v1/products/health`??Handler 湲곗? ?몄쬆 寃利앹씠 ?녿떎. 怨듦컻 API濡????섎룄媛 ?꾨땲?쇰㈃ JWT Authorizer ?먮뒗 Handler ?대? ?몄쬆 寃利?異붽?媛 ?꾩슂?섎떎.
 
 ---
 
-## 18. Error Code 요약
+## 18. Error Code ?붿빟
 
-`ProductExceptionCode` 기준으로 작성한다.
+`ProductExceptionCode` 湲곗??쇰줈 ?묒꽦?쒕떎.
 
 | Code | HTTP Status | Message |
 |---|---:|---|
-| `PRODUCT-001` | 404 | 해당 상품을 찾을 수 없습니다. |
+| `PRODUCT-001` | 404 | ?대떦 ?곹뭹??李얠쓣 ???놁뒿?덈떎. |
 | `PRODUCT-002` | 400 | custom message |
 | `PRODUCT-003` | 400 | custom message |
-| `PRODUCT-004` | 400 | 현재 상품은 판매 중이지 않습니다. |
-| `PRODUCT-005` | 400 | 현재 상품의 재고량보다 더 많이 요청하였습니다. |
-| `PRODUCT-006` | 400 | 중복되는 상품명이 존재합니다. |
-| `PRODUCT-007` | 403 | 해당 상품의 주인과 로그인한 사람은 일치하지 않습니다. |
-| `PRODUCT-008` | 500 | 해당 상품의 테이블 이름이 등록되지 않았습니다. |
-| `PRODUCT-009` | 500 | 해당 상품의 DDB 클라이언트와 연결되지 않았습니다. |
-| `PRODUCT-010` | 400 | 해당 상품은 수정할 수 없는 상태입니다. |
-| `PRODUCT-011` | 400 | 지원하지 않는 상품 태그입니다. |
-| `PRODUCT-012` | 400 | 상품이 삭제된 상태가 아닙니다. |
-| `PRODUCT-013` | 400 | 이미 삭제된 상품입니다. |
-| `PRODUCT-014` | 400 | 상품 삭제/복원 요청 정보가 필요합니다. |
-| `PRODUCT-015` | 400 | 상품 삭제/복원 요청자 정보가 필요합니다. |
-| `PRODUCT-016` | 404 | 삭제/복원할 상품 정보를 찾을 수 없습니다. |
-| `PRODUCT-017` | 400 | 상품 삭제/복원 요청 시간이 필요합니다. |
-| `PRODUCT-018` | 400 | 상품 소유자 정보가 필요합니다. |
-| `PRODUCT-019` | 400 | 요청자 식별 정보가 필요합니다. |
-| `PRODUCT-020` | 403 | 현재 역할로는 상품 삭제/복원을 요청할 수 없습니다. |
-| `PRODUCT-021` | 400 | 상품 상태 변경 직후에는 삭제/복원을 다시 요청할 수 없습니다. |
-| `PRODUCT-022` | 400 | 현재 상품 상태에서는 삭제할 수 없습니다. |
-| `PRODUCT-023` | 400 | 현재 상품 상태에서는 복원할 수 없습니다. |
-| `PRODUCT-024` | 400 | 상품을 복원하기 위한 이전 상태 정보가 필요합니다. |
-| `PRODUCT-025` | 400 | 상품을 복원할 수 없는 이전 상태입니다. |
-| `PRODUCT-026` | 409 | 상품 정보가 이미 변경되었습니다. 다시 조회 후 요청해주세요. |
-| `PRODUCT-027` | 409 | 상품 상태 변경 조건을 만족하지 않습니다. |
-| `PRODUCT-028` | 400 | 상품 상태 정렬키 정보가 필요합니다. |
-| `PRODUCT-029` | 400 | 지원하지 않는 상품 검색 Provider입니다. |
+| `PRODUCT-004` | 400 | ?꾩옱 ?곹뭹? ?먮ℓ 以묒씠吏 ?딆뒿?덈떎. |
+| `PRODUCT-005` | 400 | ?꾩옱 ?곹뭹???ш퀬?됰낫????留롮씠 ?붿껌?섏??듬땲?? |
+| `PRODUCT-006` | 400 | 以묐났?섎뒗 ?곹뭹紐낆씠 議댁옱?⑸땲?? |
+| `PRODUCT-007` | 403 | ?대떦 ?곹뭹??二쇱씤怨?濡쒓렇?명븳 ?щ엺? ?쇱튂?섏? ?딆뒿?덈떎. |
+| `PRODUCT-008` | 500 | ?대떦 ?곹뭹???뚯씠釉??대쫫???깅줉?섏? ?딆븯?듬땲?? |
+| `PRODUCT-009` | 500 | ?대떦 ?곹뭹??DDB ?대씪?댁뼵?몄? ?곌껐?섏? ?딆븯?듬땲?? |
+| `PRODUCT-010` | 400 | ?대떦 ?곹뭹? ?섏젙?????녿뒗 ?곹깭?낅땲?? |
+| `PRODUCT-011` | 400 | 吏?먰븯吏 ?딅뒗 ?곹뭹 ?쒓렇?낅땲?? |
+| `PRODUCT-012` | 400 | ?곹뭹????젣???곹깭媛 ?꾨떃?덈떎. |
+| `PRODUCT-013` | 400 | ?대? ??젣???곹뭹?낅땲?? |
+| `PRODUCT-014` | 400 | ?곹뭹 ??젣/蹂듭썝 ?붿껌 ?뺣낫媛 ?꾩슂?⑸땲?? |
+| `PRODUCT-015` | 400 | ?곹뭹 ??젣/蹂듭썝 ?붿껌???뺣낫媛 ?꾩슂?⑸땲?? |
+| `PRODUCT-016` | 404 | ??젣/蹂듭썝???곹뭹 ?뺣낫瑜?李얠쓣 ???놁뒿?덈떎. |
+| `PRODUCT-017` | 400 | ?곹뭹 ??젣/蹂듭썝 ?붿껌 ?쒓컙???꾩슂?⑸땲?? |
+| `PRODUCT-018` | 400 | ?곹뭹 ?뚯쑀???뺣낫媛 ?꾩슂?⑸땲?? |
+| `PRODUCT-019` | 400 | ?붿껌???앸퀎 ?뺣낫媛 ?꾩슂?⑸땲?? |
+| `PRODUCT-020` | 403 | ?꾩옱 ??븷濡쒕뒗 ?곹뭹 ??젣/蹂듭썝???붿껌?????놁뒿?덈떎. |
+| `PRODUCT-021` | 400 | ?곹뭹 ?곹깭 蹂寃?吏곹썑?먮뒗 ??젣/蹂듭썝???ㅼ떆 ?붿껌?????놁뒿?덈떎. |
+| `PRODUCT-022` | 400 | ?꾩옱 ?곹뭹 ?곹깭?먯꽌????젣?????놁뒿?덈떎. |
+| `PRODUCT-023` | 400 | ?꾩옱 ?곹뭹 ?곹깭?먯꽌??蹂듭썝?????놁뒿?덈떎. |
+| `PRODUCT-024` | 400 | ?곹뭹??蹂듭썝?섍린 ?꾪븳 ?댁쟾 ?곹깭 ?뺣낫媛 ?꾩슂?⑸땲?? |
+| `PRODUCT-025` | 400 | ?곹뭹??蹂듭썝?????녿뒗 ?댁쟾 ?곹깭?낅땲?? |
+| `PRODUCT-026` | 409 | ?곹뭹 ?뺣낫媛 ?대? 蹂寃쎈릺?덉뒿?덈떎. ?ㅼ떆 議고쉶 ???붿껌?댁＜?몄슂. |
+| `PRODUCT-027` | 409 | ?곹뭹 ?곹깭 蹂寃?議곌굔??留뚯”?섏? ?딆뒿?덈떎. |
+| `PRODUCT-028` | 400 | ?곹뭹 ?곹깭 ?뺣젹???뺣낫媛 ?꾩슂?⑸땲?? |
+| `PRODUCT-029` | 400 | 吏?먰븯吏 ?딅뒗 ?곹뭹 寃??Provider?낅땲?? |
 | `PRODUCT-030` | 400 | custom message |
 | `PRODUCT-031` | 400 | custom message |
-| `PRODUCT-032` | 403 | 상품을 생성할 권한이 없습니다. |
-| `PRODUCT-033` | 403 | 상품을 수정할 권한이 없습니다. |
+| `PRODUCT-032` | 403 | ?곹뭹???앹꽦??沅뚰븳???놁뒿?덈떎. |
+| `PRODUCT-033` | 403 | ?곹뭹???섏젙??沅뚰븳???놁뒿?덈떎. |

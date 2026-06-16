@@ -1,4 +1,4 @@
-package com.memecommerce.product.infra.search;
+package com.memecommerce.commerce.catalog.infra.search;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -7,7 +7,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class ProductSearchDocument {
+public class CatalogSearchDocument {
 
   private final String id;
   private final String title;
@@ -31,7 +31,7 @@ public class ProductSearchDocument {
   private final Instant updatedAt;
 
   @Builder
-  private ProductSearchDocument(
+  private CatalogSearchDocument(
       String id,
       String title,
       String description,

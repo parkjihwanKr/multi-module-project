@@ -89,6 +89,9 @@ jobs:
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
       STREAM_BATCH_SIZE: "10"
+      COMMERCE_CATALOG_SEARCH_INDEX_NAME: commerce-catalog
+      ALGOLIA_APPLICATION_ID: ${{ secrets.ALGOLIA_APPLICATION_ID || '' }}
+      ALGOLIA_SEARCH_API_KEY: ${{ secrets.ALGOLIA_SEARCH_API_KEY || '' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
       - name: Checkout
@@ -141,7 +144,10 @@ jobs:
               "Runtime=${RUNTIME}" \
               "MemorySize=${MEMORY_SIZE}" \
               "Timeout=${TIMEOUT}" \
-              "StreamBatchSize=${STREAM_BATCH_SIZE}"
+              "StreamBatchSize=${STREAM_BATCH_SIZE}" \
+              "CommerceCatalogSearchIndexName=${COMMERCE_CATALOG_SEARCH_INDEX_NAME}" \
+              "AlgoliaApplicationId=${ALGOLIA_APPLICATION_ID}" \
+              "AlgoliaSearchApiKey=${ALGOLIA_SEARCH_API_KEY}"
       - name: Print stack status on failure
         if: failure()
         shell: bash

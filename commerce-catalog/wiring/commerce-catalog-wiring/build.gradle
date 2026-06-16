@@ -14,4 +14,6 @@ dependencies {
     implementation project(':platform:aws:ddb')
 
     implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+    implementation 'org.opensearch.client:opensearch-java:3.8.0'
+    implementation 'software.amazon.awssdk:apache-client'
 }

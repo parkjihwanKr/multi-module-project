@@ -1,20 +1,20 @@
-package com.memecommerce.product.api.parser;
+package com.memecommerce.commerce.catalog.api.parser;
 
-import com.memecommerce.product.api.query.SearchProductQueryParams;
+import com.memecommerce.commerce.catalog.api.query.SearchCatalogQueryParams;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-public final class ProductSearchQueryParamParser {
+public final class CatalogSearchQueryParamParser {
 
   private static final String DEFAULT_SORT = "RELEVANCE";
   private static final int DEFAULT_LIMIT = 20;
   private static final int MAX_LIMIT = 50;
 
-  private ProductSearchQueryParamParser() {}
+  private CatalogSearchQueryParamParser() {}
 
-  public static SearchProductQueryParams parse(Map<String, String> queryParams) {
+  public static SearchCatalogQueryParams parse(Map<String, String> queryParams) {
     Map<String, String> params = queryParams == null ? Map.of() : queryParams;
 
     String title = normalize(params.get("title"));
@@ -28,7 +28,7 @@ public final class ProductSearchQueryParamParser {
 
     validatePriceRange(minPrice, maxPrice);
 
-    return SearchProductQueryParams.of(
+    return SearchCatalogQueryParams.of(
         title, category, tags, minPrice, maxPrice, sort, limit, nextToken);
   }
 

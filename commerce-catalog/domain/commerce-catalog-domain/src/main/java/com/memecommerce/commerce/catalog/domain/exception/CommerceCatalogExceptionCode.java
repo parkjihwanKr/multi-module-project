@@ -90,7 +90,25 @@ public enum CommerceCatalogExceptionCode {
       HttpStatusCode.BAD_REQUEST,
       "COMMERCE-CATALOG-014",
       "지원하지 않는 Commerce Catalog 이벤트 유형입니다."
-  );
+  ),
+  REQUIRED_FIELDS(
+      HttpStatusCode.BAD_REQUEST, 
+      "COMMERCE-CATALOG-015",
+      "카탈로그 필수 필드가 필요합니다 : "),
+  SEARCH_FAILED(
+      HttpStatusCode.BAD_REQUEST,
+      "COMMERCE-CATALOG-016", null
+  ),
+  REQUIRED_OBJECTS(
+      HttpStatusCode.BAD_REQUEST,
+      "COMMERCE-CATALOG-017", "해당 하는 객체가 필요합니다 : "
+  ),
+  UNSUPPORTED_SEARCH_PROVIDER(
+      HttpStatusCode.BAD_REQUEST,
+      "COMMERCE-CATALOG-018",
+      "지원하지 않는 Commerce Catalog 검색 provider입니다."
+  ),
+  ;
 
   private final int status;
   private final String code;

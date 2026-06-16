@@ -13,4 +13,8 @@ dependencies {
 
     // AWS SDK v2 (DynamoDB models)
     implementation 'software.amazon.awssdk:dynamodb'
+
+    // OpenSearch
+    implementation 'org.opensearch.client:opensearch-java:3.8.0'
+    implementation 'org.opensearch.client:opensearch-rest-client:3.6.0'
 }

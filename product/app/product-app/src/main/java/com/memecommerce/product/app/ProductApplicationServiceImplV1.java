@@ -8,7 +8,6 @@ import com.memecommerce.product.port.app.DeleteProductApplicationServiceV1;
 import com.memecommerce.product.port.app.GetProductApplicationServiceV1;
 import com.memecommerce.product.port.app.PatchProductApplicationServiceV1;
 import com.memecommerce.product.port.app.ProductApplicationServiceV1;
-import com.memecommerce.product.port.app.SearchProductApplicationServiceV1;
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
@@ -16,14 +15,12 @@ import com.memecommerce.product.port.usecase.request.GetProductDetailsRequest;
 import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
-import com.memecommerce.product.port.usecase.request.SearchProductsRequest;
 import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
 import com.memecommerce.product.port.usecase.response.CreateProductDraftResponse;
 import com.memecommerce.product.port.usecase.response.GetProductResponse;
 import com.memecommerce.product.port.usecase.response.GetProductSummaryResponse;
 import com.memecommerce.product.port.usecase.response.PatchProductResponse;
 import com.memecommerce.product.port.usecase.response.PatchProductTagsResponse;
-import com.memecommerce.product.port.usecase.response.SearchProductsResponse;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -36,7 +33,6 @@ public class ProductApplicationServiceImplV1
   private final DeleteProductApplicationServiceV1 deleteProductApplicationService;
   private final GetProductApplicationServiceV1 getProductApplicationService;
   private final PatchProductApplicationServiceV1 patchProductApplicationService;
-  private final SearchProductApplicationServiceV1 searchProductApplicationService;
 
   @Override
   public CreateProductDraftResponse createDraft(CreateProductDraftRequest request) {
@@ -70,12 +66,6 @@ public class ProductApplicationServiceImplV1
   @Override
   public void checkDuplicateName(String name) {
     checkProductApplicationService.checkDuplicateName(name);
-  }
-
-  @Override
-  public PageResult<SearchProductsResponse> search(
-      SearchProductsRequest request) {
-    return searchProductApplicationService.search(request);
   }
 
   @Override

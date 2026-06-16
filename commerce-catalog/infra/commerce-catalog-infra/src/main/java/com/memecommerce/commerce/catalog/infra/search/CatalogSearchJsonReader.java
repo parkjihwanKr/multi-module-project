@@ -1,16 +1,16 @@
-package com.memecommerce.product.infra.search;
+package com.memecommerce.commerce.catalog.infra.search;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.memecommerce.product.domain.exception.ProductCustomException;
-import com.memecommerce.product.domain.exception.ProductExceptionCode;
+import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogCustomException;
+import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogExceptionCode;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class ProductSearchJsonReader {
+public final class CatalogSearchJsonReader {
 
-  public ProductSearchJsonReader() {
+  public CatalogSearchJsonReader() {
   }
 
   public static List<String> readStringList(JsonNode node) {
@@ -44,7 +44,7 @@ public final class ProductSearchJsonReader {
     if (value.isNumber()) {
       return value.decimalValue();
     }
-    if (value.isTextual() && ProductSearchPageSupport.hasText(value.asText())) {
+    if (value.isTextual() && CatalogSearchPageSupport.hasText(value.asText())) {
       return new BigDecimal(value.asText());
     }
     return null;
@@ -58,7 +58,7 @@ public final class ProductSearchJsonReader {
     if (value.isNumber()) {
       return value.asLong();
     }
-    if (value.isTextual() && ProductSearchPageSupport.hasText(value.asText())) {
+    if (value.isTextual() && CatalogSearchPageSupport.hasText(value.asText())) {
       return Long.valueOf(value.asText());
     }
     return null;
@@ -72,15 +72,15 @@ public final class ProductSearchJsonReader {
     if (value.isNumber()) {
       return Instant.ofEpochSecond(value.asLong());
     }
-    if (value.isTextual() && ProductSearchPageSupport.hasText(value.asText())) {
+    if (value.isTextual() && CatalogSearchPageSupport.hasText(value.asText())) {
       return Instant.parse(value.asText());
     }
     return null;
   }
 
-  public ProductCustomException readFailed(String providerName) {
-    return new ProductCustomException(
-        ProductExceptionCode.PRODUCT_SEARCH_FAILED,
+  public CommerceCatalogCustomException readFailed(String providerName) {
+    return new CommerceCatalogCustomException(
+        CommerceCatalogExceptionCode.SEARCH_FAILED,
         providerName + " 상품 검색 응답을 읽는 중 오류가 발생했습니다.");
   }
 }

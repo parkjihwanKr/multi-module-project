@@ -3,7 +3,6 @@ package com.memecommerce.product.api.converter;
 import com.memecommerce.product.api.dto.ProductRequestDto.CreateDraftDto;
 import com.memecommerce.product.api.dto.ProductRequestDto.PatchOneDto;
 import com.memecommerce.product.api.dto.ProductRequestDto.PatchTagsDto;
-import com.memecommerce.product.api.query.SearchProductQueryParams;
 import com.memecommerce.product.api.support.ProductApiParser;
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
@@ -11,7 +10,6 @@ import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
 import com.memecommerce.product.port.usecase.request.GetProductDetailsRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
-import com.memecommerce.product.port.usecase.request.SearchProductsRequest;
 
 public final class ProductApiConverter {
   private ProductApiConverter() {}
@@ -78,19 +76,6 @@ public final class ProductApiConverter {
       String id, String sub, String role, PatchTagsDto dto){
     return PatchProductTagsRequest.of(
         id, sub, role, dto.getProductTags());
-  }
-
-  public static SearchProductsRequest toSearchRequest(
-      SearchProductQueryParams params) {
-    return SearchProductsRequest.of(
-        params.getTitle(),
-        params.getCategory(),
-        params.getTags(),
-        params.getMinPrice(),
-        params.getMaxPrice(),
-        params.getSort(),
-        params.getLimit(),
-        params.getNextToken());
   }
 
   public static GetProductDetailsRequest toGetDetailsRequest(

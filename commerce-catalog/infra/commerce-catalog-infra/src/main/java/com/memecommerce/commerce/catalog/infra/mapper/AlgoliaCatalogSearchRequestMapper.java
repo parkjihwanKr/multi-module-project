@@ -1,17 +1,11 @@
-package com.memecommerce.product.infra.mapper;
-
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_CATEGORY;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_PRICE;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_SEARCHABLE;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_STATUS;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_TAGS;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.STATUS_ON_SALE;
+package com.memecommerce.commerce.catalog.infra.mapper;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.memecommerce.commerce.catalog.infra.constants.CommerceCatalogSearchDdbExpressions;
+import com.memecommerce.commerce.catalog.infra.search.CatalogSearchPageSupport;
+import com.memecommerce.commerce.catalog.port.usecase.command.SearchCatalogsCommand;
 import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.product.infra.search.ProductSearchPageSupport;
-import com.memecommerce.product.port.usecase.command.SearchProductsCommand;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -20,7 +14,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public final class AlgoliaProductSearchRequestMapper {
+public final class AlgoliaCatalogSearchRequestMapper {
 
   private static final String ALGOLIA_APPLICATION_ID_HEADER = "X-Algolia-Application-Id";
   private static final String ALGOLIA_API_KEY_HEADER = "X-Algolia-API-Key";
@@ -42,26 +36,26 @@ public final class AlgoliaProductSearchRequestMapper {
             + "/query");
   }
 
-  public String toRequestBody(SearchProductsCommand command) {
+  public String toRequestBody(SearchCatalogsCommand command) {
     ObjectNode body = objectMapper.createObjectNode();
 
     // 1) 검색어 설정
-    body.put("query", ProductSearchPageSupport.valueOrEmpty(command.getTitle()));
+    body.put("query", CatalogSearchPageSupport.valueOrEmpty(command.getTitle()));
 
     // 2) 페이지 크기 설정
-    body.put("hitsPerPage", ProductSearchPageSupport.resolveLimit(command.getLimit()));
+    body.put("hitsPerPage", CatalogSearchPageSupport.resolveLimit(command.getLimit()));
 
     // 3) 페이지 번호 설정
-    body.put("page", ProductSearchPageSupport.resolveAlgoliaPage(command.getNextToken()));
+    body.put("page", CatalogSearchPageSupport.resolveAlgoliaPage(command.getNextToken()));
 
     // 4) 필터 조건 설정
     String filters = toFilters(command);
-    if (ProductSearchPageSupport.hasText(filters)) {
+    if (CatalogSearchPageSupport.hasText(filters)) {
       body.put("filters", filters);
     }
 
     // 5) 정렬 정보 전달
-    if (ProductSearchPageSupport.hasText(command.getSort())) {
+    if (CatalogSearchPageSupport.hasText(command.getSort())) {
       body.put("sort", command.getSort());
     }
 
@@ -84,18 +78,20 @@ public final class AlgoliaProductSearchRequestMapper {
     return APPLICATION_JSON;
   }
 
-  private String toFilters(SearchProductsCommand command) {
+  private String toFilters(SearchCatalogsCommand command) {
     List<String> filters = new ArrayList<>();
 
     // 1) 검색 노출 상품만 조회
-    filters.add(FIELD_SEARCHABLE + ":true");
+    filters.add(CommerceCatalogSearchDdbExpressions.searchableFilter());
 
     // 2) 판매 중 상품만 조회
-    filters.add(FIELD_STATUS + ":'" + STATUS_ON_SALE + "'");
+    filters.add(CommerceCatalogSearchDdbExpressions.statusFilter(
+        CommerceCatalogSearchDdbExpressions.statusOnSale()));
 
     // 3) 카테고리 필터 적용
     if (command.getCategory() != null) {
-      filters.add(FIELD_CATEGORY + ":'" + escapeFilterValue(command.getCategory().getCode()) + "'");
+      filters.add(CommerceCatalogSearchDdbExpressions.categoryFilter(
+          escapeFilterValue(command.getCategory())));
     }
 
     // 4) 태그 필터 적용
@@ -103,25 +99,25 @@ public final class AlgoliaProductSearchRequestMapper {
       List<String> tagFilters = command.getTags().stream()
           .map(CatalogTag::getCode)
           .map(this::escapeFilterValue)
-          .map(code -> FIELD_TAGS + ":'" + code + "'")
+          .map(CommerceCatalogSearchDdbExpressions::tagFilter)
           .toList();
 
       if (!tagFilters.isEmpty()) {
-        filters.add("(" + String.join(" OR ", tagFilters) + ")");
+        filters.add(CommerceCatalogSearchDdbExpressions.tagAnyOfFilter(tagFilters));
       }
     }
 
     // 5) 최소 가격 필터 적용
     if (command.getMinPrice() != null) {
-      filters.add(FIELD_PRICE + " >= " + command.getMinPrice());
+      filters.add(CommerceCatalogSearchDdbExpressions.minPriceFilter(command.getMinPrice()));
     }
 
     // 6) 최대 가격 필터 적용
     if (command.getMaxPrice() != null) {
-      filters.add(FIELD_PRICE + " <= " + command.getMaxPrice());
+      filters.add(CommerceCatalogSearchDdbExpressions.maxPriceFilter(command.getMaxPrice()));
     }
 
-    return String.join(" AND ", filters);
+    return CommerceCatalogSearchDdbExpressions.andFilters(filters);
   }
 
   private String encode(String value) {

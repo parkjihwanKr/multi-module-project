@@ -94,7 +94,6 @@ jobs:
       TIMEOUT: "30"
       API_NAME: api-product
       INVENTORY_TABLE_NAME: memecommerce-inventories
-      PRODUCT_SEARCH_INDEX_NAME: products
       ALGOLIA_APPLICATION_ID: ${{ secrets.ALGOLIA_APPLICATION_ID }}
       ALGOLIA_SEARCH_API_KEY: ${{ secrets.ALGOLIA_SEARCH_API_KEY }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
@@ -176,7 +175,6 @@ jobs:
               InventoryTableName="${INVENTORY_TABLE_NAME}" \
               NotificationTableName="${NOTIFICATION_TABLE_NAME}" \
               NotificationOutboxQueueUrl="${NOTIFICATION_OUTBOX_QUEUE_URL}" \
-              ProductSearchIndexName="${PRODUCT_SEARCH_INDEX_NAME}" \
               AlgoliaApplicationId="${ALGOLIA_APPLICATION_ID}" \
               AlgoliaSearchApiKey="${ALGOLIA_SEARCH_API_KEY}"
       - name: Print stack status on failure

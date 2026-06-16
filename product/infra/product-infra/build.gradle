@@ -21,8 +21,4 @@ dependencies {
     // Lambda handler
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
     implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
-
-    // OpenSearch
-    implementation 'org.opensearch.client:opensearch-java:3.8.0'
-    implementation 'org.opensearch.client:opensearch-rest-client:3.6.0'
 }

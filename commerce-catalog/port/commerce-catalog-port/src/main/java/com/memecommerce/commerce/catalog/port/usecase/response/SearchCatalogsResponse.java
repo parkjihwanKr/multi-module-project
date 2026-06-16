@@ -1,6 +1,6 @@
-package com.memecommerce.product.port.usecase.response;
+package com.memecommerce.commerce.catalog.port.usecase.response;
 
-import com.memecommerce.product.port.usecase.result.SearchProductResult;
+import com.memecommerce.commerce.catalog.port.usecase.result.SearchCatalogResult;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -8,7 +8,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class SearchProductsResponse {
+public class SearchCatalogsResponse {
 
   private final String id;
   private final String title;
@@ -23,7 +23,7 @@ public class SearchProductsResponse {
   private final String createdAt;
 
   @Builder
-  public SearchProductsResponse(
+  public SearchCatalogsResponse(
       String id,
       String title,
       String description,
@@ -42,16 +42,16 @@ public class SearchProductsResponse {
     this.color = color;
     this.size = size;
     this.tags = tags == null ? List.of() : List.copyOf(tags);
-    this.price = ProductResponseSupport.decimal(price);
+    this.price = CommerceCatalogResponseSupport.decimal(price);
     this.coverImageKey = coverImageKey;
     this.searchBoostScore = searchBoostScore;
-    this.createdAt = ProductResponseSupport.isoInstant(createdAt);
+    this.createdAt = CommerceCatalogResponseSupport.isoInstant(createdAt);
   }
 
-  public static SearchProductsResponse from(SearchProductResult result) {
+  public static SearchCatalogsResponse from(SearchCatalogResult result) {
     if (result == null) return null;
 
-    return SearchProductsResponse.builder()
+    return SearchCatalogsResponse.builder()
         .id(result.getId())
         .title(result.getTitle())
         .description(result.getDescription())

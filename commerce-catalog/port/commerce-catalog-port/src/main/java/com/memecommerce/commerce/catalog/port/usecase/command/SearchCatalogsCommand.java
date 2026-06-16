@@ -1,6 +1,6 @@
-package com.memecommerce.product.port.usecase.request;
+package com.memecommerce.commerce.catalog.port.usecase.command;
 
-import com.memecommerce.product.domain.entity.ProductCategory;
+import com.memecommerce.commerce.catalog.port.usecase.request.SearchCatalogsRequest;
 import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.math.BigDecimal;
 import java.util.List;
@@ -8,10 +8,10 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class SearchProductsRequest {
+public class SearchCatalogsCommand {
 
   private final String title;
-  private final ProductCategory category;
+  private final String category;
   private final List<CatalogTag> tags;
   private final BigDecimal minPrice;
   private final BigDecimal maxPrice;
@@ -20,13 +20,13 @@ public class SearchProductsRequest {
   private final String nextToken;
 
   @Builder
-  public SearchProductsRequest(
-      String title, String category, List<String> tags,
+  public SearchCatalogsCommand(
+      String title, String category, List<CatalogTag> tags,
       BigDecimal minPrice, BigDecimal maxPrice, String sort,
       Integer limit, String nextToken) {
     this.title = trimToNull(title);
-    this.category = ProductCategory.from(category);
-    this.tags = CatalogTag.listOf(tags);
+    this.category = category;
+    this.tags = tags == null ? List.of() : List.copyOf(tags);
     this.minPrice = minPrice;
     this.maxPrice = maxPrice;
     this.sort = sort;
@@ -34,19 +34,16 @@ public class SearchProductsRequest {
     this.nextToken = nextToken;
   }
 
-  public static SearchProductsRequest of(
-      String title, String category, List<String> tags,
-      BigDecimal minPrice, BigDecimal maxPrice, String sort,
-      Integer limit, String nextToken) {
-    return SearchProductsRequest.builder()
-        .title(title)
-        .category(category)
-        .tags(tags)
-        .minPrice(minPrice)
-        .maxPrice(maxPrice)
-        .sort(sort)
-        .limit(limit)
-        .nextToken(nextToken)
+  public static SearchCatalogsCommand from(SearchCatalogsRequest request) {
+    return SearchCatalogsCommand.builder()
+        .title(request.getTitle())
+        .category(request.getCategory())
+        .tags(request.getTags())
+        .minPrice(request.getMinPrice())
+        .maxPrice(request.getMaxPrice())
+        .sort(request.getSort())
+        .limit(request.getLimit())
+        .nextToken(request.getNextToken())
         .build();
   }
 
