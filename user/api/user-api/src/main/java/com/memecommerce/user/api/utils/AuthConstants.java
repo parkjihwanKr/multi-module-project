@@ -28,5 +28,5 @@ public class AuthConstants {
   public static final String OAUTH2_TOKEN_URL = "/oauth2/token";
   public static final String WELL_KNOWN_OPENID_CONFIGURATION
       = "/.well-known/openid-configuration";
-  public static final String DEV_DOMAIN = "dev.baegobiseu.com";
+  public static final String DEV_DOMAIN = "prod.memeowhub.com";
 }

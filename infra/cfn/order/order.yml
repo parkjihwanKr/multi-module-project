@@ -76,7 +76,10 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Ref OrdersTableName
-      BillingMode: PAY_PER_REQUEST
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 5
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -104,6 +107,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 1
         - IndexName: orderedSubCreatedAtIndex
           KeySchema:
             - AttributeName: orderedSub
@@ -112,18 +118,27 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 1
         - IndexName: itemOwnerSubIndex
           KeySchema:
             - AttributeName: itemOwnerSub
               KeyType: HASH
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 1
         - IndexName: idempotencyKeyIndex
           KeySchema:
             - AttributeName: idempotencyKey
               KeyType: HASH
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 1
         - IndexName: targetIdPaidAtIndex
           KeySchema:
             - AttributeName: targetId
@@ -132,6 +147,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: KEYS_ONLY
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 1
       SSESpecification:
         SSEEnabled: true
       PointInTimeRecoverySpecification:
@@ -146,7 +164,10 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Ref OrderOutboxTableName
-      BillingMode: PAY_PER_REQUEST
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S

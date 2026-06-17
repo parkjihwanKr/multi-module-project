@@ -20,8 +20,8 @@ http://localhost:8088
 
 Use the server selector in Swagger UI:
 
-- `https://api.dev.baegobiseu.com`
-- `https://api.baegobiseu.com`
+- `https://api.prod.memeowhub.com`
+- `https://api.memeowhub.com`
 
 For cookie-based auth flows, test in the same browser session where the
 `sessionId` cookie is available for the selected domain.

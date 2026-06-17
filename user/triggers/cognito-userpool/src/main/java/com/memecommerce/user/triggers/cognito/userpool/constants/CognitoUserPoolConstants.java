@@ -75,7 +75,7 @@ public final class CognitoUserPoolConstants {
   public static final class Claims {
     private Claims() {}
 
-    public static final String NAMESPACE = "https://baegobiseu.com/claims";
+    public static final String NAMESPACE = "https://memeowhub.com/claims";
 
     public static final String USER_ID = NAMESPACE + ":user_id";
     public static final String ROLE = NAMESPACE + ":role";

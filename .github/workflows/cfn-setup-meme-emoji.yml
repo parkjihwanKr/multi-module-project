@@ -93,7 +93,7 @@ jobs:
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
       API_NAME: api-meme-emoji
-      HOSTED_ZONE_NAME: baegobiseu.com
+      HOSTED_ZONE_NAME: memeowhub.com
       API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
       CREATE_CUSTOM_DOMAIN: "false"
       HTTP_API_AUTHORIZER_ID: ""

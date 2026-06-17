@@ -44,7 +44,10 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Ref PostTableName
-      BillingMode: PAY_PER_REQUEST
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -72,6 +75,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
         - IndexName: StatusCreatedAtIndex
           KeySchema:
             - AttributeName: status
@@ -80,6 +86,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
         - IndexName: TypeCreatedAtIndex
           KeySchema:
             - AttributeName: type
@@ -88,6 +97,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
         - IndexName: FixedUntilIndex
           KeySchema:
             - AttributeName: fixedIndexKey
@@ -96,6 +108,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
       SSESpecification:
         SSEEnabled: true
       PointInTimeRecoverySpecification:

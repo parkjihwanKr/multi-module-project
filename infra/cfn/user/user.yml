@@ -35,7 +35,7 @@ Parameters:
 
   HostedZoneName:
     Type: String
-    Default: "baegobiseu.com"
+    Default: "memeowhub.com"
 
   ApiCertificateArn:
     Type: String
@@ -70,12 +70,12 @@ Parameters:
 
   RedirectAfterLogin:
     Type: String
-    Default: "https://dev.baegobiseu.com/"
+    Default: "https://prod.memeowhub.com/"
     Description: "Application URL after successful login"
 
   RedirectAfterLogout:
     Type: String
-    Default: "https://dev.baegobiseu.com/"
+    Default: "https://prod.memeowhub.com/"
     Description: "Application URL after successful logout"
 
   CookieDomain:
@@ -91,9 +91,9 @@ Parameters:
 Mappings:
   ApiDomainMap:
     dev:
-      DomainName: "api.dev.baegobiseu.com"
+      DomainName: "api.prod.memeowhub.com"
     prod:
-      DomainName: "api-prod.baegobiseu.com"
+      DomainName: "api-prod.memeowhub.com"
 
 Conditions:
   HasApiCertificateArn: !Not [!Equals [!Ref ApiCertificateArn, ""]]
@@ -143,7 +143,10 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Sub "memecommerce-users-${DeployEnv}"
-      BillingMode: PAY_PER_REQUEST
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: sub
           AttributeType: S
@@ -169,6 +172,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
         - IndexName: RoleIndex
           KeySchema:
             - AttributeName: role
@@ -177,12 +183,18 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
         - IndexName: NicknameIndex
           KeySchema:
             - AttributeName: nickname
               KeyType: HASH
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
       SSESpecification:
         SSEEnabled: true
       PointInTimeRecoverySpecification:

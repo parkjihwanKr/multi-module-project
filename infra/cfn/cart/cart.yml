@@ -44,7 +44,10 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Ref CartTableName
-      BillingMode: PAY_PER_REQUEST
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -66,6 +69,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
         - IndexName: UserSubItemTypeIndex
           KeySchema:
             - AttributeName: userSub
@@ -74,6 +80,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
       SSESpecification:
         SSEEnabled: true
       PointInTimeRecoverySpecification:

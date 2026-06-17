@@ -34,7 +34,7 @@ Parameters:
 
   HostedZoneName:
     Type: String
-    Default: "baegobiseu.com"
+    Default: "memeowhub.com"
 
   ApiCertificateArn:
     Type: String
@@ -49,9 +49,9 @@ Parameters:
 Mappings:
   ApiDomainMap:
     dev:
-      DomainName: "api.dev.baegobiseu.com"
+      DomainName: "api.prod.memeowhub.com"
     prod:
-      DomainName: "api-prod.baegobiseu.com"
+      DomainName: "api-prod.memeowhub.com"
 
 Conditions:
   HasApiCertificateArn: !Not [!Equals [!Ref ApiCertificateArn, ""]]

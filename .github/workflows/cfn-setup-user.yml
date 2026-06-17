@@ -90,16 +90,16 @@ jobs:
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
       API_NAME: api-user
-      HOSTED_ZONE_NAME: baegobiseu.com
+      HOSTED_ZONE_NAME: memeowhub.com
       API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
       CREATE_CUSTOM_DOMAIN: "false"
       AUTH_STACK_NAME: memecommerce-auth-dev
       COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN_DEV }}
       COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID_DEV }}
       COGNITO_CLIENT_SECRET: ${{ secrets.COGNITO_CLIENT_SECRET_DEV }}
-      REDIRECT_URI: https://api.dev.baegobiseu.com/v1/auth/callback
-      REDIRECT_AFTER_LOGIN: https://dev.baegobiseu.com/
-      REDIRECT_AFTER_LOGOUT: https://dev.baegobiseu.com/
+      REDIRECT_URI: https://api.prod.memeowhub.com/v1/auth/callback
+      REDIRECT_AFTER_LOGIN: https://prod.memeowhub.com/
+      REDIRECT_AFTER_LOGOUT: https://prod.memeowhub.com/
       COOKIE_DOMAIN: ${{ secrets.COOKIE_DOMAIN_DEV }}
       REFRESH_TTL_SEC: "2592000"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}

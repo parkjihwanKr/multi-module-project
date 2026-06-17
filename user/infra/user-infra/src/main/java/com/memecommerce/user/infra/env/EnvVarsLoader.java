@@ -14,7 +14,7 @@ public final class EnvVarsLoader {
 
     String redirectAfterLogin = Optional.ofNullable(trimToNull(env.get(AuthConstants.REDIRECT_AFTER_LOGIN)))
         .filter(s -> !s.isBlank())
-        .orElse("https://dev.baegobiseu.com/");
+        .orElse("https://prod.memeowhub.com/");
 
     String refreshTtlSecStr = Optional.ofNullable(trimToNull(env.get(AuthConstants.REFRESH_TTL_SEC)))
         .orElse(AuthConstants.DEFAULT_REFRESH_TTL_SEC);

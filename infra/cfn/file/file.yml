@@ -170,7 +170,10 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: memecommerce-files
-      BillingMode: PAY_PER_REQUEST
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: userSub
           AttributeType: S
@@ -194,13 +197,19 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
 
   # 7) File outbox table
   FileOutboxTable:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: memecommerce-file-outbox
-      BillingMode: PAY_PER_REQUEST
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
