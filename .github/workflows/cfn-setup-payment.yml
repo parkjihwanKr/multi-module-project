@@ -122,35 +122,38 @@ jobs:
           : "${STACK_NAME:?STACK_NAME is required}"
           : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
           : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
-          : "${TOSS_SECRET_KEY:?TOSS_SECRET_KEY secret is required}"
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
           set -euo pipefail
+          PARAMETER_OVERRIDES=(
+            "DeployEnv=${DEPLOY_ENV}"
+            "ArtifactBucket=${ARTIFACT_BUCKET}"
+            "ArtifactKey=${ARTIFACT_KEY}"
+            "Runtime=${RUNTIME}"
+            "MemorySize=${MEMORY_SIZE}"
+            "Timeout=${TIMEOUT}"
+            "ApiName=${API_NAME}"
+            "PaymentTableName=${PAYMENT_TABLE_NAME}"
+            "PaymentOutboxTableName=${PAYMENT_OUTBOX_TABLE_NAME}"
+            "OrderTableName=${ORDER_TABLE_NAME}"
+            "OrderOutboxTableName=${ORDER_OUTBOX_TABLE_NAME}"
+            "ProductTableName=${PRODUCT_TABLE_NAME}"
+            "InventoryTableName=${INVENTORY_TABLE_NAME}"
+            "ReservationTableName=${RESERVATION_TABLE_NAME}"
+            "EmojiTableName=${EMOJI_TABLE_NAME}"
+            "MemeEmojiTableName=${MEME_EMOJI_TABLE_NAME}"
+            "TossBaseUrl=${TOSS_BASE_URL}"
+          )
+          if [[ -n "${TOSS_SECRET_KEY}" ]]; then
+            PARAMETER_OVERRIDES+=("TossSecretKey=${TOSS_SECRET_KEY}")
+          fi
           aws cloudformation deploy \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
-            --parameter-overrides \
-              DeployEnv="${DEPLOY_ENV}" \
-              ArtifactBucket="${ARTIFACT_BUCKET}" \
-              ArtifactKey="${ARTIFACT_KEY}" \
-              Runtime="${RUNTIME}" \
-              MemorySize="${MEMORY_SIZE}" \
-              Timeout="${TIMEOUT}" \
-              ApiName="${API_NAME}" \
-              PaymentTableName="${PAYMENT_TABLE_NAME}" \
-              PaymentOutboxTableName="${PAYMENT_OUTBOX_TABLE_NAME}" \
-              OrderTableName="${ORDER_TABLE_NAME}" \
-              OrderOutboxTableName="${ORDER_OUTBOX_TABLE_NAME}" \
-              ProductTableName="${PRODUCT_TABLE_NAME}" \
-              InventoryTableName="${INVENTORY_TABLE_NAME}" \
-              ReservationTableName="${RESERVATION_TABLE_NAME}" \
-              EmojiTableName="${EMOJI_TABLE_NAME}" \
-              MemeEmojiTableName="${MEME_EMOJI_TABLE_NAME}" \
-              TossBaseUrl="${TOSS_BASE_URL}" \
-              TossSecretKey="${TOSS_SECRET_KEY}"
+            --parameter-overrides "${PARAMETER_OVERRIDES[@]}"
       - name: Print stack status on failure
         if: failure()
         shell: bash

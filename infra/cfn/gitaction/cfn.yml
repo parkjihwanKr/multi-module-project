@@ -239,6 +239,9 @@ Resources:
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-handler-*"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-comment-*"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-reply-*"
+              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-consumer-*"
+              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:comment-*"
+              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:reply-*"
 
           - Sid: ManageLambdaEventSourceMappings
             Effect: Allow
@@ -326,6 +329,17 @@ Resources:
               - events:TagResource
               - events:UntagResource
             Resource: !Sub "arn:${AWS::Partition}:events:*:*:rule/promotion-*"
+
+          - Sid: ManageApplicationSchedules
+            Effect: Allow
+            Action:
+              - scheduler:CreateScheduleGroup
+              - scheduler:DeleteScheduleGroup
+              - scheduler:GetScheduleGroup
+              - scheduler:ListTagsForResource
+              - scheduler:TagResource
+              - scheduler:UntagResource
+            Resource: !Sub "arn:${AWS::Partition}:scheduler:*:*:schedule-group/promotion"
 
           # 5) Optional explicit log groups are common in Lambda stacks.
           - Sid: ManageApplicationLogGroups
