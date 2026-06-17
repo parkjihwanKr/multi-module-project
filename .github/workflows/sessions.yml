@@ -1,15 +1,15 @@
 name: Sessions
 
-#on:
-#  push:
-#    branches: [ master ]
-#    paths:
-#      - 'session/**'
-#      - 'infra/cfn/session/session.yml'
-#      - '.github/workflows/sessions.yml'
-#      - '.github/workflows/session-libs.yml'
-#      - '.github/workflows/session-adapters.yml'
-#      - '.github/workflows/cfn-setup-session.yml'
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'session/**'
+      - 'infra/cfn/session/session.yml'
+      - '.github/workflows/sessions.yml'
+      - '.github/workflows/session-libs.yml'
+      - '.github/workflows/session-adapters.yml'
+      - '.github/workflows/cfn-setup-session.yml'
 
 permissions:
   contents: read
