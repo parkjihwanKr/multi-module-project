@@ -9,7 +9,7 @@ import java.util.Optional;
 public final class AuthClaims {
 
   private static final String SUB = "sub";
-  private static final String ROLE = "https://baegobiseu.com/claims:role";
+  private static final String ROLE = "https://memeowhub.com/claims:role";
   private static final String FALLBACK_ROLE = "role";
   private static final String AUTHORIZATION = "Authorization";
   private static final String BEARER_PREFIX = "Bearer ";

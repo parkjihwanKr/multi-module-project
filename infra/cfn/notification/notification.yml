@@ -63,7 +63,10 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Sub "memecommerce-notifications-${DeployEnv}"
-      BillingMode: PAY_PER_REQUEST
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -91,6 +94,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
         - IndexName: AudienceTypeCreatedAtIndex
           KeySchema:
             - AttributeName: audienceType
@@ -99,6 +105,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
         - IndexName: TargetKeyCreatedAtIndex
           KeySchema:
             - AttributeName: targetKey
@@ -107,6 +116,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
         - IndexName: BroadcastIdCreatedAtIndex
           KeySchema:
             - AttributeName: broadcastId
@@ -115,6 +127,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
         - IndexName: ChannelStatusCreatedAtIndex
           KeySchema:
             - AttributeName: channel
@@ -123,6 +138,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
       StreamSpecification:
         StreamViewType: NEW_AND_OLD_IMAGES
       PointInTimeRecoverySpecification:

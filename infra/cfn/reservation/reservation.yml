@@ -20,7 +20,10 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Ref ReservationTableName
-      BillingMode: PAY_PER_REQUEST
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: orderId
           AttributeType: S
@@ -42,6 +45,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
 
         - IndexName: StatusExpiresAtIndex
           KeySchema:
@@ -51,6 +57,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 1
+            WriteCapacityUnits: 1
 
       TimeToLiveSpecification:
         AttributeName: ttl

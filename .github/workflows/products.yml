@@ -1,15 +1,15 @@
 name: Products
 
-#on:
-#  push:
-#    branches: [ master ]
-#    paths:
-#      - 'product/**'
-#      - 'infra/cfn/product/product.yml'
-#      - '.github/workflows/products.yml'
-#      - '.github/workflows/product-adapters.yml'
-#      - '.github/workflows/product-libs.yml'
-#      - '.github/workflows/cfn-setup-product.yml'
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'product/**'
+      - 'infra/cfn/product/product.yml'
+      - '.github/workflows/products.yml'
+      - '.github/workflows/product-adapters.yml'
+      - '.github/workflows/product-libs.yml'
+      - '.github/workflows/cfn-setup-product.yml'
 
 permissions:
   contents: read

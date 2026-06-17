@@ -1,20 +1,20 @@
 name: Inventories
 
-#on:
-#  push:
-#    branches: [ master ]
-#    paths:
-#      - 'inventory/**'
-#      - 'order/**'
-#      - 'infra/cfn/inventory/inventory.yml'
-#      - 'infra/cfn/order/order.yml'
-#      - '.github/workflows/inventories.yml'
-#      - '.github/workflows/inventory-libs.yml'
-#      - '.github/workflows/cfn-setup-inventory.yml'
-#      - '.github/workflows/orders.yml'
-#      - '.github/workflows/order-libs.yml'
-#      - '.github/workflows/order-adapters.yml'
-#      - '.github/workflows/cfn-setup-order.yml'
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'inventory/**'
+      - 'order/**'
+      - 'infra/cfn/inventory/inventory.yml'
+      - 'infra/cfn/order/order.yml'
+      - '.github/workflows/inventories.yml'
+      - '.github/workflows/inventory-libs.yml'
+      - '.github/workflows/cfn-setup-inventory.yml'
+      - '.github/workflows/orders.yml'
+      - '.github/workflows/order-libs.yml'
+      - '.github/workflows/order-adapters.yml'
+      - '.github/workflows/cfn-setup-order.yml'
 
 permissions:
   contents: read

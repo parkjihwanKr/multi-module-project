@@ -66,7 +66,10 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Ref CatalogTableName
-      BillingMode: PAY_PER_REQUEST
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -94,6 +97,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 1
         - IndexName: SourceTypeUpdatedAtIndex
           KeySchema:
             - AttributeName: sourceType
@@ -102,6 +108,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 1
         - IndexName: CatalogStatusUpdatedAtIndex
           KeySchema:
             - AttributeName: catalogStatus
@@ -110,6 +119,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 1
         - IndexName: SourceStatusUpdatedAtIndex
           KeySchema:
             - AttributeName: sourceStatus
@@ -118,6 +130,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 1
         - IndexName: OwnerEmojiItemUpdatedAtIndex
           KeySchema:
             - AttributeName: ownerEmojiItemKey
@@ -126,6 +141,9 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 1
       SSESpecification:
         SSEEnabled: true
       PointInTimeRecoverySpecification:
@@ -140,7 +158,10 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Ref CommerceCatalogOutboxTableName
-      BillingMode: PAY_PER_REQUEST
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 1
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S

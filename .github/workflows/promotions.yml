@@ -1,15 +1,15 @@
 name: Promotions
 
-#on:
-#  push:
-#    branches: [ master ]
-#    paths:
-#      - 'promotion/**'
-#      - 'infra/cfn/promotion/promotion.yml'
-#      - '.github/workflows/promotions.yml'
-#      - '.github/workflows/promotion-adapters.yml'
-#      - '.github/workflows/promotion-libs.yml'
-#      - '.github/workflows/cfn-setup-promotion.yml'
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'promotion/**'
+      - 'infra/cfn/promotion/promotion.yml'
+      - '.github/workflows/promotions.yml'
+      - '.github/workflows/promotion-adapters.yml'
+      - '.github/workflows/promotion-libs.yml'
+      - '.github/workflows/cfn-setup-promotion.yml'
 
 permissions:
   contents: read

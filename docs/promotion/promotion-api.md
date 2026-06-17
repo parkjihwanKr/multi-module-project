@@ -2,8 +2,8 @@
 
 Base URL:
 
-- dev: `https://api.dev.baegobiseu.com`
-- prod: `https://api.baegobiseu.com`
+- dev: `https://api.prod.memeowhub.com`
+- prod: `https://api.memeowhub.com`
 
 Common headers:
 

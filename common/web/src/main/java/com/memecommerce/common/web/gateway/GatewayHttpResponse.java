@@ -27,7 +27,7 @@ public record GatewayHttpResponse(int status, Map<String,String> headers, String
   // CORS
   public static Map<String,String> defaultCors() {
     Map<String,String> h = new HashMap<>();
-    h.put("Access-Control-Allow-Origin", "https://dev.baegobiseu.com");
+    h.put("Access-Control-Allow-Origin", "https://prod.memeowhub.com");
     h.put("Access-Control-Allow-Headers", "Authorization,Content-Type");
     h.put("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,PATCH,OPTIONS");
     h.put("Access-Control-Allow-Credentials", "true");

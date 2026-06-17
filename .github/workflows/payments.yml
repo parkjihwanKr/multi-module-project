@@ -1,15 +1,15 @@
 name: Payments
 
-#on:
-#  push:
-#    branches: [ master ]
-#    paths:
-#      - 'payment/**'
-#      - 'infra/cfn/payment/payment.yml'
-#      - '.github/workflows/payments.yml'
-#      - '.github/workflows/payment-libs.yml'
-#      - '.github/workflows/payment-adapters.yml'
-#      - '.github/workflows/cfn-setup-payment.yml'
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'payment/**'
+      - 'infra/cfn/payment/payment.yml'
+      - '.github/workflows/payments.yml'
+      - '.github/workflows/payment-libs.yml'
+      - '.github/workflows/payment-adapters.yml'
+      - '.github/workflows/cfn-setup-payment.yml'
 
 permissions:
   contents: read
