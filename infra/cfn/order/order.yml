@@ -68,6 +68,7 @@ Parameters:
 
   TossSecretKey:
     Type: String
+    Default: ""
     NoEcho: true
     Description: "Toss Payments secret key"
 
