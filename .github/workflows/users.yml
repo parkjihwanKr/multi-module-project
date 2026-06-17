@@ -6,10 +6,14 @@ on:
     paths:
       - 'user/**'
       - 'infra/cfn/user/user.yml'
+      - 'infra/cfn/user/auth.yml'
+      - 'infra/cfn/user/cognito-userpool.yml'
       - '.github/workflows/users.yml'
       - '.github/workflows/user-libs.yml'
       - '.github/workflows/user-adapters.yml'
+      - '.github/workflows/user-cognito-userpool-triggers.yml'
       - '.github/workflows/cfn-setup-user.yml'
+      - '.github/workflows/cfn-setup-user-cognito.yml'
 
 permissions:
   contents: read
@@ -25,9 +29,24 @@ jobs:
     uses: ./.github/workflows/user-adapters.yml
     secrets: inherit
 
+  user-cognito-userpool-triggers:
+    needs: user-libs
+    uses: ./.github/workflows/user-cognito-userpool-triggers.yml
+    secrets: inherit
+
+  cfn-setup-user-cognito:
+    if: github.event_name == 'push'
+    needs: user-cognito-userpool-triggers
+    uses: ./.github/workflows/cfn-setup-user-cognito.yml
+    secrets: inherit
+    with:
+      artifact_key: ${{ needs.user-cognito-userpool-triggers.outputs.artifact_key }}
+
   cfn-setup-user:
     if: github.event_name == 'push'
-    needs: user-adapters
+    needs:
+      - user-adapters
+      - cfn-setup-user-cognito
     uses: ./.github/workflows/cfn-setup-user.yml
     secrets: inherit
     with:
