@@ -1,14 +1,14 @@
-package com.memecommerce.product.infra.search;
+package com.memecommerce.commerce.catalog.infra.search;
 
-import com.memecommerce.product.domain.exception.ProductCustomException;
-import com.memecommerce.product.domain.exception.ProductExceptionCode;
+import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogCustomException;
+import com.memecommerce.commerce.catalog.domain.exception.CommerceCatalogExceptionCode;
 
-public final class ProductSearchPageSupport {
+public final class CatalogSearchPageSupport {
 
   public static final int DEFAULT_PAGE = 0;
   private static final int DEFAULT_LIMIT = 20;
 
-  private ProductSearchPageSupport() {
+  private CatalogSearchPageSupport() {
   }
 
   public static int resolveLimit(Integer limit) {
@@ -25,8 +25,8 @@ public final class ProductSearchPageSupport {
     try {
       return Math.max(0, Integer.parseInt(nextToken));
     } catch (NumberFormatException e) {
-      throw new ProductCustomException(
-          ProductExceptionCode.REQUIRED_FIELDS,
+      throw new CommerceCatalogCustomException(
+          CommerceCatalogExceptionCode.REQUIRED_FIELDS,
           "nextToken은 숫자 offset 값이어야 합니다.");
     }
   }
@@ -42,8 +42,8 @@ public final class ProductSearchPageSupport {
     try {
       return Math.max(0, Integer.parseInt(nextToken));
     } catch (NumberFormatException e) {
-      throw new ProductCustomException(
-          ProductExceptionCode.REQUIRED_FIELDS,
+      throw new CommerceCatalogCustomException(
+          CommerceCatalogExceptionCode.REQUIRED_FIELDS,
           "nextToken은 숫자 page 값이어야 합니다.");
     }
   }

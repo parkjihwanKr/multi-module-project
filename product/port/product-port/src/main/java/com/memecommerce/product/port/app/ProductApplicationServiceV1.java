@@ -8,14 +8,12 @@ import com.memecommerce.product.port.usecase.request.GetProductDetailsRequest;
 import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
-import com.memecommerce.product.port.usecase.request.SearchProductsRequest;
 import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
 import com.memecommerce.product.port.usecase.response.CreateProductDraftResponse;
 import com.memecommerce.product.port.usecase.response.GetProductSummaryResponse;
 import com.memecommerce.product.port.usecase.response.GetProductResponse;
 import com.memecommerce.product.port.usecase.response.PatchProductResponse;
 import com.memecommerce.product.port.usecase.response.PatchProductTagsResponse;
-import com.memecommerce.product.port.usecase.response.SearchProductsResponse;
 
 public interface ProductApplicationServiceV1 {
   CreateProductDraftResponse createDraft(CreateProductDraftRequest request);
@@ -26,6 +24,5 @@ public interface ProductApplicationServiceV1 {
       GetProductSummaryPageRequest request);
   ApproveRejectProductResponse approveOrReject(ApproveRejectProductRequest request);
   void checkDuplicateName(String name);
-  PageResult<SearchProductsResponse> search(SearchProductsRequest request);
   PatchProductTagsResponse patchTags(PatchProductTagsRequest request);
 }

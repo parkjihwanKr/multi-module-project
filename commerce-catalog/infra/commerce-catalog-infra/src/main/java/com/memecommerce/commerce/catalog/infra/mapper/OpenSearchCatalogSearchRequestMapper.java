@@ -1,22 +1,10 @@
-package com.memecommerce.product.infra.mapper;
+package com.memecommerce.commerce.catalog.infra.mapper;
 
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_CATEGORY;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_CREATED_AT;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_PRICE;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_SEARCHABLE;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_SEARCH_BOOST_SCORE;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_STATUS;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_TAGS;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.FIELD_TITLE;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.SORT_LATEST;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.SORT_PRICE_ASC;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.SORT_PRICE_DESC;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.SORT_RELEVANCE;
-import static com.memecommerce.product.infra.constants.ProductSearchConstants.STATUS_ON_SALE;
-
+import com.memecommerce.commerce.catalog.infra.constants.CommerceCatalogSearchDdbExpressions;
+import com.memecommerce.commerce.catalog.infra.constants.CommerceCatalogSearchDdbSchema;
+import com.memecommerce.commerce.catalog.infra.search.CatalogSearchPageSupport;
+import com.memecommerce.commerce.catalog.port.usecase.command.SearchCatalogsCommand;
 import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.product.infra.search.ProductSearchPageSupport;
-import com.memecommerce.product.port.usecase.command.SearchProductsCommand;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.opensearch.client.json.JsonData;
@@ -27,19 +15,19 @@ import org.opensearch.client.opensearch._types.query_dsl.Query;
 import org.opensearch.client.opensearch.core.SearchRequest;
 
 @RequiredArgsConstructor
-public final class OpenSearchProductSearchRequestMapper {
+public final class OpenSearchCatalogSearchRequestMapper {
 
   private final String productSearchIndexName;
 
-  public SearchRequest toSearchRequest(SearchProductsCommand command) {
+  public SearchRequest toSearchRequest(SearchCatalogsCommand command) {
     // 1) OpenSearch BoolQuery 생성
     BoolQuery boolQuery = toBoolQuery(command);
 
     SearchRequest.Builder builder = new SearchRequest.Builder()
         .index(productSearchIndexName)
         .query(Query.of(q -> q.bool(boolQuery)))
-        .from(ProductSearchPageSupport.resolveOpenSearchFrom(command.getNextToken()))
-        .size(ProductSearchPageSupport.resolveLimit(command.getLimit()) + 1);
+        .from(CatalogSearchPageSupport.resolveOpenSearchFrom(command.getNextToken()))
+        .size(CatalogSearchPageSupport.resolveLimit(command.getLimit()) + 1);
 
     // 2) 정렬 조건 적용
     applySort(builder, command);
@@ -47,25 +35,25 @@ public final class OpenSearchProductSearchRequestMapper {
     return builder.build();
   }
 
-  private BoolQuery toBoolQuery(SearchProductsCommand command) {
+  private BoolQuery toBoolQuery(SearchCatalogsCommand command) {
     BoolQuery.Builder bool = new BoolQuery.Builder();
 
     // 1) 검색 노출 상품만 조회
     bool.filter(Query.of(q -> q.term(t -> t
-        .field(FIELD_SEARCHABLE)
+        .field(CommerceCatalogSearchDdbSchema.FIELD_SEARCHABLE)
         .value(FieldValue.of(true))
     )));
 
     // 2) 판매 중 상품만 조회
     bool.filter(Query.of(q -> q.term(t -> t
-        .field(FIELD_STATUS)
-        .value(FieldValue.of(STATUS_ON_SALE))
+        .field(CommerceCatalogSearchDdbSchema.FIELD_STATUS)
+        .value(FieldValue.of(CommerceCatalogSearchDdbExpressions.statusOnSale()))
     )));
 
     // 3) 제목 검색 조건 적용
-    if (ProductSearchPageSupport.hasText(command.getTitle())) {
+    if (CatalogSearchPageSupport.hasText(command.getTitle())) {
       bool.must(Query.of(q -> q.match(m -> m
-          .field(FIELD_TITLE)
+          .field(CommerceCatalogSearchDdbSchema.FIELD_TITLE)
           .query(FieldValue.of(command.getTitle()))
       )));
     }
@@ -73,8 +61,8 @@ public final class OpenSearchProductSearchRequestMapper {
     // 4) 카테고리 필터 적용
     if (command.getCategory() != null) {
       bool.filter(Query.of(q -> q.term(t -> t
-          .field(FIELD_CATEGORY)
-          .value(FieldValue.of(command.getCategory().getCode()))
+          .field(CommerceCatalogSearchDdbSchema.FIELD_CATEGORY)
+          .value(FieldValue.of(command.getCategory()))
       )));
     }
 
@@ -86,7 +74,7 @@ public final class OpenSearchProductSearchRequestMapper {
           .toList();
 
       bool.filter(Query.of(q -> q.terms(t -> t
-          .field(FIELD_TAGS)
+          .field(CommerceCatalogSearchDdbSchema.FIELD_TAGS)
           .terms(v -> v.value(tagCodes))
       )));
     }
@@ -94,7 +82,7 @@ public final class OpenSearchProductSearchRequestMapper {
     // 6) 가격 범위 필터 적용
     if (command.getMinPrice() != null || command.getMaxPrice() != null) {
       bool.filter(Query.of(q -> q.range(r -> {
-        r.field(FIELD_PRICE);
+        r.field(CommerceCatalogSearchDdbSchema.FIELD_PRICE);
 
         if (command.getMinPrice() != null) {
           r.gte(JsonData.of(command.getMinPrice()));
@@ -111,41 +99,41 @@ public final class OpenSearchProductSearchRequestMapper {
     return bool.build();
   }
 
-  private void applySort(SearchRequest.Builder builder, SearchProductsCommand command) {
+  private void applySort(SearchRequest.Builder builder, SearchCatalogsCommand command) {
     String sort = command.getSort();
 
     // 1) 관련도순 정렬
-    if (SORT_RELEVANCE.equals(sort)) {
+    if (CommerceCatalogSearchDdbExpressions.sortRelevance().equals(sort)) {
       builder.sort(s -> s.score(sc -> sc.order(SortOrder.Desc)));
       builder.sort(s -> s.field(f -> f
-          .field(FIELD_SEARCH_BOOST_SCORE)
+          .field(CommerceCatalogSearchDdbSchema.FIELD_SEARCH_BOOST_SCORE)
           .order(SortOrder.Desc)
       ));
       return;
     }
 
     // 2) 최신순 정렬
-    if (SORT_LATEST.equals(sort)) {
+    if (CommerceCatalogSearchDdbExpressions.sortLatest().equals(sort)) {
       builder.sort(s -> s.field(f -> f
-          .field(FIELD_CREATED_AT)
+          .field(CommerceCatalogSearchDdbSchema.FIELD_CREATED_AT)
           .order(SortOrder.Desc)
       ));
       return;
     }
 
     // 3) 낮은 가격순 정렬
-    if (SORT_PRICE_ASC.equals(sort)) {
+    if (CommerceCatalogSearchDdbExpressions.sortPriceAsc().equals(sort)) {
       builder.sort(s -> s.field(f -> f
-          .field(FIELD_PRICE)
+          .field(CommerceCatalogSearchDdbSchema.FIELD_PRICE)
           .order(SortOrder.Asc)
       ));
       return;
     }
 
     // 4) 높은 가격순 정렬
-    if (SORT_PRICE_DESC.equals(sort)) {
+    if (CommerceCatalogSearchDdbExpressions.sortPriceDesc().equals(sort)) {
       builder.sort(s -> s.field(f -> f
-          .field(FIELD_PRICE)
+          .field(CommerceCatalogSearchDdbSchema.FIELD_PRICE)
           .order(SortOrder.Desc)
       ));
       return;

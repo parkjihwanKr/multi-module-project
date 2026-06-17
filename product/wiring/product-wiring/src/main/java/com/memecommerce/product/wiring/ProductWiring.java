@@ -18,7 +18,6 @@ import com.memecommerce.product.app.GetProductApplicationServiceImplV1;
 import com.memecommerce.product.app.PatchProductApplicationServiceImplV1;
 import com.memecommerce.product.app.ProductApplicationServiceImplV1;
 import com.memecommerce.product.app.ProductEventApplicationServiceImplV1;
-import com.memecommerce.product.app.SearchProductApplicationServiceImplV1;
 import com.memecommerce.product.app.policy.ProductContentPolicy;
 import com.memecommerce.product.app.policy.ProductContentPolicyImplV1;
 import com.memecommerce.product.app.policy.ProductPolicies;
@@ -34,12 +33,8 @@ import com.memecommerce.product.app.policy.patch.UpdateProductPolicyImplV1;
 import com.memecommerce.product.app.policy.softdelete.DeleteProductPolicy;
 import com.memecommerce.product.app.policy.softdelete.DeleteProductPolicyImplV1;
 import com.memecommerce.product.domain.factory.ProductFactoryV2;
-import com.memecommerce.product.infra.export.AlgoliaProductSearchOutboundPortImplV1;
-import com.memecommerce.product.infra.export.OpenSearchProductSearchOutboundPortImplV1;
 import com.memecommerce.product.infra.export.ProductCommandOutboundPortImplV1;
 import com.memecommerce.product.infra.export.ProductQueryOutboundPortImplV1;
-import com.memecommerce.product.infra.repository.AlgoliaProductSearchRepositoryImplV1;
-import com.memecommerce.product.infra.repository.OpenSearchProductSearchRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductAtomicRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductQueryRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductTxnRepositoryImplV1;
@@ -54,32 +49,19 @@ import com.memecommerce.product.port.app.DeleteProductApplicationServiceV1;
 import com.memecommerce.product.port.app.GetProductApplicationServiceV1;
 import com.memecommerce.product.port.app.PatchProductApplicationServiceV1;
 import com.memecommerce.product.port.app.ProductApplicationServiceV1;
-import com.memecommerce.product.port.app.SearchProductApplicationServiceV1;
 import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
-import com.memecommerce.product.port.export.ProductSearchOutboundPortV1;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.repository.ProductQueryRepositoryV1;
-import com.memecommerce.product.port.repository.ProductSearchRepositoryV1;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductDraftEventProcessorServiceV1;
 import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
-import com.memecommerce.product.port.usecase.provider.ProductSearchProvider;
 import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
-import java.net.URI;
-import java.net.http.HttpClient;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Optional;
-import org.opensearch.client.opensearch.OpenSearchClient;
-import org.opensearch.client.transport.aws.AwsSdk2Transport;
-import org.opensearch.client.transport.aws.AwsSdk2TransportOptions;
-import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public final class ProductWiring {
@@ -101,34 +83,6 @@ public final class ProductWiring {
       Optional.ofNullable(System.getenv("PRODUCT_DRAFT_EVENT_QUEUE_URL"))
           .orElse("product.draft-created.fifo");
 
-  private static final String PRODUCT_SEARCH_PROVIDER =
-      Optional.ofNullable(System.getenv("PRODUCT_SEARCH_PROVIDER"))
-          .orElse("");
-
-  private static final String DEPLOY_ENV =
-      Optional.ofNullable(System.getenv("DEPLOY_ENV"))
-          .orElse("dev");
-
-  private static final String PRODUCT_SEARCH_INDEX_NAME =
-      Optional.ofNullable(System.getenv("PRODUCT_SEARCH_INDEX_NAME"))
-          .orElse("products");
-
-  private static final String OPENSEARCH_ENDPOINT =
-      Optional.ofNullable(System.getenv("OPENSEARCH_ENDPOINT"))
-          .orElse("");
-
-  private static final String ALGOLIA_APPLICATION_ID =
-      Optional.ofNullable(System.getenv("ALGOLIA_APPLICATION_ID"))
-          .orElse("");
-
-  private static final String ALGOLIA_SEARCH_API_KEY =
-      Optional.ofNullable(System.getenv("ALGOLIA_SEARCH_API_KEY"))
-          .orElse("");
-
-  private static final String AWS_REGION =
-      Optional.ofNullable(System.getenv("AWS_REGION"))
-          .orElse("ap-northeast-2");
-
   private static DynamoDbClient ddb() {
     return AwsClients.DDB;
   }
@@ -145,9 +99,6 @@ public final class ProductWiring {
   private static volatile ProductQueryRepositoryV1 cachedQueryRepository;
   private static volatile ProductAtomicRepositoryV1 cachedAtomicRepository;
 
-  private static volatile ProductSearchRepositoryV1 cachedSearchRepository;
-  private static volatile ProductSearchOutboundPortV1 cachedSearchOutboundPort;
-  private static volatile HttpClient cachedHttpClient;
   private static volatile ProductFactoryV2 cachedFactoryV2;
   private static volatile ProductValidator cachedValidator;
   private static volatile ProfanityFilter cachedProfanityFilter;
@@ -168,7 +119,6 @@ public final class ProductWiring {
   private static volatile DeleteProductApplicationServiceV1 cachedDeleteApplicationService;
   private static volatile ApproveRejectProductApplicationServiceV1 cachedApproveRejectApplicationService;
   private static volatile CheckProductApplicationServiceV1 cachedCheckApplicationService;
-  private static volatile SearchProductApplicationServiceV1 cachedSearchApplicationService;
   private static volatile PatchProductApplicationServiceV1 cachedPatchApplicationService;
   private static volatile ProductApplicationServiceV1 cachedApplicationService;
   private static volatile ProductDraftEventProcessorServiceV1 cachedDraftEventProcessorService;
@@ -377,8 +327,7 @@ public final class ProductWiring {
               getProductApplicationService(
                   userQueryOutboundPort),
               patchProductApplicationService(
-                  userQueryOutboundPort, fileOutboundPort, inventoryQueryOutboundPort, commerceCatalogOutboundPort),
-              request -> searchProductApplicationService().search(request));
+                  userQueryOutboundPort, fileOutboundPort, inventoryQueryOutboundPort, commerceCatalogOutboundPort));
       return cachedApplicationService;
     }
   }
@@ -498,18 +447,6 @@ public final class ProductWiring {
     }
   }
 
-  public static SearchProductApplicationServiceV1 searchProductApplicationService() {
-    SearchProductApplicationServiceV1 local = cachedSearchApplicationService;
-    if (local != null) return local;
-
-    synchronized (ProductWiring.class) {
-      if (cachedSearchApplicationService != null) return cachedSearchApplicationService;
-      cachedSearchApplicationService =
-          new SearchProductApplicationServiceImplV1(productSearchOutboundPort());
-      return cachedSearchApplicationService;
-    }
-  }
-
   public static ProductQueryOutboundPortV1 useQueryOutboundPort() {
     ProductQueryOutboundPortV1 local = cachedQueryOutboundPort;
     if (local != null) return local;
@@ -532,96 +469,6 @@ public final class ProductWiring {
     }
   }
 
-  public static ProductSearchOutboundPortV1 productSearchOutboundPort() {
-    ProductSearchOutboundPortV1 local = cachedSearchOutboundPort;
-    if (local != null) return local;
-
-    synchronized (ProductWiring.class) {
-      if (cachedSearchOutboundPort != null) return cachedSearchOutboundPort;
-      ProductSearchRepositoryV1 repository = productSearchRepository();
-      cachedSearchOutboundPort =
-          resolveSearchProvider() == ProductSearchProvider.ALGOLIA
-              ? new AlgoliaProductSearchOutboundPortImplV1(repository)
-              : new OpenSearchProductSearchOutboundPortImplV1(repository);
-      return cachedSearchOutboundPort;
-    }
-  }
-
-  private static ProductSearchRepositoryV1 productSearchRepository() {
-    ProductSearchRepositoryV1 local = cachedSearchRepository;
-    if (local != null) return local;
-
-    synchronized (ProductWiring.class) {
-      if (cachedSearchRepository != null) return cachedSearchRepository;
-      ProductSearchProvider provider = resolveSearchProvider();
-      if (provider != null) {
-        cachedSearchRepository =
-            provider == ProductSearchProvider.ALGOLIA
-                ? algoliaSearchRepository()
-                : openSearchRepository();
-        return cachedSearchRepository;
-      }
-      throw new IllegalStateException(
-          "ProductSearchRepository wiring is not configured. "
-              + "OpenSearchClient 또는 Algolia client 주입 구성을 먼저 추가해야 합니다.");
-    }
-  }
-
-  private static ProductSearchProvider resolveSearchProvider() {
-    String provider = PRODUCT_SEARCH_PROVIDER;
-    if (provider == null || provider.isBlank()) {
-      provider = isProd() ? "opensearch" : "algolia";
-    }
-    return ProductSearchProvider.from(provider);
-  }
-
-  private static boolean isProd() {
-    return "prod".equalsIgnoreCase(DEPLOY_ENV)
-        || "production".equalsIgnoreCase(DEPLOY_ENV);
-  }
-
-  private static ProductSearchRepositoryV1 algoliaSearchRepository() {
-    return new AlgoliaProductSearchRepositoryImplV1(
-        httpClient(),
-        objectMapper(),
-        requireNonBlank("ALGOLIA_APPLICATION_ID", ALGOLIA_APPLICATION_ID),
-        requireNonBlank("ALGOLIA_SEARCH_API_KEY", ALGOLIA_SEARCH_API_KEY),
-        requireNonBlank("PRODUCT_SEARCH_INDEX_NAME", PRODUCT_SEARCH_INDEX_NAME));
-  }
-
-  private static ProductSearchRepositoryV1 openSearchRepository() {
-    return new OpenSearchProductSearchRepositoryImplV1(
-        openSearchClient(),
-        requireNonBlank("PRODUCT_SEARCH_INDEX_NAME", PRODUCT_SEARCH_INDEX_NAME));
-  }
-
-  private static OpenSearchClient openSearchClient() {
-    URI endpoint = URI.create(requireNonBlank("OPENSEARCH_ENDPOINT", OPENSEARCH_ENDPOINT));
-    AwsSdk2TransportOptions options =
-        AwsSdk2TransportOptions.builder()
-            .setCredentials(DefaultCredentialsProvider.create())
-            .build();
-    return new OpenSearchClient(
-        new AwsSdk2Transport(
-            ApacheHttpClient.builder().build(),
-            endpoint.getHost(),
-            "aoss",
-            Region.of(requireNonBlank("AWS_REGION", AWS_REGION)),
-            options));
-  }
-
-  private static HttpClient httpClient() {
-    HttpClient local = cachedHttpClient;
-    if (local != null) return local;
-
-    synchronized (ProductWiring.class) {
-      if (cachedHttpClient != null) return cachedHttpClient;
-      cachedHttpClient = HttpClient.newBuilder()
-          .connectTimeout(Duration.ofSeconds(3))
-          .build();
-      return cachedHttpClient;
-    }
-  }
 
   public static ProductEventApplicationServiceV1 productEventApplicationService(
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {

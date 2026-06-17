@@ -1,4 +1,4 @@
-package com.memecommerce.product.port.usecase.result;
+package com.memecommerce.commerce.catalog.port.usecase.result;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -7,7 +7,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class SearchProductResult {
+public class SearchCatalogResult {
 
   private final String id;
   private final String title;
@@ -23,7 +23,7 @@ public class SearchProductResult {
   private final Instant createdAt;
 
   @Builder
-  public SearchProductResult(
+  public SearchCatalogResult(
       String id,
       String title,
       String description,
@@ -50,7 +50,7 @@ public class SearchProductResult {
     this.createdAt = createdAt;
   }
 
-  public static SearchProductResult of(
+  public static SearchCatalogResult of(
       String id,
       String title,
       String description,
@@ -63,7 +63,7 @@ public class SearchProductResult {
       Long searchBoostScore,
       Long viewCount,
       Instant createdAt) {
-    return SearchProductResult.builder()
+    return SearchCatalogResult.builder()
         .id(id)
         .title(title)
         .description(description)

@@ -44,6 +44,22 @@ Parameters:
   StreamBatchSize:
     Type: Number
     Default: 10
+  CommerceCatalogSearchIndexName:
+    Type: String
+    Default: "commerce-catalog"
+  AlgoliaApplicationId:
+    Type: String
+    Default: ""
+    NoEcho: true
+  AlgoliaSearchApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+
+Conditions:
+  IsProd: !Or
+    - !Equals [!Ref DeployEnv, "prod"]
+    - !Equals [!Ref DeployEnv, "production"]
 
 Resources:
   CommerceCatalogTable:
@@ -143,6 +159,35 @@ Resources:
         - Key: Domain
           Value: commerce-catalog-outbox
 
+  CommerceCatalogSearchEncryptionPolicy:
+    Type: AWS::OpenSearchServerless::SecurityPolicy
+    Condition: IsProd
+    Properties:
+      Name: !Sub "catalog-search-enc-${DeployEnv}"
+      Type: encryption
+      Policy: !Sub >
+        {"Rules":[{"ResourceType":"collection","Resource":["collection/commerce-catalog-search-${DeployEnv}"]}],"AWSOwnedKey":true}
+
+  CommerceCatalogSearchNetworkPolicy:
+    Type: AWS::OpenSearchServerless::SecurityPolicy
+    Condition: IsProd
+    Properties:
+      Name: !Sub "catalog-search-net-${DeployEnv}"
+      Type: network
+      Policy: !Sub >
+        [{"Rules":[{"ResourceType":"collection","Resource":["collection/commerce-catalog-search-${DeployEnv}"]},{"ResourceType":"dashboard","Resource":["collection/commerce-catalog-search-${DeployEnv}"]}],"AllowFromPublic":true}]
+
+  CommerceCatalogSearchCollection:
+    Type: AWS::OpenSearchServerless::Collection
+    Condition: IsProd
+    DependsOn:
+      - CommerceCatalogSearchEncryptionPolicy
+      - CommerceCatalogSearchNetworkPolicy
+    Properties:
+      Name: !Sub "commerce-catalog-search-${DeployEnv}"
+      Type: SEARCH
+      Description: !Sub "Commerce catalog search collection for ${DeployEnv}"
+
   CommerceCatalogLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -198,6 +243,33 @@ Resources:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${MemeEmojisTableName}/index/*"
 
+  CommerceCatalogSearchAccessPolicy:
+    Type: AWS::OpenSearchServerless::AccessPolicy
+    Condition: IsProd
+    Properties:
+      Name: !Sub "catalog-search-access-${DeployEnv}"
+      Type: data
+      Policy: !Sub
+        - >
+          [{"Rules":[{"ResourceType":"collection","Resource":["collection/commerce-catalog-search-${DeployEnv}"],"Permission":["aoss:*"]},{"ResourceType":"index","Resource":["index/commerce-catalog-search-${DeployEnv}/*"],"Permission":["aoss:*"]}],"Principal":["${CommerceCatalogLambdaRoleArn}"]}]
+        - CommerceCatalogLambdaRoleArn: !GetAtt CommerceCatalogLambdaRole.Arn
+
+  CommerceCatalogOpenSearchServerlessPolicy:
+    Type: AWS::IAM::Policy
+    Condition: IsProd
+    Properties:
+      PolicyName: commerce-catalog-opensearch-serverless
+      Roles:
+        - !Ref CommerceCatalogLambdaRole
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: CommerceCatalogOpenSearchServerlessAccess
+            Effect: Allow
+            Action:
+              - aoss:APIAccessAll
+            Resource: !GetAtt CommerceCatalogSearchCollection.Arn
+
   CommerceCatalogHttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
@@ -250,6 +322,27 @@ Resources:
           PRODUCTS_TABLE: !Ref ProductsTableName
           EMOJIS_TABLE: !Ref EmojisTableName
           MEME_EMOJIS_TABLE: !Ref MemeEmojisTableName
+
+  SearchCommerceCatalogFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "search-commerce-catalog-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.commerce.catalog.adapters.lambda.SearchCommerceCatalogHandler::handleRequest"
+      Role: !GetAtt CommerceCatalogLambdaRole.Arn
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          DEPLOY_ENV: !Ref DeployEnv
+          CATALOG_TABLE: !Ref CommerceCatalogTable
+          COMMERCE_CATALOG_OUTBOX_TABLE: !Ref CommerceCatalogOutboxTable
+          COMMERCE_CATALOG_SEARCH_PROVIDER: !If [IsProd, "opensearch", "algolia"]
+          COMMERCE_CATALOG_SEARCH_INDEX_NAME: !Ref CommerceCatalogSearchIndexName
+          OPENSEARCH_ENDPOINT: !If [IsProd, !GetAtt CommerceCatalogSearchCollection.CollectionEndpoint, ""]
+          ALGOLIA_APPLICATION_ID: !Ref AlgoliaApplicationId
+          ALGOLIA_SEARCH_API_KEY: !Ref AlgoliaSearchApiKey
 
   CommerceCatalogOutboxStreamFn:
     Type: AWS::Lambda::Function
@@ -307,6 +400,21 @@ Resources:
       RouteKey: "GET /v1/commerce-catalogs/emoji-items/my"
       Target: !Sub "integrations/${IntegGetMyEmojiItemSummaryPage}"
 
+  IntegSearchCommerceCatalog:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SearchCommerceCatalogFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  RouteSearchCommerceCatalog:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CommerceCatalogHttpApi
+      RouteKey: "GET /v1/commerce-catalogs/search"
+      Target: !Sub "integrations/${IntegSearchCommerceCatalog}"
+
   PermInvokeGetCommerceCatalogSummaryPage:
     Type: AWS::Lambda::Permission
     Properties:
@@ -320,6 +428,14 @@ Resources:
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref GetMyEmojiItemSummaryPageFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/*/*/*"
+
+  PermInvokeSearchCommerceCatalog:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref SearchCommerceCatalogFn
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CommerceCatalogHttpApi}/*/*/*"
 
@@ -339,3 +455,7 @@ Outputs:
   CommerceCatalogOutboxStreamFunctionName:
     Description: "Commerce catalog outbox stream Lambda function name"
     Value: !Ref CommerceCatalogOutboxStreamFn
+  CommerceCatalogSearchCollectionEndpoint:
+    Condition: IsProd
+    Description: "OpenSearch Serverless collection endpoint for commerce catalog search"
+    Value: !GetAtt CommerceCatalogSearchCollection.CollectionEndpoint

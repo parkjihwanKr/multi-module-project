@@ -1,4 +1,4 @@
-package com.memecommerce.product.port.usecase.result;
+package com.memecommerce.commerce.catalog.port.usecase.result;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -7,14 +7,14 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class SearchProductsResult {
+public class SearchCatalogsResult {
 
   private final List<Item> items;
   private final long total;
   private final String nextToken;
 
   @Builder
-  public SearchProductsResult(List<Item> items, long total, String nextToken) {
+  public SearchCatalogsResult(List<Item> items, long total, String nextToken) {
     this.items = items == null ? List.of() : List.copyOf(items);
     this.total = total;
     this.nextToken = nextToken;

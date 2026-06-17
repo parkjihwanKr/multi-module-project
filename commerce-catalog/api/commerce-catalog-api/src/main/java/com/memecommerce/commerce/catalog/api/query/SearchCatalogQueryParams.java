@@ -1,4 +1,4 @@
-package com.memecommerce.product.api.query;
+package com.memecommerce.commerce.catalog.api.query;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public final class SearchProductQueryParams {
+public final class SearchCatalogQueryParams {
 
   private final String title;
   private final String category;
@@ -18,7 +18,7 @@ public final class SearchProductQueryParams {
   private final String nextToken;
 
   @Builder
-  private SearchProductQueryParams(
+  private SearchCatalogQueryParams(
       String title, String category, List<String> tags,
       BigDecimal minPrice, BigDecimal maxPrice, String sort,
       int limit, String nextToken) {
@@ -32,11 +32,11 @@ public final class SearchProductQueryParams {
     this.nextToken = nextToken;
   }
 
-  public static SearchProductQueryParams of(
+  public static SearchCatalogQueryParams of(
       String title, String category, List<String> tags,
       BigDecimal minPrice, BigDecimal maxPrice, String sort,
       int limit, String nextToken) {
-    return SearchProductQueryParams.builder()
+    return SearchCatalogQueryParams.builder()
         .title(title)
         .category(category)
         .tags(tags)

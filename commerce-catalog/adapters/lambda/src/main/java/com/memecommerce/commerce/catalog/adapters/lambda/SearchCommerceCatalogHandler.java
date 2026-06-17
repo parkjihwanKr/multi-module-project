@@ -1,9 +1,14 @@
-package com.memecommerce.product.adapters.lambda;
+package com.memecommerce.commerce.catalog.adapters.lambda;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.commerce.catalog.api.converter.CommerceCatalogApiConverter;
+import com.memecommerce.commerce.catalog.api.parser.CatalogSearchQueryParamParser;
+import com.memecommerce.commerce.catalog.port.app.CommerceCatalogApplicationServiceV1;
+import com.memecommerce.commerce.catalog.port.usecase.request.SearchCatalogsRequest;
+import com.memecommerce.commerce.catalog.port.usecase.response.SearchCatalogsResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -12,36 +17,30 @@ import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
-import com.memecommerce.product.api.converter.ProductApiConverter;
-import com.memecommerce.product.api.parser.ProductSearchQueryParamParser;
-import com.memecommerce.product.port.app.ProductApplicationServiceV1;
-import com.memecommerce.product.port.usecase.request.SearchProductsRequest;
-import com.memecommerce.product.port.usecase.response.SearchProductsResponse;
 import java.util.Map;
 
 /**
- * Route Path: GET /v1/products/search
+ * Route Path: GET /v1/commerce-catalogs/search
  *
  * 예시:
- * - GET /v1/products/search?title=dddd
- * - GET /v1/products/search?title=dddd&category=EMOJI
- * - GET /v1/products/search?title=dddd&category=EMOJI&tags=CUTE,FUNNY
- * - GET /v1/products/search?title=dddd&category=EMOJI&tags=CUTE,FUNNY&minPrice=1000&maxPrice=30000
+ * - GET /v1/commerce-catalogs/search?title=dddd
+ * - GET /v1/commerce-catalogs/search?title=dddd&category=EMOJI
+ * - GET /v1/commerce-catalogs/search?title=dddd&category=EMOJI&tags=CUTE,FUNNY
+ * - GET /v1/commerce-catalogs/search?title=dddd&category=EMOJI&tags=CUTE,FUNNY&minPrice=1000&maxPrice=30000
  *
- * Lambda Function Name: "search-products-adapters"
+ * Lambda Function Name: "search-commerce-catalog-adapters"
  */
-public final class SearchProductsHandler
+public final class SearchCommerceCatalogHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final ProductApplicationServiceV1 productSearchApplicationService;
+  private final CommerceCatalogApplicationServiceV1 applicationService;
 
-  public SearchProductsHandler(){
-    this(PlatformWiring.productApplicationService());
+  public SearchCommerceCatalogHandler(){
+    this(PlatformWiring.catalogApplicationService());
   }
 
-  public SearchProductsHandler(
-      ProductApplicationServiceV1 productSearchApplicationService) {
-    this.productSearchApplicationService = productSearchApplicationService;
+  public SearchCommerceCatalogHandler(CommerceCatalogApplicationServiceV1 applicationService){
+    this.applicationService = applicationService;
   }
 
   @Override
@@ -53,16 +52,15 @@ public final class SearchProductsHandler
       Map<String, String> queryParams = event.getQueryStringParameters();
 
       // 2) QueryString 파라미터를 App 계층 요청 객체로 변환
-      SearchProductsRequest request =
-          ProductApiConverter.toSearchRequest(
-              ProductSearchQueryParamParser.parse(queryParams));
+      SearchCatalogsRequest request =
+          CommerceCatalogApiConverter.toSearchRequest(
+              CatalogSearchQueryParamParser.parse(queryParams));
 
       // 3) 상품 검색
-      PageResult<SearchProductsResponse> response =
-          productSearchApplicationService.search(request);
+      PageResult<SearchCatalogsResponse> response = applicationService.search(request);
 
       // 4) 성공 응답 반환
-      StandardResponse<PageResult<SearchProductsResponse>> payload =
+      StandardResponse<PageResult<SearchCatalogsResponse>> payload =
           StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (BusinessException be) {
