@@ -93,7 +93,6 @@ jobs:
 
       - name: Set up JDK 17
         if: steps.duplicate-window.outputs.skip != 'true'
-        if: steps.detect.outputs.exists == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -102,13 +101,11 @@ jobs:
 
       - name: Grant gradlew executable
         if: steps.duplicate-window.outputs.skip != 'true'
-        if: steps.detect.outputs.exists == 'true'
         shell: bash
         run: chmod +x ./gradlew
 
       - name: Check adapters Gradle project
         if: steps.duplicate-window.outputs.skip != 'true'
-        if: steps.detect.outputs.exists == 'true'
         shell: bash
         run: ./gradlew ${GRADLE_PROJECT}:help
 

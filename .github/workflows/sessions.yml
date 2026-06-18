@@ -15,101 +15,18 @@ permissions:
   contents: read
   id-token: write
 
-concurrency:
-  group: workflow-tree-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
-
 jobs:
-  duplicate-check:
-    runs-on: ubuntu-latest
-    outputs:
-      skip: ${{ steps.duplicate-window.outputs.skip }}
-      key: ${{ steps.duplicate-request.outputs.key }}
-    steps:
-      - name: Resolve duplicate request cache key
-        id: duplicate-request
-        shell: bash
-        run: |
-          set -euo pipefail
-          WORKFLOW="${GITHUB_WORKFLOW//[^A-Za-z0-9_.-]/-}"
-          REF_NAME="${GITHUB_REF_NAME//[^A-Za-z0-9_.-]/-}"
-          BASE_KEY="workflow-tree-request-${WORKFLOW}-${GITHUB_REF_TYPE}-${REF_NAME}-${GITHUB_SHA}"
-          echo "key=${BASE_KEY}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
-          echo "restore-key=${BASE_KEY}-" >> "$GITHUB_OUTPUT"
-
-      - name: Check duplicate request marker
-        uses: actions/cache/restore@v4
-        with:
-          path: .github/workflows/.workflow-tree-request-cache/${{ github.workflow }}
-          key: ${{ steps.duplicate-request.outputs.key }}
-          restore-keys: |
-            ${{ steps.duplicate-request.outputs.restore-key }}
-
-      - name: Determine duplicate request window
-        id: duplicate-window
-        shell: bash
-        run: |
-          set -euo pipefail
-          MARKER=".github/workflows/.workflow-tree-request-cache/${{ github.workflow }}/requested-at-epoch"
-          SKIP=false
-          if [[ -f "${MARKER}" ]]; then
-            NOW="$(date -u +%s)"
-            THEN="$(cat "${MARKER}")"
-            AGE=$((NOW - THEN))
-            if [[ "${AGE}" -ge 0 && "${AGE}" -lt 3600 ]]; then
-              SKIP=true
-            fi
-          fi
-          echo "skip=${SKIP}" >> "$GITHUB_OUTPUT"
-
-      - name: Skip duplicate workflow tree request
-        if: steps.duplicate-window.outputs.skip == 'true'
-        shell: bash
-        run: echo "Same workflow tree request was already completed within the last hour. Skipping this tree."
-
   session-libs:
-    if: needs.duplicate-check.outputs.skip != 'true'
-    needs: duplicate-check
     uses: ./.github/workflows/session-libs.yml
     secrets: inherit
 
-
   session-adapters:
-    if: needs.duplicate-check.outputs.skip != 'true'
-    needs:
-      - duplicate-check
-      - session-libs
+    needs: session-libs
     uses: ./.github/workflows/session-adapters.yml
     secrets: inherit
 
-
   cfn-setup-session:
-    if: needs.duplicate-check.outputs.skip != 'true' && (github.event_name == 'push')
-    needs:
-      - duplicate-check
-      - session-libs
+    if: github.event_name == 'push'
+    needs: session-libs
     uses: ./.github/workflows/cfn-setup-session.yml
     secrets: inherit
-
-
-  mark-duplicate-request:
-    if: always() && needs.duplicate-check.outputs.skip != 'true' && !cancelled() && !contains(needs.*.result, 'failure')
-    needs:
-      - duplicate-check
-      - session-libs
-      - session-adapters
-      - cfn-setup-session
-    runs-on: ubuntu-latest
-    steps:
-      - name: Mark duplicate request
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p ".github/workflows/.workflow-tree-request-cache/${{ github.workflow }}"
-          date -u +%s > ".github/workflows/.workflow-tree-request-cache/${{ github.workflow }}/requested-at-epoch"
-
-      - name: Save duplicate request marker
-        uses: actions/cache/save@v4
-        with:
-          path: .github/workflows/.workflow-tree-request-cache/${{ github.workflow }}
-          key: ${{ needs.duplicate-check.outputs.key }}
