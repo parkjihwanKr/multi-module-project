@@ -8,37 +8,6 @@ Parameters:
     AllowedValues: [dev, prod]
 
 Resources:
-  SessionLambdaRole:
-    Type: AWS::IAM::Role
-    Properties:
-      RoleName: !Sub "memecommerce-session-lambda-role-${DeployEnv}"
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: lambda.amazonaws.com
-            Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-      Policies:
-        - PolicyName: session-ddb-access
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Sid: SessionTableCrud
-                Effect: Allow
-                Action:
-                  - dynamodb:GetItem
-                  - dynamodb:PutItem
-                  - dynamodb:UpdateItem
-                  - dynamodb:DeleteItem
-                  - dynamodb:Query
-                  - dynamodb:DescribeTable
-                Resource:
-                  - !GetAtt SessionTable.Arn
-                  - !Sub "${SessionTable.Arn}/index/*"
-
   SessionTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -91,10 +60,3 @@ Outputs:
     Description: "Session DynamoDB table ARN"
     Value: !GetAtt SessionTable.Arn
 
-  SessionLambdaRoleArn:
-    Description: "Session lambda IAM role ARN"
-    Value: !GetAtt SessionLambdaRole.Arn
-
-  SessionLambdaRoleName:
-    Description: "Session lambda IAM role name"
-    Value: !Ref SessionLambdaRole
