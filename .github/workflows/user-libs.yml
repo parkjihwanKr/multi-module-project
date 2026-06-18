@@ -12,6 +12,9 @@ permissions:
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
+    concurrency:
+      group: lib-request-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}-${{ matrix.id }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
@@ -42,31 +45,81 @@ jobs:
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
+      - name: Resolve duplicate request cache key
+        id: duplicate-request
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKFLOW="${GITHUB_WORKFLOW//[^A-Za-z0-9_.-]/-}"
+          REF_NAME="${GITHUB_REF_NAME//[^A-Za-z0-9_.-]/-}"
+          MATRIX_ID="${{ matrix.id }}"
+          MATRIX_ID="${MATRIX_ID//[^A-Za-z0-9_.-]/-}"
+          BASE_KEY="lib-request-${WORKFLOW}-${GITHUB_REF_TYPE}-${REF_NAME}-${GITHUB_SHA}-${MATRIX_ID}"
+          echo "key=${BASE_KEY}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+          echo "restore-key=${BASE_KEY}-" >> "$GITHUB_OUTPUT"
+
+      - name: Check duplicate request marker
+        id: duplicate-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .github/workflows/.lib-request-cache/${{ matrix.id }}
+          key: ${{ steps.duplicate-request.outputs.key }}
+          restore-keys: |
+            ${{ steps.duplicate-request.outputs.restore-key }}
+
+      - name: Determine duplicate request window
+        id: duplicate-window
+        shell: bash
+        run: |
+          set -euo pipefail
+          MARKER=".github/workflows/.lib-request-cache/${{ matrix.id }}/requested-at-epoch"
+          SKIP=false
+          if [[ -f "${MARKER}" ]]; then
+            NOW="$(date -u +%s)"
+            THEN="$(cat "${MARKER}")"
+            AGE=$((NOW - THEN))
+            if [[ "${AGE}" -ge 0 && "${AGE}" -lt 3600 ]]; then
+              SKIP=true
+            fi
+          fi
+          echo "skip=${SKIP}" >> "$GITHUB_OUTPUT"
+
+      - name: Skip duplicate request
+        if: steps.duplicate-window.outputs.skip == 'true'
+        shell: bash
+        run: echo "Same lib request was already completed within the last hour. Skipping ${{ matrix.id }}."
       - uses: actions/checkout@v4
+        if: steps.duplicate-window.outputs.skip != 'true'
         with: { fetch-depth: 0 }
 
       - name: Init submodules (use PAT)
         
+        if: steps.duplicate-window.outputs.skip != 'true'
         run: |
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
       - uses: actions/setup-java@v4
+        if: steps.duplicate-window.outputs.skip != 'true'
         with: { distribution: temurin, java-version: 17, cache: gradle }
 
       - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.duplicate-window.outputs.skip != 'true'
         with:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: github-actions-ci
           aws-region: ${{ env.AWS_REGION }}
 
       - run: chmod +x ./gradlew
+        if: steps.duplicate-window.outputs.skip != 'true'
       - run: ./gradlew ${{ matrix.gradlePath }}:help
+        if: steps.duplicate-window.outputs.skip != 'true'
       - run: ./gradlew ${{ matrix.gradlePath }}:clean ${{ matrix.gradlePath }}:test -x javadoc --no-daemon --info
+        if: steps.duplicate-window.outputs.skip != 'true'
 
       - name: Upload test reports (only on failure)
-        if: failure()
+        if: failure() && steps.duplicate-window.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.id }}-test-reports
@@ -77,6 +130,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Publish
+        if: steps.duplicate-window.outputs.skip != 'true'
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
@@ -86,3 +140,18 @@ jobs:
             REPO="s3://maven-meme-commerce-apne2/snapshots/maven"
           fi
           ./gradlew ${{ matrix.gradlePath }}:publish -PmavenRepoUrl="${REPO}" -PlibVersion="${VERSION}" -x javadoc
+
+      - name: Mark duplicate request
+        if: steps.duplicate-window.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ".github/workflows/.lib-request-cache/${{ matrix.id }}"
+          date -u +%s > ".github/workflows/.lib-request-cache/${{ matrix.id }}/requested-at-epoch"
+
+      - name: Save duplicate request marker
+        if: steps.duplicate-window.outputs.skip != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .github/workflows/.lib-request-cache/${{ matrix.id }}
+          key: ${{ steps.duplicate-request.outputs.key }}
