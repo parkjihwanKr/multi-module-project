@@ -52,6 +52,21 @@ Parameters:
     Default: memecommerce-user-dev
     Description: "Unique Cognito Hosted UI domain prefix"
 
+  CognitoCustomDomainName:
+    Type: String
+    Default: ""
+    Description: "Optional Cognito Hosted UI custom domain, e.g. auth.memeowhub.com"
+
+  CognitoCustomDomainCertificateArn:
+    Type: String
+    Default: ""
+    Description: "ACM certificate ARN for Cognito custom domain. Must be in us-east-1."
+
+  CognitoCustomDomainHostedZoneName:
+    Type: String
+    Default: ""
+    Description: "Optional Route53 hosted zone name for Cognito custom domain alias, e.g. memeowhub.com"
+
   # 3) 앱 callback / logout URL
   # - Cognito Hosted UI 로그인 후 redirect 될 앱 endpoint
   # - Kakao redirect_uri 와는 별개가 아니라, 최종적으로 Cognito App Client 에 등록되는 callback URL
@@ -237,8 +252,27 @@ Resources:
   UserPoolDomain:
     Type: AWS::Cognito::UserPoolDomain
     Properties:
-      Domain: !Ref CognitoDomainPrefix
+      Domain: !If
+        - UseCognitoCustomDomain
+        - !Ref CognitoCustomDomainName
+        - !Ref CognitoDomainPrefix
+      CustomDomainConfig: !If
+        - UseCognitoCustomDomain
+        - CertificateArn: !Ref CognitoCustomDomainCertificateArn
+        - !Ref AWS::NoValue
       UserPoolId: !Ref UserPool
+
+  CognitoCustomDomainRecord:
+    Type: AWS::Route53::RecordSet
+    Condition: UseCognitoCustomDomainRecord
+    Properties:
+      HostedZoneName: !Sub "${CognitoCustomDomainHostedZoneName}."
+      Name: !Ref CognitoCustomDomainName
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt UserPoolDomain.CloudFrontDistribution
+        HostedZoneId: Z2FDTNDATAQYW2
+        EvaluateTargetHealth: false
 
   # Cognito App Client
   # 3) callback / logout URL 처리
@@ -313,6 +347,15 @@ Resources:
 Conditions:
   HasExplicitUserPoolName: !Not [!Equals [!Ref CognitoUserPoolName, ""]]
   HasExplicitUserPoolClientName: !Not [!Equals [!Ref CognitoUserPoolClientName, ""]]
+  HasCognitoCustomDomainName: !Not [!Equals [!Ref CognitoCustomDomainName, ""]]
+  HasCognitoCustomDomainCertificateArn: !Not [!Equals [!Ref CognitoCustomDomainCertificateArn, ""]]
+  HasCognitoCustomDomainHostedZoneName: !Not [!Equals [!Ref CognitoCustomDomainHostedZoneName, ""]]
+  UseCognitoCustomDomain: !And
+    - !Condition HasCognitoCustomDomainName
+    - !Condition HasCognitoCustomDomainCertificateArn
+  UseCognitoCustomDomainRecord: !And
+    - !Condition UseCognitoCustomDomain
+    - !Condition HasCognitoCustomDomainHostedZoneName
 
 Outputs:
   UserPoolId:
@@ -334,10 +377,29 @@ Outputs:
       Name: !Sub "${AWS::StackName}-UserPoolClientId"
 
   UserPoolDomainName:
-    Description: "Cognito hosted ui domain prefix"
-    Value: !Ref CognitoDomainPrefix
+    Description: "Cognito hosted ui domain"
+    Value: !If
+      - UseCognitoCustomDomain
+      - !Ref CognitoCustomDomainName
+      - !Ref CognitoDomainPrefix
     Export:
       Name: !Sub "${AWS::StackName}-UserPoolDomainName"
+
+  UserPoolHostedUiDomain:
+    Description: "Cognito hosted ui full domain"
+    Value: !If
+      - UseCognitoCustomDomain
+      - !Ref CognitoCustomDomainName
+      - !Sub "${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com"
+    Export:
+      Name: !Sub "${AWS::StackName}-UserPoolHostedUiDomain"
+
+  UserPoolCustomDomainCloudFrontDistribution:
+    Condition: UseCognitoCustomDomain
+    Description: "CloudFront distribution target for Cognito custom domain"
+    Value: !GetAtt UserPoolDomain.CloudFrontDistribution
+    Export:
+      Name: !Sub "${AWS::StackName}-UserPoolCustomDomainCloudFrontDistribution"
 
   PreSignupTriggerArn:
     Description: "Pre signup trigger lambda arn"

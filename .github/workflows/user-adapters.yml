@@ -18,6 +18,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    concurrency:
+      group: adapters-request-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
+      cancel-in-progress: false
 
     outputs:
       artifact_bucket: ${{ steps.s3.outputs.bucket }}
@@ -35,12 +38,56 @@ jobs:
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
+      - name: Resolve duplicate request cache key
+        id: duplicate-request
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKFLOW="${GITHUB_WORKFLOW//[^A-Za-z0-9_.-]/-}"
+          REF_NAME="${GITHUB_REF_NAME//[^A-Za-z0-9_.-]/-}"
+          ARTIFACT="${ARTIFACT_NAME//[^A-Za-z0-9_.-]/-}"
+          BASE_KEY="adapters-request-${WORKFLOW}-${GITHUB_REF_TYPE}-${REF_NAME}-${GITHUB_SHA}-${ARTIFACT}"
+          echo "key=${BASE_KEY}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+          echo "restore-key=${BASE_KEY}-" >> "$GITHUB_OUTPUT"
+
+      - name: Check duplicate request marker
+        id: duplicate-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .github/workflows/.adapters-request-cache/${{ env.ARTIFACT_NAME }}
+          key: ${{ steps.duplicate-request.outputs.key }}
+          restore-keys: |
+            ${{ steps.duplicate-request.outputs.restore-key }}
+
+      - name: Determine duplicate request window
+        id: duplicate-window
+        shell: bash
+        run: |
+          set -euo pipefail
+          MARKER=".github/workflows/.adapters-request-cache/${{ env.ARTIFACT_NAME }}/requested-at-epoch"
+          SKIP=false
+          if [[ -f "${MARKER}" ]]; then
+            NOW="$(date -u +%s)"
+            THEN="$(cat "${MARKER}")"
+            AGE=$((NOW - THEN))
+            if [[ "${AGE}" -ge 0 && "${AGE}" -lt 3600 ]]; then
+              SKIP=true
+            fi
+          fi
+          echo "skip=${SKIP}" >> "$GITHUB_OUTPUT"
+
+      - name: Skip duplicate build and upload
+        if: steps.duplicate-window.outputs.skip == 'true'
+        shell: bash
+        run: echo "Same adapters request was already completed within the last hour. Reusing artifact output for ${{ env.ARTIFACT_NAME }}."
       - name: Checkout
+        if: steps.duplicate-window.outputs.skip != 'true'
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Init submodules
+        if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -49,6 +96,7 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
       - name: Set up JDK 17
+        if: steps.duplicate-window.outputs.skip != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -56,6 +104,7 @@ jobs:
           cache: gradle
 
       - name: Configure AWS credentials
+        if: steps.duplicate-window.outputs.skip != 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
@@ -63,6 +112,7 @@ jobs:
           role-session-name: buildUserAdapters
 
       - name: Validate build inputs
+        if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -83,6 +133,7 @@ jobs:
           fi
 
       - name: Resolve Gradle project and artifact name
+        if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -107,10 +158,12 @@ jobs:
           echo "Resolved ARTIFACT_NAME=${RESOLVED_ARTIFACT_NAME}"
 
       - name: Grant gradlew executable
+        if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: chmod +x ./gradlew
 
       - name: Check adapters Gradle project
+        if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: ./gradlew ${GRADLE_PROJECT}:help
 
@@ -125,13 +178,14 @@ jobs:
             echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           else
-            SHORT_SHA="$(git rev-parse --short HEAD)"
+            SHORT_SHA="${GITHUB_SHA::7}"
             BRANCH="${GITHUB_REF_NAME//\//-}"
             echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build user adapters fat jar
+        if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
@@ -151,6 +205,7 @@ jobs:
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
       - name: Upload user adapters jar
+        if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -167,3 +222,18 @@ jobs:
           set -euo pipefail
           echo "artifact_bucket=${{ steps.s3.outputs.bucket }}"
           echo "artifact_key=${{ steps.s3.outputs.key }}"
+
+      - name: Mark duplicate request
+        if: steps.duplicate-window.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ".github/workflows/.adapters-request-cache/${{ env.ARTIFACT_NAME }}"
+          date -u +%s > ".github/workflows/.adapters-request-cache/${{ env.ARTIFACT_NAME }}/requested-at-epoch"
+
+      - name: Save duplicate request marker
+        if: steps.duplicate-window.outputs.skip != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .github/workflows/.adapters-request-cache/${{ env.ARTIFACT_NAME }}
+          key: ${{ steps.duplicate-request.outputs.key }}
