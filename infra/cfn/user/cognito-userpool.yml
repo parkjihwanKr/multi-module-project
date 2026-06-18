@@ -122,9 +122,6 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref TriggerMemorySize
       Timeout: !Ref TriggerTimeout
-      Environment:
-        Variables:
-          AWS_REGION: !Ref AWS::Region
 
   PostConfirmationFn:
     Type: AWS::Lambda::Function
@@ -140,7 +137,6 @@ Resources:
       Timeout: !Ref TriggerTimeout
       Environment:
         Variables:
-          AWS_REGION: !Ref AWS::Region
           USERS_TABLE: !Ref UsersTableName
           ENV_TABLE: !Ref SessionsTableName
 
@@ -158,7 +154,6 @@ Resources:
       Timeout: !Ref TriggerTimeout
       Environment:
         Variables:
-          AWS_REGION: !Ref AWS::Region
           USERS_TABLE: !Ref UsersTableName
 
   PreTokenGenerationFn:
@@ -173,9 +168,6 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref TriggerMemorySize
       Timeout: !Ref TriggerTimeout
-      Environment:
-        Variables:
-          AWS_REGION: !Ref AWS::Region
 
   # Cognito User Pool
   # 1) Cognito 이름

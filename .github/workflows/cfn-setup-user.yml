@@ -97,7 +97,7 @@ jobs:
       COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN_DEV }}
       COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID_DEV }}
       COGNITO_CLIENT_SECRET: ${{ secrets.COGNITO_CLIENT_SECRET_DEV }}
-      REDIRECT_URI: https://api.prod.memeowhub.com/v1/auth/callback
+      REDIRECT_URI: ${{ secrets.KAKAO_REDIRECT_URI_DEV }}
       REDIRECT_AFTER_LOGIN: https://prod.memeowhub.com/
       REDIRECT_AFTER_LOGOUT: https://prod.memeowhub.com/
       COOKIE_DOMAIN: ${{ secrets.COOKIE_DOMAIN_DEV }}
