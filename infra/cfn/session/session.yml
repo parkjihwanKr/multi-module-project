@@ -11,7 +11,7 @@ Resources:
   SessionTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: "memecommerce-sessions"
+      TableName: "memecommerce-sessions-dev"
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1
@@ -59,4 +59,3 @@ Outputs:
   SessionTableArn:
     Description: "Session DynamoDB table ARN"
     Value: !GetAtt SessionTable.Arn
-
