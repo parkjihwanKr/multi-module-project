@@ -27,6 +27,12 @@ Parameters:
     Type: Number
     Default: 10
 
+  PostConfirmationProvisionedConcurrency:
+    Type: Number
+    Default: 1
+    MinValue: 1
+    Description: "Provisioned concurrency for the post confirmation trigger alias"
+
   UsersTableName:
     Type: String
     Default: "memecommerce-users-dev"
@@ -155,6 +161,21 @@ Resources:
           USERS_TABLE: !Ref UsersTableName
           ENV_TABLE: !Ref SessionsTableName
 
+  PostConfirmationVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PostConfirmationFn
+      Description: !Sub "ArtifactKey=${ArtifactKey}"
+
+  PostConfirmationAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref PostConfirmationFn
+      FunctionVersion: !GetAtt PostConfirmationVersion.Version
+      ProvisionedConcurrencyConfig:
+        ProvisionedConcurrentExecutions: !Ref PostConfirmationProvisionedConcurrency
+
   PostAuthenticationFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -213,7 +234,7 @@ Resources:
             Priority: 1
       LambdaConfig:
         PreSignUp: !GetAtt PreSignupFn.Arn
-        PostConfirmation: !GetAtt PostConfirmationFn.Arn
+        PostConfirmation: !GetAtt PostConfirmationAlias.Arn
         PostAuthentication: !GetAtt PostAuthenticationFn.Arn
         PreTokenGeneration: !GetAtt PreTokenGenerationFn.Arn
       Schema:
@@ -348,7 +369,7 @@ Resources:
   AllowCognitoInvokePostConfirmation:
     Type: AWS::Lambda::Permission
     Properties:
-      FunctionName: !Ref PostConfirmationFn
+      FunctionName: !GetAtt PostConfirmationAlias.Arn
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
       SourceArn: !GetAtt UserPool.Arn
@@ -434,7 +455,7 @@ Outputs:
 
   PostConfirmationTriggerArn:
     Description: "Post confirmation trigger lambda arn"
-    Value: !GetAtt PostConfirmationFn.Arn
+    Value: !GetAtt PostConfirmationAlias.Arn
     Export:
       Name: !Sub "${AWS::StackName}-PostConfirmationTriggerArn"
 

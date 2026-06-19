@@ -29,7 +29,7 @@ public class CognitoTokenClientImplV1 implements CognitoTokenClient {
 
   @Override
   public TokenBundle exchangeAuthCode(CognitoTokenRequest request) {
-    String form = createForm(request.getClientId(), request.getRedirectUri());
+    String form = createForm(request.getCode(), request.getRedirectUri());
 
     String authorization = null;
     if (!isBlank(request.getClientSecret())) {
