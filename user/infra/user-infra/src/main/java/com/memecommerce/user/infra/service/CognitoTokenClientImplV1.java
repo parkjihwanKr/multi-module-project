@@ -61,7 +61,8 @@ public class CognitoTokenClientImplV1 implements CognitoTokenClient {
       String body = res.body();
 
       if (sc / 100 != 2) {
-        throw new IOException("Cognito token endpoint returned " + sc + " :: " + preview(body));
+        throw new IllegalStateException(
+            "Cognito token endpoint returned " + sc + " :: " + preview(body));
       }
 
       JsonNode root = OM.readTree(body);
@@ -76,6 +77,8 @@ public class CognitoTokenClientImplV1 implements CognitoTokenClient {
       int expiresIn = root.path(AuthConstants.EXPIRES_IN).asInt(3600);
 
       return TokenBundle.of(access, refresh, idToken, expiresIn);
+    } catch (IllegalStateException e) {
+      throw e;
     } catch (Exception e) {
       throw new RuntimeException("exchangeAuthCode failed", e);
     }
