@@ -208,7 +208,7 @@ Resources:
     Type: AWS::IAM::ManagedPolicy
     Properties:
       ManagedPolicyName: gitaction-cfn-app-resource
-      Description: "Application infrastructure management policy for Lambda, API Gateway, DynamoDB, SQS"
+      Description: "Application Lambda lifecycle policy for GitHub Actions CloudFormation deploy role"
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -284,6 +284,14 @@ Resources:
             Resource: "*"
 
           # 2) API Gateway 관리
+  GitActionCfnPlatformPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: gitaction-cfn-platform
+      Description: "Application platform policy for API Gateway, DynamoDB, SQS, Cognito and assets"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
           - Sid: ManageHttpApis
             Effect: Allow
             Action:
@@ -516,6 +524,7 @@ Resources:
         - !Ref GitActionCfnIamManagedPolicyPolicy
         - !Ref GitActionCfnPassRolePolicy
         - !Ref GitActionCfnAppResourcePolicy
+        - !Ref GitActionCfnPlatformPolicy
         - !Ref GitActionCfnDnsAcmPolicy
 
 Outputs:
@@ -546,6 +555,10 @@ Outputs:
   GitActionCfnAppResourcePolicyArn:
     Description: "App resource managed policy ARN"
     Value: !Ref GitActionCfnAppResourcePolicy
+
+  GitActionCfnPlatformPolicyArn:
+    Description: "Application platform managed policy ARN"
+    Value: !Ref GitActionCfnPlatformPolicy
 
   GitActionCfnDnsAcmPolicyArn:
     Description: "DNS/ACM managed policy ARN"
