@@ -103,6 +103,7 @@ jobs:
       API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
       CREATE_CUSTOM_DOMAIN: "true"
       AUTH_STACK_NAME: memecommerce-auth-dev
+      SESSION_STACK_NAME: memecommerce-session-${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN_DEV }}
       COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID_DEV }}
       REDIRECT_URI: https://api.prod.memeowhub.com/v1/auth/callback
@@ -229,6 +230,24 @@ jobs:
             fi
           fi
 
+      - name: Resolve session table environment
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SESSION_TABLE_NAME="$(aws cloudformation describe-stacks \
+            --stack-name "${SESSION_STACK_NAME}" \
+            --query 'Stacks[0].Outputs[?OutputKey==`SessionTableName`].OutputValue | [0]' \
+            --output text)"
+
+          if [[ -z "${SESSION_TABLE_NAME}" || "${SESSION_TABLE_NAME}" == "None" ]]; then
+            echo "SessionTableName output is missing from ${SESSION_STACK_NAME}"
+            exit 1
+          fi
+
+          echo "SESSION_TABLE_NAME=${SESSION_TABLE_NAME}" >> "${GITHUB_ENV}"
+          echo "Resolved SESSION_TABLE_NAME=${SESSION_TABLE_NAME}"
+
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
@@ -243,6 +262,7 @@ jobs:
               ArtifactBucket="${ARTIFACT_BUCKET}" \
               ArtifactKey="${ARTIFACT_KEY}" \
               AuthCallbackArtifactKey="${AUTH_CALLBACK_ARTIFACT_KEY}" \
+              SessionTableName="${SESSION_TABLE_NAME}" \
               Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \

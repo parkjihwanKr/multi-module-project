@@ -20,6 +20,10 @@ Parameters:
     Type: String
     Description: "S3 key containing the lightweight auth callback deployment jar"
 
+  SessionTableName:
+    Type: String
+    Description: "Session DynamoDB table name exported by the session stack"
+
   Runtime:
     Type: String
     Default: java17
@@ -137,6 +141,18 @@ Resources:
                 Resource:
                   - !GetAtt UserTable.Arn
                   - !Sub "${UserTable.Arn}/index/*"
+              - Sid: SessionTableCrud
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}/index/*"
 
   # User table
   # - PK : userSub
@@ -273,6 +289,7 @@ Resources:
       Timeout: !Ref Timeout
       Environment:
         Variables:
+          ENV_TABLE: !Ref SessionTableName
           USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
@@ -285,7 +302,7 @@ Resources:
     Type: AWS::Lambda::Version
     Properties:
       FunctionName: !Ref AuthCallbackAdaptersFn
-      Description: !Sub "ArtifactKey=${AuthCallbackArtifactKey}"
+      Description: !Sub "ArtifactKey=${AuthCallbackArtifactKey};SessionTable=${SessionTableName}"
 
   AuthCallbackAdaptersAlias:
     Type: AWS::Lambda::Alias
@@ -349,6 +366,7 @@ Resources:
       Timeout: !Ref Timeout
       Environment:
         Variables:
+          ENV_TABLE: !Ref SessionTableName
           USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
@@ -438,6 +456,7 @@ Resources:
       Timeout: !Ref Timeout
       Environment:
         Variables:
+          ENV_TABLE: !Ref SessionTableName
           USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
