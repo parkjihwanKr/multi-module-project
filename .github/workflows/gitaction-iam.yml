@@ -202,25 +202,65 @@ jobs:
               ]
             }' > "${POLICY_FILE}"
 
-          VERSION_COUNT="$(aws iam list-policy-versions \
+          # Keep one version slot free for the following CloudFormation update.
+          while [[ "$(aws iam list-policy-versions \
             --policy-arn "${POLICY_ARN}" \
             --query 'length(Versions)' \
-            --output text)"
-
-          if [[ "${VERSION_COUNT}" -ge 5 ]]; then
+            --output text)" -ge 4 ]]; do
             OLDEST_VERSION="$(aws iam list-policy-versions \
               --policy-arn "${POLICY_ARN}" \
               --query 'sort_by(Versions[?IsDefaultVersion==`false`], &CreateDate)[0].VersionId' \
               --output text)"
+
+            if [[ -z "${OLDEST_VERSION}" || "${OLDEST_VERSION}" == "None" ]]; then
+              echo "No non-default policy version is available for cleanup." >&2
+              exit 1
+            fi
+
             aws iam delete-policy-version \
               --policy-arn "${POLICY_ARN}" \
               --version-id "${OLDEST_VERSION}"
-          fi
+          done
 
-          aws iam create-policy-version \
+          NEW_POLICY_VERSION_ID="$(aws iam create-policy-version \
             --policy-arn "${POLICY_ARN}" \
             --policy-document "file://${POLICY_FILE}" \
-            --set-as-default
+            --set-as-default \
+            --query 'PolicyVersion.VersionId' \
+            --output text)"
+
+          echo "bootstrap policy version: ${NEW_POLICY_VERSION_ID}"
+
+          # IAM policy updates are eventually consistent. Do not start the
+          # CloudFormation deployment until this role session can use them.
+          for attempt in {1..12}; do
+            DEFAULT_VERSION_ID="$(aws iam get-policy \
+              --policy-arn "${POLICY_ARN}" \
+              --query 'Policy.DefaultVersionId' \
+              --output text)"
+
+            if [[ "${DEFAULT_VERSION_ID}" == "${NEW_POLICY_VERSION_ID}" ]] && \
+               aws cloudformation describe-stacks \
+                 --stack-name memecommerce-gitaction-artifact \
+                 >/dev/null 2>"${RUNNER_TEMP}/describe-artifact-stack.err"; then
+              echo "CloudFormation bootstrap permissions are ready."
+              break
+            fi
+
+            if grep -q "ValidationError" "${RUNNER_TEMP}/describe-artifact-stack.err" 2>/dev/null; then
+              echo "CloudFormation bootstrap permissions are ready; artifact stack does not exist yet."
+              break
+            fi
+
+            if [[ "${attempt}" -eq 12 ]]; then
+              echo "CloudFormation bootstrap permissions were not propagated." >&2
+              cat "${RUNNER_TEMP}/describe-artifact-stack.err" >&2 || true
+              exit 1
+            fi
+
+            echo "Waiting for IAM propagation (${attempt}/12)..."
+            sleep 5
+          done
 
       #  deploy CFN Template infra/cfn/gitaction/artifact.yml
       #   1) 현재 stack 상태 조회
@@ -236,10 +276,18 @@ jobs:
           STACK_NAME="memecommerce-gitaction-artifact"
           TEMPLATE_FILE="infra/cfn/gitaction/artifact.yml"
 
-          STACK_STATUS="$(aws cloudformation describe-stacks \
+          DESCRIBE_ERROR_FILE="${RUNNER_TEMP}/describe-artifact-stack-status.err"
+          if STACK_STATUS="$(aws cloudformation describe-stacks \
             --stack-name "${STACK_NAME}" \
             --query 'Stacks[0].StackStatus' \
-            --output text 2>/dev/null || true)"
+            --output text 2>"${DESCRIBE_ERROR_FILE}")"; then
+            :
+          elif grep -q "ValidationError" "${DESCRIBE_ERROR_FILE}"; then
+            STACK_STATUS=""
+          else
+            cat "${DESCRIBE_ERROR_FILE}" >&2
+            exit 1
+          fi
 
           echo "artifact stack status: ${STACK_STATUS:-NOT_FOUND}"
 

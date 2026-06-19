@@ -234,7 +234,7 @@ Resources:
             Priority: 1
       LambdaConfig:
         PreSignUp: !GetAtt PreSignupFn.Arn
-        PostConfirmation: !GetAtt PostConfirmationAlias.Arn
+        PostConfirmation: !Ref PostConfirmationAlias
         PostAuthentication: !GetAtt PostAuthenticationFn.Arn
         PreTokenGeneration: !GetAtt PreTokenGenerationFn.Arn
       Schema:
@@ -369,7 +369,7 @@ Resources:
   AllowCognitoInvokePostConfirmation:
     Type: AWS::Lambda::Permission
     Properties:
-      FunctionName: !GetAtt PostConfirmationAlias.Arn
+      FunctionName: !Ref PostConfirmationAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
       SourceArn: !GetAtt UserPool.Arn
@@ -455,7 +455,7 @@ Outputs:
 
   PostConfirmationTriggerArn:
     Description: "Post confirmation trigger lambda arn"
-    Value: !GetAtt PostConfirmationAlias.Arn
+    Value: !Ref PostConfirmationAlias
     Export:
       Name: !Sub "${AWS::StackName}-PostConfirmationTriggerArn"
 
