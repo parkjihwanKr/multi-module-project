@@ -7,6 +7,9 @@ on:
       artifact_key:
         description: "S3 key containing deployment jar"
         required: true
+      auth_callback_artifact_key:
+        description: "S3 key containing the auth callback deployment jar"
+        required: true
       deploy_env:
         description: "Environment"
         required: false
@@ -18,6 +21,9 @@ on:
   workflow_call:
     inputs:
       artifact_key:
+        required: true
+        type: string
+      auth_callback_artifact_key:
         required: true
         type: string
       deploy_env:
@@ -85,6 +91,7 @@ jobs:
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-user-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      AUTH_CALLBACK_ARTIFACT_KEY: ${{ inputs.auth_callback_artifact_key || github.event.inputs.auth_callback_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"
@@ -140,6 +147,11 @@ jobs:
             exit 1
           fi
 
+          if [[ -z "${AUTH_CALLBACK_ARTIFACT_KEY}" ]]; then
+            echo "AUTH_CALLBACK_ARTIFACT_KEY is empty"
+            exit 1
+          fi
+
       - name: Print deploy debug values
         shell: bash
         run: |
@@ -148,6 +160,7 @@ jobs:
           echo "STACK_NAME=${STACK_NAME}"
           echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
           echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
+          echo "AUTH_CALLBACK_ARTIFACT_KEY=${AUTH_CALLBACK_ARTIFACT_KEY}"
           echo "API_CUSTOM_DOMAIN=${API_CUSTOM_DOMAIN}"
           echo "HOSTED_ZONE_NAME=${HOSTED_ZONE_NAME}"
           echo "API_CERTIFICATE_ARN_PREFIX=$(printf '%s' "${API_CERTIFICATE_ARN}" | cut -c1-20)"
@@ -230,6 +243,7 @@ jobs:
               DeployEnv="${DEPLOY_ENV}" \
               ArtifactBucket="${ARTIFACT_BUCKET}" \
               ArtifactKey="${ARTIFACT_KEY}" \
+              AuthCallbackArtifactKey="${AUTH_CALLBACK_ARTIFACT_KEY}" \
               Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \

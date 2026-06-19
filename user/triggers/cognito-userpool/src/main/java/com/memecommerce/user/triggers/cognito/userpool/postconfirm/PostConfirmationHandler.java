@@ -6,7 +6,6 @@ import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostConfirmat
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.port.app.AuthApplicationServiceV1;
-import com.memecommerce.user.triggers.cognito.userpool.bootstrap.CognitoHostedUiWarmupBootstrap;
 import com.memecommerce.user.triggers.cognito.userpool.constants.CognitoUserPoolConstants;
 import java.util.Map;
 import java.util.Objects;
@@ -26,10 +25,6 @@ public class PostConfirmationHandler
   public PostConfirmationHandler(AuthApplicationServiceV1 authApplicationService) {
     this.authApplicationService =
         Objects.requireNonNull(authApplicationService, "authApplicationService must not be null");
-  }
-
-  static {
-    CognitoHostedUiWarmupBootstrap.warmupIfNeeded();
   }
 
   @Override

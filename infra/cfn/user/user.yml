@@ -16,6 +16,10 @@ Parameters:
     Type: String
     Description: "S3 key containing deployment jar"
 
+  AuthCallbackArtifactKey:
+    Type: String
+    Description: "S3 key containing the lightweight auth callback deployment jar"
+
   Runtime:
     Type: String
     Default: java17
@@ -270,7 +274,7 @@ Resources:
       Role: !GetAtt UserLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref AuthCallbackArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -288,7 +292,7 @@ Resources:
     Type: AWS::Lambda::Version
     Properties:
       FunctionName: !Ref AuthCallbackAdaptersFn
-      Description: !Sub "ArtifactKey=${ArtifactKey}"
+      Description: !Sub "ArtifactKey=${AuthCallbackArtifactKey}"
 
   AuthCallbackAdaptersAlias:
     Type: AWS::Lambda::Alias

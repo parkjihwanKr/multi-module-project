@@ -158,6 +158,7 @@ include(
 include(
         ":user",
         ":user:adapters",
+        ":user:adapters:auth-callback-lambda",
         ":user:adapters:lambda",
         ":user:api",
         ":user:api:user-api",
@@ -373,6 +374,7 @@ project(":payment:adapters:lambda").name = "payment-adapters-lambda"
 project(":product:adapters:lambda").name = "product-adapters-lambda"
 project(":promotion:adapters:lambda").name = "promotion-adapters-lambda"
 project(":file:adapters:lambda").name = "file-adapters-lambda"
+project(":user:adapters:auth-callback-lambda").name = "auth-callback-adapters-lambda"
 project(":user:adapters:lambda").name = "user-adapters-lambda"
 project(":meme:adapters:lambda").name = "meme-adapters-lambda"
 project(":emoji:adapters:lambda").name = "emoji-adapters-lambda"

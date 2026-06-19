@@ -9,7 +9,6 @@ import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.jwt.CookieUtils;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.port.app.AuthApplicationServiceV1;
 import com.memecommerce.user.port.usecase.general.exception.AuthCallbackForbiddenException;
@@ -35,35 +34,31 @@ public class AuthCallbackHandlerV2
 
   private final AuthApplicationServiceV1 authApplicationService;
 
-  public AuthCallbackHandlerV2(AuthApplicationServiceV1 authApplicationService){
+  public AuthCallbackHandlerV2(AuthApplicationServiceV1 authApplicationService) {
     this.authApplicationService = authApplicationService;
   }
 
-  public AuthCallbackHandlerV2(){
-    this(Objects.requireNonNull(PlatformWiring.authApplicationService()));
+  public AuthCallbackHandlerV2() {
+    this(Objects.requireNonNull(AuthCallbackLambdaWiring.authApplicationService()));
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+  public APIGatewayV2HTTPResponse handleRequest(
+      APIGatewayV2HTTPEvent event, Context context) {
     long startNano = System.nanoTime();
 
     try {
       String functionVersion = context == null ? null : context.getFunctionVersion();
       log.info("lambda qualifier version={}", functionVersion);
 
-      // 1) 콜백 쿼리 파라미터 파싱
       if (event == null) throw new IllegalArgumentException("event is required");
 
       Map<String, String> queryParams =
           Optional.ofNullable(event.getQueryStringParameters()).orElse(Map.of());
       AuthCallbackRequest request =
-          UserApiConverter.toAuthCallbackRequest(
-              queryParams, functionVersion, startNano);
+          UserApiConverter.toAuthCallbackRequest(queryParams, functionVersion, startNano);
 
-      // 2) Hosted UI 콜백 처리
       AuthCallbackResponse response = authApplicationService.callbackHostUi(request);
-
-      // 3) 콜백 성공 결과를 리다이렉트 응답으로 변환
       return redirect(response);
     } catch (AuthCallbackForbiddenException e) {
       log.warn("AuthCallback application error: {}", e.getMessage());
@@ -108,4 +103,3 @@ public class AuthCallbackHandlerV2
     return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
   }
 }
-
