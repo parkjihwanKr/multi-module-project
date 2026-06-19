@@ -89,6 +89,7 @@ jobs:
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
+      AUTH_CALLBACK_PROVISIONED_CONCURRENCY: "1"
       API_NAME: api-user
       API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       HOSTED_ZONE_NAME: memeowhub.com
@@ -232,6 +233,7 @@ jobs:
               Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
+              AuthCallbackProvisionedConcurrency="${AUTH_CALLBACK_PROVISIONED_CONCURRENCY}" \
               ApiName="${API_NAME}" \
               HostedZoneName="${HOSTED_ZONE_NAME}" \
               ApiCertificateArn="${API_CERTIFICATE_ARN}" \

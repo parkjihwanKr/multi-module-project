@@ -85,6 +85,7 @@ jobs:
       RUNTIME: java17
       TRIGGER_MEMORY_SIZE: "512"
       TRIGGER_TIMEOUT: "10"
+      POST_CONFIRMATION_PROVISIONED_CONCURRENCY: "1"
       COGNITO_USER_POOL_NAME: memeowhub
       COGNITO_USER_POOL_CLIENT_NAME: memeowhub-client
       COGNITO_DOMAIN_PREFIX: memecommerce-user-dev
@@ -144,6 +145,7 @@ jobs:
             "Runtime=${RUNTIME}"
             "TriggerMemorySize=${TRIGGER_MEMORY_SIZE}"
             "TriggerTimeout=${TRIGGER_TIMEOUT}"
+            "PostConfirmationProvisionedConcurrency=${POST_CONFIRMATION_PROVISIONED_CONCURRENCY}"
             "CognitoUserPoolName=${COGNITO_USER_POOL_NAME}"
             "CognitoUserPoolClientName=${COGNITO_USER_POOL_CLIENT_NAME}"
             "CognitoDomainPrefix=${COGNITO_DOMAIN_PREFIX}"
