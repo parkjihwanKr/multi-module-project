@@ -303,7 +303,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref ReactionHttpApi
-      RouteKey: "DELETE /v1/reactions"
+      RouteKey: "DELETE /v1/reactions/{id}"
       Target: !Sub "integrations/${IntegCancelReaction}"
 
   IntegGetReactionSummaryPage:
