@@ -29,11 +29,11 @@ Parameters:
 
   UsersTableName:
     Type: String
-    Default: "memecommerce-users"
+    Default: "memecommerce-users-dev"
 
   SessionsTableName:
     Type: String
-    Default: "memecommerce-sessions"
+    Default: "memecommerce-sessions-dev"
 
   # 1) Cognito 이름 설정
   # - UserPoolName / ClientName / DomainPrefix 에 DeployEnv 를 붙여 환경별로 구분
