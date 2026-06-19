@@ -199,14 +199,21 @@ jobs:
             --output json 2>/dev/null || echo '[]')"
 
           STACK_CLIENT_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolClientId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
-          STACK_DOMAIN_PREFIX="$(jq -r '.[] | select(.OutputKey=="UserPoolDomainName") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
+          STACK_HOSTED_UI_DOMAIN="$(jq -r '.[] | select(.OutputKey=="UserPoolHostedUiDomain") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
+          STACK_DOMAIN_NAME="$(jq -r '.[] | select(.OutputKey=="UserPoolDomainName") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
 
-          if [[ -z "${COGNITO_CLIENT_ID}" && -n "${STACK_CLIENT_ID}" ]]; then
+          if [[ -n "${STACK_CLIENT_ID}" ]]; then
             echo "COGNITO_CLIENT_ID=${STACK_CLIENT_ID}" >> "${GITHUB_ENV}"
           fi
 
-          if [[ -z "${COGNITO_DOMAIN}" && -n "${STACK_DOMAIN_PREFIX}" ]]; then
-            echo "COGNITO_DOMAIN=${STACK_DOMAIN_PREFIX}.auth.${AWS_REGION}.amazoncognito.com" >> "${GITHUB_ENV}"
+          if [[ -n "${STACK_HOSTED_UI_DOMAIN}" ]]; then
+            echo "COGNITO_DOMAIN=${STACK_HOSTED_UI_DOMAIN}" >> "${GITHUB_ENV}"
+          elif [[ -n "${STACK_DOMAIN_NAME}" ]]; then
+            if [[ "${STACK_DOMAIN_NAME}" == *.* ]]; then
+              echo "COGNITO_DOMAIN=${STACK_DOMAIN_NAME}" >> "${GITHUB_ENV}"
+            else
+              echo "COGNITO_DOMAIN=${STACK_DOMAIN_NAME}.auth.${AWS_REGION}.amazoncognito.com" >> "${GITHUB_ENV}"
+            fi
           fi
 
       - name: Deploy CloudFormation stack
