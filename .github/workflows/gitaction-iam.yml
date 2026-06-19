@@ -1,12 +1,6 @@
 name: Deploy GitHub Action IAM
 
 on:
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'infra/cfn/gitaction/artifact.yml'
-      - 'infra/cfn/gitaction/cfn.yml'
-      - '.github/workflows/gitaction-iam.yml'
   push:
     branches: [ master ]
     paths:
