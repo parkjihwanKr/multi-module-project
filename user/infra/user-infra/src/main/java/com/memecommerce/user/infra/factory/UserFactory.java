@@ -2,6 +2,7 @@ package com.memecommerce.user.infra.factory;
 
 import com.memecommerce.user.domain.converter.UserCreateSpec;
 import com.memecommerce.user.domain.converter.UserPatchSpec;
+import com.memecommerce.user.domain.entity.Gender;
 import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.port.generator.PubIdGenerator;
@@ -15,11 +16,25 @@ public class UserFactory {
     this.pubIdGenerator = Objects.requireNonNull(pubIdGenerator);
   }
 
-  public User draft(String sub, String email, String providerName, Instant now){
+  public User draft(
+      String sub,
+      String email,
+      String providerName,
+      String nickname,
+      String name,
+      Gender gender,
+      String phoneNumber,
+      String address,
+      Instant now){
     return User.builder()
         .sub(sub)
         .email(email)
         .provider(providerName)
+        .nickname(nickname)
+        .name(name)
+        .gender(gender)
+        .phoneNumber(phoneNumber)
+        .address(address)
         .pubId(pubIdGenerator.generate())
         .role(Role.USER)
         .createdAt(now)

@@ -1,6 +1,7 @@
 package com.memecommerce.user.port.usecase.general.command;
 
 import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.user.domain.entity.Gender;
 import com.memecommerce.user.port.usecase.general.request.PostConfirmRequest;
 import java.util.Locale;
 import java.util.Objects;
@@ -15,10 +16,22 @@ public class PostConfirmUserCommand {
   private final String sub;
   private final String email;
   private final String providerName;
+  private final String nickname;
+  private final String name;
+  private final Gender gender;
+  private final String phoneNumber;
+  private final String address;
 
   @Builder
   private PostConfirmUserCommand(
-      String sub, String email, String providerName){
+      String sub,
+      String email,
+      String providerName,
+      String nickname,
+      String name,
+      String gender,
+      String phoneNumber,
+      String address){
     ValidationAssert.requireNonBlank("sub", sub);
     ValidationAssert.requireNonBlank("email", email);
     String normalizedProviderName = normalizeProviderName(providerName);
@@ -29,6 +42,11 @@ public class PostConfirmUserCommand {
     this.sub = sub;
     this.email = email;
     this.providerName = normalizedProviderName;
+    this.nickname = trimToNull(nickname);
+    this.name = trimToNull(name);
+    this.gender = Gender.fromExternal(gender);
+    this.phoneNumber = trimToNull(phoneNumber);
+    this.address = trimToNull(address);
   }
 
   public static PostConfirmUserCommand from(PostConfirmRequest request, String providerName){
@@ -37,7 +55,16 @@ public class PostConfirmUserCommand {
         .email(request.getEmail())
         .sub(request.getSub())
         .providerName(providerName)
+        .nickname(request.getNickname())
+        .name(request.getName())
+        .gender(request.getGender())
+        .phoneNumber(request.getPhoneNumber())
+        .address(request.getAddress())
         .build();
+  }
+
+  private static String trimToNull(String value) {
+    return ValidationAssert.trimToNull(value);
   }
 
   public static boolean supports(String providerName) {

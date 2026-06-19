@@ -49,6 +49,11 @@ public class PostConfirmationHandler
     Map<String, String> attrs = event.getRequest().getUserAttributes();
     String sub = attrs.get(CognitoUserPoolConstants.Attr.SUB);
     String email = attrs.get(CognitoUserPoolConstants.Attr.EMAIL);
+    String nickname = attrs.get(CognitoUserPoolConstants.Attr.NICKNAME);
+    String name = attrs.get(CognitoUserPoolConstants.Attr.NAME);
+    String gender = attrs.get(CognitoUserPoolConstants.Attr.GENDER);
+    String phoneNumber = attrs.get(CognitoUserPoolConstants.Attr.PHONE_NUMBER);
+    String address = attrs.get(CognitoUserPoolConstants.Attr.ADDRESS);
     String identitiesJson = attrs.get(CognitoUserPoolConstants.Attr.IDENTITIES);
 
     if (sub == null || sub.isBlank()) {
@@ -61,7 +66,8 @@ public class PostConfirmationHandler
     }
 
     authApplicationService.postConfirm(
-        UserApiConverter.toPostConfirmRequest(sub, email, identitiesJson));
+        UserApiConverter.toPostConfirmRequest(
+            sub, email, nickname, name, gender, phoneNumber, address, identitiesJson));
 
     log.info("[PostConfirm] done. sub={}", sub);
     return event;

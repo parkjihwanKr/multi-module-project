@@ -33,6 +33,7 @@ public final class User {
   private String id;
   private String nickname;   // 닉네임
   private String name;       // 실명
+  private Gender gender;
   private String provider;
   private String birthDate;
   private String phoneNumber;
@@ -98,6 +99,12 @@ public final class User {
   @DynamoDbAttribute("phoneNumber")
   public String getPhoneNumber() {
     return phoneNumber;
+  }
+
+  @DynamoDbAttribute("gender")
+  @DynamoDbConvertedBy(GenderCodeConverter.class)
+  public Gender getGender() {
+    return gender;
   }
 
   @DynamoDbVersionAttribute
