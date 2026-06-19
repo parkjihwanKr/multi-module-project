@@ -25,6 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 public final class LoginHandlerV2
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
+  // 테스트
   private static final int REDIRECT_STATUS = 302;
   private static final String DEFAULT_SCOPE = "openid email profile";
   private static final String DEFAULT_KAKAO_IDP = "Kakao";
