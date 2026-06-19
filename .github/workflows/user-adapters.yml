@@ -10,6 +10,9 @@ on:
       artifact_key:
         description: "Uploaded artifact key"
         value: ${{ jobs.build.outputs.artifact_key }}
+      auth_callback_artifact_key:
+        description: "Uploaded auth callback artifact key"
+        value: ${{ jobs.build.outputs.auth_callback_artifact_key }}
 
 permissions:
   contents: read
@@ -25,6 +28,7 @@ jobs:
     outputs:
       artifact_bucket: ${{ steps.s3.outputs.bucket }}
       artifact_key: ${{ steps.s3.outputs.key }}
+      auth_callback_artifact_key: ${{ steps.s3.outputs.auth_callback_key }}
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -35,6 +39,9 @@ jobs:
       MODULE_DIR: user/adapters/lambda
       GRADLE_PROJECT: :user:adapters:user-adapters-lambda
       ARTIFACT_NAME: user-adapters-lambda
+      AUTH_CALLBACK_MODULE_DIR: user/adapters/auth-callback-lambda
+      AUTH_CALLBACK_GRADLE_PROJECT: :user:adapters:auth-callback-adapters-lambda
+      AUTH_CALLBACK_ARTIFACT_NAME: auth-callback-adapters-lambda
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -132,6 +139,11 @@ jobs:
             exit 1
           fi
 
+          if [[ -z "${AUTH_CALLBACK_MODULE_DIR}" || -z "${AUTH_CALLBACK_GRADLE_PROJECT}" || -z "${AUTH_CALLBACK_ARTIFACT_NAME}" ]]; then
+            echo "Auth callback artifact inputs are incomplete"
+            exit 1
+          fi
+
       - name: Resolve Gradle project and artifact name
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
@@ -165,7 +177,7 @@ jobs:
       - name: Check adapters Gradle project
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
-        run: ./gradlew ${GRADLE_PROJECT}:help
+        run: ./gradlew ${GRADLE_PROJECT}:help ${AUTH_CALLBACK_GRADLE_PROJECT}:help
 
       - name: Select artifact location
         id: repo
@@ -184,11 +196,17 @@ jobs:
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build user adapters fat jar
+      - name: Build user adapters fat jars
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
         run: |
-          ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+          ./gradlew \
+            ${GRADLE_PROJECT}:shadowJar \
+            ${AUTH_CALLBACK_GRADLE_PROJECT}:shadowJar \
+            --configuration-cache \
+            --parallel \
+            -Dorg.gradle.workers.max=2 \
+            -x test
 
       - name: Derive S3 bucket and key
         id: s3
@@ -200,9 +218,11 @@ jobs:
           BUCKET="${LAMBDA_BASE#s3://}"
           BUCKET="${BUCKET%%/*}"
           PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
+          AUTH_CALLBACK_LAMBDA_KEY="${LAMBDA_KEY//${ARTIFACT_NAME}/${AUTH_CALLBACK_ARTIFACT_NAME}}"
 
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+          echo "auth_callback_key=${PREFIX}/${AUTH_CALLBACK_LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
       - name: Upload user adapters jar
         if: steps.duplicate-window.outputs.skip != 'true'
@@ -216,12 +236,27 @@ jobs:
           fi
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
+      - name: Upload auth callback adapters jar
+        if: steps.duplicate-window.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_PATH=$(find "${AUTH_CALLBACK_MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
+          if [[ -z "${JAR_PATH}" ]]; then
+            echo "shadowJar output (*-all.jar) not found in ${AUTH_CALLBACK_MODULE_DIR}/build/libs"
+            exit 1
+          fi
+          AUTH_CALLBACK_LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
+          AUTH_CALLBACK_LAMBDA_KEY="${AUTH_CALLBACK_LAMBDA_KEY//${ARTIFACT_NAME}/${AUTH_CALLBACK_ARTIFACT_NAME}}"
+          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${AUTH_CALLBACK_LAMBDA_KEY}"
+
       - name: Print artifact output
         shell: bash
         run: |
           set -euo pipefail
           echo "artifact_bucket=${{ steps.s3.outputs.bucket }}"
           echo "artifact_key=${{ steps.s3.outputs.key }}"
+          echo "auth_callback_artifact_key=${{ steps.s3.outputs.auth_callback_key }}"
 
       - name: Mark duplicate request
         if: steps.duplicate-window.outputs.skip != 'true'

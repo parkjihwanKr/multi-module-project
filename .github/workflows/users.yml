@@ -43,6 +43,7 @@ jobs:
       skip: ${{ steps.duplicate-window.outputs.skip }}
       key: ${{ steps.duplicate-request.outputs.key }}
       user_adapters_artifact_key: ${{ steps.duplicate-window.outputs.user_adapters_artifact_key }}
+      auth_callback_artifact_key: ${{ steps.duplicate-window.outputs.auth_callback_artifact_key }}
       user_cognito_userpool_triggers_artifact_key: ${{ steps.duplicate-window.outputs.user_cognito_userpool_triggers_artifact_key }}
     steps:
       - name: Resolve duplicate request cache key
@@ -73,6 +74,7 @@ jobs:
           ARTIFACT_OUTPUTS=".github/workflows/.workflow-tree-request-cache/${{ github.workflow }}/artifact-outputs.env"
           SKIP=false
           USER_ADAPTERS_ARTIFACT_KEY=""
+          AUTH_CALLBACK_ARTIFACT_KEY=""
           USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY=""
           if [[ -f "${MARKER}" ]]; then
             NOW="$(date -u +%s)"
@@ -83,13 +85,14 @@ jobs:
                 # shellcheck disable=SC1090
                 source "${ARTIFACT_OUTPUTS}"
               fi
-              if [[ -n "${USER_ADAPTERS_ARTIFACT_KEY:-}" && -n "${USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY:-}" ]]; then
+              if [[ -n "${USER_ADAPTERS_ARTIFACT_KEY:-}" && -n "${AUTH_CALLBACK_ARTIFACT_KEY:-}" && -n "${USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY:-}" ]]; then
                 SKIP=true
               fi
             fi
           fi
           echo "skip=${SKIP}" >> "$GITHUB_OUTPUT"
           echo "user_adapters_artifact_key=${USER_ADAPTERS_ARTIFACT_KEY}" >> "$GITHUB_OUTPUT"
+          echo "auth_callback_artifact_key=${AUTH_CALLBACK_ARTIFACT_KEY}" >> "$GITHUB_OUTPUT"
           echo "user_cognito_userpool_triggers_artifact_key=${USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY}" >> "$GITHUB_OUTPUT"
 
       - name: Skip duplicate workflow tree request
@@ -141,7 +144,7 @@ jobs:
               user/api/*|user/domain/*|user/port/*|user/app/*|user/infra/*|user/wiring/*|.github/workflows/user-libs.yml)
                 LIBS=true
                 ;;
-              user/adapters/lambda/*|infra/cfn/user/user.yml|.github/workflows/user-adapters.yml|.github/workflows/cfn-setup-user.yml)
+              user/adapters/lambda/*|user/adapters/auth-callback-lambda/*|infra/cfn/user/user.yml|.github/workflows/user-adapters.yml|.github/workflows/cfn-setup-user.yml)
                 HANDLER_A=true
                 ;;
               user/triggers/cognito-userpool/*|infra/cfn/user/auth.yml|infra/cfn/user/cognito-userpool.yml|.github/workflows/user-cognito-userpool-triggers.yml|.github/workflows/cfn-setup-user-cognito.yml)
@@ -211,6 +214,7 @@ jobs:
     secrets: inherit
     with:
       artifact_key: ${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_adapters_artifact_key || needs.user-adapters.outputs.artifact_key }}
+      auth_callback_artifact_key: ${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.auth_callback_artifact_key || needs.user-adapters.outputs.auth_callback_artifact_key }}
 
 
   mark-duplicate-request:
@@ -233,6 +237,7 @@ jobs:
           date -u +%s > ".github/workflows/.workflow-tree-request-cache/${{ github.workflow }}/requested-at-epoch"
           {
             echo "USER_ADAPTERS_ARTIFACT_KEY=${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_adapters_artifact_key || needs.user-adapters.outputs.artifact_key }}"
+            echo "AUTH_CALLBACK_ARTIFACT_KEY=${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.auth_callback_artifact_key || needs.user-adapters.outputs.auth_callback_artifact_key }}"
             echo "USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY=${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_cognito_userpool_triggers_artifact_key || needs.user-cognito-userpool-triggers.outputs.artifact_key }}"
           } > ".github/workflows/.workflow-tree-request-cache/${{ github.workflow }}/artifact-outputs.env"
 
