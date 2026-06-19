@@ -88,7 +88,52 @@ Resources:
             Action:
               - iam:ListPolicies
               - iam:ListPolicyTags
+              - iam:ListEntitiesForPolicy
             Resource: "*"
+
+          - Sid: BootstrapGitActionIamStacks
+            Effect: Allow
+            Action:
+              - cloudformation:CreateStack
+              - cloudformation:UpdateStack
+              - cloudformation:DescribeStacks
+              - cloudformation:DescribeStackEvents
+              - cloudformation:DescribeStackResource
+              - cloudformation:DescribeStackResources
+              - cloudformation:GetTemplate
+              - cloudformation:GetTemplateSummary
+              - cloudformation:ValidateTemplate
+              - cloudformation:CreateChangeSet
+              - cloudformation:DescribeChangeSet
+              - cloudformation:ExecuteChangeSet
+              - cloudformation:DeleteChangeSet
+              - cloudformation:ListChangeSets
+              - cloudformation:ContinueUpdateRollback
+            Resource: "*"
+
+          - Sid: BootstrapGitActionRoles
+            Effect: Allow
+            Action:
+              - iam:CreateRole
+              - iam:DeleteRole
+              - iam:GetRole
+              - iam:UpdateRole
+              - iam:UpdateRoleDescription
+              - iam:UpdateAssumeRolePolicy
+              - iam:TagRole
+              - iam:UntagRole
+              - iam:AttachRolePolicy
+              - iam:DetachRolePolicy
+              - iam:PutRolePolicy
+              - iam:DeleteRolePolicy
+              - iam:GetRolePolicy
+              - iam:ListAttachedRolePolicies
+              - iam:ListRolePolicies
+              - iam:ListRoleTags
+              - iam:ListInstanceProfilesForRole
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/gitAction-Artifact"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/gitAction-CFN"
 
   # 해당 Role 안에 신뢰 정책만 넣을 수 있음, 이외의 정책을 넣으면 Prohibit fields 에러, test
   GitHubOidcArtifactRole:
@@ -110,6 +155,7 @@ Resources:
               StringLike:
                 # PR 이벤트 트리거 추가
                 token.actions.githubusercontent.com:sub:
+                  - !Sub "repo:${GitHubOrg}/${GitHubRepo}:*"
                   - !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/${GitHubBranch}"
                   - !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/*"
                   - !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/tags/*"
