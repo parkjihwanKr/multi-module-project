@@ -148,7 +148,6 @@ jobs:
                 HANDLER_B=true
                 ;;
               .github/workflows/users.yml)
-                LIBS=true
                 HANDLER_A=true
                 HANDLER_B=true
                 ;;
