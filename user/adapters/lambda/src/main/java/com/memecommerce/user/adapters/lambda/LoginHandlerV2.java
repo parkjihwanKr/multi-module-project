@@ -26,7 +26,7 @@ public final class LoginHandlerV2
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final int REDIRECT_STATUS = 302;
-  private static final String DEFAULT_SCOPE = "openid email phone profile";
+  private static final String DEFAULT_SCOPE = "openid email profile";
   private static final String DEFAULT_KAKAO_IDP = "Kakao";
   private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 

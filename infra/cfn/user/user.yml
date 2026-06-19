@@ -296,7 +296,7 @@ Resources:
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
           REDIRECT_URI: !Ref RedirectUri
-          COGNITO_AUTH_SCOPE: "openid email phone profile"
+          COGNITO_AUTH_SCOPE: "openid email profile"
           COGNITO_KAKAO_IDP: "Kakao"
 
   # Get my info lambda
