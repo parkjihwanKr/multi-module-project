@@ -278,6 +278,27 @@ Resources:
           COOKIE_DOMAIN: !Ref CookieDomain
           REFRESH_TTL_SEC: !Ref RefreshTtlSec
 
+  # Login lambda
+  LoginAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "login-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.user.adapters.lambda.LoginHandlerV2::handleRequest"
+      Role: !GetAtt UserLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          COGNITO_DOMAIN: !Ref CognitoDomain
+          COGNITO_CLIENT_ID: !Ref CognitoClientId
+          REDIRECT_URI: !Ref RedirectUri
+          COGNITO_AUTH_SCOPE: "openid email phone profile"
+          COGNITO_KAKAO_IDP: "Kakao"
+
   # Get my info lambda
   GetMyInfoAdaptersFn:
     Type: AWS::Lambda::Function
@@ -440,6 +461,23 @@ Resources:
       RouteKey: "GET /v1/auth/callback"
       Target: !Sub "integrations/${IntegAuthCallback}"
 
+  # Login integration
+  IntegLogin:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${LoginAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # GET /v1/auth/login
+  RouteLogin:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "GET /v1/auth/login"
+      Target: !Sub "integrations/${IntegLogin}"
+
   # Get my info integration
   IntegGetMyInfo:
     Type: AWS::ApiGatewayV2::Integration
@@ -586,6 +624,15 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
+  # API Gateway invoke permission for login
+  PermissionLogin:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref LoginAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
+
   # API Gateway invoke permission for get my info
   PermissionGetMyInfo:
     Type: AWS::Lambda::Permission
@@ -690,6 +737,10 @@ Outputs:
   FnAuthCallback:
     Description: "Auth callback lambda function name"
     Value: !Ref AuthCallbackAdaptersFn
+
+  FnLogin:
+    Description: "Login lambda function name"
+    Value: !Ref LoginAdaptersFn
 
   FnGetMyInfo:
     Description: "Get my info lambda function name"
