@@ -93,7 +93,7 @@ Mappings:
     dev:
       DomainName: "api.prod.memeowhub.com"
     prod:
-      DomainName: "api-prod.memeowhub.com"
+      DomainName: "api.prod.memeowhub.com"
 
 Conditions:
   HasApiCertificateArn: !Not [!Equals [!Ref ApiCertificateArn, ""]]
