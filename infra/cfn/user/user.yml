@@ -67,12 +67,6 @@ Parameters:
     Default: ""
     Description: "Cognito user pool client id"
 
-  CognitoClientSecret:
-    Type: String
-    Default: ""
-    NoEcho: true
-    Description: "Optional Cognito user pool client secret"
-
   RedirectUri:
     Type: String
     Default: ""
@@ -282,7 +276,6 @@ Resources:
           USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
-          COGNITO_CLIENT_SECRET: !Ref CognitoClientSecret
           REDIRECT_URI: !Ref RedirectUri
           REDIRECT_AFTER_LOGIN: !Ref RedirectAfterLogin
           COOKIE_DOMAIN: !Ref CookieDomain
@@ -359,7 +352,6 @@ Resources:
           USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
-          COGNITO_CLIENT_SECRET: !Ref CognitoClientSecret
           REDIRECT_AFTER_LOGOUT: !Ref RedirectAfterLogout
           COOKIE_DOMAIN: !Ref CookieDomain
 
@@ -449,7 +441,6 @@ Resources:
           USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
-          COGNITO_CLIENT_SECRET: !Ref CognitoClientSecret
           COOKIE_DOMAIN: !Ref CookieDomain
 
   # Health check lambda

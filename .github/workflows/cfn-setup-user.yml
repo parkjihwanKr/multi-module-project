@@ -105,7 +105,6 @@ jobs:
       AUTH_STACK_NAME: memecommerce-auth-dev
       COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN_DEV }}
       COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID_DEV }}
-      COGNITO_CLIENT_SECRET: ${{ secrets.COGNITO_CLIENT_SECRET_DEV }}
       REDIRECT_URI: https://api.prod.memeowhub.com/v1/auth/callback
       REDIRECT_AFTER_LOGIN: https://prod.memeowhub.com/
       REDIRECT_AFTER_LOGOUT: https://prod.memeowhub.com/
@@ -254,7 +253,6 @@ jobs:
               CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}" \
               CognitoDomain="${COGNITO_DOMAIN}" \
               CognitoClientId="${COGNITO_CLIENT_ID}" \
-              CognitoClientSecret="${COGNITO_CLIENT_SECRET}" \
               RedirectUri="${REDIRECT_URI}" \
               RedirectAfterLogin="${REDIRECT_AFTER_LOGIN}" \
               RedirectAfterLogout="${REDIRECT_AFTER_LOGOUT}" \

@@ -22,7 +22,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RequiredArgsConstructor
 public class AuthServiceImplV1 implements AuthServiceV1 {
 
@@ -86,8 +88,10 @@ public class AuthServiceImplV1 implements AuthServiceV1 {
     } catch (IllegalArgumentException e) {
       return AuthCallbackExchangeResult.invalidRequest("invalid Cognito token request");
     } catch (IllegalStateException e) {
+      log.warn("Cognito token exchange rejected: {}", e.getMessage());
       return AuthCallbackExchangeResult.rejected("Cognito token exchange rejected");
     } catch (RuntimeException e) {
+      log.error("Cognito token exchange failed", e);
       return AuthCallbackExchangeResult.failed("Cognito token exchange failed");
     }
 
