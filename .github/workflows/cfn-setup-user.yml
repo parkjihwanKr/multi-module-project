@@ -92,7 +92,7 @@ jobs:
       API_NAME: api-user
       HOSTED_ZONE_NAME: memeowhub.com
       API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
-      CREATE_CUSTOM_DOMAIN: "false"
+      CREATE_CUSTOM_DOMAIN: "true"
       AUTH_STACK_NAME: memecommerce-auth-dev
       COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN_DEV }}
       COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID_DEV }}

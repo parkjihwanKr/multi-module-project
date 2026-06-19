@@ -8,7 +8,6 @@ on:
       - 'infra/cfn/session/session.yml'
       - '.github/workflows/sessions.yml'
       - '.github/workflows/session-libs.yml'
-      - '.github/workflows/session-adapters.yml'
       - '.github/workflows/cfn-setup-session.yml'
 
 permissions:
@@ -18,11 +17,6 @@ permissions:
 jobs:
   session-libs:
     uses: ./.github/workflows/session-libs.yml
-    secrets: inherit
-
-  session-adapters:
-    needs: session-libs
-    uses: ./.github/workflows/session-adapters.yml
     secrets: inherit
 
   cfn-setup-session:
