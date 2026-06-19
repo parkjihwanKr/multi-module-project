@@ -221,6 +221,26 @@ Resources:
           AttributeDataType: String
           Mutable: true
           Required: true
+        - Name: nickname
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+        - Name: name
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+        - Name: gender
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+        - Name: phone_number
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+        - Name: address
+          AttributeDataType: String
+          Mutable: true
+          Required: false
 
   # Kakao OIDC Provider
   # 4) Kakao OIDC 처리
@@ -235,7 +255,7 @@ Resources:
       UserPoolId: !Ref UserPool
       ProviderDetails:
         attributes_request_method: GET
-        authorize_scopes: "openid profile account_email"
+        authorize_scopes: "openid profile_nickname account_email name gender phone_number shipping_address"
         client_id: !Ref KakaoClientId
         client_secret: !Ref KakaoClientSecret
         oidc_issuer: "https://kauth.kakao.com"
@@ -245,6 +265,11 @@ Resources:
         jwks_uri: "https://kauth.kakao.com/.well-known/jwks.json"
       AttributeMapping:
         email: email
+        nickname: nickname
+        name: name
+        gender: gender
+        phone_number: phone_number
+        address: shipping_address
         username: sub
 
   # Cognito Hosted UI Domain

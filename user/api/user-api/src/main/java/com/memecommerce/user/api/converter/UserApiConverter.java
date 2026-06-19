@@ -38,10 +38,22 @@ public class UserApiConverter {
   }
 
   public static PostConfirmRequest toPostConfirmRequest(
-      String sub, String email, String identitiesJson){
+      String sub,
+      String email,
+      String nickname,
+      String name,
+      String gender,
+      String phoneNumber,
+      String address,
+      String identitiesJson){
     return PostConfirmRequest.builder()
         .sub(sub)
         .email(email)
+        .nickname(nickname)
+        .name(name)
+        .gender(gender)
+        .phoneNumber(phoneNumber)
+        .address(address)
         .identitiesJson(identitiesJson)
         .build();
   }

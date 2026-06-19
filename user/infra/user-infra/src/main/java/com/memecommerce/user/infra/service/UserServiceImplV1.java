@@ -55,7 +55,15 @@ public class UserServiceImplV1 implements UserServiceV1 {
     Instant now = Instant.now(clock);
 
     User user = userFactory.draft(
-        command.getSub(), command.getEmail(), command.getProviderName(), now);
+        command.getSub(),
+        command.getEmail(),
+        command.getProviderName(),
+        command.getNickname(),
+        command.getName(),
+        command.getGender(),
+        command.getPhoneNumber(),
+        command.getAddress(),
+        now);
     atomicRepository.create(user);
   }
 

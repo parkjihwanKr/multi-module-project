@@ -62,6 +62,11 @@ public final class CognitoUserPoolConstants {
     // 공통
     public static final String SUB = "sub";
     public static final String EMAIL = "email";
+    public static final String NICKNAME = "nickname";
+    public static final String NAME = "name";
+    public static final String GENDER = "gender";
+    public static final String PHONE_NUMBER = "phone_number";
+    public static final String ADDRESS = "address";
     public static final String IDENTITIES = "identities";
 
     // 사전 가입 핸들러

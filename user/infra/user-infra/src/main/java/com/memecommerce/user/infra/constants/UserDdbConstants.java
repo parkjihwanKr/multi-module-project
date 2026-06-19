@@ -21,6 +21,7 @@ public final class UserDdbConstants {
   public static final String FIELD_CREATED_AT = "createdAt";
   public static final String FIELD_UPDATED_AT = "updatedAt";
   public static final String FIELD_NAME = "name";
+  public static final String FIELD_GENDER = "gender";
   public static final String FIELD_BIRTH_DATE = "birthDate";
   public static final String FIELD_AGE = "age";
   public static final String FIELD_STATUS = "status";

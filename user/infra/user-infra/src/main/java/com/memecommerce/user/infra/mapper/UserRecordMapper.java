@@ -3,6 +3,7 @@ package com.memecommerce.user.infra.mapper;
 import static com.memecommerce.user.infra.mapper.UserDdbAttributeValues.n;
 import static com.memecommerce.user.infra.mapper.UserDdbAttributeValues.s;
 
+import com.memecommerce.user.domain.entity.Gender;
 import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.infra.constants.UserDdbConstants;
@@ -29,6 +30,9 @@ public final class UserRecordMapper extends UserItemMapper {
     putIfHasText(item, UserDdbConstants.FIELD_EMAIL, user.getEmail());
     putIfHasText(item, UserDdbConstants.FIELD_PROVIDER_NAME, user.getProvider());
     putIfHasText(item, UserDdbConstants.FIELD_NICKNAME, user.getNickname());
+    putIfHasText(item, UserDdbConstants.FIELD_NAME, user.getName());
+    putIfHasText(item, UserDdbConstants.FIELD_GENDER,
+        user.getGender() == null ? null : user.getGender().getCode());
     putIfHasText(item, UserDdbConstants.FIELD_PHONE_NUMBER, user.getPhoneNumber());
     putIfHasText(item, UserDdbConstants.FIELD_ADDRESS, user.getAddress());
 
@@ -62,6 +66,7 @@ public final class UserRecordMapper extends UserItemMapper {
         .nickname(stringValue(item, UserDdbConstants.FIELD_NICKNAME))
         .phoneNumber(stringValue(item, UserDdbConstants.FIELD_PHONE_NUMBER))
         .address(stringValue(item, UserDdbConstants.FIELD_ADDRESS))
+        .gender(Gender.fromCode(stringValue(item, UserDdbConstants.FIELD_GENDER)))
         .role(roleAuthority == null ? null : Role.fromAuthority(roleAuthority))
         .pubId(stringValue(item, UserDdbConstants.FIELD_PUB_ID))
         .lastLoginAt(instantValue(item, UserDdbConstants.FIELD_LAST_LOGIN_AT))
