@@ -10,7 +10,6 @@ import com.memecommerce.common.web.jwt.CookieUtils;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
 import com.memecommerce.platform.wiring.PlatformWiring;
-import com.memecommerce.user.adapters.lambda.bootstrap.AuthWarmupBootstrap;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.port.app.AuthApplicationServiceV1;
 import com.memecommerce.user.port.usecase.general.exception.AuthCallbackForbiddenException;
@@ -42,10 +41,6 @@ public class AuthCallbackHandlerV2
 
   public AuthCallbackHandlerV2(){
     this(Objects.requireNonNull(PlatformWiring.authApplicationService()));
-  }
-
-  static {
-    AuthWarmupBootstrap.warmupIfNeeded();
   }
 
   @Override

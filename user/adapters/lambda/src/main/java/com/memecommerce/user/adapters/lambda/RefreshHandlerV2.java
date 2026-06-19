@@ -13,7 +13,6 @@ import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
 import com.memecommerce.platform.wiring.PlatformWiring;
-import com.memecommerce.user.adapters.lambda.bootstrap.AuthWarmupBootstrap;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.port.app.AuthApplicationServiceV1;
 import com.memecommerce.user.port.usecase.general.exception.RefreshForbiddenException;
@@ -34,10 +33,6 @@ public class RefreshHandlerV2
   private static final String SESSION_ID = "sessionId";
   private static final AuthApplicationServiceV1 authApplicationService =
       PlatformWiring.authApplicationService();
-
-  static {
-    AuthWarmupBootstrap.warmupIfNeeded();
-  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
