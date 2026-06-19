@@ -90,6 +90,7 @@ jobs:
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
       API_NAME: api-user
+      API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       HOSTED_ZONE_NAME: memeowhub.com
       API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
       CREATE_CUSTOM_DOMAIN: "true"
@@ -97,7 +98,7 @@ jobs:
       COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN_DEV }}
       COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID_DEV }}
       COGNITO_CLIENT_SECRET: ${{ secrets.COGNITO_CLIENT_SECRET_DEV }}
-      REDIRECT_URI: ${{ secrets.KAKAO_REDIRECT_URI_DEV }}
+      REDIRECT_URI: https://api.prod.memeowhub.com/v1/auth/callback
       REDIRECT_AFTER_LOGIN: https://prod.memeowhub.com/
       REDIRECT_AFTER_LOGOUT: https://prod.memeowhub.com/
       COOKIE_DOMAIN: ${{ secrets.COOKIE_DOMAIN_DEV }}
@@ -146,6 +147,7 @@ jobs:
           echo "STACK_NAME=${STACK_NAME}"
           echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
           echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
+          echo "API_CUSTOM_DOMAIN=${API_CUSTOM_DOMAIN}"
           echo "HOSTED_ZONE_NAME=${HOSTED_ZONE_NAME}"
           echo "API_CERTIFICATE_ARN_PREFIX=$(printf '%s' "${API_CERTIFICATE_ARN}" | cut -c1-20)"
           echo "CREATE_CUSTOM_DOMAIN=${CREATE_CUSTOM_DOMAIN}"
@@ -163,11 +165,27 @@ jobs:
           set -euo pipefail
 
           if [[ -n "${API_CERTIFICATE_ARN}" ]]; then
-            aws acm describe-certificate \
+            CERTIFICATE_JSON="$(aws acm describe-certificate \
               --certificate-arn "${API_CERTIFICATE_ARN}" \
               --region "${AWS_REGION}" \
-              --query 'Certificate.{Arn:CertificateArn,Domain:DomainName,Status:Status}' \
-              --output table
+              --query 'Certificate.{Arn:CertificateArn,Domain:DomainName,Status:Status,SubjectAlternativeNames:SubjectAlternativeNames}' \
+              --output json)"
+            echo "${CERTIFICATE_JSON}" | jq .
+
+            if [[ "${CREATE_CUSTOM_DOMAIN}" == "true" ]]; then
+              DOMAIN_MATCH="$(echo "${CERTIFICATE_JSON}" | jq -r --arg domain "${API_CUSTOM_DOMAIN}" '
+                .SubjectAlternativeNames // [] |
+                any(. as $san |
+                  $san == $domain or
+                  ($san | startswith("*.") and ($domain | endswith($san[1:])))
+                )
+              ')"
+
+              if [[ "${DOMAIN_MATCH}" != "true" ]]; then
+                echo "API_CERTIFICATE_ARN does not cover API_CUSTOM_DOMAIN=${API_CUSTOM_DOMAIN}"
+                exit 1
+              fi
+            fi
           fi
 
       - name: Resolve Cognito callback environment

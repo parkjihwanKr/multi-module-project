@@ -42,6 +42,8 @@ jobs:
     outputs:
       skip: ${{ steps.duplicate-window.outputs.skip }}
       key: ${{ steps.duplicate-request.outputs.key }}
+      user_adapters_artifact_key: ${{ steps.duplicate-window.outputs.user_adapters_artifact_key }}
+      user_cognito_userpool_triggers_artifact_key: ${{ steps.duplicate-window.outputs.user_cognito_userpool_triggers_artifact_key }}
     steps:
       - name: Resolve duplicate request cache key
         id: duplicate-request
@@ -50,7 +52,7 @@ jobs:
           set -euo pipefail
           WORKFLOW="${GITHUB_WORKFLOW//[^A-Za-z0-9_.-]/-}"
           REF_NAME="${GITHUB_REF_NAME//[^A-Za-z0-9_.-]/-}"
-          BASE_KEY="workflow-tree-request-${WORKFLOW}-${GITHUB_REF_TYPE}-${REF_NAME}-${GITHUB_SHA}"
+          BASE_KEY="workflow-tree-request-${WORKFLOW}-${GITHUB_REF_TYPE}-${REF_NAME}"
           echo "key=${BASE_KEY}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
           echo "restore-key=${BASE_KEY}-" >> "$GITHUB_OUTPUT"
 
@@ -68,60 +70,140 @@ jobs:
         run: |
           set -euo pipefail
           MARKER=".github/workflows/.workflow-tree-request-cache/${{ github.workflow }}/requested-at-epoch"
+          ARTIFACT_OUTPUTS=".github/workflows/.workflow-tree-request-cache/${{ github.workflow }}/artifact-outputs.env"
           SKIP=false
+          USER_ADAPTERS_ARTIFACT_KEY=""
+          USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY=""
           if [[ -f "${MARKER}" ]]; then
             NOW="$(date -u +%s)"
             THEN="$(cat "${MARKER}")"
             AGE=$((NOW - THEN))
             if [[ "${AGE}" -ge 0 && "${AGE}" -lt 3600 ]]; then
-              SKIP=true
+              if [[ -f "${ARTIFACT_OUTPUTS}" ]]; then
+                # shellcheck disable=SC1090
+                source "${ARTIFACT_OUTPUTS}"
+              fi
+              if [[ -n "${USER_ADAPTERS_ARTIFACT_KEY:-}" && -n "${USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY:-}" ]]; then
+                SKIP=true
+              fi
             fi
           fi
           echo "skip=${SKIP}" >> "$GITHUB_OUTPUT"
+          echo "user_adapters_artifact_key=${USER_ADAPTERS_ARTIFACT_KEY}" >> "$GITHUB_OUTPUT"
+          echo "user_cognito_userpool_triggers_artifact_key=${USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY}" >> "$GITHUB_OUTPUT"
 
       - name: Skip duplicate workflow tree request
         if: steps.duplicate-window.outputs.skip == 'true'
         shell: bash
-        run: echo "Same workflow tree request was already completed within the last hour. Skipping this tree."
+        run: echo "Same workflow tree request was already completed within the last hour. Reusing artifact keys for deploy."
 
-  user-libs:
+  detect-changes:
     if: needs.duplicate-check.outputs.skip != 'true'
     needs: duplicate-check
+    runs-on: ubuntu-latest
+    outputs:
+      libs: ${{ steps.filter.outputs.libs }}
+      handler_a: ${{ steps.filter.outputs.handler_a }}
+      handler_b: ${{ steps.filter.outputs.handler_b }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect user change groups
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+            HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          else
+            BASE_SHA="${{ github.event.before }}"
+            HEAD_SHA="${GITHUB_SHA}"
+          fi
+
+          if [[ -z "${BASE_SHA}" || "${BASE_SHA}" =~ ^0+$ ]]; then
+            BASE_SHA="$(git rev-parse "${HEAD_SHA}^" 2>/dev/null || git rev-list --max-parents=0 "${HEAD_SHA}")"
+          fi
+
+          CHANGED_FILES="$(git diff --name-only "${BASE_SHA}" "${HEAD_SHA}")"
+          echo "${CHANGED_FILES}"
+
+          LIBS=false
+          HANDLER_A=false
+          HANDLER_B=false
+
+          while IFS= read -r file; do
+            case "${file}" in
+              user/api/*|user/domain/*|user/port/*|user/app/*|user/infra/*|user/wiring/*|.github/workflows/user-libs.yml)
+                LIBS=true
+                ;;
+              user/adapters/lambda/*|infra/cfn/user/user.yml|.github/workflows/user-adapters.yml|.github/workflows/cfn-setup-user.yml)
+                HANDLER_A=true
+                ;;
+              user/triggers/cognito-userpool/*|infra/cfn/user/auth.yml|infra/cfn/user/cognito-userpool.yml|.github/workflows/user-cognito-userpool-triggers.yml|.github/workflows/cfn-setup-user-cognito.yml)
+                HANDLER_B=true
+                ;;
+              .github/workflows/users.yml)
+                LIBS=true
+                HANDLER_A=true
+                HANDLER_B=true
+                ;;
+            esac
+          done <<< "${CHANGED_FILES}"
+
+          echo "libs=${LIBS}" >> "$GITHUB_OUTPUT"
+          echo "handler_a=${HANDLER_A}" >> "$GITHUB_OUTPUT"
+          echo "handler_b=${HANDLER_B}" >> "$GITHUB_OUTPUT"
+          echo "libs=${LIBS}"
+          echo "handler_a=${HANDLER_A}"
+          echo "handler_b=${HANDLER_B}"
+
+  user-libs:
+    if: needs.duplicate-check.outputs.skip != 'true' && needs.detect-changes.outputs.libs == 'true'
+    needs:
+      - duplicate-check
+      - detect-changes
     uses: ./.github/workflows/user-libs.yml
     secrets: inherit
 
 
   user-adapters:
-    if: needs.duplicate-check.outputs.skip != 'true'
+    if: always() && needs.duplicate-check.outputs.skip != 'true' && needs.detect-changes.outputs.handler_a == 'true' && !cancelled() && !contains(needs.*.result, 'failure')
     needs:
       - duplicate-check
+      - detect-changes
       - user-libs
     uses: ./.github/workflows/user-adapters.yml
     secrets: inherit
 
 
   user-cognito-userpool-triggers:
-    if: needs.duplicate-check.outputs.skip != 'true'
+    if: always() && needs.duplicate-check.outputs.skip != 'true' && needs.detect-changes.outputs.handler_b == 'true' && !cancelled() && !contains(needs.*.result, 'failure')
     needs:
       - duplicate-check
+      - detect-changes
       - user-libs
     uses: ./.github/workflows/user-cognito-userpool-triggers.yml
     secrets: inherit
 
 
   cfn-setup-user-cognito:
-    if: needs.duplicate-check.outputs.skip != 'true' && (github.event_name == 'push')
+    if: always() && github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure') && (needs.user-cognito-userpool-triggers.outputs.artifact_key != '' || (needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_cognito_userpool_triggers_artifact_key != ''))
     needs:
       - duplicate-check
       - user-cognito-userpool-triggers
     uses: ./.github/workflows/cfn-setup-user-cognito.yml
     secrets: inherit
     with:
-      artifact_key: ${{ needs.user-cognito-userpool-triggers.outputs.artifact_key }}
+      artifact_key: ${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_cognito_userpool_triggers_artifact_key || needs.user-cognito-userpool-triggers.outputs.artifact_key }}
 
 
   cfn-setup-user:
-    if: needs.duplicate-check.outputs.skip != 'true' && (github.event_name == 'push')
+    if: always() && github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure') && (needs.user-adapters.outputs.artifact_key != '' || (needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_adapters_artifact_key != ''))
     needs:
       - duplicate-check
       - user-adapters
@@ -129,13 +211,14 @@ jobs:
     uses: ./.github/workflows/cfn-setup-user.yml
     secrets: inherit
     with:
-      artifact_key: ${{ needs.user-adapters.outputs.artifact_key }}
+      artifact_key: ${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_adapters_artifact_key || needs.user-adapters.outputs.artifact_key }}
 
 
   mark-duplicate-request:
-    if: always() && needs.duplicate-check.outputs.skip != 'true' && !cancelled() && !contains(needs.*.result, 'failure')
+    if: always() && github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure') && (needs.user-adapters.outputs.artifact_key != '' || (needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_adapters_artifact_key != '')) && (needs.user-cognito-userpool-triggers.outputs.artifact_key != '' || (needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_cognito_userpool_triggers_artifact_key != ''))
     needs:
       - duplicate-check
+      - detect-changes
       - user-libs
       - user-adapters
       - user-cognito-userpool-triggers
@@ -149,6 +232,10 @@ jobs:
           set -euo pipefail
           mkdir -p ".github/workflows/.workflow-tree-request-cache/${{ github.workflow }}"
           date -u +%s > ".github/workflows/.workflow-tree-request-cache/${{ github.workflow }}/requested-at-epoch"
+          {
+            echo "USER_ADAPTERS_ARTIFACT_KEY=${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_adapters_artifact_key || needs.user-adapters.outputs.artifact_key }}"
+            echo "USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY=${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_cognito_userpool_triggers_artifact_key || needs.user-cognito-userpool-triggers.outputs.artifact_key }}"
+          } > ".github/workflows/.workflow-tree-request-cache/${{ github.workflow }}/artifact-outputs.env"
 
       - name: Save duplicate request marker
         uses: actions/cache/save@v4
