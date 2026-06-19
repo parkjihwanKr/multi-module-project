@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 public class PostConfirmationHandler
     implements RequestHandler<CognitoUserPoolPostConfirmationEvent, CognitoUserPoolPostConfirmationEvent> {
 
+  // 테스트 v2
   private final AuthApplicationServiceV1 authApplicationService;
 
   public PostConfirmationHandler() {
