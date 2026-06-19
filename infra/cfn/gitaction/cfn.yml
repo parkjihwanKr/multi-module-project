@@ -504,6 +504,7 @@ Resources:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
               StringLike:
                 token.actions.githubusercontent.com:sub:
+                  - !Sub "repo:${GitHubOrg}/${GitHubRepo}:*"
                   - !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/${GitHubBranch}"
                   - !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/*"
                   - !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/tags/*"
