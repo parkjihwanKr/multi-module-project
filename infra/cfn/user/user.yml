@@ -24,6 +24,11 @@ Parameters:
     Type: String
     Description: "Session DynamoDB table name exported by the session stack"
 
+  CorsAllowedOrigin:
+    Type: String
+    Default: "https://memeowhub.com"
+    Description: "Allowed browser origin for credentialed user API requests"
+
   Runtime:
     Type: String
     Default: java17
@@ -78,12 +83,12 @@ Parameters:
 
   RedirectAfterLogin:
     Type: String
-    Default: "https://prod.memeowhub.com/"
+    Default: "https://memeowhub.com/"
     Description: "Application URL after successful login"
 
   RedirectAfterLogout:
     Type: String
-    Default: "https://prod.memeowhub.com/"
+    Default: "https://memeowhub.com/"
     Description: "Application URL after successful logout"
 
   CookieDomain:
@@ -231,6 +236,20 @@ Resources:
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref CorsAllowedOrigin
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+        AllowCredentials: true
+        MaxAge: 3600
 
   # HTTP API stage
   UserHttpStage:
@@ -456,6 +475,9 @@ Resources:
       Timeout: !Ref Timeout
       Environment:
         Variables:
+          CORS_ORIGIN: !Ref CorsAllowedOrigin
+          CORS_ALLOW_METHODS: "POST,OPTIONS"
+          CORS_ALLOW_HEADERS: "Content-Type,Authorization"
           ENV_TABLE: !Ref SessionTableName
           USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain

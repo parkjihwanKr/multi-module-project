@@ -97,6 +97,7 @@ jobs:
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
       AUTH_CALLBACK_PROVISIONED_CONCURRENCY: "1"
+      CORS_ALLOWED_ORIGIN: https://memeowhub.com
       API_NAME: api-user
       API_CUSTOM_DOMAIN: api.prod.memeowhub.com
       HOSTED_ZONE_NAME: memeowhub.com
@@ -107,8 +108,8 @@ jobs:
       COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN_DEV }}
       COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID_DEV }}
       REDIRECT_URI: https://api.prod.memeowhub.com/v1/auth/callback
-      REDIRECT_AFTER_LOGIN: https://prod.memeowhub.com/
-      REDIRECT_AFTER_LOGOUT: https://prod.memeowhub.com/
+      REDIRECT_AFTER_LOGIN: https://memeowhub.com/
+      REDIRECT_AFTER_LOGOUT: https://memeowhub.com/
       COOKIE_DOMAIN: ${{ secrets.COOKIE_DOMAIN_DEV }}
       REFRESH_TTL_SEC: "2592000"
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
@@ -263,6 +264,7 @@ jobs:
               ArtifactKey="${ARTIFACT_KEY}" \
               AuthCallbackArtifactKey="${AUTH_CALLBACK_ARTIFACT_KEY}" \
               SessionTableName="${SESSION_TABLE_NAME}" \
+              CorsAllowedOrigin="${CORS_ALLOWED_ORIGIN}" \
               Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \
