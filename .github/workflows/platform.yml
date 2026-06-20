@@ -1,14 +1,14 @@
 name: Platform
 
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'platform/**'
-      - 'infra/cfn/platform.yml'
-      - '.github/workflows/platform.yml'
-      - '.github/workflows/platform-libs.yml'
-      - '.github/workflows/platform-setup.yml'
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'platform/**'
+#      - 'infra/cfn/platform.yml'
+#      - '.github/workflows/platform.yml'
+#      - '.github/workflows/platform-libs.yml'
+#      - '.github/workflows/platform-setup.yml'
 
 permissions:
   contents: read

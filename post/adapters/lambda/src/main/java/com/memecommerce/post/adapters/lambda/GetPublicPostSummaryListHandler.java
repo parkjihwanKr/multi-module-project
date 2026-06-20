@@ -17,7 +17,7 @@ import java.util.List;
 
 /*
  * Lambda Func name : get-post-summary-list-adapters
- * Route Path : GET /v1/posts/public-summary-list
+ * Route Path : GET /v1/posts/public
  */
 public class GetPublicPostSummaryListHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

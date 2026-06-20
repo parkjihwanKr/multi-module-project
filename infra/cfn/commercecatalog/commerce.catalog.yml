@@ -10,22 +10,22 @@ Parameters:
     Default: "dev"
   CatalogTableName:
     Type: String
-    Default: "memecommerce-catalog"
+    Default: "memecommerce-catalog-dev"
   CommerceCatalogOutboxTableName:
     Type: String
-    Default: "memecommerce-catalog-outbox"
+    Default: "memecommerce-catalog-outbox-dev"
   UsersTableName:
     Type: String
-    Default: "memecommerce-users"
+    Default: "memecommerce-users-dev"
   ProductsTableName:
     Type: String
-    Default: "memecommerce-products"
+    Default: "memecommerce-products-dev"
   EmojisTableName:
     Type: String
-    Default: "memecommerce-emojis"
+    Default: "memecommerce-emojis-dev"
   MemeEmojisTableName:
     Type: String
-    Default: "memecommerce-meme-emojis"
+    Default: "memecommerce-meme-emojis-dev"
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing commerce catalog adapters jar"

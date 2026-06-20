@@ -83,12 +83,12 @@ jobs:
       TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
       TOSS_BASE_URL: https://api.tosspayments.com
       API_NAME: api-promotion
-      PROMOTION_TABLE_NAME: memecommerce-promotions
-      USERS_TABLE_NAME: memecommerce-users
-      PRODUCTS_TABLE_NAME: memecommerce-products
-      PAYMENT_TABLE_NAME: memecommerce-payments
-      PAYMENT_OUTBOX_TABLE_NAME: memecommerce-payments-outbox
-      NOTIFICATION_TABLE_NAME: memecommerce-notifications
+      PROMOTION_TABLE_NAME: memecommerce-promotions-dev
+      USERS_TABLE_NAME: memecommerce-users-dev
+      PRODUCTS_TABLE_NAME: memecommerce-products-dev
+      PAYMENT_TABLE_NAME: memecommerce-payments-dev
+      PAYMENT_OUTBOX_TABLE_NAME: memecommerce-payments-outbox-dev
+      NOTIFICATION_TABLE_NAME: memecommerce-notifications-dev
       NOTIFICATION_OUTBOX_QUEUE_URL: ${{ secrets.NOTIFICATION_OUTBOX_QUEUE_URL_DEV }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"

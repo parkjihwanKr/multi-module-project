@@ -85,15 +85,15 @@ jobs:
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
       API_NAME: api-payment
-      PAYMENT_TABLE_NAME: memecommerce-payments
-      PAYMENT_OUTBOX_TABLE_NAME: memecommerce-payments-outbox
-      ORDER_TABLE_NAME: memecommerce-orders
-      ORDER_OUTBOX_TABLE_NAME: memecommerce-orders-outbox
-      PRODUCT_TABLE_NAME: memecommerce-products
-      INVENTORY_TABLE_NAME: memecommerce-inventories
-      RESERVATION_TABLE_NAME: memecommerce-reservations
-      EMOJI_TABLE_NAME: memecommerce-emojis
-      MEME_EMOJI_TABLE_NAME: memecommerce-meme-emojis
+      PAYMENT_TABLE_NAME: memecommerce-payments-dev
+      PAYMENT_OUTBOX_TABLE_NAME: memecommerce-payments-outbox-dev
+      ORDER_TABLE_NAME: memecommerce-orders-dev
+      ORDER_OUTBOX_TABLE_NAME: memecommerce-orders-outbox-dev
+      PRODUCT_TABLE_NAME: memecommerce-products-dev
+      INVENTORY_TABLE_NAME: memecommerce-inventories-dev
+      RESERVATION_TABLE_NAME: memecommerce-reservations-dev
+      EMOJI_TABLE_NAME: memecommerce-emojis-dev
+      MEME_EMOJI_TABLE_NAME: memecommerce-meme-emojis-dev
       TOSS_BASE_URL: https://api.tosspayments.com
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:

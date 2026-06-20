@@ -26,8 +26,8 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
 /*
- * Route Path : POST /v1/comments/{commentId}/replies/{id}
- * Lambda Func name : patch-comment-adapters
+ * Route Path : PATCH /v1/comments/{commentId}/replies/{id}
+ * Lambda Func name : patch-reply-adapters
  * */
 public class PatchReplyHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

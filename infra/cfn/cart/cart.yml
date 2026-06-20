@@ -10,19 +10,19 @@ Parameters:
     Default: "dev"
   CartTableName:
     Type: String
-    Default: "memecommerce-carts"
+    Default: "memecommerce-carts-dev"
   UsersTableName:
     Type: String
-    Default: "memecommerce-users"
+    Default: "memecommerce-users-dev"
   ProductsTableName:
     Type: String
-    Default: "memecommerce-products"
+    Default: "memecommerce-products-dev"
   EmojisTableName:
     Type: String
-    Default: "memecommerce-emojis"
+    Default: "memecommerce-emojis-dev"
   MemeEmojisTableName:
     Type: String
-    Default: "memecommerce-meme-emojis"
+    Default: "memecommerce-meme-emojis-dev"
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing cart adapters jar"

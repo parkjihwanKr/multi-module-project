@@ -10,16 +10,16 @@ Parameters:
     Default: "dev"
   PostTableName:
     Type: String
-    Default: "memecommerce-posts"
+    Default: "memecommerce-posts-dev"
   UsersTableName:
     Type: String
-    Default: "memecommerce-users"
+    Default: "memecommerce-users-dev"
   FileTableName:
     Type: String
-    Default: "memecommerce-files"
+    Default: "memecommerce-files-dev"
   FileOutboxTableName:
     Type: String
-    Default: "memecommerce-file-outbox"
+    Default: "memecommerce-file-outbox-dev"
   FileOutboxQueueUrl:
     Type: String
     Default: ""

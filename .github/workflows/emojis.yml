@@ -1,15 +1,15 @@
 name: Emojis
 
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'emoji/**'
-      - 'infra/cfn/emoji/emoji.yml'
-      - '.github/workflows/emojis.yml'
-      - '.github/workflows/emoji-adapters.yml'
-      - '.github/workflows/emoji-libs.yml'
-      - '.github/workflows/cfn-setup-emoji.yml'
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'emoji/**'
+#      - 'infra/cfn/emoji/emoji.yml'
+#      - '.github/workflows/emojis.yml'
+#      - '.github/workflows/emoji-adapters.yml'
+#      - '.github/workflows/emoji-libs.yml'
+#      - '.github/workflows/cfn-setup-emoji.yml'
 
 permissions:
   contents: read

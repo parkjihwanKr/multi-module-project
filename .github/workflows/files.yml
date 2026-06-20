@@ -1,42 +1,42 @@
 name: Files
 
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'file/**'
-      - 'infra/cfn/file/file.yml'
-      - '.github/workflows/files.yml'
-      - '.github/workflows/file-adapters.yml'
-      - '.github/workflows/file-libs.yml'
-      - '.github/workflows/cfn-setup-file.yml'
-
-  workflow_dispatch:
-    inputs:
-      deploy_env:
-        description: "Environment"
-        required: false
-        default: "dev"
-      stack_name:
-        description: "CloudFormation stack name"
-        required: false
-        default: "memecommerce-file-dev"
-      artifact_bucket:
-        description: "S3 bucket for bootstrap jar"
-        required: false
-        default: "maven-meme-commerce-apne2"
-      artifact_key:
-        description: "S3 key for bootstrap jar"
-        required: false
-        default: "bootstrap/file-adapters.jar"
-      private_bucket_name:
-        description: "Private asset bucket name"
-        required: false
-        default: ""
-      public_bucket_name:
-        description: "Public asset bucket name"
-        required: false
-        default: ""
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'file/**'
+#      - 'infra/cfn/file/file.yml'
+#      - '.github/workflows/files.yml'
+#      - '.github/workflows/file-adapters.yml'
+#      - '.github/workflows/file-libs.yml'
+#      - '.github/workflows/cfn-setup-file.yml'
+#
+#  workflow_dispatch:
+#    inputs:
+#      deploy_env:
+#        description: "Environment"
+#        required: false
+#        default: "dev"
+#      stack_name:
+#        description: "CloudFormation stack name"
+#        required: false
+#        default: "memecommerce-file-dev"
+#      artifact_bucket:
+#        description: "S3 bucket for bootstrap jar"
+#        required: false
+#        default: "maven-meme-commerce-apne2"
+#      artifact_key:
+#        description: "S3 key for bootstrap jar"
+#        required: false
+#        default: "bootstrap/file-adapters.jar"
+#      private_bucket_name:
+#        description: "Private asset bucket name"
+#        required: false
+#        default: ""
+#      public_bucket_name:
+#        description: "Public asset bucket name"
+#        required: false
+#        default: ""
 
 permissions:
   contents: read

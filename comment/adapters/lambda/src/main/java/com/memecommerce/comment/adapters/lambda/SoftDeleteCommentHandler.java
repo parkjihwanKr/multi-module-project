@@ -18,7 +18,7 @@ import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
 
 /*
- * Route Path : PATCH /v1/comments/{commentId}/soft-delete
+ * Route Path : PATCH /v1/comments/{id}/soft-delete
  * Lambda Func name : soft-delete-comment-adapters
  * */
 public class SoftDeleteCommentHandler

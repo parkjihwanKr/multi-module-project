@@ -23,7 +23,7 @@ import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 
 // Lambda Func name : get-commerce-catalog-summary-page-adapters
-// Route Path : GET /v1/commerce-catalog?type="ALL"&cursor=xxx&size=20
+// Route Path : GET /v1/commerce-catalogs?type="ALL"&cursor=xxx&size=20
 // type : ALL, PRODUCT, MEME_EMOJI, EMOJI. EMOJI_ITEM 가능
 public class GetCommerceCatalogSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

@@ -1,15 +1,15 @@
 name: Posts
 
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'post/**'
-      - 'infra/cfn/post/post.yml'
-      - '.github/workflows/posts.yml'
-      - '.github/workflows/post-adapters.yml'
-      - '.github/workflows/post-libs.yml'
-      - '.github/workflows/cfn-setup-post.yml'
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'post/**'
+#      - 'infra/cfn/post/post.yml'
+#      - '.github/workflows/posts.yml'
+#      - '.github/workflows/post-adapters.yml'
+#      - '.github/workflows/post-libs.yml'
+#      - '.github/workflows/cfn-setup-post.yml'
 
 permissions:
   contents: read

@@ -14,7 +14,7 @@ on:
       reservation_table_name:
         description: "Reservation DynamoDB table name"
         required: false
-        default: "memecommerce-reservations"
+        default: "memecommerce-reservations-dev"
   workflow_call:
     inputs:
       deploy_env:
@@ -28,7 +28,7 @@ on:
       reservation_table_name:
         required: false
         type: string
-        default: "memecommerce-reservations"
+        default: "memecommerce-reservations-dev"
 
 permissions:
   contents: read
@@ -86,7 +86,7 @@ jobs:
       TEMPLATE_FILE: infra/cfn/reservation/reservation.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-reservation-dev' }}
-      RESERVATION_TABLE_NAME: ${{ inputs.reservation_table_name || github.event.inputs.reservation_table_name || 'memecommerce-reservations' }}
+      RESERVATION_TABLE_NAME: ${{ inputs.reservation_table_name || github.event.inputs.reservation_table_name || 'memecommerce-reservations-dev' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:

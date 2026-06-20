@@ -163,6 +163,7 @@ include(
         ":user:api",
         ":user:api:user-api",
         ":user:app",
+        ":user:app:post-confirmation-app",
         ":user:app:user-app",
         ":user:domain",
         ":user:domain:user-domain",
@@ -171,8 +172,10 @@ include(
         ":user:port",
         ":user:port:user-port",
         ":user:triggers",
+        ":user:triggers:cognito-post-confirmation",
         ":user:triggers:cognito-userpool",
         ":user:wiring",
+        ":user:wiring:post-confirmation-wiring",
         ":user:wiring:user-wiring"
 )
 

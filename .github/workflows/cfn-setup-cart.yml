@@ -79,11 +79,11 @@ jobs:
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       API_NAME: api-cart
-      CART_TABLE_NAME: memecommerce-carts
-      USERS_TABLE_NAME: memecommerce-users
-      PRODUCTS_TABLE_NAME: memecommerce-products
-      EMOJIS_TABLE_NAME: memecommerce-emojis
-      MEME_EMOJIS_TABLE_NAME: memecommerce-meme-emojis
+      CART_TABLE_NAME: memecommerce-carts-dev
+      USERS_TABLE_NAME: memecommerce-users-dev
+      PRODUCTS_TABLE_NAME: memecommerce-products-dev
+      EMOJIS_TABLE_NAME: memecommerce-emojis-dev
+      MEME_EMOJIS_TABLE_NAME: memecommerce-meme-emojis-dev
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
