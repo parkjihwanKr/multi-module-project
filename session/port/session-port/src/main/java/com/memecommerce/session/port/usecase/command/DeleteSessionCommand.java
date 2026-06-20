@@ -1,6 +1,7 @@
 package com.memecommerce.session.port.usecase.command;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.session.domain.exception.SessionCustomException;
+import com.memecommerce.session.domain.exception.SessionExceptionCode;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -11,8 +12,8 @@ public class DeleteSessionCommand {
 
   @Builder
   private DeleteSessionCommand(String sub, String sessionType){
-    DomainAssert.requireNonBlank("sub", sub);
-    DomainAssert.requireNonBlank("sessionType", sessionType);
+    requireNonBlank(sub, "sub");
+    requireNonBlank(sessionType, "sessionType");
 
     this.sub = sub;
     this.sessionType = sessionType;
@@ -23,5 +24,11 @@ public class DeleteSessionCommand {
         .sub(sub)
         .sessionType(sessionType)
         .build();
+  }
+
+  private static void requireNonBlank(String value, String fieldName) {
+    if (value == null || value.isBlank()) {
+      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, fieldName);
+    }
   }
 }

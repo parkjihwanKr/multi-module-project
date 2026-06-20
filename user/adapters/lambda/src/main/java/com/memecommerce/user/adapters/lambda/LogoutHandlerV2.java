@@ -27,7 +27,8 @@ import lombok.extern.slf4j.Slf4j;
 public final class LogoutHandlerV2
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final String SESSION_ID = "sessionId";
+  private static final String SESSION_ID = "__Host-sessionId";
+  private static final String LEGACY_SESSION_ID = "sessionId";
   private final AuthApplicationServiceV1 authApplicationService;
 
   public LogoutHandlerV2(AuthApplicationServiceV1 authApplicationService){
@@ -48,10 +49,16 @@ public final class LogoutHandlerV2
         throw new IllegalArgumentException("event is required");
       }
       var request = new ApiGwV2RequestAdapter(event);
-      Map<String, String> cookies = CookieUtils.parseCookies(event.getCookies(), SESSION_ID);
+      Map<String, String> cookies = CookieUtils.getCookies(event.getCookies());
       String sessionId = cookies.get(SESSION_ID);
       if (sessionId == null || sessionId.isBlank()) {
         sessionId = CookieUtils.extractCookie(request.headers(), SESSION_ID);
+      }
+      if (sessionId == null || sessionId.isBlank()) {
+        sessionId = cookies.get(LEGACY_SESSION_ID);
+      }
+      if (sessionId == null || sessionId.isBlank()) {
+        sessionId = CookieUtils.extractCookie(request.headers(), LEGACY_SESSION_ID);
       }
       if (sessionId == null || sessionId.isBlank()) {
         throw new IllegalArgumentException("missing sessionId");
@@ -64,7 +71,10 @@ public final class LogoutHandlerV2
       GatewayHttpResponse response =
           GatewayHttpResponse.noContentWithCreds()
               .withHeader(noStoreHeaders())
-              .withCookies(List.of(deleteSessionCookie(logoutResponse)));
+              .withCookies(
+                  List.of(
+                      deleteSessionCookie(logoutResponse),
+                      deleteLegacySessionCookie(logoutResponse)));
       return GatewayResponsesV2.toGateway(response);
     } catch (IllegalArgumentException e) {
       log.warn("Logout invalid request: {}", e.getMessage());
@@ -95,6 +105,15 @@ public final class LogoutHandlerV2
   private static String deleteSessionCookie(LogoutResponse response) {
     return CookieUtils.buildCookie(
         SESSION_ID,
+        "",
+        0,
+        response.getCookieDomain(),
+        true);
+  }
+
+  private static String deleteLegacySessionCookie(LogoutResponse response) {
+    return CookieUtils.buildCookie(
+        LEGACY_SESSION_ID,
         "",
         0,
         response.getCookieDomain(),

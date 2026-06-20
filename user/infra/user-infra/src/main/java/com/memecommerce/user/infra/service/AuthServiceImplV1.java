@@ -29,7 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 public class AuthServiceImplV1 implements AuthServiceV1 {
 
   private static final int DEFAULT_REFRESH_TTL_SEC = 2592000;
-  private static final String DEFAULT_REDIRECT_AFTER_LOGIN = "https://prod.memeowhub.com/";
+  private static final String DEFAULT_REDIRECT_AFTER_LOGIN = "https://memeowhub.com/";
 
   private final EnvProvider env;
   private final EnvVars envVars;

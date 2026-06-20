@@ -30,7 +30,8 @@ import lombok.extern.slf4j.Slf4j;
 public class RefreshHandlerV2
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private static final String SESSION_ID = "sessionId";
+  private static final String SESSION_ID = "__Host-sessionId";
+  private static final String LEGACY_SESSION_ID = "sessionId";
   private static final AuthApplicationServiceV1 authApplicationService =
       PlatformWiring.authApplicationService();
 
@@ -42,12 +43,15 @@ public class RefreshHandlerV2
       var request = new ApiGwV2RequestAdapter(event);
 
       // 1) cookies 안의 SessionId를 추출
-      String sessionId =
-          CookieUtils.parseCookies(event.getCookies(), SESSION_ID).get(SESSION_ID);
+      String sessionId = CookieUtils.getCookie(event.getCookies(), SESSION_ID);
 
       // 2) cookies 안의 SessionId 검증
       if (sessionId == null || sessionId.isBlank())
         sessionId = CookieUtils.extractCookie(request.headers(), SESSION_ID);
+      if (sessionId == null || sessionId.isBlank())
+        sessionId = CookieUtils.getCookie(event.getCookies(), LEGACY_SESSION_ID);
+      if (sessionId == null || sessionId.isBlank())
+        sessionId = CookieUtils.extractCookie(request.headers(), LEGACY_SESSION_ID);
 
       // 3) Cookie Refresh 요청
       RefreshRequest refreshRequest = UserApiConverter.toRefreshRequest(sessionId);
@@ -60,7 +64,10 @@ public class RefreshHandlerV2
       GatewayHttpResponse response =
           WebResponses.ok(payload, t0, requestId(context))
               .withHeader(noStoreHeaders())
-              .withCookies(List.of(refreshSessionCookie(refreshResponse)));
+              .withCookies(
+                  List.of(
+                      refreshSessionCookie(refreshResponse),
+                      deleteLegacySessionCookie(refreshResponse)));
       return GatewayResponsesV2.toGateway(response);
     } catch (IllegalArgumentException e) {
       log.warn("RefreshHandler invalid request : {}", e.getMessage());
@@ -100,6 +107,15 @@ public class RefreshHandlerV2
         SESSION_ID,
         response.getSessionId(),
         response.getRefreshTtlSec(),
+        response.getCookieDomain(),
+        true);
+  }
+
+  private static String deleteLegacySessionCookie(RefreshResponse response) {
+    return CookieUtils.buildCookie(
+        LEGACY_SESSION_ID,
+        "",
+        0,
         response.getCookieDomain(),
         true);
   }

@@ -1,5 +1,7 @@
 package com.memecommerce.session.port.usecase.command;
 
+import com.memecommerce.session.domain.exception.SessionCustomException;
+import com.memecommerce.session.domain.exception.SessionExceptionCode;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -14,6 +16,14 @@ public class UpsertSessionCommand {
   @Builder
   private UpsertSessionCommand(
       String sessionId, String sessionType, String userSub, String refreshToken, long refreshTtl){
+    requireNonBlank(sessionId, "sessionId");
+    requireNonBlank(sessionType, "sessionType");
+    requireNonBlank(userSub, "userSub");
+    requireNonBlank(refreshToken, "refreshToken");
+    if (refreshTtl <= 0) {
+      throw new SessionCustomException(SessionExceptionCode.INVALID_REFRESH_TTL);
+    }
+
     this.sessionId = sessionId;
     this.sessionType = sessionType;
     this.userSub = userSub;
@@ -30,5 +40,11 @@ public class UpsertSessionCommand {
         .refreshToken(refreshToken)
         .refreshTtl(refreshTtl)
         .build();
+  }
+
+  private static void requireNonBlank(String value, String fieldName) {
+    if (value == null || value.isBlank()) {
+      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, fieldName);
+    }
   }
 }

@@ -1,6 +1,8 @@
 package com.memecommerce.session.domain.entity;
 
 import java.util.Arrays;
+import com.memecommerce.session.domain.exception.SessionCustomException;
+import com.memecommerce.session.domain.exception.SessionExceptionCode;
 import lombok.Getter;
 
 @Getter
@@ -20,13 +22,14 @@ public enum SessionType {
 
   public static SessionType fromCode(String code) {
     if (code == null || code.isBlank()) {
-      throw new IllegalArgumentException("sessionType is required.");
+      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, "sessionType");
     }
 
     return Arrays.stream(values())
         .filter(type -> type.code.equals(code) || type.name().equalsIgnoreCase(code))
         .findFirst()
-        .orElseThrow(() -> new IllegalArgumentException("unsupported sessionType: " + code));
+        .orElseThrow(
+            () -> new SessionCustomException(SessionExceptionCode.INVALID_SESSION_TYPE, code));
   }
 
   public static String webCode() {

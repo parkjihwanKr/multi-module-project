@@ -18,8 +18,7 @@ import com.memecommerce.reaction.api.converter.ReactionApiConverter;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
 
 /*
- * Route Path :
- * DELETE /v1/reactions/{id}
+ * Route Path : DELETE /v1/reactions/{id}
  * Lambda Func name : "cancel-reaction-adapters"
  */
 public class CancelReactionHandler

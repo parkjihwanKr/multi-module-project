@@ -30,7 +30,8 @@ public class AuthCallbackHandlerV2
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final int REDIRECT_STATUS = 302;
-  private static final String SESSION_ID_COOKIE = "sessionId";
+  private static final String SESSION_ID_COOKIE = "__Host-sessionId";
+  private static final String LEGACY_SESSION_ID_COOKIE = "sessionId";
 
   private final AuthApplicationServiceV1 authApplicationService;
 
@@ -79,13 +80,16 @@ public class AuthCallbackHandlerV2
   }
 
   private APIGatewayV2HTTPResponse redirect(AuthCallbackResponse response) {
-    String setCookie =
+    String sessionCookie =
         CookieUtils.buildCookie(
             SESSION_ID_COOKIE,
             response.getSessionId(),
             response.getRefreshTtlSec(),
             response.getCookieDomain(),
             true);
+    String deleteLegacyCookie =
+        CookieUtils.buildCookie(
+            LEGACY_SESSION_ID_COOKIE, "", 0, response.getCookieDomain(), true);
 
     Map<String, String> headers = new HashMap<>();
     headers.putIfAbsent("Cache-Control", "no-store");
@@ -94,7 +98,7 @@ public class AuthCallbackHandlerV2
     GatewayHttpResponse redirectResponse =
         GatewayHttpResponse.redirect(response.getRedirectUrl(), REDIRECT_STATUS)
             .withHeader(headers)
-            .withCookies(List.of(setCookie));
+            .withCookies(List.of(sessionCookie, deleteLegacyCookie));
 
     return GatewayResponsesV2.toGateway(redirectResponse);
   }

@@ -24,6 +24,15 @@ Parameters:
     Type: String
     Description: "Session DynamoDB table name exported by the session stack"
 
+  SessionKmsKeyArn:
+    Type: String
+    Description: "KMS key ARN used to encrypt session refresh tokens"
+
+  CorsAllowedOrigin:
+    Type: String
+    Default: "https://memeowhub.com"
+    Description: "Allowed browser origin for credentialed user API requests"
+
   Runtime:
     Type: String
     Default: java17
@@ -78,12 +87,12 @@ Parameters:
 
   RedirectAfterLogin:
     Type: String
-    Default: "https://prod.memeowhub.com/"
+    Default: "https://memeowhub.com/"
     Description: "Application URL after successful login"
 
   RedirectAfterLogout:
     Type: String
-    Default: "https://prod.memeowhub.com/"
+    Default: "https://memeowhub.com/"
     Description: "Application URL after successful logout"
 
   CookieDomain:
@@ -110,11 +119,97 @@ Conditions:
     - !Equals [!Ref CreateCustomDomain, "true"]
 
 Resources:
-  # Lambda execution role
-  UserLambdaRole:
+  UserTableReadPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "memecommerce-user-read-${DeployEnv}"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:Query
+              - dynamodb:DescribeTable
+            Resource:
+              - !GetAtt UserTable.Arn
+              - !Sub "${UserTable.Arn}/index/*"
+
+  UserTableWritePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "memecommerce-user-write-${DeployEnv}"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:DeleteItem
+              - dynamodb:Query
+              - dynamodb:DescribeTable
+            Resource:
+              - !GetAtt UserTable.Arn
+              - !Sub "${UserTable.Arn}/index/*"
+
+  SessionCreatePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "memecommerce-session-create-${DeployEnv}"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: dynamodb:PutItem
+            Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}"
+          - Effect: Allow
+            Action: kms:Encrypt
+            Resource: !Ref SessionKmsKeyArn
+
+  SessionRefreshPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "memecommerce-session-refresh-${DeployEnv}"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - dynamodb:PutItem
+              - dynamodb:Query
+            Resource:
+              - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}"
+              - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}/index/*"
+          - Effect: Allow
+            Action:
+              - kms:Encrypt
+              - kms:Decrypt
+            Resource: !Ref SessionKmsKeyArn
+
+  SessionLogoutPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "memecommerce-session-logout-${DeployEnv}"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - dynamodb:DeleteItem
+              - dynamodb:Query
+            Resource:
+              - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}"
+              - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}/index/*"
+          - Effect: Allow
+            Action: kms:Decrypt
+            Resource: !Ref SessionKmsKeyArn
+
+  AuthCallbackLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-user-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memecommerce-auth-callback-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -124,35 +219,141 @@ Resources:
             Action: sts:AssumeRole
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-      Policies:
-        - PolicyName: user-dynamodb-access
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Sid: UserTableCrud
-                Effect: Allow
-                Action:
-                  - dynamodb:GetItem
-                  - dynamodb:PutItem
-                  - dynamodb:UpdateItem
-                  - dynamodb:DeleteItem
-                  - dynamodb:Query
-                  - dynamodb:DescribeTable
-                Resource:
-                  - !GetAtt UserTable.Arn
-                  - !Sub "${UserTable.Arn}/index/*"
-              - Sid: SessionTableCrud
-                Effect: Allow
-                Action:
-                  - dynamodb:GetItem
-                  - dynamodb:PutItem
-                  - dynamodb:UpdateItem
-                  - dynamodb:DeleteItem
-                  - dynamodb:Query
-                  - dynamodb:DescribeTable
-                Resource:
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}"
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionTableName}/index/*"
+        - !Ref SessionCreatePolicy
+
+  LoginLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-login-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+
+  GetMyInfoLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-get-my-info-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref UserTableReadPolicy
+
+  LogoutLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-logout-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref SessionLogoutPolicy
+
+  PatchMyInfoLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-patch-my-info-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref UserTableWritePolicy
+
+  PatchRoleLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-patch-role-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref UserTableWritePolicy
+
+  SoftDeleteUserLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-soft-delete-user-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref UserTableWritePolicy
+
+  RestoreUserLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-restore-user-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref UserTableWritePolicy
+
+  RefreshLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-refresh-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref UserTableReadPolicy
+        - !Ref SessionRefreshPolicy
+
+  HealthCheckUserLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-user-health-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
 
   # User table
   # - PK : userSub
@@ -231,6 +432,20 @@ Resources:
     Properties:
       Name: !Sub "${ApiName}-${DeployEnv}"
       ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref CorsAllowedOrigin
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+        AllowCredentials: true
+        MaxAge: 3600
 
   # HTTP API stage
   UserHttpStage:
@@ -281,7 +496,7 @@ Resources:
       FunctionName: !Sub "auth-callback-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.user.adapters.lambda.AuthCallbackHandlerV2::handleRequest"
-      Role: !GetAtt UserLambdaRole.Arn
+      Role: !GetAtt AuthCallbackLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref AuthCallbackArtifactKey
@@ -290,6 +505,7 @@ Resources:
       Environment:
         Variables:
           ENV_TABLE: !Ref SessionTableName
+          SESSION_KMS_KEY_ID: !Ref SessionKmsKeyArn
           USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
@@ -320,7 +536,7 @@ Resources:
       FunctionName: !Sub "login-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.user.adapters.lambda.LoginHandlerV2::handleRequest"
-      Role: !GetAtt UserLambdaRole.Arn
+      Role: !GetAtt LoginLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -341,7 +557,7 @@ Resources:
       FunctionName: !Sub "get-my-info-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.user.adapters.lambda.GetMyInfoHandler::handleRequest"
-      Role: !GetAtt UserLambdaRole.Arn
+      Role: !GetAtt GetMyInfoLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -358,7 +574,7 @@ Resources:
       FunctionName: !Sub "logout-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.user.adapters.lambda.LogoutHandlerV2::handleRequest"
-      Role: !GetAtt UserLambdaRole.Arn
+      Role: !GetAtt LogoutLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -367,6 +583,7 @@ Resources:
       Environment:
         Variables:
           ENV_TABLE: !Ref SessionTableName
+          SESSION_KMS_KEY_ID: !Ref SessionKmsKeyArn
           USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
@@ -380,7 +597,7 @@ Resources:
       FunctionName: !Sub "patch-my-info-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.user.adapters.lambda.PatchMyInfoHandler::handleRequest"
-      Role: !GetAtt UserLambdaRole.Arn
+      Role: !GetAtt PatchMyInfoLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -397,7 +614,7 @@ Resources:
       FunctionName: !Sub "patch-role-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.user.adapters.lambda.PatchRoleHandler::handleRequest"
-      Role: !GetAtt UserLambdaRole.Arn
+      Role: !GetAtt PatchRoleLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -414,7 +631,7 @@ Resources:
       FunctionName: !Sub "soft-delete-user-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.user.adapters.lambda.SoftDeleteUserHandler::handleRequest"
-      Role: !GetAtt UserLambdaRole.Arn
+      Role: !GetAtt SoftDeleteUserLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -431,7 +648,7 @@ Resources:
       FunctionName: !Sub "restore-user-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.user.adapters.lambda.RestoreUserHandler::handleRequest"
-      Role: !GetAtt UserLambdaRole.Arn
+      Role: !GetAtt RestoreUserLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -448,7 +665,7 @@ Resources:
       FunctionName: !Sub "refresh-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.user.adapters.lambda.RefreshHandlerV2::handleRequest"
-      Role: !GetAtt UserLambdaRole.Arn
+      Role: !GetAtt RefreshLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey
@@ -456,7 +673,11 @@ Resources:
       Timeout: !Ref Timeout
       Environment:
         Variables:
+          CORS_ORIGIN: !Ref CorsAllowedOrigin
+          CORS_ALLOW_METHODS: "POST,OPTIONS"
+          CORS_ALLOW_HEADERS: "Content-Type,Authorization"
           ENV_TABLE: !Ref SessionTableName
+          SESSION_KMS_KEY_ID: !Ref SessionKmsKeyArn
           USERS_TABLE: !Ref UserTable
           COGNITO_DOMAIN: !Ref CognitoDomain
           COGNITO_CLIENT_ID: !Ref CognitoClientId
@@ -469,7 +690,7 @@ Resources:
       FunctionName: !Sub "health-check-user-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.user.adapters.lambda.HealthCheckUserHandler::handleRequest"
-      Role: !GetAtt UserLambdaRole.Arn
+      Role: !GetAtt HealthCheckUserLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref ArtifactKey

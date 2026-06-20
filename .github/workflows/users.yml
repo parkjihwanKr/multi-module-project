@@ -5,7 +5,9 @@ on:
     branches: [ master ]
     paths:
       - 'user/**'
+      - 'session/**'
       - 'infra/cfn/user/user.yml'
+      - 'infra/cfn/session/session.yml'
       - 'infra/cfn/user/auth.yml'
       - 'infra/cfn/user/cognito-userpool.yml'
       - '.github/workflows/users.yml'
@@ -13,12 +15,15 @@ on:
       - '.github/workflows/user-adapters.yml'
       - '.github/workflows/user-cognito-userpool-triggers.yml'
       - '.github/workflows/cfn-setup-user.yml'
+      - '.github/workflows/cfn-setup-session.yml'
       - '.github/workflows/cfn-setup-user-cognito.yml'
   push:
     branches: [ master ]
     paths:
       - 'user/**'
+      - 'session/**'
       - 'infra/cfn/user/user.yml'
+      - 'infra/cfn/session/session.yml'
       - 'infra/cfn/user/auth.yml'
       - 'infra/cfn/user/cognito-userpool.yml'
       - '.github/workflows/users.yml'
@@ -26,6 +31,7 @@ on:
       - '.github/workflows/user-adapters.yml'
       - '.github/workflows/user-cognito-userpool-triggers.yml'
       - '.github/workflows/cfn-setup-user.yml'
+      - '.github/workflows/cfn-setup-session.yml'
       - '.github/workflows/cfn-setup-user-cognito.yml'
 
 permissions:
@@ -144,7 +150,14 @@ jobs:
               user/api/*|user/domain/*|user/port/*|user/app/*|user/infra/*|user/wiring/*|.github/workflows/user-libs.yml)
                 LIBS=true
                 ;;
+              session/*)
+                LIBS=true
+                HANDLER_A=true
+                ;;
               user/adapters/lambda/*|user/adapters/auth-callback-lambda/*|infra/cfn/user/user.yml|.github/workflows/user-adapters.yml|.github/workflows/cfn-setup-user.yml)
+                HANDLER_A=true
+                ;;
+              infra/cfn/session/session.yml|.github/workflows/cfn-setup-session.yml)
                 HANDLER_A=true
                 ;;
               user/triggers/cognito-userpool/*|infra/cfn/user/auth.yml|infra/cfn/user/cognito-userpool.yml|.github/workflows/user-cognito-userpool-triggers.yml|.github/workflows/cfn-setup-user-cognito.yml)

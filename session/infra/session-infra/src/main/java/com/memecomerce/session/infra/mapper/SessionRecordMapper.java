@@ -15,11 +15,14 @@ public final class SessionRecordMapper {
 
   public static Map<String, AttributeValue> toItem(Session session) {
     if (session == null) {
-      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELDS, "session");
+      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, "session");
     }
 
     Map<String, AttributeValue> item = new HashMap<>();
     putS(item, SessionDbConstants.USER_SUB, session.getUserSub());
+    if (session.getSessionType() == null) {
+      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, "sessionType");
+    }
     putS(item, SessionDbConstants.SESSION_TYPE, session.getSessionType().getCode());
     putS(item, SessionDbConstants.SESSION_ID, session.getSessionId());
     putS(item, SessionDbConstants.REFRESH_TOKEN, session.getRefreshToken());
@@ -31,12 +34,12 @@ public final class SessionRecordMapper {
 
   public static Session toDomain(Map<String, AttributeValue> item) {
     if (item == null || item.isEmpty()) {
-      throw new SessionCustomException(SessionExceptionCode.NOT_FOUND);
+      throw new SessionCustomException(SessionExceptionCode.INVALID_STORED_SESSION, "item");
     }
 
     return Session.Builder.builder()
         .userSub(requiredS(item, SessionDbConstants.USER_SUB))
-        .sessionType(SessionType.fromCode(requiredS(item, SessionDbConstants.SESSION_TYPE)))
+        .sessionType(requiredSessionType(item))
         .sessionId(requiredS(item, SessionDbConstants.SESSION_ID))
         .refreshToken(requiredS(item, SessionDbConstants.REFRESH_TOKEN))
         .createdAt(requiredInstant(item, SessionDbConstants.CREATED_AT))
@@ -47,14 +50,14 @@ public final class SessionRecordMapper {
 
   private static void putS(Map<String, AttributeValue> item, String fieldName, String value) {
     if (value == null || value.isBlank()) {
-      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELDS, fieldName);
+      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, fieldName);
     }
     item.put(fieldName, AttributeValue.fromS(value));
   }
 
   private static void putN(Map<String, AttributeValue> item, String fieldName, Instant value) {
     if (value == null) {
-      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELDS, fieldName);
+      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, fieldName);
     }
     item.put(fieldName, AttributeValue.fromN(Long.toString(value.toEpochMilli())));
   }
@@ -62,7 +65,7 @@ public final class SessionRecordMapper {
   private static String requiredS(Map<String, AttributeValue> item, String fieldName) {
     AttributeValue value = item.get(fieldName);
     if (value == null || value.s() == null || value.s().isBlank()) {
-      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELDS, fieldName);
+      throw new SessionCustomException(SessionExceptionCode.INVALID_STORED_SESSION, fieldName);
     }
     return value.s();
   }
@@ -70,8 +73,24 @@ public final class SessionRecordMapper {
   private static Instant requiredInstant(Map<String, AttributeValue> item, String fieldName) {
     AttributeValue value = item.get(fieldName);
     if (value == null || value.n() == null || value.n().isBlank()) {
-      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELDS, fieldName);
+      throw new SessionCustomException(SessionExceptionCode.INVALID_STORED_SESSION, fieldName);
     }
-    return Instant.ofEpochMilli(Long.parseLong(value.n()));
+    try {
+      return Instant.ofEpochMilli(Long.parseLong(value.n()));
+    } catch (NumberFormatException | java.time.DateTimeException e) {
+      throw new SessionCustomException(
+          SessionExceptionCode.INVALID_STORED_SESSION, fieldName, e);
+    }
+  }
+
+  private static SessionType requiredSessionType(Map<String, AttributeValue> item) {
+    try {
+      return SessionType.fromCode(requiredS(item, SessionDbConstants.SESSION_TYPE));
+    } catch (SessionCustomException e) {
+      throw new SessionCustomException(
+          SessionExceptionCode.INVALID_STORED_SESSION,
+          SessionDbConstants.SESSION_TYPE,
+          e);
+    }
   }
 }
