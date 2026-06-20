@@ -15,6 +15,10 @@ Parameters:
     Type: String
     Description: "S3 key containing cognito user pool trigger jar"
 
+  PostConfirmationArtifactKey:
+    Type: String
+    Description: "S3 key containing the post confirmation trigger jar"
+
   Runtime:
     Type: String
     Default: java17
@@ -27,19 +31,9 @@ Parameters:
     Type: Number
     Default: 10
 
-  PostConfirmationProvisionedConcurrency:
-    Type: Number
-    Default: 1
-    MinValue: 1
-    Description: "Provisioned concurrency for the post confirmation trigger alias"
-
   UsersTableName:
     Type: String
     Default: "memecommerce-users-dev"
-
-  SessionsTableName:
-    Type: String
-    Default: "memecommerce-sessions-dev"
 
   # 1) Cognito 이름 설정
   # - UserPoolName / ClientName / DomainPrefix 에 DeployEnv 를 붙여 환경별로 구분
@@ -118,7 +112,7 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: UserAndSessionTables
+              - Sid: UserTable
                 Effect: Allow
                 Action:
                   - dynamodb:GetItem
@@ -128,8 +122,27 @@ Resources:
                 Resource:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}/index/*"
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionsTableName}"
-                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SessionsTableName}/index/*"
+  PostConfirmationLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memecommerce-post-confirmation-lambda-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: post-confirmation-user-create
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:PutItem
+                Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${UsersTableName}"
 
   PreSignupFn:
     Type: AWS::Lambda::Function
@@ -150,22 +163,23 @@ Resources:
       FunctionName: !Sub "post-confirmation-handler-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.user.triggers.cognito.userpool.postconfirm.PostConfirmationHandler::handleRequest"
-      Role: !GetAtt CognitoTriggerLambdaRole.Arn
+      Role: !GetAtt PostConfirmationLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref PostConfirmationArtifactKey
       MemorySize: !Ref TriggerMemorySize
       Timeout: !Ref TriggerTimeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           USERS_TABLE: !Ref UsersTableName
-          ENV_TABLE: !Ref SessionsTableName
 
   PostConfirmationVersion:
     Type: AWS::Lambda::Version
     Properties:
       FunctionName: !Ref PostConfirmationFn
-      Description: !Sub "ArtifactKey=${ArtifactKey}"
+      Description: !Sub "ArtifactKey=${PostConfirmationArtifactKey}"
 
   PostConfirmationAlias:
     Type: AWS::Lambda::Alias
@@ -173,8 +187,6 @@ Resources:
       Name: live
       FunctionName: !Ref PostConfirmationFn
       FunctionVersion: !GetAtt PostConfirmationVersion.Version
-      ProvisionedConcurrencyConfig:
-        ProvisionedConcurrentExecutions: !Ref PostConfirmationProvisionedConcurrency
 
   PostAuthenticationFn:
     Type: AWS::Lambda::Function

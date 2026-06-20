@@ -77,12 +77,12 @@ jobs:
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       API_NAME: api-reaction
-      REACTION_TABLE_NAME: memecommerce-reactions
-      POST_TABLE_NAME: memecommerce-posts
-      COMMENT_TABLE_NAME: memecommerce-comments
-      USERS_TABLE_NAME: memecommerce-users
-      MEME_EMOJIS_TABLE_NAME: memecommerce-meme-emojis
-      EMOJIS_TABLE_NAME: memecommerce-emojis
+      REACTION_TABLE_NAME: memecommerce-reactions-dev
+      POST_TABLE_NAME: memecommerce-posts-dev
+      COMMENT_TABLE_NAME: memecommerce-comments-dev
+      USERS_TABLE_NAME: memecommerce-users-dev
+      MEME_EMOJIS_TABLE_NAME: memecommerce-meme-emojis-dev
+      EMOJIS_TABLE_NAME: memecommerce-emojis-dev
       COMMENT_REACTION_CLEANUP_QUEUE_NAME: ${{ inputs.comment_reaction_cleanup_queue_name || github.event.inputs.comment_reaction_cleanup_queue_name || 'memecommerce-comment-reaction-cleanup' }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"

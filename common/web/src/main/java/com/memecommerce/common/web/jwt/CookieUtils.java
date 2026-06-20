@@ -12,10 +12,15 @@ public final class CookieUtils {
   public static String buildCookie(
       String name, String value, int maxAgeSec,
       String domain, boolean secure) {
+    boolean hostOnly = name != null && name.startsWith("__Host-");
+    if (hostOnly && !secure) {
+      throw new IllegalArgumentException("__Host- cookies require Secure");
+    }
+
     StringBuilder sb = new StringBuilder();
     sb.append(name).append("=")
         .append(value == null ? "" : value).append("; Path=/");
-    if (domain != null && !domain.isBlank()) {
+    if (!hostOnly && domain != null && !domain.isBlank()) {
       sb.append("; Domain=").append(domain);
     }
 
@@ -23,7 +28,7 @@ public final class CookieUtils {
     sb.append("; HttpOnly");
     if (secure) sb.append("; Secure");
     // 크로스 도메인 리다이렉트·호출 고려
-    sb.append("; SameSite=None");
+    sb.append("; SameSite=Lax");
     return sb.toString();
   }
 

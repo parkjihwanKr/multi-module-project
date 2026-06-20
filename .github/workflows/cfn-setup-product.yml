@@ -93,7 +93,7 @@ jobs:
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
       API_NAME: api-product
-      INVENTORY_TABLE_NAME: memecommerce-inventories
+      INVENTORY_TABLE_NAME: memecommerce-inventories-dev
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
       - name: Checkout

@@ -27,7 +27,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
 // Lambda Func name : create-meme-adapters-${DeployEnv}
-// Route Path :  POST /v1/memes/{id}
+// Route Path :  POST /v1/memes
 public class CreateMemeHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final MemeApplicationServiceV1 memeApplicationService;

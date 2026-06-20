@@ -79,10 +79,10 @@ jobs:
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       API_NAME: api-post
-      POST_TABLE_NAME: memecommerce-posts
-      USERS_TABLE_NAME: memecommerce-users
-      FILE_TABLE_NAME: memecommerce-files
-      FILE_OUTBOX_TABLE_NAME: memecommerce-file-outbox
+      POST_TABLE_NAME: memecommerce-posts-dev
+      USERS_TABLE_NAME: memecommerce-users-dev
+      FILE_TABLE_NAME: memecommerce-files-dev
+      FILE_OUTBOX_TABLE_NAME: memecommerce-file-outbox-dev
       FILE_OUTBOX_QUEUE_URL: ${{ secrets.FILE_OUTBOX_QUEUE_URL_DEV }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"

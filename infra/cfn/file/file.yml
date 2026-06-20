@@ -169,7 +169,7 @@ Resources:
   FilesTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memecommerce-files
+      TableName: memecommerce-files-dev
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1
@@ -205,7 +205,7 @@ Resources:
   FileOutboxTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memecommerce-file-outbox
+      TableName: memecommerce-file-outbox-dev
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1

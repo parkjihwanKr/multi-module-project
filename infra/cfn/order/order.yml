@@ -34,33 +34,33 @@ Parameters:
 
   OrdersTableName:
     Type: String
-    Default: "memecommerce-orders"
+    Default: "memecommerce-orders-dev"
     Description: "Order DynamoDB table name"
 
   OrderOutboxTableName:
     Type: String
-    Default: "memecommerce-orders-outbox"
+    Default: "memecommerce-orders-outbox-dev"
     Description: "Order outbox DynamoDB table name"
 
   PaymentTableName:
     Type: String
-    Default: "memecommerce-payments"
+    Default: "memecommerce-payments-dev"
 
   PaymentOutboxTableName:
     Type: String
-    Default: "memecommerce-payments-outbox"
+    Default: "memecommerce-payments-outbox-dev"
 
   ProductTableName:
     Type: String
-    Default: "memecommerce-products"
+    Default: "memecommerce-products-dev"
 
   InventoryTableName:
     Type: String
-    Default: "memecommerce-inventories"
+    Default: "memecommerce-inventories-dev"
 
   ReservationTableName:
     Type: String
-    Default: "memecommerce-reservations"
+    Default: "memecommerce-reservations-dev"
 
   TossBaseUrl:
     Type: String

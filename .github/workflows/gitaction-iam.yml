@@ -1,48 +1,48 @@
 name: Deploy GitHub Action IAM
 
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'infra/cfn/gitaction/artifact.yml'
-      - 'infra/cfn/gitaction/cfn.yml'
-      - '.github/workflows/gitaction-iam.yml'
-  workflow_dispatch:
-    inputs:
-      github_org:
-        description: GitHub organization
-        required: true
-        default: parkjihwanKr
-      github_repo:
-        description: GitHub repository
-        required: true
-        default: multi-module-project
-      github_branch:
-        description: Allowed base branch
-        required: true
-        default: master
-      artifact_bucket_name:
-        description: Artifact S3 bucket
-        required: true
-        default: maven-meme-commerce-apne2
-  workflow_call:
-    inputs:
-      github_org:
-        required: false
-        type: string
-        default: parkjihwanKr
-      github_repo:
-        required: false
-        type: string
-        default: multi-module-project
-      github_branch:
-        required: false
-        type: string
-        default: master
-      artifact_bucket_name:
-        required: false
-        type: string
-        default: maven-meme-commerce-apne2
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'infra/cfn/gitaction/artifact.yml'
+#      - 'infra/cfn/gitaction/cfn.yml'
+#      - '.github/workflows/gitaction-iam.yml'
+#  workflow_dispatch:
+#    inputs:
+#      github_org:
+#        description: GitHub organization
+#        required: true
+#        default: parkjihwanKr
+#      github_repo:
+#        description: GitHub repository
+#        required: true
+#        default: multi-module-project
+#      github_branch:
+#        description: Allowed base branch
+#        required: true
+#        default: master
+#      artifact_bucket_name:
+#        description: Artifact S3 bucket
+#        required: true
+#        default: maven-meme-commerce-apne2
+#  workflow_call:
+#    inputs:
+#      github_org:
+#        required: false
+#        type: string
+#        default: parkjihwanKr
+#      github_repo:
+#        required: false
+#        type: string
+#        default: multi-module-project
+#      github_branch:
+#        required: false
+#        type: string
+#        default: master
+#      artifact_bucket_name:
+#        required: false
+#        type: string
+#        default: maven-meme-commerce-apne2
 
 permissions:
   contents: read

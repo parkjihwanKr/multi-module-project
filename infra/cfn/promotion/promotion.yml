@@ -10,29 +10,29 @@ Parameters:
     Default: "dev"
   PromotionTableName:
     Type: String
-    Default: "memecommerce-promotions"
+    Default: "memecommerce-promotions-dev"
   DailyPromotionPerformanceTableName:
     Type: String
-    Default: "memecommerce-daily-promotion-performances"
+    Default: "memecommerce-daily-promotion-performances-dev"
   UsersTableName:
     Type: String
-    Default: "memecommerce-users"
+    Default: "memecommerce-users-dev"
   ProductsTableName:
     Type: String
-    Default: "memecommerce-products"
+    Default: "memecommerce-products-dev"
   OrdersTableName:
     Type: String
-    Default: "memecommerce-orders"
+    Default: "memecommerce-orders-dev"
     Description: "Order DynamoDB table name used by promotion performance aggregation"
   PaymentTableName:
     Type: String
-    Default: "memecommerce-payments"
+    Default: "memecommerce-payments-dev"
   PaymentOutboxTableName:
     Type: String
-    Default: "memecommerce-payments-outbox"
+    Default: "memecommerce-payments-outbox-dev"
   NotificationTableName:
     Type: String
-    Default: "memecommerce-notifications"
+    Default: "memecommerce-notifications-dev"
   NotificationOutboxQueueUrl:
     Type: String
     Default: ""

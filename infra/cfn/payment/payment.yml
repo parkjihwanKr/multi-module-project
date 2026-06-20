@@ -34,39 +34,39 @@ Parameters:
 
   PaymentTableName:
     Type: String
-    Default: "memecommerce-payments"
+    Default: "memecommerce-payments-dev"
 
   PaymentOutboxTableName:
     Type: String
-    Default: "memecommerce-payments-outbox"
+    Default: "memecommerce-payments-outbox-dev"
 
   OrderTableName:
     Type: String
-    Default: "memecommerce-orders"
+    Default: "memecommerce-orders-dev"
 
   OrderOutboxTableName:
     Type: String
-    Default: "memecommerce-orders-outbox"
+    Default: "memecommerce-orders-outbox-dev"
 
   ProductTableName:
     Type: String
-    Default: "memecommerce-products"
+    Default: "memecommerce-products-dev"
 
   InventoryTableName:
     Type: String
-    Default: "memecommerce-inventories"
+    Default: "memecommerce-inventories-dev"
 
   ReservationTableName:
     Type: String
-    Default: "memecommerce-reservations"
+    Default: "memecommerce-reservations-dev"
 
   EmojiTableName:
     Type: String
-    Default: "memecommerce-emojis"
+    Default: "memecommerce-emojis-dev"
 
   MemeEmojiTableName:
     Type: String
-    Default: "memecommerce-meme-emojis"
+    Default: "memecommerce-meme-emojis-dev"
 
   TossBaseUrl:
     Type: String
@@ -485,4 +485,3 @@ Outputs:
   PaymentApiStage:
     Description: "HTTP API stage name"
     Value: !Ref DeployEnv
-

@@ -1,15 +1,15 @@
 name: Commerce Catalogs
 
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'commerce-catalog/**'
-      - 'commerce-catalog-outbox/**'
-      - 'infra/cfn/commercecatalog/commerce.catalog.yml'
-      - '.github/workflows/commerce-catalogs.yml'
-      - '.github/workflows/commerce-catalog-adapters.yml'
-      - '.github/workflows/cfn-setup-commerce-catalog.yml'
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'commerce-catalog/**'
+#      - 'commerce-catalog-outbox/**'
+#      - 'infra/cfn/commercecatalog/commerce.catalog.yml'
+#      - '.github/workflows/commerce-catalogs.yml'
+#      - '.github/workflows/commerce-catalog-adapters.yml'
+#      - '.github/workflows/cfn-setup-commerce-catalog.yml'
 
 permissions:
   contents: read

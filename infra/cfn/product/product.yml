@@ -27,7 +27,7 @@ Parameters:
     Default: 30
   InventoryTableName:
     Type: String
-    Default: "memecommerce-inventory"
+    Default: "memecommerce-inventories-dev"
   NotificationTableName:
     Type: String
     Description: "Notification table name required by product lambdas"
@@ -44,7 +44,7 @@ Resources:
   ProductsTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memecommerce-products
+      TableName: memecommerce-products-dev
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 5
@@ -819,4 +819,3 @@ Outputs:
   ProductDraftCreatedConsumeFnName:
     Description: "Product draft created consume handler name"
     Value: !Ref ProductDraftCreatedConsumeFn
-

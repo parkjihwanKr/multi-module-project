@@ -10,13 +10,13 @@ Parameters:
     Default: "dev"
   CommentTableName:
     Type: String
-    Default: "memecommerce-comments"
+    Default: "memecommerce-comments-dev"
   PostTableName:
     Type: String
-    Default: "memecommerce-posts"
+    Default: "memecommerce-posts-dev"
   UsersTableName:
     Type: String
-    Default: "memecommerce-users"
+    Default: "memecommerce-users-dev"
   CommentReactionCleanupQueueName:
     Type: String
     Default: "memecommerce-comment-reaction-cleanup"

@@ -10,6 +10,9 @@ on:
       artifact_key:
         description: "Uploaded artifact key"
         value: ${{ jobs.build.outputs.artifact_key }}
+      post_confirmation_artifact_key:
+        description: "Uploaded post confirmation artifact key"
+        value: ${{ jobs.build.outputs.post_confirmation_artifact_key }}
 
 permissions:
   contents: read
@@ -22,6 +25,7 @@ jobs:
     outputs:
       artifact_bucket: ${{ steps.s3.outputs.bucket }}
       artifact_key: ${{ steps.s3.outputs.key }}
+      post_confirmation_artifact_key: ${{ steps.s3.outputs.post_confirmation_key }}
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -31,6 +35,9 @@ jobs:
       MODULE_DIR: user/triggers/cognito-userpool
       GRADLE_PROJECT: :user:triggers:cognito-userpool
       ARTIFACT_NAME: cognito-userpool-triggers
+      POST_CONFIRMATION_MODULE_DIR: user/triggers/cognito-post-confirmation
+      POST_CONFIRMATION_GRADLE_PROJECT: :user:triggers:cognito-post-confirmation
+      POST_CONFIRMATION_ARTIFACT_NAME: cognito-post-confirmation-trigger
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -74,16 +81,18 @@ jobs:
             VER="${GITHUB_REF_NAME#v}"
             echo "lambda_base=${BUCKET_BASE}/releases" >> "$GITHUB_OUTPUT"
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "post_confirmation_lambda_key=lambda/${POST_CONFIRMATION_ARTIFACT_NAME}/${VER}/${POST_CONFIRMATION_ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
             BRANCH="${GITHUB_REF_NAME//\//-}"
             echo "lambda_base=${BUCKET_BASE}/snapshots" >> "$GITHUB_OUTPUT"
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "post_confirmation_lambda_key=lambda/${POST_CONFIRMATION_ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${POST_CONFIRMATION_ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build cognito userpool trigger fat jar
+      - name: Build cognito trigger fat jars
         shell: bash
-        run: ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+        run: ./gradlew ${GRADLE_PROJECT}:shadowJar ${POST_CONFIRMATION_GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
       - name: Derive S3 bucket and key
         id: s3
@@ -92,11 +101,13 @@ jobs:
           set -euo pipefail
           LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
           LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
+          POST_CONFIRMATION_LAMBDA_KEY="${{ steps.repo.outputs.post_confirmation_lambda_key }}"
           BUCKET="${LAMBDA_BASE#s3://}"
           BUCKET="${BUCKET%%/*}"
           PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+          echo "post_confirmation_key=${PREFIX}/${POST_CONFIRMATION_LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
       - name: Upload cognito userpool trigger jar
         shell: bash
@@ -109,9 +120,21 @@ jobs:
           fi
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
 
+      - name: Upload post confirmation trigger jar
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_PATH="${POST_CONFIRMATION_MODULE_DIR}/build/libs/${POST_CONFIRMATION_ARTIFACT_NAME}.jar"
+          if [[ ! -f "${JAR_PATH}" ]]; then
+            echo "shadowJar output not found: ${JAR_PATH}"
+            exit 1
+          fi
+          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.post_confirmation_lambda_key }}"
+
       - name: Print artifact output
         shell: bash
         run: |
           set -euo pipefail
           echo "artifact_bucket=${{ steps.s3.outputs.bucket }}"
           echo "artifact_key=${{ steps.s3.outputs.key }}"
+          echo "post_confirmation_artifact_key=${{ steps.s3.outputs.post_confirmation_key }}"

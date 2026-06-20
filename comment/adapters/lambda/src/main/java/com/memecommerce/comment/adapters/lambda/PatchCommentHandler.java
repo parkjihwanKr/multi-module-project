@@ -8,7 +8,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.comment.api.converter.CommentApiConverter;
 import com.memecommerce.comment.api.dto.CommentRequestDto;
 import com.memecommerce.comment.port.app.CommentApplicationServiceV1;
-import com.memecommerce.comment.port.usecase.response.CreateCommentResponse;
 import com.memecommerce.comment.port.usecase.response.PatchCommentResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
@@ -27,7 +26,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
 /*
- * Route Path : POST /v1/comments/{id}
+ * Route Path : PATCH /v1/comments/{id}
  * Lambda Func name : patch-comment-adapters
  * */
 public class PatchCommentHandler

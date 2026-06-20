@@ -10,22 +10,22 @@ Parameters:
     Default: "dev"
   ReactionTableName:
     Type: String
-    Default: "memecommerce-reactions"
+    Default: "memecommerce-reactions-dev"
   PostTableName:
     Type: String
-    Default: "memecommerce-posts"
+    Default: "memecommerce-posts-dev"
   CommentTableName:
     Type: String
-    Default: "memecommerce-comments"
+    Default: "memecommerce-comments-dev"
   UsersTableName:
     Type: String
-    Default: "memecommerce-users"
+    Default: "memecommerce-users-dev"
   MemeEmojisTableName:
     Type: String
-    Default: "memecommerce-meme-emojis"
+    Default: "memecommerce-meme-emojis-dev"
   EmojisTableName:
     Type: String
-    Default: "memecommerce-emojis"
+    Default: "memecommerce-emojis-dev"
   CommentReactionCleanupQueueName:
     Type: String
     Default: "memecommerce-comment-reaction-cleanup"

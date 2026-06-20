@@ -10,28 +10,28 @@ Parameters:
     Default: "dev"
   UsersTableName:
     Type: String
-    Default: "memecommerce-users"
+    Default: "memecommerce-users-dev"
   CartsTableName:
     Type: String
-    Default: "memecommerce-carts"
+    Default: "memecommerce-carts-dev"
   ProductsTableName:
     Type: String
-    Default: "memecommerce-products"
+    Default: "memecommerce-products-dev"
   PromotionsTableName:
     Type: String
-    Default: "memecommerce-promotions"
+    Default: "memecommerce-promotions-dev"
   EmojisTableName:
     Type: String
-    Default: "memecommerce-emojis"
+    Default: "memecommerce-emojis-dev"
   MemeEmojisTableName:
     Type: String
-    Default: "memecommerce-meme-emojis"
+    Default: "memecommerce-meme-emojis-dev"
   OrdersTableName:
     Type: String
-    Default: "memecommerce-orders"
+    Default: "memecommerce-orders-dev"
   CommerceCatalogOutboxTableName:
     Type: String
-    Default: "memecommerce-catalog-outbox"
+    Default: "memecommerce-catalog-outbox-dev"
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing my-page adapters jar"

@@ -18,11 +18,8 @@ import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 
 // Lambda Func name : soft-delete-meme-adapters-${DeployEnv}
-// Route Path : PATCH /v1/memes/{memeId}
+// Route Path : PATCH /v1/memes/{id}/soft-delete
 
-/**
- * 二쇰Ц???占쎈즺???占쏀깭??二쇰Ц??'??占쏙옙'?占쎈뒗 硫붿꽌??
- * */
 public class SoftDeleteMemeHandler 
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -50,9 +47,9 @@ public class SoftDeleteMemeHandler
           ErrorCode.FORBIDDEN.getCode(), "인증 정보가 jwt token 안에 존재하지 않습니다.", t0);
 
     try {
-      String memeId = GatewayRequestParams.requirePathParam(request, "memeId");
+      String id = GatewayRequestParams.requirePathParam(request, "id");
       memeApplicationService.softDeleteOrRestore(
-          DeleteMemeRequest.of(memeId, sub, true));
+          DeleteMemeRequest.of(id, sub, true));
 
       return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {

@@ -1,15 +1,15 @@
 name: Meme Emojis
 
-on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'meme-emoji/**'
-      - 'infra/cfn/memeemoji/memeemoji.yml'
-      - '.github/workflows/meme-emojis.yml'
-      - '.github/workflows/meme-emoji-adapters.yml'
-      - '.github/workflows/meme-emoji-libs.yml'
-      - '.github/workflows/cfn-setup-meme-emoji.yml'
+#on:
+#  push:
+#    branches: [ master ]
+#    paths:
+#      - 'meme-emoji/**'
+#      - 'infra/cfn/memeemoji/memeemoji.yml'
+#      - '.github/workflows/meme-emojis.yml'
+#      - '.github/workflows/meme-emoji-adapters.yml'
+#      - '.github/workflows/meme-emoji-libs.yml'
+#      - '.github/workflows/cfn-setup-meme-emoji.yml'
 
 permissions:
   contents: read
