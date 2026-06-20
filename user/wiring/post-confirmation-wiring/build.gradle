@@ -1,0 +1,8 @@
+dependencies {
+    implementation project(':user:app:post-confirmation-app')
+    implementation project(':user:infra:user-infra')
+    implementation project(':user:port:user-port')
+
+    implementation project(':platform:aws:ddb')
+    implementation project(':platform:core')
+}
