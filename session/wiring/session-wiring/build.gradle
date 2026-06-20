@@ -6,4 +6,7 @@ dependencies {
     implementation project(':platform:core')
     implementation project(':common:wiring')
     implementation project(':platform:aws:ddb')
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:kms"
 }

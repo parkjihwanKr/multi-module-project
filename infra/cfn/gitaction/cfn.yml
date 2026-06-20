@@ -137,6 +137,16 @@ Resources:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/gitAction-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-gitaction-*"
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-*-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-auth-callback-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-login-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-get-my-info-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-logout-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-patch-my-info-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-patch-role-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-soft-delete-user-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-restore-user-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-refresh-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-user-health-role-*"
 
           # 2) GitHub Actions 역할에 정책 연결 시 참조 가능한 정책 조회
           - Sid: ReadGitActionPoliciesForAttachment
@@ -171,7 +181,18 @@ Resources:
             Effect: Allow
             Action:
               - iam:PassRole
-            Resource: !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-*-lambda-role-*"
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-*-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-auth-callback-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-login-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-get-my-info-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-logout-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-patch-my-info-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-patch-role-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-soft-delete-user-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-restore-user-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-refresh-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-user-health-role-*"
 
           # 2) Lambda 실행 역할 생성/수정/삭제
           - Sid: ManageLambdaExecutionRoles
@@ -194,7 +215,18 @@ Resources:
               - iam:DeleteRolePolicy
               - iam:AttachRolePolicy
               - iam:DetachRolePolicy
-            Resource: !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-*-lambda-role-*"
+            Resource:
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-*-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-auth-callback-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-login-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-get-my-info-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-logout-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-patch-my-info-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-patch-role-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-soft-delete-user-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-restore-user-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-refresh-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-user-health-role-*"
 
           # 3) AWS managed service-linked roles can be required the first time
           # a region/account uses some managed services through CloudFormation.
@@ -331,6 +363,48 @@ Resources:
             Action:
               - dynamodb:DescribeLimits
               - dynamodb:ListTables
+            Resource: "*"
+
+          - Sid: CreateSessionRefreshKmsKey
+            Effect: Allow
+            Action:
+              - kms:CreateKey
+            Resource: "*"
+
+          - Sid: ManageSessionRefreshKmsKeys
+            Effect: Allow
+            Action:
+              - kms:DescribeKey
+              - kms:GetKeyPolicy
+              - kms:ListKeyPolicies
+              - kms:PutKeyPolicy
+              - kms:EnableKey
+              - kms:DisableKey
+              - kms:EnableKeyRotation
+              - kms:DisableKeyRotation
+              - kms:GetKeyRotationStatus
+              - kms:ScheduleKeyDeletion
+              - kms:CancelKeyDeletion
+              - kms:TagResource
+              - kms:UntagResource
+              - kms:ListResourceTags
+            Resource: !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:key/*"
+
+          - Sid: ManageSessionRefreshKmsAliases
+            Effect: Allow
+            Action:
+              - kms:CreateAlias
+              - kms:UpdateAlias
+              - kms:DeleteAlias
+            Resource:
+              - !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:key/*"
+              - !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:alias/memecommerce-session-refresh-*"
+
+          - Sid: ListKmsResourcesForCfn
+            Effect: Allow
+            Action:
+              - kms:ListAliases
+              - kms:ListKeys
             Resource: "*"
 
           # 4) SQS / DLQ 관리

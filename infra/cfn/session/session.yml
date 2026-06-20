@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "MemeCommerce Session - IAM + DynamoDB only"
+Description: "MemeCommerce Session - KMS + DynamoDB"
 
 Parameters:
   DeployEnv:
@@ -8,10 +8,40 @@ Parameters:
     AllowedValues: [dev, prod]
 
 Resources:
+  SessionRefreshTokenKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: !Sub "Session refresh-token encryption key (${DeployEnv})"
+      EnableKeyRotation: true
+      KeySpec: SYMMETRIC_DEFAULT
+      KeyUsage: ENCRYPT_DECRYPT
+      Tags:
+        - Key: Domain
+          Value: session
+        - Key: Environment
+          Value: !Ref DeployEnv
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: EnableAccountIamPolicies
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:*"
+            Resource: "*"
+
+  SessionRefreshTokenKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: !Sub "alias/memecommerce-session-refresh-${DeployEnv}"
+      TargetKeyId: !Ref SessionRefreshTokenKey
+
   SessionTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: "memecommerce-sessions-dev"
+      TableName: !Sub "memecommerce-sessions-${DeployEnv}"
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1
@@ -59,3 +89,7 @@ Outputs:
   SessionTableArn:
     Description: "Session DynamoDB table ARN"
     Value: !GetAtt SessionTable.Arn
+
+  SessionKmsKeyArn:
+    Description: "KMS key ARN for session refresh-token encryption"
+    Value: !GetAtt SessionRefreshTokenKey.Arn

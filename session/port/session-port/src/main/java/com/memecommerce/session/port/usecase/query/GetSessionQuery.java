@@ -1,6 +1,7 @@
 package com.memecommerce.session.port.usecase.query;
 
-import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.session.domain.exception.SessionCustomException;
+import com.memecommerce.session.domain.exception.SessionExceptionCode;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -11,8 +12,8 @@ public class GetSessionQuery {
 
   @Builder
   private GetSessionQuery(String sessionId, String sessionType){
-    ValidationAssert.requireNonBlank("sessionId", sessionId);
-    ValidationAssert.requireNonBlank("sessionType", sessionType);
+    requireNonBlank(sessionId, "sessionId");
+    requireNonBlank(sessionType, "sessionType");
 
     this.sessionId = sessionId;
     this.sessionType = sessionType;
@@ -23,5 +24,11 @@ public class GetSessionQuery {
         .sessionId(sessionId)
         .sessionType(sessionType)
         .build();
+  }
+
+  private static void requireNonBlank(String value, String fieldName) {
+    if (value == null || value.isBlank()) {
+      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, fieldName);
+    }
   }
 }

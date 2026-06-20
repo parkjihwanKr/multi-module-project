@@ -27,7 +27,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: cfn-session-${{ github.ref }}
+  group: cfn-session-user-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -107,6 +107,28 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupSessionDeploy
+
+      - name: Wait for CFN KMS permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          ERROR_FILE="${RUNNER_TEMP}/kms-list-aliases.err"
+
+          for attempt in $(seq 1 24); do
+            if aws kms list-aliases --limit 1 >/dev/null 2>"${ERROR_FILE}"; then
+              echo "CFN KMS permissions are ready."
+              break
+            fi
+
+            if [[ "${attempt}" -eq 24 ]]; then
+              echo "CFN KMS permissions were not ready within 120 seconds." >&2
+              cat "${ERROR_FILE}" >&2 || true
+              exit 1
+            fi
+
+            echo "Waiting for CFN KMS permissions (${attempt}/24)"
+            sleep 5
+          done
 
       - name: Deploy CloudFormation stack
         shell: bash

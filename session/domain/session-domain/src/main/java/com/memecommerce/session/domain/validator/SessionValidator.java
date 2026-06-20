@@ -7,16 +7,17 @@ import com.memecommerce.session.domain.exception.SessionExceptionCode;
 public class SessionValidator {
 
   public void requireKeys(Session s) {
-    if (s == null) throw new SessionCustomException(SessionExceptionCode.NOT_FOUND);
+    if (s == null)
+      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, "session");
     if (s.getUserSub() == null || s.getUserSub().isBlank())
-      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELDS, "sub");
+      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, "sub");
     if (s.getSessionType() == null)
       throw new SessionCustomException(
-          SessionExceptionCode.REQUIRED_FIELDS, "sessionType");
+          SessionExceptionCode.REQUIRED_FIELD, "sessionType");
   }
 
   public void validField(String field, String fieldName){
     if (field == null || field.isBlank())
-      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELDS, fieldName);
+      throw new SessionCustomException(SessionExceptionCode.REQUIRED_FIELD, fieldName);
   }
 }

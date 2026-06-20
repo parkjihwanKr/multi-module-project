@@ -40,7 +40,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: cfn-user-${{ github.ref }}
+  group: cfn-session-user-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -51,6 +51,7 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/user/user.yml
+      SESSION_TEMPLATE_FILE: infra/cfn/session/session.yml
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -79,6 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           aws cloudformation validate-template --template-body "file://${TEMPLATE_FILE}"
+          aws cloudformation validate-template --template-body "file://${SESSION_TEMPLATE_FILE}"
 
   deploy:
     needs: validate
@@ -88,6 +90,7 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/user/user.yml
+      SESSION_TEMPLATE_FILE: infra/cfn/session/session.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-user-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
@@ -174,6 +177,39 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupUserDeploy
 
+      - name: Wait for CFN KMS permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          ERROR_FILE="${RUNNER_TEMP}/kms-list-aliases.err"
+
+          for attempt in $(seq 1 24); do
+            if aws kms list-aliases --limit 1 >/dev/null 2>"${ERROR_FILE}"; then
+              echo "CFN KMS permissions are ready."
+              break
+            fi
+
+            if [[ "${attempt}" -eq 24 ]]; then
+              echo "CFN KMS permissions were not ready within 120 seconds." >&2
+              cat "${ERROR_FILE}" >&2 || true
+              exit 1
+            fi
+
+            echo "Waiting for CFN KMS permissions (${attempt}/24)"
+            sleep 5
+          done
+
+      - name: Deploy session dependency stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation deploy \
+            --stack-name "${SESSION_STACK_NAME}" \
+            --template-file "${SESSION_TEMPLATE_FILE}" \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              DeployEnv="${DEPLOY_ENV}"
+
       - name: Check ACM certificate
         shell: bash
         run: |
@@ -236,17 +272,24 @@ jobs:
         run: |
           set -euo pipefail
 
-          SESSION_TABLE_NAME="$(aws cloudformation describe-stacks \
+          SESSION_OUTPUTS="$(aws cloudformation describe-stacks \
             --stack-name "${SESSION_STACK_NAME}" \
-            --query 'Stacks[0].Outputs[?OutputKey==`SessionTableName`].OutputValue | [0]' \
-            --output text)"
+            --query 'Stacks[0].Outputs' \
+            --output json)"
+          SESSION_TABLE_NAME="$(jq -r '.[] | select(.OutputKey=="SessionTableName") | .OutputValue // empty' <<< "${SESSION_OUTPUTS}")"
+          SESSION_KMS_KEY_ARN="$(jq -r '.[] | select(.OutputKey=="SessionKmsKeyArn") | .OutputValue // empty' <<< "${SESSION_OUTPUTS}")"
 
           if [[ -z "${SESSION_TABLE_NAME}" || "${SESSION_TABLE_NAME}" == "None" ]]; then
             echo "SessionTableName output is missing from ${SESSION_STACK_NAME}"
             exit 1
           fi
+          if [[ -z "${SESSION_KMS_KEY_ARN}" || "${SESSION_KMS_KEY_ARN}" == "None" ]]; then
+            echo "SessionKmsKeyArn output is missing from ${SESSION_STACK_NAME}"
+            exit 1
+          fi
 
           echo "SESSION_TABLE_NAME=${SESSION_TABLE_NAME}" >> "${GITHUB_ENV}"
+          echo "SESSION_KMS_KEY_ARN=${SESSION_KMS_KEY_ARN}" >> "${GITHUB_ENV}"
           echo "Resolved SESSION_TABLE_NAME=${SESSION_TABLE_NAME}"
 
       - name: Deploy CloudFormation stack
@@ -264,6 +307,7 @@ jobs:
               ArtifactKey="${ARTIFACT_KEY}" \
               AuthCallbackArtifactKey="${AUTH_CALLBACK_ARTIFACT_KEY}" \
               SessionTableName="${SESSION_TABLE_NAME}" \
+              SessionKmsKeyArn="${SESSION_KMS_KEY_ARN}" \
               CorsAllowedOrigin="${CORS_ALLOWED_ORIGIN}" \
               Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
