@@ -204,9 +204,24 @@ Resources:
         S3Key: !Ref PostAuthenticationArtifactKey
       MemorySize: !Ref TriggerMemorySize
       Timeout: !Ref TriggerTimeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           USERS_TABLE: !Ref UsersTableName
+
+  PostAuthenticationVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PostAuthenticationFn
+      Description: !Sub "ArtifactKey=${PostAuthenticationArtifactKey}"
+
+  PostAuthenticationAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref PostAuthenticationFn
+      FunctionVersion: !GetAtt PostAuthenticationVersion.Version
 
   PreTokenGenerationFn:
     Type: AWS::Lambda::Function
@@ -251,7 +266,7 @@ Resources:
       LambdaConfig:
         PreSignUp: !GetAtt PreSignupFn.Arn
         PostConfirmation: !Ref PostConfirmationAlias
-        PostAuthentication: !GetAtt PostAuthenticationFn.Arn
+        PostAuthentication: !Ref PostAuthenticationAlias
         PreTokenGeneration: !GetAtt PreTokenGenerationFn.Arn
       Schema:
         - Name: email
@@ -393,7 +408,7 @@ Resources:
   AllowCognitoInvokePostAuthentication:
     Type: AWS::Lambda::Permission
     Properties:
-      FunctionName: !Ref PostAuthenticationFn
+      FunctionName: !Ref PostAuthenticationAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
       SourceArn: !GetAtt UserPool.Arn
@@ -477,7 +492,7 @@ Outputs:
 
   PostAuthenticationTriggerArn:
     Description: "Post authentication trigger lambda arn"
-    Value: !GetAtt PostAuthenticationFn.Arn
+    Value: !Ref PostAuthenticationAlias
     Export:
       Name: !Sub "${AWS::StackName}-PostAuthenticationTriggerArn"
 

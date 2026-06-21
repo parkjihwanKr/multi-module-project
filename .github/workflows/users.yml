@@ -9,7 +9,6 @@ name: Users
 #      - 'infra/cfn/user/user.yml'
 #      - 'infra/cfn/session/session.yml'
 #      - 'infra/cfn/user/auth.yml'
-#      - 'infra/cfn/user/cognito-userpool.yml'
 #      - '.github/workflows/users.yml'
 #      - '.github/workflows/user-libs.yml'
 #      - '.github/workflows/user-adapters.yml'
@@ -25,7 +24,6 @@ name: Users
 #      - 'infra/cfn/user/user.yml'
 #      - 'infra/cfn/session/session.yml'
 #      - 'infra/cfn/user/auth.yml'
-#      - 'infra/cfn/user/cognito-userpool.yml'
 #      - '.github/workflows/users.yml'
 #      - '.github/workflows/user-libs.yml'
 #      - '.github/workflows/user-adapters.yml'
@@ -166,7 +164,7 @@ jobs:
               infra/cfn/session/session.yml|.github/workflows/cfn-setup-session.yml)
                 HANDLER_A=true
                 ;;
-              user/adapters/lambda-cognito/*|user/adapters/lambda-cognito-postauth/*|user/adapters/lambda-cognito-postconfirm/*|infra/cfn/user/auth.yml|infra/cfn/user/cognito-userpool.yml|.github/workflows/user-cognito-userpool-triggers.yml|.github/workflows/cfn-setup-user-cognito.yml)
+              user/adapters/lambda-cognito/*|user/adapters/lambda-cognito-postauth/*|user/adapters/lambda-cognito-postconfirm/*|infra/cfn/user/auth.yml|.github/workflows/user-cognito-userpool-triggers.yml|.github/workflows/cfn-setup-user-cognito.yml)
                 HANDLER_B=true
                 ;;
               .github/workflows/users.yml)
