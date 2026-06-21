@@ -27,13 +27,14 @@ ext {
         def path = p.path
         def isCommon = (path == ':common') || path.startsWith(':common:')
         def isApi = path.contains(':api:') || path.endsWith(':api')
+        def isContract = path.contains(':contract:') || path.endsWith(':contract')
         def isDomain = path.contains(':domain:') || path.endsWith(':domain')
         def isInfra  = path.contains(':infra:')  || path.endsWith(':infra')
         def isPort  = path.contains(':port:')  || path.endsWith(':port')
         def isApp  = path.contains(':app:')  || path.endsWith(':app')
         def isWiring = path.contains(':wiring:') || path.endsWith(':wiring')
         def isPlatform = path.contains(':platform:')
-        return isCommon || isApi || isDomain || isInfra || isPlatform || isPort || isApp || isWiring
+        return isCommon || isApi || isContract || isDomain || isInfra || isPlatform || isPort || isApp || isWiring
     }
 }
 
