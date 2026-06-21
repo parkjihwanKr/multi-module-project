@@ -21,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
  * Lambda name : get-my-info-adapters-${DeployEnv}
  * Route Path  : GET /v1/users/me
  */
+// 테스트
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final UserApplicationServiceV1 userApplicationService;
