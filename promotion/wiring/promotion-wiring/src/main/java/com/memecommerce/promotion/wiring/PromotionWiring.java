@@ -83,7 +83,7 @@ import com.memecommerce.promotion.port.service.DailyPromotionPerformanceCommandS
 import com.memecommerce.promotion.port.service.DailyPromotionPerformanceQueryServiceV1;
 import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.platform.aws.scheduler.SchedulerClients;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -495,7 +495,7 @@ public final class PromotionWiring {
                   orderQueryOutboundPort),
               deleteApplicationService(userQueryOutboundPort),
               registerApplicationService(
-                  productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
+                  userQueryOutboundPort, productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
               confirmPaymentApplicationService(
                   userQueryOutboundPort,
                   productQueryOutboundPort,
@@ -559,6 +559,7 @@ public final class PromotionWiring {
   }
 
   private static RegisterPromotionApplicationServiceV1 registerApplicationService(
+      UserQueryOutboundPortV1 userQueryOutboundPort,
       ProductQueryOutboundPortV1 productQueryOutboundPort,
       MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort) {
@@ -573,7 +574,8 @@ public final class PromotionWiring {
               commandService(),
               policies(),
               targetResolver(
-                  productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort)
+                  productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
+              userQueryOutboundPort
           );
       return cachedRegisterApplicationService;
     }

@@ -19,6 +19,10 @@ Parameters:
     Type: String
     Description: "S3 key containing the post confirmation trigger jar"
 
+  PostAuthenticationArtifactKey:
+    Type: String
+    Description: "S3 key containing the post authentication trigger jar"
+
   Runtime:
     Type: String
     Default: java17
@@ -149,7 +153,7 @@ Resources:
     Properties:
       FunctionName: !Sub "pre-signup-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.user.triggers.cognito.userpool.presignup.PreSignupHandler::handleRequest"
+      Handler: "com.memecommerce.user.adapters.lambda.cognito.presignup.PreSignupHandler::handleRequest"
       Role: !GetAtt CognitoTriggerLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -162,7 +166,7 @@ Resources:
     Properties:
       FunctionName: !Sub "post-confirmation-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.user.triggers.cognito.userpool.postconfirm.PostConfirmationHandler::handleRequest"
+      Handler: "com.memecommerce.user.adapters.lambda.cognito.postconfirm.PostConfirmationHandler::handleRequest"
       Role: !GetAtt PostConfirmationLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -193,11 +197,11 @@ Resources:
     Properties:
       FunctionName: !Sub "post-authentication-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.user.triggers.cognito.userpool.postauth.PostAuthenticationHandler::handleRequest"
+      Handler: "com.memecommerce.user.adapters.lambda.cognito.postauth.PostAuthenticationHandler::handleRequest"
       Role: !GetAtt CognitoTriggerLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref PostAuthenticationArtifactKey
       MemorySize: !Ref TriggerMemorySize
       Timeout: !Ref TriggerTimeout
       Environment:
@@ -209,7 +213,7 @@ Resources:
     Properties:
       FunctionName: !Sub "pre-token-generation-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.user.triggers.cognito.userpool.pretoken.PreTokenGenerationHandler::handleRequest"
+      Handler: "com.memecommerce.user.adapters.lambda.cognito.pretoken.PreTokenGenerationHandler::handleRequest"
       Role: !GetAtt CognitoTriggerLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket

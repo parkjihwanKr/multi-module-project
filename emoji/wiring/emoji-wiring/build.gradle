@@ -4,7 +4,7 @@ dependencies {
     implementation project(":emoji:port:emoji-port")
     implementation project(":emoji:infra:emoji-infra")
 
-    implementation project(":user:port:user-port")
+    implementation project(":user:contract:user-contract")
     implementation project(":file:port:file-port")
     implementation project(":notification:port:notification-port")
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")

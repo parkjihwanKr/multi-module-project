@@ -13,8 +13,6 @@ import com.memecommerce.commerce.catalog.port.app.CommerceCatalogApplicationServ
 import com.memecommerce.commerce.catalog.wiring.CatalogWiring;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.emoji.port.service.EmojiTxnServiceV1;
-import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
 import com.memecommerce.emoji.wiring.EmojiWiring;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.wiring.FileWiring;
@@ -22,7 +20,6 @@ import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.inventory.wiring.InventoryWiring;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
-import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.wiring.MemeWiring;
 import com.memecommerce.memeemoji.port.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
@@ -31,20 +28,16 @@ import com.memecommerce.mypage.port.app.MyPageApplicationServiceV1;
 import com.memecommerce.mypage.wiring.MyPageWiring;
 import com.memecommerce.notifcation.adapters.lambda.wiring.NotificationWiring;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
-import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.app.CheckoutOrderApplicationServiceV1;
+import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
-import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
-import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
 import com.memecommerce.order.wiring.OrderWiring;
 import com.memecommerce.payment.port.app.PaymentApplicationServiceV1;
 import com.memecommerce.payment.port.app.PaymentEventApplicationServiceV1;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
 import com.memecommerce.payment.port.export.PaymentRefundOutboundPortV1;
-import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
-import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.wiring.PaymentWiring;
 import com.memecommerce.post.port.app.PostApplicationServiceV1;
@@ -55,10 +48,10 @@ import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
 import com.memecommerce.product.wiring.ProductWiring;
+import com.memecommerce.promotion.port.app.ProcessDailyPromotionPerformanceApplicationServiceV1;
+import com.memecommerce.promotion.port.app.ProcessPromotionScheduleApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PromotionRetentionApplicationServiceV1;
-import com.memecommerce.promotion.port.app.ProcessPromotionScheduleApplicationServiceV1;
-import com.memecommerce.promotion.port.app.ProcessDailyPromotionPerformanceApplicationServiceV1;
 import com.memecommerce.promotion.port.export.PromotionQueryOutboundPortV1;
 import com.memecommerce.promotion.wiring.PromotionWiring;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
@@ -68,14 +61,7 @@ import com.memecommerce.reaction.wiring.ReactionWiring;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import com.memecommerce.reservation.wiring.InventoryReservationWiring;
-import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
-import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
-import com.memecommerce.session.wiring.SessionWiring;
-import com.memecommerce.user.port.app.AuthApplicationServiceV1;
-import com.memecommerce.user.port.app.UserApplicationServiceV1;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
-import com.memecommerce.user.port.service.AuthServiceV1;
-import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
 import com.memecommerce.user.wiring.UserWiring;
 
 public final class PlatformWiring {
@@ -85,7 +71,6 @@ public final class PlatformWiring {
   private static volatile ProductQueryOutboundPortV1 cachedProductQueryOutboundPort;
   private static volatile ProductCommandOutboundPortV1 cachedProductCommandOutboundPort;
   private static volatile OrderQueryOutboundPortV1 cachedOrderQueryOutboundPort;
-  private static volatile OrderCommandOutboundPortV1 cachedOrderCommandOutboundPort;
   private static volatile InventoryQueryOutboundPortV1 cachedInventoryQueryOutboundPort;
   private static volatile InventoryCommandOutboundPortV1 cachedInventoryCommandOutboundPort;
   private static volatile InventoryReservationCommandOutboundPortV1 cachedInventoryReservationOutboundPort;
@@ -136,15 +121,6 @@ public final class PlatformWiring {
       if (cachedOrderQueryOutboundPort == null)
         cachedOrderQueryOutboundPort = OrderWiring.outboundPort();
       return cachedOrderQueryOutboundPort;
-    }
-  }
-
-  public static OrderCommandOutboundPortV1 orderCommandOutboundPort() {
-    if (cachedOrderCommandOutboundPort != null) return cachedOrderCommandOutboundPort;
-    synchronized (PlatformWiring.class) {
-      if (cachedOrderCommandOutboundPort == null)
-        cachedOrderCommandOutboundPort = OrderWiring.commandOutboundPort();
-      return cachedOrderCommandOutboundPort;
     }
   }
 
@@ -207,18 +183,6 @@ public final class PlatformWiring {
   private static volatile OrderApplicationServiceV2 cachedOrderApp;
   private static volatile OrderEventApplicationServiceV1 cachedOrderEventApp;
   private static volatile CheckoutOrderApplicationServiceV1 cachedOrderCheckoutApp;
-  private static volatile OrderOutboxProcessorServiceV1 cachedOrderOutboxProcessorService;
-
-  // User BC
-  private static volatile UserServiceV1 cachedUserService;
-  private static volatile AuthServiceV1 cachedAuthService;
-  private static volatile UserApplicationServiceV1 cachedUserApp;
-  private static volatile AuthApplicationServiceV1 cachedAuthApp;
-
-  // Session BC
-  private static volatile SessionQueryOutboundPortV1 cachedSessionOutboundPort;
-  private static volatile SessionCommandOutboundPortV1 cachedCommandOutboundPort;
-
 
   // Payment BC
   private static volatile PaymentApplicationServiceV1 cachedPaymentApp;
@@ -226,20 +190,15 @@ public final class PlatformWiring {
   private static volatile PaymentQueryOutboundPortV1 cachedPaymentQueryOutboundPort;
   private static volatile PaymentCommandOutboundPortV1 cachedPaymentCommandOutboundPort;
   private static volatile PaymentRefundOutboundPortV1 cachedPaymentRefundOutboundPort;
-  private static volatile PaymentOutboxProcessorServiceV1 cachedPaymentOutboxProcessorService;
-  private static volatile PaymentCommandServiceV1 cachedPaymentCommandService;
   private static volatile PaymentProviderGatewayServiceV1 cachedPaymentProviderGatewayService;
 
   // Meme BC
-  private static volatile MemeCommandServiceV1 cachedMemeCommandService;
   private static volatile MemeApplicationServiceV1 cachedMemeApplicationService;
   private static volatile MemeEmojiApplicationServiceV1 cachedMemeEmojiApplicationService;
   private static volatile MemeEmojiQueryOutboundPortV1 cachedMemeEmojiQueryOutboundPort;
 
   // Emoji BC
   private static volatile EmojiApplicationServiceV1 cachedEmojiApplicationService;
-  private static volatile EmojiTxnServiceV1 cachedEmojiCommandService;
-  private static volatile EmojiQueryServiceV1 cachedEmojiQueryService;
   private static volatile EmojiQueryOutboundPortV1 cachedEmojiQueryOutboundPort;
 
   // Notification BC
@@ -371,51 +330,6 @@ public final class PlatformWiring {
     }
   }
 
-  public static UserApplicationServiceV1 userApplicationService() {
-    if (cachedUserApp != null) return cachedUserApp;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedUserApp == null) {
-        cachedUserApp =
-            UserWiring.userApplicationService(fileOutboundPort());
-      }
-      return cachedUserApp;
-    }
-  }
-
-  public static AuthApplicationServiceV1 authApplicationService() {
-    if (cachedAuthApp != null) return cachedAuthApp;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedAuthApp == null) {
-        cachedAuthApp
-            = UserWiring.authApplicationService(sessionOutboundPort(), sessionCommandOutboundPort());
-      }
-      return cachedAuthApp;
-    }
-  }
-
-  public static SessionQueryOutboundPortV1 sessionOutboundPort() {
-    if (cachedSessionOutboundPort != null) return cachedSessionOutboundPort;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedSessionOutboundPort == null)
-        cachedSessionOutboundPort = SessionWiring.sessionQueryOutboundPort();
-      return cachedSessionOutboundPort;
-    }
-  }
-
-  public static SessionCommandOutboundPortV1 sessionCommandOutboundPort() {
-    if (cachedCommandOutboundPort != null) return cachedCommandOutboundPort;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedCommandOutboundPort == null)
-        cachedCommandOutboundPort = SessionWiring.sessionCommandOutboundPort();
-      return cachedCommandOutboundPort;
-    }
-  }
-
-
   public static PaymentApplicationServiceV1 paymentApplicationService() {
     if (cachedPaymentApp != null) return cachedPaymentApp;
 
@@ -442,40 +356,6 @@ public final class PlatformWiring {
             PaymentWiring.paymentEventApplicationService();
       }
       return cachedPaymentEventApp;
-    }
-  }
-
-  public static OrderOutboxProcessorServiceV1 orderOutboxProcessorService() {
-    if (cachedOrderOutboxProcessorService != null) return cachedOrderOutboxProcessorService;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedOrderOutboxProcessorService == null) {
-        cachedOrderOutboxProcessorService =
-            OrderWiring.orderOutboxProcessorService();
-      }
-      return cachedOrderOutboxProcessorService;
-    }
-  }
-
-  public static UserServiceV1 userService(){
-    if (cachedUserService != null) return cachedUserService;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedUserService == null) {
-        cachedUserService = UserWiring.userService();
-      }
-      return cachedUserService;
-    }
-  }
-
-  public static AuthServiceV1 authService(){
-    if (cachedAuthService != null) return cachedAuthService;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedAuthService == null) {
-        cachedAuthService = UserWiring.authService();
-      }
-      return cachedAuthService;
     }
   }
 
@@ -514,29 +394,6 @@ public final class PlatformWiring {
     }
   }
 
-  public static PaymentOutboxProcessorServiceV1 paymentOutboxProcessorService(){
-    if (cachedPaymentOutboxProcessorService != null)
-      return cachedPaymentOutboxProcessorService;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedPaymentOutboxProcessorService == null) {
-        cachedPaymentOutboxProcessorService = PaymentWiring.paymentOutboxProcessorService();
-      }
-      return cachedPaymentOutboxProcessorService;
-    }
-  }
-
-  public static PaymentCommandServiceV1 paymentCommandService() {
-    if (cachedPaymentCommandService != null) return cachedPaymentCommandService;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedPaymentCommandService == null) {
-        cachedPaymentCommandService = PaymentWiring.paymentCommandService();
-      }
-      return cachedPaymentCommandService;
-    }
-  }
-
   public static PaymentProviderGatewayServiceV1 paymentProviderGatewayService() {
     if (cachedPaymentProviderGatewayService != null) return cachedPaymentProviderGatewayService;
 
@@ -545,18 +402,6 @@ public final class PlatformWiring {
         cachedPaymentProviderGatewayService = PaymentWiring.paymentProviderGatewayService();
       }
       return cachedPaymentProviderGatewayService;
-    }
-  }
-
-  public static MemeCommandServiceV1 memeCommandService(){
-    if (cachedMemeCommandService != null)
-      return cachedMemeCommandService;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedMemeCommandService == null) {
-        cachedMemeCommandService = MemeWiring.commandService();
-      }
-      return cachedMemeCommandService;
     }
   }
 
@@ -636,18 +481,6 @@ public final class PlatformWiring {
         cachedEmojiQueryOutboundPort = EmojiWiring.queryOutboundPort();
       }
       return cachedEmojiQueryOutboundPort;
-    }
-  }
-
-  public static EmojiTxnServiceV1 emojiCommandService(){
-    if (cachedEmojiCommandService != null)
-      return cachedEmojiCommandService;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedEmojiCommandService == null) {
-        cachedEmojiCommandService = EmojiWiring.commandService();
-      }
-      return cachedEmojiCommandService;
     }
   }
 
@@ -900,12 +733,7 @@ public final class PlatformWiring {
 
     synchronized (PlatformWiring.class) {
       if (cachedCatalogApplicationService == null) {
-        cachedCatalogApplicationService = CatalogWiring.applicationService(
-            userQueryOutboundPort(),
-            productQueryOutboundPort(),
-            emojiQueryOutboundPort(),
-            memeEmojiQueryOutboundPort()
-        );
+        cachedCatalogApplicationService = CatalogWiring.applicationService();
       }
       return cachedCatalogApplicationService;
     }

@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.memecommerce.common.web.utils.JwtUtils;
-import com.memecommerce.user.port.identity.IdentityParser;
+import com.memecommerce.user.auth.export.identity.IdentityParser;
 
 public class IdentityParserImpl implements IdentityParser {
 

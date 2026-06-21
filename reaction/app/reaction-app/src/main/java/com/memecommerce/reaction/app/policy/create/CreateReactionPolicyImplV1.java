@@ -10,7 +10,7 @@ import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.domain.exception.ReactionCustomException;
 import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
 import com.memecommerce.reaction.port.usecase.request.CreateReactionRequest;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 
 public class CreateReactionPolicyImplV1 implements CreateReactionPolicy {
 

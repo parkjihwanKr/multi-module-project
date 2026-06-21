@@ -5,7 +5,7 @@ import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.infra.factory.UserFactory;
-import com.memecommerce.user.port.repository.UserRepositoryV1;
+import com.memecommerce.user.export.repository.UserRepositoryV1;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;

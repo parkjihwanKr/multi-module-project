@@ -3,7 +3,7 @@ package com.memecommerce.order.app.policy.checkout;
 import com.memecommerce.cart.port.usecase.snapshot.CartSnapshot;
 import com.memecommerce.order.port.usecase.checkout.CheckoutRecipient;
 import com.memecommerce.order.port.usecase.checkout.request.CreateOrderFromCartRequest;
-import com.memecommerce.user.port.snapshot.UserSnapshot;
+import com.memecommerce.user.contract.snapshot.UserSnapshot;
 import java.util.List;
 
 public interface OrderCheckoutPolicyV1 {

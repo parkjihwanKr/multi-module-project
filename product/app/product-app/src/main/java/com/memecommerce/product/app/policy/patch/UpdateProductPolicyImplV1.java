@@ -7,7 +7,7 @@ import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

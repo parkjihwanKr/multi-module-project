@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    implementation project(':user:port:user-port')
+    api project(':user:contract:user-contract')
     api project(':common:api')
     api project(':common:contract')
     implementation project(':common:types')

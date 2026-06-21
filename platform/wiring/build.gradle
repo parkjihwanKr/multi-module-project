@@ -24,6 +24,7 @@ dependencies {
     implementation project(":commerce-catalog-outbox:wiring:commerce-catalog-outbox-wiring")
     implementation project(":my-page:wiring:my-page-wiring")
 
+    implementation project(":user:contract:user-contract")
     implementation project(":user:port:user-port")
     implementation project(":product:port:product-port")
     implementation project(":file:port:file-port")

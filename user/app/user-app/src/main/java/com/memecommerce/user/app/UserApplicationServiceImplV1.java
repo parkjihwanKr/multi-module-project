@@ -7,17 +7,16 @@ import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import com.memecommerce.user.app.plan.PatchUserPlan;
 import com.memecommerce.user.app.policy.PatchUserPolicyV1;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.port.app.UserApplicationServiceV1;
-import com.memecommerce.user.port.service.UserServiceV1;
-import com.memecommerce.user.port.usecase.general.command.PatchUserRoleCommand;
-import com.memecommerce.user.port.usecase.general.request.PatchRoleRequest;
-import com.memecommerce.user.port.usecase.general.request.PatchUserRequest;
-import com.memecommerce.user.port.usecase.general.request.SoftDeleteOrRestoreRequest;
-import com.memecommerce.user.port.usecase.general.response.GetUserResponse;
-import com.memecommerce.user.port.usecase.general.response.PatchRoleResponse;
-import com.memecommerce.user.port.usecase.general.response.PatchUserResponse;
-import com.memecommerce.user.port.usecase.general.response.TouchLastLoginUserResponse;
-import com.memecommerce.user.port.usecase.general.result.UserFileSnapshotResult;
+import com.memecommerce.user.contract.app.UserApplicationServiceV1;
+import com.memecommerce.user.export.service.UserServiceV1;
+import com.memecommerce.user.export.usecase.command.PatchUserRoleCommand;
+import com.memecommerce.user.contract.usecase.request.PatchRoleRequest;
+import com.memecommerce.user.contract.usecase.request.PatchUserRequest;
+import com.memecommerce.user.contract.usecase.request.SoftDeleteOrRestoreRequest;
+import com.memecommerce.user.contract.usecase.response.GetUserResponse;
+import com.memecommerce.user.contract.usecase.response.PatchRoleResponse;
+import com.memecommerce.user.contract.usecase.response.PatchUserResponse;
+import com.memecommerce.user.contract.usecase.result.UserFileSnapshotResult;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -35,17 +34,6 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
 
     // 2) 응답 반환
     return GetUserResponse.from(user);
-  }
-
-  @Override
-  public TouchLastLoginUserResponse touchLastLogin(String sub) {
-    // 1) 유저 조회
-
-    // 2) PostAuth 이후 사용자 마지막 로그인 시간 갱신
-    User after = userService.touchLastLogin(sub);
-
-    // 3) 응답 반환
-    return TouchLastLoginUserResponse.from(after);
   }
 
   @Override

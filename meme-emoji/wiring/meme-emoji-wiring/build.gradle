@@ -6,7 +6,7 @@ dependencies {
     // implementation project(":notification:infra:notification-infra")
 
     implementation project(":notification:port:notification-port")
-    implementation project(":user:port:user-port")
+    implementation project(":user:contract:user-contract")
     implementation project(":meme:port:meme-port")
     implementation project(":emoji:port:emoji-port")
     implementation project(":file:port:file-port")

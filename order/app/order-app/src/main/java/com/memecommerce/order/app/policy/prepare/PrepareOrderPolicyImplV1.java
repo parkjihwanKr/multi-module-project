@@ -12,13 +12,12 @@ import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.PrepareMode;
 import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
-import com.memecommerce.user.port.snapshot.UserSnapshot;
+import com.memecommerce.user.contract.snapshot.UserSnapshot;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
-/** 以鍮??붿껌??寃利앺븯怨??좉퇋/?ъ궗????뼱?곌린 怨꾪쉷?쇰줈 ??대궦?? */
 public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
   private static final Duration HOLD_TTL = Duration.ofMinutes(15);
 

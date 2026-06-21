@@ -37,10 +37,6 @@ public class UploadsPresignHandler
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
-  public UploadsPresignHandler() {
-    this(FileWiring.fileApplicationService(UserWiring.useOutboundPort()));
-  }
-
   public UploadsPresignHandler(FileApplicationServiceV1 fileApplicationService) {
     this.fileApplicationService = Objects.requireNonNull(fileApplicationService);
   }

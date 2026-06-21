@@ -21,8 +21,8 @@ import com.memecommerce.order.port.usecase.response.PrepareOrderResponse;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSnapshot;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
-import com.memecommerce.user.port.snapshot.UserSnapshot;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.snapshot.UserSnapshot;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 

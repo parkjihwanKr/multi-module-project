@@ -1,0 +1,6 @@
+dependencies {
+    api project(":user:contract:auth-contract")
+    api project(":user:port:auth-port")
+
+    implementation project(":common:domain")
+}

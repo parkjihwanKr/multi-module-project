@@ -9,7 +9,7 @@ import com.memecommerce.notifcation.domain.entity.NotificationSeverity;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notifcation.port.usecase.command.SendMemeEmojiCommissionCommand;
 import com.memecommerce.notifcation.port.usecase.snapshot.NotificationSnapshot;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 

@@ -70,7 +70,7 @@ import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
 import com.memecommerce.platform.core.time.PlatformClocks;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;

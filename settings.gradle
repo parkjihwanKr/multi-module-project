@@ -158,25 +158,32 @@ include(
 include(
         ":user",
         ":user:adapters",
-        ":user:adapters:auth-callback-lambda",
         ":user:adapters:lambda",
+        ":user:adapters:lambda-auth",
+        ":user:adapters:lambda-cognito",
+        ":user:adapters:lambda-cognito-postauth",
+        ":user:adapters:lambda-cognito-postconfirm",
         ":user:api",
         ":user:api:user-api",
         ":user:app",
-        ":user:app:post-confirmation-app",
         ":user:app:user-app",
+        ":user:app:auth-app",
         ":user:domain",
         ":user:domain:user-domain",
         ":user:infra",
         ":user:infra:user-infra",
+        ":user:infra:user-export-infra",
         ":user:port",
         ":user:port:user-port",
-        ":user:triggers",
-        ":user:triggers:cognito-post-confirmation",
-        ":user:triggers:cognito-userpool",
+        ":user:port:auth-port",
+        ":user:port:auth-export",
+        ":user:port:user-export",
         ":user:wiring",
-        ":user:wiring:post-confirmation-wiring",
-        ":user:wiring:user-wiring"
+        ":user:wiring:auth-wiring",
+        ":user:wiring:user-wiring",
+        ":user:contract",
+        ":user:contract:user-contract",
+        ":user:contract:auth-contract"
 )
 
 include(
@@ -372,20 +379,24 @@ include(
 )
 
 // adapters:lambda leaf name 충돌 방지
-project(":order:adapters:lambda").name = "order-adapters-lambda"
-project(":payment:adapters:lambda").name = "payment-adapters-lambda"
-project(":product:adapters:lambda").name = "product-adapters-lambda"
-project(":promotion:adapters:lambda").name = "promotion-adapters-lambda"
-project(":file:adapters:lambda").name = "file-adapters-lambda"
-project(":user:adapters:auth-callback-lambda").name = "auth-callback-adapters-lambda"
-project(":user:adapters:lambda").name = "user-adapters-lambda"
-project(":meme:adapters:lambda").name = "meme-adapters-lambda"
-project(":emoji:adapters:lambda").name = "emoji-adapters-lambda"
-project(":meme-emoji:adapters:lambda").name = "meme-emoji-adapters-lambda"
-project(":notification:adapters:lambda").name = "notification-adapters-lambda"
-project(":post:adapters:lambda").name = "post-adapters-lambda"
-project(":comment:adapters:lambda").name = "comment-adapters-lambda"
-project(":reaction:adapters:lambda").name = "reaction-adapters-lambda"
-project(":cart:adapters:lambda").name = "cart-adapters-lambda"
-project(":commerce-catalog:adapters:lambda").name = "commerce-catalog-adapters-lambda"
-project(":my-page:adapters:lambda").name = "my-page-adapters-lambda"
+project(":user:adapters:lambda").name = "lambda-user-adapters"
+project(":user:adapters:lambda-auth").name = "lambda-user-auth"
+project(":user:adapters:lambda-cognito").name = "lambda-user-cognito"
+project(":user:adapters:lambda-cognito-postauth").name = "lambda-user-cognito-postauth"
+project(":user:adapters:lambda-cognito-postconfirm").name = "lambda-user-cognito-postconfirm"
+
+project(":order:adapters:lambda").name = "lambda-order-adapters"
+project(":payment:adapters:lambda").name = "lambda-payment-adapters"
+project(":product:adapters:lambda").name = "lambda-product-adapters"
+project(":promotion:adapters:lambda").name = "lambda-promotion-adapters"
+project(":file:adapters:lambda").name = "lambda-file-adapters"
+project(":meme:adapters:lambda").name = "lambda-meme-adapters"
+project(":emoji:adapters:lambda").name = "lambda-emoji-adapters"
+project(":meme-emoji:adapters:lambda").name = "lambda-meme-emoji-adapters"
+project(":notification:adapters:lambda").name = "lambda-notification-adapters"
+project(":post:adapters:lambda").name = "lambda-post-adapters"
+project(":comment:adapters:lambda").name = "lambda-comment-adapters"
+project(":reaction:adapters:lambda").name = "lambda-reaction-adapters"
+project(":cart:adapters:lambda").name = "lambda-cart-adapters"
+project(":commerce-catalog:adapters:lambda").name = "lambda-commerce-catalog-adapters"
+project(":my-page:adapters:lambda").name = "lambda-my-page-adapters"

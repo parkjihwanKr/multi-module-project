@@ -9,7 +9,7 @@ dependencies {
     implementation project(":emoji:port:emoji-port")
     implementation project(":order:port:order-port")
     implementation project(":payment:port:payment-port")
-    implementation project(":user:port:user-port")
+    implementation project(":user:contract:user-contract")
     implementation project(":notification:port:notification-port")
 
     implementation project(":platform:aws:ddb")

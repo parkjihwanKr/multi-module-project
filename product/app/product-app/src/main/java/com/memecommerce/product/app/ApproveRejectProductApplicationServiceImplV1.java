@@ -16,7 +16,7 @@ import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnComm
 import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
 import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
 import com.memecommerce.product.port.usecase.result.ApproveRejectProductTxnResult;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

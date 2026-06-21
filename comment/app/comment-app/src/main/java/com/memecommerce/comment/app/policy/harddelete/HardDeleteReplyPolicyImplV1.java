@@ -5,7 +5,7 @@ import com.memecommerce.comment.domain.exception.CommentCustomException;
 import com.memecommerce.comment.domain.exception.CommentExceptionCode;
 import com.memecommerce.comment.port.usecase.request.HardDeleteReplyRequest;
 import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 import java.util.Objects;
 
 public class HardDeleteReplyPolicyImplV1 implements HardDeleteReplyPolicy{

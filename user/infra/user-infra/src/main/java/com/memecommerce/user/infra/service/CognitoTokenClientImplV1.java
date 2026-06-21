@@ -2,12 +2,12 @@ package com.memecommerce.user.infra.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.user.infra.cognito.CognitoTokenClient;
-import com.memecommerce.user.infra.cognito.TokenBundle;
+import com.memecommerce.user.auth.export.client.CognitoTokenClient;
+import com.memecommerce.user.auth.export.result.TokenBundle;
 import com.memecommerce.user.infra.constants.AuthConstants;
-import com.memecommerce.user.port.usecase.cognito.request.CognitoRefreshRequest;
-import com.memecommerce.user.port.usecase.cognito.request.CognitoRevokeRequest;
-import com.memecommerce.user.port.usecase.cognito.request.CognitoTokenRequest;
+import com.memecommerce.user.auth.export.usecase.request.cognito.CognitoRefreshRequest;
+import com.memecommerce.user.auth.export.usecase.request.cognito.CognitoRevokeRequest;
+import com.memecommerce.user.auth.export.usecase.request.cognito.CognitoTokenRequest;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;

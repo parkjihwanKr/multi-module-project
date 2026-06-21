@@ -5,15 +5,15 @@ import com.memecommerce.order.app.policy.OrderPolicies;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.app.GetOrderApplicationServiceV1;
 import com.memecommerce.order.port.service.OrderQueryServiceV1;
-import com.memecommerce.order.port.usecase.request.GetMyOrderPageRequest;
-import com.memecommerce.order.port.usecase.request.GetMyItemOrderPageRequest;
-import com.memecommerce.order.port.usecase.response.GetMyOrderResponse;
-import com.memecommerce.order.port.usecase.response.GetMyItemOrderResponse;
 import com.memecommerce.order.port.usecase.query.GetMyOrderPageQuery;
 import com.memecommerce.order.port.usecase.query.GetMyProductOrderPageQuery;
+import com.memecommerce.order.port.usecase.request.GetMyItemOrderPageRequest;
+import com.memecommerce.order.port.usecase.request.GetMyOrderPageRequest;
 import com.memecommerce.order.port.usecase.request.GetOrderRequest;
+import com.memecommerce.order.port.usecase.response.GetMyItemOrderResponse;
+import com.memecommerce.order.port.usecase.response.GetMyOrderResponse;
 import com.memecommerce.order.port.usecase.response.GetOrderResponse;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

@@ -2,7 +2,7 @@ package com.memecommerce.cart.app.policy.patch;
 
 import com.memecommerce.cart.domain.entity.Cart;
 import com.memecommerce.cart.port.usecase.request.PatchCartItemQuantityRequest;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 
 public interface PatchCartItemQuantityPolicy {
   void validate(

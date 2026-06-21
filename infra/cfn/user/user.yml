@@ -16,9 +16,9 @@ Parameters:
     Type: String
     Description: "S3 key containing deployment jar"
 
-  AuthCallbackArtifactKey:
+  AuthArtifactKey:
     Type: String
-    Description: "S3 key containing the lightweight auth callback deployment jar"
+    Description: "S3 key containing the user auth adapters deployment jar"
 
   SessionTableName:
     Type: String
@@ -495,11 +495,11 @@ Resources:
     Properties:
       FunctionName: !Sub "auth-callback-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.user.adapters.lambda.AuthCallbackHandlerV2::handleRequest"
+      Handler: "com.memecommerce.user.adapters.lambda.auth.callback.AuthCallbackHandlerV2::handleRequest"
       Role: !GetAtt AuthCallbackLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref AuthCallbackArtifactKey
+        S3Key: !Ref AuthArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -518,7 +518,7 @@ Resources:
     Type: AWS::Lambda::Version
     Properties:
       FunctionName: !Ref AuthCallbackAdaptersFn
-      Description: !Sub "ArtifactKey=${AuthCallbackArtifactKey};SessionTable=${SessionTableName}"
+      Description: !Sub "ArtifactKey=${AuthArtifactKey};SessionTable=${SessionTableName}"
 
   AuthCallbackAdaptersAlias:
     Type: AWS::Lambda::Alias
@@ -535,11 +535,11 @@ Resources:
     Properties:
       FunctionName: !Sub "login-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.user.adapters.lambda.LoginHandlerV2::handleRequest"
+      Handler: "com.memecommerce.user.adapters.lambda.auth.login.LoginHandlerV2::handleRequest"
       Role: !GetAtt LoginLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref AuthArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -573,11 +573,11 @@ Resources:
     Properties:
       FunctionName: !Sub "logout-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.user.adapters.lambda.LogoutHandlerV2::handleRequest"
+      Handler: "com.memecommerce.user.adapters.lambda.auth.logout.LogoutHandlerV2::handleRequest"
       Role: !GetAtt LogoutLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref AuthArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -664,11 +664,11 @@ Resources:
     Properties:
       FunctionName: !Sub "refresh-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.user.adapters.lambda.RefreshHandlerV2::handleRequest"
+      Handler: "com.memecommerce.user.adapters.lambda.auth.refresh.RefreshHandlerV2::handleRequest"
       Role: !GetAtt RefreshLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref AuthArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:

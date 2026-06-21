@@ -1,0 +1,4 @@
+dependencies {
+    api project(":common:contract")
+    api project(":user:domain:user-domain")
+}

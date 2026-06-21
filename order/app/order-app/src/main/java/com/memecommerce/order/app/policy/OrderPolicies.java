@@ -30,7 +30,7 @@ import com.memecommerce.payment.port.snapshot.PaymentSnapshot;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
 import com.memecommerce.product.port.snapshot.ProductSnapshot;
 import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSnapshot;
-import com.memecommerce.user.port.snapshot.UserSnapshot;
+import com.memecommerce.user.contract.snapshot.UserSnapshot;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;

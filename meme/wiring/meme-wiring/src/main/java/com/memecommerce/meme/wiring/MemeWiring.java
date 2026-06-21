@@ -1,24 +1,24 @@
 package com.memecommerce.meme.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.meme.app.MemeApplicationServiceImplV1;
 import com.memecommerce.meme.domain.entity.MemeFactoryV2;
 import com.memecommerce.meme.infra.export.MemeQueryOutboundPortImplV1;
 import com.memecommerce.meme.infra.repository.MemeAtomicRepositoryImplV1;
 import com.memecommerce.meme.infra.repository.MemeQueryRepositoryImplV1;
-import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.infra.service.MemeCommandServiceImplV1;
 import com.memecommerce.meme.infra.service.MemeQueryServiceImplV1;
 import com.memecommerce.meme.infra.validator.MemeValidator;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
+import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.repository.MemeAtomicRepositoryV1;
 import com.memecommerce.meme.port.repository.MemeQueryRepositoryV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.port.service.MemeQueryServiceV1;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
 import com.memecommerce.platform.core.time.PlatformClocks;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;

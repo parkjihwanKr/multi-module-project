@@ -8,7 +8,7 @@ import com.memecommerce.user.infra.mapper.UserNicknameQueryMapper;
 import com.memecommerce.user.infra.mapper.UserRecordMapper;
 import com.memecommerce.user.infra.mapper.UserRoleQueryMapper;
 import com.memecommerce.user.infra.validator.UserValidator;
-import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
+import com.memecommerce.user.export.repository.UserQueryRepositoryV1;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

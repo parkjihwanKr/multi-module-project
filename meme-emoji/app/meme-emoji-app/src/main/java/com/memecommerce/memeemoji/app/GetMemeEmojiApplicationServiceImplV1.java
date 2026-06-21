@@ -6,9 +6,9 @@ import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.port.app.GetMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
-import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.memeemoji.port.usecase.query.GetSummarizedMemeEmojiQuery;
@@ -17,8 +17,8 @@ import com.memecommerce.memeemoji.port.usecase.request.GetMemeEmojiSummaryPageRe
 import com.memecommerce.memeemoji.port.usecase.response.GetMemeEmojiResponse;
 import com.memecommerce.memeemoji.port.usecase.response.GetMemeEmojiSummaryResponse;
 import com.memecommerce.memeemoji.port.usecase.result.GetSummarizedMemeEmojiResult;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

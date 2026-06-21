@@ -9,10 +9,8 @@ import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.user.api.converter.UserApiConverter;
-import com.memecommerce.user.port.app.UserApplicationServiceV1;
-import java.util.Objects;
+import com.memecommerce.user.contract.app.UserApplicationServiceV1;
 
 /*
  * Lambda name : restore-user-adapters-${DeployEnv}
@@ -20,12 +18,7 @@ import java.util.Objects;
  */
 public class RestoreUserHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
   private final UserApplicationServiceV1 userApplicationService;
-
-  public RestoreUserHandler(){
-    this(Objects.requireNonNull(PlatformWiring.userApplicationService()));
-  }
   public RestoreUserHandler(UserApplicationServiceV1 userApplicationService){
     this.userApplicationService = userApplicationService;
   }
@@ -46,7 +39,7 @@ public class RestoreUserHandler
       return ApiSuccessResponses.ok(null, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException e) {
       return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
-    }catch (Exception e) {
+    } catch (Exception e) {
       return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
   }

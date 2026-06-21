@@ -4,7 +4,7 @@ dependencies {
     implementation project(":order:infra:order-infra")
     implementation project(":order:domain:order-domain")
 
-    implementation project(":user:port:user-port")
+    implementation project(":user:contract:user-contract")
     implementation project(":product:port:product-port")
     implementation project(":inventory:port:inventory-port")
     implementation project(":reservation:port:reservation-port")

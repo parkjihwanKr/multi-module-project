@@ -8,7 +8,7 @@ import com.memecommerce.mypage.port.app.MyPageApplicationServiceV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.promotion.port.export.PromotionQueryOutboundPortV1;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
 
 public class MyPageWiring {
   private MyPageWiring(){}

@@ -23,12 +23,8 @@ import com.memecommerce.commerce.catalog.port.repository.CommerceCatalogSearchRe
 import com.memecommerce.commerce.catalog.port.service.CommerceCatalogCommandServiceV1;
 import com.memecommerce.commerce.catalog.port.service.CommerceCatalogQueryServiceV1;
 import com.memecommerce.commerce.catalog.port.usecase.provider.CommerceCatalogSearchProvider;
-import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -151,11 +147,7 @@ public class CatalogWiring {
     }
   }
 
-  public static CommerceCatalogApplicationServiceV1 applicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      ProductQueryOutboundPortV1 productQueryOutboundPort,
-      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort) {
+  public static CommerceCatalogApplicationServiceV1 applicationService() {
     CommerceCatalogApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 

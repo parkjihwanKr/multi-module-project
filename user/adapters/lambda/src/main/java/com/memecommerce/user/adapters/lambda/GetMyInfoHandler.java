@@ -4,7 +4,6 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.response.StandardResponse;
@@ -13,9 +12,8 @@ import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
-import com.memecommerce.platform.wiring.PlatformWiring;
-import com.memecommerce.user.port.app.UserApplicationServiceV1;
-import com.memecommerce.user.port.usecase.general.response.GetUserResponse;
+import com.memecommerce.user.contract.app.UserApplicationServiceV1;
+import com.memecommerce.user.contract.usecase.response.GetUserResponse;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -26,9 +24,6 @@ import lombok.extern.slf4j.Slf4j;
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final UserApplicationServiceV1 userApplicationService;
-  public GetMyInfoHandler(){
-    this(PlatformWiring.userApplicationService());
-  }
   public GetMyInfoHandler(UserApplicationServiceV1 userApplicationService){
     this.userApplicationService = userApplicationService;
   }
@@ -54,11 +49,10 @@ public class GetMyInfoHandler
       // 4) 응답 구성
       StandardResponse<GetUserResponse> payload = StandardResponse.ok(userResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+    } catch (IllegalArgumentException e) {
+      return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
     } catch (Exception e) {
-      log.info("GetMyInfo error: " + e.getMessage());
-      return ApiErrorResponses.serverError(
-          GlobalExceptionCode.SERVER_ERROR.getErrorCode(),
-          GlobalExceptionCode.SERVER_ERROR.getMessage(), t0);
+      return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
     }
   }
 }

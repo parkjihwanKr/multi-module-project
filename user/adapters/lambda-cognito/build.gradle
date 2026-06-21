@@ -1,0 +1,22 @@
+plugins {
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
+}
+
+dependencies {
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.13.0'
+
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+}
+
+tasks.named('shadowJar') {
+    archiveBaseName.set('user-adapters-lambda-user-cognito')
+    archiveVersion.set('')
+    archiveClassifier.set('')
+
+    mergeServiceFiles()
+}
+
+// 껍데기 jar 파일 중복 제거
+tasks.named('jar') { enabled = false }
