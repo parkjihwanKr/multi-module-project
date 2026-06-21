@@ -71,7 +71,7 @@ import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;

@@ -5,7 +5,7 @@ import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 
 public class SoftDeleteEmojiPolicyImplV1 implements SoftDeleteEmojiPolicy {
 

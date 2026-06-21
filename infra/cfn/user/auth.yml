@@ -19,6 +19,10 @@ Parameters:
     Type: String
     Description: "S3 key containing the post confirmation trigger jar"
 
+  PostAuthenticationArtifactKey:
+    Type: String
+    Description: "S3 key containing the post authentication trigger jar"
+
   Runtime:
     Type: String
     Default: java17
@@ -149,7 +153,7 @@ Resources:
     Properties:
       FunctionName: !Sub "pre-signup-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.user.triggers.cognito.userpool.presignup.PreSignupHandler::handleRequest"
+      Handler: "com.memecommerce.user.adapters.lambda.cognito.presignup.PreSignupHandler::handleRequest"
       Role: !GetAtt CognitoTriggerLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -162,7 +166,7 @@ Resources:
     Properties:
       FunctionName: !Sub "post-confirmation-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.user.triggers.cognito.userpool.postconfirm.PostConfirmationHandler::handleRequest"
+      Handler: "com.memecommerce.user.adapters.lambda.cognito.postconfirm.PostConfirmationHandler::handleRequest"
       Role: !GetAtt PostConfirmationLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -193,23 +197,38 @@ Resources:
     Properties:
       FunctionName: !Sub "post-authentication-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.user.triggers.cognito.userpool.postauth.PostAuthenticationHandler::handleRequest"
+      Handler: "com.memecommerce.user.adapters.lambda.cognito.postauth.PostAuthenticationHandler::handleRequest"
       Role: !GetAtt CognitoTriggerLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref PostAuthenticationArtifactKey
       MemorySize: !Ref TriggerMemorySize
       Timeout: !Ref TriggerTimeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           USERS_TABLE: !Ref UsersTableName
+
+  PostAuthenticationVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PostAuthenticationFn
+      Description: !Sub "ArtifactKey=${PostAuthenticationArtifactKey}"
+
+  PostAuthenticationAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref PostAuthenticationFn
+      FunctionVersion: !GetAtt PostAuthenticationVersion.Version
 
   PreTokenGenerationFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "pre-token-generation-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.user.triggers.cognito.userpool.pretoken.PreTokenGenerationHandler::handleRequest"
+      Handler: "com.memecommerce.user.adapters.lambda.cognito.pretoken.PreTokenGenerationHandler::handleRequest"
       Role: !GetAtt CognitoTriggerLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -247,7 +266,7 @@ Resources:
       LambdaConfig:
         PreSignUp: !GetAtt PreSignupFn.Arn
         PostConfirmation: !Ref PostConfirmationAlias
-        PostAuthentication: !GetAtt PostAuthenticationFn.Arn
+        PostAuthentication: !Ref PostAuthenticationAlias
         PreTokenGeneration: !GetAtt PreTokenGenerationFn.Arn
       Schema:
         - Name: email
@@ -389,7 +408,7 @@ Resources:
   AllowCognitoInvokePostAuthentication:
     Type: AWS::Lambda::Permission
     Properties:
-      FunctionName: !Ref PostAuthenticationFn
+      FunctionName: !Ref PostAuthenticationAlias
       Action: lambda:InvokeFunction
       Principal: cognito-idp.amazonaws.com
       SourceArn: !GetAtt UserPool.Arn
@@ -473,7 +492,7 @@ Outputs:
 
   PostAuthenticationTriggerArn:
     Description: "Post authentication trigger lambda arn"
-    Value: !GetAtt PostAuthenticationFn.Arn
+    Value: !Ref PostAuthenticationAlias
     Export:
       Name: !Sub "${AWS::StackName}-PostAuthenticationTriggerArn"
 

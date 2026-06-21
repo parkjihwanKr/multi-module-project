@@ -1,17 +1,8 @@
 package com.memecommerce.notifcation.adapters.lambda.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.notifcation.app.NotificationApplicationServiceImplV1;
 import com.memecommerce.notifcation.app.NotificationEventApplicationServiceImplV1;
-import com.memecommerce.notification.infra.export.NotificationCommandOutboundPortImplV1;
-import com.memecommerce.notification.infra.repository.NotificationAtomicRepositoryImplV1;
-import com.memecommerce.notification.infra.repository.NotificationQueryRepositoryImplV1;
-import com.memecommerce.notification.infra.repository.NotificationTransactionRepositoryImplV1;
-import com.memecommerce.notification.infra.service.NotificationCommandServiceImplV1;
-import com.memecommerce.notification.infra.service.NotificationOutboxProcessorServiceImplV1;
-import com.memecommerce.notification.infra.service.NotificationQueryServiceImplV1;
-import com.memecommerce.notification.infra.validator.NotificationValidator;
 import com.memecommerce.notifcation.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notifcation.port.app.NotificationEventApplicationServiceV1;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
@@ -21,10 +12,19 @@ import com.memecommerce.notifcation.port.repository.NotificationTransactionRepos
 import com.memecommerce.notifcation.port.service.NotificationCommandServiceV1;
 import com.memecommerce.notifcation.port.service.NotificationOutboxProcessorServiceV1;
 import com.memecommerce.notifcation.port.service.NotificationQueryServiceV1;
+import com.memecommerce.notification.infra.export.NotificationCommandOutboundPortImplV1;
+import com.memecommerce.notification.infra.repository.NotificationAtomicRepositoryImplV1;
+import com.memecommerce.notification.infra.repository.NotificationQueryRepositoryImplV1;
+import com.memecommerce.notification.infra.repository.NotificationTransactionRepositoryImplV1;
+import com.memecommerce.notification.infra.service.NotificationCommandServiceImplV1;
+import com.memecommerce.notification.infra.service.NotificationOutboxProcessorServiceImplV1;
+import com.memecommerce.notification.infra.service.NotificationQueryServiceImplV1;
+import com.memecommerce.notification.infra.validator.NotificationValidator;
+import com.memecommerce.platform.aws.ddb.AwsClients;
+import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
 import com.memecommerce.platform.core.time.PlatformClocks;
-import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
-import com.memecommerce.user.wiring.UserWiring;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 
@@ -124,7 +124,8 @@ public final class NotificationWiring {
     }
   }
 
-  public static NotificationApplicationServiceV1 notificationApplicationService() {
+  public static NotificationApplicationServiceV1 notificationApplicationService(
+      UserQueryOutboundPortV1 userQueryOutboundPort) {
     NotificationApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -132,7 +133,7 @@ public final class NotificationWiring {
       if (cachedApplicationService == null) {
         cachedApplicationService =
             new NotificationApplicationServiceImplV1(
-                UserWiring.useOutboundPort(),
+                userQueryOutboundPort,
                 notificationQueryService(),
                 notificationCommandService(),
                 notificationEventApplicationService(),

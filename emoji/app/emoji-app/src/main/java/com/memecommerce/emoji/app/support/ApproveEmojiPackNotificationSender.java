@@ -4,8 +4,8 @@ import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.port.usecase.result.ApproveEmojiTxnResult;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notifcation.port.usecase.command.SendEmojiPackCommand;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 import org.slf4j.Logger;
 
 public final class ApproveEmojiPackNotificationSender {

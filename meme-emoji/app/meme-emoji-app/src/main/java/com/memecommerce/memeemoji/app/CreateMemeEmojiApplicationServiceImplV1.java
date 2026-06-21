@@ -18,8 +18,8 @@ import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiDraftComma
 import com.memecommerce.memeemoji.port.usecase.constants.MemeEmojiPackConstants;
 import com.memecommerce.memeemoji.port.usecase.request.CreateMemeEmojiDraftRequest;
 import com.memecommerce.memeemoji.port.usecase.response.CreateMemeEmojiDraftResponse;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;

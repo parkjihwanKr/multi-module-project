@@ -4,8 +4,8 @@ import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.notifcation.domain.entity.NotificationAudienceType;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 

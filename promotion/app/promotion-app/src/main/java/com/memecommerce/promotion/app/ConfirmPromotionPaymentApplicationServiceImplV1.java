@@ -22,8 +22,8 @@ import com.memecommerce.promotion.port.usecase.command.CompensatePromotionPaymen
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
 import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.response.PatchPromotionResponse;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 

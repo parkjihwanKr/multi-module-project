@@ -5,8 +5,8 @@ import com.memecommerce.comment.domain.entity.Comment;
 import com.memecommerce.comment.domain.exception.CommentCustomException;
 import com.memecommerce.comment.domain.exception.CommentExceptionCode;
 import com.memecommerce.comment.port.app.CommentApplicationServiceV1;
-import com.memecommerce.comment.port.service.CommentTxnServiceV1;
 import com.memecommerce.comment.port.service.CommentQueryServiceV1;
+import com.memecommerce.comment.port.service.CommentTxnServiceV1;
 import com.memecommerce.comment.port.usecase.command.CreateCommentCommand;
 import com.memecommerce.comment.port.usecase.command.PatchCommentCommand;
 import com.memecommerce.comment.port.usecase.command.SoftDeleteCommentCommand;
@@ -23,8 +23,8 @@ import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
 import com.memecommerce.post.port.usecase.snapshot.PostSnapshot;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

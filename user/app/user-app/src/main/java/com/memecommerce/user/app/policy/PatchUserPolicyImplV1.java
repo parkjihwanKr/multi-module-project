@@ -5,8 +5,8 @@ import com.memecommerce.user.app.plan.PatchUserPlan;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
-import com.memecommerce.user.port.usecase.general.command.PatchUserCommand;
-import com.memecommerce.user.port.usecase.general.request.PatchUserRequest;
+import com.memecommerce.user.export.usecase.command.PatchUserCommand;
+import com.memecommerce.user.contract.usecase.request.PatchUserRequest;
 
 public class PatchUserPolicyImplV1 implements PatchUserPolicyV1 {
 

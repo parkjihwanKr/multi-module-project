@@ -5,7 +5,7 @@ dependencies {
     implementation project(":comment:domain:comment-domain")
     implementation project(":reaction:port:reaction-port")
 
-    implementation project(":user:port:user-port")
+    implementation project(":user:contract:user-contract")
     implementation project(":file:port:file-port")
     implementation project(":emoji:port:emoji-port")
     implementation project(":meme-emoji:port:meme-emoji-port")

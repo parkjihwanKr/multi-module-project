@@ -5,7 +5,7 @@ import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 import java.time.Instant;
 
 public class DeleteProductPolicyImplV1 implements DeleteProductPolicy {

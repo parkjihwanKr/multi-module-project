@@ -3,12 +3,12 @@ package com.memecommerce.post.app.softdelete;
 import com.memecommerce.post.app.policy.PostPolicies;
 import com.memecommerce.post.domain.entity.Post;
 import com.memecommerce.post.port.app.SoftDeleteOrRestorePostApplicationServiceV1;
-import com.memecommerce.post.port.service.PostTxnServiceV1;
 import com.memecommerce.post.port.service.PostQueryServiceV1;
+import com.memecommerce.post.port.service.PostTxnServiceV1;
 import com.memecommerce.post.port.usecase.command.SoftDeleteOrRestoreCommand;
 import com.memecommerce.post.port.usecase.request.SoftDeleteOrRestorePostRequest;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

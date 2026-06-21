@@ -3,7 +3,7 @@ package com.memecommerce.user.infra.validator;
 import com.memecommerce.common.infra.validator.InfraValidator;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.infra.constants.UserDdbConstants;
-import com.memecommerce.user.port.usecase.general.command.PatchUserCommand;
+import com.memecommerce.user.export.usecase.command.PatchUserCommand;
 import java.time.Instant;
 
 public class UserValidator {

@@ -4,20 +4,26 @@ plugins {
 }
 
 dependencies {
-    implementation project(':common:error')
-    implementation project(":user:api:user-api")
-    implementation project(":user:port:user-port")
-
-    implementation project(":platform:core")
-    implementation project(":platform:lambda:http")
-    implementation project(":platform:lambda:ddb")
-    implementation project(':platform:wiring')
-
-    implementation project(':common:web')
-
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
-    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.13.0'
 
-    // valid
-    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+    implementation project(':user:api:user-api')
+    implementation project(':common:error')
+    implementation project(":platform:lambda:http")
+    implementation project(":common:web")
+    implementation project(":platform:core")
+
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
 }
+
+tasks.named('shadowJar') {
+    archiveBaseName.set('user-adapters-lambda-user-adapters')
+    archiveVersion.set('')
+    archiveClassifier.set('')
+
+    mergeServiceFiles()
+}
+
+// 껍데기 jar 파일 중복 제거
+tasks.named('jar') { enabled = false }

@@ -19,7 +19,7 @@ import com.memecommerce.payment.port.usecase.PaymentOutboundConstants;
 import com.memecommerce.payment.port.usecase.command.CreateTargetPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.provider.ConfirmApplyProviderCommand;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
 import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 

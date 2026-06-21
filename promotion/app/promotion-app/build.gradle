@@ -1,5 +1,5 @@
 dependencies {
-    implementation project(":user:port:user-port")
+    implementation project(":user:contract:user-contract")
     implementation project(":product:port:product-port")
     implementation project(":meme-emoji:port:meme-emoji-port")
     implementation project(":emoji:port:emoji-port")

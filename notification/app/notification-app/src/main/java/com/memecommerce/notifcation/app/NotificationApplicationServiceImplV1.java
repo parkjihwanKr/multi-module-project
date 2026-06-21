@@ -19,7 +19,7 @@ import com.memecommerce.notifcation.port.usecase.request.SendBroadcastRequest;
 import com.memecommerce.notifcation.port.usecase.response.GetNotificationResponse;
 import com.memecommerce.notifcation.port.usecase.response.SendBroadcastResponse;
 import com.memecommerce.notifcation.port.usecase.snapshot.NotificationSnapshot;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 

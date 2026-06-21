@@ -4,7 +4,7 @@ dependencies {
     implementation project(":meme:app:meme-app")
     implementation project(":meme:infra:meme-infra")
 
-    implementation project(":user:port:user-port")
+    implementation project(":user:contract:user-contract")
     implementation project(':platform:core')
     implementation project(':platform:aws:ddb')
 

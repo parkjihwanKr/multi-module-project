@@ -8,7 +8,7 @@ dependencies {
     implementation project(":comment:infra:comment-infra")
     implementation project(":comment:port:comment-port")
     implementation project(":post:port:post-port")
-    implementation project(":user:port:user-port")
+    implementation project(":user:contract:user-contract")
     implementation project(":file:port:file-port")
     implementation project(":emoji:port:emoji-port")
     implementation project(":meme-emoji:port:meme-emoji-port")

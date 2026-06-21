@@ -5,7 +5,7 @@ import com.memecommerce.user.domain.converter.UserPatchSpec;
 import com.memecommerce.user.domain.entity.Gender;
 import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.port.generator.PubIdGenerator;
+import com.memecommerce.user.export.generator.PubIdGenerator;
 import java.time.Instant;
 import java.util.Objects;
 

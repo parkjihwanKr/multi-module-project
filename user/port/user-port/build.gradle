@@ -3,5 +3,6 @@ dependencies {
     implementation project(":common:web")
     implementation project(":common:utils")
     api project(":common:contract")
+    implementation project(":user:port:auth-port")
     implementation project(":user:domain:user-domain")
 }

@@ -9,6 +9,9 @@ on:
       post_confirmation_artifact_key:
         description: "S3 key containing post confirmation trigger jar"
         required: true
+      post_authentication_artifact_key:
+        description: "S3 key containing post authentication trigger jar"
+        required: true
       deploy_env:
         description: "Environment"
         required: false
@@ -23,6 +26,9 @@ on:
         required: true
         type: string
       post_confirmation_artifact_key:
+        required: true
+        type: string
+      post_authentication_artifact_key:
         required: true
         type: string
       deploy_env:
@@ -88,6 +94,7 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-auth-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       POST_CONFIRMATION_ARTIFACT_KEY: ${{ inputs.post_confirmation_artifact_key || github.event.inputs.post_confirmation_artifact_key }}
+      POST_AUTHENTICATION_ARTIFACT_KEY: ${{ inputs.post_authentication_artifact_key || github.event.inputs.post_authentication_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       RUNTIME: java17
       TRIGGER_MEMORY_SIZE: "512"
@@ -124,6 +131,7 @@ jobs:
           : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
           : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
           : "${POST_CONFIRMATION_ARTIFACT_KEY:?POST_CONFIRMATION_ARTIFACT_KEY is required}"
+          : "${POST_AUTHENTICATION_ARTIFACT_KEY:?POST_AUTHENTICATION_ARTIFACT_KEY is required}"
           : "${COGNITO_USER_POOL_NAME:?COGNITO_USER_POOL_NAME is required}"
           : "${COGNITO_DOMAIN_PREFIX:?COGNITO_DOMAIN_PREFIX is required}"
           : "${CALLBACK_URL:?CALLBACK_URL is required}"
@@ -148,6 +156,7 @@ jobs:
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
             "PostConfirmationArtifactKey=${POST_CONFIRMATION_ARTIFACT_KEY}"
+            "PostAuthenticationArtifactKey=${POST_AUTHENTICATION_ARTIFACT_KEY}"
             "Runtime=${RUNTIME}"
             "TriggerMemorySize=${TRIGGER_MEMORY_SIZE}"
             "TriggerTimeout=${TRIGGER_TIMEOUT}"

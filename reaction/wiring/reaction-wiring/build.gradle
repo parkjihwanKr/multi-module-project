@@ -11,7 +11,7 @@ dependencies {
     implementation project(":comment:port:comment-port")
     implementation project(":meme-emoji:port:meme-emoji-port")
     implementation project(":emoji:port:emoji-port")
-    implementation project(":user:port:user-port")
+    implementation project(":user:contract:user-contract")
     implementation project(":file:port:file-port")
     implementation project(":common:utils")
 

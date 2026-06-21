@@ -7,14 +7,13 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.notifcation.adapters.lambda.wiring.NotificationWiring;
 import com.memecommerce.notifcation.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notifcation.port.usecase.request.GetNotificationRequest;
 import com.memecommerce.notifcation.port.usecase.response.GetNotificationResponse;
 import com.memecommerce.notification.api.converter.NotificationApiConverter;
-import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -29,9 +28,6 @@ public class GetNotificationHandler
 
   private final NotificationApplicationServiceV1 notificationApplicationService;
 
-  public GetNotificationHandler() {
-    this(NotificationWiring.notificationApplicationService());
-  }
   public GetNotificationHandler(NotificationApplicationServiceV1 notificationApplicationService){
     this.notificationApplicationService = notificationApplicationService;
   }

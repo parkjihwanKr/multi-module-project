@@ -9,14 +9,13 @@ import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.notifcation.adapters.lambda.wiring.NotificationWiring;
 import com.memecommerce.notifcation.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notification.api.converter.NotificationApiConverter;
 import com.memecommerce.notification.api.dto.NotificationRequestDto;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
@@ -33,11 +32,6 @@ public class DeleteNotificationHandler
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
-
-  public DeleteNotificationHandler(){
-    this(NotificationWiring.notificationApplicationService());
-  }
-
   public DeleteNotificationHandler(NotificationApplicationServiceV1 notificationApplicationService){
     this.notificationApplicationService = notificationApplicationService;
   }

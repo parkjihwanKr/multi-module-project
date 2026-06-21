@@ -1,43 +1,25 @@
 package com.memecommerce.user.wiring;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.core.time.PlatformClocks;
-import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
-import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
-import com.memecommerce.user.app.AuthApplicationServiceImplV1;
 import com.memecommerce.user.app.UserApplicationServiceImplV1;
 import com.memecommerce.user.app.policy.PatchUserPolicyImplV1;
 import com.memecommerce.user.app.policy.PatchUserPolicyV1;
-import com.memecommerce.user.infra.cognito.CognitoTokenClient;
-import com.memecommerce.user.infra.env.EnvProvider;
-import com.memecommerce.user.infra.env.EnvVars;
-import com.memecommerce.user.infra.env.EnvVarsLoader;
-import com.memecommerce.user.infra.env.SystemEnvProvider;
-import com.memecommerce.user.infra.export.UserQueryOutboundPortImplV1;
+import com.memecommerce.user.export.infra.UserQueryOutboundPortImplV1;
 import com.memecommerce.user.infra.factory.UserFactory;
 import com.memecommerce.user.infra.generator.PubIdGeneratorImplV1;
-import com.memecommerce.user.infra.identity.IdentityParserImpl;
 import com.memecommerce.user.infra.repository.UserAtomicRepositoryImplV1;
 import com.memecommerce.user.infra.repository.UserQueryRepositoryImplV1;
-import com.memecommerce.user.infra.service.AuthServiceImplV1;
-import com.memecommerce.user.infra.service.CognitoTokenClientImplV1;
 import com.memecommerce.user.infra.service.UserServiceImplV1;
 import com.memecommerce.user.infra.validator.UserValidator;
-import com.memecommerce.user.port.app.AuthApplicationServiceV1;
-import com.memecommerce.user.port.app.UserApplicationServiceV1;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
-import com.memecommerce.user.port.generator.PubIdGenerator;
-import com.memecommerce.user.port.identity.IdentityParser;
-import com.memecommerce.user.port.repository.UserAtomicRepositoryV1;
-import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
-import com.memecommerce.user.port.service.AuthServiceV1;
-import com.memecommerce.user.port.service.UserServiceV1;
-import java.net.http.HttpClient;
+import com.memecommerce.user.contract.app.UserApplicationServiceV1;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.export.generator.PubIdGenerator;
+import com.memecommerce.user.export.repository.UserAtomicRepositoryV1;
+import com.memecommerce.user.export.repository.UserQueryRepositoryV1;
+import com.memecommerce.user.export.service.UserServiceV1;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
@@ -47,44 +29,17 @@ public final class UserWiring {
   private static volatile PubIdGenerator cachedPubIdGenerator;
   private static volatile UserValidator cachedValidator;
   private static volatile UserServiceV1 cachedService;
-  private static volatile AuthServiceV1 cachedAuthService;
   private static volatile UserQueryRepositoryV1 cachedCrudRepo;
   private static volatile UserAtomicRepositoryV1 cachedAtomicRepo;
   private static volatile PatchUserPolicyV1 cachedPatchUserPolicy;
   private static volatile UserApplicationServiceV1 cachedApplicationService;
-  private static volatile AuthApplicationServiceV1 cachedAuthApplicationService;
   private static volatile UserQueryOutboundPortV1 cachedPort;
-  private static volatile ObjectMapper om;
-  private static volatile HttpClient httpClient;
   private static final String ENV_TABLE
       = Optional.ofNullable(System.getenv("USERS_TABLE"))
       .orElse("memecommerce-users");
 
   private static DynamoDbClient ddbClient() {
     return AwsClients.DDB;
-  }
-
-  private static ObjectMapper objectMapper() {
-    ObjectMapper local = om;
-    if (local != null) return local;
-    synchronized (UserWiring.class) {
-      if (om == null) om = JsonMapperFactory.defaultMapper();
-      return om;
-    }
-  }
-
-  private static HttpClient httpClient(){
-    HttpClient local = httpClient;
-    if (local != null) return local;
-    synchronized (UserWiring.class) {
-      if (httpClient == null) {
-        httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(3))
-            .version(HttpClient.Version.HTTP_1_1)
-            .build();
-      }
-      return httpClient;
-    }
   }
 
   private static Clock clock() {
@@ -152,21 +107,6 @@ public final class UserWiring {
     }
   }
 
-  public static AuthServiceV1 authService() {
-    AuthServiceV1 local = cachedAuthService;
-    if (local != null) return local;
-
-    synchronized (UserWiring.class) {
-      if (cachedAuthService == null) {
-        EnvProvider env = new SystemEnvProvider();
-        EnvVars envVars = new EnvVarsLoader().load(env);
-        CognitoTokenClient tokenClient = new CognitoTokenClientImplV1(objectMapper(), httpClient());
-        cachedAuthService = new AuthServiceImplV1(env, envVars, tokenClient);
-      }
-      return cachedAuthService;
-    }
-  }
-
   public static UserQueryRepositoryV1 queryRepo() {
     UserQueryRepositoryV1 local = cachedCrudRepo;
     if (local != null) return local;
@@ -192,7 +132,7 @@ public final class UserWiring {
     }
   }
 
-  public static UserApplicationServiceV1 userApplicationService(
+  public static UserApplicationServiceV1 applicationService(
       FileOutboundPortV1 fileOutboundPort) {
     UserApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
@@ -203,24 +143,6 @@ public final class UserWiring {
             = new UserApplicationServiceImplV1(userService(), fileOutboundPort, patchUserPolicy());
       }
       return cachedApplicationService;
-    }
-  }
-
-  public static AuthApplicationServiceV1 authApplicationService(
-      SessionQueryOutboundPortV1 sessionOutboundPort,
-      SessionCommandOutboundPortV1 sessionCommandOutboundPort) {
-
-    AuthApplicationServiceV1 local = cachedAuthApplicationService;
-    if (local != null) return local;
-
-    synchronized (UserWiring.class) {
-      if (cachedAuthApplicationService == null) {
-        IdentityParser parser = new IdentityParserImpl();
-        cachedAuthApplicationService =
-            new AuthApplicationServiceImplV1(
-                authService(), userService(), parser, sessionOutboundPort, sessionCommandOutboundPort);
-      }
-      return cachedAuthApplicationService;
     }
   }
 

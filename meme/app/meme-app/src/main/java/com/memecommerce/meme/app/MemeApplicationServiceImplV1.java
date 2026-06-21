@@ -20,7 +20,7 @@ import com.memecommerce.meme.port.usecase.response.GetMemeListResponse;
 import com.memecommerce.meme.port.usecase.response.GetMemeResponse;
 import com.memecommerce.meme.port.usecase.response.PatchMemeResponse;
 import com.memecommerce.meme.port.usecase.response.SoftDeleteMemeResponse;
-import com.memecommerce.user.port.export.UserQueryOutboundPortV1;
+import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

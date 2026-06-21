@@ -4,7 +4,7 @@ dependencies {
     implementation project(":file:app:file-app")
     implementation project(":file:domain:file-domain")
 
-    implementation project(":user:port:user-port")
+    implementation project(":user:contract:user-contract")
 
     implementation project(":platform:core")
     implementation project(":platform:aws:s3")

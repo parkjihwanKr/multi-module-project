@@ -5,28 +5,27 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.common.api.exception.GlobalCustomException;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
+import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
+import com.memecommerce.common.error.exception.BusinessException;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchOneDto;
-import com.memecommerce.user.port.app.UserApplicationServiceV1;
-import com.memecommerce.user.port.usecase.general.response.PatchUserResponse;
+import com.memecommerce.user.contract.app.UserApplicationServiceV1;
+import com.memecommerce.user.contract.usecase.response.PatchUserResponse;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -36,16 +35,11 @@ import lombok.extern.slf4j.Slf4j;
  */
 public class PatchMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   private final UserApplicationServiceV1 userApplicationService;
-
-  public PatchMyInfoHandler(){
-    this(Objects.requireNonNull(PlatformWiring.userApplicationService()));
-  }
 
   public PatchMyInfoHandler(UserApplicationServiceV1 userApplicationService){
     this.userApplicationService = userApplicationService;
@@ -96,10 +90,10 @@ public class PatchMyInfoHandler
       log.warn("PatchMyInfoHandler invalid request : {}", e.getMessage());
       return ApiErrorResponses.badRequest(
           ErrorCode.BAD_REQUEST.getCode(), e.getMessage(), t0);
-    } catch (GlobalCustomException gce) {
-      log.error("PatchMyInfoHandler error : {}", gce.toString());
-      return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(gce.getHttpStatus(), gce.getErrorCode(), gce.getMessage()));
+    } catch (BusinessException e) {
+      return ApiErrorResponses.customError(
+          DomainErrorHttpMapper.toStatusCode(e.getErrorCode()),
+          e.getErrorCode(), e.getMessage(), t0);
     } catch (Exception e) {
       log.error("PatchMyInfoHandler error : {}", e.toString());
       return GatewayResponsesV2.toGateway(

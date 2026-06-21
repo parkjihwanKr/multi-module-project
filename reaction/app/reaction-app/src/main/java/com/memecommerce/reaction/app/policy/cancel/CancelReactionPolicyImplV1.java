@@ -5,7 +5,7 @@ import com.memecommerce.reaction.domain.entity.Reaction;
 import com.memecommerce.reaction.domain.exception.ReactionCustomException;
 import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
 import com.memecommerce.reaction.port.usecase.request.CancelReactionRequest;
-import com.memecommerce.user.port.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 
 public class CancelReactionPolicyImplV1 implements CancelReactionPolicy{
 
