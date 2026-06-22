@@ -7,6 +7,10 @@ import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.user.app.auth.AuthApplicationServiceImplV1;
+import com.memecommerce.user.app.auth.PostAuthenticationApplicationServiceImplV1;
+import com.memecommerce.user.app.auth.PostConfirmationApplicationServiceImplV1;
+import com.memecommerce.user.auth.contract.app.PostAuthenticationApplicationServiceV1;
+import com.memecommerce.user.auth.contract.app.PostConfirmationApplicationServiceV1;
 import com.memecommerce.user.auth.export.client.CognitoTokenClient;
 import com.memecommerce.user.infra.env.EnvProvider;
 import com.memecommerce.user.infra.env.EnvVars;
@@ -49,6 +53,8 @@ public final class AuthWiring {
   private static volatile UserServiceV1 cachedService;
   private static volatile AuthServiceV1 cachedAuthService;
   private static volatile AuthApplicationServiceV1 cachedAuthApplicationService;
+  private static volatile PostConfirmationApplicationServiceV1 cachedPostConfirmationApplicationService;
+  private static volatile PostAuthenticationApplicationServiceV1 cachedPostAuthenticationApplicationService;
 
   private AuthWiring() {}
 
@@ -207,6 +213,36 @@ public final class AuthWiring {
                 authService(), userService(), parser, sessionOutboundPort, sessionCommandOutboundPort);
       }
       return cachedAuthApplicationService;
+    }
+  }
+
+  public static PostConfirmationApplicationServiceV1 postConfirmationApplicationService() {
+    PostConfirmationApplicationServiceV1 local = cachedPostConfirmationApplicationService;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (AuthWiring.class) {
+      if (cachedPostConfirmationApplicationService == null) {
+        cachedPostConfirmationApplicationService =
+            new PostConfirmationApplicationServiceImplV1(userService(), new IdentityParserImpl());
+      }
+      return cachedPostConfirmationApplicationService;
+    }
+  }
+
+  public static PostAuthenticationApplicationServiceV1 postAuthenticationApplicationService() {
+    PostAuthenticationApplicationServiceV1 local = cachedPostAuthenticationApplicationService;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (AuthWiring.class) {
+      if (cachedPostAuthenticationApplicationService == null) {
+        cachedPostAuthenticationApplicationService =
+            new PostAuthenticationApplicationServiceImplV1(userService());
+      }
+      return cachedPostAuthenticationApplicationService;
     }
   }
 }

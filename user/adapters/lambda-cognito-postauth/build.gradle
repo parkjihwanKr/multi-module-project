@@ -7,6 +7,7 @@ dependencies {
     implementation 'com.amazonaws:aws-lambda-java-events:3.13.0'
 
     implementation project(':user:contract:auth-contract')
+    implementation project(':user:wiring:auth-wiring')
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'

@@ -8,12 +8,14 @@ import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.file.wiring.FileWiring;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
 import com.memecommerce.user.contract.app.UserApplicationServiceV1;
 import com.memecommerce.user.contract.usecase.response.GetUserResponse;
+import com.memecommerce.user.wiring.UserWiring;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -25,6 +27,11 @@ import lombok.extern.slf4j.Slf4j;
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final UserApplicationServiceV1 userApplicationService;
+
+  public GetMyInfoHandler() {
+    this(UserWiring.applicationService(FileWiring.useOutboundPort()));
+  }
+
   public GetMyInfoHandler(UserApplicationServiceV1 userApplicationService){
     this.userApplicationService = userApplicationService;
   }

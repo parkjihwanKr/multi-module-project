@@ -3,8 +3,9 @@ package com.memecommerce.user.adapters.lambda.cognito.postauth;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostAuthenticationEvent;
-import com.memecommerce.user.auth.contract.app.AuthApplicationServiceV1;
+import com.memecommerce.user.auth.contract.app.PostAuthenticationApplicationServiceV1;
 import com.memecommerce.user.auth.contract.usecase.response.TouchLastLoginUserResponse;
+import com.memecommerce.user.wiring.auth.AuthWiring;
 import java.util.Map;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -13,9 +14,13 @@ import lombok.extern.slf4j.Slf4j;
 public class PostAuthenticationHandler
     implements RequestHandler<CognitoUserPoolPostAuthenticationEvent, CognitoUserPoolPostAuthenticationEvent> {
 
-  private final AuthApplicationServiceV1 applicationService;
+  private final PostAuthenticationApplicationServiceV1 applicationService;
 
-  public PostAuthenticationHandler(AuthApplicationServiceV1 applicationService) {
+  public PostAuthenticationHandler() {
+    this(AuthWiring.postAuthenticationApplicationService());
+  }
+
+  public PostAuthenticationHandler(PostAuthenticationApplicationServiceV1 applicationService) {
     this.applicationService =
         Objects.requireNonNull(applicationService, "applicationService must not be null");
   }
