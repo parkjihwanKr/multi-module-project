@@ -47,19 +47,19 @@ public final class FileWiring {
           .orElse("AES256");
   private static final String PRIVATE_BUCKET_NAME =
       Optional.ofNullable(System.getenv("PRIVATE_BUCKET_NAME"))
-          .orElse("memecommerce-private-bucket");
+          .orElse("memeowhub-private-bucket");
   private static final String PUBLIC_BUCKET_NAME =
       Optional.ofNullable(System.getenv("PUBLIC_BUCKET_NAME"))
-          .orElse("memecommerce-public-bucket");
+          .orElse("memeowhub-public-bucket");
   private static final String FILES_TABLE =
       Optional.ofNullable(System.getenv("FILE_TABLE_NAME"))
           .or(() -> Optional.ofNullable(System.getenv("FILES_TABLE")))
-          .orElse("memecommerce-files");
+          .orElse("memeowhub-files");
 
   private static final String FILES_OUTBOX_TABLE =
       Optional.ofNullable(System.getenv("FILE_OUTBOX_TABLE_NAME"))
           .or(() -> Optional.ofNullable(System.getenv("FILES_OUTBOX_TABLE")))
-          .orElse("memecommerce-file-outbox");
+          .orElse("memeowhub-file-outbox");
 
   private static final String FILE_OUTBOX_QUEUE_URL =
       Optional.ofNullable(System.getenv("FILE_OUTBOX_QUEUE_URL"))

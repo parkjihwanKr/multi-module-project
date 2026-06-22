@@ -80,10 +80,10 @@ public class MemeEmojiWiring {
 
   private static final String MEME_EMOJIS_TABLE =
       Optional.ofNullable(System.getenv("MEME_EMOJIS_TABLE"))
-          .orElse("memecommerce-meme-emojis");
+          .orElse("memeowhub-meme-emojis");
   private static final String COMMERCE_CATALOG_OUTBOX_TABLE
       = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE"))
-      .orElse("memecommerce-catalog-outbox");
+      .orElse("memeowhub-catalog-outbox");
   private static volatile DynamoDbClient cachedDdb;
   private static volatile String cachedMemeEmojisTableName;
   private static volatile ObjectMapper cachedObjectMapper;

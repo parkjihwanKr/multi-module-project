@@ -34,39 +34,39 @@ Parameters:
 
   PaymentTableName:
     Type: String
-    Default: "memecommerce-payments-dev"
+    Default: "memeowhub-payments-dev"
 
   PaymentOutboxTableName:
     Type: String
-    Default: "memecommerce-payments-outbox-dev"
+    Default: "memeowhub-payments-outbox-dev"
 
   OrderTableName:
     Type: String
-    Default: "memecommerce-orders-dev"
+    Default: "memeowhub-orders-dev"
 
   OrderOutboxTableName:
     Type: String
-    Default: "memecommerce-orders-outbox-dev"
+    Default: "memeowhub-orders-outbox-dev"
 
   ProductTableName:
     Type: String
-    Default: "memecommerce-products-dev"
+    Default: "memeowhub-products-dev"
 
   InventoryTableName:
     Type: String
-    Default: "memecommerce-inventories-dev"
+    Default: "memeowhub-inventories-dev"
 
   ReservationTableName:
     Type: String
-    Default: "memecommerce-reservations-dev"
+    Default: "memeowhub-reservations-dev"
 
   EmojiTableName:
     Type: String
-    Default: "memecommerce-emojis-dev"
+    Default: "memeowhub-emojis-dev"
 
   MemeEmojiTableName:
     Type: String
-    Default: "memecommerce-meme-emojis-dev"
+    Default: "memeowhub-meme-emojis-dev"
 
   TossBaseUrl:
     Type: String
@@ -147,7 +147,7 @@ Resources:
   PaymentOutboxDlq:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memecommerce-payment-outbox-dlq-${DeployEnv}"
+      QueueName: !Sub "memeowhub-payment-outbox-dlq-${DeployEnv}"
       MessageRetentionPeriod: 1209600
 
   # Main queue for payment outbox processing
@@ -155,7 +155,7 @@ Resources:
   PaymentOutboxQueue:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memecommerce-payment-outbox-${DeployEnv}"
+      QueueName: !Sub "memeowhub-payment-outbox-${DeployEnv}"
       VisibilityTimeout: 180
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt PaymentOutboxDlq.Arn
@@ -165,7 +165,7 @@ Resources:
   PaymentLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-payment-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-payment-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:

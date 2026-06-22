@@ -10,11 +10,11 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memecommerce-inventory-dev"
+        default: "memeowhub-inventory-dev"
       inventory_table_name:
         description: "Inventory DynamoDB table name"
         required: false
-        default: "memecommerce-inventories-dev"
+        default: "memeowhub-inventories-dev"
   workflow_call:
     inputs:
       deploy_env:
@@ -24,11 +24,11 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-inventory-dev"
+        default: "memeowhub-inventory-dev"
       inventory_table_name:
         required: false
         type: string
-        default: "memecommerce-inventories-dev"
+        default: "memeowhub-inventories-dev"
 
 permissions:
   contents: read
@@ -85,8 +85,8 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/inventory/inventory.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-inventory-dev' }}
-      INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memecommerce-inventories-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-inventory-dev' }}
+      INVENTORY_TABLE_NAME: ${{ inputs.inventory_table_name || github.event.inputs.inventory_table_name || 'memeowhub-inventories-dev' }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:

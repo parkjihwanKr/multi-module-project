@@ -37,7 +37,7 @@ Parameters:
 
   UsersTableName:
     Type: String
-    Default: "memecommerce-users-dev"
+    Default: "memeowhub-users-dev"
 
   # 1) Cognito 이름 설정
   # - UserPoolName / ClientName / DomainPrefix 에 DeployEnv 를 붙여 환경별로 구분
@@ -53,7 +53,7 @@ Parameters:
 
   CognitoDomainPrefix:
     Type: String
-    Default: memecommerce-user-dev
+    Default: memeowhub-user-dev
     Description: "Unique Cognito Hosted UI domain prefix"
 
   CognitoCustomDomainName:
@@ -101,7 +101,7 @@ Resources:
   CognitoTriggerLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-cognito-userpool-trigger-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-cognito-userpool-trigger-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -129,7 +129,7 @@ Resources:
   PostConfirmationLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-post-confirmation-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-post-confirmation-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -238,7 +238,7 @@ Resources:
 
   # Cognito User Pool
   # 1) Cognito 이름
-  # - 명시값이 없으면 memecommerce-userpool-{env}
+  # - 명시값이 없으면 memeowhub-userpool-{env}
   # 2) Trigger 연결
   # - LambdaConfig 로 PreSignUp / PostConfirmation / PostAuthentication / PreTokenGeneration 연결
   UserPool:
@@ -247,7 +247,7 @@ Resources:
       UserPoolName: !If
         - HasExplicitUserPoolName
         - !Ref CognitoUserPoolName
-        - !Sub "memecommerce-userpool-${DeployEnv}"
+        - !Sub "memeowhub-userpool-${DeployEnv}"
       UsernameAttributes:
         - email
       AutoVerifiedAttributes:
@@ -313,9 +313,10 @@ Resources:
         oidc_issuer: "https://kauth.kakao.com"
         authorize_url: "https://kauth.kakao.com/oauth/authorize"
         token_url: "https://kauth.kakao.com/oauth/token"
-        attributes_url: "https://kapi.kakao.com/v2/user/me"
+        attributes_url: "https://kapi.kakao.com/v1/oidc/userinfo"
         jwks_uri: "https://kauth.kakao.com/.well-known/jwks.json"
       AttributeMapping:
+        # sub와 identities는 Cognito가 federated user에 자동 생성한다.
         email: email
         nickname: nickname
         name: name
@@ -365,7 +366,7 @@ Resources:
       ClientName: !If
         - HasExplicitUserPoolClientName
         - !Ref CognitoUserPoolClientName
-        - !Sub "memecommerce-userpool-client-${DeployEnv}"
+        - !Sub "memeowhub-userpool-client-${DeployEnv}"
       UserPoolId: !Ref UserPool
       GenerateSecret: false
       AllowedOAuthFlowsUserPoolClient: true
@@ -378,6 +379,20 @@ Resources:
       SupportedIdentityProviders:
         - COGNITO
         - Kakao
+      ReadAttributes:
+        - email
+        - nickname
+        - name
+        - gender
+        - phone_number
+        - address
+      WriteAttributes:
+        - email
+        - nickname
+        - name
+        - gender
+        - phone_number
+        - address
       CallbackURLs:
         - !Ref CallbackUrl
       LogoutURLs:

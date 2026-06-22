@@ -10,16 +10,16 @@ Parameters:
     Default: "dev"
   CommentTableName:
     Type: String
-    Default: "memecommerce-comments-dev"
+    Default: "memeowhub-comments-dev"
   PostTableName:
     Type: String
-    Default: "memecommerce-posts-dev"
+    Default: "memeowhub-posts-dev"
   UsersTableName:
     Type: String
-    Default: "memecommerce-users-dev"
+    Default: "memeowhub-users-dev"
   CommentReactionCleanupQueueName:
     Type: String
-    Default: "memecommerce-comment-reaction-cleanup"
+    Default: "memeowhub-comment-reaction-cleanup"
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing comment adapters jar"
@@ -121,7 +121,7 @@ Resources:
   CommentLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-comment-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-comment-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:

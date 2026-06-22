@@ -54,7 +54,7 @@ public final class PostWiring {
   private static final String ENV_TABLE
       = Optional.ofNullable(System.getenv("POST_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
-          .orElse("memecommerce-posts");
+          .orElse("memeowhub-posts");
   private static volatile PostFactory cachedFactory;
   private static volatile PostTxnRepositoryV1 cachedTxnRepository;
   private static volatile PostQueryRepositoryV1 cachedQueryRepository;

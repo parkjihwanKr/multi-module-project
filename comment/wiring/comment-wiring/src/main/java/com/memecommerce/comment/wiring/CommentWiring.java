@@ -57,7 +57,7 @@ public final class CommentWiring {
   private static final String ENV_TABLE =
       Optional.ofNullable(System.getenv("COMMENT_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
-          .orElse("memecommerce-comments");
+          .orElse("memeowhub-comments");
 
   private static volatile CommentFactory cachedFactory;
   private static volatile CommentValidator cachedValidator;

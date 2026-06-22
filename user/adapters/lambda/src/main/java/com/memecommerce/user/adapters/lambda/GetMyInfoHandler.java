@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.response.StandardResponse;
@@ -32,7 +33,7 @@ public class GetMyInfoHandler
     this(UserWiring.applicationService(FileWiring.useOutboundPort()));
   }
 
-  public GetMyInfoHandler(UserApplicationServiceV1 userApplicationService){
+  public GetMyInfoHandler(UserApplicationServiceV1 userApplicationService) {
     this.userApplicationService = userApplicationService;
   }
 
@@ -50,6 +51,11 @@ public class GetMyInfoHandler
 
       // 2) 사용자 식별자 추출 (JWT authorizer claims)
       String sub = AuthClaims.extractSub(req);
+      if (sub == null || sub.isBlank()) {
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
+      }
 
       // 3) 유저 조회
       GetUserResponse userResponse = userApplicationService.get(sub);

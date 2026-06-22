@@ -41,7 +41,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 public final class AuthWiring {
 
   private static final String USERS_TABLE =
-      Optional.ofNullable(System.getenv("USERS_TABLE")).orElse("memecommerce-users");
+      Optional.ofNullable(System.getenv("USERS_TABLE")).orElse("memeowhub-users");
 
   private static volatile ObjectMapper om;
   private static volatile HttpClient httpClient;

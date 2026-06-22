@@ -21,7 +21,7 @@ public final class InventoryWiring {
 
   private static final String INVENTORY_TABLE =
       Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
-          .orElse("memecommerce-inventories");
+          .orElse("memeowhub-inventories");
 
   private static volatile InventoryFactory cachedInventoryFactory;
 

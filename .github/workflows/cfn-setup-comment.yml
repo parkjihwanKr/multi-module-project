@@ -13,11 +13,11 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memecommerce-comment-dev"
+        default: "memeowhub-comment-dev"
       comment_reaction_cleanup_queue_name:
         description: "Base SQS queue name for comment reaction cleanup"
         required: false
-        default: "memecommerce-comment-reaction-cleanup"
+        default: "memeowhub-comment-reaction-cleanup"
   workflow_call:
     inputs:
       artifact_key:
@@ -30,11 +30,11 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-comment-dev"
+        default: "memeowhub-comment-dev"
       comment_reaction_cleanup_queue_name:
         required: false
         type: string
-        default: "memecommerce-comment-reaction-cleanup"
+        default: "memeowhub-comment-reaction-cleanup"
 
 permissions:
   contents: read
@@ -83,14 +83,14 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/comment/comment.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-comment-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-comment-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       API_NAME: api-comment
-      COMMENT_TABLE_NAME: memecommerce-comments-dev
-      POST_TABLE_NAME: memecommerce-posts-dev
-      USERS_TABLE_NAME: memecommerce-users-dev
-      COMMENT_REACTION_CLEANUP_QUEUE_NAME: ${{ inputs.comment_reaction_cleanup_queue_name || github.event.inputs.comment_reaction_cleanup_queue_name || 'memecommerce-comment-reaction-cleanup' }}
+      COMMENT_TABLE_NAME: memeowhub-comments-dev
+      POST_TABLE_NAME: memeowhub-posts-dev
+      USERS_TABLE_NAME: memeowhub-users-dev
+      COMMENT_REACTION_CLEANUP_QUEUE_NAME: ${{ inputs.comment_reaction_cleanup_queue_name || github.event.inputs.comment_reaction_cleanup_queue_name || 'memeowhub-comment-reaction-cleanup' }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"

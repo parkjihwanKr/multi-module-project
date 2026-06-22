@@ -54,10 +54,10 @@ public class EmojiWiring {
 
   private static final String EMOJIS_TABLE =
       Optional.ofNullable(System.getenv("EMOJIS_TABLE"))
-          .orElse("memecommerce-emojis");
+          .orElse("memeowhub-emojis");
   private static final String COMMERCE_CATALOG_OUTBOX_TABLE
       = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE"))
-      .orElse("memecommerce-catalog-outbox");
+      .orElse("memeowhub-catalog-outbox");
 
   private static volatile DynamoDbClient cachedDdb;
   private static volatile DynamoDbEnhancedClient cachedEnhanced;

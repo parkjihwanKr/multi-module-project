@@ -4,7 +4,7 @@ Description: "memecommerce reservation infrastructure"
 Parameters:
   ReservationTableName:
     Type: String
-    Default: memecommerce-reservations-dev
+    Default: memeowhub-reservations-dev
     Description: "DynamoDB table name for inventory reservations"
 
 Resources:

@@ -54,7 +54,7 @@ public class CatalogWiring {
   private static final String ENV_TABLE =
       Optional.ofNullable(System.getenv("CATALOG_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
-          .orElse("memecommerce-catalog");
+          .orElse("memeowhub-catalog");
   private static final String COMMERCE_CATALOG_SEARCH_PROVIDER =
       Optional.ofNullable(System.getenv("COMMERCE_CATALOG_SEARCH_PROVIDER"))
           .orElse("");

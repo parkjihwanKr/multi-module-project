@@ -62,11 +62,11 @@ public class PaymentWiring {
 
   private static final String ENV_TABLE =
       Optional.ofNullable(System.getenv("ENV_TABLE"))
-          .orElse("memecommerce-payments");
+          .orElse("memeowhub-payments");
 
   private static final String ENV_OUT_BOX =
       Optional.ofNullable(System.getenv("ENV_OUT_BOX"))
-          .orElse("memecommerce-payments-outbox");
+          .orElse("memeowhub-payments-outbox");
 
   private static final String PAYMENT_OUTBOX_QUEUE_URL =
       Optional.ofNullable(System.getenv("PAYMENT_OUTBOX_QUEUE_URL"))

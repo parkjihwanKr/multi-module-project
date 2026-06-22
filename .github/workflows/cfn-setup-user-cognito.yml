@@ -20,7 +20,7 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memecommerce-auth-dev"
+        default: "memeowhub-auth-dev"
   workflow_call:
     inputs:
       artifact_key:
@@ -39,7 +39,7 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-auth-dev"
+        default: "memeowhub-auth-dev"
 
 permissions:
   contents: read
@@ -92,7 +92,7 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/user/auth.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-auth-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-auth-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       POST_CONFIRMATION_ARTIFACT_KEY: ${{ inputs.post_confirmation_artifact_key || github.event.inputs.post_confirmation_artifact_key }}
       POST_AUTHENTICATION_ARTIFACT_KEY: ${{ inputs.post_authentication_artifact_key || github.event.inputs.post_authentication_artifact_key }}
@@ -102,10 +102,10 @@ jobs:
       TRIGGER_TIMEOUT: "10"
       COGNITO_USER_POOL_NAME: memeowhub
       COGNITO_USER_POOL_CLIENT_NAME: memeowhub-client
-      COGNITO_DOMAIN_PREFIX: memecommerce-user-dev
+      COGNITO_DOMAIN_PREFIX: memeowhub-user-dev
       CALLBACK_URL: https://api.prod.memeowhub.com/v1/auth/callback
       LOGOUT_URL: https://memeowhub.com/
-      USERS_TABLE_NAME: memecommerce-users-dev
+      USERS_TABLE_NAME: memeowhub-users-dev
       KAKAO_CLIENT_ID: ${{ secrets.KAKAO_CLIENT_ID_DEV }}
       KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET_DEV }}
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
@@ -148,10 +148,28 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupUserCognitoDeploy
 
+      - name: Resolve auth stack deployment mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          STACK_LOOKUP_ERROR="${RUNNER_TEMP}/auth-stack-lookup.err"
+          if aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" >/dev/null 2>"${STACK_LOOKUP_ERROR}"; then
+            echo "STACK_DEPLOY_MODE=update" >> "${GITHUB_ENV}"
+            echo "Existing stack detected: only CloudFormation changes will be updated."
+          elif grep -q "does not exist" "${STACK_LOOKUP_ERROR}"; then
+            echo "STACK_DEPLOY_MODE=create" >> "${GITHUB_ENV}"
+            echo "Stack does not exist: CloudFormation will create it."
+          else
+            cat "${STACK_LOOKUP_ERROR}" >&2
+            exit 1
+          fi
+
       - name: Deploy CloudFormation stack
         shell: bash
         run: |
           set -euo pipefail
+          echo "CloudFormation deployment mode: ${STACK_DEPLOY_MODE}"
           PARAMETER_OVERRIDES=(
             "DeployEnv=${DEPLOY_ENV}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"

@@ -97,7 +97,7 @@ Resources:
               - iam:UntagPolicy
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-*"
           - Sid: ListManagedPolicies
             Effect: Allow
             Action:
@@ -135,18 +135,18 @@ Resources:
               - iam:GetRolePolicy
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/gitAction-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-gitaction-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-*-lambda-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-auth-callback-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-login-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-get-my-info-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-logout-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-patch-my-info-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-patch-role-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-soft-delete-user-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-restore-user-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-refresh-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memecommerce-user-health-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-gitaction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-*-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-auth-callback-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-login-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-get-my-info-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-logout-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-patch-my-info-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-patch-role-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-soft-delete-user-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-restore-user-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-refresh-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/memeowhub-user-health-role-*"
 
           # 2) GitHub Actions 역할에 정책 연결 시 참조 가능한 정책 조회
           - Sid: ReadGitActionPoliciesForAttachment
@@ -157,8 +157,8 @@ Resources:
               - iam:ListPolicyVersions
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-gitaction-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-gitaction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-*"
           - Sid: ListRolesAndAttachedPolicies
             Effect: Allow
             Action:
@@ -182,17 +182,17 @@ Resources:
             Action:
               - iam:PassRole
             Resource:
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-*-lambda-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-auth-callback-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-login-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-get-my-info-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-logout-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-patch-my-info-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-patch-role-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-soft-delete-user-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-restore-user-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-refresh-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-user-health-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-*-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-auth-callback-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-login-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-get-my-info-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-logout-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-patch-my-info-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-patch-role-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-soft-delete-user-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-restore-user-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-refresh-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-user-health-role-*"
 
           # 2) Lambda 실행 역할 생성/수정/삭제
           - Sid: ManageLambdaExecutionRoles
@@ -216,17 +216,17 @@ Resources:
               - iam:AttachRolePolicy
               - iam:DetachRolePolicy
             Resource:
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-*-lambda-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-auth-callback-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-login-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-get-my-info-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-logout-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-patch-my-info-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-patch-role-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-soft-delete-user-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-restore-user-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-refresh-role-*"
-              - !Sub "arn:${AWS::Partition}:iam::*:role/memecommerce-user-health-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-*-lambda-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-auth-callback-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-login-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-get-my-info-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-logout-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-patch-my-info-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-patch-role-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-soft-delete-user-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-restore-user-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-refresh-role-*"
+              - !Sub "arn:${AWS::Partition}:iam::*:role/memeowhub-user-health-role-*"
 
           # 3) AWS managed service-linked roles can be required the first time
           # a region/account uses some managed services through CloudFormation.
@@ -271,7 +271,7 @@ Resources:
               - lambda:TagResource
               - lambda:UntagResource
             Resource:
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:memecommerce-*"
+              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:memeowhub-*"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-adapters"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-adapters-*"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:api-*"
@@ -284,7 +284,7 @@ Resources:
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:reply-*"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:post-confirmation-handler-*"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:auth-callback-adapters-*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:memecommerce-*:*"
+              - !Sub "arn:${AWS::Partition}:lambda:*:*:function:memeowhub-*:*"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-adapters:*"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:*-adapters-*:*"
               - !Sub "arn:${AWS::Partition}:lambda:*:*:function:api-*:*"
@@ -354,9 +354,9 @@ Resources:
               - dynamodb:DescribeStream
               - dynamodb:ListStreams
             Resource:
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-*"
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-*/index/*"
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-*/stream/*"
+              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memeowhub-*"
+              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memeowhub-*/index/*"
+              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memeowhub-*/stream/*"
 
           - Sid: ReadDynamoDbAccountStateForCfn
             Effect: Allow
@@ -398,7 +398,7 @@ Resources:
               - kms:DeleteAlias
             Resource:
               - !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:key/*"
-              - !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:alias/memecommerce-session-refresh-*"
+              - !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:alias/memeowhub-session-refresh-*"
 
           - Sid: ListKmsResourcesForCfn
             Effect: Allow
@@ -419,7 +419,7 @@ Resources:
               - sqs:SetQueueAttributes
               - sqs:TagQueue
               - sqs:UntagQueue
-            Resource: !Sub "arn:${AWS::Partition}:sqs:*:*:memecommerce-*"
+            Resource: !Sub "arn:${AWS::Partition}:sqs:*:*:memeowhub-*"
 
           - Sid: ManageApplicationEventRules
             Effect: Allow
@@ -482,7 +482,7 @@ Resources:
               - logs:UntagResource
               - logs:ListTagsForResource
             Resource:
-              - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/memecommerce-*"
+              - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/memeowhub-*"
               - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/*-handler-*"
               - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/*-comment-*"
               - !Sub "arn:${AWS::Partition}:logs:*:*:log-group:/aws/lambda/*-reply-*"
@@ -530,8 +530,8 @@ Resources:
               - s3:PutBucketTagging
               - s3:ListBucket
             Resource:
-              - !Sub "arn:${AWS::Partition}:s3:::memecommerce-file-*"
-              - !Sub "arn:${AWS::Partition}:s3:::memecommerce-*-file-*"
+              - !Sub "arn:${AWS::Partition}:s3:::memeowhub-file-*"
+              - !Sub "arn:${AWS::Partition}:s3:::memeowhub-*-file-*"
 
   GitActionCfnDnsAcmPolicy:
     Type: AWS::IAM::ManagedPolicy

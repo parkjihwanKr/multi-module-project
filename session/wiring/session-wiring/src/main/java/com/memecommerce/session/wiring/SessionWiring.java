@@ -29,7 +29,7 @@ public final class SessionWiring {
   private static volatile SessionRefreshTokenCipher cachedRefreshTokenCipher;
   private static volatile KmsClient cachedKmsClient;
   private static final String ENV_TABLE = System.getenv()
-      .getOrDefault("ENV_TABLE", "memecommerce-session");
+      .getOrDefault("ENV_TABLE", "memeowhub-session");
   private static final String ENV_KMS_KEY_ID = System.getenv("SESSION_KMS_KEY_ID");
   private static DynamoDbClient ddbClient() {
     return AwsClients.DDB;

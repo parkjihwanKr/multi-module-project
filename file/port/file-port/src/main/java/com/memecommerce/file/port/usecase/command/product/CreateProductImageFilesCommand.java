@@ -24,7 +24,7 @@ public final class CreateProductImageFilesCommand {
     ValidationAssert.requireNonBlank("userSub", userSub);
     ValidationAssert.requireNonBlank("pubId", pubId);
 
-    if (bucketName.equals("memecommerce-public-bucket"))
+    if (bucketName.equals("memeowhub-public-bucket"))
       throw new FileCustomException(FileExceptionCode.INVALID_FILE_META);
     this.fileMetaList = List.copyOf(fileMetaList);
     this.userSub = userSub;

@@ -32,14 +32,14 @@ public final class CognitoUserPoolConstants {
 
     // 인증 후 핸들러
     public static final String USER_TABLE = "USER_TABLE";
-    public static final String DEFAULT_USER_TABLE = "memecommerce-users";
+    public static final String DEFAULT_USER_TABLE = "memeowhub-users";
 
     public static final String SESSIONS_TABLE = "SESSIONS_TABLE";
-    public static final String DEFAULT_SESSIONS_TABLE = "memecommerce-sessions";
+    public static final String DEFAULT_SESSIONS_TABLE = "memeowhub-sessions";
 
     // 가입 확정 핸들러
     public static final String USERS_TABLE = "USERS_TABLE";
-    public static final String DEFAULT_USERS_TABLE = "memecommerce-users";
+    public static final String DEFAULT_USERS_TABLE = "memeowhub-users";
 
     public static final String USERS_TABLE_PK = "USERS_TABLE_PK";
     public static final String DEFAULT_USERS_TABLE_PK = "sub";

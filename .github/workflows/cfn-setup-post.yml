@@ -13,7 +13,7 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memecommerce-post-dev"
+        default: "memeowhub-post-dev"
   workflow_call:
     inputs:
       artifact_key:
@@ -26,7 +26,7 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-post-dev"
+        default: "memeowhub-post-dev"
 
 permissions:
   contents: read
@@ -75,14 +75,14 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/post/post.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-post-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-post-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       API_NAME: api-post
-      POST_TABLE_NAME: memecommerce-posts-dev
-      USERS_TABLE_NAME: memecommerce-users-dev
-      FILE_TABLE_NAME: memecommerce-files-dev
-      FILE_OUTBOX_TABLE_NAME: memecommerce-file-outbox-dev
+      POST_TABLE_NAME: memeowhub-posts-dev
+      USERS_TABLE_NAME: memeowhub-users-dev
+      FILE_TABLE_NAME: memeowhub-files-dev
+      FILE_OUTBOX_TABLE_NAME: memeowhub-file-outbox-dev
       FILE_OUTBOX_QUEUE_URL: ${{ secrets.FILE_OUTBOX_QUEUE_URL_DEV }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"

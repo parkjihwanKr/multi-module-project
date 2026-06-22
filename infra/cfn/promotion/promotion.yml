@@ -10,29 +10,29 @@ Parameters:
     Default: "dev"
   PromotionTableName:
     Type: String
-    Default: "memecommerce-promotions-dev"
+    Default: "memeowhub-promotions-dev"
   DailyPromotionPerformanceTableName:
     Type: String
-    Default: "memecommerce-daily-promotion-performances-dev"
+    Default: "memeowhub-daily-promotion-performances-dev"
   UsersTableName:
     Type: String
-    Default: "memecommerce-users-dev"
+    Default: "memeowhub-users-dev"
   ProductsTableName:
     Type: String
-    Default: "memecommerce-products-dev"
+    Default: "memeowhub-products-dev"
   OrdersTableName:
     Type: String
-    Default: "memecommerce-orders-dev"
+    Default: "memeowhub-orders-dev"
     Description: "Order DynamoDB table name used by promotion performance aggregation"
   PaymentTableName:
     Type: String
-    Default: "memecommerce-payments-dev"
+    Default: "memeowhub-payments-dev"
   PaymentOutboxTableName:
     Type: String
-    Default: "memecommerce-payments-outbox-dev"
+    Default: "memeowhub-payments-outbox-dev"
   NotificationTableName:
     Type: String
-    Default: "memecommerce-notifications-dev"
+    Default: "memeowhub-notifications-dev"
   NotificationOutboxQueueUrl:
     Type: String
     Default: ""
@@ -178,7 +178,7 @@ Resources:
   PromotionLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-promotion-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-promotion-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -244,7 +244,7 @@ Resources:
                   - sqs:GetQueueAttributes
                   - sqs:GetQueueUrl
                 Resource:
-                  - !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:memecommerce-notification-*"
+                  - !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-notification-*"
         - PolicyName: promotion-scheduler-management
           PolicyDocument:
             Version: "2012-10-17"
@@ -266,7 +266,7 @@ Resources:
   PromotionSchedulerInvokeRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-promotion-scheduler-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-promotion-scheduler-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:

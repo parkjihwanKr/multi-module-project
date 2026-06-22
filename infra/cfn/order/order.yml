@@ -34,33 +34,33 @@ Parameters:
 
   OrdersTableName:
     Type: String
-    Default: "memecommerce-orders-dev"
+    Default: "memeowhub-orders-dev"
     Description: "Order DynamoDB table name"
 
   OrderOutboxTableName:
     Type: String
-    Default: "memecommerce-orders-outbox-dev"
+    Default: "memeowhub-orders-outbox-dev"
     Description: "Order outbox DynamoDB table name"
 
   PaymentTableName:
     Type: String
-    Default: "memecommerce-payments-dev"
+    Default: "memeowhub-payments-dev"
 
   PaymentOutboxTableName:
     Type: String
-    Default: "memecommerce-payments-outbox-dev"
+    Default: "memeowhub-payments-outbox-dev"
 
   ProductTableName:
     Type: String
-    Default: "memecommerce-products-dev"
+    Default: "memeowhub-products-dev"
 
   InventoryTableName:
     Type: String
-    Default: "memecommerce-inventories-dev"
+    Default: "memeowhub-inventories-dev"
 
   ReservationTableName:
     Type: String
-    Default: "memecommerce-reservations-dev"
+    Default: "memeowhub-reservations-dev"
 
   TossBaseUrl:
     Type: String
@@ -190,13 +190,13 @@ Resources:
   OrderOutboxDlq:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memecommerce-order-outbox-dlq-${DeployEnv}"
+      QueueName: !Sub "memeowhub-order-outbox-dlq-${DeployEnv}"
       MessageRetentionPeriod: 1209600
 
   OrderOutboxQueue:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memecommerce-order-outbox-${DeployEnv}"
+      QueueName: !Sub "memeowhub-order-outbox-${DeployEnv}"
       VisibilityTimeout: 180
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt OrderOutboxDlq.Arn
@@ -205,7 +205,7 @@ Resources:
   OrderLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-order-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-order-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:

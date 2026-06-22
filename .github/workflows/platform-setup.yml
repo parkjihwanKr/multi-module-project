@@ -13,7 +13,7 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memecommerce-platform-dev"
+        default: "memeowhub-platform-dev"
       target_function_name:
         description: "Lambda function managed by platform ops"
         required: false
@@ -34,7 +34,7 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-platform-dev"
+        default: "memeowhub-platform-dev"
       target_function_name:
         required: false
         type: string
@@ -98,7 +98,7 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/platform.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-platform-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-platform-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       TARGET_FUNCTION_NAME: ${{ inputs.target_function_name || github.event.inputs.target_function_name || 'api-auth-callback' }}

@@ -65,7 +65,7 @@ Resources:
   MemeEmojiTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: !Sub "memecommerce-meme-emojis-${DeployEnv}"
+      TableName: !Sub "memeowhub-meme-emojis-${DeployEnv}"
       ProvisionedThroughput:
         ReadCapacityUnits: 1
         WriteCapacityUnits: 1
@@ -117,7 +117,7 @@ Resources:
   MemeEmojiLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-meme-emoji-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-meme-emoji-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -131,7 +131,7 @@ Resources:
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
       Policies:
-        - PolicyName: !Sub "memecommerce-meme-emoji-dynamodb-policy-${DeployEnv}"
+        - PolicyName: !Sub "memeowhub-meme-emoji-dynamodb-policy-${DeployEnv}"
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
@@ -181,7 +181,7 @@ Resources:
         DetailedMetricsEnabled: true
 
   # 2) meme-emoji Lambda 함수들
-  #   2-1) 현재 함수명은 "memecommerce-" prefix 없이 "<action>-meme-emoji-...-adapters-${DeployEnv}" 규칙을 사용
+  #   2-1) 현재 함수명은 "memeowhub-" prefix 없이 "<action>-meme-emoji-...-adapters-${DeployEnv}" 규칙을 사용
   #   2-2) CloudFormation은 create/update 과정에서 대상 함수에 대해 lambda:GetFunction 을 수행하므로 deploy role 권한 패턴과 이름 규칙이 반드시 맞아야 함
   #   2-3) 이번 stack create fail 원인도 바로 이 함수명 규칙과 gitAction-CFN role 정책 불일치였음
   CreateMemeEmojiDraftFunction:

@@ -35,13 +35,13 @@ Resources:
   SessionRefreshTokenKeyAlias:
     Type: AWS::KMS::Alias
     Properties:
-      AliasName: !Sub "alias/memecommerce-session-refresh-${DeployEnv}"
+      AliasName: !Sub "alias/memeowhub-session-refresh-${DeployEnv}"
       TargetKeyId: !Ref SessionRefreshTokenKey
 
   SessionTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: !Sub "memecommerce-sessions-${DeployEnv}"
+      TableName: !Sub "memeowhub-sessions-${DeployEnv}"
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1

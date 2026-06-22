@@ -109,7 +109,7 @@ Resources:
     Type: AWS::CloudFront::OriginAccessControl
     Properties:
       OriginAccessControlConfig:
-        Name: !Sub "memecommerce-public-bucket-oac-${DeployEnv}"
+        Name: !Sub "memeowhub-public-bucket-oac-${DeployEnv}"
         Description: "OAC for CloudFront to access public asset bucket"
         OriginAccessControlOriginType: s3
         SigningBehavior: always
@@ -169,7 +169,7 @@ Resources:
   FilesTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memecommerce-files-dev
+      TableName: memeowhub-files-dev
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1
@@ -205,7 +205,7 @@ Resources:
   FileOutboxTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memecommerce-file-outbox-dev
+      TableName: memeowhub-file-outbox-dev
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1
@@ -223,14 +223,14 @@ Resources:
   FileOutboxDlq:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memecommerce-file-outbox-dlq-${DeployEnv}"
+      QueueName: !Sub "memeowhub-file-outbox-dlq-${DeployEnv}"
       MessageRetentionPeriod: 1209600
 
   # 9) File outbox queue
   FileOutboxQueue:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memecommerce-file-outbox-${DeployEnv}"
+      QueueName: !Sub "memeowhub-file-outbox-${DeployEnv}"
       VisibilityTimeout: 180
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt FileOutboxDlq.Arn
@@ -240,7 +240,7 @@ Resources:
   FileLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-file-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-file-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
