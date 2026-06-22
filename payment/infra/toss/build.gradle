@@ -8,7 +8,6 @@ dependencies {
     implementation project(':payment:port:payment-port')
 
     implementation project(':platform:core')
-    implementation project(':common:warmup')
     api project(':platform:aws:ddb')
     api project(':common:api')
 

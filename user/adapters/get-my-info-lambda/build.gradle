@@ -1,0 +1,32 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+configurations.configureEach {
+    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+    exclude group: 'software.amazon.awssdk', module: 'apache-client'
+}
+
+dependencies {
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.13.0'
+
+    implementation project(":user:contract:user-contract")
+    implementation project(":user:wiring:get-my-info-wiring")
+    implementation project(":common:error")
+    implementation project(":common:web")
+    implementation project(":platform:lambda:http")
+
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+}
+
+tasks.named('shadowJar') {
+    archiveBaseName.set('user-adapters-get-my-info-lambda')
+    archiveVersion.set('')
+    archiveClassifier.set('')
+    mergeServiceFiles()
+}
+
+tasks.named('jar') { enabled = false }
