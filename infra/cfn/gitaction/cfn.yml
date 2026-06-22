@@ -357,6 +357,12 @@ Resources:
               - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memeowhub-*"
               - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memeowhub-*/index/*"
               - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memeowhub-*/stream/*"
+              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-users-*"
+              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-users-*/index/*"
+              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-users-*/stream/*"
+              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-sessions-*"
+              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-sessions-*/index/*"
+              - !Sub "arn:${AWS::Partition}:dynamodb:*:*:table/memecommerce-sessions-*/stream/*"
 
           - Sid: ReadDynamoDbAccountStateForCfn
             Effect: Allow
@@ -399,6 +405,7 @@ Resources:
             Resource:
               - !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:key/*"
               - !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:alias/memeowhub-session-refresh-*"
+              - !Sub "arn:${AWS::Partition}:kms:*:${AWS::AccountId}:alias/memecommerce-session-refresh-*"
 
           - Sid: ListKmsResourcesForCfn
             Effect: Allow
