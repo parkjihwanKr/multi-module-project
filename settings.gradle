@@ -9,7 +9,6 @@ include(
         ":common:infra",
         ":common:types",
         ":common:utils",
-        ":common:warmup",
         ":common:web",
         ":common:wiring"
 )
@@ -160,6 +159,7 @@ include(
         ":user:adapters",
         ":user:adapters:lambda",
         ":user:adapters:lambda-auth",
+        ":user:adapters:get-my-info-lambda",
         ":user:adapters:lambda-cognito",
         ":user:adapters:lambda-cognito-postauth",
         ":user:adapters:lambda-cognito-postconfirm",
@@ -167,6 +167,7 @@ include(
         ":user:api:user-api",
         ":user:app",
         ":user:app:user-app",
+        ":user:app:get-my-info-app",
         ":user:app:auth-app",
         ":user:domain",
         ":user:domain:user-domain",
@@ -181,6 +182,7 @@ include(
         ":user:wiring",
         ":user:wiring:auth-wiring",
         ":user:wiring:user-wiring",
+        ":user:wiring:get-my-info-wiring",
         ":user:contract",
         ":user:contract:user-contract",
         ":user:contract:auth-contract"

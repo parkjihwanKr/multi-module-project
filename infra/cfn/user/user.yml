@@ -20,6 +20,10 @@ Parameters:
     Type: String
     Description: "S3 key containing the user auth adapters deployment jar"
 
+  GetMyInfoArtifactKey:
+    Type: String
+    Description: "S3 key containing the dedicated GetMyInfo deployment jar"
+
   SessionTableName:
     Type: String
     Description: "Session DynamoDB table name exported by the session stack"
@@ -577,7 +581,7 @@ Resources:
       Role: !GetAtt GetMyInfoLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref GetMyInfoArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       SnapStart:
@@ -590,7 +594,7 @@ Resources:
     Type: AWS::Lambda::Version
     Properties:
       FunctionName: !Ref GetMyInfoAdaptersFn
-      Description: !Sub "get-my-info artifact ${ArtifactKey}"
+      Description: !Sub "get-my-info artifact ${GetMyInfoArtifactKey}"
 
   GetMyInfoAdaptersAlias:
     Type: AWS::Lambda::Alias
@@ -1046,7 +1050,7 @@ Outputs:
 
   FnGetMyInfo:
     Description: "Get my info lambda function name"
-    Value: !Ref GetMyInfoAdaptersFn
+    Value: !Ref GetMyInfoAdaptersAlias
 
   FnLogout:
     Description: "Logout lambda function name"

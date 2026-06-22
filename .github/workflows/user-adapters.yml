@@ -14,6 +14,9 @@ on:
       auth_artifact_key:
         description: "Uploaded user auth adapters artifact key"
         value: ${{ jobs.build.outputs.auth_artifact_key }}
+      get_my_info_artifact_key:
+        description: "Uploaded GetMyInfo adapters artifact key"
+        value: ${{ jobs.build.outputs.get_my_info_artifact_key }}
 
 permissions:
   contents: read
@@ -30,6 +33,7 @@ jobs:
       artifact_bucket: ${{ steps.s3.outputs.bucket }}
       artifact_key: ${{ steps.s3.outputs.key }}
       auth_artifact_key: ${{ steps.s3.outputs.auth_key }}
+      get_my_info_artifact_key: ${{ steps.s3.outputs.get_my_info_key }}
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -43,6 +47,9 @@ jobs:
       AUTH_MODULE_DIR: user/adapters/lambda-auth
       AUTH_GRADLE_PROJECT: :user:adapters:lambda-user-auth
       AUTH_ARTIFACT_NAME: user-adapters-lambda-user-auth
+      GET_MY_INFO_MODULE_DIR: user/adapters/get-my-info-lambda
+      GET_MY_INFO_GRADLE_PROJECT: :user:adapters:get-my-info-lambda
+      GET_MY_INFO_ARTIFACT_NAME: user-adapters-get-my-info-lambda
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -145,6 +152,11 @@ jobs:
             exit 1
           fi
 
+          if [[ -z "${GET_MY_INFO_MODULE_DIR}" || -z "${GET_MY_INFO_GRADLE_PROJECT}" || -z "${GET_MY_INFO_ARTIFACT_NAME}" ]]; then
+            echo "GetMyInfo adapters artifact inputs are incomplete"
+            exit 1
+          fi
+
       - name: Print resolved Gradle projects and artifact names
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
@@ -154,6 +166,8 @@ jobs:
           echo "ARTIFACT_NAME=${ARTIFACT_NAME}"
           echo "AUTH_GRADLE_PROJECT=${AUTH_GRADLE_PROJECT}"
           echo "AUTH_ARTIFACT_NAME=${AUTH_ARTIFACT_NAME}"
+          echo "GET_MY_INFO_GRADLE_PROJECT=${GET_MY_INFO_GRADLE_PROJECT}"
+          echo "GET_MY_INFO_ARTIFACT_NAME=${GET_MY_INFO_ARTIFACT_NAME}"
 
       - name: Grant gradlew executable
         if: steps.duplicate-window.outputs.skip != 'true'
@@ -163,7 +177,7 @@ jobs:
       - name: Check adapters Gradle project
         if: steps.duplicate-window.outputs.skip != 'true'
         shell: bash
-        run: ./gradlew ${GRADLE_PROJECT}:help ${AUTH_GRADLE_PROJECT}:help
+        run: ./gradlew ${GRADLE_PROJECT}:help ${AUTH_GRADLE_PROJECT}:help ${GET_MY_INFO_GRADLE_PROJECT}:help
 
       - name: Select artifact location
         id: repo
@@ -189,6 +203,7 @@ jobs:
           ./gradlew \
             ${GRADLE_PROJECT}:shadowJar \
             ${AUTH_GRADLE_PROJECT}:shadowJar \
+            ${GET_MY_INFO_GRADLE_PROJECT}:shadowJar \
             --configuration-cache \
             --parallel \
             -Dorg.gradle.workers.max=2 \
@@ -205,10 +220,12 @@ jobs:
           BUCKET="${BUCKET%%/*}"
           PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
           AUTH_LAMBDA_KEY="${LAMBDA_KEY//${ARTIFACT_NAME}/${AUTH_ARTIFACT_NAME}}"
+          GET_MY_INFO_LAMBDA_KEY="${LAMBDA_KEY//${ARTIFACT_NAME}/${GET_MY_INFO_ARTIFACT_NAME}}"
 
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
           echo "auth_key=${PREFIX}/${AUTH_LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+          echo "get_my_info_key=${PREFIX}/${GET_MY_INFO_LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
       - name: Upload user adapters jar
         if: steps.duplicate-window.outputs.skip != 'true'
@@ -236,6 +253,20 @@ jobs:
           AUTH_LAMBDA_KEY="${AUTH_LAMBDA_KEY//${ARTIFACT_NAME}/${AUTH_ARTIFACT_NAME}}"
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${AUTH_LAMBDA_KEY}"
 
+      - name: Upload GetMyInfo adapters jar
+        if: steps.duplicate-window.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_PATH="${GET_MY_INFO_MODULE_DIR}/build/libs/${GET_MY_INFO_ARTIFACT_NAME}.jar"
+          if [[ ! -f "${JAR_PATH}" ]]; then
+            echo "shadowJar output not found: ${JAR_PATH}"
+            exit 1
+          fi
+          GET_MY_INFO_LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
+          GET_MY_INFO_LAMBDA_KEY="${GET_MY_INFO_LAMBDA_KEY//${ARTIFACT_NAME}/${GET_MY_INFO_ARTIFACT_NAME}}"
+          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${GET_MY_INFO_LAMBDA_KEY}"
+
       - name: Print artifact output
         shell: bash
         run: |
@@ -243,6 +274,7 @@ jobs:
           echo "artifact_bucket=${{ steps.s3.outputs.bucket }}"
           echo "artifact_key=${{ steps.s3.outputs.key }}"
           echo "auth_artifact_key=${{ steps.s3.outputs.auth_key }}"
+          echo "get_my_info_artifact_key=${{ steps.s3.outputs.get_my_info_key }}"
 
       - name: Mark duplicate request
         if: steps.duplicate-window.outputs.skip != 'true'

@@ -10,6 +10,9 @@ on:
       auth_artifact_key:
         description: "S3 key containing the user auth adapters deployment jar"
         required: true
+      get_my_info_artifact_key:
+        description: "S3 key containing the GetMyInfo adapters deployment jar"
+        required: true
       deploy_env:
         description: "Environment"
         required: false
@@ -24,6 +27,9 @@ on:
         required: true
         type: string
       auth_artifact_key:
+        required: true
+        type: string
+      get_my_info_artifact_key:
         required: true
         type: string
       deploy_env:
@@ -95,6 +101,7 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-user-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       AUTH_ARTIFACT_KEY: ${{ inputs.auth_artifact_key || github.event.inputs.auth_artifact_key }}
+      GET_MY_INFO_ARTIFACT_KEY: ${{ inputs.get_my_info_artifact_key || github.event.inputs.get_my_info_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"
@@ -156,6 +163,11 @@ jobs:
             exit 1
           fi
 
+          if [[ -z "${GET_MY_INFO_ARTIFACT_KEY}" ]]; then
+            echo "GET_MY_INFO_ARTIFACT_KEY is empty"
+            exit 1
+          fi
+
       - name: Print deploy debug values
         shell: bash
         run: |
@@ -165,6 +177,7 @@ jobs:
           echo "ARTIFACT_BUCKET=${ARTIFACT_BUCKET}"
           echo "ARTIFACT_KEY=${ARTIFACT_KEY}"
           echo "AUTH_ARTIFACT_KEY=${AUTH_ARTIFACT_KEY}"
+          echo "GET_MY_INFO_ARTIFACT_KEY=${GET_MY_INFO_ARTIFACT_KEY}"
           echo "API_CUSTOM_DOMAIN=${API_CUSTOM_DOMAIN}"
           echo "HOSTED_ZONE_NAME=${HOSTED_ZONE_NAME}"
           echo "API_CERTIFICATE_ARN_PREFIX=$(printf '%s' "${API_CERTIFICATE_ARN}" | cut -c1-20)"
@@ -331,6 +344,7 @@ jobs:
               ArtifactBucket="${ARTIFACT_BUCKET}" \
               ArtifactKey="${ARTIFACT_KEY}" \
               AuthArtifactKey="${AUTH_ARTIFACT_KEY}" \
+              GetMyInfoArtifactKey="${GET_MY_INFO_ARTIFACT_KEY}" \
               SessionTableName="${SESSION_TABLE_NAME}" \
               SessionKmsKeyArn="${SESSION_KMS_KEY_ARN}" \
               CorsAllowedOrigin="${CORS_ALLOWED_ORIGIN}" \
@@ -350,6 +364,34 @@ jobs:
               RedirectAfterLogout="${REDIRECT_AFTER_LOGOUT}" \
               CookieDomain="${COOKIE_DOMAIN}" \
               RefreshTtlSec="${REFRESH_TTL_SEC}"
+
+      - name: Verify GetMyInfo SnapStart alias optimization
+        shell: bash
+        run: |
+          set -euo pipefail
+          FUNCTION_NAME="get-my-info-adapters-${DEPLOY_ENV}"
+          for attempt in $(seq 1 30); do
+            VERSION="$(aws lambda get-alias \
+              --function-name "${FUNCTION_NAME}" \
+              --name live \
+              --query 'FunctionVersion' \
+              --output text)"
+            STATUS="$(aws lambda get-function-configuration \
+              --function-name "${FUNCTION_NAME}" \
+              --qualifier "${VERSION}" \
+              --query 'SnapStart.OptimizationStatus' \
+              --output text)"
+            echo "GetMyInfo alias version=${VERSION} SnapStart.OptimizationStatus=${STATUS} attempt=${attempt}"
+            if [[ "${STATUS}" == "On" ]]; then
+              exit 0
+            fi
+            if [[ "${STATUS}" == "Failed" ]]; then
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "GetMyInfo SnapStart optimization did not reach On"
+          exit 1
 
       - name: Print stack status on failure
         if: failure()

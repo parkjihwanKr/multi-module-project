@@ -1,0 +1,10 @@
+dependencies {
+    implementation project(":user:app:get-my-info-app")
+    implementation project(":user:infra:user-infra")
+    implementation project(":user:contract:user-contract")
+    implementation project(":user:port:user-export")
+
+    implementation "software.amazon.awssdk:regions"
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

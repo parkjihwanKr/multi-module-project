@@ -9,7 +9,6 @@ dependencies {
     implementation project(":file:port:file-port")
     implementation project(":session:port:session-port")
 
-    // implementation project(':common:wiring')
     implementation project(':platform:aws:ddb')
     implementation project(":platform:core")
 }

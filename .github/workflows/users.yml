@@ -48,6 +48,7 @@ jobs:
       key: ${{ steps.duplicate-request.outputs.key }}
       user_adapters_artifact_key: ${{ steps.duplicate-window.outputs.user_adapters_artifact_key }}
       auth_artifact_key: ${{ steps.duplicate-window.outputs.auth_artifact_key }}
+      get_my_info_artifact_key: ${{ steps.duplicate-window.outputs.get_my_info_artifact_key }}
       user_cognito_userpool_triggers_artifact_key: ${{ steps.duplicate-window.outputs.user_cognito_userpool_triggers_artifact_key }}
       post_confirmation_artifact_key: ${{ steps.duplicate-window.outputs.post_confirmation_artifact_key }}
       post_authentication_artifact_key: ${{ steps.duplicate-window.outputs.post_authentication_artifact_key }}
@@ -81,6 +82,7 @@ jobs:
           SKIP=false
           USER_ADAPTERS_ARTIFACT_KEY=""
           AUTH_ARTIFACT_KEY=""
+          GET_MY_INFO_ARTIFACT_KEY=""
           USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY=""
           POST_CONFIRMATION_ARTIFACT_KEY=""
           POST_AUTHENTICATION_ARTIFACT_KEY=""
@@ -93,7 +95,7 @@ jobs:
                 # shellcheck disable=SC1090
                 source "${ARTIFACT_OUTPUTS}"
               fi
-              if [[ -n "${USER_ADAPTERS_ARTIFACT_KEY:-}" && -n "${AUTH_ARTIFACT_KEY:-}" && -n "${USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY:-}" && -n "${POST_CONFIRMATION_ARTIFACT_KEY:-}" && -n "${POST_AUTHENTICATION_ARTIFACT_KEY:-}" ]]; then
+              if [[ -n "${USER_ADAPTERS_ARTIFACT_KEY:-}" && -n "${AUTH_ARTIFACT_KEY:-}" && -n "${GET_MY_INFO_ARTIFACT_KEY:-}" && -n "${USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY:-}" && -n "${POST_CONFIRMATION_ARTIFACT_KEY:-}" && -n "${POST_AUTHENTICATION_ARTIFACT_KEY:-}" ]]; then
                 SKIP=true
               fi
             fi
@@ -101,6 +103,7 @@ jobs:
           echo "skip=${SKIP}" >> "$GITHUB_OUTPUT"
           echo "user_adapters_artifact_key=${USER_ADAPTERS_ARTIFACT_KEY}" >> "$GITHUB_OUTPUT"
           echo "auth_artifact_key=${AUTH_ARTIFACT_KEY}" >> "$GITHUB_OUTPUT"
+          echo "get_my_info_artifact_key=${GET_MY_INFO_ARTIFACT_KEY}" >> "$GITHUB_OUTPUT"
           echo "user_cognito_userpool_triggers_artifact_key=${USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY}" >> "$GITHUB_OUTPUT"
           echo "post_confirmation_artifact_key=${POST_CONFIRMATION_ARTIFACT_KEY}" >> "$GITHUB_OUTPUT"
           echo "post_authentication_artifact_key=${POST_AUTHENTICATION_ARTIFACT_KEY}" >> "$GITHUB_OUTPUT"
@@ -158,7 +161,7 @@ jobs:
                 LIBS=true
                 HANDLER_A=true
                 ;;
-              user/adapters/lambda/*|user/adapters/lambda-auth/*|infra/cfn/user/user.yml|.github/workflows/user-adapters.yml|.github/workflows/cfn-setup-user.yml)
+              user/adapters/lambda/*|user/adapters/lambda-auth/*|user/adapters/get-my-info-lambda/*|infra/cfn/user/user.yml|.github/workflows/user-adapters.yml|.github/workflows/cfn-setup-user.yml)
                 HANDLER_A=true
                 ;;
               infra/cfn/session/session.yml|.github/workflows/cfn-setup-session.yml)
@@ -224,7 +227,7 @@ jobs:
 
 
   cfn-setup-user:
-    if: always() && github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure') && (needs.user-adapters.outputs.artifact_key != '' || (needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_adapters_artifact_key != ''))
+    if: always() && github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure') && (needs.user-adapters.outputs.artifact_key != '' || (needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_adapters_artifact_key != '')) && (needs.user-adapters.outputs.get_my_info_artifact_key != '' || (needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.get_my_info_artifact_key != ''))
     needs:
       - duplicate-check
       - user-adapters
@@ -234,6 +237,7 @@ jobs:
     with:
       artifact_key: ${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_adapters_artifact_key || needs.user-adapters.outputs.artifact_key }}
       auth_artifact_key: ${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.auth_artifact_key || needs.user-adapters.outputs.auth_artifact_key }}
+      get_my_info_artifact_key: ${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.get_my_info_artifact_key || needs.user-adapters.outputs.get_my_info_artifact_key }}
 
 
   mark-duplicate-request:
@@ -257,6 +261,7 @@ jobs:
           {
             echo "USER_ADAPTERS_ARTIFACT_KEY=${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_adapters_artifact_key || needs.user-adapters.outputs.artifact_key }}"
             echo "AUTH_ARTIFACT_KEY=${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.auth_artifact_key || needs.user-adapters.outputs.auth_artifact_key }}"
+            echo "GET_MY_INFO_ARTIFACT_KEY=${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.get_my_info_artifact_key || needs.user-adapters.outputs.get_my_info_artifact_key }}"
             echo "USER_COGNITO_USERPOOL_TRIGGERS_ARTIFACT_KEY=${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.user_cognito_userpool_triggers_artifact_key || needs.user-cognito-userpool-triggers.outputs.artifact_key }}"
             echo "POST_CONFIRMATION_ARTIFACT_KEY=${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.post_confirmation_artifact_key || needs.user-cognito-userpool-triggers.outputs.post_confirmation_artifact_key }}"
             echo "POST_AUTHENTICATION_ARTIFACT_KEY=${{ needs.duplicate-check.outputs.skip == 'true' && needs.duplicate-check.outputs.post_authentication_artifact_key || needs.user-cognito-userpool-triggers.outputs.post_authentication_artifact_key }}"
