@@ -6,11 +6,13 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.file.wiring.FileWiring;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.contract.app.UserApplicationServiceV1;
+import com.memecommerce.user.wiring.UserWiring;
 
 /*
  * Lambda name : restore-user-adapters-${DeployEnv}
@@ -19,6 +21,11 @@ import com.memecommerce.user.contract.app.UserApplicationServiceV1;
 public class RestoreUserHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final UserApplicationServiceV1 userApplicationService;
+
+  public RestoreUserHandler() {
+    this(UserWiring.applicationService(FileWiring.useOutboundPort()));
+  }
+
   public RestoreUserHandler(UserApplicationServiceV1 userApplicationService){
     this.userApplicationService = userApplicationService;
   }

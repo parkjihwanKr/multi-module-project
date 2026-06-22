@@ -8,6 +8,9 @@ dependencies {
     implementation 'com.amazonaws:aws-lambda-java-events:3.13.0'
 
     implementation project(':user:contract:auth-contract')
+    implementation project(':user:wiring:auth-wiring')
+    implementation project(':session:wiring:session-wiring')
+    implementation project(':session:port:session-port')
     implementation project(':common:error')
     implementation project(":platform:lambda:http")
     implementation project(":common:web")

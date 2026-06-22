@@ -14,6 +14,7 @@ import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.gateway.GatewayHttpResponse;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.file.wiring.FileWiring;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -24,6 +25,7 @@ import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchOneDto;
 import com.memecommerce.user.contract.app.UserApplicationServiceV1;
 import com.memecommerce.user.contract.usecase.response.PatchUserResponse;
+import com.memecommerce.user.wiring.UserWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +42,10 @@ public class PatchMyInfoHandler
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   private final UserApplicationServiceV1 userApplicationService;
+
+  public PatchMyInfoHandler() {
+    this(UserWiring.applicationService(FileWiring.useOutboundPort()));
+  }
 
   public PatchMyInfoHandler(UserApplicationServiceV1 userApplicationService){
     this.userApplicationService = userApplicationService;

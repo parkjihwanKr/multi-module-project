@@ -3,8 +3,9 @@ package com.memecommerce.user.adapters.lambda.cognito.postconfirm;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostConfirmationEvent;
-import com.memecommerce.user.auth.contract.app.AuthApplicationServiceV1;
+import com.memecommerce.user.auth.contract.app.PostConfirmationApplicationServiceV1;
 import com.memecommerce.user.auth.contract.usecase.request.PostConfirmRequest;
+import com.memecommerce.user.wiring.auth.AuthWiring;
 import java.util.Map;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -22,9 +23,13 @@ public class PostConfirmationHandler
   private static final String PHONE_NUMBER = "phone_number";
   private static final String ADDRESS = "address";
   private static final String IDENTITIES = "identities";
-  private final AuthApplicationServiceV1 applicationService;
+  private final PostConfirmationApplicationServiceV1 applicationService;
 
-  public PostConfirmationHandler(AuthApplicationServiceV1 applicationService) {
+  public PostConfirmationHandler() {
+    this(AuthWiring.postConfirmationApplicationService());
+  }
+
+  public PostConfirmationHandler(PostConfirmationApplicationServiceV1 applicationService) {
     this.applicationService =
         Objects.requireNonNull(applicationService, "applicationService must not be null");
   }

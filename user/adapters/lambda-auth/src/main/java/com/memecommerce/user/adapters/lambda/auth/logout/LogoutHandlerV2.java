@@ -10,9 +10,11 @@ import com.memecommerce.common.web.jwt.CookieUtils;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
+import com.memecommerce.session.wiring.SessionWiring;
 import com.memecommerce.user.adapters.lambda.auth.constants.AuthLambdaConstants.Cookie;
 import com.memecommerce.user.auth.contract.app.AuthApplicationServiceV1;
 import com.memecommerce.user.auth.contract.usecase.response.LogoutResponse;
+import com.memecommerce.user.wiring.auth.AuthWiring;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +27,13 @@ import lombok.extern.slf4j.Slf4j;
 public final class LogoutHandlerV2
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final AuthApplicationServiceV1 authApplicationService;
+
+  public LogoutHandlerV2() {
+    this(
+        AuthWiring.applicationService(
+            SessionWiring.sessionQueryOutboundPort(),
+            SessionWiring.sessionCommandOutboundPort()));
+  }
 
   public LogoutHandlerV2(AuthApplicationServiceV1 authApplicationService){
     this.authApplicationService = authApplicationService;

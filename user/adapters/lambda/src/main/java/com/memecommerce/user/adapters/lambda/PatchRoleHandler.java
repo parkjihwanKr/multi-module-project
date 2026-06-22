@@ -11,6 +11,7 @@ import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.file.wiring.FileWiring;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
@@ -19,6 +20,7 @@ import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
 import com.memecommerce.user.contract.app.UserApplicationServiceV1;
 import com.memecommerce.user.contract.usecase.response.PatchRoleResponse;
+import com.memecommerce.user.wiring.UserWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +34,11 @@ import lombok.extern.slf4j.Slf4j;
 public class PatchRoleHandler implements
     RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final UserApplicationServiceV1 userApplicationService;
+
+  public PatchRoleHandler() {
+    this(UserWiring.applicationService(FileWiring.useOutboundPort()));
+  }
+
   public PatchRoleHandler(UserApplicationServiceV1 userApplicationService){
     this.userApplicationService = userApplicationService;
   }

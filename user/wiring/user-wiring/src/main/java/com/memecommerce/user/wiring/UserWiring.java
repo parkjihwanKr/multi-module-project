@@ -6,6 +6,7 @@ import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.user.app.UserApplicationServiceImplV1;
 import com.memecommerce.user.app.policy.PatchUserPolicyImplV1;
 import com.memecommerce.user.app.policy.PatchUserPolicyV1;
+import com.memecommerce.user.auth.contract.app.AuthApplicationServiceV1;
 import com.memecommerce.user.export.infra.UserQueryOutboundPortImplV1;
 import com.memecommerce.user.infra.factory.UserFactory;
 import com.memecommerce.user.infra.generator.PubIdGeneratorImplV1;
@@ -29,6 +30,8 @@ public final class UserWiring {
   private static volatile PubIdGenerator cachedPubIdGenerator;
   private static volatile UserValidator cachedValidator;
   private static volatile UserServiceV1 cachedService;
+  private static volatile UserApplicationServiceV1 userApplicationService;
+  private static volatile AuthApplicationServiceV1 authApplicationService;
   private static volatile UserQueryRepositoryV1 cachedCrudRepo;
   private static volatile UserAtomicRepositoryV1 cachedAtomicRepo;
   private static volatile PatchUserPolicyV1 cachedPatchUserPolicy;

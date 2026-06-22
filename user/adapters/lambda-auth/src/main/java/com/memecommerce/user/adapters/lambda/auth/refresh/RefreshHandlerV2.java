@@ -12,9 +12,11 @@ import com.memecommerce.common.web.response.WebResponses;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
+import com.memecommerce.session.wiring.SessionWiring;
 import com.memecommerce.user.adapters.lambda.auth.constants.AuthLambdaConstants.Cookie;
 import com.memecommerce.user.auth.contract.app.AuthApplicationServiceV1;
 import com.memecommerce.user.auth.contract.usecase.response.RefreshResponse;
+import com.memecommerce.user.wiring.auth.AuthWiring;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -29,6 +31,14 @@ public class RefreshHandlerV2
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final AuthApplicationServiceV1 applicationService;
+
+  public RefreshHandlerV2() {
+    this(
+        AuthWiring.applicationService(
+            SessionWiring.sessionQueryOutboundPort(),
+            SessionWiring.sessionCommandOutboundPort()));
+  }
+
   public RefreshHandlerV2(AuthApplicationServiceV1 applicationService) {
     this.applicationService =
         Objects.requireNonNull(applicationService, "applicationService must not be null");
