@@ -35,6 +35,19 @@ public final class UserInputValidator {
     return ValidationAssert.trimToNull(nickname);
   }
 
+  public static String normalizeNullableGender(String gender) {
+    String normalized = ValidationAssert.trimToNull(gender);
+    if (normalized == null) {
+      return null;
+    }
+
+    String code = normalized.toUpperCase();
+    if (!Set.of("MALE", "FEMALE", "OTHER").contains(code)) {
+      throw new IllegalArgumentException("invalid gender format");
+    }
+    return code;
+  }
+
   public static String normalizeRequiredEmail(String email) {
     ValidationAssert.requireNonNull("email", email);
     ValidationAssert.requireNonBlank("email", email);

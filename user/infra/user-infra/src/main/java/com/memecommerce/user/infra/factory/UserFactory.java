@@ -26,6 +26,8 @@ public class UserFactory {
       String phoneNumber,
       String address,
       Instant now){
+    if (gender == null) gender = Gender.OTHER;
+    if (name == null) name = "아무개";
     return User.builder()
         .sub(sub)
         .email(email)

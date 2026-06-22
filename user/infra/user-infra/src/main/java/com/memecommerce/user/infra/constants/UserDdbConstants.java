@@ -38,6 +38,7 @@ public final class UserDdbConstants {
   public static final String NAME_ADDRESS = "#address";
   public static final String NAME_EMAIL = "#email";
   public static final String NAME_NAME = "#name";
+  public static final String NAME_GENDER = "#gender";
   public static final String NAME_DELETED = "#deleted";
 
   public static final String VALUE_ROLE = ":role";
@@ -48,6 +49,7 @@ public final class UserDdbConstants {
   public static final String VALUE_ADDRESS = ":address";
   public static final String VALUE_EMAIL = ":email";
   public static final String VALUE_NAME = ":name";
+  public static final String VALUE_GENDER = ":gender";
   public static final String VALUE_TRUE = ":true";
   public static final String VALUE_FALSE = ":false";
 
@@ -81,6 +83,8 @@ public final class UserDdbConstants {
       NAME_NICKNAME + " = " + VALUE_NICKNAME;
   public static final String UPDATE_ASSIGN_NAME =
       NAME_NAME + " = " + VALUE_NAME;
+  public static final String UPDATE_ASSIGN_GENDER =
+      NAME_GENDER + " = " + VALUE_GENDER;
   public static final String UPDATE_ASSIGN_PHONE_NUMBER =
       NAME_PHONE_NUMBER + " = " + VALUE_PHONE_NUMBER;
   public static final String UPDATE_ASSIGN_ADDRESS =

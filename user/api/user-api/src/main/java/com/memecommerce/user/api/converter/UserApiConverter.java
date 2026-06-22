@@ -35,7 +35,7 @@ public class UserApiConverter {
   public static PatchUserRequest toPatchRequest(
       String sub, PatchOneDto dto){
     return PatchUserRequest.of(
-        sub, dto.getName(), dto.getNickname(),
+        sub, dto.getName(), dto.getGender(), dto.getNickname(),
         dto.getPhoneNumber(), dto.getAddress(), dto.getEmail());
   }
 

@@ -1,13 +1,6 @@
 name: Deploy GitHub Action IAM
 
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'infra/cfn/gitaction/artifact.yml'
-      - 'infra/cfn/gitaction/cfn.yml'
-      - '.github/workflows/gitaction-iam.yml'
-
   workflow_dispatch:
     inputs:
       github_org:
@@ -58,8 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
-      AWS_CFN_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
-      AWS_ARTIFACT_ROLE: ${{ secrets.AWS_ARTIFACT_ROLE_ARN }}
+      AWS_ROLE: ${{ secrets.AWS_ARTIFACT_ROLE_ARN }}
       GITHUB_ORG: ${{ inputs.github_org || github.event.inputs.github_org || 'parkjihwanKr' }}
       GITHUB_REPO: ${{ inputs.github_repo || github.event.inputs.github_repo || 'multi-module-project' }}
       GITHUB_BRANCH: ${{ inputs.github_branch || github.event.inputs.github_branch || 'master' }}
@@ -69,12 +61,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Configure bootstrap AWS credentials
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: ${{ env.AWS_CFN_ROLE }}
-          role-session-name: bootstrapGitActionArtifact
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: deployGitActionIam
           retry-max-attempts: 3
 
       - name: Bootstrap IAM deployment permissions
@@ -85,11 +77,6 @@ jobs:
           ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
           POLICY_ARN="arn:aws:iam::${ACCOUNT_ID}:policy/gitaction-s3-artifact"
           POLICY_FILE="${RUNNER_TEMP}/gitaction-artifact-bootstrap-policy.json"
-
-          if ! aws iam get-policy --policy-arn "${POLICY_ARN}" >/dev/null 2>&1; then
-            echo "Artifact policy does not exist yet; artifact stack will create it."
-            exit 0
-          fi
 
           jq -n \
             --arg account_id "${ACCOUNT_ID}" \
@@ -337,14 +324,6 @@ jobs:
               GitHubBranch="${GITHUB_BRANCH}" \
               RoleName=gitAction-Artifact \
               ArtifactBucketName="${ARTIFACT_BUCKET_NAME}"
-
-      - name: Configure artifact AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: ${{ env.AWS_ARTIFACT_ROLE }}
-          role-session-name: deployGitActionCfn
-          retry-max-attempts: 6
 
       - name: Deploy cfn role stack
         run: |
