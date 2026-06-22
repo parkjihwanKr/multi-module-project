@@ -16,11 +16,13 @@ import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
 import com.memecommerce.user.contract.app.GetMyInfoApplicationServiceV1;
 import com.memecommerce.user.contract.usecase.response.GetUserResponse;
 import com.memecommerce.user.wiring.getmyinfo.GetMyInfoWiring;
+import lombok.extern.slf4j.Slf4j;
 
 /*
  * Lambda name : get-my-info-adapters-${DeployEnv}
  * Route Path  : GET /v1/users/me
  */
+@Slf4j
 public class GetMyInfoHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final GetMyInfoApplicationServiceV1 applicationService;
@@ -37,7 +39,7 @@ public class GetMyInfoHandler
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     long t0 = System.nanoTime();
     GatewayHttpRequest request = new ApiGwV2RequestAdapter(event);
-
+    log.info("A={}", System.currentTimeMillis() - t0);
     try {
       if ("OPTIONS".equalsIgnoreCase(request.method())) {
         return GatewayResponsesV2.toGateway(GatewayHttpResponse.noContentWithCreds());
@@ -50,7 +52,9 @@ public class GetMyInfoHandler
             "일치하는 sub 데이터가 없습니다.", t0);
       }
 
+      log.info("B={}", System.currentTimeMillis() - t0);
       GetUserResponse userResponse = applicationService.get(sub);
+      log.info("C={}", System.currentTimeMillis() - t0);
       StandardResponse<GetUserResponse> payload = StandardResponse.ok(userResponse);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
     } catch (IllegalArgumentException e) {
