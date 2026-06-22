@@ -13,7 +13,7 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memecommerce-meme-emoji-dev"
+        default: "memeowhub-meme-emoji-dev"
   workflow_call:
     inputs:
       artifact_key:
@@ -26,7 +26,7 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-meme-emoji-dev"
+        default: "memeowhub-meme-emoji-dev"
 
 permissions:
   contents: read
@@ -86,7 +86,7 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/memeemoji/memeemoji.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-meme-emoji-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-meme-emoji-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       RUNTIME: java17

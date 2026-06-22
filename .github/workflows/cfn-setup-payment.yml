@@ -13,7 +13,7 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memecommerce-payment-dev"
+        default: "memeowhub-payment-dev"
   workflow_call:
     inputs:
       artifact_key:
@@ -26,7 +26,7 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-payment-dev"
+        default: "memeowhub-payment-dev"
 
 permissions:
   contents: read
@@ -77,7 +77,7 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/payment/payment.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-payment-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-payment-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
@@ -85,15 +85,15 @@ jobs:
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
       API_NAME: api-payment
-      PAYMENT_TABLE_NAME: memecommerce-payments-dev
-      PAYMENT_OUTBOX_TABLE_NAME: memecommerce-payments-outbox-dev
-      ORDER_TABLE_NAME: memecommerce-orders-dev
-      ORDER_OUTBOX_TABLE_NAME: memecommerce-orders-outbox-dev
-      PRODUCT_TABLE_NAME: memecommerce-products-dev
-      INVENTORY_TABLE_NAME: memecommerce-inventories-dev
-      RESERVATION_TABLE_NAME: memecommerce-reservations-dev
-      EMOJI_TABLE_NAME: memecommerce-emojis-dev
-      MEME_EMOJI_TABLE_NAME: memecommerce-meme-emojis-dev
+      PAYMENT_TABLE_NAME: memeowhub-payments-dev
+      PAYMENT_OUTBOX_TABLE_NAME: memeowhub-payments-outbox-dev
+      ORDER_TABLE_NAME: memeowhub-orders-dev
+      ORDER_OUTBOX_TABLE_NAME: memeowhub-orders-outbox-dev
+      PRODUCT_TABLE_NAME: memeowhub-products-dev
+      INVENTORY_TABLE_NAME: memeowhub-inventories-dev
+      RESERVATION_TABLE_NAME: memeowhub-reservations-dev
+      EMOJI_TABLE_NAME: memeowhub-emojis-dev
+      MEME_EMOJI_TABLE_NAME: memeowhub-meme-emojis-dev
       TOSS_BASE_URL: https://api.tosspayments.com
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:

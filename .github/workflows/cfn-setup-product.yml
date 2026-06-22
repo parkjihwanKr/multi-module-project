@@ -13,7 +13,7 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memecommerce-product-dev"
+        default: "memeowhub-product-dev"
       notification_stack_name:
         description: "Notification CloudFormation stack name"
         required: false
@@ -30,7 +30,7 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-product-dev"
+        default: "memeowhub-product-dev"
       notification_stack_name:
         required: false
         type: string
@@ -85,7 +85,7 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/product/product.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-product-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-product-dev' }}
       NOTIFICATION_STACK_NAME: ${{ inputs.notification_stack_name || github.event.inputs.notification_stack_name || '' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
@@ -93,7 +93,7 @@ jobs:
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
       API_NAME: api-product
-      INVENTORY_TABLE_NAME: memecommerce-inventories-dev
+      INVENTORY_TABLE_NAME: memeowhub-inventories-dev
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
     steps:
       - name: Checkout
@@ -114,7 +114,7 @@ jobs:
           test -n "${DEPLOY_ENV}"
           test -n "${STACK_NAME}"
           if [[ -z "${NOTIFICATION_STACK_NAME}" ]]; then
-            NOTIFICATION_STACK_NAME="memecommerce-notification-${DEPLOY_ENV}"
+            NOTIFICATION_STACK_NAME="memeowhub-notification-${DEPLOY_ENV}"
           fi
           test -n "${NOTIFICATION_STACK_NAME}"
           test -n "${ARTIFACT_KEY}"
@@ -130,7 +130,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${NOTIFICATION_STACK_NAME}" ]]; then
-            NOTIFICATION_STACK_NAME="memecommerce-notification-${DEPLOY_ENV}"
+            NOTIFICATION_STACK_NAME="memeowhub-notification-${DEPLOY_ENV}"
           fi
           NOTIFICATION_TABLE_NAME="$(
             aws cloudformation describe-stacks \

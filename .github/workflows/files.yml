@@ -20,7 +20,7 @@ name: Files
 #      stack_name:
 #        description: "CloudFormation stack name"
 #        required: false
-#        default: "memecommerce-file-dev"
+#        default: "memeowhub-file-dev"
 #      artifact_bucket:
 #        description: "S3 bucket for bootstrap jar"
 #        required: false
@@ -65,7 +65,7 @@ jobs:
     secrets: inherit
     with:
       deploy_env: ${{ inputs.deploy_env || 'dev' }}
-      stack_name: ${{ inputs.stack_name || 'memecommerce-file-dev' }}
+      stack_name: ${{ inputs.stack_name || 'memeowhub-file-dev' }}
       artifact_bucket: ${{ needs.file-adapters.outputs.artifact_bucket || inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
       artifact_key: ${{ needs.file-adapters.outputs.artifact_key || inputs.artifact_key || 'bootstrap/file-adapters.jar' }}
       private_bucket_name: ${{ inputs.private_bucket_name || '' }}

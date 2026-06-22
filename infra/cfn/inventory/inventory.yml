@@ -4,7 +4,7 @@ Description: "memecommerce inventory infrastructure"
 Parameters:
   InventoryTableName:
     Type: String
-    Default: memecommerce-inventories-dev
+    Default: memeowhub-inventories-dev
     Description: "DynamoDB table name for inventory"
 
 Resources:

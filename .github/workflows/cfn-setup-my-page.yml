@@ -13,7 +13,7 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memecommerce-my-page-dev"
+        default: "memeowhub-my-page-dev"
   workflow_call:
     inputs:
       artifact_key:
@@ -26,7 +26,7 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-my-page-dev"
+        default: "memeowhub-my-page-dev"
 
 permissions:
   contents: read
@@ -75,18 +75,18 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/mypage/mypage.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-my-page-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-my-page-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       API_NAME: api-my-page
-      USERS_TABLE_NAME: memecommerce-users-dev
-      CARTS_TABLE_NAME: memecommerce-carts-dev
-      PRODUCTS_TABLE_NAME: memecommerce-products-dev
-      PROMOTIONS_TABLE_NAME: memecommerce-promotions-dev
-      EMOJIS_TABLE_NAME: memecommerce-emojis-dev
-      MEME_EMOJIS_TABLE_NAME: memecommerce-meme-emojis-dev
-      ORDERS_TABLE_NAME: memecommerce-orders-dev
-      COMMERCE_CATALOG_OUTBOX_TABLE_NAME: memecommerce-catalog-outbox-dev
+      USERS_TABLE_NAME: memeowhub-users-dev
+      CARTS_TABLE_NAME: memeowhub-carts-dev
+      PRODUCTS_TABLE_NAME: memeowhub-products-dev
+      PROMOTIONS_TABLE_NAME: memeowhub-promotions-dev
+      EMOJIS_TABLE_NAME: memeowhub-emojis-dev
+      MEME_EMOJIS_TABLE_NAME: memeowhub-meme-emojis-dev
+      ORDERS_TABLE_NAME: memeowhub-orders-dev
+      COMMERCE_CATALOG_OUTBOX_TABLE_NAME: memeowhub-catalog-outbox-dev
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"

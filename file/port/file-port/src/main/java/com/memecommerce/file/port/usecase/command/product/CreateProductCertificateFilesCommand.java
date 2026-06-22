@@ -22,7 +22,7 @@ public final class CreateProductCertificateFilesCommand {
       List<S3ObjectMeta> fileMetaList, String bucketName, String userSub, String type, String pubId) {
 
     ValidationAssert.requireNonNull("fileMetaList", fileMetaList);
-    if (!bucketName.equals("memecommerce-private-bucket"))
+    if (!bucketName.equals("memeowhub-private-bucket"))
       throw new FileCustomException(FileExceptionCode.INVALID_FILE_META);
     ValidationAssert.requireNonBlank("userSub", userSub);
     ValidationAssert.requireNonBlank("type", type);

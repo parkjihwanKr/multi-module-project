@@ -241,7 +241,7 @@ jobs:
 
             if [[ "${DEFAULT_VERSION_ID}" == "${NEW_POLICY_VERSION_ID}" ]] && \
                aws cloudformation describe-stacks \
-                 --stack-name memecommerce-gitaction-artifact \
+                 --stack-name memeowhub-gitaction-artifact \
                  >/dev/null 2>"${RUNNER_TEMP}/describe-artifact-stack.err"; then
               echo "CloudFormation bootstrap permissions are ready."
               break
@@ -273,7 +273,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          STACK_NAME="memecommerce-gitaction-artifact"
+          STACK_NAME="memeowhub-gitaction-artifact"
           TEMPLATE_FILE="infra/cfn/gitaction/artifact.yml"
 
           DESCRIBE_ERROR_FILE="${RUNNER_TEMP}/describe-artifact-stack-status.err"
@@ -334,7 +334,7 @@ jobs:
       - name: Deploy cfn role stack
         run: |
           aws cloudformation deploy \
-            --stack-name memecommerce-gitaction-cfn \
+            --stack-name memeowhub-gitaction-cfn \
             --template-file infra/cfn/gitaction/cfn.yml \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \

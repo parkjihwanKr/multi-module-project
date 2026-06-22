@@ -41,7 +41,7 @@ Resources:
   PlatformOpsLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-platform-ops-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-platform-ops-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -68,7 +68,7 @@ Resources:
   PlatformProvisionedConcurrencySetterFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "memecommerce-platform-provisioned-concurrency-setter-${DeployEnv}"
+      FunctionName: !Sub "memeowhub-platform-provisioned-concurrency-setter-${DeployEnv}"
       Runtime: !Ref Runtime
       Handler: "com.memecommerce.platform.ops.ProvisionedConcurrencySetter::handleRequest"
       Role: !GetAtt PlatformOpsLambdaRole.Arn

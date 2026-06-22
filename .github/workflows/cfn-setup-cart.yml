@@ -13,7 +13,7 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memecommerce-cart-dev"
+        default: "memeowhub-cart-dev"
   workflow_call:
     inputs:
       artifact_key:
@@ -26,7 +26,7 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-cart-dev"
+        default: "memeowhub-cart-dev"
 
 permissions:
   contents: read
@@ -75,15 +75,15 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/cart/cart.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-cart-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-cart-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       API_NAME: api-cart
-      CART_TABLE_NAME: memecommerce-carts-dev
-      USERS_TABLE_NAME: memecommerce-users-dev
-      PRODUCTS_TABLE_NAME: memecommerce-products-dev
-      EMOJIS_TABLE_NAME: memecommerce-emojis-dev
-      MEME_EMOJIS_TABLE_NAME: memecommerce-meme-emojis-dev
+      CART_TABLE_NAME: memeowhub-carts-dev
+      USERS_TABLE_NAME: memeowhub-users-dev
+      PRODUCTS_TABLE_NAME: memeowhub-products-dev
+      EMOJIS_TABLE_NAME: memeowhub-emojis-dev
+      MEME_EMOJIS_TABLE_NAME: memeowhub-meme-emojis-dev
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"

@@ -62,7 +62,7 @@ Resources:
   NotificationTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: !Sub "memecommerce-notifications-${DeployEnv}"
+      TableName: !Sub "memeowhub-notifications-${DeployEnv}"
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1
@@ -156,13 +156,13 @@ Resources:
   NotificationOutboxDlq:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memecommerce-notification-outbox-dlq-${DeployEnv}"
+      QueueName: !Sub "memeowhub-notification-outbox-dlq-${DeployEnv}"
       MessageRetentionPeriod: 1209600
 
   NotificationOutboxQueue:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memecommerce-notification-outbox-${DeployEnv}"
+      QueueName: !Sub "memeowhub-notification-outbox-${DeployEnv}"
       VisibilityTimeout: 180
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt NotificationOutboxDlq.Arn
@@ -171,7 +171,7 @@ Resources:
   NotificationLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-notification-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-notification-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -185,7 +185,7 @@ Resources:
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
       Policies:
-        - PolicyName: !Sub "memecommerce-notification-dynamodb-policy-${DeployEnv}"
+        - PolicyName: !Sub "memeowhub-notification-dynamodb-policy-${DeployEnv}"
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
@@ -221,7 +221,7 @@ Resources:
                 Resource:
                   - !GetAtt NotificationTable.StreamArn
 
-        - PolicyName: !Sub "memecommerce-notification-sqs-policy-${DeployEnv}"
+        - PolicyName: !Sub "memeowhub-notification-sqs-policy-${DeployEnv}"
           PolicyDocument:
             Version: "2012-10-17"
             Statement:

@@ -13,15 +13,15 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memecommerce-order-dev"
+        default: "memeowhub-order-dev"
       orders_table_name:
         description: "Order DynamoDB table name"
         required: false
-        default: "memecommerce-orders-dev"
+        default: "memeowhub-orders-dev"
       order_outbox_table_name:
         description: "Order outbox DynamoDB table name"
         required: false
-        default: "memecommerce-orders-outbox-dev"
+        default: "memeowhub-orders-outbox-dev"
   workflow_call:
     inputs:
       artifact_key:
@@ -34,15 +34,15 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-order-dev"
+        default: "memeowhub-order-dev"
       orders_table_name:
         required: false
         type: string
-        default: "memecommerce-orders-dev"
+        default: "memeowhub-orders-dev"
       order_outbox_table_name:
         required: false
         type: string
-        default: "memecommerce-orders-outbox-dev"
+        default: "memeowhub-orders-outbox-dev"
 
 permissions:
   contents: read
@@ -99,18 +99,18 @@ jobs:
       AWS_ROLE: ${{ secrets.AWS_CFN_ROLE_ARN }}
       TEMPLATE_FILE: infra/cfn/order/order.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-order-dev' }}
-      ORDERS_TABLE_NAME: ${{ inputs.orders_table_name || github.event.inputs.orders_table_name || 'memecommerce-orders-dev' }}
-      ORDER_OUTBOX_TABLE_NAME: ${{ inputs.order_outbox_table_name || github.event.inputs.order_outbox_table_name || 'memecommerce-orders-outbox-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-order-dev' }}
+      ORDERS_TABLE_NAME: ${{ inputs.orders_table_name || github.event.inputs.orders_table_name || 'memeowhub-orders-dev' }}
+      ORDER_OUTBOX_TABLE_NAME: ${{ inputs.order_outbox_table_name || github.event.inputs.order_outbox_table_name || 'memeowhub-orders-outbox-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
       TOSS_BASE_URL: https://api.tosspayments.com
-      PAYMENT_TABLE_NAME: memecommerce-payments-dev
-      PAYMENT_OUTBOX_TABLE_NAME: memecommerce-payments-outbox-dev
-      PRODUCT_TABLE_NAME: memecommerce-products-dev
-      INVENTORY_TABLE_NAME: memecommerce-inventories-dev
-      RESERVATION_TABLE_NAME: memecommerce-reservations-dev
+      PAYMENT_TABLE_NAME: memeowhub-payments-dev
+      PAYMENT_OUTBOX_TABLE_NAME: memeowhub-payments-outbox-dev
+      PRODUCT_TABLE_NAME: memeowhub-products-dev
+      INVENTORY_TABLE_NAME: memeowhub-inventories-dev
+      RESERVATION_TABLE_NAME: memeowhub-reservations-dev
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"

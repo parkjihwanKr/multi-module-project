@@ -23,7 +23,7 @@ public final class InventoryReservationWiring {
 
   private static final String ENV_TABLE =
       Optional.ofNullable(System.getenv("RESERVATION_TABLE_NAME"))
-          .orElse(System.getenv().getOrDefault("ENV_TABLE", "memecommerce-inventory"));
+          .orElse(System.getenv().getOrDefault("ENV_TABLE", "memeowhub-inventory"));
 
   private static volatile InventoryReservationFactory cachedInventoryReservationFactory;
   private static volatile InventoryReservationCommandOutboundPortV1 cachedCommandOutboundPort;

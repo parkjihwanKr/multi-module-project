@@ -93,10 +93,10 @@ public final class PromotionWiring {
 
   private static final String PROMOTION_TABLE =
       Optional.ofNullable(System.getenv("PROMOTION_TABLE"))
-          .orElse("memecommerce-promotions");
+          .orElse("memeowhub-promotions");
   private static final String DAILY_PROMOTION_PERFORMANCE_TABLE =
       Optional.ofNullable(System.getenv("DAILY_PROMOTION_PERFORMANCE_TABLE"))
-          .orElse("memecommerce-daily-promotion-performances");
+          .orElse("memeowhub-daily-promotion-performances");
 
   private static volatile PromotionFactory cachedFactory;
   private static volatile DailyPromotionPerformanceFactory cachedDailyPerformanceFactory;

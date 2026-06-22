@@ -10,16 +10,16 @@ Parameters:
     Default: "dev"
   PostTableName:
     Type: String
-    Default: "memecommerce-posts-dev"
+    Default: "memeowhub-posts-dev"
   UsersTableName:
     Type: String
-    Default: "memecommerce-users-dev"
+    Default: "memeowhub-users-dev"
   FileTableName:
     Type: String
-    Default: "memecommerce-files-dev"
+    Default: "memeowhub-files-dev"
   FileOutboxTableName:
     Type: String
-    Default: "memecommerce-file-outbox-dev"
+    Default: "memeowhub-file-outbox-dev"
   FileOutboxQueueUrl:
     Type: String
     Default: ""
@@ -124,7 +124,7 @@ Resources:
   PostLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-post-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-post-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -182,7 +182,7 @@ Resources:
                   - sqs:GetQueueAttributes
                   - sqs:GetQueueUrl
                 Resource:
-                  - !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:memecommerce-file-*"
+                  - !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:memeowhub-file-*"
 
   PostHttpApi:
     Type: AWS::ApiGatewayV2::Api

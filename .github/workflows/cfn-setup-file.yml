@@ -10,7 +10,7 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: true
-        default: "memecommerce-file-dev"
+        default: "memeowhub-file-dev"
       artifact_bucket:
         description: "S3 bucket for bootstrap jar (must already exist)"
         required: true
@@ -36,7 +36,7 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-file-dev"
+        default: "memeowhub-file-dev"
       artifact_bucket:
         required: false
         type: string
@@ -74,7 +74,7 @@ jobs:
       TEMPLATE_FILE: infra/cfn/file/file.yml
 
       DEPLOY_ENV: ${{ inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || 'memecommerce-file-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || 'memeowhub-file-dev' }}
 
       ARTIFACT_BUCKET: ${{ inputs.artifact_bucket || 'maven-meme-commerce-apne2' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || 'bootstrap/file-adapters.jar' }}
@@ -115,12 +115,12 @@ jobs:
 
           PRIVATE_BUCKET_NAME="${PRIVATE_BUCKET_NAME_INPUT}"
           if [[ -z "${PRIVATE_BUCKET_NAME}" ]]; then
-            PRIVATE_BUCKET_NAME="memecommerce-file-private-${DEPLOY_ENV}-${ACCOUNT_ID}"
+            PRIVATE_BUCKET_NAME="memeowhub-file-private-${DEPLOY_ENV}-${ACCOUNT_ID}"
           fi
 
           PUBLIC_BUCKET_NAME="${PUBLIC_BUCKET_NAME_INPUT}"
           if [[ -z "${PUBLIC_BUCKET_NAME}" ]]; then
-            PUBLIC_BUCKET_NAME="memecommerce-file-public-${DEPLOY_ENV}-${ACCOUNT_ID}"
+            PUBLIC_BUCKET_NAME="memeowhub-file-public-${DEPLOY_ENV}-${ACCOUNT_ID}"
           fi
 
           echo "PRIVATE_BUCKET_NAME=${PRIVATE_BUCKET_NAME}" >> "$GITHUB_ENV"

@@ -10,28 +10,28 @@ Parameters:
     Default: "dev"
   UsersTableName:
     Type: String
-    Default: "memecommerce-users-dev"
+    Default: "memeowhub-users-dev"
   CartsTableName:
     Type: String
-    Default: "memecommerce-carts-dev"
+    Default: "memeowhub-carts-dev"
   ProductsTableName:
     Type: String
-    Default: "memecommerce-products-dev"
+    Default: "memeowhub-products-dev"
   PromotionsTableName:
     Type: String
-    Default: "memecommerce-promotions-dev"
+    Default: "memeowhub-promotions-dev"
   EmojisTableName:
     Type: String
-    Default: "memecommerce-emojis-dev"
+    Default: "memeowhub-emojis-dev"
   MemeEmojisTableName:
     Type: String
-    Default: "memecommerce-meme-emojis-dev"
+    Default: "memeowhub-meme-emojis-dev"
   OrdersTableName:
     Type: String
-    Default: "memecommerce-orders-dev"
+    Default: "memeowhub-orders-dev"
   CommerceCatalogOutboxTableName:
     Type: String
-    Default: "memecommerce-catalog-outbox-dev"
+    Default: "memeowhub-catalog-outbox-dev"
   ArtifactBucket:
     Type: String
     Description: "S3 bucket containing my-page adapters jar"
@@ -52,7 +52,7 @@ Resources:
   MyPageLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-my-page-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-my-page-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:

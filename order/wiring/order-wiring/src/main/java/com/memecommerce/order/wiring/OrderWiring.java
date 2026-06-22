@@ -82,11 +82,11 @@ public class OrderWiring {
   private static final String ORDERS_TABLE =
       Optional.ofNullable(System.getenv("ORDERS_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ORDER_TABLE_NAME")))
-          .orElse("memecommerce-orders");
+          .orElse("memeowhub-orders");
   private static final String OUTBOX_ORDERS_TABLE =
       Optional.ofNullable(System.getenv("OUTBOX_ORDERS_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ORDER_OUTBOX_TABLE_NAME")))
-          .orElse("memecommerce-orders-outbox");
+          .orElse("memeowhub-orders-outbox");
   private static final String ORDER_OUTBOX_QUEUE_URL =
       Optional.ofNullable(System.getenv("ORDER_OUTBOX_QUEUE_URL"))
           .orElse("orders.outbox.fifo");

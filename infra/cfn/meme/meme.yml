@@ -65,7 +65,7 @@ Resources:
   MemeTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: !Sub "memecommerce-meme-${DeployEnv}"
+      TableName: !Sub "memeowhub-meme-${DeployEnv}"
       ProvisionedThroughput:
         ReadCapacityUnits: 1
         WriteCapacityUnits: 1
@@ -104,7 +104,7 @@ Resources:
   MemeLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-meme-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-meme-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -118,7 +118,7 @@ Resources:
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
       Policies:
-        - PolicyName: !Sub "memecommerce-meme-dynamodb-policy-${DeployEnv}"
+        - PolicyName: !Sub "memeowhub-meme-dynamodb-policy-${DeployEnv}"
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
@@ -168,7 +168,7 @@ Resources:
         DetailedMetricsEnabled: true
 
   # 2) meme Lambda 함수들
-  #   2-1) 현재 meme BC 함수명은 "memecommerce-" prefix 없이 "<action>-meme-adapters-${DeployEnv}" 규칙을 사용
+  #   2-1) 현재 meme BC 함수명은 "memeowhub-" prefix 없이 "<action>-meme-adapters-${DeployEnv}" 규칙을 사용
   #   2-2) 따라서 CFN deploy role은 lambda:GetFunction / UpdateFunction* 권한에서 이 naming 패턴을 반드시 포함해야 함
   #   2-3) stack create/update 실패 시에는 CloudFormation 이벤트에서 해당 FunctionName 기준으로 AccessDenied 여부를 먼저 확인
   CreateMemeFunction:

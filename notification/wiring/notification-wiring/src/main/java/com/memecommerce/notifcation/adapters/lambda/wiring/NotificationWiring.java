@@ -32,7 +32,7 @@ public final class NotificationWiring {
 
   private static final String NOTIFICATION_TABLE_NAME =
       Optional.ofNullable(System.getenv("NOTIFICATION_TABLE_NAME"))
-          .orElse("memecommerce-notifications");
+          .orElse("memeowhub-notifications");
 
   private static final String NOTIFICATION_OUTBOX_QUEUE_URL =
       Optional.ofNullable(System.getenv("NOTIFICATION_OUTBOX_QUEUE_URL"))

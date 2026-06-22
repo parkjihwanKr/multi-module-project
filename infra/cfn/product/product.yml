@@ -27,7 +27,7 @@ Parameters:
     Default: 30
   InventoryTableName:
     Type: String
-    Default: "memecommerce-inventories-dev"
+    Default: "memeowhub-inventories-dev"
   NotificationTableName:
     Type: String
     Description: "Notification table name required by product lambdas"
@@ -40,11 +40,11 @@ Conditions:
     - !Equals [!Ref DeployEnv, "production"]
 
 Resources:
-  # 0) DynamoDB: memecommerce-products (Entity의 indexNames 그대로 반영)
+  # 0) DynamoDB: memeowhub-products (Entity의 indexNames 그대로 반영)
   ProductsTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: memecommerce-products-dev
+      TableName: memeowhub-products-dev
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 5
@@ -154,13 +154,13 @@ Resources:
   ProductDraftCreatedDlq:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memecommerce-product-draft-created-dlq-${DeployEnv}"
+      QueueName: !Sub "memeowhub-product-draft-created-dlq-${DeployEnv}"
       MessageRetentionPeriod: 1209600
 
   ProductDraftCreatedQueue:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "memecommerce-product-draft-created-${DeployEnv}"
+      QueueName: !Sub "memeowhub-product-draft-created-${DeployEnv}"
       VisibilityTimeout: 180
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt ProductDraftCreatedDlq.Arn
@@ -170,7 +170,7 @@ Resources:
   ProductLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-product-lambda-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-product-lambda-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -265,8 +265,8 @@ Resources:
                   - dynamodb:TransactWriteItems
                   - dynamodb:TransactGetItems
                 Resource:
-                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memecommerce-products"
-                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memecommerce-products-outbox"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-products"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/memeowhub-products-outbox"
 
   # 2) HTTP API
   ProductHttpApi:

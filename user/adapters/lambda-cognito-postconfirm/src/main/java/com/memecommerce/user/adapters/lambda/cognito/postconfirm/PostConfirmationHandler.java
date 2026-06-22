@@ -59,7 +59,8 @@ public class PostConfirmationHandler
       return event;
     }
 
-    applicationService.postConfirm(toPostConfirmRequest(
+    applicationService.postConfirm(
+        toPostConfirmRequest(
         sub, email, attrs.get(NICKNAME), attrs.get(NAME),
         attrs.get(GENDER), attrs.get(PHONE_NUMBER),
         attrs.get(ADDRESS), attrs.get(IDENTITIES)));

@@ -17,7 +17,7 @@ on:
       stack_name:
         description: "CloudFormation stack name"
         required: false
-        default: "memecommerce-user-dev"
+        default: "memeowhub-user-dev"
   workflow_call:
     inputs:
       artifact_key:
@@ -33,7 +33,7 @@ on:
       stack_name:
         required: false
         type: string
-        default: "memecommerce-user-dev"
+        default: "memeowhub-user-dev"
 
 permissions:
   contents: read
@@ -92,7 +92,7 @@ jobs:
       TEMPLATE_FILE: infra/cfn/user/user.yml
       SESSION_TEMPLATE_FILE: infra/cfn/session/session.yml
       DEPLOY_ENV: ${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
-      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memecommerce-user-dev' }}
+      STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-user-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
       AUTH_ARTIFACT_KEY: ${{ inputs.auth_artifact_key || github.event.inputs.auth_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
@@ -106,8 +106,8 @@ jobs:
       HOSTED_ZONE_NAME: memeowhub.com
       API_CERTIFICATE_ARN: ${{ secrets.API_CERTIFICATE_ARN_DEV }}
       CREATE_CUSTOM_DOMAIN: "true"
-      AUTH_STACK_NAME: memecommerce-auth-dev
-      SESSION_STACK_NAME: memecommerce-session-${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
+      AUTH_STACK_NAME: memeowhub-auth-dev
+      SESSION_STACK_NAME: memeowhub-session-${{ inputs.deploy_env || github.event.inputs.deploy_env || 'dev' }}
       COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN_DEV }}
       COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID_DEV }}
       REDIRECT_URI: https://api.prod.memeowhub.com/v1/auth/callback
@@ -176,6 +176,23 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: cfnSetupUserDeploy
+
+      - name: Resolve user stack deployment mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          STACK_LOOKUP_ERROR="${RUNNER_TEMP}/user-stack-lookup.err"
+          if aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" >/dev/null 2>"${STACK_LOOKUP_ERROR}"; then
+            echo "STACK_DEPLOY_MODE=update" >> "${GITHUB_ENV}"
+            echo "Existing stack detected: only CloudFormation changes will be updated."
+          elif grep -q "does not exist" "${STACK_LOOKUP_ERROR}"; then
+            echo "STACK_DEPLOY_MODE=create" >> "${GITHUB_ENV}"
+            echo "Stack does not exist: CloudFormation will create it."
+          else
+            cat "${STACK_LOOKUP_ERROR}" >&2
+            exit 1
+          fi
 
       - name: Wait for CFN KMS permissions
         shell: bash
@@ -250,12 +267,19 @@ jobs:
             --output json 2>/dev/null || echo '[]')"
 
           STACK_CLIENT_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolClientId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
+          STACK_USER_POOL_ID="$(jq -r '.[] | select(.OutputKey=="UserPoolId") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
           STACK_HOSTED_UI_DOMAIN="$(jq -r '.[] | select(.OutputKey=="UserPoolHostedUiDomain") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
           STACK_DOMAIN_NAME="$(jq -r '.[] | select(.OutputKey=="UserPoolDomainName") | .OutputValue // empty' <<< "${AUTH_OUTPUTS}")"
 
           if [[ -n "${STACK_CLIENT_ID}" ]]; then
             echo "COGNITO_CLIENT_ID=${STACK_CLIENT_ID}" >> "${GITHUB_ENV}"
           fi
+
+          if [[ -z "${STACK_USER_POOL_ID}" ]]; then
+            echo "UserPoolId output is missing from ${AUTH_STACK_NAME}"
+            exit 1
+          fi
+          echo "COGNITO_USER_POOL_ID=${STACK_USER_POOL_ID}" >> "${GITHUB_ENV}"
 
           if [[ -n "${STACK_HOSTED_UI_DOMAIN}" ]]; then
             echo "COGNITO_DOMAIN=${STACK_HOSTED_UI_DOMAIN}" >> "${GITHUB_ENV}"
@@ -296,6 +320,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          echo "CloudFormation deployment mode: ${STACK_DEPLOY_MODE}"
           aws cloudformation deploy \
             --stack-name "${STACK_NAME}" \
             --template-file "${TEMPLATE_FILE}" \
@@ -319,6 +344,7 @@ jobs:
               CreateCustomDomain="${CREATE_CUSTOM_DOMAIN}" \
               CognitoDomain="${COGNITO_DOMAIN}" \
               CognitoClientId="${COGNITO_CLIENT_ID}" \
+              CognitoUserPoolId="${COGNITO_USER_POOL_ID}" \
               RedirectUri="${REDIRECT_URI}" \
               RedirectAfterLogin="${REDIRECT_AFTER_LOGIN}" \
               RedirectAfterLogout="${REDIRECT_AFTER_LOGOUT}" \

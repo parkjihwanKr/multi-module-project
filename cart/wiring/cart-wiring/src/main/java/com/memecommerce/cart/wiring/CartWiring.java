@@ -37,7 +37,7 @@ public class CartWiring {
   private CartWiring(){}
   private static final String CARTS_TABLE =
       Optional.ofNullable(System.getenv("CARTS_TABLE"))
-          .orElse("memecommerce-carts");
+          .orElse("memeowhub-carts");
 
   private static volatile DynamoDbClient cachedDdb;
   private static volatile CartFactory cachedFactory;

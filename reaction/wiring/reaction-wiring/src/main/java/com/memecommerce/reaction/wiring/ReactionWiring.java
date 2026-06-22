@@ -40,7 +40,7 @@ public class ReactionWiring {
   private static final String ENV_TABLE =
       Optional.ofNullable(System.getenv("REACTION_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
-          .orElse("memecommerce-reactions");
+          .orElse("memeowhub-reactions");
 
   private static volatile ReactionFactory cachedFactory;
   private static volatile ReactionValidator cachedValidator;

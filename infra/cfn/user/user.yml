@@ -80,6 +80,10 @@ Parameters:
     Default: ""
     Description: "Cognito user pool client id"
 
+  CognitoUserPoolId:
+    Type: String
+    Description: "Cognito user pool id used by the HTTP API JWT authorizer"
+
   RedirectUri:
     Type: String
     Default: ""
@@ -122,7 +126,7 @@ Resources:
   UserTableReadPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      ManagedPolicyName: !Sub "memecommerce-user-read-${DeployEnv}"
+      ManagedPolicyName: !Sub "memeowhub-user-read-${DeployEnv}"
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -138,7 +142,7 @@ Resources:
   UserTableWritePolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      ManagedPolicyName: !Sub "memecommerce-user-write-${DeployEnv}"
+      ManagedPolicyName: !Sub "memeowhub-user-write-${DeployEnv}"
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -157,7 +161,7 @@ Resources:
   SessionCreatePolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      ManagedPolicyName: !Sub "memecommerce-session-create-${DeployEnv}"
+      ManagedPolicyName: !Sub "memeowhub-session-create-${DeployEnv}"
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -171,7 +175,7 @@ Resources:
   SessionRefreshPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      ManagedPolicyName: !Sub "memecommerce-session-refresh-${DeployEnv}"
+      ManagedPolicyName: !Sub "memeowhub-session-refresh-${DeployEnv}"
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -191,7 +195,7 @@ Resources:
   SessionLogoutPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      ManagedPolicyName: !Sub "memecommerce-session-logout-${DeployEnv}"
+      ManagedPolicyName: !Sub "memeowhub-session-logout-${DeployEnv}"
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -209,7 +213,7 @@ Resources:
   AuthCallbackLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-auth-callback-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-auth-callback-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -224,7 +228,7 @@ Resources:
   LoginLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-login-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-login-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -238,7 +242,7 @@ Resources:
   GetMyInfoLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-get-my-info-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-get-my-info-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -253,7 +257,7 @@ Resources:
   LogoutLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-logout-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-logout-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -268,7 +272,7 @@ Resources:
   PatchMyInfoLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-patch-my-info-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-patch-my-info-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -283,7 +287,7 @@ Resources:
   PatchRoleLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-patch-role-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-patch-role-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -298,7 +302,7 @@ Resources:
   SoftDeleteUserLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-soft-delete-user-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-soft-delete-user-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -313,7 +317,7 @@ Resources:
   RestoreUserLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-restore-user-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-restore-user-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -328,7 +332,7 @@ Resources:
   RefreshLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-refresh-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-refresh-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -344,7 +348,7 @@ Resources:
   HealthCheckUserLambdaRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub "memecommerce-user-health-role-${DeployEnv}"
+      RoleName: !Sub "memeowhub-user-health-role-${DeployEnv}"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -363,7 +367,7 @@ Resources:
   UserTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: !Sub "memecommerce-users-${DeployEnv}"
+      TableName: !Sub "memeowhub-users-${DeployEnv}"
       BillingMode: PROVISIONED
       ProvisionedThroughput:
         ReadCapacityUnits: 1
@@ -446,6 +450,19 @@ Resources:
           - Authorization
         AllowCredentials: true
         MaxAge: 3600
+
+  UserJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref UserHttpApi
+      Name: !Sub "user-jwt-authorizer-${DeployEnv}"
+      AuthorizerType: JWT
+      IdentitySource:
+        - "$request.header.Authorization"
+      JwtConfiguration:
+        Audience:
+          - !Ref CognitoClientId
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
 
   # HTTP API stage
   UserHttpStage:
@@ -563,9 +580,24 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           USERS_TABLE: !Ref UserTable
+
+  GetMyInfoAdaptersVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetMyInfoAdaptersFn
+      Description: !Sub "get-my-info artifact ${ArtifactKey}"
+
+  GetMyInfoAdaptersAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetMyInfoAdaptersFn
+      FunctionVersion: !GetAtt GetMyInfoAdaptersVersion.Version
 
   # Logout lambda
   LogoutAdaptersFn:
@@ -742,7 +774,9 @@ Resources:
     Properties:
       ApiId: !Ref UserHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetMyInfoAdaptersFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref GetMyInfoAdaptersAlias
       PayloadFormatVersion: "2.0"
 
   # GET /v1/users/me
@@ -751,6 +785,8 @@ Resources:
     Properties:
       ApiId: !Ref UserHttpApi
       RouteKey: "GET /v1/users/me"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegGetMyInfo}"
 
   # Logout integration
@@ -785,6 +821,8 @@ Resources:
     Properties:
       ApiId: !Ref UserHttpApi
       RouteKey: "PATCH /v1/users/me"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchMyInfo}"
 
   # Patch role integration
@@ -802,6 +840,8 @@ Resources:
     Properties:
       ApiId: !Ref UserHttpApi
       RouteKey: "PATCH /v1/users/role"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchRole}"
 
   # Soft delete user integration
@@ -819,6 +859,8 @@ Resources:
     Properties:
       ApiId: !Ref UserHttpApi
       RouteKey: "PATCH /v1/users/softDelete"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegSoftDeleteUser}"
 
   # Restore user integration
@@ -836,6 +878,8 @@ Resources:
     Properties:
       ApiId: !Ref UserHttpApi
       RouteKey: "PATCH /v1/users/restore"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegRestoreUser}"
 
   # Refresh integration
@@ -895,7 +939,7 @@ Resources:
   PermissionGetMyInfo:
     Type: AWS::Lambda::Permission
     Properties:
-      FunctionName: !Ref GetMyInfoAdaptersFn
+      FunctionName: !Ref GetMyInfoAdaptersAlias
       Action: lambda:InvokeFunction
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"

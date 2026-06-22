@@ -82,7 +82,7 @@ Resources:
               - iam:UntagPolicy
             Resource:
               - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/gitaction-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memecommerce-gitaction-*"
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/memeowhub-gitaction-*"
           - Sid: ListGitActionPolicies
             Effect: Allow
             Action:

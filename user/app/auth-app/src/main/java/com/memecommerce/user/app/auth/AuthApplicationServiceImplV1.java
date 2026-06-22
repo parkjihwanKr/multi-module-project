@@ -114,6 +114,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
     return RefreshResponse.of(
         "session refreshed",
+        result.getAccessToken(),
         newSessionSnapshot.getSessionId(),
         (int) newSessionSnapshot.getRefreshTtl(),
         result.getCookieDomain());

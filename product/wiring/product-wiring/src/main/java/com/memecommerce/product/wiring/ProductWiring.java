@@ -70,14 +70,14 @@ public final class ProductWiring {
   }
 
   private static final String PRODUCT_TABLE = Optional.ofNullable(System.getenv("PRODUCTS_TABLE"))
-      .orElse("memecommerce-products");
+      .orElse("memeowhub-products");
 
   private static final String INVENTORY_TABLE = Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
-      .orElse("memecommerce-inventory");
+      .orElse("memeowhub-inventory");
 
   private static final String COMMERCE_CATALOG_OUTBOX_TABLE
       = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE "))
-      .orElse("memecommerce-catalog-outbox");
+      .orElse("memeowhub-catalog-outbox");
 
   private static final String PRODUCT_DRAFT_EVENT_QUEUE_URL =
       Optional.ofNullable(System.getenv("PRODUCT_DRAFT_EVENT_QUEUE_URL"))

@@ -39,7 +39,7 @@ public final class UserWiring {
   private static volatile UserQueryOutboundPortV1 cachedPort;
   private static final String ENV_TABLE
       = Optional.ofNullable(System.getenv("USERS_TABLE"))
-      .orElse("memecommerce-users");
+      .orElse("memeowhub-users");
 
   private static DynamoDbClient ddbClient() {
     return AwsClients.DDB;
