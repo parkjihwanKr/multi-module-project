@@ -37,9 +37,9 @@ public class GetMyInfoHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
-    long t0 = System.nanoTime();
+    long startedAtNanos = System.nanoTime();
     GatewayHttpRequest request = new ApiGwV2RequestAdapter(event);
-    log.info("A={}", System.currentTimeMillis() - t0);
+    log.info("[GetMyInfo] request adapted. elapsedMs={}", elapsedMillis(startedAtNanos));
     try {
       if ("OPTIONS".equalsIgnoreCase(request.method())) {
         return GatewayResponsesV2.toGateway(GatewayHttpResponse.noContentWithCreds());
@@ -49,18 +49,24 @@ public class GetMyInfoHandler
       if (sub == null || sub.isBlank()) {
         return ApiErrorResponses.forbidden(
             ErrorCode.FORBIDDEN.getCode(),
-            "일치하는 sub 데이터가 없습니다.", t0);
+            "일치하는 sub 데이터가 없습니다.", startedAtNanos);
       }
 
-      log.info("B={}", System.currentTimeMillis() - t0);
+      log.info("[GetMyInfo] authentication completed. elapsedMs={}",
+          elapsedMillis(startedAtNanos));
       GetUserResponse userResponse = applicationService.get(sub);
-      log.info("C={}", System.currentTimeMillis() - t0);
+      log.info("[GetMyInfo] application service completed. elapsedMs={}",
+          elapsedMillis(startedAtNanos));
       StandardResponse<GetUserResponse> payload = StandardResponse.ok(userResponse);
-      return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());
+      return ApiSuccessResponses.ok(payload, startedAtNanos, context.getAwsRequestId());
     } catch (IllegalArgumentException e) {
-      return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), t0);
+      return ApiErrorResponses.badRequest("BAD_REQUEST", e.getMessage(), startedAtNanos);
     } catch (Exception e) {
-      return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), t0);
+      return ApiErrorResponses.serverError("SERVER-ERROR", e.getMessage(), startedAtNanos);
     }
+  }
+
+  private static long elapsedMillis(long startedAtNanos) {
+    return (System.nanoTime() - startedAtNanos) / 1_000_000;
   }
 }
