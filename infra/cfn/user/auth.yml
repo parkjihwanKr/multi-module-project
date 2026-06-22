@@ -307,7 +307,7 @@ Resources:
       UserPoolId: !Ref UserPool
       ProviderDetails:
         attributes_request_method: GET
-        authorize_scopes: "openid profile_nickname account_email name gender phone_number shipping_address"
+        authorize_scopes: "openid profile_nickname account_email"
         client_id: !Ref KakaoClientId
         client_secret: !Ref KakaoClientSecret
         oidc_issuer: "https://kauth.kakao.com"
@@ -319,10 +319,6 @@ Resources:
         # sub와 identities는 Cognito가 federated user에 자동 생성한다.
         email: email
         nickname: nickname
-        name: name
-        gender: gender
-        phone_number: phone_number
-        address: shipping_address
         username: sub
 
   # Cognito Hosted UI Domain

@@ -9,6 +9,7 @@ public class PatchUserRequest {
 
   private final String sub;
   private final String name;
+  private final String gender;
   private final String nickname;
   private final String phoneNumber;
   private final String address;
@@ -16,10 +17,11 @@ public class PatchUserRequest {
 
   @Builder
   private PatchUserRequest(
-      String sub, String name, String nickname,
+      String sub, String name, String gender, String nickname,
       String phoneNumber, String address, String email) {
     this.sub = UserInputValidator.normalizeRequiredSub(sub);
     this.name = UserInputValidator.normalizeNullableName(name);
+    this.gender = UserInputValidator.normalizeNullableGender(gender);
     this.nickname = UserInputValidator.normalizeNullableNickname(nickname);
     this.phoneNumber = UserInputValidator.normalizeNullablePhoneNumber(phoneNumber);
     this.address = UserInputValidator.normalizeNullableAddress(address);
@@ -27,11 +29,12 @@ public class PatchUserRequest {
   }
 
   public static PatchUserRequest of(
-      String sub, String name, String nickname,
+      String sub, String name, String gender, String nickname,
       String phoneNumber, String address, String email) {
     return PatchUserRequest.builder()
         .sub(sub)
         .name(name)
+        .gender(gender)
         .nickname(nickname)
         .phoneNumber(phoneNumber)
         .address(address)

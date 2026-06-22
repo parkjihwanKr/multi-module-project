@@ -229,6 +229,15 @@ public class UserAtomicRepositoryImplV1 implements UserAtomicRepositoryV1 {
         values,
         update);
     appendTextUpdate(
+        command.getGender() == null ? null : command.getGender().getCode(),
+        UserDdbConstants.NAME_GENDER,
+        UserDdbConstants.FIELD_GENDER,
+        UserDdbConstants.VALUE_GENDER,
+        UserDdbConstants.UPDATE_ASSIGN_GENDER,
+        names,
+        values,
+        update);
+    appendTextUpdate(
         command.getPhoneNumber(),
         UserDdbConstants.NAME_PHONE_NUMBER,
         UserDdbConstants.FIELD_PHONE_NUMBER,

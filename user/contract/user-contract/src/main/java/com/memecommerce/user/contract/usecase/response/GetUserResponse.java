@@ -9,6 +9,7 @@ import lombok.Getter;
 public class GetUserResponse {
 
   private final String name;
+  private final String gender;
   private final String nickname;
   private final String phoneNumber;
   private final String address;
@@ -16,9 +17,10 @@ public class GetUserResponse {
 
   @Builder
   private GetUserResponse(
-      String name, String nickname, String phoneNumber,
+      String name, String gender, String nickname, String phoneNumber,
       String address, String email) {
     this.name = PiiMasker.maskName(name);
+    this.gender = gender;
     this.nickname = nickname;
     this.phoneNumber = PiiMasker.maskPhoneNumber(phoneNumber);
     this.address = PiiMasker.maskAddress(address);
@@ -28,6 +30,7 @@ public class GetUserResponse {
   public static GetUserResponse from(User user) {
     return GetUserResponse.builder()
         .name(user.getName())
+        .gender(user.getGender() == null ? null : user.getGender().getCode())
         .nickname(user.getNickname())
         .phoneNumber(user.getPhoneNumber())
         .address(user.getAddress())
