@@ -1,4 +1,4 @@
-package com.memecommerce.mypage.port.usecase.request;
+package com.memecommerce.mypage.contract.usecase.request;
 
 import lombok.Builder;
 import lombok.Getter;

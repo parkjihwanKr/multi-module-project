@@ -10,7 +10,6 @@ include(
         ":common:types",
         ":common:utils",
         ":common:web",
-        ":common:wiring"
 )
 
 include(
@@ -366,14 +365,12 @@ include(
 
 include(
         ":my-page",
-        ":my-page:port",
-        ":my-page:port:my-page-port",
+        ":my-page:contract",
+        ":my-page:contract:my-page-contract",
         ":my-page:app",
         ":my-page:app:my-page-app",
         ":my-page:api",
         ":my-page:api:my-page-api",
-        ":my-page:port",
-        ":my-page:port:my-page-port",
         ":my-page:wiring",
         ":my-page:wiring:my-page-wiring",
         ":my-page:adapters",

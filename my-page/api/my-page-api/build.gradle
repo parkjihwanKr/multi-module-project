@@ -1,0 +1,4 @@
+dependencies {
+    api project(":my-page:contract:my-page-contract")
+    api project(":common:api")
+}

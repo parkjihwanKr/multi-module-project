@@ -24,7 +24,7 @@ import com.memecommerce.meme.wiring.MemeWiring;
 import com.memecommerce.memeemoji.port.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
-import com.memecommerce.mypage.port.app.MyPageApplicationServiceV1;
+import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
 import com.memecommerce.mypage.wiring.MyPageWiring;
 import com.memecommerce.notifcation.adapters.lambda.wiring.NotificationWiring;
 import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;

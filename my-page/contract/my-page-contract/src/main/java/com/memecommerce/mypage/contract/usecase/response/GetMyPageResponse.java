@@ -1,4 +1,4 @@
-package com.memecommerce.mypage.port.usecase.response;
+package com.memecommerce.mypage.contract.usecase.response;
 
 import java.util.List;
 import java.util.Map;

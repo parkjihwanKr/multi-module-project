@@ -4,16 +4,30 @@ plugins {
 }
 
 dependencies {
-    implementation project(':common:api')
     implementation project(':common:domain')
     implementation project(':common:error')
     implementation project(':common:web')
     implementation project(':common:types')
 
     implementation project(":my-page:api:my-page-api")
-    implementation project(":my-page:port:my-page-port")
+    implementation project(":my-page:wiring:my-page-wiring")
+
+    implementation project(":user:contract:user-contract")
+    implementation project(":user:wiring:user-wiring")
+    implementation project(":product:port:product-port")
+    implementation project(":product:wiring:product-wiring")
+    implementation project(":order:port:order-port")
+    implementation project(":order:wiring:order-wiring")
+    implementation project(":emoji:port:emoji-port")
+    implementation project(":emoji:wiring:emoji-wiring")
+    implementation project(":meme-emoji:port:meme-emoji-port")
+    implementation project(":meme-emoji:wiring:meme-emoji-wiring")
+    implementation project(":cart:port:cart-port")
+    implementation project(":cart:wiring:cart-wiring")
+    implementation project(":promotion:port:promotion-port")
+    implementation project(":promotion:wiring:promotion-wiring")
+
     implementation project(":platform:core")
-    implementation project(":platform:wiring")
 
     implementation project(":platform:lambda:http")
 
