@@ -4,7 +4,7 @@ import com.memecommerce.cart.port.export.CartQueryOutboundPortV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.mypage.app.MyPageApplicationServiceImplV1;
-import com.memecommerce.mypage.port.app.MyPageApplicationServiceV1;
+import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.promotion.port.export.PromotionQueryOutboundPortV1;

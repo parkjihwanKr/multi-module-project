@@ -1,5 +1,5 @@
 dependencies {
-    implementation project(":my-page:port:my-page-port")
+    implementation project(":my-page:contract:my-page-contract")
     implementation project(":my-page:app:my-page-app")
 
     implementation project(":user:contract:user-contract")

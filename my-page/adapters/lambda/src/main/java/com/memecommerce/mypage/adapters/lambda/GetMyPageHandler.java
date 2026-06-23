@@ -4,19 +4,26 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.cart.wiring.CartWiring;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.response.StandardResponse;
 import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.mypage.port.app.MyPageApplicationServiceV1;
-import com.memecommerce.mypage.port.usecase.request.GetMyPageRequest;
-import com.memecommerce.mypage.port.usecase.response.GetMyPageResponse;
+import com.memecommerce.emoji.wiring.EmojiWiring;
+import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
+import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
+import com.memecommerce.mypage.contract.usecase.request.GetMyPageRequest;
+import com.memecommerce.mypage.contract.usecase.response.GetMyPageResponse;
+import com.memecommerce.mypage.wiring.MyPageWiring;
+import com.memecommerce.order.wiring.OrderWiring;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
+import com.memecommerce.product.wiring.ProductWiring;
+import com.memecommerce.promotion.wiring.PromotionWiring;
+import com.memecommerce.user.wiring.UserWiring;
 
 public class GetMyPageHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -24,8 +31,17 @@ public class GetMyPageHandler implements RequestHandler<APIGatewayV2HTTPEvent, A
   public GetMyPageHandler(MyPageApplicationServiceV1 applicationService){
     this.applicationService = applicationService;
   }
+
   public GetMyPageHandler(){
-    this(PlatformWiring.myPageApplicationService());
+    this(MyPageWiring.applicationService(
+        UserWiring.useOutboundPort(),
+        ProductWiring.useQueryOutboundPort(),
+        EmojiWiring.queryOutboundPort(),
+        MemeEmojiWiring.queryOutboundPort(),
+        CartWiring.queryOutboundPort(),
+        PromotionWiring.queryOutboundPort(),
+        OrderWiring.outboundPort()
+    ));
   }
 
   @Override
