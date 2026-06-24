@@ -2,5 +2,6 @@ dependencies {
     api project(":common:contract")
     api project(":common:types")
     api project(":common:utils")
+    implementation project(":common:error")
     implementation project(':cart:domain:cart-domain')
 }

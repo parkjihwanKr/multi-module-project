@@ -2,9 +2,9 @@ package com.memecommerce.user.app.auth;
 
 import com.memecommerce.user.auth.contract.app.PostConfirmationApplicationServiceV1;
 import com.memecommerce.user.auth.contract.usecase.request.PostConfirmRequest;
-import com.memecommerce.user.auth.export.identity.IdentityParser;
-import com.memecommerce.user.export.service.UserServiceV1;
-import com.memecommerce.user.export.usecase.command.PostConfirmUserCommand;
+import com.memecommerce.user.port.auth.identity.IdentityParser;
+import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.user.port.usecase.command.PostConfirmUserCommand;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

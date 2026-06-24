@@ -1,26 +1,26 @@
 package com.memecommerce.product.app;
 
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.product.port.app.ApproveRejectProductApplicationServiceV1;
-import com.memecommerce.product.port.app.CheckProductApplicationServiceV1;
-import com.memecommerce.product.port.app.CreateProductApplicationServiceV1;
-import com.memecommerce.product.port.app.DeleteProductApplicationServiceV1;
-import com.memecommerce.product.port.app.GetProductApplicationServiceV1;
-import com.memecommerce.product.port.app.PatchProductApplicationServiceV1;
-import com.memecommerce.product.port.app.ProductApplicationServiceV1;
-import com.memecommerce.product.port.usecase.request.ApproveRejectProductRequest;
-import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
-import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
-import com.memecommerce.product.port.usecase.request.GetProductDetailsRequest;
-import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
-import com.memecommerce.product.port.usecase.request.PatchProductRequest;
-import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
-import com.memecommerce.product.port.usecase.response.ApproveRejectProductResponse;
-import com.memecommerce.product.port.usecase.response.CreateProductDraftResponse;
-import com.memecommerce.product.port.usecase.response.GetProductResponse;
-import com.memecommerce.product.port.usecase.response.GetProductSummaryResponse;
-import com.memecommerce.product.port.usecase.response.PatchProductResponse;
-import com.memecommerce.product.port.usecase.response.PatchProductTagsResponse;
+import com.memecommerce.product.contract.app.ApproveRejectProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.CheckProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.CreateProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.DeleteProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.GetProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.PatchProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.ProductApplicationServiceV1;
+import com.memecommerce.product.contract.usecase.request.ApproveRejectProductRequest;
+import com.memecommerce.product.contract.usecase.request.CreateProductDraftRequest;
+import com.memecommerce.product.contract.usecase.request.DeleteProductRequest;
+import com.memecommerce.product.contract.usecase.request.GetProductDetailsRequest;
+import com.memecommerce.product.contract.usecase.request.GetProductSummaryPageRequest;
+import com.memecommerce.product.contract.usecase.request.PatchProductRequest;
+import com.memecommerce.product.contract.usecase.request.PatchProductTagsRequest;
+import com.memecommerce.product.contract.usecase.response.ApproveRejectProductResponse;
+import com.memecommerce.product.contract.usecase.response.CreateProductDraftResponse;
+import com.memecommerce.product.contract.usecase.response.GetProductResponse;
+import com.memecommerce.product.contract.usecase.response.GetProductSummaryResponse;
+import com.memecommerce.product.contract.usecase.response.PatchProductResponse;
+import com.memecommerce.product.contract.usecase.response.PatchProductTagsResponse;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

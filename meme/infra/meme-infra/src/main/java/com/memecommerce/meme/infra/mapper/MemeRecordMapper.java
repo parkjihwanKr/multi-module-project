@@ -10,7 +10,7 @@ public final class MemeRecordMapper extends MemeItemMapper {
   private MemeRecordMapper() {}
 
   public static Meme toMeme(Map<String, AttributeValue> item) {
-    return Meme.Builder.builder()
+    return Meme.builder()
         .id(getString(item, MemeDdbConstants.ATTR_ID))
         .ver(getLong(item, MemeDdbConstants.ATTR_VER))
         .name(getString(item, MemeDdbConstants.ATTR_NAME))

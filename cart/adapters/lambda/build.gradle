@@ -4,10 +4,10 @@ plugins {
 }
 
 dependencies {
-    implementation project(':common:error')
+    api project(':common:error')
     implementation project(':common:api')
     implementation project(':common:web')
-    implementation project(':common:types')
+    api project(':common:types')
 
     implementation project(":cart:api:cart-api")
     implementation project(":cart:port:cart-port")

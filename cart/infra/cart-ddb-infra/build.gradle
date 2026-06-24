@@ -1,0 +1,4 @@
+dependencies {
+    api project(":cart:domain:cart-domain")
+    api project(":platform:aws:ddb")
+}

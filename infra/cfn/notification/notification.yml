@@ -275,7 +275,7 @@ Resources:
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.notifcation.adapters.lambda.HealthCheckNotificationHandler::handleRequest
+      Handler: com.memecommerce.notification.adapters.lambda.HealthCheckNotificationHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: 512
       Timeout: 10
@@ -293,7 +293,7 @@ Resources:
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.notifcation.adapters.lambda.GetNotificationHandler::handleRequest
+      Handler: com.memecommerce.notification.adapters.lambda.GetNotificationHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -313,7 +313,7 @@ Resources:
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.notifcation.adapters.lambda.GetNotificationSummaryPageHandler::handleRequest
+      Handler: com.memecommerce.notification.adapters.lambda.GetNotificationSummaryPageHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -333,7 +333,7 @@ Resources:
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.notifcation.adapters.lambda.DeleteNotificationHandler::handleRequest
+      Handler: com.memecommerce.notification.adapters.lambda.DeleteNotificationHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -353,7 +353,7 @@ Resources:
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.notifcation.adapters.lambda.SendBroadcastNotificationHandler::handleRequest
+      Handler: com.memecommerce.notification.adapters.lambda.SendBroadcastNotificationHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
@@ -373,7 +373,7 @@ Resources:
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.notifcation.adapters.lambda.NotificationOutboxStreamHandler::handleRequest
+      Handler: com.memecommerce.notification.adapters.lambda.NotificationOutboxStreamHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: 1024
       Timeout: 30
@@ -393,7 +393,7 @@ Resources:
       Runtime: !Ref Runtime
       Architectures:
         - x86_64
-      Handler: com.memecommerce.notifcation.adapters.lambda.NotificationOutboxConsumeHandler::handleRequest
+      Handler: com.memecommerce.notification.adapters.lambda.NotificationOutboxConsumeHandler::handleRequest
       Role: !GetAtt NotificationLambdaRole.Arn
       MemorySize: 1024
       Timeout: 60

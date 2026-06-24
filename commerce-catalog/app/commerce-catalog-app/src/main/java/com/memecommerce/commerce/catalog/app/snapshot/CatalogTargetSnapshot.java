@@ -3,7 +3,7 @@ package com.memecommerce.commerce.catalog.app.snapshot;
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.memeemoji.port.usecase.snapshot.MemeEmojiPackSnapshot;
-import com.memecommerce.product.port.snapshot.ProductSnapshot;
+import com.memecommerce.product.port.export.snapshot.ProductSnapshot;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;

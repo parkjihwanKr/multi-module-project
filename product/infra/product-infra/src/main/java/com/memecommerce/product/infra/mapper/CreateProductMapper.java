@@ -1,7 +1,8 @@
 package com.memecommerce.product.infra.mapper;
 
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.infra.constants.ProductDdbSchema;
+import com.memecommerce.product.infra.ddb.mapper.ProductItemMapper;
+import com.memecommerce.product.infra.ddb.schema.ProductDdbSchema;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;

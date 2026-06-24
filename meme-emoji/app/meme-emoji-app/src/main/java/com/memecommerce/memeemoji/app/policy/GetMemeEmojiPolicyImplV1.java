@@ -11,13 +11,10 @@ public class GetMemeEmojiPolicyImplV1 implements GetMemeEmojiPolicy {
   @Override
   public void validateCanGet(
       boolean isAdmin, boolean isSeller, String requesterSub, MemeEmojiPack memeEmojiPack){
-    // 1) 愿由ъ옄硫??대뼡 ?곹깭??議고쉶 媛??
     if (isAdmin) return;
 
-    // 2) ?먮ℓ?먮㈃ ?먯떊??諛덈え吏???대뼡 ?곹깭??議고쉶 媛??
     if (isSeller && isOwner(requesterSub, memeEmojiPack)) return;
 
-    // 3) 洹??몄뿉??ACTIVE ?곹깭留?議고쉶 媛??
     if (!MemeEmojiPackStatus.ACTIVE.equals(memeEmojiPack.getStatus()))
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
   }

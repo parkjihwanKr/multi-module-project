@@ -43,7 +43,7 @@ public abstract class InventoryItemMapper {
       throw new InventoryCustomException(InventoryExceptionCode.NOT_FOUND);
     }
 
-    return Inventory.Builder.builder()
+    return Inventory.builder()
         .productId(productId)
         .availableQty(availableQty)
         .reservedQty(longValue(attrs, InventoryDdbConstants.FIELD_RESERVED_QTY))

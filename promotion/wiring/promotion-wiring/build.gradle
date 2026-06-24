@@ -4,12 +4,12 @@ dependencies {
     implementation project(":promotion:port:promotion-port")
     implementation project(":promotion:domain:promotion-domain")
 
-    implementation project(":product:port:product-port")
+    implementation project(":product:port:product-export")
     implementation project(":meme-emoji:port:meme-emoji-port")
     implementation project(":emoji:port:emoji-port")
     implementation project(":order:port:order-port")
     implementation project(":payment:port:payment-port")
-    implementation project(":user:contract:user-contract")
+    implementation project(":user:port:user-export")
     implementation project(":notification:port:notification-port")
 
     implementation project(":platform:aws:ddb")

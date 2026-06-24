@@ -1,20 +1,19 @@
 package com.memecommerce.product.app;
 
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.product.app.access.ProductDeletedAccessPolicy;
 import com.memecommerce.product.app.policy.ProductPolicies;
+import com.memecommerce.product.contract.app.GetProductApplicationServiceV1;
+import com.memecommerce.product.contract.usecase.request.GetProductDetailsRequest;
+import com.memecommerce.product.contract.usecase.request.GetProductSummaryPageRequest;
+import com.memecommerce.product.contract.usecase.response.GetProductResponse;
+import com.memecommerce.product.contract.usecase.response.GetProductSummaryResponse;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.port.app.GetProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.usecase.query.GetProductSummaryPageQuery;
-import com.memecommerce.product.port.usecase.request.GetProductDetailsRequest;
-import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
-import com.memecommerce.product.port.usecase.response.GetProductResponse;
-import com.memecommerce.product.port.usecase.response.GetProductSummaryResponse;
 import com.memecommerce.product.port.usecase.result.GetProductSummaryResult;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
@@ -24,19 +23,22 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
   private final ProductQueryServiceV1 queryService;
   private final ProductCommandServiceV1 commandService;
   private final ProductPolicies policies;
-
-  private final UserQueryOutboundPortV1 userQueryOutboundPort;
+  private final ProductDeletedAccessPolicy deletedAccessPolicy;
 
   @Override
   public GetProductResponse getDetails(GetProductDetailsRequest request) {
     Product product = queryService.getById(request.getId());
-    boolean canAccessDeletedProducts = product.getStatus() == ProductStatus.DELETED
-        && canAccessDeletedProducts(request.getSub());
 
-    policies.validateGetDetails(product, canAccessDeletedProducts);
+    boolean canAccessDeletedProduct =
+        product.getStatus() == ProductStatus.DELETED
+            && deletedAccessPolicy.canAccessDeletedProducts(request.getSub());
+
+    policies.validateGetDetails(product, canAccessDeletedProduct);
 
     boolean isOwner = policies.isOwner(product, request.getSub());
-    if (isOwner) return GetProductResponse.fromOwner(product);
+    if (isOwner) {
+      return GetProductResponse.fromOwner(product);
+    }
 
     long viewCount = commandService.incrementViewCount(product.getId());
     return GetProductResponse.fromPublic(product, viewCount);
@@ -44,48 +46,36 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
 
   @Override
   public PageResult<GetProductSummaryResponse> getSummaryPage(
-      GetProductSummaryPageRequest request) {
+      GetProductSummaryPageRequest request
+  ) {
     policies.validateGetSummarizedProductPage(request);
-    validateDeletedSummaryAccess(request);
+    deletedAccessPolicy.validateDeletedSummaryAccess(request);
 
     GetProductSummaryPageQuery query = GetProductSummaryPageQuery.from(request);
-    PageResult<GetProductSummaryResult> productPageResult = queryService.getSummaryPage(query);
-    List<GetProductSummaryResult> visibleProducts
-        = filterDeletedProducts(productPageResult.getItems(), request.getOwnerSub());
+    PageResult<GetProductSummaryResult> productPageResult =
+        queryService.getSummaryPage(query);
+
+    List<GetProductSummaryResult> visibleProducts =
+        deletedAccessPolicy.filterDeletedProducts(
+            productPageResult.getItems(),
+            request.getOwnerSub());
+
     return PageResult.of(
         visibleProducts.stream()
-            .map(GetProductSummaryResponse::from)
+            .map(result -> GetProductSummaryResponse.of(
+                result.getId(),
+                result.getName(),
+                result.getDescription(),
+                result.getPrice(),
+                result.getCategory() == null ? null : result.getCategory().getCode(),
+                result.getOwnerNickname(),
+                result.getCreatedAt(),
+                result.getCertificateKeyList(),
+                result.getImageKeyList(),
+                result.getCoverImageKey(),
+                result.isCertVisibility()))
             .toList(),
         productPageResult.getNextCursor(),
         productPageResult.isHasMore());
-  }
-
-  private void validateDeletedSummaryAccess(GetProductSummaryPageRequest request) {
-    if (request == null) return;
-    if (request.getStatus() == null
-        || !ProductStatus.DELETED.getCode().equalsIgnoreCase(request.getStatus()))
-      return;
-    if (!canAccessDeletedProducts(request.getOwnerSub()))
-      throw new SecurityException("soft deleted products are not accessible for this role");
-  }
-
-  private boolean canAccessDeletedProducts(String sub) {
-    UserIdentitySnapshot identitySnapshot = getIdentitySnapshot(sub);
-    if (identitySnapshot == null || identitySnapshot.getRole() == null) return false;
-    String role = identitySnapshot.getRole();
-    return "ADMIN".equals(role) || "SELLER".equals(role);
-  }
-
-  private UserIdentitySnapshot getIdentitySnapshot(String sub) {
-    if (sub == null || sub.isBlank()) return null;
-    return userQueryOutboundPort.getIdentitySnapshot(sub);
-  }
-
-  private List<GetProductSummaryResult> filterDeletedProducts(List<GetProductSummaryResult> products, String sub) {
-    if (products == null || products.isEmpty() || canAccessDeletedProducts(sub))
-      return products;
-    return products.stream()
-        .filter(product -> product.getStatus() != ProductStatus.DELETED)
-        .toList();
   }
 }

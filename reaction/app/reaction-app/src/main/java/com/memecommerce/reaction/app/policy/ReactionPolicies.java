@@ -13,7 +13,7 @@ import com.memecommerce.reaction.port.usecase.request.CancelReactionRequest;
 import com.memecommerce.reaction.port.usecase.request.CreateReactionRequest;
 import com.memecommerce.reaction.port.usecase.request.GetReactionSummaryPageRequest;
 import com.memecommerce.reaction.port.usecase.request.PatchReactionRequest;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

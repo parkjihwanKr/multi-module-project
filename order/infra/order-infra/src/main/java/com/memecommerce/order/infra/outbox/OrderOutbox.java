@@ -1,6 +1,6 @@
 package com.memecommerce.order.infra.outbox;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
+import com.memecommerce.platform.aws.ddb.converter.InstantEpochMillisConverter;
 import java.time.Instant;
 import lombok.AllArgsConstructor;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
@@ -8,43 +8,23 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConve
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 
-/**
- * Order BC Outbox record
- * - Order ?곹깭 ?꾩씠? "?꾩냽 鍮꾨룞湲??묒뾽 ?덉빟"???먯옄?곸쑝濡??④린湲??꾪븳 ?덉퐫??
- * - ?ㅼ젣 泥섎━??DynamoDB Streams/Lambda(OutboxStreamHandler)媛 ?섑뻾
- */
 @AllArgsConstructor
 @DynamoDbImmutable(builder = OrderOutbox.Builder.class)
 public final class OrderOutbox {
 
-  /** Outbox PK (硫깅벑 ?? ?? ORDER_CANCELLED#{orderId} */
+  /** ORDER_CANCELLED#{orderId} */
   private final String id;
 
-  /** ?꾨찓???앸퀎??*/
   private final String orderId;
   private final String idempotencyKey;
-
-  /** ?꾩냽 ?묒뾽 ???*/
   private final String productId;
   private final Long qty;
-
-  /** ?대깽??二쇱껜 */
   private final String orderedSub;
-
-  /** 泥섎━ ?곹깭: PENDING / PROCESSING / DONE / FAILED */
   private final OrderOutboxStatus status;
-
-  /** ?대깽????? INVENTORY_RELEASE ??*/
   private final OrderOutboxType type;
-
-  /** (?좏깮) payload JSON */
   private final String payload;
-
-  /** ?쒓컙 */
   private final Instant createdAt;
   private final Instant updatedAt;
-
-  /** (?좏깮) ?ㅽ뙣 ?뺣낫 */
   private final String lastError;
 
   @DynamoDbPartitionKey

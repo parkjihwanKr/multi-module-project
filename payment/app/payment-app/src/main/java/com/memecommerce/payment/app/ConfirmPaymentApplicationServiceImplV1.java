@@ -23,7 +23,7 @@ import com.memecommerce.payment.port.usecase.request.ConfirmTargetPaymentRequest
 import com.memecommerce.payment.port.usecase.response.ConfirmOrderPaymentResponse;
 import com.memecommerce.payment.port.usecase.response.ConfirmTargetPaymentResponse;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
-import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
+import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import com.memecommerce.reservation.port.usecase.query.GetInventoryReservationQuery;
 import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSnapshot;

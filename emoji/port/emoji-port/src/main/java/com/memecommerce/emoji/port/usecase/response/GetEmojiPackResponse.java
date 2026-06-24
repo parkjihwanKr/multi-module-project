@@ -1,6 +1,6 @@
 package com.memecommerce.emoji.port.usecase.response;
 
-import com.memecommerce.common.utils.UseCaseSupport;
+import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;

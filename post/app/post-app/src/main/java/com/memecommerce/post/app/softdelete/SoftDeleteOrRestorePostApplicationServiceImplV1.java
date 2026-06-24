@@ -7,8 +7,8 @@ import com.memecommerce.post.port.service.PostQueryServiceV1;
 import com.memecommerce.post.port.service.PostTxnServiceV1;
 import com.memecommerce.post.port.usecase.command.SoftDeleteOrRestoreCommand;
 import com.memecommerce.post.port.usecase.request.SoftDeleteOrRestorePostRequest;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

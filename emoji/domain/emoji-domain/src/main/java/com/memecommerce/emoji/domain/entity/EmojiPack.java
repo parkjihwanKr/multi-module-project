@@ -1,26 +1,11 @@
 package com.memecommerce.emoji.domain.entity;
 
 import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.common.domain.catalog.CatalogTagListConverter;
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import lombok.AllArgsConstructor;
-import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 
-@AllArgsConstructor
-@DynamoDbImmutable(builder = EmojiPack.Builder.class)
 public final class EmojiPack {
-
-  public static final String STATUS_CREATED_AT_INDEX = "StatusCreatedAtIndex";
-  public static final String OWNER_SUB_CREATED_AT_INDEX = "OwnerSubCreatedAtIndex";
 
   private final String id;
   private final String name;
@@ -43,117 +28,126 @@ public final class EmojiPack {
   private final boolean searchable;
   private final Long searchBoostScore;
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
+  private EmojiPack(
+      String id,
+      String name,
+      String description,
+      EmojiPackStatus status,
+      EmojiPackStatus previousStatus,
+      List<CatalogTag> tags,
+      BigDecimal price,
+      Instant createdAt,
+      Instant updatedAt,
+      Instant saleStartAt,
+      Instant saleEndAt,
+      boolean isDeleted,
+      Instant deletedAt,
+      Long ver,
+      String ownerSub,
+      String primaryImageKey,
+      List<EmojiImageRef> emojiImageRefs,
+      boolean isDerivative,
+      boolean searchable,
+      Long searchBoostScore
+  ) {
+    this.id = id;
+    this.name = name;
+    this.description = description;
+    this.status = status;
+    this.previousStatus = previousStatus;
+    this.tags = immutableList(tags);
+    this.price = price;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.saleStartAt = saleStartAt;
+    this.saleEndAt = saleEndAt;
+    this.isDeleted = isDeleted;
+    this.deletedAt = deletedAt;
+    this.ver = ver;
+    this.ownerSub = ownerSub;
+    this.primaryImageKey = primaryImageKey;
+    this.emojiImageRefs = immutableList(emojiImageRefs);
+    this.isDerivative = isDerivative;
+    this.searchable = searchable;
+    this.searchBoostScore = searchBoostScore;
+  }
+
   public String getId() {
     return id;
   }
 
-  @DynamoDbAttribute("name")
   public String getName() {
     return name;
   }
 
-  @DynamoDbAttribute("description")
   public String getDescription() {
     return description;
   }
 
-  @DynamoDbSecondaryPartitionKey(indexNames = STATUS_CREATED_AT_INDEX)
-  @DynamoDbAttribute("status")
-  @DynamoDbConvertedBy(EmojiPackStatusConverter.class)
   public EmojiPackStatus getStatus() {
     return status;
   }
 
-  @DynamoDbAttribute("previousStatus")
-  @DynamoDbConvertedBy(EmojiPackStatusConverter.class)
   public EmojiPackStatus getPreviousStatus() {
-    return status;
+    return previousStatus;
   }
 
-  @DynamoDbAttribute("tags")
-  @DynamoDbConvertedBy(CatalogTagListConverter.class)
   public List<CatalogTag> getTags() {
     return tags;
   }
 
-  @DynamoDbAttribute("price")
   public BigDecimal getPrice() {
     return price;
   }
 
-  @DynamoDbSecondarySortKey(indexNames = {
-      STATUS_CREATED_AT_INDEX,
-      OWNER_SUB_CREATED_AT_INDEX
-  })
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() {
     return createdAt;
   }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
   }
 
-  @DynamoDbAttribute("saleStartAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getSaleStartAt() {
     return saleStartAt;
   }
 
-  @DynamoDbAttribute("saleEndAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getSaleEndAt() {
     return saleEndAt;
   }
 
-  @DynamoDbAttribute("isDeleted")
   public boolean getIsDeleted() {
     return isDeleted;
   }
 
-  @DynamoDbAttribute("deletedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getDeletedAt() {
     return deletedAt;
   }
 
-  @DynamoDbVersionAttribute
   public Long getVer() {
     return ver;
   }
 
-  @DynamoDbSecondaryPartitionKey(indexNames = OWNER_SUB_CREATED_AT_INDEX)
-  @DynamoDbAttribute("ownerSub")
   public String getOwnerSub() {
     return ownerSub;
   }
 
-  @DynamoDbAttribute("primaryImageKey")
   public String getPrimaryImageKey() {
     return primaryImageKey;
   }
 
-  @DynamoDbAttribute("emojiImageRefs")
   public List<EmojiImageRef> getEmojiImageRefs() {
     return emojiImageRefs;
   }
 
-  @DynamoDbAttribute("isDerivative")
   public boolean isDerivative() {
     return isDerivative;
   }
 
-  @DynamoDbAttribute("searchable")
   public boolean isSearchable() {
     return searchable;
   }
 
-  @DynamoDbAttribute("searchBoostScore")
   public Long getSearchBoostScore() {
     return searchBoostScore;
   }
@@ -167,8 +161,8 @@ public final class EmojiPack {
         .id(id)
         .name(name)
         .description(description)
-        .previousStatus(previousStatus)
         .status(status)
+        .previousStatus(previousStatus)
         .tags(tags)
         .price(price)
         .createdAt(createdAt)
@@ -186,11 +180,17 @@ public final class EmojiPack {
         .searchBoostScore(searchBoostScore);
   }
 
+  private static <T> List<T> immutableList(List<T> values) {
+    return values == null ? List.of() : List.copyOf(values);
+  }
+
   public static final class Builder {
+
     private String id;
     private String name;
     private String description;
-    private EmojiPackStatus status, previousStatus;
+    private EmojiPackStatus status;
+    private EmojiPackStatus previousStatus;
     private List<CatalogTag> tags;
     private BigDecimal price;
     private Instant createdAt;
@@ -207,7 +207,7 @@ public final class EmojiPack {
     private boolean searchable;
     private Long searchBoostScore;
 
-    public Builder() {
+    private Builder() {
     }
 
     public Builder id(String value) {
@@ -317,7 +317,7 @@ public final class EmojiPack {
           description,
           status,
           previousStatus,
-          immutableList(tags),
+          tags,
           price,
           createdAt,
           updatedAt,
@@ -328,17 +328,11 @@ public final class EmojiPack {
           ver,
           ownerSub,
           primaryImageKey,
-          immutableList(emojiImageRefs),
+          emojiImageRefs,
           isDerivative,
           searchable,
           searchBoostScore
       );
-    }
-
-    private static <T> List<T> immutableList(List<T> values) {
-      return values == null
-          ? List.of()
-          : List.copyOf(values);
     }
   }
 }

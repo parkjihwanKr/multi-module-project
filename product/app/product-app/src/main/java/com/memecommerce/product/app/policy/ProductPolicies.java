@@ -1,13 +1,13 @@
 package com.memecommerce.product.app.policy;
 
+import com.memecommerce.product.contract.usecase.request.CreateProductDraftRequest;
+import com.memecommerce.product.contract.usecase.request.DeleteProductRequest;
+import com.memecommerce.product.contract.usecase.request.GetProductSummaryPageRequest;
+import com.memecommerce.product.contract.usecase.request.PatchProductRequest;
+import com.memecommerce.product.contract.usecase.request.PatchProductTagsRequest;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
-import com.memecommerce.product.port.usecase.request.DeleteProductRequest;
-import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
-import com.memecommerce.product.port.usecase.request.PatchProductRequest;
-import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.time.Instant;
 
 public interface ProductPolicies {

@@ -1,6 +1,5 @@
 package com.memecommerce.file.port.usecase.command;
 
-import com.memecommerce.common.domain.DomainAssert;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -20,11 +19,6 @@ public class CreateFileCleanupOutboxCommand {
   public CreateFileCleanupOutboxCommand(
       String id, String status, String userSub,
       List<String> pkList, List<String> skList,String reason, Instant now) {
-    DomainAssert.requireNonBlank("userSub", userSub);
-    DomainAssert.requireNonNull("pkList", pkList);
-    DomainAssert.requireNonNull("skList", skList);
-    DomainAssert.requireNonNull("now", now);
-
     this.id = id;
     this.status = status;
     this.userSub = userSub;

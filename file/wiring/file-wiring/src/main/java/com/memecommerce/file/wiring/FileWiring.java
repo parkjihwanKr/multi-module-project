@@ -33,7 +33,7 @@ import com.memecommerce.platform.aws.s3.S3ObjectStorage;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
 import com.memecommerce.platform.core.time.PlatformClocks;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;

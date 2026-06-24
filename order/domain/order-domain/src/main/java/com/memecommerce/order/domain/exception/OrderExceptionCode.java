@@ -1,143 +1,232 @@
 package com.memecommerce.order.domain.exception;
 
+import com.memecommerce.common.domain.DomainHttpStatus;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import software.amazon.awssdk.http.HttpStatusCode;
 
 @Getter
 @AllArgsConstructor
-public enum OrderExceptionCode{
+public enum OrderExceptionCode {
 
   NOT_FOUND(
-      HttpStatusCode.NOT_FOUND, "ORDER-001",
-      "?대떦 二쇰Ц??李얠쓣 ???놁뒿?덈떎."),
+      DomainHttpStatus.NOT_FOUND.getValue(),
+      "ORDER-001",
+      "해당 주문을 찾을 수 없습니다."),
+
   NOT_MATCH_ORDER_ID(
-      HttpStatusCode.BAD_REQUEST, "ORDER-002",
-      "??λ맂 ?댁뿭怨??붿껌?섏떊 二쇰Ц 踰덊샇媛 ?쇱튂?섏? ?딆뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-002",
+      "저장된 주문 번호와 요청하신 주문 번호가 일치하지 않습니다."),
+
   NOT_MATCH_ORDER_KEY(
-      HttpStatusCode.BAD_REQUEST, "ORDER-003",
-      "??λ맂 ?댁뿭怨??붿껌?섏떊 二쇰Ц ?ㅺ? ?쇱튂?섏? ?딆뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-003",
+      "저장된 주문 키와 요청하신 주문 키가 일치하지 않습니다."),
+
   NOT_EQUAL_TO_MULTIPLY_QUANTITY_AND_PRICE(
-      HttpStatusCode.BAD_REQUEST, "ORDER-004",
-      "?곹뭹 ??媛쒕떦 媛寃⑷낵 ?섎웾??怨깊븳 媛믪씠 珥?媛寃⑷낵 ?쇱튂?섏? ?딆뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-004",
+      "상품의 개당 가격과 수량을 곱한 값이 총 가격과 일치하지 않습니다."),
+
   TOTAL_PRICE_IS_POSITIVE(
-      HttpStatusCode.BAD_REQUEST, "ORDER-005",
-      "?곹뭹??珥?媛寃⑹? ?묒닔?ъ빞?⑸땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-005",
+      "상품의 총 가격은 양수여야 합니다."),
+
   TOTAL_PRICE_IS_GREATER_THAN_PRICE(
-      HttpStatusCode.BAD_REQUEST, "ORDER-006",
-      "totalPrice???꾩닔 ?낅젰??닿퀬, price ?꾨뱶蹂대떎 ??긽 而ㅼ빞?⑸땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-006",
+      "totalPrice는 필수 입력값이며 price 필드보다 크거나 같아야 합니다."),
+
   ALLOWED_PRODUCT_STATUS_PAID(
-      HttpStatusCode.BAD_REQUEST, "ORDER-007",
-      "?곹뭹???곹깭??'PAID'留??덉슜 媛?ν빀?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-007",
+      "상품 상태는 'PAID'만 허용됩니다."),
+
   NOT_MATCH_ORDERED_SUB(
-      HttpStatusCode.BAD_REQUEST, "ORDER-008",
-      "二쇰Ц???붿껌???щ엺怨?濡쒓렇?명븳 ?щ엺怨??쇱튂?섏? ?딆뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-008",
+      "주문 요청자와 로그인한 사용자가 일치하지 않습니다."),
+
   ALLOWED_PRODUCT_STATUS_PREPARE(
-      HttpStatusCode.BAD_REQUEST, "ORDER-009",
-      "?곹뭹???곹깭??'PREPARE'留??덉슜 媛?ν빀?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-009",
+      "상품 상태는 'PREPARE'만 허용됩니다."),
+
   QUANTITY_IS_POSITIVE(
-      HttpStatusCode.BAD_REQUEST, "ORDER-010",
-      "?붿껌?섎뒗 ?섎웾? 1 ?댁긽?댁뼱???⑸땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-010",
+      "요청 수량은 1 이상이어야 합니다."),
+
   ORDER_IS_NOT_ON_SALE(
-      HttpStatusCode.BAD_REQUEST, "ORDER-011",
-      "?먮ℓ 以묒씠吏 ?딆? ?곹뭹??二쇰Ц?????놁뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-011",
+      "판매 중이 아닌 상품은 주문할 수 없습니다."),
+
   ALLOWED_PRODUCT_STATUS_COMPLETED(
-      HttpStatusCode.BAD_REQUEST, "ORDER-012",
-      "?곹깭媛 ?꾨즺??二쇰Ц? 痍⑥냼?????놁뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-012",
+      "완료된 상태의 주문은 취소할 수 없습니다."),
+
   INVALID_STATUS(
-      HttpStatusCode.BAD_REQUEST, "ORDER-013",
-      null),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-013",
+      "올바르지 않은 주문 상태입니다."),
+
   ALLOWED_CANCELLED(
-      HttpStatusCode.BAD_REQUEST, "ORDER-014",
-      "'CANCELLED' ?곹깭留??덉슜 媛?ν빀?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-014",
+      "'CANCELLED' 상태만 허용됩니다."),
+
   STOCK_LOCK(
-      HttpStatusCode.BAD_REQUEST, "ORDER-015",
-      "?ш퀬 ???ㅻ쪟."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-015",
+      "재고 잠금 처리 중 오류가 발생했습니다."),
+
   EXIST_ORDER(
-      409, "ORDER-016",
-      "?대떦 ?곹뭹??二쇰Ц??議댁옱?⑸땲??"),
+      DomainHttpStatus.CONFLICT.getValue(),
+      "ORDER-016",
+      "해당 상품의 주문이 이미 존재합니다."),
+
   FAILED_PUBLISH_SQS(
-      500, "ORDER-017",
-      "Failed to publish order message to SQS"),
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "ORDER-017",
+      "주문 메시지를 SQS로 발행하는 중 오류가 발생했습니다."),
+
   FAILED_PARSING_JSON(
-      500, "ORDER-018",
-      "Failed to json parsing error to SQS"),
+      DomainHttpStatus.INTERNAL_SERVER_ERROR.getValue(),
+      "ORDER-018",
+      "주문 메시지를 JSON으로 변환하는 중 오류가 발생했습니다."),
+
   UNCOMPLETED_STATUS(
-      400, "ORDER-019",
-      "?대떦 二쇰Ц? 誘몄셿猷??곹깭?낅땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-019",
+      "해당 주문은 미완료 상태입니다."),
+
   SAME_REQUEST_FLAG(
-      400, "ORDER-020",
-      "?대떦 二쇰Ц? ?대? ?먰븯???붿껌??吏꾪뻾???곹깭?낅땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-020",
+      "해당 주문은 이미 요청하신 상태로 처리 중이거나 처리 완료된 상태입니다."),
+
   NOT_MATCH_REQUEST_ORDER_AND_PRODUCT(
-      400, "ORDER-021",
-      "?붿껌??二쇰Ц???곹뭹 ?뺣낫? ??λ맂 二쇰Ц???곹뭹 ?뺣낫媛 ?쇱튂?섏? ?딆뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-021",
+      "요청한 주문의 상품 정보와 저장된 주문의 상품 정보가 일치하지 않습니다."),
+
   CONFLICT(
-      409, "ORDER-022", "Prepare Order Conflict"),
+      DomainHttpStatus.CONFLICT.getValue(),
+      "ORDER-022",
+      "주문 준비 처리 중 충돌이 발생했습니다."),
+
   NOT_ALLOWED_OVERWRITE(
-      400, "ORDER-023", "?대떦 二쇰Ц???놁뼱????뼱?곌린瑜??????놁뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-023",
+      "해당 주문은 덮어쓸 수 없습니다."),
+
   NEED_TO_WRITE_RECIPIENT_FIELDS(
-      HttpStatusCode.BAD_REQUEST, "ORDER-024",
-      "?대떦 二쇰Ц?먮뒗 ?섎졊???꾨뱶瑜??쒓린?댁빞 二쇰Ц???????덉뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-024",
+      "해당 주문에는 수령자 정보를 입력해야 합니다."),
+
   NOT_CANCELLABLE_STATUS(
-      HttpStatusCode.BAD_REQUEST, "ORDER-025",
-      "?대떦 二쇰Ц? 痍⑥냼?????녿뒗 ?곹깭?낅땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-025",
+      "해당 주문은 취소할 수 없는 상태입니다."),
+
   NOT_FOUND_CANCEL_REASON(
-      HttpStatusCode.BAD_REQUEST, "ORDER-026",
-      "?좏깮??二쇰Ц 痍⑥냼 ?ъ쑀??議댁옱?섏? ?딅뒗 ?ъ쑀?낅땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-026",
+      "선택한 주문 취소 사유를 찾을 수 없습니다."),
+
   NOT_FOUND_STATUS(
-      HttpStatusCode.BAD_REQUEST, "ORDER-027",
-      "議댁옱?섏? ?딅뒗 ?곹깭?낅땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-027",
+      "존재하지 않는 주문 상태입니다."),
+
   NOT_ALLOWED_TO_UPDATE_ORDER(
-      HttpStatusCode.BAD_REQUEST, "ORDER-028",
-      "?곹깭媛 ?꾨즺??二쇰Ц? ?섏젙??遺덇??ν빀?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-028",
+      "완료된 상태의 주문은 수정할 수 없습니다."),
+
   REFUND_RATE_IS_POSITIVE(
-      HttpStatusCode.BAD_REQUEST, "ORDER-029",
-      "?섎텋 ?섏튂??0~100源뚯? ?ㅼ젙 媛?ν빀?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-029",
+      "환불 비율은 0부터 100까지 설정할 수 있습니다."),
+
   NOT_EXIST_REASON_CODE(
-      HttpStatusCode.BAD_REQUEST, "ORDER-030",
-      "議댁옱?섏? ?딅뒗 痍⑥냼 ?ъ쑀 肄붾뱶?낅땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-030",
+      "존재하지 않는 취소 사유 코드입니다."),
+
   NOT_EXIST_OUTBOX_ORDER_STATUS(
-      HttpStatusCode.BAD_REQUEST, "ORDER-031",
-      "議댁옱?섏? ?딅뒗 ?꾩썐諛뺤뒪 ?곹깭 肄붾뱶?낅땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-031",
+      "존재하지 않는 주문 아웃박스 상태 코드입니다."),
+
   NOT_EXIST_OUTBOX_ORDER_TYPE(
-      HttpStatusCode.BAD_REQUEST, "ORDER-032",
-      "議댁옱?섏? ?딅뒗 ?꾩썐諛뺤뒪 ???肄붾뱶?낅땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-032",
+      "존재하지 않는 주문 아웃박스 타입 코드입니다."),
+
   ALREADY_DONE_OR_PROCESSING(
-      HttpStatusCode.BAD_REQUEST, "ORDER-033",
-      "?대? ?꾨줈?몄뒪 吏꾪뻾 以묒씠嫄곕굹 ?대? ?묒뾽???앸궃 二쇰Ц ?꾩쿂由??묒뾽?낅땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-033",
+      "이미 프로세스가 진행 중이거나 작업이 완료된 주문 처리 작업입니다."),
+
   NOT_NULL_SNAPSHOT(
-      HttpStatusCode.BAD_REQUEST, "ORDER-034",
-      "泥섎━瑜??????덈뒗 ?ㅻ깄?룹씠 ?놁뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-034",
+      "처리에 필요한 스냅샷이 없습니다."),
+
   NOT_MATCH_IDEMPOTENCY_KEY(
-      HttpStatusCode.BAD_REQUEST, "ORDER-035",
-      "議고쉶??二쇰Ц怨?硫깅벑???ㅺ? ?쇱튂?섏? ?딆뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-035",
+      "조회된 주문과 멱등성 키가 일치하지 않습니다."),
+
   STATUS_IS_NOT_PREPARE(
-      HttpStatusCode.FORBIDDEN, "ORDER-036",
-      "以鍮꾨맂 ?곹깭??二쇰Ц(?ш퀬 ?덉빟?????곹깭)留??덉슜?⑸땲??"),
+      DomainHttpStatus.FORBIDDEN.getValue(),
+      "ORDER-036",
+      "준비된 상태의 주문만 처리할 수 있습니다."),
+
   NOT_ALLOWED_TO_REFUND_STATUS(
-      HttpStatusCode.FORBIDDEN, "ORDER-037",
-      "?섎텋??遺덇??ν븳 二쇰Ц ?곹뭹???붿껌?섏??듬땲??"),
+      DomainHttpStatus.FORBIDDEN.getValue(),
+      "ORDER-037",
+      "환불할 수 없는 주문 상품 상태입니다."),
+
   WRITE_DETAILS(
-      HttpStatusCode.BAD_REQUEST, "ORDER-038",
-      "?ъ쑀 肄붾뱶媛 '湲고?'硫? ?ъ쑀瑜??묒꽦?댁빞?⑸땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-038",
+      "사유 코드가 '기타'이면 상세 사유를 작성해야 합니다."),
+
   NOT_BLANK_REASON_CODE(
-      HttpStatusCode.BAD_REQUEST, "ORDER-039",
-      "?ъ쑀 肄붾뱶???꾩닔濡??묒꽦?섏뼱?쇳빀?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-039",
+      "사유 코드는 필수로 작성해야 합니다."),
+
   NOT_MATCH_STATUS(
-      HttpStatusCode.BAD_REQUEST, "ORDER-040",
-      "?붿껌?섏떊 ?곹깭? ?쇱튂?섏? ?딆뒿?덈떎. : "),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-040",
+      "요청하신 상태가 일치하지 않습니다 : "),
+
   ALREADY_DELETE_OR_RESTORE(
-      HttpStatusCode.BAD_REQUEST, "ORDER-041",
-      "?대? ?붿껌??二쇰Ц? ??젣?섏뿀嫄곕굹 ?ы솢?깊솕?섏뼱?덈뒗 ?곹깭?낅땲?? "),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-041",
+      "이미 삭제되었거나 복원된 주문 상태입니다."),
+
   INVALID_CURSOR(
-      HttpStatusCode.BAD_REQUEST, "ORDER-042",
-      "?섎せ???섏씠吏 而ㅼ꽌?낅땲??"),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-042",
+      "올바르지 않은 페이지 커서입니다."),
+
   NOT_MATCH_ORDER_QUANTITY(
-      HttpStatusCode.BAD_REQUEST, "ORDER-043",
-      "?붿껌??二쇰Ц ?섎웾怨???λ맂 二쇰Ц ?섎웾???쇱튂?섏? ?딆뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-043",
+      "요청한 주문 수량과 저장된 주문 수량이 일치하지 않습니다."),
+
   NOT_ALLOWED_TO_UPDATE_DELETED_ORDER(
-      HttpStatusCode.BAD_REQUEST, "ORDER-044",
-      "??젣??二쇰Ц? ?섏젙?????놁뒿?덈떎."),
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "ORDER-044",
+      "삭제된 주문은 수정할 수 없습니다."),
   ;
 
   private final int httpStatus;

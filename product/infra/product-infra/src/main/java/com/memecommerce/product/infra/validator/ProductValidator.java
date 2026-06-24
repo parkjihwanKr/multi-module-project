@@ -3,7 +3,7 @@ package com.memecommerce.product.infra.validator;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
-import com.memecommerce.product.infra.constants.ProductDdbSchema;
+import com.memecommerce.product.infra.ddb.schema.ProductDdbSchema;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;
@@ -29,10 +29,6 @@ public class ProductValidator {
     requireNonBlank(ProductDdbSchema.FIELD_STATUS_CREATED_AT, product.getStatusCreatedAt());
     requirePositive(ProductDdbSchema.FIELD_VER, product.getVer());
     requireValidSalePeriod(product.getSaleStartAt(), product.getSaleEndAt());
-  }
-
-  public void validateSub(String sub){
-    requireNonNull("sub", sub);
   }
 
   public void validateCreateTxn(CreateTxnCommand command, String id, Instant now){

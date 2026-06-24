@@ -5,7 +5,7 @@ import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiPackRequest;
-import com.memecommerce.user.contract.snapshot.UserFileIdentitySnapshot;
+import com.memecommerce.user.port.export.snapshot.UserFileIdentitySnapshot;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Set;

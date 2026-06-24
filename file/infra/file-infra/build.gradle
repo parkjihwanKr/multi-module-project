@@ -1,32 +1,13 @@
 dependencies {
-    api project(':file:domain:file-domain')
     api project(':file:port:file-port')
+    api project(":file:infra:file-ddb-infra")
+    implementation project(':common:port')
     implementation project(':platform:aws:ddb')
     implementation project(':platform:core')
     implementation project(':platform:aws:s3')
     implementation project(':platform:aws:sqs')
 
-    // AWS SDK v2 (DynamoDB)
-    implementation(platform("software.amazon.awssdk:bom:2.35.0"))
-    implementation 'software.amazon.awssdk:dynamodb'
-    implementation 'software.amazon.awssdk:dynamodb-enhanced'
-
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
-
-    // AWS SQS
-    implementation "software.amazon.awssdk:sqs"
-
     // jackson
     implementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"
     implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2"
-
-    // Lambda handler (DDB Streams)
-    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
-    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
-
-    // AWS SDK v2 (DynamoDB models)
-    implementation 'software.amazon.awssdk:dynamodb'
-
-    // Publisher uses SQS
-    implementation 'software.amazon.awssdk:sqs'
 }

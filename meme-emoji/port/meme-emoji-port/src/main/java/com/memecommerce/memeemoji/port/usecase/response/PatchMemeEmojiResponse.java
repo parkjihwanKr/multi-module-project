@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.port.usecase.response;
 
 import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.common.utils.UseCaseSupport;
+import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
 import java.math.BigDecimal;

@@ -37,7 +37,7 @@ public final class SessionRecordMapper {
       throw new SessionCustomException(SessionExceptionCode.INVALID_STORED_SESSION, "item");
     }
 
-    return Session.Builder.builder()
+    return Session.builder()
         .userSub(requiredS(item, SessionDbConstants.USER_SUB))
         .sessionType(requiredSessionType(item))
         .sessionId(requiredS(item, SessionDbConstants.SESSION_ID))

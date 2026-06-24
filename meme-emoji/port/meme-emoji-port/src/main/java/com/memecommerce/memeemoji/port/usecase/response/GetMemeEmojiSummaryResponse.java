@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.port.usecase.response;
 
 import com.memecommerce.common.contract.ValidationAssert;
-import com.memecommerce.common.utils.UseCaseSupport;
+import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.memeemoji.port.usecase.result.GetSummarizedMemeEmojiResult;
 import java.time.Instant;
 import lombok.Builder;

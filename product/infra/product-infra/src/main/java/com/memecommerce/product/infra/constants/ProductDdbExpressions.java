@@ -1,5 +1,6 @@
 package com.memecommerce.product.infra.constants;
 
+import com.memecommerce.product.infra.ddb.schema.ProductDdbSchema;
 import java.util.LinkedHashMap;
 import java.util.Map;
 

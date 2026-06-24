@@ -1,6 +1,6 @@
 package com.memecommerce.user.app.plan;
 
-import com.memecommerce.user.export.usecase.command.PatchUserCommand;
+import com.memecommerce.user.port.usecase.command.PatchUserCommand;
 import lombok.Getter;
 
 @Getter

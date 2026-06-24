@@ -2,10 +2,10 @@ dependencies {
     implementation project(":my-page:contract:my-page-contract")
 
     // 외부 BC
-    implementation project(":user:contract:user-contract")
+    implementation project(":user:port:user-export")
     implementation project(":emoji:port:emoji-port")
     implementation project(":meme-emoji:port:meme-emoji-port")
-    implementation project(":product:port:product-port")
+    implementation project(":product:port:product-export")
     implementation project(":order:port:order-port")
     implementation project(":cart:port:cart-port")
     implementation project(":promotion:port:promotion-port")

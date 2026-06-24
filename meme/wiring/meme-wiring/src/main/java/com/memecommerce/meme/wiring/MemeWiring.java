@@ -2,7 +2,7 @@ package com.memecommerce.meme.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.meme.app.MemeApplicationServiceImplV1;
-import com.memecommerce.meme.domain.entity.MemeFactoryV2;
+import com.memecommerce.meme.domain.factory.MemeFactoryV2;
 import com.memecommerce.meme.infra.export.MemeQueryOutboundPortImplV1;
 import com.memecommerce.meme.infra.repository.MemeAtomicRepositoryImplV1;
 import com.memecommerce.meme.infra.repository.MemeQueryRepositoryImplV1;
@@ -18,7 +18,7 @@ import com.memecommerce.meme.port.service.MemeQueryServiceV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.core.json.JsonMapperFactory;
 import com.memecommerce.platform.core.time.PlatformClocks;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;

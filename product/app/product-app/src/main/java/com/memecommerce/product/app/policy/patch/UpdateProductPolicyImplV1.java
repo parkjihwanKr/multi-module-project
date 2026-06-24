@@ -1,13 +1,13 @@
 package com.memecommerce.product.app.policy.patch;
 
 import com.memecommerce.product.app.policy.ProductContentPolicy;
+import com.memecommerce.product.contract.usecase.request.PatchProductRequest;
+import com.memecommerce.product.contract.usecase.request.PatchProductTagsRequest;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductStatus;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
-import com.memecommerce.product.port.usecase.request.PatchProductRequest;
-import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

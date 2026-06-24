@@ -1,7 +1,7 @@
 package com.memecommerce.promotion.app;
 
+import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
 import com.memecommerce.promotion.app.support.PromotionTargetResolver;
@@ -24,8 +24,8 @@ import com.memecommerce.promotion.port.usecase.response.GetPromotionPerformanceR
 import com.memecommerce.promotion.port.usecase.response.GetPromotionRegistrationPeriodResponse;
 import com.memecommerce.promotion.port.usecase.response.GetPromotionResponse;
 import com.memecommerce.promotion.port.usecase.response.GetPromotionSummaryResponse;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;

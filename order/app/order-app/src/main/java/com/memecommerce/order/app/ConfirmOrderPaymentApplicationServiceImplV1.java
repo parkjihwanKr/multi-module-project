@@ -1,7 +1,7 @@
 package com.memecommerce.order.app;
 
-import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
-import com.memecommerce.notifcation.port.usecase.command.SendOrderCommand;
+import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notification.port.usecase.command.SendOrderCommand;
 import com.memecommerce.order.app.plan.ConfirmOrderPaymentPlan;
 import com.memecommerce.order.app.policy.OrderPolicies;
 import com.memecommerce.order.app.support.ItemTargetSnapshot;

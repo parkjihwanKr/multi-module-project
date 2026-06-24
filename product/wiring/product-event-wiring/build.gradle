@@ -1,0 +1,13 @@
+dependencies {
+    implementation project(":product:app:product-event-app")
+    implementation project(":product:infra:product-event-infra")
+    implementation project(":product:contract:product-contract")
+    implementation project(":product:port:product-event-port")
+
+    implementation project(":notification:port:notification-port")
+
+    implementation project(":platform:aws:ddb")
+    implementation project(":common:utils")
+    implementation project(":platform:core")
+    implementation project(":platform:aws:sqs")
+}

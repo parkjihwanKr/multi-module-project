@@ -288,6 +288,21 @@ Resources:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
         - !Ref UserTableWritePolicy
 
+  CheckNicknameLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "memeowhub-check-nickname-role-${DeployEnv}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref UserTableReadPolicy
+
   PatchRoleLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -643,6 +658,23 @@ Resources:
         Variables:
           USERS_TABLE: !Ref UserTable
 
+  # Check nickname lambda
+  CheckNicknameAdaptersFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "check-nickname-adapters-${DeployEnv}"
+      Runtime: !Ref Runtime
+      Handler: "com.memecommerce.user.adapters.lambda.CheckNicknameHandler::handleRequest"
+      Role: !GetAtt CheckNicknameLambdaRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      MemorySize: !Ref MemorySize
+      Timeout: !Ref Timeout
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UserTable
+
   # Patch role lambda
   PatchRoleAdaptersFn:
     Type: AWS::Lambda::Function
@@ -829,6 +861,25 @@ Resources:
       AuthorizerId: !Ref UserJwtAuthorizer
       Target: !Sub "integrations/${IntegPatchMyInfo}"
 
+  # Check nickname integration
+  IntegCheckNickname:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref UserHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CheckNicknameAdaptersFn.Arn}/invocations"
+      PayloadFormatVersion: "2.0"
+
+  # PATCH /v1/users/{id}?nickname=<nickname>
+  RouteCheckNickname:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref UserHttpApi
+      RouteKey: "PATCH /v1/users/{id}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref UserJwtAuthorizer
+      Target: !Sub "integrations/${IntegCheckNickname}"
+
   # Patch role integration
   IntegPatchRole:
     Type: AWS::ApiGatewayV2::Integration
@@ -966,6 +1017,15 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
 
+  # API Gateway invoke permission for check nickname
+  PermissionCheckNickname:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref CheckNicknameAdaptersFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
+
   # API Gateway invoke permission for patch role
   PermissionPatchRole:
     Type: AWS::Lambda::Permission
@@ -1059,6 +1119,10 @@ Outputs:
   FnPatchMyInfo:
     Description: "Patch my info lambda function name"
     Value: !Ref PatchMyInfoAdaptersFn
+
+  FnCheckNickname:
+    Description: "Check nickname lambda function name"
+    Value: !Ref CheckNicknameAdaptersFn
 
   FnPatchRole:
     Description: "Patch role lambda function name"

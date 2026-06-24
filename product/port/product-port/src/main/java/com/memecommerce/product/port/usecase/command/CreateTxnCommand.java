@@ -1,11 +1,11 @@
 package com.memecommerce.product.port.usecase.command;
 
 import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.product.contract.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductColor;
 import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

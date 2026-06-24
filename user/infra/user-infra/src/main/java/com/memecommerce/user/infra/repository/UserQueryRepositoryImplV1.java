@@ -3,17 +3,18 @@ package com.memecommerce.user.infra.repository;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
-import com.memecommerce.user.infra.constants.UserDdbConstants;
+import com.memecommerce.user.infra.constants.UserDdbExpressions;
+import com.memecommerce.user.infra.ddb.constants.UserDdbSchema;
+import com.memecommerce.user.infra.ddb.mapper.UserRecordMapper;
+import com.memecommerce.user.infra.ddb.support.UserRepositorySupport;
 import com.memecommerce.user.infra.mapper.UserNicknameQueryMapper;
-import com.memecommerce.user.infra.mapper.UserRecordMapper;
 import com.memecommerce.user.infra.mapper.UserRoleQueryMapper;
 import com.memecommerce.user.infra.validator.UserValidator;
-import com.memecommerce.user.export.repository.UserQueryRepositoryV1;
+import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
@@ -21,11 +22,18 @@ import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
-@RequiredArgsConstructor
 public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
+
   private final DynamoDbClient dynamoDbClient;
   private final String table;
   private final UserValidator validator;
+
+  public UserQueryRepositoryImplV1(
+      DynamoDbClient dynamoDbClient, String table, UserValidator validator) {
+    this.dynamoDbClient = UserRepositorySupport.requireDynamoDbClient(dynamoDbClient);
+    this.table = UserRepositorySupport.requireTable(table);
+    this.validator = validator;
+  }
 
   @Override
   public Optional<User> findBySub(String sub) {
@@ -56,10 +64,13 @@ public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
   public String getNicknameBySubOrThrow(String sub) {
     User user = getUser(sub);
     String nickname = user.getNickname();
+
     if (nickname == null || nickname.isBlank()) {
       throw new UserCustomException(
-          UserExceptionCode.REQUIRED_FILES, UserDdbConstants.FIELD_NICKNAME);
+          UserExceptionCode.REQUIRED_FILES,
+          UserDdbSchema.FIELD_NICKNAME);
     }
+
     return nickname;
   }
 
@@ -67,10 +78,13 @@ public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
   public String getPubIdBySubOrThrow(String sub) {
     User user = getUser(sub);
     String pubId = user.getPubId();
+
     if (pubId == null || pubId.isBlank()) {
       throw new UserCustomException(
-          UserExceptionCode.REQUIRED_FILES, UserDdbConstants.FIELD_PUB_ID);
+          UserExceptionCode.REQUIRED_FILES,
+          UserDdbSchema.FIELD_PUB_ID);
     }
+
     return pubId;
   }
 
@@ -80,6 +94,7 @@ public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
 
     List<User> users = new ArrayList<>();
     Map<String, AttributeValue> lastEvaluatedKey = null;
+
     do {
       QueryResponse response =
           dynamoDbClient.query(buildRoleQueryRequest(role, lastEvaluatedKey));
@@ -103,8 +118,8 @@ public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
         dynamoDbClient.query(
             QueryRequest.builder()
                 .tableName(table)
-                .indexName(UserDdbConstants.NICKNAME_INDEX)
-                .keyConditionExpression(UserDdbConstants.KEY_CONDITION_NICKNAME)
+                .indexName(UserDdbSchema.NICKNAME_INDEX)
+                .keyConditionExpression(UserDdbExpressions.KEY_CONDITION_NICKNAME)
                 .expressionAttributeNames(UserNicknameQueryMapper.expressionAttributeNames())
                 .expressionAttributeValues(UserNicknameQueryMapper.buildNicknameValues(nickname))
                 .limit(1)
@@ -115,12 +130,13 @@ public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
 
   private QueryRequest buildRoleQueryRequest(
       String role,
-      Map<String, AttributeValue> exclusiveStartKey) {
+      Map<String, AttributeValue> exclusiveStartKey
+  ) {
     QueryRequest.Builder builder =
         QueryRequest.builder()
             .tableName(table)
-            .indexName(UserDdbConstants.ROLE_INDEX)
-            .keyConditionExpression(UserDdbConstants.KEY_CONDITION_ROLE)
+            .indexName(UserDdbSchema.ROLE_INDEX)
+            .keyConditionExpression(UserDdbExpressions.KEY_CONDITION_ROLE)
             .expressionAttributeNames(UserRoleQueryMapper.expressionAttributeNames())
             .expressionAttributeValues(UserRoleQueryMapper.buildRoleValues(role))
             .scanIndexForward(false);
@@ -133,7 +149,7 @@ public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
   }
 
   private Map<String, AttributeValue> pk(String sub) {
-    return Map.of(UserDdbConstants.FIELD_SUB, AttributeValue.fromS(sub));
+    return Map.of(UserDdbSchema.FIELD_SUB, AttributeValue.fromS(sub));
   }
 
   private void validateItem(Map<String, AttributeValue> item) {
@@ -141,11 +157,12 @@ public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
       throw new UserCustomException(UserExceptionCode.NOT_FOUND);
     }
 
-    requireNonBlank(item, UserDdbConstants.FIELD_SUB);
+    requireNonBlank(item, UserDdbSchema.FIELD_SUB);
   }
 
   private void requireNonBlank(Map<String, AttributeValue> item, String fieldName) {
     AttributeValue value = item.get(fieldName);
+
     if (value == null || value.s() == null || value.s().isBlank()) {
       throw new UserCustomException(UserExceptionCode.REQUIRED_FILES, fieldName);
     }

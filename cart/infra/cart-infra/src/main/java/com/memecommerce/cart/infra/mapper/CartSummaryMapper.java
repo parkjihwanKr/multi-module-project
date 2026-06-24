@@ -21,7 +21,7 @@ public class CartSummaryMapper {
   }
 
   public static CartSummary toDomain(Map<String, AttributeValue> item) {
-    return CartSummary.Builder.builder()
+    return CartSummary.builder()
         .id(stringValue(item, CartDdbConstants.FIELD_ID))
         .userSub(stringValue(item, CartDdbConstants.FIELD_USER_SUB))
         .totalCount(intValue(item, CartDdbConstants.FIELD_TOTAL_COUNT))

@@ -8,7 +8,7 @@ import com.memecommerce.order.port.service.OrderCommandServiceV1;
 import com.memecommerce.order.port.service.OrderQueryServiceV1;
 import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
 import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

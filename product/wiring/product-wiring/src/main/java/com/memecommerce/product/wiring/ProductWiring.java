@@ -1,14 +1,11 @@
 package com.memecommerce.product.wiring;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
-import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
 import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.product.app.ApproveRejectProductApplicationServiceImplV1;
 import com.memecommerce.product.app.CheckProductApplicationServiceImplV1;
@@ -17,7 +14,10 @@ import com.memecommerce.product.app.DeleteProductApplicationServiceImplV1;
 import com.memecommerce.product.app.GetProductApplicationServiceImplV1;
 import com.memecommerce.product.app.PatchProductApplicationServiceImplV1;
 import com.memecommerce.product.app.ProductApplicationServiceImplV1;
-import com.memecommerce.product.app.ProductEventApplicationServiceImplV1;
+import com.memecommerce.product.app.cleanup.ProductFileCleanupCoordinator;
+import com.memecommerce.product.app.composer.ProductCatalogOutboxComposer;
+import com.memecommerce.product.app.id.ProductIdGenerator;
+import com.memecommerce.product.app.notification.ProductStatusNotificationSender;
 import com.memecommerce.product.app.policy.ProductContentPolicy;
 import com.memecommerce.product.app.policy.ProductContentPolicyImplV1;
 import com.memecommerce.product.app.policy.ProductPolicies;
@@ -32,37 +32,30 @@ import com.memecommerce.product.app.policy.patch.UpdateProductPolicy;
 import com.memecommerce.product.app.policy.patch.UpdateProductPolicyImplV1;
 import com.memecommerce.product.app.policy.softdelete.DeleteProductPolicy;
 import com.memecommerce.product.app.policy.softdelete.DeleteProductPolicyImplV1;
+import com.memecommerce.product.contract.app.ApproveRejectProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.CheckProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.CreateProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.DeleteProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.GetProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.PatchProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.ProductApplicationServiceV1;
 import com.memecommerce.product.domain.factory.ProductFactoryV2;
-import com.memecommerce.product.infra.export.ProductCommandOutboundPortImplV1;
-import com.memecommerce.product.infra.export.ProductQueryOutboundPortImplV1;
 import com.memecommerce.product.infra.repository.ProductAtomicRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductQueryRepositoryImplV1;
 import com.memecommerce.product.infra.repository.ProductTxnRepositoryImplV1;
 import com.memecommerce.product.infra.service.ProductCommandServiceImplV1;
-import com.memecommerce.product.infra.service.ProductDraftEventProcessorServiceImplV1;
 import com.memecommerce.product.infra.service.ProductQueryServiceImplV1;
 import com.memecommerce.product.infra.validator.ProductValidator;
-import com.memecommerce.product.port.app.ApproveRejectProductApplicationServiceV1;
-import com.memecommerce.product.port.app.CheckProductApplicationServiceV1;
-import com.memecommerce.product.port.app.CreateProductApplicationServiceV1;
-import com.memecommerce.product.port.app.DeleteProductApplicationServiceV1;
-import com.memecommerce.product.port.app.GetProductApplicationServiceV1;
-import com.memecommerce.product.port.app.PatchProductApplicationServiceV1;
-import com.memecommerce.product.port.app.ProductApplicationServiceV1;
-import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
-import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
 import com.memecommerce.product.port.repository.ProductAtomicRepositoryV1;
 import com.memecommerce.product.port.repository.ProductQueryRepositoryV1;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
-import com.memecommerce.product.port.service.ProductDraftEventProcessorServiceV1;
-import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import com.memecommerce.product.app.access.ProductDeletedAccessPolicy;
 
 public final class ProductWiring {
 
@@ -71,24 +64,14 @@ public final class ProductWiring {
 
   private static final String PRODUCT_TABLE = Optional.ofNullable(System.getenv("PRODUCTS_TABLE"))
       .orElse("memeowhub-products");
-
   private static final String INVENTORY_TABLE = Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
       .orElse("memeowhub-inventory");
-
   private static final String COMMERCE_CATALOG_OUTBOX_TABLE
       = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE "))
       .orElse("memeowhub-catalog-outbox");
 
-  private static final String PRODUCT_DRAFT_EVENT_QUEUE_URL =
-      Optional.ofNullable(System.getenv("PRODUCT_DRAFT_EVENT_QUEUE_URL"))
-          .orElse("product.draft-created.fifo");
-
   private static DynamoDbClient ddb() {
     return AwsClients.DDB;
-  }
-
-  private static DynamoDbEnhancedClient enhancedDdb() {
-    return AwsClients.ENH;
   }
 
   private static Clock clock() {
@@ -98,7 +81,6 @@ public final class ProductWiring {
   private static volatile ProductTxnRepositoryV1 cachedTxnRepository;
   private static volatile ProductQueryRepositoryV1 cachedQueryRepository;
   private static volatile ProductAtomicRepositoryV1 cachedAtomicRepository;
-
   private static volatile ProductFactoryV2 cachedFactoryV2;
   private static volatile ProductValidator cachedValidator;
   private static volatile ProfanityFilter cachedProfanityFilter;
@@ -121,14 +103,11 @@ public final class ProductWiring {
   private static volatile CheckProductApplicationServiceV1 cachedCheckApplicationService;
   private static volatile PatchProductApplicationServiceV1 cachedPatchApplicationService;
   private static volatile ProductApplicationServiceV1 cachedApplicationService;
-  private static volatile ProductDraftEventProcessorServiceV1 cachedDraftEventProcessorService;
-  private static volatile ProductEventApplicationServiceV1 cachedEventApplicationService;
-
-  private static volatile ProductQueryOutboundPortV1 cachedQueryOutboundPort;
-  private static volatile ProductCommandOutboundPortV1 cachedCommandOutboundPort;
-
-  private static volatile ObjectMapper cachedObjectMapper;
-  private static volatile SqsEventPublisher cachedSqsEventPublisher;
+  private static volatile ProductFileCleanupCoordinator cachedFileCleanupCoordinator;
+  private static volatile ProductCatalogOutboxComposer cachedCatalogOutboxComposer;
+  private static volatile ProductIdGenerator cachedProductIdGenerator;
+  private static volatile ProductDeletedAccessPolicy cachedDeletedAccessPolicy;
+  private static volatile ProductStatusNotificationSender cachedNotificationSender;
   private static ProductFactoryV2 factoryV2() {
     ProductFactoryV2 local = cachedFactoryV2;
     if (local != null) return local;
@@ -347,8 +326,9 @@ public final class ProductWiring {
               commandService(),
               productPolicies(),
               userQueryOutboundPort,
-              fileOutboundPort,
-              commerceCatalogOutboundPort);
+              productFileCleanupCoordinator(fileOutboundPort),
+              catalogOutboxComposer(commerceCatalogOutboundPort),
+              idGenerator());
       return cachedCreateApplicationService;
     }
   }
@@ -365,7 +345,8 @@ public final class ProductWiring {
               queryService(),
               commandService(),
               productPolicies(),
-              userQueryOutboundPort);
+              deletedAccessPolicy(userQueryOutboundPort)
+              );
       return cachedGetApplicationService;
     }
   }
@@ -385,8 +366,8 @@ public final class ProductWiring {
               commandService(),
               productPolicies(),
               userQueryOutboundPort,
-              notificationCommandOutboundPort,
-              commerceCatalogOutboxOutboundPort,
+              catalogOutboxComposer(commerceCatalogOutboxOutboundPort),
+              notificationSender(notificationCommandOutboundPort),
               clock());
       return cachedDeleteApplicationService;
     }
@@ -407,8 +388,8 @@ public final class ProductWiring {
               commandService(),
               productPolicies(),
               userQueryOutboundPort,
-              notificationCommandOutboundPort,
-              commerceCatalogOutboxOutboundPort);
+              catalogOutboxComposer(commerceCatalogOutboxOutboundPort),
+              notificationSender(notificationCommandOutboundPort));
       return cachedApproveRejectApplicationService;
     }
   }
@@ -441,90 +422,74 @@ public final class ProductWiring {
       cachedPatchApplicationService =
           new PatchProductApplicationServiceImplV1(
               queryService(), commandService(), productPolicies(),
-              userQueryOutboundPort, fileOutboundPort,
-              inventoryQueryOutboundPort, commerceCatalogOutboxOutboundPort);
+              userQueryOutboundPort,
+              inventoryQueryOutboundPort,
+              productFileCleanupCoordinator(fileOutboundPort),
+              catalogOutboxComposer(commerceCatalogOutboxOutboundPort));
       return cachedPatchApplicationService;
     }
   }
 
-  public static ProductQueryOutboundPortV1 useQueryOutboundPort() {
-    ProductQueryOutboundPortV1 local = cachedQueryOutboundPort;
+  public static ProductFileCleanupCoordinator productFileCleanupCoordinator(
+      FileOutboundPortV1 fileOutboundPort) {
+    ProductFileCleanupCoordinator local = cachedFileCleanupCoordinator;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
-      if (cachedQueryOutboundPort != null) return cachedQueryOutboundPort;
-      cachedQueryOutboundPort = new ProductQueryOutboundPortImplV1(productQueryRepository());
-      return cachedQueryOutboundPort;
+      if (cachedFileCleanupCoordinator != null) return cachedFileCleanupCoordinator;
+      cachedFileCleanupCoordinator = new ProductFileCleanupCoordinator(fileOutboundPort);
+      return cachedFileCleanupCoordinator;
     }
   }
 
-  public static ProductCommandOutboundPortV1 useCommandOutboundPort() {
-    ProductCommandOutboundPortV1 local = cachedCommandOutboundPort;
+  public static ProductCatalogOutboxComposer catalogOutboxComposer(
+      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort) {
+    ProductCatalogOutboxComposer local = cachedCatalogOutboxComposer;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
-      if (cachedCommandOutboundPort != null) return cachedCommandOutboundPort;
-      cachedCommandOutboundPort = new ProductCommandOutboundPortImplV1(clock(), atomicRepository());
-      return cachedCommandOutboundPort;
+      if (cachedCatalogOutboxComposer != null) return cachedCatalogOutboxComposer;
+      cachedCatalogOutboxComposer = new ProductCatalogOutboxComposer(commerceCatalogOutboxOutboundPort);
+      return cachedCatalogOutboxComposer;
     }
   }
 
-
-  public static ProductEventApplicationServiceV1 productEventApplicationService(
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
-    ProductEventApplicationServiceV1 local = cachedEventApplicationService;
+  public static ProductIdGenerator idGenerator() {
+    ProductIdGenerator local = cachedProductIdGenerator;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
-      if (cachedEventApplicationService != null) return cachedEventApplicationService;
-      cachedEventApplicationService =
-          new ProductEventApplicationServiceImplV1(
-              productDraftEventProcessorService(),
-              notificationCommandOutboundPort);
-      return cachedEventApplicationService;
+      if (cachedProductIdGenerator != null) return cachedProductIdGenerator;
+      cachedProductIdGenerator = new ProductIdGenerator();
+      return cachedProductIdGenerator;
     }
   }
 
-  private static ObjectMapper objectMapper() {
-    ObjectMapper local = cachedObjectMapper;
+  public static ProductDeletedAccessPolicy deletedAccessPolicy(
+      UserQueryOutboundPortV1 userQueryOutboundPort
+  ) {
+    ProductDeletedAccessPolicy local = cachedDeletedAccessPolicy;
     if (local != null) return local;
 
     synchronized (ProductWiring.class) {
-      if (cachedObjectMapper != null) return cachedObjectMapper;
-      cachedObjectMapper = JsonMapperFactory.defaultMapper();
-      return cachedObjectMapper;
+      if (cachedDeletedAccessPolicy != null) return cachedDeletedAccessPolicy;
+      cachedDeletedAccessPolicy = new ProductDeletedAccessPolicy(userQueryOutboundPort);
+      return cachedDeletedAccessPolicy;
     }
   }
 
-  private static SqsEventPublisher sqsEventPublisher() {
-    SqsEventPublisher local = cachedSqsEventPublisher;
-    if (local != null) return local;
+  public static ProductStatusNotificationSender notificationSender(
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort
+  ) {
+    ProductStatusNotificationSender local = cachedNotificationSender;
+    if (local != null)
+      return local;
 
     synchronized (ProductWiring.class) {
-      if (cachedSqsEventPublisher != null) return cachedSqsEventPublisher;
-      cachedSqsEventPublisher = new SqsEventPublisher(objectMapper());
-      return cachedSqsEventPublisher;
+      if (cachedNotificationSender != null)
+        return cachedNotificationSender;
+      cachedNotificationSender = new ProductStatusNotificationSender(notificationCommandOutboundPort);
+      return cachedNotificationSender;
     }
-  }
-
-  private static ProductDraftEventProcessorServiceV1 productDraftEventProcessorService() {
-    ProductDraftEventProcessorServiceV1 local = cachedDraftEventProcessorService;
-    if (local != null) return local;
-
-    synchronized (ProductWiring.class) {
-      if (cachedDraftEventProcessorService != null) return cachedDraftEventProcessorService;
-      cachedDraftEventProcessorService =
-          new ProductDraftEventProcessorServiceImplV1(
-              sqsEventPublisher(),
-              requireNonBlank("PRODUCT_DRAFT_EVENT_QUEUE_URL", PRODUCT_DRAFT_EVENT_QUEUE_URL));
-      return cachedDraftEventProcessorService;
-    }
-  }
-
-  private static String requireNonBlank(String name, String value) {
-    if (value == null || value.isBlank()) {
-      throw new IllegalStateException("Missing required env: " + name);
-    }
-    return value.trim();
   }
 }

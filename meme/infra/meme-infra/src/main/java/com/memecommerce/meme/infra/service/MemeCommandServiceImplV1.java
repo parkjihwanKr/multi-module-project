@@ -1,7 +1,7 @@
 package com.memecommerce.meme.infra.service;
 
 import com.memecommerce.meme.domain.entity.Meme;
-import com.memecommerce.meme.domain.entity.MemeFactoryV2;
+import com.memecommerce.meme.domain.factory.MemeFactoryV2;
 import com.memecommerce.meme.port.repository.MemeAtomicRepositoryV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.port.usecase.command.CreateMemeCommand;

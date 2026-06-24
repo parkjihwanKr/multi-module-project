@@ -1,21 +1,8 @@
 package com.memecommerce.reaction.domain.entity;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
-import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 
-@DynamoDbImmutable(builder = Reaction.Builder.class)
 public final class Reaction {
-  public static final String TARGET_CREATED_AT_INDEX = "TargetCreatedAtIndex";
-  public static final String USER_SUB_CREATED_AT_INDEX = "UserSubCreatedAtIndex";
-  public static final String TARGET_USER_SUB_INDEX = "TargetUserSubIndex";
-  public static final String REACTION_KEY_INDEX = "ReactionKeyIndex";
 
   private final String id;
   private final String targetId;
@@ -56,73 +43,46 @@ public final class Reaction {
     this.ver = ver;
   }
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
   public String getId() {
     return id;
   }
 
-  @DynamoDbAttribute("targetId")
   public String getTargetId() {
     return targetId;
   }
 
-  @DynamoDbAttribute("targetType")
-  @DynamoDbConvertedBy(ReactionTargetTypeConverter.class)
   public ReactionTargetType getTargetType() {
     return targetType;
   }
 
-  @DynamoDbAttribute("targetKey")
-  @DynamoDbSecondaryPartitionKey(indexNames = {
-      TARGET_CREATED_AT_INDEX,
-      TARGET_USER_SUB_INDEX
-  })
   public String getTargetKey() {
     return targetKey;
   }
 
-  @DynamoDbAttribute("reactionKey")
-  @DynamoDbSecondaryPartitionKey(indexNames = REACTION_KEY_INDEX)
   public String getReactionKey() {
     return reactionKey;
   }
 
-  @DynamoDbAttribute("userSub")
-  @DynamoDbSecondaryPartitionKey(indexNames = USER_SUB_CREATED_AT_INDEX)
-  @DynamoDbSecondarySortKey(indexNames = TARGET_USER_SUB_INDEX)
   public String getUserSub() {
     return userSub;
   }
 
-  @DynamoDbAttribute("emojiType")
-  @DynamoDbConvertedBy(ReactionEmojiTypeConverter.class)
   public ReactionEmojiType getEmojiType() {
     return emojiType;
   }
 
-  @DynamoDbAttribute("reactionEmojiId")
   public String getReactionEmojiId() {
     return reactionEmojiId;
   }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
-  @DynamoDbSecondarySortKey(indexNames = {
-      TARGET_CREATED_AT_INDEX,
-      USER_SUB_CREATED_AT_INDEX
-  })
   public Instant getCreatedAt() {
     return createdAt;
   }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
   }
 
-  @DynamoDbVersionAttribute
   public Long getVer() {
     return ver;
   }
@@ -143,12 +103,10 @@ public final class Reaction {
   }
 
   public static String buildTargetKey(ReactionTargetType targetType, String targetId) {
-    // 1) targetKey 생성에 필요한 값 검증
     if (targetType == null || targetId == null || targetId.isBlank()) {
       return null;
     }
 
-    // 2) targetType#targetId 형태의 조회 키 생성
     return targetType.getCode() + "#" + targetId;
   }
 
@@ -158,7 +116,6 @@ public final class Reaction {
       String userSub,
       ReactionEmojiType emojiType,
       String reactionEmojiId) {
-    // 1) reactionKey 생성에 필요한 값 검증
     if (targetType == null
         || targetId == null
         || targetId.isBlank()
@@ -170,7 +127,6 @@ public final class Reaction {
       return null;
     }
 
-    // 2) target/user/emoji 기준 중복 리액션 방지 키 생성
     return targetType.getCode()
         + "#"
         + targetId

@@ -1,11 +1,11 @@
 package com.memecommerce.product.infra.mapper;
 
 import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.product.domain.entity.ProductSummary;
 import com.memecommerce.product.domain.entity.ProductStatus;
+import com.memecommerce.product.domain.entity.ProductSummary;
 import com.memecommerce.product.infra.constants.ProductDdbExpressions;
-import com.memecommerce.product.infra.constants.ProductDdbSchema;
 import com.memecommerce.product.infra.constants.ProductDdbTokens;
+import com.memecommerce.product.infra.ddb.schema.ProductDdbSchema;
 import com.memecommerce.product.port.usecase.command.ApproveRejectProductTxnCommand;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
 import com.memecommerce.product.port.usecase.command.PatchProductTagsTxnCommand;

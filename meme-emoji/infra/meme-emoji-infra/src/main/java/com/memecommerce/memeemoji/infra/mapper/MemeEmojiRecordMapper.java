@@ -11,7 +11,7 @@ public class MemeEmojiRecordMapper extends MemeEmojiItemMapper {
 
   public static MemeEmojiPack toDomain(Map<String, AttributeValue> item) {
     if (item == null || item.isEmpty()) return null;
-    return MemeEmojiPack.Builder.builder()
+    return MemeEmojiPack.builder()
         .id(stringValue(item, MemeEmojiDdbSchema.FIELD_ID))
         .memeId(stringValue(item, MemeEmojiDdbSchema.FIELD_MEME_ID))
         .emojiId(stringValue(item, MemeEmojiDdbSchema.FIELD_EMOJI_ID))

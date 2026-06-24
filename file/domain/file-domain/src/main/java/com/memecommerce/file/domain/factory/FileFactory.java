@@ -15,7 +15,7 @@ public final class FileFactory {
       String userSub, String pubId, String key, String ownerNickname, Instant now) {
     String fileId = buildFileId("role-doc", now, UUID.randomUUID());
 
-    return UploadFile.Builder.builder()
+    return UploadFile.builder()
         .userSub(userSub)
         .fileId(fileId)
         .pubId(pubId)
@@ -33,7 +33,7 @@ public final class FileFactory {
 
     String fileId = buildFileId(fixedType, now, UUID.randomUUID());
 
-    return UploadFile.Builder.builder()
+    return UploadFile.builder()
         .userSub(userSub)
         .fileId(fileId)
         .fileType(FileType.from(fixedType))
@@ -47,7 +47,7 @@ public final class FileFactory {
 
   public UploadFile from(
       String sub, String fileId, String key, String ownerNickname, Instant now){
-    return UploadFile.Builder.builder()
+    return UploadFile.builder()
         .userSub(sub)
         .fileId(fileId)
         .fileType(typeFromFileId(fileId))
@@ -60,7 +60,7 @@ public final class FileFactory {
   public UploadFile from(
       String sub, String fileId, String key, String bucket,
       String ownerNickname, String contentType, Long size, Instant now){
-    return UploadFile.Builder.builder()
+    return UploadFile.builder()
         .userSub(sub)
         .fileId(fileId)
         .fileType(typeFromFileId(fileId))
@@ -76,7 +76,7 @@ public final class FileFactory {
   public UploadFile fromWithPubId(
       String sub, String fileId, String key, String pubId, String bucket,
       String ownerNickname, String contentType, Long size, Instant now){
-    return UploadFile.Builder.builder()
+    return UploadFile.builder()
         .userSub(sub)
         .fileId(fileId)
         .pubId(pubId)

@@ -29,7 +29,7 @@ import com.memecommerce.reaction.port.respository.ReactionQueryRepositoryV1;
 import com.memecommerce.reaction.port.respository.ReactionTxnRepositoryV1;
 import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
 import com.memecommerce.reaction.port.service.ReactionTxnServiceV1;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;

@@ -4,7 +4,7 @@ plugins {
 }
 
 dependencies {
-    implementation project(':common:error')
+    api project(':common:error')
     api project(":file:api:file-api")
     implementation project(":file:port:file-port")
     implementation project(":file:wiring:file-wiring")

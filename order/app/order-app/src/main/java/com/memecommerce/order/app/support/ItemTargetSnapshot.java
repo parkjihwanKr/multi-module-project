@@ -3,7 +3,7 @@ package com.memecommerce.order.app.support;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.memeemoji.port.usecase.snapshot.MemeEmojiPackSnapshot;
 import com.memecommerce.order.domain.entity.OrderType;
-import com.memecommerce.product.port.snapshot.ProductSnapshot;
+import com.memecommerce.product.port.export.snapshot.ProductSnapshot;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;

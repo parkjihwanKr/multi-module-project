@@ -4,16 +4,21 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.commerce.catalog.outbox.wiring.CommerceCatalogOutboxWiring;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.web.gateway.GatewayHttpRequest;
 import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.file.wiring.FileWiring;
+import com.memecommerce.inventory.wiring.InventoryWiring;
+import com.memecommerce.notification.adapters.lambda.wiring.NotificationWiring;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
-import com.memecommerce.product.port.app.ProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.ProductApplicationServiceV1;
+import com.memecommerce.product.wiring.ProductWiring;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.util.Map;
 
 // Lambda Func name : "check-product-name-availability-adapters"
@@ -23,7 +28,13 @@ public class CheckProductNameAvailabilityHandler
   private final ProductApplicationServiceV1 productApplicationService;
 
   public CheckProductNameAvailabilityHandler(){
-    this(PlatformWiring.productApplicationService());
+    this(ProductWiring.productApplicationService(
+        UserExportWiring.useOutboundPort(),
+        FileWiring.useOutboundPort(),
+        NotificationWiring.commandOutboundPort(),
+        InventoryWiring.inventoryQueryOutboundPort(),
+        CommerceCatalogOutboxWiring.outboundPort()
+    ));
   }
 
   public CheckProductNameAvailabilityHandler(ProductApplicationServiceV1 productApplicationService){

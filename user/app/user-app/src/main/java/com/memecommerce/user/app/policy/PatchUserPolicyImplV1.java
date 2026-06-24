@@ -5,7 +5,7 @@ import com.memecommerce.user.app.plan.PatchUserPlan;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
-import com.memecommerce.user.export.usecase.command.PatchUserCommand;
+import com.memecommerce.user.port.usecase.command.PatchUserCommand;
 import com.memecommerce.user.contract.usecase.request.PatchUserRequest;
 
 public class PatchUserPolicyImplV1 implements PatchUserPolicyV1 {
@@ -15,12 +15,6 @@ public class PatchUserPolicyImplV1 implements PatchUserPolicyV1 {
       PatchUserRequest request,
       User before,
       boolean nicknameAvailable) {
-    DomainAssert.requireNonNull("request", request);
-    DomainAssert.requireNonNull("before", before);
-
-    // 1) 기본 요청 검증
-    DomainAssert.requireNonBlank("sub", request.getSub());
-
     // 2) 닉네임 변경 여부 확인
     boolean nicknameChanged = isNicknameChanged(before, request.getNickname());
 

@@ -5,7 +5,7 @@ import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
+import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import com.memecommerce.reservation.port.usecase.query.GetInventoryReservationQuery;
 import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSnapshot;

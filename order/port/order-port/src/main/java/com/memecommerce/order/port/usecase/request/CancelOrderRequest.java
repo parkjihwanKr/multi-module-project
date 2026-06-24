@@ -1,6 +1,6 @@
 package com.memecommerce.order.port.usecase.request;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.domain.DomainStrings;
 import com.memecommerce.order.domain.OrderAssert;
 import lombok.Builder;
@@ -23,9 +23,9 @@ public final class CancelOrderRequest {
       String idempotencyKey,
       String reason,
       String reasonCode) {
-    this.orderedSub = DomainAssert.requireNonBlank("orderedSub", orderedSub);
-    this.id = DomainAssert.requireNonBlank("id", id);
-    this.productId = DomainAssert.requireNonBlank("productId", productId);
+    this.orderedSub = ValidationAssert.requireNonBlank("orderedSub", orderedSub);
+    this.id = ValidationAssert.requireNonBlank("id", id);
+    this.productId = ValidationAssert.requireNonBlank("productId", productId);
     this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     this.reason = DomainStrings.trimToNull(reason);
     this.reasonCode = DomainStrings.trimToNull(reasonCode);

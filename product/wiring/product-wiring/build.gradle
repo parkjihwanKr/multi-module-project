@@ -1,10 +1,11 @@
 dependencies {
     implementation project(":product:app:product-app")
     implementation project(":product:infra:product-infra")
+    implementation project(":product:contract:product-contract")
     implementation project(":product:port:product-port")
     implementation project(":product:domain:product-domain")
 
-    implementation project(":user:contract:user-contract")
+    implementation project(":user:port:user-export")
     implementation project(":file:port:file-port")
     implementation project(":inventory:port:inventory-port")
     implementation project(":notification:port:notification-port")
@@ -13,8 +14,4 @@ dependencies {
     implementation project(":platform:aws:ddb")
     implementation project(":common:utils")
     implementation project(":platform:core")
-    implementation project(":platform:aws:sqs")
-
-    implementation 'org.opensearch.client:opensearch-java:3.8.0'
-    implementation 'software.amazon.awssdk:apache-client'
 }

@@ -1,12 +1,12 @@
 package com.memecommerce.cart.app.support;
 
-import java.math.BigDecimal;
 import com.memecommerce.cart.domain.entity.CartItemType;
 import com.memecommerce.cart.domain.exception.CartCustomException;
 import com.memecommerce.cart.domain.exception.CartExceptionCode;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.memeemoji.port.usecase.snapshot.MemeEmojiPackSnapshot;
-import com.memecommerce.product.port.snapshot.ProductSnapshot;
+import com.memecommerce.product.port.export.snapshot.ProductSnapshot;
+import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
 

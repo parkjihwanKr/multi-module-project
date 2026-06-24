@@ -24,7 +24,7 @@ public class MemeEmojiFactory {
       Instant saleStartAt,
       Instant saleEndAt,
       Instant now) {
-    return MemeEmojiPack.Builder.builder()
+    return MemeEmojiPack.builder()
         .id(memeEmojiPackId)
         .ownerSub(ownerSub)
         .memeId(memeId)

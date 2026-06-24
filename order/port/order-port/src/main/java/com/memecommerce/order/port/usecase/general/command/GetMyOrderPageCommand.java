@@ -1,6 +1,6 @@
 package com.memecommerce.order.port.usecase.general.command;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.order.domain.OrderAssert;
 import lombok.Builder;
@@ -14,8 +14,8 @@ public class GetMyOrderPageCommand {
 
   @Builder
   private GetMyOrderPageCommand(String sub, String status, PageRequest pageRequest) {
-    DomainAssert.requireNonBlank("sub", sub);
-    DomainAssert.requireNonNull("pageRequest", pageRequest);
+    ValidationAssert.requireNonBlank("sub", sub);
+    ValidationAssert.requireNonNull("pageRequest", pageRequest);
 
     this.sub = sub;
     this.status = OrderAssert.normalizeStatusOrNull(status);

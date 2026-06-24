@@ -1,11 +1,12 @@
 package com.memecommerce.notification.infra.repository;
 
+import com.memecommerce.notification.infra.ddb.entity.NotificationDdbEntity;
 import com.memecommerce.platform.aws.ddb.codec.CursorCodec;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.notifcation.domain.entity.Notification;
-import com.memecommerce.notifcation.port.repository.NotificationQueryRepositoryV1;
+import com.memecommerce.notification.domain.entity.Notification;
+import com.memecommerce.notification.port.repository.NotificationQueryRepositoryV1;
 import com.memecommerce.notification.infra.constants.NotificationDdbConstants;
 import com.memecommerce.notification.infra.mapper.NotificationItemMapper;
 import com.memecommerce.notification.infra.validator.NotificationValidator;
@@ -74,7 +75,7 @@ public class NotificationQueryRepositoryImplV1 implements NotificationQueryRepos
     QueryRequest.Builder requestBuilder =
         QueryRequest.builder()
             .tableName(table)
-            .indexName(Notification.TARGET_KEY_CREATED_AT_INDEX)
+            .indexName(NotificationDdbEntity.TARGET_KEY_CREATED_AT_INDEX)
             .keyConditionExpression(
                 NotificationDdbConstants.NAME_TARGET_KEY
                     + " = "

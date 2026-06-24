@@ -365,6 +365,34 @@ jobs:
               CookieDomain="${COOKIE_DOMAIN}" \
               RefreshTtlSec="${REFRESH_TTL_SEC}"
 
+      - name: Verify CheckNickname Lambda and route
+        shell: bash
+        run: |
+          set -euo pipefail
+          FUNCTION_NAME="check-nickname-adapters-${DEPLOY_ENV}"
+          EXPECTED_HANDLER="com.memecommerce.user.adapters.lambda.CheckNicknameHandler::handleRequest"
+          ACTUAL_HANDLER="$(aws lambda get-function-configuration \
+            --function-name "${FUNCTION_NAME}" \
+            --query 'Handler' \
+            --output text)"
+          if [[ "${ACTUAL_HANDLER}" != "${EXPECTED_HANDLER}" ]]; then
+            echo "Unexpected CheckNickname handler: ${ACTUAL_HANDLER}"
+            exit 1
+          fi
+
+          API_ID="$(aws cloudformation describe-stacks \
+            --stack-name "${STACK_NAME}" \
+            --query "Stacks[0].Outputs[?OutputKey=='UserApiId'].OutputValue | [0]" \
+            --output text)"
+          ROUTE_COUNT="$(aws apigatewayv2 get-routes \
+            --api-id "${API_ID}" \
+            --query "length(Items[?RouteKey=='PATCH /v1/users/{id}'])" \
+            --output text)"
+          if [[ "${ROUTE_COUNT}" != "1" ]]; then
+            echo "CheckNickname route was not deployed"
+            exit 1
+          fi
+
       - name: Verify GetMyInfo SnapStart alias optimization
         shell: bash
         run: |

@@ -1,14 +1,14 @@
 package com.memecommerce.notification.infra.service;
 
-import com.memecommerce.notifcation.domain.entity.Notification;
-import com.memecommerce.notifcation.domain.entity.NotificationChannel;
-import com.memecommerce.notifcation.domain.entity.NotificationStatus;
-import com.memecommerce.notifcation.port.repository.NotificationQueryRepositoryV1;
-import com.memecommerce.notifcation.port.repository.NotificationTransactionRepositoryV1;
-import com.memecommerce.notifcation.port.service.NotificationOutboxProcessorServiceV1;
-import com.memecommerce.notifcation.port.usecase.outbox.NotificationOutboxActionType;
-import com.memecommerce.notifcation.port.usecase.outbox.PublishNotificationOutboxToQueueCommand;
-import com.memecommerce.notifcation.port.usecase.sqs.event.NotificationOutboxQueueMessage;
+import com.memecommerce.notification.domain.entity.Notification;
+import com.memecommerce.notification.domain.entity.NotificationChannel;
+import com.memecommerce.notification.domain.entity.NotificationStatus;
+import com.memecommerce.notification.port.repository.NotificationQueryRepositoryV1;
+import com.memecommerce.notification.port.repository.NotificationTransactionRepositoryV1;
+import com.memecommerce.notification.port.service.NotificationOutboxProcessorServiceV1;
+import com.memecommerce.notification.port.usecase.outbox.NotificationOutboxActionType;
+import com.memecommerce.notification.port.usecase.outbox.PublishNotificationOutboxToQueueCommand;
+import com.memecommerce.notification.port.usecase.sqs.event.NotificationOutboxQueueMessage;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.core.sqs.SqsPublishTargets;
 import java.time.Clock;

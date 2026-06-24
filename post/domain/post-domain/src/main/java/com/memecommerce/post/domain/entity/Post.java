@@ -1,22 +1,9 @@
 package com.memecommerce.post.domain.entity;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
 import java.util.List;
-import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 
-@DynamoDbImmutable(builder = Post.Builder.class)
 public final class Post {
-  public static final String USER_SUB_CREATED_AT_INDEX = "UserSubCreatedAtIndex";
-  public static final String STATUS_CREATED_AT_INDEX = "StatusCreatedAtIndex";
-  public static final String TYPE_CREATED_AT_INDEX = "TypeCreatedAtIndex";
-  public static final String FIXED_UNTIL_INDEX = "FixedUntilIndex";
 
   private final String id;
   private final String userSub;
@@ -79,114 +66,78 @@ public final class Post {
     this.ver = ver;
   }
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
   public String getId() {
     return id;
   }
 
-  @DynamoDbAttribute("userSub")
-  @DynamoDbSecondaryPartitionKey(indexNames = USER_SUB_CREATED_AT_INDEX)
   public String getUserSub() {
     return userSub;
   }
 
-  @DynamoDbAttribute("title")
   public String getTitle() {
     return title;
   }
 
-  @DynamoDbAttribute("content")
   public String getContent() {
     return content;
   }
 
-  @DynamoDbAttribute("type")
-  @DynamoDbSecondaryPartitionKey(indexNames = TYPE_CREATED_AT_INDEX)
   public String getType() {
     return type;
   }
 
-  @DynamoDbAttribute("status")
-  @DynamoDbConvertedBy(PostStatusConverter.class)
-  @DynamoDbSecondaryPartitionKey(indexNames = STATUS_CREATED_AT_INDEX)
   public PostStatus getStatus() {
     return status;
   }
 
-  @DynamoDbAttribute("accessLevel")
-  @DynamoDbConvertedBy(PostAccessLevelConverter.class)
   public PostAccessLevel getAccessLevel() {
     return accessLevel;
   }
 
-  @DynamoDbAttribute("imageKeyList")
   public List<String> getImageKeyList() {
     return imageKeyList;
   }
 
-  @DynamoDbAttribute("representativeImageKey")
   public String getRepresentativeImageKey() {
     return representativeImageKey;
   }
 
-  @DynamoDbAttribute("commentCount")
   public int getCommentCount() {
     return commentCount;
   }
 
-  @DynamoDbAttribute("reactionCount")
   public int getReactionCount() {
     return reactionCount;
   }
 
-  @DynamoDbAttribute("pinned")
   public boolean isPinned() {
     return pinned;
   }
 
-  @DynamoDbAttribute("fixedIndexKey")
-  @DynamoDbSecondaryPartitionKey(indexNames = FIXED_UNTIL_INDEX)
   public String getFixedIndexKey() {
     return fixedIndexKey;
   }
 
-  @DynamoDbAttribute("fixedUntil")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
-  @DynamoDbSecondarySortKey(indexNames = FIXED_UNTIL_INDEX)
   public Instant getFixedUntil() {
     return fixedUntil;
   }
 
-  @DynamoDbAttribute("deleted")
   public boolean isDeleted() {
     return deleted;
   }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
-  @DynamoDbSecondarySortKey(indexNames = {
-      USER_SUB_CREATED_AT_INDEX,
-      STATUS_CREATED_AT_INDEX,
-      TYPE_CREATED_AT_INDEX
-  })
   public Instant getCreatedAt() {
     return createdAt;
   }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
   }
 
-  @DynamoDbAttribute("deletedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getDeletedAt() {
     return deletedAt;
   }
 
-  @DynamoDbVersionAttribute
   public Long getVer() {
     return ver;
   }

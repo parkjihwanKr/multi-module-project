@@ -66,7 +66,7 @@ public class EmojiItemMapper {
     }
 
     try {
-      return EmojiImageRef.Builder.builder()
+      return EmojiImageRef.builder()
           .id(getString(map, EmojiDdbConstants.ID))
           .fileId(getString(map, EmojiDdbConstants.FILE_ID))
           .fileKey(getString(map, EmojiDdbConstants.FILE_KEY))

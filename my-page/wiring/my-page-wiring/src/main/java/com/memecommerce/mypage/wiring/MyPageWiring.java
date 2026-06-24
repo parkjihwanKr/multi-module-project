@@ -6,9 +6,9 @@ import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.mypage.app.MyPageApplicationServiceImplV1;
 import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
-import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
+import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import com.memecommerce.promotion.port.export.PromotionQueryOutboundPortV1;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 
 public class MyPageWiring {
   private MyPageWiring(){}

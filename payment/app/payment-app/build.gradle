@@ -3,7 +3,7 @@ dependencies {
     api project(":payment:domain:payment-domain")
 
     implementation project(":order:port:order-port")
-    implementation project(":product:port:product-port")
+    implementation project(":product:port:product-export")
     implementation project(":inventory:port:inventory-port")
     implementation project(":reservation:port:reservation-port")
     implementation project(":notification:port:notification-port")

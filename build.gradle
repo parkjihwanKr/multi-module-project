@@ -13,7 +13,7 @@
  *   (예: domain-common, domain-user)
  *
  * build.gradle
- * implementations : 나의 모듈에서만 실행 / 하위 모듈 전파 안됨.
+ * implementationentations : 나의 모듈에서만 실행 / 하위 모듈 전파 안됨.
  * api : 나의 모듈/하위 모듈까지 전파
  */
 

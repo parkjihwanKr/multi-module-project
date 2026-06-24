@@ -1,8 +1,8 @@
 package com.memecommerce.notification.infra.repository;
 
-import com.memecommerce.notifcation.domain.entity.NotificationStatus;
+import com.memecommerce.notification.domain.entity.NotificationStatus;
 import com.memecommerce.notification.infra.constants.NotificationDdbConstants;
-import com.memecommerce.notifcation.port.repository.NotificationTransactionRepositoryV1;
+import com.memecommerce.notification.port.repository.NotificationTransactionRepositoryV1;
 import java.time.Instant;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;

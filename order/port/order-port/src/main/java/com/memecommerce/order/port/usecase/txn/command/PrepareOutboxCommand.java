@@ -1,6 +1,6 @@
 package com.memecommerce.order.port.usecase.txn.command;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.order.domain.OrderAssert;
 import lombok.Builder;
 import lombok.Getter;
@@ -17,12 +17,12 @@ public class PrepareOutboxCommand {
 
   private PrepareOutboxCommand(
       String outboxId, String orderId, String idempotencyKey, String type, String payloadJson) {
-    DomainAssert.requireNonBlank("outboxId", outboxId);
+    ValidationAssert.requireNonBlank("outboxId", outboxId);
     OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
-    DomainAssert.requireNonBlank("type", type);
-    DomainAssert.requireNonBlank("payloadJson", payloadJson);
+    ValidationAssert.requireNonBlank("type", type);
+    ValidationAssert.requireNonBlank("payloadJson", payloadJson);
     this.outboxId = outboxId;
-    this.orderId = removePrefixType(outboxId);
+    this.orderId = removePrefixType(orderId);
     this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     this.type = type;
     this.payloadJson = payloadJson;

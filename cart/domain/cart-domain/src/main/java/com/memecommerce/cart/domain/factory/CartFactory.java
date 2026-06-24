@@ -16,7 +16,7 @@ public class CartFactory {
     BigDecimal safeUnitPrice = unitPrice == null ? BigDecimal.ZERO : unitPrice;
     BigDecimal totalPrice = safeUnitPrice.multiply(BigDecimal.valueOf(quantity));
 
-    return Cart.Builder.builder()
+    return Cart.builder()
         .id(generateId())
         .userSub(userSub)
         .itemType(itemType)

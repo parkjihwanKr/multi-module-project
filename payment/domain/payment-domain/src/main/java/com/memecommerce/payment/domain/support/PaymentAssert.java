@@ -1,6 +1,6 @@
 package com.memecommerce.payment.domain.support;
 
-import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
@@ -142,10 +142,12 @@ public final class PaymentAssert {
   }
 
   public static void requireAmountEquals(String message, BigDecimal expected, BigDecimal actual) {
-    ValidationAssert.requireNonNull("expected", expected);
-    ValidationAssert.requireNonNull("actual", actual);
+    DomainAssert.requireNonNull("expected", expected);
+    DomainAssert.requireNonNull("actual", actual);
 
-    ValidationAssert.requireTrue(expected.compareTo(actual) == 0, message);
+    if (expected.compareTo(actual) != 0)
+      throw new PaymentCustomException(PaymentExceptionCode.PRICE_IS_POSITIVE);
+    // DomainAssert.requireTrue(expected.compareTo(actual) == 0, message);
   }
 
   private static String requireRequiredString(String fieldName, String value) {

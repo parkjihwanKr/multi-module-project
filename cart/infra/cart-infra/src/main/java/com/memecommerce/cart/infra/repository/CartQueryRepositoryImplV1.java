@@ -5,6 +5,7 @@ import com.memecommerce.cart.domain.entity.CartSummary;
 import com.memecommerce.cart.domain.exception.CartCustomException;
 import com.memecommerce.cart.domain.exception.CartExceptionCode;
 import com.memecommerce.cart.infra.constant.CartDdbConstants;
+import com.memecommerce.cart.infra.ddb.entity.CartDdbEntity;
 import com.memecommerce.cart.infra.mapper.CartItemMapper;
 import com.memecommerce.cart.infra.mapper.CartSummaryMapper;
 import com.memecommerce.cart.infra.validator.CartValidator;
@@ -112,7 +113,7 @@ public class CartQueryRepositoryImplV1 implements CartQueryRepositoryV1 {
 
     QueryRequest.Builder builder = QueryRequest.builder()
         .tableName(table)
-        .indexName(Cart.USER_SUB_CREATED_AT_INDEX)
+        .indexName(CartDdbEntity.USER_SUB_CREATED_AT_INDEX)
         .keyConditionExpression(CartDdbConstants.KEY_CONDITION_USER_SUB)
         .expressionAttributeNames(summaryExpressionAttributeNames())
         .expressionAttributeValues(Map.of(

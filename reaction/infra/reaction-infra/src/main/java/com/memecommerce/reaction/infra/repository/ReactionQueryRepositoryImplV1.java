@@ -5,6 +5,7 @@ import com.memecommerce.reaction.domain.entity.Reaction;
 import com.memecommerce.reaction.domain.entity.ReactionEmojiType;
 import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.infra.constants.ReactionDdbConstants;
+import com.memecommerce.reaction.infra.ddb.entity.ReactionDdbEntity;
 import com.memecommerce.reaction.infra.mapper.ReactionItemMapper;
 import com.memecommerce.reaction.infra.validator.ReactionValidator;
 import com.memecommerce.reaction.port.usecase.query.GetCommentReactionSummaryListQuery;
@@ -54,7 +55,7 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
 
     QueryRequest request = QueryRequest.builder()
         .tableName(table)
-        .indexName(Reaction.REACTION_KEY_INDEX)
+        .indexName(ReactionDdbEntity.REACTION_KEY_INDEX)
         .keyConditionExpression(ReactionDdbConstants.REACTION_KEY_CONDITION)
         .expressionAttributeNames(Map.of(
             ReactionDdbConstants.NAME_REACTION_KEY, ReactionDdbConstants.FIELD_REACTION_KEY))
@@ -195,7 +196,7 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
       GetReactionSummaryPageQuery query, Map<String, AttributeValue> lastEvaluatedKey) {
     QueryRequest.Builder builder = QueryRequest.builder()
         .tableName(table)
-        .indexName(Reaction.TARGET_CREATED_AT_INDEX)
+        .indexName(ReactionDdbEntity.TARGET_CREATED_AT_INDEX)
         .keyConditionExpression(ReactionDdbConstants.NAME_TARGET_KEY
             + " = " + ReactionDdbConstants.VALUE_TARGET_KEY)
         .filterExpression(ReactionDdbConstants.NAME_EMOJI_TYPE
@@ -225,7 +226,7 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
       Map<String, AttributeValue> lastEvaluatedKey) {
     QueryRequest.Builder builder = QueryRequest.builder()
         .tableName(table)
-        .indexName(Reaction.TARGET_CREATED_AT_INDEX)
+        .indexName(ReactionDdbEntity.TARGET_CREATED_AT_INDEX)
         .keyConditionExpression(ReactionDdbConstants.NAME_TARGET_KEY
             + " = " + ReactionDdbConstants.VALUE_TARGET_KEY)
         .expressionAttributeNames(
@@ -288,7 +289,7 @@ public class ReactionQueryRepositoryImplV1 implements ReactionQueryRepositoryV1 
 
     QueryRequest.Builder builder = QueryRequest.builder()
         .tableName(table)
-        .indexName(Reaction.TARGET_CREATED_AT_INDEX)
+        .indexName(ReactionDdbEntity.TARGET_CREATED_AT_INDEX)
         .keyConditionExpression(ReactionDdbConstants.NAME_TARGET_KEY
             + " = " + ReactionDdbConstants.VALUE_TARGET_KEY)
         .expressionAttributeNames(

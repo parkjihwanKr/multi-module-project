@@ -17,8 +17,8 @@ import com.memecommerce.order.infra.constants.OrderIndexHint;
 import com.memecommerce.order.infra.mapper.OrderItemMapper;
 import com.memecommerce.order.infra.validator.OrderValidator;
 import com.memecommerce.order.port.repository.OrderQueryRepositoryV1;
-import java.nio.charset.StandardCharsets;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -515,7 +515,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
   }
 
   private static OrderSummary toOrderSummary(Map<String, AttributeValue> item) {
-    return OrderSummary.Builder.builder()
+    return OrderSummary.builder()
         .id(stringValue(item, OrderDdbSchema.FIELD_ID))
         .userSub(stringValue(item, OrderDdbSchema.FIELD_USER_SUB))
         .totalCount(intValue(item, OrderDdbSchema.FIELD_TOTAL_COUNT))
@@ -535,7 +535,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
   }
 
   private static OrderHistorySummary toOrderHistorySummary(Map<String, AttributeValue> item) {
-    return OrderHistorySummary.Builder.builder()
+    return OrderHistorySummary.builder()
         .id(stringValue(item, OrderDdbSchema.FIELD_ID))
         .orderedSub(stringValue(item, OrderDdbSchema.FIELD_ORDERED_SUB))
         .orderType(OrderType.from(stringValue(item, OrderDdbSchema.FIELD_ORDER_TYPE)))

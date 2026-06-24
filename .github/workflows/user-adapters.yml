@@ -209,6 +209,18 @@ jobs:
             -Dorg.gradle.workers.max=2 \
             -x test
 
+      - name: Verify CheckNickname handler in user adapters jar
+        if: steps.duplicate-window.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_PATH="${MODULE_DIR}/build/libs/${ARTIFACT_NAME}.jar"
+          HANDLER_CLASS="com/memecommerce/user/adapters/lambda/CheckNicknameHandler.class"
+          if ! jar tf "${JAR_PATH}" | grep -Fxq "${HANDLER_CLASS}"; then
+            echo "CheckNickname handler is missing from ${JAR_PATH}"
+            exit 1
+          fi
+
       - name: Derive S3 bucket and key
         id: s3
         shell: bash

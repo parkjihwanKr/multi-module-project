@@ -4,7 +4,10 @@ plugins {
 
 dependencies {
     implementation project(":user:wiring:user-wiring")
+    implementation project(":user:wiring:user-export-wiring")
     implementation project(":product:wiring:product-wiring")
+    implementation project(":product:wiring:product-export-wiring")
+    implementation project(":product:wiring:product-event-wiring")
     implementation project(":file:wiring:file-wiring")
     implementation project(":order:wiring:order-wiring")
     implementation project(":inventory:wiring:inventory-wiring")
@@ -25,8 +28,10 @@ dependencies {
     implementation project(":my-page:wiring:my-page-wiring")
 
     implementation project(":user:contract:user-contract")
-    implementation project(":user:port:user-port")
+    implementation project(":user:port:user-export")
     implementation project(":product:port:product-port")
+    implementation project(":product:port:product-export")
+    implementation project(":product:contract:product-contract")
     implementation project(":file:port:file-port")
     implementation project(":order:port:order-port")
     implementation project(":inventory:port:inventory-port")
@@ -46,7 +51,6 @@ dependencies {
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
     implementation project(":my-page:contract:my-page-contract")
 
-    implementation project(":common:domain")
     implementation project(":platform:aws:ddb")
 
     implementation platform("software.amazon.awssdk:bom:2.25.0")

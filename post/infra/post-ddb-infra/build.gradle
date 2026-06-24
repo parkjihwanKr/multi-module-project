@@ -1,0 +1,4 @@
+dependencies {
+    api project(":post:domain:post-domain")
+    api project(":platform:aws:ddb")
+}

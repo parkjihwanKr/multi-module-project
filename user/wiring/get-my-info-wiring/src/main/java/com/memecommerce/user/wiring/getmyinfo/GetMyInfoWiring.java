@@ -2,7 +2,7 @@ package com.memecommerce.user.wiring.getmyinfo;
 
 import com.memecommerce.user.app.getmyinfo.GetMyInfoApplicationServiceImplV1;
 import com.memecommerce.user.contract.app.GetMyInfoApplicationServiceV1;
-import com.memecommerce.user.export.repository.UserQueryRepositoryV1;
+import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
 import com.memecommerce.user.infra.repository.UserQueryRepositoryImplV1;
 import com.memecommerce.user.infra.validator.UserValidator;
 import java.util.Optional;

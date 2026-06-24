@@ -1,20 +1,9 @@
 dependencies {
-    implementation project(':payment:domain:payment-domain')
+    api project(':payment:infra:payment-ddb-infra')
     implementation project(':payment:port:payment-port')
-    implementation project(':platform:aws:ddb')
     implementation project(':common:utils')
     implementation project(':platform:core')
     implementation project(':platform:aws:sqs')
-
-    // Lambda handler (DDB Streams)
-    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
-    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
-
-    // AWS SDK v2 (DynamoDB models)
-    implementation 'software.amazon.awssdk:dynamodb'
-
-    // If PaidEventPublisher uses SQS
-    implementation 'software.amazon.awssdk:sqs'
 
     // ObjectMapper
     implementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"

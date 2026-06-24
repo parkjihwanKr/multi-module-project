@@ -2,8 +2,8 @@ package com.memecommerce.emoji.app;
 
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
+import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.emoji.app.policy.EmojiPolicies;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
@@ -14,8 +14,8 @@ import com.memecommerce.emoji.port.usecase.command.SoftDeleteEmojiPackTxnCommand
 import com.memecommerce.emoji.port.usecase.constants.EmojiPackConstants;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.response.SoftDeleteEmojiPackResponse;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

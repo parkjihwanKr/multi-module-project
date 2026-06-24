@@ -1,0 +1,4 @@
+dependencies {
+    api project(":order:domain:order-domain")
+    api project(":platform:aws:ddb")
+}

@@ -1,9 +1,9 @@
 package com.memecommerce.product.app.policy.patch;
 
+import com.memecommerce.product.contract.usecase.request.PatchProductRequest;
+import com.memecommerce.product.contract.usecase.request.PatchProductTagsRequest;
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.port.usecase.request.PatchProductRequest;
-import com.memecommerce.product.port.usecase.request.PatchProductTagsRequest;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 
 public interface UpdateProductPolicy {
   void validate(

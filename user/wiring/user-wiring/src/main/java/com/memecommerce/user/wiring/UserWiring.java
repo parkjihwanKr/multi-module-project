@@ -6,20 +6,17 @@ import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.user.app.UserApplicationServiceImplV1;
 import com.memecommerce.user.app.policy.PatchUserPolicyImplV1;
 import com.memecommerce.user.app.policy.PatchUserPolicyV1;
-import com.memecommerce.user.auth.contract.app.AuthApplicationServiceV1;
-import com.memecommerce.user.export.infra.UserQueryOutboundPortImplV1;
+import com.memecommerce.user.contract.app.UserApplicationServiceV1;
 import com.memecommerce.user.infra.factory.UserFactory;
 import com.memecommerce.user.infra.generator.PubIdGeneratorImplV1;
 import com.memecommerce.user.infra.repository.UserAtomicRepositoryImplV1;
 import com.memecommerce.user.infra.repository.UserQueryRepositoryImplV1;
 import com.memecommerce.user.infra.service.UserServiceImplV1;
 import com.memecommerce.user.infra.validator.UserValidator;
-import com.memecommerce.user.contract.app.UserApplicationServiceV1;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.export.generator.PubIdGenerator;
-import com.memecommerce.user.export.repository.UserAtomicRepositoryV1;
-import com.memecommerce.user.export.repository.UserQueryRepositoryV1;
-import com.memecommerce.user.export.service.UserServiceV1;
+import com.memecommerce.user.port.generator.PubIdGenerator;
+import com.memecommerce.user.port.repository.UserAtomicRepositoryV1;
+import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
+import com.memecommerce.user.port.service.UserServiceV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -30,13 +27,10 @@ public final class UserWiring {
   private static volatile PubIdGenerator cachedPubIdGenerator;
   private static volatile UserValidator cachedValidator;
   private static volatile UserServiceV1 cachedService;
-  private static volatile UserApplicationServiceV1 userApplicationService;
-  private static volatile AuthApplicationServiceV1 authApplicationService;
   private static volatile UserQueryRepositoryV1 cachedCrudRepo;
   private static volatile UserAtomicRepositoryV1 cachedAtomicRepo;
   private static volatile PatchUserPolicyV1 cachedPatchUserPolicy;
   private static volatile UserApplicationServiceV1 cachedApplicationService;
-  private static volatile UserQueryOutboundPortV1 cachedPort;
   private static final String ENV_TABLE
       = Optional.ofNullable(System.getenv("USERS_TABLE"))
       .orElse("memeowhub-users");
@@ -146,18 +140,6 @@ public final class UserWiring {
             = new UserApplicationServiceImplV1(userService(), fileOutboundPort, patchUserPolicy());
       }
       return cachedApplicationService;
-    }
-  }
-
-  public static UserQueryOutboundPortV1 useOutboundPort(){
-    UserQueryOutboundPortV1 local = cachedPort;
-    if (local != null) return local;
-
-    synchronized (UserWiring.class) {
-      if (cachedPort == null) {
-        cachedPort = new UserQueryOutboundPortImplV1(queryRepo());
-      }
-      return cachedPort;
     }
   }
 }

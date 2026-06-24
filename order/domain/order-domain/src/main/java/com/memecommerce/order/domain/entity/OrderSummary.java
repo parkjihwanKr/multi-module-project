@@ -1,13 +1,7 @@
 package com.memecommerce.order.domain.entity;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 
-@DynamoDbImmutable(builder = OrderSummary.Builder.class)
 public final class OrderSummary {
   public static final String ID_PREFIX = "ORDER_SUMMARY#";
 
@@ -27,106 +21,88 @@ public final class OrderSummary {
   private final Instant createdAt;
   private final Instant updatedAt;
 
-  public OrderSummary(
-      String id, String userSub, int totalCount, int prepareCount, int paymentPendingCount,
-      int paidCount, int shippingCount, int completedCount, int rejectedCount,
-      int refundingCount, int cancelledCount, int refundedCount, int deletedCount,
-      Instant createdAt, Instant updatedAt) {
-    this.id = id;
-    this.userSub = userSub;
-    this.totalCount = totalCount;
-    this.prepareCount = prepareCount;
-    this.paymentPendingCount = paymentPendingCount;
-    this.paidCount = paidCount;
-    this.shippingCount = shippingCount;
-    this.completedCount = completedCount;
-    this.rejectedCount = rejectedCount;
-    this.refundingCount = refundingCount;
-    this.cancelledCount = cancelledCount;
-    this.refundedCount = refundedCount;
-    this.deletedCount = deletedCount;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
+  private OrderSummary(Builder builder) {
+    this.id = builder.id;
+    this.userSub = builder.userSub;
+    this.totalCount = builder.totalCount;
+    this.prepareCount = builder.prepareCount;
+    this.paymentPendingCount = builder.paymentPendingCount;
+    this.paidCount = builder.paidCount;
+    this.shippingCount = builder.shippingCount;
+    this.completedCount = builder.completedCount;
+    this.rejectedCount = builder.rejectedCount;
+    this.refundingCount = builder.refundingCount;
+    this.cancelledCount = builder.cancelledCount;
+    this.refundedCount = builder.refundedCount;
+    this.deletedCount = builder.deletedCount;
+    this.createdAt = builder.createdAt;
+    this.updatedAt = builder.updatedAt;
   }
 
-  public static String idOf(String sub) {
-    return ID_PREFIX + sub;
+  public static Builder builder() {
+    return new Builder();
   }
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
+  public static String idOf(String userSub) {
+    return ID_PREFIX + userSub;
+  }
+
   public String getId() {
     return id;
   }
 
-  @DynamoDbAttribute("userSub")
   public String getUserSub() {
     return userSub;
   }
 
-  @DynamoDbAttribute("totalCount")
   public int getTotalCount() {
     return totalCount;
   }
 
-  @DynamoDbAttribute("prepareCount")
   public int getPrepareCount() {
     return prepareCount;
   }
 
-  @DynamoDbAttribute("paymentPendingCount")
   public int getPaymentPendingCount() {
     return paymentPendingCount;
   }
 
-  @DynamoDbAttribute("paidCount")
   public int getPaidCount() {
     return paidCount;
   }
 
-  @DynamoDbAttribute("shippingCount")
   public int getShippingCount() {
     return shippingCount;
   }
 
-  @DynamoDbAttribute("completedCount")
   public int getCompletedCount() {
     return completedCount;
   }
 
-  @DynamoDbAttribute("rejectedCount")
   public int getRejectedCount() {
     return rejectedCount;
   }
 
-  @DynamoDbAttribute("refundingCount")
   public int getRefundingCount() {
     return refundingCount;
   }
 
-  @DynamoDbAttribute("cancelledCount")
   public int getCancelledCount() {
     return cancelledCount;
   }
 
-  @DynamoDbAttribute("refundedCount")
   public int getRefundedCount() {
     return refundedCount;
   }
 
-  @DynamoDbAttribute("deletedCount")
   public int getDeletedCount() {
     return deletedCount;
   }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() {
     return createdAt;
   }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
   }
@@ -148,34 +124,85 @@ public final class OrderSummary {
     private Instant createdAt;
     private Instant updatedAt;
 
-    public Builder() {}
+    private Builder() {}
 
-    public static Builder builder() {
-      return new Builder();
+    public Builder id(String id) {
+      this.id = id;
+      return this;
     }
 
-    public Builder id(String v) { this.id = v; return this; }
-    public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder totalCount(int v) { this.totalCount = v; return this; }
-    public Builder prepareCount(int v) { this.prepareCount = v; return this; }
-    public Builder paymentPendingCount(int v) { this.paymentPendingCount = v; return this; }
-    public Builder paidCount(int v) { this.paidCount = v; return this; }
-    public Builder shippingCount(int v) { this.shippingCount = v; return this; }
-    public Builder completedCount(int v) { this.completedCount = v; return this; }
-    public Builder rejectedCount(int v) { this.rejectedCount = v; return this; }
-    public Builder refundingCount(int v) { this.refundingCount = v; return this; }
-    public Builder cancelledCount(int v) { this.cancelledCount = v; return this; }
-    public Builder refundedCount(int v) { this.refundedCount = v; return this; }
-    public Builder deletedCount(int v) { this.deletedCount = v; return this; }
-    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
-    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
+    public Builder userSub(String userSub) {
+      this.userSub = userSub;
+      return this;
+    }
+
+    public Builder totalCount(int totalCount) {
+      this.totalCount = totalCount;
+      return this;
+    }
+
+    public Builder prepareCount(int prepareCount) {
+      this.prepareCount = prepareCount;
+      return this;
+    }
+
+    public Builder paymentPendingCount(int paymentPendingCount) {
+      this.paymentPendingCount = paymentPendingCount;
+      return this;
+    }
+
+    public Builder paidCount(int paidCount) {
+      this.paidCount = paidCount;
+      return this;
+    }
+
+    public Builder shippingCount(int shippingCount) {
+      this.shippingCount = shippingCount;
+      return this;
+    }
+
+    public Builder completedCount(int completedCount) {
+      this.completedCount = completedCount;
+      return this;
+    }
+
+    public Builder rejectedCount(int rejectedCount) {
+      this.rejectedCount = rejectedCount;
+      return this;
+    }
+
+    public Builder refundingCount(int refundingCount) {
+      this.refundingCount = refundingCount;
+      return this;
+    }
+
+    public Builder cancelledCount(int cancelledCount) {
+      this.cancelledCount = cancelledCount;
+      return this;
+    }
+
+    public Builder refundedCount(int refundedCount) {
+      this.refundedCount = refundedCount;
+      return this;
+    }
+
+    public Builder deletedCount(int deletedCount) {
+      this.deletedCount = deletedCount;
+      return this;
+    }
+
+    public Builder createdAt(Instant createdAt) {
+      this.createdAt = createdAt;
+      return this;
+    }
+
+    public Builder updatedAt(Instant updatedAt) {
+      this.updatedAt = updatedAt;
+      return this;
+    }
 
     public OrderSummary build() {
-      return new OrderSummary(
-          id, userSub, totalCount,
-          prepareCount, paymentPendingCount, paidCount, shippingCount, completedCount,
-          rejectedCount, refundingCount, cancelledCount, refundedCount, deletedCount,
-          createdAt, updatedAt);
+      return new OrderSummary(this);
     }
   }
 }

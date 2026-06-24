@@ -273,7 +273,7 @@ public class InventoryReservationAtomicRepositoryImplV1
           InventoryReservationExceptionCode.NOT_FOUND);
     }
 
-    return InventoryReservation.Builder.builder()
+    return InventoryReservation.builder()
         .orderId(getS(attrs, ORDER_ID))
         .productId(getS(attrs, PRODUCT_ID))
         .quantity(getNLong(attrs, QUANTITY))

@@ -9,7 +9,7 @@ public class CommentFactory {
 
   public Comment of(String sub, String postId, String content, Instant now){
     final String commentId = generateId();
-    return Comment.Builder.builder()
+    return Comment.builder()
         .userSub(sub)
         .postId(postId)
         .content(content)
@@ -31,7 +31,7 @@ public class CommentFactory {
       String content,
       Instant now) {
     final String commentId = generateId();
-    return Comment.Builder.builder()
+    return Comment.builder()
         .userSub(sub)
         .postId(postId)
         .parentCommentId(parentCommentId)

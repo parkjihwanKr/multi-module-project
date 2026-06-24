@@ -1,6 +1,6 @@
 package com.memecommerce.order.port.usecase.response;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.order.domain.entity.Order;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,7 +15,7 @@ public class RefundOrderResponse {
   private final String status;
 
   public static RefundOrderResponse from(Order order) {
-    DomainAssert.requireNonNull("order", order);
+    ValidationAssert.requireNonNull("order", order);
 
     return RefundOrderResponse.builder()
         .orderId(order.getId())

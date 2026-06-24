@@ -1,13 +1,7 @@
 package com.memecommerce.promotion.domain.entity;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 
-@DynamoDbImmutable(builder = PromotionSummary.Builder.class)
 public final class PromotionSummary {
   public static final String ID_PREFIX = "PROMOTION_SUMMARY#";
 
@@ -25,94 +19,78 @@ public final class PromotionSummary {
   private final Instant createdAt;
   private final Instant updatedAt;
 
-  public PromotionSummary(
-      String id, String userSub, int totalCount, Long viewCount, int paymentPendingCount,
-      int draftSubmittedCount, int scheduledCount, int inProgressCount, int endedCount,
-      int draftRejectedCount, int deletedCount,
-      Instant createdAt, Instant updatedAt) {
-    this.id = id;
-    this.userSub = userSub;
-    this.totalCount = totalCount;
-    this.viewCount = viewCount;
-    this.paymentPendingCount = paymentPendingCount;
-    this.draftSubmittedCount = draftSubmittedCount;
-    this.scheduledCount = scheduledCount;
-    this.inProgressCount = inProgressCount;
-    this.endedCount = endedCount;
-    this.draftRejectedCount = draftRejectedCount;
-    this.deletedCount = deletedCount;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
+  private PromotionSummary(Builder builder) {
+    this.id = builder.id;
+    this.userSub = builder.userSub;
+    this.totalCount = builder.totalCount;
+    this.viewCount = builder.viewCount;
+    this.paymentPendingCount = builder.paymentPendingCount;
+    this.draftSubmittedCount = builder.draftSubmittedCount;
+    this.scheduledCount = builder.scheduledCount;
+    this.inProgressCount = builder.inProgressCount;
+    this.endedCount = builder.endedCount;
+    this.draftRejectedCount = builder.draftRejectedCount;
+    this.deletedCount = builder.deletedCount;
+    this.createdAt = builder.createdAt;
+    this.updatedAt = builder.updatedAt;
   }
 
-  public static String idOf(String sub) {
-    return ID_PREFIX + sub;
+  public static Builder builder() {
+    return new Builder();
   }
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
+  public static String idOf(String userSub) {
+    return ID_PREFIX + userSub;
+  }
+
   public String getId() {
     return id;
   }
 
-  @DynamoDbAttribute("userSub")
   public String getUserSub() {
     return userSub;
   }
 
-  @DynamoDbAttribute("totalCount")
   public int getTotalCount() {
     return totalCount;
   }
 
-  @DynamoDbAttribute("viewCount")
   public Long getViewCount() {
     return viewCount;
   }
 
-  @DynamoDbAttribute("paymentPendingCount")
   public int getPaymentPendingCount() {
     return paymentPendingCount;
   }
 
-  @DynamoDbAttribute("draftSubmittedCount")
   public int getDraftSubmittedCount() {
     return draftSubmittedCount;
   }
 
-  @DynamoDbAttribute("scheduledCount")
   public int getScheduledCount() {
     return scheduledCount;
   }
 
-  @DynamoDbAttribute("inProgressCount")
   public int getInProgressCount() {
     return inProgressCount;
   }
 
-  @DynamoDbAttribute("endedCount")
   public int getEndedCount() {
     return endedCount;
   }
 
-  @DynamoDbAttribute("draftRejectedCount")
   public int getDraftRejectedCount() {
     return draftRejectedCount;
   }
 
-  @DynamoDbAttribute("deletedCount")
   public int getDeletedCount() {
     return deletedCount;
   }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() {
     return createdAt;
   }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
   }
@@ -132,32 +110,75 @@ public final class PromotionSummary {
     private Instant createdAt;
     private Instant updatedAt;
 
-    public Builder() {}
+    private Builder() {}
 
-    public static Builder builder() {
-      return new Builder();
+    public Builder id(String id) {
+      this.id = id;
+      return this;
     }
 
-    public Builder id(String v) { this.id = v; return this; }
-    public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder totalCount(int v) { this.totalCount = v; return this; }
-    public Builder viewCount(Long v) { this.viewCount = v; return this; }
-    public Builder paymentPendingCount(int v) { this.paymentPendingCount = v; return this; }
-    public Builder draftSubmittedCount(int v) { this.draftSubmittedCount = v; return this; }
-    public Builder scheduledCount(int v) { this.scheduledCount = v; return this; }
-    public Builder inProgressCount(int v) { this.inProgressCount = v; return this; }
-    public Builder endedCount(int v) { this.endedCount = v; return this; }
-    public Builder draftRejectedCount(int v) { this.draftRejectedCount = v; return this; }
-    public Builder deletedCount(int v) { this.deletedCount = v; return this; }
-    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
-    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
+    public Builder userSub(String userSub) {
+      this.userSub = userSub;
+      return this;
+    }
+
+    public Builder totalCount(int totalCount) {
+      this.totalCount = totalCount;
+      return this;
+    }
+
+    public Builder viewCount(Long viewCount) {
+      this.viewCount = viewCount;
+      return this;
+    }
+
+    public Builder paymentPendingCount(int paymentPendingCount) {
+      this.paymentPendingCount = paymentPendingCount;
+      return this;
+    }
+
+    public Builder draftSubmittedCount(int draftSubmittedCount) {
+      this.draftSubmittedCount = draftSubmittedCount;
+      return this;
+    }
+
+    public Builder scheduledCount(int scheduledCount) {
+      this.scheduledCount = scheduledCount;
+      return this;
+    }
+
+    public Builder inProgressCount(int inProgressCount) {
+      this.inProgressCount = inProgressCount;
+      return this;
+    }
+
+    public Builder endedCount(int endedCount) {
+      this.endedCount = endedCount;
+      return this;
+    }
+
+    public Builder draftRejectedCount(int draftRejectedCount) {
+      this.draftRejectedCount = draftRejectedCount;
+      return this;
+    }
+
+    public Builder deletedCount(int deletedCount) {
+      this.deletedCount = deletedCount;
+      return this;
+    }
+
+    public Builder createdAt(Instant createdAt) {
+      this.createdAt = createdAt;
+      return this;
+    }
+
+    public Builder updatedAt(Instant updatedAt) {
+      this.updatedAt = updatedAt;
+      return this;
+    }
 
     public PromotionSummary build() {
-      return new PromotionSummary(
-          id, userSub, totalCount, viewCount,
-          paymentPendingCount, draftSubmittedCount, scheduledCount, inProgressCount, endedCount,
-          draftRejectedCount, deletedCount,
-          createdAt, updatedAt);
+      return new PromotionSummary(this);
     }
   }
 }

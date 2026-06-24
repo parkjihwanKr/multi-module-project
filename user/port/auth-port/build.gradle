@@ -1,3 +1,5 @@
 dependencies {
+    api project(":user:contract:auth-contract")
+
     implementation project(":common:contract")
 }

@@ -1,40 +1,70 @@
 package com.memecommerce.user.domain.exception;
 
+import com.memecommerce.common.domain.DomainHttpStatus;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import software.amazon.awssdk.http.HttpStatusCode;
 
 @Getter
 @AllArgsConstructor
 public enum UserExceptionCode {
-  NOT_FOUND(
-      HttpStatusCode.NOT_FOUND, "USER-001", "User not found."),
-  NOT_EXIST_SUB(
-      HttpStatusCode.FORBIDDEN, "USER-002", "User sub does not exist."),
-  REQUIRED_FILES(
-      HttpStatusCode.BAD_REQUEST, "USER-003", "Required files are missing."),
-  REQUEST_SAME_ROLE(
-      HttpStatusCode.BAD_REQUEST, "USER-004", "Requested role is already assigned."),
-  REQUEST_NOT_BLANK(
-      HttpStatusCode.BAD_REQUEST, "USER-005", "Required input is blank."),
-  UNAUTHORIZED_USER(
-      HttpStatusCode.BAD_REQUEST, "USER-006", "Unauthorized user."),
-  NOT_EXIST_ROLE(
-      HttpStatusCode.BAD_REQUEST, "USER-006", "Role does not exist."),
-  NOT_FIND_CERT_OR_IMAGE(
-      HttpStatusCode.BAD_REQUEST, "USER-007", "Certificate or image file not found."),
-  UNSUPPORTED_PROVIDER(
-      HttpStatusCode.BAD_REQUEST, "USER-008", "Unsupported OAuth2 provider."),
-  INVALID_EMAIL_FORMAT(
-      HttpStatusCode.BAD_REQUEST, "USER-009", "Invalid email format."),
-  INVALID_FORMAT(
-      HttpStatusCode.BAD_REQUEST, "USER-010", "Invalid format."),
-  DUPLICATE_NICKNAME(
-      HttpStatusCode.BAD_REQUEST, "USER-011", "중복된 닉네임입니다."),
-  CONFLICT(
-      409, "USER-012", "중복된 요청으로 인한 오류입니다."),
 
+  NOT_FOUND(
+      DomainHttpStatus.NOT_FOUND.getValue(), "USER-001",
+      "사용자를 찾을 수 없습니다."),
+
+  NOT_EXIST_SUB(
+      DomainHttpStatus.FORBIDDEN.getValue(), "USER-002",
+      "사용자 sub가 존재하지 않습니다."),
+
+  REQUIRED_FILES(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "USER-003",
+      "필수 파일이 누락되었습니다."),
+
+  REQUEST_SAME_ROLE(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "USER-004",
+      "요청한 역할이 이미 부여되어 있습니다."),
+
+  REQUEST_NOT_BLANK(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "USER-005",
+      "필수 입력값은 비어 있을 수 없습니다."),
+
+  UNAUTHORIZED_USER(
+      DomainHttpStatus.FORBIDDEN.getValue(), "USER-006",
+      "권한이 없는 사용자입니다."),
+
+  NOT_EXIST_ROLE(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "USER-007",
+      "존재하지 않는 역할입니다."),
+
+  NOT_FIND_CERT_OR_IMAGE(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "USER-008",
+      "인증서 또는 이미지 파일을 찾을 수 없습니다."),
+
+  UNSUPPORTED_PROVIDER(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "USER-009",
+      "지원하지 않는 OAuth2 제공자입니다."),
+
+  INVALID_EMAIL_FORMAT(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "USER-010",
+      "이메일 형식이 올바르지 않습니다."),
+
+  INVALID_FORMAT(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "USER-011",
+      "입력 형식이 올바르지 않습니다."),
+
+  DUPLICATE_NICKNAME(
+      DomainHttpStatus.CONFLICT.getValue(), "USER-012",
+      "중복된 닉네임입니다."),
+
+  CONFLICT(
+      DomainHttpStatus.CONFLICT.getValue(), "USER-013",
+      "중복된 요청으로 인한 충돌이 발생했습니다."),
+
+  MATCH_NICKNAME(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "USER-014",
+      "변경하려는 닉네임이 현재 닉네임과 같습니다."),
   ;
+
   private final int httpStatus;
   private final String errorCode;
   private final String message;

@@ -1,6 +1,6 @@
 package com.memecommerce.file.port.usecase.command;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.file.domain.constant.FileConstant;
 import com.memecommerce.file.domain.entity.FileType;
 import java.util.Collections;
@@ -15,9 +15,7 @@ public class PresignUploadsCommand {
 
   @Builder
   private PresignUploadsCommand(String sub, List<FileItem> files) {
-    // 1) 필수값
-    this.sub = DomainAssert.requireNonBlank("sub", sub);
-
+    this.sub = sub;
     // 2) 리스트 null-safe + empty 금지
     List<FileItem> normalized = normalizeList(files);
     if (normalized.isEmpty())
@@ -31,9 +29,9 @@ public class PresignUploadsCommand {
       if (f == null) throw new IllegalArgumentException("files[" + i + "] is null");
 
       String filename
-          = DomainAssert.requireNonBlank("files[" + i + "].filename", f.filename);
+          = ValidationAssert.requireNonBlank("files[" + i + "].filename", f.filename);
 
-      Long size = DomainAssert.requireNonNull("files[" + i + "].size", f.size);
+      Long size = ValidationAssert.requireNonNull("files[" + i + "].size", f.size);
       if (size <= 0)
         throw new IllegalArgumentException("files[" + i + "].size must be positive");
       if (size > FileConstant.MAX_FILE_SIZE_BYTES)

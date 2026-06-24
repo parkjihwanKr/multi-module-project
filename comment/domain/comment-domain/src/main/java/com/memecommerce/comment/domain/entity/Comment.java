@@ -1,19 +1,8 @@
 package com.memecommerce.comment.domain.entity;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
-import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 
-@DynamoDbImmutable(builder = Comment.Builder.class)
 public final class Comment {
-  public static final String POST_ID_CREATED_AT_INDEX = "PostIdCreatedAtIndex";
-  public static final String PARENT_COMMENT_ID_CREATED_AT_INDEX = "ParentCommentIdCreatedAtIndex";
 
   private final String id;
   private final String postId;
@@ -27,97 +16,70 @@ public final class Comment {
   private final Instant updatedAt;
   private final Long ver;
 
-  public Comment(
-      String id,
-      String postId,
-      String parentCommentId,
-      String rootCommentId,
-      String userSub,
-      String content,
-      int replyCount,
-      int reactionCount,
-      Instant createdAt,
-      Instant updatedAt,
-      Long ver) {
-    this.id = id;
-    this.postId = postId;
-    this.parentCommentId = parentCommentId;
-    this.rootCommentId = rootCommentId;
-    this.userSub = userSub;
-    this.content = content;
-    this.replyCount = replyCount;
-    this.reactionCount = reactionCount;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.ver = ver;
+  private Comment(Builder builder) {
+    this.id = builder.id;
+    this.postId = builder.postId;
+    this.parentCommentId = builder.parentCommentId;
+    this.rootCommentId = builder.rootCommentId;
+    this.userSub = builder.userSub;
+    this.content = builder.content;
+    this.replyCount = builder.replyCount;
+    this.reactionCount = builder.reactionCount;
+    this.createdAt = builder.createdAt;
+    this.updatedAt = builder.updatedAt;
+    this.ver = builder.ver;
   }
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
+  public static Builder builder() {
+    return new Builder();
+  }
+
   public String getId() {
     return id;
   }
 
-  @DynamoDbAttribute("postId")
-  @DynamoDbSecondaryPartitionKey(indexNames = POST_ID_CREATED_AT_INDEX)
   public String getPostId() {
     return postId;
   }
 
-  @DynamoDbAttribute("parentCommentId")
-  @DynamoDbSecondaryPartitionKey(indexNames = PARENT_COMMENT_ID_CREATED_AT_INDEX)
   public String getParentCommentId() {
     return parentCommentId;
   }
 
-  @DynamoDbAttribute("rootCommentId")
   public String getRootCommentId() {
     return rootCommentId;
   }
 
-  @DynamoDbAttribute("userSub")
   public String getUserSub() {
     return userSub;
   }
 
-  @DynamoDbAttribute("content")
   public String getContent() {
     return content;
   }
 
-  @DynamoDbAttribute("replyCount")
   public int getReplyCount() {
     return replyCount;
   }
 
-  @DynamoDbAttribute("reactionCount")
   public int getReactionCount() {
     return reactionCount;
   }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
-  @DynamoDbSecondarySortKey(indexNames = {
-      POST_ID_CREATED_AT_INDEX,
-      PARENT_COMMENT_ID_CREATED_AT_INDEX
-  })
   public Instant getCreatedAt() {
     return createdAt;
   }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
   }
 
-  @DynamoDbVersionAttribute
   public Long getVer() {
     return ver;
   }
 
   public Builder toBuilder() {
-    return Builder.builder()
+    return builder()
         .id(id)
         .postId(postId)
         .parentCommentId(parentCommentId)
@@ -144,37 +106,65 @@ public final class Comment {
     private Instant updatedAt;
     private Long ver;
 
-    public Builder() {}
+    private Builder() {}
 
-    public static Builder builder() {
-      return new Builder();
+    public Builder id(String id) {
+      this.id = id;
+      return this;
     }
 
-    public Builder id(String v) { this.id = v; return this; }
-    public Builder postId(String v) { this.postId = v; return this; }
-    public Builder parentCommentId(String v) { this.parentCommentId = v; return this; }
-    public Builder rootCommentId(String v) { this.rootCommentId = v; return this; }
-    public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder content(String v) { this.content = v; return this; }
-    public Builder replyCount(int v) { this.replyCount = v; return this; }
-    public Builder reactionCount(int v) { this.reactionCount = v; return this; }
-    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
-    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
-    public Builder ver(Long v) { this.ver = v; return this; }
+    public Builder postId(String postId) {
+      this.postId = postId;
+      return this;
+    }
+
+    public Builder parentCommentId(String parentCommentId) {
+      this.parentCommentId = parentCommentId;
+      return this;
+    }
+
+    public Builder rootCommentId(String rootCommentId) {
+      this.rootCommentId = rootCommentId;
+      return this;
+    }
+
+    public Builder userSub(String userSub) {
+      this.userSub = userSub;
+      return this;
+    }
+
+    public Builder content(String content) {
+      this.content = content;
+      return this;
+    }
+
+    public Builder replyCount(int replyCount) {
+      this.replyCount = replyCount;
+      return this;
+    }
+
+    public Builder reactionCount(int reactionCount) {
+      this.reactionCount = reactionCount;
+      return this;
+    }
+
+    public Builder createdAt(Instant createdAt) {
+      this.createdAt = createdAt;
+      return this;
+    }
+
+    public Builder updatedAt(Instant updatedAt) {
+      this.updatedAt = updatedAt;
+      return this;
+    }
+
+    public Builder ver(Long ver) {
+      this.ver = ver;
+      return this;
+    }
 
     public Comment build() {
-      return new Comment(
-          id,
-          postId,
-          parentCommentId,
-          rootCommentId,
-          userSub,
-          content,
-          replyCount,
-          reactionCount,
-          createdAt,
-          updatedAt,
-          ver);
+      return new Comment(this);
     }
   }
 }

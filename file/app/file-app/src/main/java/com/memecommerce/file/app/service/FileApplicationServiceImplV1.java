@@ -8,7 +8,7 @@ import com.memecommerce.file.port.service.FileApplicationServiceV1;
 import com.memecommerce.file.port.service.PresignServiceV1;
 import com.memecommerce.file.port.usecase.command.PresignUploadsCommand;
 import com.memecommerce.file.port.usecase.result.PresignResult;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

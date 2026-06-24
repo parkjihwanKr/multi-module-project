@@ -1,23 +1,23 @@
 package com.memecommerce.commerce.catalog.outbox.domain.exception;
 
+import com.memecommerce.common.domain.DomainHttpStatus;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import software.amazon.awssdk.http.HttpStatusCode;
 
 @Getter
 @AllArgsConstructor
 public enum CommerceCatalogOutboxExceptionCode {
   NOT_FOUND(
-      HttpStatusCode.NOT_FOUND, "COMMERCE-CATALOG-OUTBOX-001",
-      "Catalogs not found."),
+      DomainHttpStatus.NOT_FOUND.getValue(), "COMMERCE-CATALOG-OUTBOX-001",
+      "카탈로그를 찾을 수 없습니다."),
   NOT_CONNECT_DDB_TABLE(
-      HttpStatusCode.BAD_REQUEST, "COMMERCE-CATALOG-OUTBOX-002",
+      DomainHttpStatus.BAD_REQUEST.getValue(), "COMMERCE-CATALOG-OUTBOX-002",
       "COMMERCE-CATALOG-OUTBOX DDB Table과 연결되지 않았습니다."),
   REQUIRE_DDB_TABLE(
-      HttpStatusCode.BAD_REQUEST, "COMMERCE-CATALOG-OUTBOX-003",
+      DomainHttpStatus.BAD_REQUEST.getValue(), "COMMERCE-CATALOG-OUTBOX-003",
       "COMMERCE-CATALOG-OUTBOX DDB Table 명과 일치하지 않습니다."),
   CONFLICT(
-      HttpStatusCode.BAD_REQUEST, "COMMERCE-CATALOG-OUTBOX-004",
+      DomainHttpStatus.BAD_REQUEST.getValue(), "COMMERCE-CATALOG-OUTBOX-004",
       "COMMERCE-CATALOG-OUTBOX DDB Table 명과 일치하지 않습니다."
   ),
   ;

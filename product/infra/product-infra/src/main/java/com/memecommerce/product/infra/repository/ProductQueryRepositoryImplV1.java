@@ -3,13 +3,12 @@ package com.memecommerce.product.infra.repository;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.platform.aws.ddb.codec.CursorCodec;
 import com.memecommerce.product.domain.entity.Product;
-import com.memecommerce.product.domain.entity.ProductSummary;
 import com.memecommerce.product.domain.exception.ProductCustomException;
 import com.memecommerce.product.domain.exception.ProductExceptionCode;
 import com.memecommerce.product.infra.constants.ProductDdbExpressions;
-import com.memecommerce.product.infra.constants.ProductDdbSchema;
-import com.memecommerce.product.infra.mapper.ProductItemMapper;
-import com.memecommerce.product.infra.mapper.ProductSummaryMapper;
+import com.memecommerce.product.infra.ddb.mapper.ProductItemMapper;
+import com.memecommerce.product.infra.ddb.schema.ProductDdbSchema;
+import com.memecommerce.product.infra.ddb.support.ProductRepositorySupport;
 import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.repository.ProductQueryRepositoryV1;
 import com.memecommerce.product.port.usecase.query.GetProductSummaryPageQuery;
@@ -22,9 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
-import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
-import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
@@ -136,32 +133,6 @@ public class ProductQueryRepositoryImplV1 implements ProductQueryRepositoryV1 {
       builder.filterExpression(filterExpression);
     }
     return builder.build();
-  }
-
-  @Override
-  public int getMyProductTotalCount(String sub) {
-    return findSummaryBySub(sub)
-        .map(summary -> Math.max(summary.getTotalCount(), 0))
-        .orElse(0);
-  }
-
-  private Optional<ProductSummary> findSummaryBySub(String sub){
-    validator.validateSub(sub);
-
-    GetItemResponse response;
-    try {
-      response = dynamoDbClient.getItem(
-          GetItemRequest.builder()
-              .tableName(table)
-              .key(ProductRepositorySupport.pk(ProductSummary.idOf(sub)))
-              .build());
-    } catch (DynamoDbException ddbException) {
-      throw new ProductCustomException(ProductExceptionCode.DDB_ERROR);
-    }
-
-    if (response.item() == null || response.item().isEmpty()) return Optional.empty();
-
-    return Optional.ofNullable(ProductSummaryMapper.toDomain(response.item()));
   }
 
   private String resolveIndexName(GetProductSummaryPageQuery query) {

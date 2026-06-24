@@ -7,7 +7,7 @@ dependencies {
     implementation project(":emoji:port:emoji-port")
     implementation project(":meme-emoji:port:meme-emoji-port")
 
-    implementation project(":user:contract:user-contract")
+    implementation project(":user:port:user-export")
     implementation project(":file:port:file-port")
 
     implementation project(":common:utils")

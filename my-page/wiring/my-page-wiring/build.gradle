@@ -2,8 +2,8 @@ dependencies {
     implementation project(":my-page:contract:my-page-contract")
     implementation project(":my-page:app:my-page-app")
 
-    implementation project(":user:contract:user-contract")
-    implementation project(":product:port:product-port")
+    implementation project(":user:port:user-export")
+    implementation project(":product:port:product-export")
     implementation project(":meme-emoji:port:meme-emoji-port")
     implementation project(":emoji:port:emoji-port")
     implementation project(":order:port:order-port")

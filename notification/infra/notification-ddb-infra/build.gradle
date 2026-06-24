@@ -1,0 +1,4 @@
+dependencies {
+    api project(":notification:domain:notification-domain")
+    api project(":platform:aws:ddb")
+}

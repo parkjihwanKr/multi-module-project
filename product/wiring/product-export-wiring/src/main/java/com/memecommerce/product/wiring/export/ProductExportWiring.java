@@ -1,0 +1,77 @@
+package com.memecommerce.product.wiring.export;
+
+import com.memecommerce.platform.aws.ddb.AwsClients;
+import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.product.infra.export.repository.ProductSnapshotDdbOutboundAdapterImplV1;
+import com.memecommerce.product.infra.export.service.ProductCommandOutboundPortImplV1;
+import com.memecommerce.product.infra.export.service.ProductQueryOutboundPortImplV1;
+import com.memecommerce.product.infra.export.validator.ProductOutboundValidator;
+import com.memecommerce.product.port.export.service.ProductCommandOutboundPortV1;
+import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
+import java.time.Clock;
+import java.util.Optional;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+
+public class ProductExportWiring {
+  private ProductExportWiring(){}
+  private static volatile ProductQueryOutboundPortV1 cachedQueryOutboundPort;
+  private static volatile ProductCommandOutboundPortV1 cachedCommandOutboundPort;
+  private static volatile ProductSnapshotDdbOutboundAdapterImplV1 cachedAdapter;
+  private static volatile ProductOutboundValidator cachedOutboundValidator;
+
+  private static final String PRODUCT_TABLE = Optional.ofNullable(System.getenv("PRODUCTS_TABLE"))
+      .orElse("memeowhub-products");
+
+  private static DynamoDbClient ddb() {
+    return AwsClients.DDB;
+  }
+
+  private static Clock clock() {
+    return PlatformClocks.utc();
+  }
+
+  public static ProductQueryOutboundPortV1 queryOutboundPort() {
+    ProductQueryOutboundPortV1 local = cachedQueryOutboundPort;
+    if (local != null) return local;
+
+    synchronized (ProductExportWiring.class) {
+      if (cachedQueryOutboundPort != null) return cachedQueryOutboundPort;
+      cachedQueryOutboundPort = new ProductQueryOutboundPortImplV1(outboundAdapter());
+      return cachedQueryOutboundPort;
+    }
+  }
+
+  public static ProductCommandOutboundPortV1 commandOutboundPort() {
+    ProductCommandOutboundPortV1 local = cachedCommandOutboundPort;
+    if (local != null) return local;
+
+    synchronized (ProductExportWiring.class) {
+      if (cachedCommandOutboundPort != null) return cachedCommandOutboundPort;
+      cachedCommandOutboundPort = new ProductCommandOutboundPortImplV1(clock(), outboundAdapter());
+      return cachedCommandOutboundPort;
+    }
+  }
+
+  public static ProductSnapshotDdbOutboundAdapterImplV1 outboundAdapter() {
+    ProductSnapshotDdbOutboundAdapterImplV1 local = cachedAdapter;
+    if (local != null) return local;
+
+    synchronized (ProductExportWiring.class) {
+      if (cachedAdapter != null) return cachedAdapter;
+      cachedAdapter
+          = new ProductSnapshotDdbOutboundAdapterImplV1(ddb(), PRODUCT_TABLE, outboundValidator());
+      return cachedAdapter;
+    }
+  }
+
+  public static ProductOutboundValidator outboundValidator() {
+    ProductOutboundValidator local = cachedOutboundValidator;
+    if (local != null) return local;
+
+    synchronized (ProductExportWiring.class) {
+      if (cachedOutboundValidator != null) return cachedOutboundValidator;
+      cachedOutboundValidator = new ProductOutboundValidator();
+      return cachedOutboundValidator;
+    }
+  }
+}

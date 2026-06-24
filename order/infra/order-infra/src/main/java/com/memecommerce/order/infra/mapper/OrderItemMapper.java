@@ -6,9 +6,7 @@ import com.memecommerce.order.domain.entity.OrderTerminationReason;
 import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.infra.constants.OrderDdbExpressions;
 import com.memecommerce.order.infra.constants.OrderDdbSchema;
-import com.memecommerce.order.infra.constants.OrderDdbTokens;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashMap;
@@ -86,7 +84,7 @@ public abstract class OrderItemMapper {
       throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
     }
 
-    return Order.Builder.builder()
+    return Order.builder()
         .id(id)
         .orderType(orderTypeValue(attrs, OrderDdbSchema.FIELD_ORDER_TYPE))
         .productId(stringValue(attrs, OrderDdbSchema.FIELD_TARGET_ID))

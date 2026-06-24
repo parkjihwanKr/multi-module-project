@@ -18,8 +18,8 @@ import com.memecommerce.post.port.usecase.request.PatchPostImageRequest;
 import com.memecommerce.post.port.usecase.request.PatchPostRequest;
 import com.memecommerce.post.port.usecase.response.PatchPostImageResponse;
 import com.memecommerce.post.port.usecase.response.PatchPostResponse;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 

@@ -26,8 +26,8 @@ import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
 import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
 import com.memecommerce.mypage.wiring.MyPageWiring;
-import com.memecommerce.notifcation.adapters.lambda.wiring.NotificationWiring;
-import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notification.adapters.lambda.wiring.NotificationWiring;
+import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.order.port.app.CheckoutOrderApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
@@ -43,11 +43,13 @@ import com.memecommerce.payment.wiring.PaymentWiring;
 import com.memecommerce.post.port.app.PostApplicationServiceV1;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
 import com.memecommerce.post.wiring.PostWiring;
-import com.memecommerce.product.port.app.ProductApplicationServiceV1;
-import com.memecommerce.product.port.export.ProductCommandOutboundPortV1;
-import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
-import com.memecommerce.product.port.service.ProductEventApplicationServiceV1;
+import com.memecommerce.product.contract.app.ProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.ProductEventApplicationServiceV1;
+import com.memecommerce.product.port.export.service.ProductCommandOutboundPortV1;
+import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import com.memecommerce.product.wiring.ProductWiring;
+import com.memecommerce.product.wiring.event.ProductEventWiring;
+import com.memecommerce.product.wiring.export.ProductExportWiring;
 import com.memecommerce.promotion.port.app.ProcessDailyPromotionPerformanceApplicationServiceV1;
 import com.memecommerce.promotion.port.app.ProcessPromotionScheduleApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
@@ -61,8 +63,8 @@ import com.memecommerce.reaction.wiring.ReactionWiring;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import com.memecommerce.reservation.wiring.InventoryReservationWiring;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.wiring.UserWiring;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 
 public final class PlatformWiring {
   private PlatformWiring() {}
@@ -83,7 +85,7 @@ public final class PlatformWiring {
     if (cachedUserQueryOutboundPort != null) return cachedUserQueryOutboundPort;
     synchronized (PlatformWiring.class) {
       if (cachedUserQueryOutboundPort == null)
-        cachedUserQueryOutboundPort = UserWiring.useOutboundPort();
+        cachedUserQueryOutboundPort = UserExportWiring.useOutboundPort();
       return cachedUserQueryOutboundPort;
     }
   }
@@ -101,7 +103,7 @@ public final class PlatformWiring {
     if (cachedProductQueryOutboundPort != null) return cachedProductQueryOutboundPort;
     synchronized (PlatformWiring.class) {
       if (cachedProductQueryOutboundPort == null)
-        cachedProductQueryOutboundPort = ProductWiring.useQueryOutboundPort();
+        cachedProductQueryOutboundPort = ProductExportWiring.queryOutboundPort();
       return cachedProductQueryOutboundPort;
     }
   }
@@ -110,7 +112,7 @@ public final class PlatformWiring {
     if (cachedProductCommandOutboundPort != null) return cachedProductCommandOutboundPort;
     synchronized (PlatformWiring.class) {
       if (cachedProductCommandOutboundPort == null)
-        cachedProductCommandOutboundPort = ProductWiring.useCommandOutboundPort();
+        cachedProductCommandOutboundPort = ProductExportWiring.commandOutboundPort();
       return cachedProductCommandOutboundPort;
     }
   }
@@ -262,7 +264,7 @@ public final class PlatformWiring {
     synchronized (PlatformWiring.class) {
       if (cachedProductEventApp == null) {
         cachedProductEventApp =
-            ProductWiring.productEventApplicationService(notificationCommandOutboundPort());
+            ProductEventWiring.productEventApplicationService(notificationCommandOutboundPort());
       }
       return cachedProductEventApp;
     }
@@ -275,7 +277,8 @@ public final class PlatformWiring {
       if (cachedOrderApp == null) {
         cachedOrderApp =
             OrderWiring.applicationService(
-                userQueryOutboundPort(), productQueryOutboundPort(),
+                userQueryOutboundPort(),
+                productQueryOutboundPort(),
                 productCommandOutboundPort(),
                 inventoryReservationOutboundPort(),
                 inventoryReservationQueryOutboundPort(),

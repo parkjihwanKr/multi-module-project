@@ -1,7 +1,6 @@
 dependencies {
     implementation project(":user:contract:auth-contract")
-    implementation project(":user:port:auth-export")
-    implementation project(":user:port:user-export")
+    implementation project(":user:port:user-port")
     implementation project(":user:port:auth-port")
     implementation project(":user:domain:user-domain")
 
