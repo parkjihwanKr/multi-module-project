@@ -30,9 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class ApproveProductHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
   private final ProductApplicationServiceV1 productApplicationService;
-
   public ApproveProductHandler() {
     this(ProductWiring.productApplicationService(
         UserExportWiring.useOutboundPort(),
