@@ -1,0 +1,34 @@
+package com.memecommerce.user.auth.infra.constants;
+
+public class AuthConstants {
+
+  private AuthConstants(){}
+  // 람다 함수 환경 변수
+  public static final String COGNITO_DOMAIN = "COGNITO_DOMAIN";
+  public static final String COGNITO_CLIENT_ID = "COGNITO_CLIENT_ID";
+  public static final String COGNITO_CLIENT_SECRET = "COGNITO_CLIENT_SECRET";
+  public static final String REDIRECT_URI = "REDIRECT_URI";
+  public static final String REDIRECT_AFTER_LOGIN = "REDIRECT_AFTER_LOGIN";
+  public static final String COOKIE_DOMAIN = "COOKIE_DOMAIN";
+  public static final String REFRESH_TTL_SEC = "REFRESH_TTL_SEC";
+  public static final String DEFAULT_REFRESH_TTL_SEC= "2592000";
+  public static final String CODE = "code";
+  public static final String CONTENT_TYPE = "Content-Type";
+  public static final String APPLICATION_X_WWW_FORM_URLENCODED
+      = "application/x-www-form-urlencoded";
+  public static final String AUTHORIZATION = "Authorization";
+  public static final String BASIC = "Basic ";
+  public static final String ACCESS_TOKEN_CAMEL_CASE = "accessToken";
+  public static final String ACCESS_TOKEN = "access_token";
+  public static final String ID_TOKEN = "id_token";
+  public static final String REFRESH_TOKEN = "refresh_token";
+  public static final String EXPIRES_IN = "expires_in";
+  public static final String SESSION_ID = "session_id";
+  public static final String APPLICATION_JSON = "application/json";
+  public static final String OK = "ok";
+  public static final String OAUTH2_REVOKE_URL = "/oauth2/revoke";
+  public static final String OAUTH2_TOKEN_URL = "/oauth2/token";
+  public static final String WELL_KNOWN_OPENID_CONFIGURATION
+      = "/.well-known/openid-configuration";
+  public static final String DEV_DOMAIN = "prod.memeowhub.com";
+}
