@@ -13,8 +13,8 @@ import com.memecommerce.emoji.port.usecase.request.PatchEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.ReplacePrimaryEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
-import com.memecommerce.user.contract.snapshot.UserFileIdentitySnapshot;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.snapshot.UserFileIdentitySnapshot;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 

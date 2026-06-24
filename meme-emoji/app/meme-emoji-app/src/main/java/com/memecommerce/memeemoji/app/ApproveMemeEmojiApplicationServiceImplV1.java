@@ -2,8 +2,8 @@ package com.memecommerce.memeemoji.app;
 
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
+import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.common.utils.UseCaseSupport;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
@@ -35,8 +35,8 @@ import com.memecommerce.memeemoji.port.usecase.response.ApproveMemeEmojiDraftRes
 import com.memecommerce.memeemoji.port.usecase.response.ApproveMemeEmojiFinalResponse;
 import com.memecommerce.memeemoji.port.usecase.result.ApproveMemeEmojiTxnResult;
 import com.memecommerce.memeemoji.port.usecase.result.RejectMemeEmojiTxnResult;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;

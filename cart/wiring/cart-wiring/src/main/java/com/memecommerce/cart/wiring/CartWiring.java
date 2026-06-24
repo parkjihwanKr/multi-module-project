@@ -27,8 +27,8 @@ import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.core.time.PlatformClocks;
-import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -251,6 +251,4 @@ public class CartWiring {
       return cachedCartApplicationService;
     }
   }
-
-
 }

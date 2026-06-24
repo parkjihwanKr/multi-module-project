@@ -8,7 +8,7 @@ import com.memecommerce.emoji.port.usecase.command.PatchEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
 import com.memecommerce.file.port.export.FileOutboundPortV1;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
-import com.memecommerce.user.contract.snapshot.UserFileIdentitySnapshot;
+import com.memecommerce.user.port.export.snapshot.UserFileIdentitySnapshot;
 import java.util.List;
 
 public final class PatchEmojiImagePlanBuilder {

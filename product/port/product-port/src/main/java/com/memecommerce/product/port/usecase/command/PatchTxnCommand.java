@@ -1,13 +1,13 @@
 package com.memecommerce.product.port.usecase.command;
 
 import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.common.domain.catalog.CatalogTag;
+import com.memecommerce.product.contract.usecase.request.PatchProductRequest;
 import com.memecommerce.product.domain.entity.Product;
 import com.memecommerce.product.domain.entity.ProductCategory;
 import com.memecommerce.product.domain.entity.ProductColor;
 import com.memecommerce.product.domain.entity.ProductSize;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.product.port.usecase.request.PatchProductRequest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

@@ -1,6 +1,5 @@
 package com.memecommerce.order.port.usecase.txn.command;
 
-import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import java.time.Instant;
@@ -17,18 +16,13 @@ public class RefundOutboxCommand {
 
   private final String orderId;
   private final String orderedSub;
-
-  // 寃곗젣 ?앸퀎
   private final String paymentKey;
   private final String paymentProvider;
   private final String paymentMethod;
-
-  // ?섎텋 ?뺤콉 寃곗젙媛?
   private final RefundMode mode;
-  private final int refundRate; // 100 or 70 媛숈? ?쇱꽱??
+  private final int refundRate;
   private final String reason;
 
-  // 硫깅벑/異붿쟻
   private final String idempotencyKey;
   private final Instant requestedAt;
 

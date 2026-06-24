@@ -1,6 +1,5 @@
 package com.memecommerce.order.app.policy.cancel;
 
-import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.order.app.plan.CancelOrderPlan;
 import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
@@ -17,16 +16,6 @@ public class CancelOrderPolicyImplV1 implements CancelOrderPolicyV1 {
 
   @Override
   public CancelOrderPlan plan(CancelOrderRequest cmd, Order order) {
-
-    DomainAssert.requireNonNull("cmd", cmd);
-    DomainAssert.requireNonNull("order", order);
-
-    DomainAssert.requireNonBlank("orderedSub", cmd.getOrderedSub());
-    DomainAssert.requireNonBlank("productId", cmd.getProductId());
-    DomainAssert.requireNonBlank("orderId", cmd.getId());
-    DomainAssert.requireNonBlank("idempotencyKey", cmd.getIdempotencyKey());
-    DomainAssert.requireNonBlank("reason", cmd.getReason());
-
     if (!order.getTargetId().equals(cmd.getProductId())) {
       throw new OrderCustomException(OrderExceptionCode.NOT_MATCH_REQUEST_ORDER_AND_PRODUCT);
     }

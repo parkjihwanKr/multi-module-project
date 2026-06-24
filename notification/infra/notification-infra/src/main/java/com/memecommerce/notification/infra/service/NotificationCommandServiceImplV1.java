@@ -1,8 +1,8 @@
 package com.memecommerce.notification.infra.service;
 
-import com.memecommerce.notifcation.port.repository.NotificationAtomicRepositoryV1;
-import com.memecommerce.notifcation.port.service.NotificationCommandServiceV1;
-import com.memecommerce.notifcation.port.usecase.command.DeleteNotificationCommand;
+import com.memecommerce.notification.port.repository.NotificationAtomicRepositoryV1;
+import com.memecommerce.notification.port.service.NotificationCommandServiceV1;
+import com.memecommerce.notification.port.usecase.command.DeleteNotificationCommand;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 

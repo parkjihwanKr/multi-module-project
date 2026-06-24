@@ -2,9 +2,10 @@ package com.memecommerce.user.app.getmyinfo;
 
 import com.memecommerce.user.contract.app.GetMyInfoApplicationServiceV1;
 import com.memecommerce.user.contract.usecase.response.GetUserResponse;
+import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
-import com.memecommerce.user.export.repository.UserQueryRepositoryV1;
+import com.memecommerce.user.port.repository.UserQueryRepositoryV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -13,8 +14,10 @@ public class GetMyInfoApplicationServiceImplV1 implements GetMyInfoApplicationSe
 
   @Override
   public GetUserResponse get(String sub) {
-    return userQueryRepository.findBySub(sub)
-        .map(GetUserResponse::from)
+    User user = userQueryRepository.findBySub(sub)
         .orElseThrow(() -> new UserCustomException(UserExceptionCode.NOT_FOUND));
+    return GetUserResponse.of(
+        user.getName(), user.getGender().getCode(), user.getNickname(),
+        user.getPhoneNumber(), user.getAddress(), user.getEmail());
   }
 }

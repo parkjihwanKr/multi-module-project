@@ -19,13 +19,13 @@ import com.memecommerce.order.port.usecase.checkout.request.CreateOrderFromCartR
 import com.memecommerce.order.port.usecase.checkout.response.CreateOrderFromCartResponse;
 import com.memecommerce.order.port.usecase.command.CompensateCartCheckoutFailureCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
-import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
-import com.memecommerce.product.port.snapshot.ProductSnapshot;
+import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
+import com.memecommerce.product.port.export.snapshot.ProductSnapshot;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
 import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSnapshot;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.contract.snapshot.UserSnapshot;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.snapshot.UserSnapshot;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Comparator;

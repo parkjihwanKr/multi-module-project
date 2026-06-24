@@ -1,7 +1,6 @@
 package com.memecommerce.payment.infra.outbox;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.platform.aws.ddb.converter.InstantEpochMillisConverter;
 import java.time.Instant;
 import java.util.UUID;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
@@ -66,16 +65,6 @@ public final class PaymentOutbox {
       String id, PaymentOutboxEventType eventType, PaymentOutboxStatus status,
       Instant createdAt, Instant updatedAt, Long ver,
       String paymentId, String targetType, String targetId, String orderId) {
-    DomainAssert.requireNonBlank("id", id);
-    DomainAssert.requireNonNull("eventType", eventType);
-    DomainAssert.requireNonNull("status", status);
-    DomainAssert.requireNonNull("createdAt", createdAt);
-    DomainAssert.requireNonNull("updatedAt", updatedAt);
-    DomainAssert.requireNonBlank("orderId", orderId);
-    DomainAssert.requireNonBlank("paymentId", paymentId);
-    DomainAssert.requireNonBlank("targetType", targetType);
-    DomainAssert.requireNonBlank("targetId", targetId);
-
     this.id = id;
     this.eventType = eventType;
     this.status = status;
@@ -90,11 +79,7 @@ public final class PaymentOutbox {
 
   public static PaymentOutbox newPaymentConfirmed(
       String paymentId, String targetType, String targetId) {
-    DomainAssert.requireNonBlank("paymentId", paymentId);
-    DomainAssert.requireNonBlank("targetType", targetType);
-    DomainAssert.requireNonBlank("targetId", targetId);
-    String orderId = "ORDER".equals(targetType) ? targetId : targetId;
-    DomainAssert.requireNonBlank("orderId", orderId);
+    String orderId = "ORDER".equals(targetType) ? targetId : targetId;;
     Instant now = Instant.now();
     String id = UUID.randomUUID().toString();
 

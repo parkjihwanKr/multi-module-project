@@ -14,7 +14,7 @@ public final class PromotionSummaryMapper {
       return null;
     }
 
-    return PromotionSummary.Builder.builder()
+    return PromotionSummary.builder()
         .id(stringValue(item, PromotionDdbSchema.FIELD_ID))
         .userSub(stringValue(item, PromotionDdbSchema.FIELD_USER_SUB))
         .totalCount(intValue(item, PromotionDdbSchema.FIELD_TOTAL_COUNT))

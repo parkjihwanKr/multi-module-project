@@ -1,6 +1,6 @@
 package com.memecommerce.reservation.port.usecase.query;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -12,8 +12,8 @@ public class ReleaseInventoryReservationQuery {
   @Builder
   private ReleaseInventoryReservationQuery(
       String orderId, String idempotencyKey){
-    DomainAssert.requireNonBlank("orderId", orderId);
-    DomainAssert.requireNonBlank("idempotencyKey", idempotencyKey);
+    ValidationAssert.requireNonBlank("orderId", orderId);
+    ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
     this.orderId = orderId;
     this.idempotencyKey = idempotencyKey;
   }

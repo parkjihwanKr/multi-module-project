@@ -5,8 +5,8 @@ import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.port.usecase.result.ApproveMemeEmojiTxnResult;
 import com.memecommerce.memeemoji.port.usecase.result.RejectMemeEmojiTxnResult;
-import com.memecommerce.notifcation.domain.entity.NotificationAudienceType;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.notification.domain.entity.NotificationAudienceType;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 

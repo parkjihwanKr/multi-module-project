@@ -1,13 +1,7 @@
 package com.memecommerce.product.domain.entity;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 
-@DynamoDbImmutable(builder = ProductSummary.Builder.class)
 public final class ProductSummary {
   public static final String ID_PREFIX = "PRODUCT_SUMMARY#";
 
@@ -25,93 +19,78 @@ public final class ProductSummary {
   private final Instant createdAt;
   private final Instant updatedAt;
 
-  public ProductSummary(
-      String id, String userSub, int totalCount, Long viewCount, int activeCount,
-      int onSaleCount, int comingSoonCount, int soldOutCount, int reviewPendingCount,
-      int rejectedCount, int deletedCount, Instant createdAt, Instant updatedAt) {
-    this.id = id;
-    this.userSub = userSub;
-    this.totalCount = totalCount;
-    this.viewCount = viewCount;
-    this.activeCount = activeCount;
-    this.onSaleCount = onSaleCount;
-    this.comingSoonCount = comingSoonCount;
-    this.soldOutCount = soldOutCount;
-    this.reviewPendingCount = reviewPendingCount;
-    this.rejectedCount = rejectedCount;
-    this.deletedCount = deletedCount;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
+  private ProductSummary(Builder builder) {
+    this.id = builder.id;
+    this.userSub = builder.userSub;
+    this.totalCount = builder.totalCount;
+    this.viewCount = builder.viewCount;
+    this.activeCount = builder.activeCount;
+    this.onSaleCount = builder.onSaleCount;
+    this.comingSoonCount = builder.comingSoonCount;
+    this.soldOutCount = builder.soldOutCount;
+    this.reviewPendingCount = builder.reviewPendingCount;
+    this.rejectedCount = builder.rejectedCount;
+    this.deletedCount = builder.deletedCount;
+    this.createdAt = builder.createdAt;
+    this.updatedAt = builder.updatedAt;
   }
 
-  public static String idOf(String sub) {
-    return ID_PREFIX + sub;
+  public static Builder builder() {
+    return new Builder();
   }
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
+  public static String idOf(String userSub) {
+    return ID_PREFIX + userSub;
+  }
+
   public String getId() {
     return id;
   }
 
-  @DynamoDbAttribute("userSub")
   public String getUserSub() {
     return userSub;
   }
 
-  @DynamoDbAttribute("totalCount")
   public int getTotalCount() {
     return totalCount;
   }
 
-  @DynamoDbAttribute("viewCount")
   public Long getViewCount() {
     return viewCount;
   }
 
-  @DynamoDbAttribute("activeCount")
   public int getActiveCount() {
     return activeCount;
   }
 
-  @DynamoDbAttribute("onSaleCount")
   public int getOnSaleCount() {
     return onSaleCount;
   }
 
-  @DynamoDbAttribute("comingSoonCount")
   public int getComingSoonCount() {
     return comingSoonCount;
   }
 
-  @DynamoDbAttribute("soldOutCount")
   public int getSoldOutCount() {
     return soldOutCount;
   }
 
-  @DynamoDbAttribute("reviewPendingCount")
   public int getReviewPendingCount() {
     return reviewPendingCount;
   }
 
-  @DynamoDbAttribute("rejectedCount")
   public int getRejectedCount() {
     return rejectedCount;
   }
 
-  @DynamoDbAttribute("deletedCount")
   public int getDeletedCount() {
     return deletedCount;
   }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() {
     return createdAt;
   }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
   }
@@ -131,32 +110,75 @@ public final class ProductSummary {
     private Instant createdAt;
     private Instant updatedAt;
 
-    public Builder() {}
+    private Builder() {}
 
-    public static Builder builder() {
-      return new Builder();
+    public Builder id(String id) {
+      this.id = id;
+      return this;
     }
 
-    public Builder id(String v) { this.id = v; return this; }
-    public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder totalCount(int v) { this.totalCount = v; return this; }
-    public Builder viewCount(Long v) { this.viewCount = v; return this; }
-    public Builder activeCount(int v) { this.activeCount = v; return this; }
-    public Builder onSaleCount(int v) { this.onSaleCount = v; return this; }
-    public Builder comingSoonCount(int v) { this.comingSoonCount = v; return this; }
-    public Builder soldOutCount(int v) { this.soldOutCount = v; return this; }
-    public Builder reviewPendingCount(int v) { this.reviewPendingCount = v; return this; }
-    public Builder rejectedCount(int v) { this.rejectedCount = v; return this; }
-    public Builder deletedCount(int v) { this.deletedCount = v; return this; }
-    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
-    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
+    public Builder userSub(String userSub) {
+      this.userSub = userSub;
+      return this;
+    }
+
+    public Builder totalCount(int totalCount) {
+      this.totalCount = totalCount;
+      return this;
+    }
+
+    public Builder viewCount(Long viewCount) {
+      this.viewCount = viewCount;
+      return this;
+    }
+
+    public Builder activeCount(int activeCount) {
+      this.activeCount = activeCount;
+      return this;
+    }
+
+    public Builder onSaleCount(int onSaleCount) {
+      this.onSaleCount = onSaleCount;
+      return this;
+    }
+
+    public Builder comingSoonCount(int comingSoonCount) {
+      this.comingSoonCount = comingSoonCount;
+      return this;
+    }
+
+    public Builder soldOutCount(int soldOutCount) {
+      this.soldOutCount = soldOutCount;
+      return this;
+    }
+
+    public Builder reviewPendingCount(int reviewPendingCount) {
+      this.reviewPendingCount = reviewPendingCount;
+      return this;
+    }
+
+    public Builder rejectedCount(int rejectedCount) {
+      this.rejectedCount = rejectedCount;
+      return this;
+    }
+
+    public Builder deletedCount(int deletedCount) {
+      this.deletedCount = deletedCount;
+      return this;
+    }
+
+    public Builder createdAt(Instant createdAt) {
+      this.createdAt = createdAt;
+      return this;
+    }
+
+    public Builder updatedAt(Instant updatedAt) {
+      this.updatedAt = updatedAt;
+      return this;
+    }
 
     public ProductSummary build() {
-      return new ProductSummary(
-          id, userSub, totalCount, viewCount,
-          activeCount, onSaleCount, comingSoonCount, soldOutCount,
-          reviewPendingCount, rejectedCount, deletedCount,
-          createdAt, updatedAt);
+      return new ProductSummary(this);
     }
   }
 }

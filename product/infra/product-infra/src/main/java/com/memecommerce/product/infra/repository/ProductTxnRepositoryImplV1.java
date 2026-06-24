@@ -1,9 +1,10 @@
 package com.memecommerce.product.infra.repository;
 
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.infra.constants.ProductDdbSchema;
+import com.memecommerce.product.infra.ddb.schema.ProductDdbSchema;
+import com.memecommerce.product.infra.ddb.support.ProductRepositorySupport;
 import com.memecommerce.product.infra.mapper.CommerceCatalogOutboxPutMapper;
-import com.memecommerce.product.infra.mapper.ProductItemMapper;
+import com.memecommerce.product.infra.ddb.mapper.ProductItemMapper;
 import com.memecommerce.product.infra.mapper.ProductTxnRequestMapper;
 import com.memecommerce.product.infra.validator.ProductValidator;
 import com.memecommerce.product.port.repository.ProductTxnRepositoryV1;
@@ -218,7 +219,8 @@ public class ProductTxnRepositoryImplV1 implements ProductTxnRepositoryV1 {
         ProductTxnRequestMapper.safeList(cmd.getTags()),
         cmd.isSearchable(),
         cmd.isCertVisibility(),
-        cmd.getCreatedAt());
+        cmd.getCreatedAt(),
+        now);
   }
 
   @Override

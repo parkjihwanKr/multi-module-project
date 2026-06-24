@@ -1,27 +1,11 @@
 package com.memecommerce.commerce.catalog.domain.entity;
 
 import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.common.domain.catalog.CatalogTagListConverter;
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 
-@DynamoDbImmutable(builder = CommerceCatalog.Builder.class)
 public final class CommerceCatalog {
-
-  public static final String CATALOG_TYPE_UPDATED_AT_INDEX = "CatalogTypeUpdatedAtIndex";
-  public static final String SOURCE_TYPE_UPDATED_AT_INDEX = "SourceTypeUpdatedAtIndex";
-  public static final String CATALOG_STATUS_UPDATED_AT_INDEX = "CatalogStatusUpdatedAtIndex";
-  public static final String SOURCE_STATUS_UPDATED_AT_INDEX = "SourceStatusUpdatedAtIndex";
-  public static final String OWNER_EMOJI_ITEM_UPDATED_AT_INDEX = "OwnerEmojiItemUpdatedAtIndex";
 
   private final String id;
   private final String sourceId;
@@ -91,129 +75,86 @@ public final class CommerceCatalog {
     this.ver = ver;
   }
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
   public String getId() {
     return id;
   }
 
-  @DynamoDbAttribute("sourceId")
   public String getSourceId() {
     return sourceId;
   }
 
-  @DynamoDbAttribute("sourceType")
-  @DynamoDbConvertedBy(CommerceCatalogSourceTypeConverter.class)
-  @DynamoDbSecondaryPartitionKey(indexNames = { SOURCE_TYPE_UPDATED_AT_INDEX })
   public CommerceCatalogSourceType getSourceType() {
     return sourceType;
   }
 
-  @DynamoDbAttribute("catalogType")
-  @DynamoDbConvertedBy(CommerceCatalogTypeConverter.class)
-  @DynamoDbSecondaryPartitionKey(indexNames = { CATALOG_TYPE_UPDATED_AT_INDEX })
   public CommerceCatalogType getCatalogType() {
     return catalogType;
   }
 
-  @DynamoDbAttribute("status")
-  @DynamoDbConvertedBy(CommerceCatalogStatusConverter.class)
   public CommerceCatalogStatus getStatus() {
     return status;
   }
 
-  @DynamoDbAttribute("catalogStatus")
-  @DynamoDbSecondaryPartitionKey(indexNames = { CATALOG_STATUS_UPDATED_AT_INDEX })
   public String getCatalogStatus() {
     return catalogStatus;
   }
 
-  @DynamoDbAttribute("sourceStatus")
-  @DynamoDbSecondaryPartitionKey(indexNames = { SOURCE_STATUS_UPDATED_AT_INDEX })
   public String getSourceStatus() {
     return sourceStatus;
   }
 
-  @DynamoDbAttribute("ownerSub")
   public String getOwnerSub() {
     return ownerSub;
   }
 
-  @DynamoDbAttribute("ownerEmojiItemKey")
-  @DynamoDbSecondaryPartitionKey(indexNames = { OWNER_EMOJI_ITEM_UPDATED_AT_INDEX })
   public String getOwnerEmojiItemKey() {
     return ownerEmojiItemKey;
   }
 
-  @DynamoDbAttribute("name")
   public String getName() {
     return name;
   }
 
-  @DynamoDbAttribute("description")
   public String getDescription() {
     return description;
   }
 
-  @DynamoDbAttribute("thumbnailKey")
   public String getThumbnailKey() {
     return thumbnailKey;
   }
 
-  @DynamoDbAttribute("price")
   public BigDecimal getPrice() {
     return price;
   }
 
-  @DynamoDbAttribute("tags")
-  @DynamoDbConvertedBy(CatalogTagListConverter.class)
   public List<CatalogTag> getTags() {
     return tags;
   }
 
-  @DynamoDbAttribute("viewCount")
   public Long getViewCount() {
     return viewCount;
   }
 
-  @DynamoDbAttribute("searchable")
   public boolean isSearchable() {
     return searchable;
   }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() {
     return createdAt;
   }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbSecondarySortKey(indexNames = {
-      CATALOG_TYPE_UPDATED_AT_INDEX,
-      SOURCE_TYPE_UPDATED_AT_INDEX,
-      CATALOG_STATUS_UPDATED_AT_INDEX,
-      SOURCE_STATUS_UPDATED_AT_INDEX,
-      OWNER_EMOJI_ITEM_UPDATED_AT_INDEX
-  })
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
   }
 
-  @DynamoDbAttribute("saleStartAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getSaleStartAt() {
     return saleStartAt;
   }
 
-  @DynamoDbAttribute("saleEndAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getSaleEndAt() {
     return saleEndAt;
   }
 
-  @DynamoDbAttribute("ver")
-  @DynamoDbVersionAttribute
   public Long getVer() {
     return ver;
   }
@@ -310,6 +251,7 @@ public final class CommerceCatalog {
   }
 
   public static final class Builder {
+
     private String id;
     private String sourceId;
     private CommerceCatalogSourceType sourceType;
@@ -326,128 +268,132 @@ public final class CommerceCatalog {
     private List<CatalogTag> tags;
     private Long viewCount;
     private Boolean searchable;
-    private Instant createdAt, updatedAt, saleStartAt, saleEndAt;
+    private Instant createdAt;
+    private Instant updatedAt;
+    private Instant saleStartAt;
+    private Instant saleEndAt;
     private Long ver;
 
-    public Builder() {}
+    private Builder() {
+    }
 
-    public Builder id(String id) {
-      this.id = id;
+    public Builder id(String value) {
+      this.id = value;
       return this;
     }
 
-    public Builder sourceId(String sourceId) {
-      this.sourceId = sourceId;
+    public Builder sourceId(String value) {
+      this.sourceId = value;
       return this;
     }
 
-    public Builder sourceType(CommerceCatalogSourceType sourceType) {
-      this.sourceType = sourceType;
+    public Builder sourceType(CommerceCatalogSourceType value) {
+      this.sourceType = value;
       return this;
     }
 
-    public Builder sourceType(String sourceType) {
-      this.sourceType = CommerceCatalogSourceType.fromCode(sourceType);
+    public Builder sourceType(String value) {
+      this.sourceType = CommerceCatalogSourceType.fromCode(value);
       return this;
     }
 
-    public Builder catalogType(CommerceCatalogType catalogType) {
-      this.catalogType = catalogType;
+    public Builder catalogType(CommerceCatalogType value) {
+      this.catalogType = value;
       return this;
     }
 
-    public Builder catalogType(String catalogType) {
-      this.catalogType = CommerceCatalogType.fromCode(catalogType);
+    public Builder catalogType(String value) {
+      this.catalogType = CommerceCatalogType.fromCode(value);
       return this;
     }
 
-    public Builder status(CommerceCatalogStatus status) {
-      this.status = status;
+    public Builder status(CommerceCatalogStatus value) {
+      this.status = value;
       return this;
     }
 
-    public Builder status(String status) {
-      this.status = CommerceCatalogStatus.fromCode(status);
+    public Builder status(String value) {
+      this.status = CommerceCatalogStatus.fromCode(value);
       return this;
     }
 
-    public Builder catalogStatus(String catalogStatus) {
-      this.catalogStatus = catalogStatus;
+    public Builder catalogStatus(String value) {
+      this.catalogStatus = value;
       return this;
     }
 
-    public Builder sourceStatus(String sourceStatus) {
-      this.sourceStatus = sourceStatus;
+    public Builder sourceStatus(String value) {
+      this.sourceStatus = value;
       return this;
     }
 
-    public Builder ownerSub(String ownerSub) {
-      this.ownerSub = ownerSub;
+    public Builder ownerSub(String value) {
+      this.ownerSub = value;
       return this;
     }
 
-    public Builder ownerEmojiItemKey(String ownerEmojiItemKey) {
-      this.ownerEmojiItemKey = ownerEmojiItemKey;
+    public Builder ownerEmojiItemKey(String value) {
+      this.ownerEmojiItemKey = value;
       return this;
     }
 
-    public Builder name(String name) {
-      this.name = name;
+    public Builder name(String value) {
+      this.name = value;
       return this;
     }
 
-    public Builder description(String description) {
-      this.description = description;
+    public Builder description(String value) {
+      this.description = value;
       return this;
     }
 
-    public Builder thumbnailKey(String thumbnailKey) {
-      this.thumbnailKey = thumbnailKey;
+    public Builder thumbnailKey(String value) {
+      this.thumbnailKey = value;
       return this;
     }
 
-    public Builder price(BigDecimal price) {
-      this.price = price;
+    public Builder price(BigDecimal value) {
+      this.price = value;
       return this;
     }
 
-    public Builder tags(List<CatalogTag> tags) {
-      this.tags = tags;
+    public Builder tags(List<CatalogTag> value) {
+      this.tags = value;
       return this;
     }
 
-    public Builder viewCount(Long viewCount) {
-      this.viewCount = viewCount;
+    public Builder viewCount(Long value) {
+      this.viewCount = value;
       return this;
     }
 
-    public Builder searchable(boolean searchable) {
-      this.searchable = searchable;
+    public Builder searchable(boolean value) {
+      this.searchable = value;
       return this;
     }
 
-    public Builder createdAt(Instant createdAt) {
-      this.createdAt = createdAt;
+    public Builder createdAt(Instant value) {
+      this.createdAt = value;
       return this;
     }
 
-    public Builder updatedAt(Instant updatedAt) {
-      this.updatedAt = updatedAt;
+    public Builder updatedAt(Instant value) {
+      this.updatedAt = value;
       return this;
     }
 
-    public Builder saleStartAt(Instant saleStartAt) {
-      this.saleStartAt = saleStartAt;
+    public Builder saleStartAt(Instant value) {
+      this.saleStartAt = value;
       return this;
     }
 
-    public Builder saleEndAt(Instant saleEndAt) {
-      this.saleEndAt = saleEndAt;
+    public Builder saleEndAt(Instant value) {
+      this.saleEndAt = value;
       return this;
     }
 
-    public Builder ver(Long ver) {
-      this.ver = ver;
+    public Builder ver(Long value) {
+      this.ver = value;
       return this;
     }
 

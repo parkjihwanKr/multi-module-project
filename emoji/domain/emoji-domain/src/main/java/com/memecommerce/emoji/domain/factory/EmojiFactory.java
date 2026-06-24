@@ -42,7 +42,7 @@ public class EmojiFactory {
   public EmojiImageRef imageRefOf(
       String fileKey, Boolean isPrimary, Long size,
       String originalFilename, String mimeType, String fileId) {
-    return EmojiImageRef.Builder.builder()
+    return EmojiImageRef.builder()
         .id(fileId)
         .fileId(fileId)
         .fileKey(fileKey)

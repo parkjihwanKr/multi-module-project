@@ -1,6 +1,7 @@
 package com.memecommerce.product.infra.mapper;
 
 import com.memecommerce.product.domain.entity.ProductStatus;
+import com.memecommerce.product.infra.ddb.mapper.ProductItemMapper;
 import java.time.Instant;
 
 public class PatchProductItemMapper extends ProductItemMapper {

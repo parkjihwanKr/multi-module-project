@@ -1,6 +1,6 @@
 package com.memecommerce.order.port.usecase.request;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.OrderType;
@@ -19,8 +19,8 @@ public class GetMyItemOrderPageRequest {
   @Builder
   private GetMyItemOrderPageRequest(
       String sub, String status, String type, PageRequest pageRequest) {
-    DomainAssert.requireNonBlank("sub", sub);
-    DomainAssert.requireNonNull("pageRequest", pageRequest);
+    ValidationAssert.requireNonBlank("sub", sub);
+    ValidationAssert.requireNonNull("pageRequest", pageRequest);
 
     this.sub = sub;
     this.status = OrderAssert.normalizeStatusOrNull(status);

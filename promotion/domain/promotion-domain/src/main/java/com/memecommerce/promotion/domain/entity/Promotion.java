@@ -1,39 +1,8 @@
 package com.memecommerce.promotion.domain.entity;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.math.BigDecimal;
 import java.time.Instant;
-import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 
-/**
- * Promotion 엔티티.
- *
- * - 상품 자체의 속성이 아니라, 상품을 어떤 기간 동안 어떤 형태로 노출할지 관리한다.
- * - 핫딜, 상단 프로모션, 유료 광고성 노출은 Product가 아니라 Promotion 원장에 기록한다.
- *
- * 기본 테이블:
- * - PK: id
- *
- * GSI 매핑:
- * 1) ProductIdIndex
- *    - PK: productId
- * 2) UserSubCreatedAtIndex
- *    - PK: userSub
- *    - SK: createdAt
- * 3) StatusStartAtIndex
- *    - PK: status
- *    - SK: startAt
- * 4) UpdatedAtIndex
- *    - PK: status
- *    - SK: updatedAt
- */
-@DynamoDbImmutable(builder = Promotion.Builder.class)
 public final class Promotion {
 
   private final String id;
@@ -52,8 +21,8 @@ public final class Promotion {
   private final Long beforePromotionOrderCount;
   private final Long afterPromotionViewCount;
   private final Long afterPromotionOrderCount;
-  private final Instant performanceStartedAt;     // 스케줄러가 시작 기준값 저장 완료 시각
-  private final Instant performanceEndedAt;       // 스케줄러가 종료 기준값 저장 완료 시각
+  private final Instant performanceStartedAt;
+  private final Instant performanceEndedAt;
   private final Instant startAt;
   private final Instant endAt;
   private final Instant createdAt;
@@ -113,99 +82,36 @@ public final class Promotion {
     this.ver = ver;
   }
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
   public String getId() { return id; }
-
-  @DynamoDbAttribute("productId")
-  @DynamoDbSecondaryPartitionKey(indexNames = { "ProductIdIndex" })
   public String getProductId() { return productId; }
 
-  @DynamoDbAttribute("targetType")
-  @DynamoDbConvertedBy(PromotionTargetTypeConverter.class)
   public PromotionTargetType getTargetType() {
     return targetType == null ? PromotionTargetType.PRODUCT : targetType;
   }
 
-  @DynamoDbAttribute("targetId")
   public String getTargetId() {
     return targetId == null ? productId : targetId;
   }
 
-  @DynamoDbAttribute("userSub")
-  @DynamoDbSecondaryPartitionKey(indexNames = { "UserSubCreatedAtIndex" })
   public String getUserSub() { return userSub; }
-
-  @DynamoDbAttribute("type")
-  @DynamoDbConvertedBy(PromotionTypeConverter.class)
   public PromotionType getType() { return type; }
-
-  @DynamoDbAttribute("status")
-  @DynamoDbSecondaryPartitionKey(indexNames = { "StatusStartAtIndex", "UpdatedAtIndex" })
-  @DynamoDbConvertedBy(PromotionStatusConverter.class)
   public PromotionStatus getStatus() { return status; }
-
-  @DynamoDbAttribute("previousStatus")
-  @DynamoDbConvertedBy(PromotionStatusConverter.class)
   public PromotionStatus getPreviousStatus() { return previousStatus; }
-
-  @DynamoDbAttribute("cancelReason")
-  @DynamoDbConvertedBy(PromotionCancelReasonConverter.class)
   public PromotionCancelReason getCancelReason() { return cancelReason; }
-
-  @DynamoDbAttribute("title")
   public String getTitle() { return title; }
-
-  @DynamoDbAttribute("description")
   public String getDescription() { return description; }
-
-  @DynamoDbAttribute("promotionFee")
   public BigDecimal getPromotionFee() { return promotionFee; }
-
-  @DynamoDbAttribute("beforePromotionViewCount")
   public Long getBeforePromotionViewCount() { return beforePromotionViewCount; }
-
-  @DynamoDbAttribute("beforePromotionOrderCount")
   public Long getBeforePromotionOrderCount() { return beforePromotionOrderCount; }
-
-  @DynamoDbAttribute("afterPromotionViewCount")
   public Long getAfterPromotionViewCount() { return afterPromotionViewCount; }
-
-  @DynamoDbAttribute("afterPromotionOrderCount")
   public Long getAfterPromotionOrderCount() { return afterPromotionOrderCount; }
-
-  @DynamoDbAttribute("performanceStartedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getPerformanceStartedAt() { return performanceStartedAt; }
-
-  @DynamoDbAttribute("performanceEndedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getPerformanceEndedAt() { return performanceEndedAt; }
-
-  @DynamoDbAttribute("startAt")
-  @DynamoDbSecondarySortKey(indexNames = { "StatusStartAtIndex" })
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getStartAt() { return startAt; }
-
-  @DynamoDbAttribute("endAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getEndAt() { return endAt; }
-
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbSecondarySortKey(indexNames = { "UserSubCreatedAtIndex" })
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() { return createdAt; }
-
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbSecondarySortKey(indexNames = { "UpdatedAtIndex" })
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() { return updatedAt; }
-
-  @DynamoDbAttribute("deletedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getDeletedAt() { return deletedAt; }
-
-  @DynamoDbVersionAttribute
   public Long getVer() { return ver; }
 
   public static Builder builder() { return new Builder(); }

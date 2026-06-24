@@ -392,7 +392,7 @@ public final class EmojiTxnRequestMapper {
   }
 
   private static EmojiImageRef toImageRef(PatchEmojiImageCommand command) {
-    return EmojiImageRef.Builder.builder()
+    return EmojiImageRef.builder()
         .id(command.getId())
         .fileId(command.getFileId())
         .fileKey(command.getFileKey())

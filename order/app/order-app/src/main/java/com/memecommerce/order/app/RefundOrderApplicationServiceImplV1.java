@@ -16,7 +16,7 @@ import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
 import com.memecommerce.payment.port.snapshot.PaymentSnapshot;
 import com.memecommerce.payment.port.usecase.command.UpdateRefundPaymentCommand;
 import com.memecommerce.payment.port.usecase.query.GetPaymentQuery;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

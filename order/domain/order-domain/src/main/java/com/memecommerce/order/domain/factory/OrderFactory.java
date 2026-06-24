@@ -56,7 +56,7 @@ public class OrderFactory {
       long totalAmount,
       Instant now
   ) {
-    return Order.Builder.builder()
+    return Order.builder()
         .id(orderId)
         .orderType(orderType)
         .idempotencyKey(idempotencyKey)

@@ -1,7 +1,7 @@
 package com.memecommerce.promotion.app;
 
-import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
-import com.memecommerce.notifcation.port.usecase.command.SendPromotionCommand;
+import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notification.port.usecase.command.SendPromotionCommand;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
 import com.memecommerce.promotion.app.support.PromotionTargetResolver;

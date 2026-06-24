@@ -1,7 +1,7 @@
 package com.memecommerce.product.app.policy.create;
 
-import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.product.contract.usecase.request.CreateProductDraftRequest;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 
 public interface CreateProductPolicy {
   void validate(

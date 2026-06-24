@@ -1,6 +1,6 @@
 package com.memecommerce.user.infra.generator;
 
-import com.memecommerce.user.export.generator.PubIdGenerator;
+import com.memecommerce.user.port.generator.PubIdGenerator;
 import java.security.SecureRandom;
 import java.util.Base64;
 

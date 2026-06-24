@@ -4,9 +4,9 @@ plugins {
 }
 
 dependencies {
-    implementation project(':common:error')
+    api project(':common:error')
     implementation project(':common:web')
-    implementation project(':common:types')
+    api project(':common:types')
 
     implementation project(":notification:api:notification-api")
     implementation project(":notification:port:notification-port")

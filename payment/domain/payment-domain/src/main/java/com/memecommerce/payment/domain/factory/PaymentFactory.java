@@ -12,7 +12,6 @@ import java.time.OffsetDateTime;
 
 public class PaymentFactory {
 
-  // PG confirm ?ㅽ뙣 寃곌낵瑜??대? Payment ?덉퐫?쒕줈 ?④만 ???ъ슜?쒕떎.
   public Payment of(
       String itemTargetId,
       String orderId,
@@ -29,7 +28,7 @@ public class PaymentFactory {
       status = PaymentStatus.PG_FAILED;
     }
 
-    return Payment.Builder.builder()
+    return Payment.builder()
         .id(paymentId(PaymentTargetType.ORDER, orderId))
         .targetType(PaymentTargetType.ORDER)
         .targetId(orderId)
@@ -70,7 +69,7 @@ public class PaymentFactory {
     PaymentStatus status =
         normalizedProviderStatus.isDone() ? PaymentStatus.SUCCEEDED : PaymentStatus.PG_FAILED;
 
-    return Payment.Builder.builder()
+    return Payment.builder()
         .id(paymentId(targetType, targetId))
         .targetType(targetType)
         .targetId(targetId)
@@ -91,7 +90,6 @@ public class PaymentFactory {
         .build();
   }
 
-  // PG confirm ?깃났 ??payment/outbox ?몃옖??뀡???ъ슜??Payment瑜??앹꽦?쒕떎.
   public Payment of(
       String orderId,
       String itemTargetId,
@@ -111,7 +109,7 @@ public class PaymentFactory {
 
     Instant now = Instant.now();
 
-    return Payment.Builder.builder()
+    return Payment.builder()
         .id(paymentId(PaymentTargetType.ORDER, orderId))
         .targetType(PaymentTargetType.ORDER)
         .targetId(orderId)
@@ -131,7 +129,6 @@ public class PaymentFactory {
         .build();
   }
 
-  // paymentId??議곕┰?섎뒗 ?뺥깭??private
   private static String paymentId(PaymentTargetType targetType, String targetId) {
     DomainAssert.requireNonNull("targetType", targetType);
     DomainAssert.requireNonBlank("targetId", targetId);

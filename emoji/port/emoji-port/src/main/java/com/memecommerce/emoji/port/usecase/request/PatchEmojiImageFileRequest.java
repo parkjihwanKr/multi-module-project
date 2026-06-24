@@ -1,7 +1,7 @@
 package com.memecommerce.emoji.port.usecase.request;
 
 import com.memecommerce.common.contract.ValidationAssert;
-import com.memecommerce.common.utils.UseCaseSupport;
+import com.memecommerce.common.contract.response.UseCaseSupport;
 import lombok.Builder;
 import lombok.Getter;
 

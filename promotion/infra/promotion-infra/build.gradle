@@ -1,10 +1,9 @@
 dependencies {
-    api project(':promotion:domain:promotion-domain')
+    api project(':promotion:infra:promotion-ddb-infra')
     api project(':promotion:port:promotion-port')
 
     implementation project(':platform:core')
     implementation project(':platform:aws:sqs')
-    implementation project(':platform:aws:ddb')
     implementation project(':platform:aws:scheduler')
     implementation project(':common:utils')
 
@@ -14,6 +13,5 @@ dependencies {
     implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
     implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
 
-    implementation 'software.amazon.awssdk:dynamodb'
     implementation 'software.amazon.awssdk:sqs'
 }

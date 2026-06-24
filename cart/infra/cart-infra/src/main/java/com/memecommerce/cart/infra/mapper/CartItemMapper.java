@@ -31,7 +31,7 @@ public class CartItemMapper {
   }
 
   public static Cart toDomain(Map<String, AttributeValue> item) {
-    return Cart.Builder.builder()
+    return Cart.builder()
         .id(stringValue(item, CartDdbConstants.FIELD_ID))
         .userSub(stringValue(item, CartDdbConstants.FIELD_USER_SUB))
         .itemType(CartItemType.from(stringValue(item, CartDdbConstants.FIELD_ITEM_TYPE)))

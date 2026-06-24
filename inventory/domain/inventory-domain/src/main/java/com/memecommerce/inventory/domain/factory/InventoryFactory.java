@@ -14,7 +14,7 @@ public final class InventoryFactory {
   // 최초의 상품 생성 시, Inventory 생성이기에, avail = total
   public Inventory from(String productId, Long totalQty){
     Instant now = Instant.now(clock);
-    return Inventory.Builder.builder()
+    return Inventory.builder()
         .productId(productId)
         .availableQty(totalQty)
         .reservedQty(0L)

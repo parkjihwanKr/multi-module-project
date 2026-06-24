@@ -6,10 +6,10 @@ include(
         ":common:contract",
         ":common:domain",
         ":common:error",
-        ":common:infra",
         ":common:types",
         ":common:utils",
         ":common:web",
+        ":common:port",
 )
 
 include(
@@ -38,6 +38,7 @@ include(
         ":file:domain:file-domain",
         ":file:infra",
         ":file:infra:file-infra",
+        ":file:infra:file-ddb-infra",
         ":file:port",
         ":file:port:file-port",
         ":file:wiring",
@@ -68,6 +69,7 @@ include(
         ":order:domain:order-domain",
         ":order:infra",
         ":order:infra:order-infra",
+        ":order:infra:order-ddb-infra",
         ":order:port",
         ":order:port:order-port",
         ":order:wiring",
@@ -86,6 +88,7 @@ include(
         ":payment:domain:payment-domain",
         ":payment:infra",
         ":payment:infra:payment-infra",
+        ":payment:infra:payment-ddb-infra",
         ":payment:infra:toss",
         ":payment:port",
         ":payment:port:payment-port",
@@ -97,18 +100,29 @@ include(
         ":product",
         ":product:adapters",
         ":product:adapters:lambda",
+        ":product:adapters:lambda-event",
         ":product:api",
         ":product:api:product-api",
         ":product:app",
         ":product:app:product-app",
+        ":product:app:product-event-app",
+        ":product:contract",
+        ":product:contract:product-contract",
         ":product:domain",
         ":product:domain:product-domain",
         ":product:infra",
         ":product:infra:product-infra",
+        ":product:infra:product-export-infra",
+        ":product:infra:product-event-infra",
+        ":product:infra:product-ddb",
         ":product:port",
         ":product:port:product-port",
+        ":product:port:product-export",
+        ":product:port:product-event-port",
         ":product:wiring",
-        ":product:wiring:product-wiring"
+        ":product:wiring:product-wiring",
+        ":product:wiring:product-export-wiring",
+        ":product:wiring:product-event-wiring",
 )
 
 include(
@@ -123,6 +137,7 @@ include(
         ":promotion:domain:promotion-domain",
         ":promotion:infra",
         ":promotion:infra:promotion-infra",
+        ":promotion:infra:promotion-ddb-infra",
         ":promotion:port",
         ":promotion:port:promotion-port",
         ":promotion:wiring",
@@ -171,17 +186,20 @@ include(
         ":user:domain",
         ":user:domain:user-domain",
         ":user:infra",
+        ":user:infra:user-ddb",
         ":user:infra:user-infra",
+        ":user:infra:auth-infra",
         ":user:infra:user-export-infra",
         ":user:port",
         ":user:port:user-port",
         ":user:port:auth-port",
-        ":user:port:auth-export",
+        ":user:port:cognito-port",
         ":user:port:user-export",
         ":user:wiring",
         ":user:wiring:auth-wiring",
         ":user:wiring:user-wiring",
         ":user:wiring:get-my-info-wiring",
+        ":user:wiring:user-export-wiring",
         ":user:contract",
         ":user:contract:user-contract",
         ":user:contract:auth-contract"
@@ -199,6 +217,7 @@ include(
         ":meme:domain:meme-domain",
         ":meme:infra",
         ":meme:infra:meme-infra",
+        ":meme:infra:meme-ddb-infra",
         ":meme:port",
         ":meme:port:meme-port",
         ":meme:wiring",
@@ -217,6 +236,7 @@ include(
         ":emoji:domain:emoji-domain",
         ":emoji:infra",
         ":emoji:infra:emoji-infra",
+        ":emoji:infra:emoji-ddb-infra",
         ":emoji:port",
         ":emoji:port:emoji-port",
         ":emoji:wiring",
@@ -235,6 +255,7 @@ include(
         ":meme-emoji:domain:meme-emoji-domain",
         ":meme-emoji:infra",
         ":meme-emoji:infra:meme-emoji-infra",
+        ":meme-emoji:infra:meme-emoji-ddb-infra",
         ":meme-emoji:port",
         ":meme-emoji:port:meme-emoji-port",
         ":meme-emoji:wiring",
@@ -253,6 +274,7 @@ include(
         ":notification:domain:notification-domain",
         ":notification:infra",
         ":notification:infra:notification-infra",
+        ":notification:infra:notification-ddb-infra",
         ":notification:port",
         ":notification:port:notification-port",
         ":notification:wiring",
@@ -271,6 +293,7 @@ include(
         ":post:domain:post-domain",
         ":post:infra",
         ":post:infra:post-infra",
+        ":post:infra:post-ddb-infra",
         ":post:port",
         ":post:port:post-port",
         ":post:wiring",
@@ -289,6 +312,7 @@ include(
         ":comment:domain:comment-domain",
         ":comment:infra",
         ":comment:infra:comment-infra",
+        ":comment:infra:comment-ddb-infra",
         ":comment:port",
         ":comment:port:comment-port",
         ":comment:wiring",
@@ -307,6 +331,7 @@ include(
         ":reaction:domain:reaction-domain",
         ":reaction:infra",
         ":reaction:infra:reaction-infra",
+        ":reaction:infra:reaction-ddb-infra",
         ":reaction:port",
         ":reaction:port:reaction-port",
         ":reaction:wiring",
@@ -325,6 +350,7 @@ include(
         ":cart:domain:cart-domain",
         ":cart:infra",
         ":cart:infra:cart-infra",
+        ":cart:infra:cart-ddb-infra",
         ":cart:port",
         ":cart:port:cart-port",
         ":cart:wiring",
@@ -347,6 +373,7 @@ include(
         ":commerce-catalog:domain:commerce-catalog-domain",
         ":commerce-catalog:infra",
         ":commerce-catalog:infra:commerce-catalog-infra",
+        ":commerce-catalog:infra:commerce-catalog-ddb-infra",
 )
 
 include(
@@ -359,6 +386,7 @@ include(
         ":commerce-catalog-outbox:domain:commerce-catalog-outbox-domain",
         ":commerce-catalog-outbox:infra",
         ":commerce-catalog-outbox:infra:commerce-catalog-outbox-infra",
+        ":commerce-catalog-outbox:infra:commerce-catalog-outbox-ddb-infra",
         ":commerce-catalog-outbox:contract",
         ":commerce-catalog-outbox:contract:commerce-catalog-outbox-contract",
 )
@@ -387,6 +415,8 @@ project(":user:adapters:lambda-cognito-postconfirm").name = "lambda-user-cognito
 project(":order:adapters:lambda").name = "lambda-order-adapters"
 project(":payment:adapters:lambda").name = "lambda-payment-adapters"
 project(":product:adapters:lambda").name = "lambda-product-adapters"
+project(":product:adapters:lambda-event").name = "lambda-product-event"
+
 project(":promotion:adapters:lambda").name = "lambda-promotion-adapters"
 project(":file:adapters:lambda").name = "lambda-file-adapters"
 project(":meme:adapters:lambda").name = "lambda-meme-adapters"

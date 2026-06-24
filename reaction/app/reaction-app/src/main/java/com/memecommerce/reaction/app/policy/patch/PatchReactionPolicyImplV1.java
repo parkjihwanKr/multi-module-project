@@ -10,7 +10,7 @@ import com.memecommerce.reaction.domain.entity.ReactionTargetType;
 import com.memecommerce.reaction.domain.exception.ReactionCustomException;
 import com.memecommerce.reaction.domain.exception.ReactionExceptionCode;
 import com.memecommerce.reaction.port.usecase.request.PatchReactionRequest;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.util.Objects;
 
 public class PatchReactionPolicyImplV1 implements PatchReactionPolicy{

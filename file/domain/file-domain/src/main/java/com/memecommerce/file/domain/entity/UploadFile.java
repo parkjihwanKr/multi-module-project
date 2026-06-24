@@ -1,118 +1,97 @@
 package com.memecommerce.file.domain.entity;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
-import lombok.AllArgsConstructor;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
-@AllArgsConstructor
-@DynamoDbImmutable(builder = UploadFile.Builder.class)
 public final class UploadFile {
-  public static final String PUB_ID_CREATED_AT_INDEX = "PubIdCreatedAtIndex";
 
   private final String userSub;
   private final String fileId;
   private final String pubId;
-
   private final FileType fileType;
   private final String bucket;
   private final String key;
   private final String contentType;
   private final Long size;
   private final Instant createdAt;
-
   private final String nickname;
   private final String productId;
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("userSub")
-  public String getUserSub() { return userSub; }
+  private UploadFile(
+      String userSub,
+      String fileId,
+      String pubId,
+      FileType fileType,
+      String bucket,
+      String key,
+      String contentType,
+      Long size,
+      Instant createdAt,
+      String nickname,
+      String productId
+  ) {
+    this.userSub = userSub;
+    this.fileId = fileId;
+    this.pubId = pubId;
+    this.fileType = fileType;
+    this.bucket = bucket;
+    this.key = key;
+    this.contentType = contentType;
+    this.size = size;
+    this.createdAt = createdAt;
+    this.nickname = nickname;
+    this.productId = productId;
+  }
 
-  @DynamoDbSortKey
-  @DynamoDbAttribute("fileId")
-  public String getFileId() { return fileId; }
+  public String getUserSub() {
+    return userSub;
+  }
 
-  @DynamoDbAttribute("pubId")
-  @DynamoDbSecondaryPartitionKey(indexNames = PUB_ID_CREATED_AT_INDEX)
-  public String getPubId() { return pubId; }
+  public String getFileId() {
+    return fileId;
+  }
 
-  @DynamoDbAttribute("fileType")
-  @DynamoDbConvertedBy(FileTypeConverter.class)
-  public FileType getFileType() { return fileType; }
+  public String getPubId() {
+    return pubId;
+  }
 
-  @DynamoDbAttribute("bucket")
-  public String getBucket() { return bucket; }
+  public FileType getFileType() {
+    return fileType;
+  }
 
-  @DynamoDbAttribute("key")
-  public String getKey() { return key; }
+  public String getBucket() {
+    return bucket;
+  }
 
-  @DynamoDbAttribute("contentType")
-  public String getContentType() { return contentType; }
+  public String getKey() {
+    return key;
+  }
 
-  @DynamoDbAttribute("size")
-  public Long getSize() { return size; }
+  public String getContentType() {
+    return contentType;
+  }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
-  @DynamoDbSecondarySortKey(indexNames = PUB_ID_CREATED_AT_INDEX)
-  public Instant getCreatedAt() { return createdAt; }
+  public Long getSize() {
+    return size;
+  }
 
-  @DynamoDbAttribute("nickname")
-  public String getNickname() { return nickname; }
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 
-  @DynamoDbAttribute("productId")
-  public String getProductId() { return productId; }
+  public String getNickname() {
+    return nickname;
+  }
 
-  public static final class Builder {
-    private String userSub;
-    private String fileId;
-    private String pubId;
+  public String getProductId() {
+    return productId;
+  }
 
-    private FileType fileType;
-    private String bucket;
-    private String key;
-    private String contentType;
-    private Long size;
-    private Instant createdAt;
-
-    private String nickname;
-    private String productId;
-
-    public Builder() {}
-
-    public static Builder builder() { return new Builder(); }
-
-    public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder fileId(String v) { this.fileId = v; return this; }
-    public Builder pubId(String v) { this.pubId = v; return this; }
-
-    public Builder fileType(FileType v) { this.fileType = v; return this; }
-    public Builder bucket(String v) { this.bucket = v; return this; }
-    public Builder key(String v) { this.key = v; return this; }
-    public Builder contentType(String v) { this.contentType = v; return this; }
-    public Builder size(Long v) { this.size = v; return this; }
-    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
-
-    public Builder nickname(String v) { this.nickname = v; return this; }
-    public Builder productId(String v) { this.productId = v; return this; }
-
-    public UploadFile build() {
-      return new UploadFile(
-          userSub, fileId, pubId,
-          fileType, bucket, key, contentType, size, createdAt,
-          nickname, productId
-      );
-    }
+  public static Builder builder() {
+    return new Builder();
   }
 
   public Builder toBuilder() {
-    return Builder.builder()
+    return builder()
         .userSub(userSub)
         .fileId(fileId)
         .pubId(pubId)
@@ -124,5 +103,94 @@ public final class UploadFile {
         .createdAt(createdAt)
         .nickname(nickname)
         .productId(productId);
+  }
+
+  public static final class Builder {
+
+    private String userSub;
+    private String fileId;
+    private String pubId;
+    private FileType fileType;
+    private String bucket;
+    private String key;
+    private String contentType;
+    private Long size;
+    private Instant createdAt;
+    private String nickname;
+    private String productId;
+
+    private Builder() {
+    }
+
+    public Builder userSub(String value) {
+      this.userSub = value;
+      return this;
+    }
+
+    public Builder fileId(String value) {
+      this.fileId = value;
+      return this;
+    }
+
+    public Builder pubId(String value) {
+      this.pubId = value;
+      return this;
+    }
+
+    public Builder fileType(FileType value) {
+      this.fileType = value;
+      return this;
+    }
+
+    public Builder bucket(String value) {
+      this.bucket = value;
+      return this;
+    }
+
+    public Builder key(String value) {
+      this.key = value;
+      return this;
+    }
+
+    public Builder contentType(String value) {
+      this.contentType = value;
+      return this;
+    }
+
+    public Builder size(Long value) {
+      this.size = value;
+      return this;
+    }
+
+    public Builder createdAt(Instant value) {
+      this.createdAt = value;
+      return this;
+    }
+
+    public Builder nickname(String value) {
+      this.nickname = value;
+      return this;
+    }
+
+    public Builder productId(String value) {
+      this.productId = value;
+      return this;
+    }
+
+    public UploadFile build() {
+      return new UploadFile(
+          userSub,
+          fileId,
+          pubId,
+          fileType,
+          bucket,
+          key,
+          contentType,
+          size,
+          createdAt,
+          nickname,
+          productId
+      );
+    }
   }
 }

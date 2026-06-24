@@ -38,7 +38,7 @@ public class SessionFactory {
     } catch (DateTimeException | ArithmeticException e) {
       throw new SessionCustomException(SessionExceptionCode.INVALID_REFRESH_TTL, e);
     }
-    return Session.Builder.builder()
+    return Session.builder()
         .userSub(sub)
         .sessionId(generateId())
         .sessionType(SessionType.WEB)

@@ -21,9 +21,9 @@ import com.memecommerce.order.wiring.OrderWiring;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.product.wiring.ProductWiring;
+import com.memecommerce.product.wiring.export.ProductExportWiring;
 import com.memecommerce.promotion.wiring.PromotionWiring;
-import com.memecommerce.user.wiring.UserWiring;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 
 public class GetMyPageHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -34,8 +34,8 @@ public class GetMyPageHandler implements RequestHandler<APIGatewayV2HTTPEvent, A
 
   public GetMyPageHandler(){
     this(MyPageWiring.applicationService(
-        UserWiring.useOutboundPort(),
-        ProductWiring.useQueryOutboundPort(),
+        UserExportWiring.useOutboundPort(),
+        ProductExportWiring.queryOutboundPort(),
         EmojiWiring.queryOutboundPort(),
         MemeEmojiWiring.queryOutboundPort(),
         CartWiring.queryOutboundPort(),

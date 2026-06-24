@@ -2,7 +2,7 @@ package com.memecommerce.product.port.usecase.command;
 
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.types.S3ObjectMeta;
-import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
+import com.memecommerce.product.contract.usecase.request.CreateProductDraftRequest;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;

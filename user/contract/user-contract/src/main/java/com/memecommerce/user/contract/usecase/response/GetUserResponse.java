@@ -1,7 +1,6 @@
 package com.memecommerce.user.contract.usecase.response;
 
-import com.memecommerce.common.web.pii.PiiMasker;
-import com.memecommerce.user.domain.entity.User;
+import com.memecommerce.common.contract.pii.PiiMasker;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -27,14 +26,17 @@ public class GetUserResponse {
     this.email = PiiMasker.maskEmail(email);
   }
 
-  public static GetUserResponse from(User user) {
+  public static GetUserResponse of(
+      String name, String gender, String nickname,
+      String phoneNumber, String address, String email) {
     return GetUserResponse.builder()
-        .name(user.getName())
-        .gender(user.getGender() == null ? null : user.getGender().getCode())
-        .nickname(user.getNickname())
-        .phoneNumber(user.getPhoneNumber())
-        .address(user.getAddress())
-        .email(user.getEmail())
+        .name(name)
+        .gender(gender)
+        .nickname(nickname)
+        .phoneNumber(phoneNumber)
+        .address(address)
+        .email(email)
         .build();
   }
+
 }

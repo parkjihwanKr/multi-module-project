@@ -20,9 +20,9 @@ import com.memecommerce.cart.port.usecase.response.PatchCartItemQuantityResponse
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
-import com.memecommerce.product.port.export.ProductQueryOutboundPortV1;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 

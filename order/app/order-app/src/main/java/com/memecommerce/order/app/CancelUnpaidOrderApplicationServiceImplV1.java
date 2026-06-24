@@ -15,7 +15,7 @@ import com.memecommerce.order.port.usecase.request.CancelOrderRequest;
 import com.memecommerce.order.port.usecase.response.CancelOrderResponse;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 

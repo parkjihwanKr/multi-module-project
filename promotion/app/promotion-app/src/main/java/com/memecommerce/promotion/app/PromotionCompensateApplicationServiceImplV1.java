@@ -1,7 +1,7 @@
 package com.memecommerce.promotion.app;
 
-import com.memecommerce.notifcation.port.export.NotificationCommandOutboundPortV1;
-import com.memecommerce.notifcation.port.usecase.command.SendPromotionCommand;
+import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notification.port.usecase.command.SendPromotionCommand;
 import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.port.usecase.command.RefundTargetPaymentCommand;
@@ -13,8 +13,8 @@ import com.memecommerce.promotion.port.app.PromotionCompensateApplicationService
 import com.memecommerce.promotion.port.service.PromotionCommandServiceV1;
 import com.memecommerce.promotion.port.usecase.command.CompensatePromotionPaymentCommand;
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 

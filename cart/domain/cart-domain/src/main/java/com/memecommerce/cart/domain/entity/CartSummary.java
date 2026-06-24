@@ -1,13 +1,9 @@
 package com.memecommerce.cart.domain.entity;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import java.util.Objects;
+import lombok.Builder;
 
-@DynamoDbImmutable(builder = CartSummary.Builder.class)
 public final class CartSummary {
   public static final String ID_PREFIX = "CART_SUMMARY#";
 
@@ -17,72 +13,76 @@ public final class CartSummary {
   private final Instant createdAt;
   private final Instant updatedAt;
 
-  public CartSummary(
+  @Builder
+  private CartSummary(
       String id,
       String userSub,
       int totalCount,
       Instant createdAt,
       Instant updatedAt) {
-    this.id = id;
-    this.userSub = userSub;
+    this.id = requireText(id, "장바구니 요약 ID는 필수입니다.");
+    this.userSub = requireText(userSub, "사용자 식별자는 필수입니다.");
+
+    if (totalCount < 0) {
+      throw new IllegalArgumentException("장바구니 총 수량은 0 이상이어야 합니다.");
+    }
+
     this.totalCount = totalCount;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
+    this.createdAt = Objects.requireNonNull(createdAt, "생성일시는 필수입니다.");
+    this.updatedAt = Objects.requireNonNull(updatedAt, "수정일시는 필수입니다.");
   }
 
-  public static String idOf(String sub) {
-    return ID_PREFIX + sub;
+  public static CartSummary of(
+      String id,
+      String userSub,
+      int totalCount,
+      Instant createdAt,
+      Instant updatedAt) {
+    return new CartSummary(id, userSub, totalCount, createdAt, updatedAt);
   }
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
+  public static CartSummary create(
+      String userSub,
+      Instant now) {
+    String normalizedUserSub = requireText(userSub, "사용자 식별자는 필수입니다.");
+    Instant normalizedNow = Objects.requireNonNull(now, "생성일시는 필수입니다.");
+
+    return new CartSummary(
+        idOf(normalizedUserSub),
+        normalizedUserSub,
+        0,
+        normalizedNow,
+        normalizedNow);
+  }
+
+  public static String idOf(String userSub) {
+    return ID_PREFIX + requireText(userSub, "사용자 식별자는 필수입니다.");
+  }
+
   public String getId() {
     return id;
   }
 
-  @DynamoDbAttribute("userSub")
   public String getUserSub() {
     return userSub;
   }
 
-  @DynamoDbAttribute("totalCount")
   public int getTotalCount() {
     return totalCount;
   }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() {
     return createdAt;
   }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
   }
 
-  public static final class Builder {
-    private String id;
-    private String userSub;
-    private int totalCount;
-    private Instant createdAt;
-    private Instant updatedAt;
-
-    public Builder() {}
-
-    public static Builder builder() {
-      return new Builder();
+  private static String requireText(String value, String message) {
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException(message);
     }
-
-    public Builder id(String v) { this.id = v; return this; }
-    public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder totalCount(int v) { this.totalCount = v; return this; }
-    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
-    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
-
-    public CartSummary build() {
-      return new CartSummary(id, userSub, totalCount, createdAt, updatedAt);
-    }
+    return value;
   }
 }

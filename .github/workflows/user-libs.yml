@@ -33,9 +33,9 @@ jobs:
           - id: user-export
             gradlePath: ':user:port:user-export'
             dir: 'user/port/user-export'
-          - id: auth-export
-            gradlePath: ':user:port:auth-export'
-            dir: 'user/port/auth-export'
+          - id: cognito-port
+            gradlePath: ':user:port:cognito-port'
+            dir: 'user/port/cognito-port'
           - id: auth-port
             gradlePath: ':user:port:auth-port'
             dir: 'user/port/auth-port'
@@ -54,6 +54,9 @@ jobs:
           - id: user-infra
             gradlePath: ':user:infra:user-infra'
             dir: 'user/infra/user-infra'
+          - id: auth-infra
+            gradlePath: ':user:infra:auth-infra'
+            dir: 'user/infra/auth-infra'
           - id: user-export-infra
             gradlePath: ':user:infra:user-export-infra'
             dir: 'user/infra/user-export-infra'

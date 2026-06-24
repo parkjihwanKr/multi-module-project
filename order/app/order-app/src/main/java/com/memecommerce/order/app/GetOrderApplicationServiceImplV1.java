@@ -13,7 +13,7 @@ import com.memecommerce.order.port.usecase.request.GetOrderRequest;
 import com.memecommerce.order.port.usecase.response.GetMyItemOrderResponse;
 import com.memecommerce.order.port.usecase.response.GetMyOrderResponse;
 import com.memecommerce.order.port.usecase.response.GetOrderResponse;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

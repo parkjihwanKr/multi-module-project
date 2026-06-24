@@ -82,13 +82,14 @@ wiring
 모듈 간 의존 방향은 다음을 따른다.
 
 ```text
-adapters → api, app, wiring
-api      → app request/response contract, common
-app      → domain, port, common
-port     → domain, common
-infra    → domain, port, common
-wiring   → app, infra, port, common
-domain   → common
+adapters → api, contract, wiring 
+api → contract 
+app → contract, user-port, user-export, auth-export, auth-port, domain, external BC port 
+infra → contract, user-port, user-export, auth-export, auth-port, domain, platform/common infrastructure 
+wiring → app, infra, contract, user-port, user-export, auth-export, auth-port, external BC port 
+contract → common only 
+port → contract, domain, common 
+domain → common only
 ```
 
 의존 금지 룰은 다음을 따른다.

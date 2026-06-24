@@ -1,11 +1,10 @@
 package com.memecommerce.memeemoji.port.usecase.response;
 
-import com.memecommerce.common.utils.UseCaseSupport;
+import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.format.DateTimeFormatter;
 import lombok.Builder;
 import lombok.Getter;
 

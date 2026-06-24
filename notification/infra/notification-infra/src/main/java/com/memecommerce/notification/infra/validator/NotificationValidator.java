@@ -1,8 +1,8 @@
 package com.memecommerce.notification.infra.validator;
 
-import com.memecommerce.notifcation.domain.entity.Notification;
-import com.memecommerce.notifcation.domain.exception.NotificationCustomException;
-import com.memecommerce.notifcation.domain.exception.NotificationExceptionCode;
+import com.memecommerce.notification.domain.entity.Notification;
+import com.memecommerce.notification.domain.exception.NotificationCustomException;
+import com.memecommerce.notification.domain.exception.NotificationExceptionCode;
 import com.memecommerce.notification.infra.constants.NotificationDdbConstants;
 
 public class NotificationValidator {

@@ -303,7 +303,7 @@ Response `200` body:
 null
 ```
 
-Implementation note:
+implementation note:
 
 - CloudFormation route is `/v1/promotions/{id}/restore`.
 - Current `RestorePromotionHandler` reads `id` from query parameter instead of path parameter. Client-facing API should use the path id, but the handler should be aligned before relying on this endpoint in production.
@@ -326,7 +326,7 @@ Response `200` body:
 null
 ```
 
-Implementation note:
+implementation note:
 
 - CloudFormation route is `/v1/promotions/{id}/soft-delete`.
 - Current `SoftDeletePromotionHandler` reads `id` from query parameter instead of path parameter. Client-facing API should use the path id, but the handler should be aligned before relying on this endpoint in production.

@@ -1,6 +1,5 @@
 package com.memecommerce.order.port.usecase.event;
 
-import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.PrepareMode;
 import lombok.Builder;
@@ -29,14 +28,7 @@ public class OrderOutboxPrepareCompensateRequest {
       String inventoryAction,
       long appliedDelta, boolean holdDone, boolean inventoryApplied,
       boolean invRollbackFailed, boolean holdRollbackFailed) {
-
-    DomainAssert.requireNonBlank("orderId", orderId);
     OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
-    DomainAssert.requireNonBlank("orderedSub", orderedSub);
-    DomainAssert.requireNonBlank("productId", productId);
-    DomainAssert.requireNonNull("reservedQty", reservedQty);
-    DomainAssert.requireNonNull("prepareMode", prepareMode);
-    DomainAssert.requireNonBlank("inventoryAction", inventoryAction);
 
     this.orderId = orderId;
     this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);

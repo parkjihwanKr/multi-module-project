@@ -25,6 +25,7 @@ import static com.memecommerce.file.infra.mapper.FileItemMapper.toDomain;
 import com.memecommerce.file.domain.entity.FileType;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.key.strategy.KeyStrategy;
+import com.memecommerce.file.infra.ddb.entity.UploadFileDdbEntity;
 import com.memecommerce.file.infra.validator.FileValidator;
 import com.memecommerce.file.port.repository.FileQueryRepositoryV1;
 import java.util.ArrayList;
@@ -161,7 +162,7 @@ public class FileQueryRepositoryImplV1 implements FileQueryRepositoryV1 {
 
     QueryRequest request = QueryRequest.builder()
         .tableName(table)
-        .indexName(UploadFile.PUB_ID_CREATED_AT_INDEX)
+        .indexName(UploadFileDdbEntity.PUB_ID_CREATED_AT_INDEX)
         .keyConditionExpression(KEY_CONDITION_PUB_ID)
         .filterExpression(FILTER_KEY_BEGINS_WITH_PREFIX)
         .expressionAttributeNames(Map.of(NAME_PUB_ID, PUB_ID, NAME_KEY, KEY))

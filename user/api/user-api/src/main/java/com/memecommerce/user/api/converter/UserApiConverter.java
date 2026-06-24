@@ -3,6 +3,7 @@ package com.memecommerce.user.api.converter;
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchOneDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchRoleDto;
+import com.memecommerce.user.contract.usecase.request.CheckNicknameRequest;
 import com.memecommerce.user.contract.usecase.request.PatchRoleRequest;
 import com.memecommerce.user.contract.usecase.request.PatchUserRequest;
 import com.memecommerce.user.contract.usecase.request.SoftDeleteOrRestoreRequest;
@@ -41,5 +42,9 @@ public class UserApiConverter {
 
   public static SoftDeleteOrRestoreRequest toSoftDeleteOrRestoreRequest(String sub, boolean flags) {
     return SoftDeleteOrRestoreRequest.of(sub, flags);
+  }
+
+  public static CheckNicknameRequest checkNicknameRequest(String sub, String id, String nickname){
+    return CheckNicknameRequest.of(sub, id, nickname);
   }
 }

@@ -17,8 +17,8 @@ import com.memecommerce.memeemoji.port.usecase.request.GetMemeEmojiSummaryPageRe
 import com.memecommerce.memeemoji.port.usecase.response.GetMemeEmojiResponse;
 import com.memecommerce.memeemoji.port.usecase.response.GetMemeEmojiSummaryResponse;
 import com.memecommerce.memeemoji.port.usecase.result.GetSummarizedMemeEmojiResult;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

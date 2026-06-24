@@ -1,7 +1,7 @@
 package com.memecommerce.notification.infra.repository;
 
-import com.memecommerce.notifcation.domain.exception.NotificationCustomException;
-import com.memecommerce.notifcation.domain.exception.NotificationExceptionCode;
+import com.memecommerce.notification.domain.exception.NotificationCustomException;
+import com.memecommerce.notification.domain.exception.NotificationExceptionCode;
 import com.memecommerce.notification.infra.constants.NotificationDdbConstants;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;

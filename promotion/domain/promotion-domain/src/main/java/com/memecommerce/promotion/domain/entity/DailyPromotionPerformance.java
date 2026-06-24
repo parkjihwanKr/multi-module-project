@@ -1,20 +1,7 @@
 package com.memecommerce.promotion.domain.entity;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
-import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
-/**
- * 프로모션 기간 동안 날짜별 누적값과 일별 증가량을 저장한다.
- *
- * <p>PK: promotionId, SK: aggregationDate (yyyy-MM-dd)
- */
-@DynamoDbImmutable(builder = DailyPromotionPerformance.Builder.class)
 public final class DailyPromotionPerformance {
 
   private final String promotionId;
@@ -45,45 +32,34 @@ public final class DailyPromotionPerformance {
     this.ver = ver;
   }
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("promotionId")
   public String getPromotionId() {
     return promotionId;
   }
 
-  @DynamoDbSortKey
-  @DynamoDbAttribute("aggregationDate")
   public String getAggregationDate() {
     return aggregationDate;
   }
 
-  @DynamoDbAttribute("cumulativeViewCount")
   public Long getCumulativeViewCount() {
     return cumulativeViewCount;
   }
 
-  @DynamoDbAttribute("cumulativeOrderCount")
   public Long getCumulativeOrderCount() {
     return cumulativeOrderCount;
   }
 
-  @DynamoDbAttribute("dailyViewCount")
   public Long getDailyViewCount() {
     return dailyViewCount;
   }
 
-  @DynamoDbAttribute("dailyOrderCount")
   public Long getDailyOrderCount() {
     return dailyOrderCount;
   }
 
-  @DynamoDbAttribute("aggregatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getAggregatedAt() {
     return aggregatedAt;
   }
 
-  @DynamoDbVersionAttribute
   public Long getVer() {
     return ver;
   }

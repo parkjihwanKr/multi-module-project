@@ -6,10 +6,14 @@ import com.memecommerce.file.port.usecase.command.user.ReplaceUserFileCommand;
 import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
 import com.memecommerce.user.app.plan.PatchUserPlan;
 import com.memecommerce.user.app.policy.PatchUserPolicyV1;
+import com.memecommerce.user.contract.usecase.request.CheckNicknameRequest;
+import com.memecommerce.user.contract.usecase.response.CheckNicknameResponse;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.contract.app.UserApplicationServiceV1;
-import com.memecommerce.user.export.service.UserServiceV1;
-import com.memecommerce.user.export.usecase.command.PatchUserRoleCommand;
+import com.memecommerce.user.domain.exception.UserCustomException;
+import com.memecommerce.user.domain.exception.UserExceptionCode;
+import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.user.port.usecase.command.PatchUserRoleCommand;
 import com.memecommerce.user.contract.usecase.request.PatchRoleRequest;
 import com.memecommerce.user.contract.usecase.request.PatchUserRequest;
 import com.memecommerce.user.contract.usecase.request.SoftDeleteOrRestoreRequest;
@@ -33,7 +37,9 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
     User user = userService.get(sub);
 
     // 2) 응답 반환
-    return GetUserResponse.from(user);
+    return GetUserResponse.of(
+        user.getName(), user.getGender().getCode(), user.getNickname(),
+        user.getPhoneNumber(), user.getAddress(), user.getEmail());
   }
 
   @Override
@@ -56,7 +62,9 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
     }
 
     // 5) 응답 반환
-    return PatchUserResponse.from(after);
+    return PatchUserResponse.of(
+        after.getName(), after.getGender().getCode(), after.getNickname(),
+        after.getPhoneNumber(), after.getAddress(), after.getEmail());
   }
 
   @Override
@@ -96,6 +104,19 @@ public class UserApplicationServiceImplV1 implements UserApplicationServiceV1 {
     // 2) flags에 따른 softDelete/Restore 요청
     if (request.isFlags()) userService.softDelete(validSub);
     else userService.restore(validSub);
+  }
+
+  @Override
+  public CheckNicknameResponse checkNickname(CheckNicknameRequest request) {
+    User before = userService.get(request.getSub());
+
+    if (before.getNickname().equals(request.getNickname()))
+      throw new UserCustomException(UserExceptionCode.MATCH_NICKNAME);
+
+    if (!userService.isNicknameAvailable(request.getNickname()))
+      throw new UserCustomException(UserExceptionCode.DUPLICATE_NICKNAME);
+
+    return CheckNicknameResponse.from(request.getNickname());
   }
 
   private List<UserFileSnapshotResult> getUserFileSnapshotResultList(

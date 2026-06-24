@@ -1,8 +1,7 @@
 dependencies {
-    implementation project(":common:types")
-    implementation project(":common:web")
-    implementation project(":common:utils")
-    api project(":common:contract")
-    implementation project(":user:port:auth-port")
-    implementation project(":user:domain:user-domain")
+    api project(":user:contract:user-contract")
+    api project(":user:contract:auth-contract")
+    api project(":user:domain:user-domain")
+
+    implementation project(":common:contract")
 }

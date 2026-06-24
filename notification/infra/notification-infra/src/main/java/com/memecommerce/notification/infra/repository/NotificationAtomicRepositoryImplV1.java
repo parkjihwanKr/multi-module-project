@@ -1,12 +1,12 @@
 package com.memecommerce.notification.infra.repository;
 
-import com.memecommerce.notifcation.domain.entity.Notification;
-import com.memecommerce.notifcation.domain.exception.NotificationCustomException;
-import com.memecommerce.notifcation.domain.exception.NotificationExceptionCode;
+import com.memecommerce.notification.domain.entity.Notification;
+import com.memecommerce.notification.domain.exception.NotificationCustomException;
+import com.memecommerce.notification.domain.exception.NotificationExceptionCode;
 import com.memecommerce.notification.infra.constants.NotificationDdbConstants;
 import com.memecommerce.notification.infra.mapper.CreateNotificationItemMapper;
 import com.memecommerce.notification.infra.validator.NotificationValidator;
-import com.memecommerce.notifcation.port.repository.NotificationAtomicRepositoryV1;
+import com.memecommerce.notification.port.repository.NotificationAtomicRepositoryV1;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;

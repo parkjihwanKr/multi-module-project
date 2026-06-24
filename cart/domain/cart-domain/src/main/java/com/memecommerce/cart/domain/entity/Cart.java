@@ -1,20 +1,9 @@
 package com.memecommerce.cart.domain.entity;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.math.BigDecimal;
 import java.time.Instant;
-import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondarySortKey;
 
-@DynamoDbImmutable(builder = Cart.Builder.class)
 public final class Cart {
-  public static final String USER_SUB_CREATED_AT_INDEX = "UserSubCreatedAtIndex";
-  public static final String USER_SUB_ITEM_TYPE_INDEX = "UserSubItemTypeIndex";
 
   private final String id;
   private final String userSub;
@@ -30,112 +19,80 @@ public final class Cart {
   private final Instant updatedAt;
   private final Long ver;
 
-  public Cart(
-      String id,
-      String userSub,
-      CartItemType itemType,
-      String itemId,
-      String title,
-      String thumbnailImageKey,
-      long quantity,
-      BigDecimal unitPrice,
-      BigDecimal totalPrice,
-      boolean selected,
-      Instant createdAt,
-      Instant updatedAt,
-      Long ver) {
-    this.id = id;
-    this.userSub = userSub;
-    this.itemType = itemType;
-    this.itemId = itemId;
-    this.title = title;
-    this.thumbnailImageKey = thumbnailImageKey;
-    this.quantity = quantity;
-    this.unitPrice = unitPrice;
-    this.totalPrice = totalPrice;
-    this.selected = selected;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
-    this.ver = ver;
+  private Cart(Builder builder) {
+    this.id = builder.id;
+    this.userSub = builder.userSub;
+    this.itemType = builder.itemType;
+    this.itemId = builder.itemId;
+    this.title = builder.title;
+    this.thumbnailImageKey = builder.thumbnailImageKey;
+    this.quantity = builder.quantity;
+    this.unitPrice = builder.unitPrice;
+    this.totalPrice = builder.totalPrice;
+    this.selected = builder.selected;
+    this.createdAt = builder.createdAt;
+    this.updatedAt = builder.updatedAt;
+    this.ver = builder.ver;
   }
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
+  public static Builder builder() {
+    return new Builder();
+  }
+
   public String getId() {
     return id;
   }
 
-  @DynamoDbAttribute("userSub")
-  @DynamoDbSecondaryPartitionKey(indexNames = {
-      USER_SUB_CREATED_AT_INDEX,
-      USER_SUB_ITEM_TYPE_INDEX
-  })
   public String getUserSub() {
     return userSub;
   }
 
-  @DynamoDbAttribute("itemType")
-  @DynamoDbConvertedBy(CartItemTypeConverter.class)
-  @DynamoDbSecondarySortKey(indexNames = USER_SUB_ITEM_TYPE_INDEX)
   public CartItemType getItemType() {
     return itemType;
   }
 
-  @DynamoDbAttribute("itemId")
   public String getItemId() {
     return itemId;
   }
 
-  @DynamoDbAttribute("title")
   public String getTitle() {
     return title;
   }
 
-  @DynamoDbAttribute("thumbnailImageKey")
   public String getThumbnailImageKey() {
     return thumbnailImageKey;
   }
 
-  @DynamoDbAttribute("quantity")
   public long getQuantity() {
     return quantity;
   }
 
-  @DynamoDbAttribute("unitPrice")
   public BigDecimal getUnitPrice() {
     return unitPrice;
   }
 
-  @DynamoDbAttribute("totalPrice")
   public BigDecimal getTotalPrice() {
     return totalPrice;
   }
 
-  @DynamoDbAttribute("selected")
   public boolean isSelected() {
     return selected;
   }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
-  @DynamoDbSecondarySortKey(indexNames = USER_SUB_CREATED_AT_INDEX)
   public Instant getCreatedAt() {
     return createdAt;
   }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
   }
 
-  @DynamoDbVersionAttribute
   public Long getVer() {
     return ver;
   }
 
   public Builder toBuilder() {
-    return Builder.builder()
+    return builder()
         .id(id)
         .userSub(userSub)
         .itemType(itemType)
@@ -157,7 +114,6 @@ public final class Cart {
     private CartItemType itemType;
     private String itemId;
     private String title;
-    private String description;
     private String thumbnailImageKey;
     private long quantity;
     private BigDecimal unitPrice;
@@ -167,42 +123,75 @@ public final class Cart {
     private Instant updatedAt;
     private Long ver;
 
-    public Builder() {}
+    private Builder() {}
 
-    public static Builder builder() {
-      return new Builder();
+    public Builder id(String id) {
+      this.id = id;
+      return this;
     }
 
-    public Builder id(String v) { this.id = v; return this; }
-    public Builder userSub(String v) { this.userSub = v; return this; }
-    public Builder itemType(CartItemType v) { this.itemType = v; return this; }
-    public Builder itemId(String v) { this.itemId = v; return this; }
-    public Builder title(String v) { this.title = v; return this; }
-    public Builder description(String v) { this.description = v; return this; }
-    public Builder thumbnailImageKey(String v) { this.thumbnailImageKey = v; return this; }
-    public Builder quantity(long v) { this.quantity = v; return this; }
-    public Builder unitPrice(BigDecimal v) { this.unitPrice = v; return this; }
-    public Builder totalPrice(BigDecimal v) { this.totalPrice = v; return this; }
-    public Builder selected(boolean v) { this.selected = v; return this; }
-    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
-    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
-    public Builder ver(Long v) { this.ver = v; return this; }
+    public Builder userSub(String userSub) {
+      this.userSub = userSub;
+      return this;
+    }
+
+    public Builder itemType(CartItemType itemType) {
+      this.itemType = itemType;
+      return this;
+    }
+
+    public Builder itemId(String itemId) {
+      this.itemId = itemId;
+      return this;
+    }
+
+    public Builder title(String title) {
+      this.title = title;
+      return this;
+    }
+
+    public Builder thumbnailImageKey(String thumbnailImageKey) {
+      this.thumbnailImageKey = thumbnailImageKey;
+      return this;
+    }
+
+    public Builder quantity(long quantity) {
+      this.quantity = quantity;
+      return this;
+    }
+
+    public Builder unitPrice(BigDecimal unitPrice) {
+      this.unitPrice = unitPrice;
+      return this;
+    }
+
+    public Builder totalPrice(BigDecimal totalPrice) {
+      this.totalPrice = totalPrice;
+      return this;
+    }
+
+    public Builder selected(boolean selected) {
+      this.selected = selected;
+      return this;
+    }
+
+    public Builder createdAt(Instant createdAt) {
+      this.createdAt = createdAt;
+      return this;
+    }
+
+    public Builder updatedAt(Instant updatedAt) {
+      this.updatedAt = updatedAt;
+      return this;
+    }
+
+    public Builder ver(Long ver) {
+      this.ver = ver;
+      return this;
+    }
 
     public Cart build() {
-      return new Cart(
-          id,
-          userSub,
-          itemType,
-          itemId,
-          title,
-          thumbnailImageKey,
-          quantity,
-          unitPrice,
-          totalPrice,
-          selected,
-          createdAt,
-          updatedAt,
-          ver);
+      return new Cart(this);
     }
   }
 }

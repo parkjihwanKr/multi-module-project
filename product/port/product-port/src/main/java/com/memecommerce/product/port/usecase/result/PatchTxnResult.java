@@ -29,6 +29,7 @@ public class PatchTxnResult {
   private final boolean searchable;
   private final boolean certVisibility;
   private final Instant createdAt;
+  private final Instant updatedAt;
 
   public static PatchTxnResult of(
       String id,
@@ -46,7 +47,8 @@ public class PatchTxnResult {
       List<CatalogTag> tags,
       boolean searchable,
       boolean certVisibility,
-      Instant createdAt) {
+      Instant createdAt,
+      Instant updatedAt) {
     return PatchTxnResult.builder()
         .id(id)
         .name(name)
@@ -64,6 +66,7 @@ public class PatchTxnResult {
         .searchable(searchable)
         .certVisibility(certVisibility)
         .createdAt(createdAt)
+        .updatedAt(updatedAt)
         .build();
   }
 }

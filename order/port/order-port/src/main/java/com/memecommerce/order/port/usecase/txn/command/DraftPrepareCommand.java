@@ -1,6 +1,6 @@
 package com.memecommerce.order.port.usecase.txn.command;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.OrderType;
 import lombok.Builder;
@@ -37,15 +37,15 @@ public class DraftPrepareCommand {
       String itemName, String itemCoverImageKey, String itemOwnerSub, String itemOwnerNickname,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
-    DomainAssert.requireNonBlank("prevOrderId", prevOrderId);
-    DomainAssert.requireNonBlank("currentOrderId", currentOrderId);
+    ValidationAssert.requireNonBlank("prevOrderId", prevOrderId);
+    ValidationAssert.requireNonBlank("currentOrderId", currentOrderId);
     OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
-    DomainAssert.requireNonBlank("orderedSub", orderedSub);
-    DomainAssert.requireNonNull("orderType", orderType);
+    ValidationAssert.requireNonBlank("orderedSub", orderedSub);
+    ValidationAssert.requireNonNull("orderType", orderType);
 
-    DomainAssert.requireNonBlank("productId", productId);
+    ValidationAssert.requireNonBlank("productId", productId);
     OrderAssert.requirePositiveQuantity(quantity);
-    DomainAssert.requirePositive("amount", amount);
+    ValidationAssert.requirePositive("amount", amount);
 
     this.prevOrderId = prevOrderId;
     this.currentOrderId = currentOrderId;

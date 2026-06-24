@@ -41,7 +41,7 @@ public class FileItemMapper {
   public static UploadFile toDomain(Map<String, AttributeValue> item) {
     if (item == null || item.isEmpty()) return null;
     String fileType = readS(item, FILE_TYPE);
-    return UploadFile.Builder.builder()
+    return UploadFile.builder()
         .userSub(readS(item, PK))
         .fileId(readS(item, SK))
         .pubId(readS(item, PUB_ID))

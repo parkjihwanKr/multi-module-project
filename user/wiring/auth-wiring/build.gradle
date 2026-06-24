@@ -1,12 +1,17 @@
 dependencies {
     implementation project(":user:app:auth-app")
+    implementation project(":user:infra:auth-infra")
     implementation project(":user:infra:user-infra")
     implementation project(":user:contract:auth-contract")
-    implementation project(":user:port:user-export")
-    implementation project(":user:port:auth-export")
+    implementation project(":user:port:user-port")
     implementation project(":user:port:auth-port")
+    implementation project(":user:port:cognito-port")
     implementation project(":session:port:session-port")
 
     implementation project(':platform:aws:ddb')
     implementation project(":platform:core")
+
+    // jackson
+    implementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"
+    implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2"
 }

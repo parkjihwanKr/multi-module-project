@@ -1,7 +1,7 @@
 package com.memecommerce.product.app;
 
 import com.memecommerce.product.app.policy.ProductPolicies;
-import com.memecommerce.product.port.app.CheckProductApplicationServiceV1;
+import com.memecommerce.product.contract.app.CheckProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import lombok.RequiredArgsConstructor;
 

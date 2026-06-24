@@ -1,5 +1,5 @@
 dependencies {
     api project(":common:contract")
     api project(":common:utils");
-    implementation project(':emoji:domain:emoji-domain')
+    api project(':emoji:domain:emoji-domain')
 }

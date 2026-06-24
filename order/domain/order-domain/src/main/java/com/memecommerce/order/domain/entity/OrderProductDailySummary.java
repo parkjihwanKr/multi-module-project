@@ -1,13 +1,7 @@
 package com.memecommerce.order.domain.entity;
 
-import com.memecommerce.common.entity.InstantEpochMillisConverter;
 import java.time.Instant;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 
-@DynamoDbImmutable(builder = OrderProductDailySummary.Builder.class)
 public final class OrderProductDailySummary {
   public static final String ID_PREFIX = "ORDER_PRODUCT_DAILY_SUMMARY#";
 
@@ -18,54 +12,43 @@ public final class OrderProductDailySummary {
   private final Instant createdAt;
   private final Instant updatedAt;
 
-  public OrderProductDailySummary(
-      String id,
-      String productId,
-      String aggregationDate,
-      long paidCount,
-      Instant createdAt,
-      Instant updatedAt) {
-    this.id = id;
-    this.productId = productId;
-    this.aggregationDate = aggregationDate;
-    this.paidCount = paidCount;
-    this.createdAt = createdAt;
-    this.updatedAt = updatedAt;
+  private OrderProductDailySummary(Builder builder) {
+    this.id = builder.id;
+    this.productId = builder.productId;
+    this.aggregationDate = builder.aggregationDate;
+    this.paidCount = builder.paidCount;
+    this.createdAt = builder.createdAt;
+    this.updatedAt = builder.updatedAt;
+  }
+
+  public static Builder builder() {
+    return new Builder();
   }
 
   public static String idOf(String productId, String aggregationDate) {
     return ID_PREFIX + productId + "#" + aggregationDate;
   }
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
   public String getId() {
     return id;
   }
 
-  @DynamoDbAttribute("productId")
   public String getProductId() {
     return productId;
   }
 
-  @DynamoDbAttribute("aggregationDate")
   public String getAggregationDate() {
     return aggregationDate;
   }
 
-  @DynamoDbAttribute("paidCount")
   public long getPaidCount() {
     return paidCount;
   }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() {
     return createdAt;
   }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() {
     return updatedAt;
   }
@@ -78,22 +61,40 @@ public final class OrderProductDailySummary {
     private Instant createdAt;
     private Instant updatedAt;
 
-    public Builder() {}
+    private Builder() {}
 
-    public static Builder builder() {
-      return new Builder();
+    public Builder id(String id) {
+      this.id = id;
+      return this;
     }
 
-    public Builder id(String v) { this.id = v; return this; }
-    public Builder productId(String v) { this.productId = v; return this; }
-    public Builder aggregationDate(String v) { this.aggregationDate = v; return this; }
-    public Builder paidCount(long v) { this.paidCount = v; return this; }
-    public Builder createdAt(Instant v) { this.createdAt = v; return this; }
-    public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
+    public Builder productId(String productId) {
+      this.productId = productId;
+      return this;
+    }
+
+    public Builder aggregationDate(String aggregationDate) {
+      this.aggregationDate = aggregationDate;
+      return this;
+    }
+
+    public Builder paidCount(long paidCount) {
+      this.paidCount = paidCount;
+      return this;
+    }
+
+    public Builder createdAt(Instant createdAt) {
+      this.createdAt = createdAt;
+      return this;
+    }
+
+    public Builder updatedAt(Instant updatedAt) {
+      this.updatedAt = updatedAt;
+      return this;
+    }
 
     public OrderProductDailySummary build() {
-      return new OrderProductDailySummary(
-          id, productId, aggregationDate, paidCount, createdAt, updatedAt);
+      return new OrderProductDailySummary(this);
     }
   }
 }

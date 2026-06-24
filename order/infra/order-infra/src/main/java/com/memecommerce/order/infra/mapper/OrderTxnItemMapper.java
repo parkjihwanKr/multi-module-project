@@ -12,9 +12,7 @@ import com.memecommerce.order.domain.entity.OrderTerminationReason;
 import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.infra.constants.OrderDdbExpressions;
 import com.memecommerce.order.infra.constants.OrderDdbSchema;
-import com.memecommerce.order.infra.constants.OrderDdbTokens;
 import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PatchTxnCommand;
@@ -133,7 +131,7 @@ public final class OrderTxnItemMapper {
       cancelReasonCode = readS(attrs, OrderDdbSchema.FIELD_CANCEL_REASON_CODE);
     }
 
-    return Order.Builder.builder()
+    return Order.builder()
         .id(readS(attrs, OrderDdbSchema.FIELD_ID))
         .orderType(OrderType.from(readS(attrs, OrderDdbSchema.FIELD_ORDER_TYPE)))
         .productId(readS(attrs, OrderDdbSchema.FIELD_TARGET_ID))

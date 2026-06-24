@@ -9,6 +9,7 @@ import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbExpressions;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
+import com.memecommerce.memeemoji.infra.ddb.entity.MemeEmojiPackDdbEntity;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiRecordMapper;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiSummaryQueryMapper;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
@@ -127,7 +128,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
     if (query.isMine()) {
       validator.validateOwnerSub(query.getOwnerSub());
 
-      builder.indexName(MemeEmojiPack.OWNER_SUB_CREATED_AT_INDEX)
+      builder.indexName(MemeEmojiPackDdbEntity.OWNER_SUB_CREATED_AT_INDEX)
           .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionOwnerSub())
           .expressionAttributeValues(MemeEmojiSummaryQueryMapper.buildMineValues(query))
           .filterExpression(MemeEmojiSummaryQueryMapper.buildMineFilterExpression(query));
@@ -135,7 +136,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
       MemeEmojiPackStatus status =
           query.getStatus() == null ? MemeEmojiPackStatus.ACTIVE : query.getStatus();
 
-      builder.indexName(MemeEmojiPack.STATUS_CREATED_AT_INDEX)
+      builder.indexName(MemeEmojiPackDdbEntity.STATUS_CREATED_AT_INDEX)
           .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionStatus())
           .expressionAttributeValues(MemeEmojiSummaryQueryMapper.buildPublicValues(status))
           .filterExpression(MemeEmojiSummaryQueryMapper.buildPublicFilterExpression());
@@ -177,7 +178,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
     do {
       QueryRequest.Builder builder = QueryRequest.builder()
           .tableName(table)
-          .indexName(MemeEmojiPack.OWNER_SUB_CREATED_AT_INDEX)
+          .indexName(MemeEmojiPackDdbEntity.OWNER_SUB_CREATED_AT_INDEX)
           .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionOwnerSub())
           .filterExpression(MemeEmojiDdbExpressions.filterIsNotDeleted())
           .expressionAttributeNames(MemeEmojiDdbExpressions.namesForSummary())

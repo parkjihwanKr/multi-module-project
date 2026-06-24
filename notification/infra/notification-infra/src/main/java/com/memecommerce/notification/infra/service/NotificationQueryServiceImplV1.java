@@ -2,9 +2,9 @@ package com.memecommerce.notification.infra.service;
 
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.notifcation.domain.entity.Notification;
-import com.memecommerce.notifcation.port.repository.NotificationQueryRepositoryV1;
-import com.memecommerce.notifcation.port.service.NotificationQueryServiceV1;
+import com.memecommerce.notification.domain.entity.Notification;
+import com.memecommerce.notification.port.repository.NotificationQueryRepositoryV1;
+import com.memecommerce.notification.port.service.NotificationQueryServiceV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

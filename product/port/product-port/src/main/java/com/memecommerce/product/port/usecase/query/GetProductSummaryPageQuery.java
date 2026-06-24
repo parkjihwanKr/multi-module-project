@@ -1,8 +1,8 @@
 package com.memecommerce.product.port.usecase.query;
 
 import com.memecommerce.common.pagination.PageRequest;
+import com.memecommerce.product.contract.usecase.request.GetProductSummaryPageRequest;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.port.usecase.request.GetProductSummaryPageRequest;
 import lombok.Builder;
 import lombok.Getter;
 

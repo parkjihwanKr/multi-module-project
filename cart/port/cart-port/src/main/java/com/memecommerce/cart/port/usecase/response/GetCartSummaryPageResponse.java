@@ -3,7 +3,7 @@ package com.memecommerce.cart.port.usecase.response;
 import com.memecommerce.cart.domain.entity.Cart;
 import com.memecommerce.cart.domain.entity.CartItemType;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.common.utils.UseCaseSupport;
+import com.memecommerce.common.contract.response.UseCaseSupport;
 import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;

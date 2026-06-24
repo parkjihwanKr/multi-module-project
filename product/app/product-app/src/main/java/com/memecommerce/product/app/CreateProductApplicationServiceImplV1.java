@@ -1,25 +1,22 @@
 package com.memecommerce.product.app;
 
-import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
-import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
-import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.common.utils.UseCaseSupport;
-import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
-import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
+import com.memecommerce.product.app.cleanup.ProductFileCleanupCoordinator;
+import com.memecommerce.product.app.cleanup.ProductFileWork;
+import com.memecommerce.product.app.composer.ProductCatalogOutboxComposer;
+import com.memecommerce.product.app.composer.ProductCatalogOutboxDraft;
+import com.memecommerce.product.app.id.ProductIdGenerator;
 import com.memecommerce.product.app.policy.ProductPolicies;
+import com.memecommerce.product.contract.app.CreateProductApplicationServiceV1;
+import com.memecommerce.product.contract.usecase.request.CreateProductDraftRequest;
+import com.memecommerce.product.contract.usecase.response.CreateProductDraftResponse;
 import com.memecommerce.product.domain.entity.ProductStatus;
-import com.memecommerce.product.port.app.CreateProductApplicationServiceV1;
 import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.usecase.command.CreateTxnCommand;
-import com.memecommerce.product.port.usecase.request.CreateProductDraftRequest;
-import com.memecommerce.product.port.usecase.response.CreateProductDraftResponse;
 import com.memecommerce.product.port.usecase.result.CreateTxnResult;
-import com.memecommerce.user.contract.client.UserQueryOutboundPortV1;
-import com.memecommerce.user.contract.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
+import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -30,80 +27,72 @@ public class CreateProductApplicationServiceImplV1 implements CreateProductAppli
   private final ProductPolicies policies;
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
-  private final FileOutboundPortV1 fileOutboundPort;
-  private final CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort;
+  private final ProductFileCleanupCoordinator fileCleanupCoordinator;
+  private final ProductCatalogOutboxComposer catalogOutboxComposer;
+  private final ProductIdGenerator productIdGenerator;
 
   @Override
   public CreateProductDraftResponse createDraft(CreateProductDraftRequest request) {
-    // 1) 호출자 정보를 먼저 확인한다.
-    UserIdentitySnapshot userIdentitySnapshot
-        = userQueryOutboundPort.getIdentitySnapshot(request.getUserSub());
+    UserIdentitySnapshot user =
+        userQueryOutboundPort.getIdentitySnapshot(request.getUserSub());
 
-    // 2) 상품 초안 생성 검증
-    policies.validateCreateDraft(request, userIdentitySnapshot);
+    policies.validateCreateDraft(request, user);
 
-    // 2) 영속화 전에 파일 정리용 cleanup handle 을 준비한다.
-    EnqueueProductFileCleanupCommand cleanupHandle = null;
-    boolean fileTaskDone = false;
+    ProductFileWork fileWork = null;
 
     try {
-      cleanupHandle = fileOutboundPort.createProductFilesWithCleanupHandle(
-          CreateProductFilesCommand.of(
-              request.getCertificates(), request.getImages(),
-              userIdentitySnapshot.getSub(), userIdentitySnapshot.getNickname()));
-      fileTaskDone = cleanupHandle != null && !cleanupHandle.isEmpty();
+      fileWork = fileCleanupCoordinator.createFiles(request, user);
 
-      final String productId = generateId();
-      final long searchBoostScore = 0L;       // 초안 생성이기에, 0l 고정
-      final ProductStatus status = ProductStatus.REVIEW_PENDING;
-      final Instant now = Instant.now(clock);
-      String commerceCatalogPayload
-          = commerceCatalogOutboxOutboundPort.serialize(
-          SerializeProductCatalogCommand.of(
-              productId, request.getName(),
-              request.getDescription(),
-              request.getPrice().toPlainString(),
-              request.getColor() == null ? null : request.getColor().getCode(),
-              request.getSize() == null ? null : request.getSize().getCode(),
-              userIdentitySnapshot.getSub(),
-              userIdentitySnapshot.getNickname(),
-              request.getCoverImageKey(),
-              request.getTags().stream().map(CatalogTag::getCode).toList(),
-              request.isSearchable(),
-              searchBoostScore, status.getCode(), now.toString(),
-              UseCaseSupport.isoInstant(request.getSaleStartAt()),
-              UseCaseSupport.isoInstant(request.getSaleEndAt())
-          ));
+      String productId = productIdGenerator.generate();
+      long searchBoostScore = 0L;
+      ProductStatus status = ProductStatus.REVIEW_PENDING;
+      Instant now = Instant.now(clock);
 
-      String catalogOutboxId = commerceCatalogOutboxOutboundPort.generateId();
+      ProductCatalogOutboxDraft catalogOutbox =
+          catalogOutboxComposer.forCreateDraft(
+              productId,
+              request,
+              user,
+              status,
+              searchBoostScore,
+              now);
 
-      // 3) 상품, 재고, 이름 유니크 레코드를 한 번에 저장한다.
       CreateTxnResult created =
           productCommandService.create(
               CreateTxnCommand.from(
-                  request, productId, userIdentitySnapshot.getNickname(),
-                  status, searchBoostScore, now, catalogOutboxId, commerceCatalogPayload));
+                  request,
+                  productId,
+                  user.getNickname(),
+                  status,
+                  searchBoostScore,
+                  now,
+                  catalogOutbox.getOutboxId(),
+                  catalogOutbox.getPayloadJson()));
 
-      // 4) 저장이 끝난 초안 정보를 응답으로 반환한다.
-      return CreateProductDraftResponse.from(created);
+      return CreateProductDraftResponse.of(
+          created.getId(),
+          created.getName(),
+          created.getDescription(),
+          created.getPrice(),
+          created.getCategory().getCode(),
+          created.getColor().getCode(),
+          created.getSize().getCode(),
+          created.getOwnerNickname(),
+          created.getCreatedAt(),
+          created.getCertificateKeyList(),
+          created.getImageKeyList(),
+          created.getTags().stream().map(tag -> tag.getCode()).toList(),
+          created.isSearchable(),
+          created.getSearchBoostScore(),
+          created.getCoverImageKey(),
+          created.getImageKeyList(),
+          created.isCertVisibility(),
+          created.getAvailQty(),
+          created.getReservedQty(),
+          created.getTotalQty());
     } catch (Exception e) {
-      // 5) 중간 실패 시 파일 정리는 outbox 로 위임한다.
-      enqueueCleanupQuietly(cleanupHandle, fileTaskDone);
+      fileCleanupCoordinator.enqueueCleanupQuietly(fileWork);
       throw e;
     }
-  }
-
-  private void enqueueCleanupQuietly(
-      EnqueueProductFileCleanupCommand cleanupHandle, boolean fileTaskDone) {
-    if (!fileTaskDone) return;
-    try {
-      fileOutboundPort.enqueueProductFileCleanupOutbox(cleanupHandle);
-    } catch (Exception ignore) {
-      // CloudWatch 알람은 바깥 경계에서 처리한다.
-    }
-  }
-
-  private String generateId(){
-    return UUID.randomUUID().toString();
   }
 }

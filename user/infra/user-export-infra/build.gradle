@@ -1,5 +1,6 @@
 dependencies {
-    implementation project(":user:contract:user-contract")
+    implementation project(":user:infra:user-ddb")
     implementation project(":user:port:user-export")
     implementation project(":user:domain:user-domain")
+    implementation project(":user:contract:user-contract")
 }

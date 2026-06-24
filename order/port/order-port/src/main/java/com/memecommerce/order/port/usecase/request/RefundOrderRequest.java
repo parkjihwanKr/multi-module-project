@@ -1,6 +1,6 @@
 package com.memecommerce.order.port.usecase.request;
 
-import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.order.domain.OrderAssert;
 import lombok.Builder;
 import lombok.Getter;
@@ -22,12 +22,12 @@ public class RefundOrderRequest {
       String idempotencyKey,
       String paymentKey,
       String reasonCode) {
-    DomainAssert.requireNonBlank("sub", sub);
-    DomainAssert.requireNonBlank("orderId", orderId);
-    DomainAssert.requireNonBlank("productId", productId);
+    ValidationAssert.requireNonBlank("sub", sub);
+    ValidationAssert.requireNonBlank("orderId", orderId);
+    ValidationAssert.requireNonBlank("productId", productId);
     OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
-    DomainAssert.requireNonBlank("paymentKey", paymentKey);
-    DomainAssert.requireNonBlank("reasonCode", reasonCode);
+    ValidationAssert.requireNonBlank("paymentKey", paymentKey);
+    ValidationAssert.requireNonBlank("reasonCode", reasonCode);
 
     this.sub = sub;
     this.orderId = orderId;

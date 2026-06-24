@@ -38,7 +38,7 @@ public final class CommentItemMapper {
       throw new CommentCustomException(CommentExceptionCode.NOT_FOUND);
     }
 
-    return Comment.Builder.builder()
+    return Comment.builder()
         .id(id)
         .postId(stringValue(attrs, CommentDdbConstants.FIELD_POST_ID))
         .parentCommentId(stringValue(attrs, CommentDdbConstants.FIELD_PARENT_COMMENT_ID))

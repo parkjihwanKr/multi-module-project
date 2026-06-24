@@ -1,0 +1,6 @@
+dependencies {
+    api project(":product:infra:product-ddb")
+    implementation project(':product:domain:product-domain');
+    implementation project(":product:contract:product-contract")
+    implementation project(":product:port:product-export")
+}

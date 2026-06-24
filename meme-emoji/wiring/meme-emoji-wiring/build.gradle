@@ -6,7 +6,7 @@ dependencies {
     // implementation project(":notification:infra:notification-infra")
 
     implementation project(":notification:port:notification-port")
-    implementation project(":user:contract:user-contract")
+    implementation project(":user:port:user-export")
     implementation project(":meme:port:meme-port")
     implementation project(":emoji:port:emoji-port")
     implementation project(":file:port:file-port")
@@ -15,5 +15,8 @@ dependencies {
     implementation project(':platform:core')
     implementation project(':platform:aws:ddb')
 
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
     implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
 }

@@ -3,7 +3,7 @@ package com.memecommerce.user.app.auth;
 import com.memecommerce.user.auth.contract.app.PostAuthenticationApplicationServiceV1;
 import com.memecommerce.user.auth.contract.usecase.response.TouchLastLoginUserResponse;
 import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.export.service.UserServiceV1;
+import com.memecommerce.user.port.service.UserServiceV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

@@ -1,11 +1,6 @@
 dependencies {
-    api project(":common:web")
+    implementation project(":user:infra:user-ddb")
     implementation project(':user:domain:user-domain')
-
-    implementation project(":user:contract:auth-contract")
-    implementation project(":user:port:user-export")
-    implementation project(":user:port:auth-export")
-    implementation project(":user:port:auth-port")
-    implementation project(":common:infra")
+    implementation project(":user:port:user-port")
     implementation project(":platform:aws:ddb")
 }

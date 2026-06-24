@@ -1,6 +1,6 @@
 package com.memecommerce.notification.infra.mapper;
 
-import com.memecommerce.notifcation.domain.entity.Notification;
+import com.memecommerce.notification.domain.entity.Notification;
 import com.memecommerce.notification.infra.constants.NotificationDdbConstants;
 import java.util.HashMap;
 import java.util.Map;

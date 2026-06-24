@@ -1,6 +1,5 @@
 package com.memecommerce.order.app.policy.prepare;
 
-import com.memecommerce.common.domain.DomainAssert;
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan.InventoryAction;
 import com.memecommerce.order.app.support.ItemTargetSnapshot;
@@ -12,7 +11,7 @@ import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.PrepareMode;
 import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
-import com.memecommerce.user.contract.snapshot.UserSnapshot;
+import com.memecommerce.user.port.export.snapshot.UserSnapshot;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Optional;
@@ -27,12 +26,6 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
       ItemTargetSnapshot snapshot,
       Optional<Order> existingOrderOpt,
       UserSnapshot userSnapshot) {
-    DomainAssert.requireNonNull("request", request);
-    DomainAssert.requireNonNull("snapshot", snapshot);
-
-    DomainAssert.requireNonBlank("orderedSub", request.getOrderedSub());
-    DomainAssert.requireNonBlank("targetId", request.getTargetId());
-    DomainAssert.requireNonBlank("idempotencyKey", request.getIdempotencyKey());
     OrderAssert.assertPositiveQuantity(request.getQuantity());
 
     RecipientFields recipient = resolveRecipient(request, snapshot, userSnapshot);
@@ -155,7 +148,6 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
     boolean useProfile = Boolean.TRUE.equals(request.getUseProfileShippingInfo());
 
     if (useProfile) {
-      DomainAssert.requireNonNull("userSnapshot", userSnapshot);
 
       String name = userSnapshot.getName();
       String phone = userSnapshot.getPhoneNumber();
@@ -167,16 +159,8 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
         throw new OrderCustomException(OrderExceptionCode.NEED_TO_WRITE_RECIPIENT_FIELDS);
       }
 
-      DomainAssert.requireNonBlank("recipientName(profile)", name);
-      DomainAssert.requireNonBlank("recipientPhoneNumber(profile)", phone);
-      DomainAssert.requireNonBlank("recipientAddress(profile)", addr);
-
       return new RecipientFields(true, name, phone, addr, request.getShippingMemo());
     }
-
-    DomainAssert.requireNonBlank("recipientName", request.getRecipientName());
-    DomainAssert.requireNonBlank("recipientPhoneNumber", request.getRecipientPhoneNumber());
-    DomainAssert.requireNonBlank("recipientAddress", request.getRecipientAddress());
 
     return new RecipientFields(
         false,
@@ -187,8 +171,7 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
   }
 
   private static long calculateServerTotalPrice(ItemTargetSnapshot snapshot, long quantity) {
-    BigDecimal price = DomainAssert.requireNonNull("targetSnapshot.price", snapshot.getPrice());
-    return price.multiply(BigDecimal.valueOf(quantity)).longValueExact();
+    return snapshot.getPrice().multiply(BigDecimal.valueOf(quantity)).longValueExact();
   }
 
   private static HoldInventoryReservationCommand buildReservationCommand(

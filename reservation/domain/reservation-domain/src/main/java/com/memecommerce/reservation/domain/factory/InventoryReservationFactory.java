@@ -1,6 +1,5 @@
 package com.memecommerce.reservation.domain.factory;
 
-import com.memecommerce.reservation.domain.converter.CreateInventoryReservationSpec;
 import com.memecommerce.reservation.domain.entity.InventoryReservation;
 import com.memecommerce.reservation.domain.entity.InventoryReservationStatus;
 import java.time.Clock;
@@ -22,7 +21,7 @@ public final class InventoryReservationFactory {
     Instant expiresAt = now.plus(ttl);
     long ttlToLong = expiresAt.getEpochSecond();
 
-    return InventoryReservation.Builder.builder()
+    return InventoryReservation.builder()
         .orderId(orderId)
         .productId(productId)
         .quantity(quantity)
@@ -34,50 +33,6 @@ public final class InventoryReservationFactory {
         .orderedSub(orderedSub)
         .idempotencyKey(idempotencyKey)
         .ver(null)
-        .build();
-  }
-
-  public InventoryReservation holdFrom(CreateInventoryReservationSpec spec, Clock clock) {
-    Instant now = Instant.now(clock);
-    Instant expiresAt = now.plus(spec.getHoldTtl());
-    long ttl = expiresAt.getEpochSecond();
-
-    return InventoryReservation.Builder.builder()
-        .orderId(spec.getOrderId())
-        .productId(spec.getProductId())
-        .quantity(spec.getQuantity())
-        .status(InventoryReservationStatus.HELD)
-        .createdAt(now)
-        .updatedAt(now)
-        .expiresAt(expiresAt)
-        .ttl(ttl)
-        .orderedSub(spec.getOrderedSub())
-        .idempotencyKey(spec.getIdempotencyKey())
-        .ver(null)
-        .build();
-  }
-
-  public InventoryReservation reholdFrom(
-      InventoryReservation existing,
-      CreateInventoryReservationSpec spec,
-      Clock clock) {
-
-    Instant now = Instant.now(clock);
-    Instant expiresAt = now.plus(spec.getHoldTtl());
-    long ttl = expiresAt.getEpochSecond();
-
-    return InventoryReservation.Builder.builder()
-        .orderId(existing.getOrderId())
-        .productId(existing.getProductId())
-        .quantity(existing.getQuantity())
-        .status(InventoryReservationStatus.HELD)
-        .createdAt(existing.getCreatedAt())
-        .updatedAt(now)
-        .expiresAt(expiresAt)
-        .ttl(ttl)
-        .orderedSub(existing.getOrderedSub())
-        .idempotencyKey(existing.getIdempotencyKey())
-        .ver(existing.getVer())
         .build();
   }
 

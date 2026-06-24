@@ -1,10 +1,10 @@
 package com.memecommerce.notification.infra.mapper;
 
-import com.memecommerce.notifcation.domain.entity.Notification;
-import com.memecommerce.notifcation.domain.entity.NotificationAudienceType;
-import com.memecommerce.notifcation.domain.entity.NotificationChannel;
-import com.memecommerce.notifcation.domain.entity.NotificationSeverity;
-import com.memecommerce.notifcation.domain.entity.NotificationStatus;
+import com.memecommerce.notification.domain.entity.Notification;
+import com.memecommerce.notification.domain.entity.NotificationAudienceType;
+import com.memecommerce.notification.domain.entity.NotificationChannel;
+import com.memecommerce.notification.domain.entity.NotificationSeverity;
+import com.memecommerce.notification.domain.entity.NotificationStatus;
 import com.memecommerce.notification.infra.constants.NotificationDdbConstants;
 import java.time.Instant;
 import java.util.Map;
@@ -14,7 +14,7 @@ public class NotificationItemMapper {
   public static Notification toDomain(Map<String, AttributeValue> item) {
     if (item == null || item.isEmpty()) return null;
 
-    return Notification.Builder.builder()
+    return Notification.builder()
         .id(readS(item, NotificationDdbConstants.FIELD_ID))
         .sourceEventId(readS(item, NotificationDdbConstants.FIELD_SOURCE_EVENT_ID))
         .sourceDomain(readS(item, NotificationDdbConstants.FIELD_SOURCE_DOMAIN))

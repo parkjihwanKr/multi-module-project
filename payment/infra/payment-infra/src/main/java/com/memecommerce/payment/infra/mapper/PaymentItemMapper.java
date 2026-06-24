@@ -6,9 +6,7 @@ import com.memecommerce.payment.domain.entity.PaymentStatus;
 import com.memecommerce.payment.domain.entity.RefundStatus;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
-import com.memecommerce.payment.infra.constants.PaymentDdbExpressions;
 import com.memecommerce.payment.infra.constants.PaymentDdbSchema;
-import com.memecommerce.payment.infra.constants.PaymentDdbTokens;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
@@ -27,7 +25,7 @@ public abstract class PaymentItemMapper {
       throw new PaymentCustomException(PaymentExceptionCode.NOT_FOUND);
     }
 
-    return Payment.Builder.builder()
+    return Payment.builder()
         .id(id)
         .targetType(
             com.memecommerce.payment.domain.entity.PaymentTargetType.from(
