@@ -2,7 +2,7 @@ dependencies {
     api project(':meme-emoji:infra:meme-emoji-ddb-infra')
     implementation project(':meme-emoji:port:meme-emoji-port')
 
-    implementation project(':platform:core')
+    
     implementation project(':platform:aws:ddb')
     implementation project(':common:utils')
     implementation project(

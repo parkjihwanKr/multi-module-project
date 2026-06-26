@@ -1,9 +1,9 @@
 package com.memecommerce.product.app.cleanup;
 
-import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.port.usecase.command.product.CreateProductFilesCommand;
-import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
-import com.memecommerce.file.port.usecase.command.product.ReplaceProductFilesCommand;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
+import com.memecommerce.file.port.export.usecase.command.product.CreateProductFilesCommand;
+import com.memecommerce.file.port.export.usecase.command.product.EnqueueProductFileCleanupCommand;
+import com.memecommerce.file.port.export.usecase.command.product.ReplaceProductFilesCommand;
 import com.memecommerce.product.contract.usecase.request.CreateProductDraftRequest;
 import com.memecommerce.product.contract.usecase.request.PatchProductRequest;
 import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;

@@ -4,25 +4,21 @@ plugins {
 }
 
 dependencies {
-    api project(':common:error')
     api project(":file:api:file-api")
-    implementation project(":file:port:file-port")
     implementation project(":file:wiring:file-wiring")
-    implementation project(":user:port:user-port")
+    implementation project(":user:port:user-export")
+    implementation project(':user:wiring:user-export-wiring')
 
-    implementation project(":platform:lambda:http")
-    implementation project(":platform:lambda:ddb")
-    implementation project(':platform:core')
-    implementation project(':user:wiring:user-wiring')
+    // JsonMapperFactory DI
+    implementation project(":common:error")
+    api project(':platform:json')
+    implementation project(':platform:lambda:http-contract')
+    implementation project(':platform:lambda:http')
+    implementation project(':platform:lambda:http-auth')
 
-    implementation project(':common:web')
+    // valid - api 모듈 -> common:api 존재
+    // implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
 
-    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
-    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
-
-    implementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"
-    implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2"
-
-    // valid
-    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
 }

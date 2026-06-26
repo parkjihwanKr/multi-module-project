@@ -25,9 +25,24 @@ public class PreTokenGenerationHandler implements
           CognitoUserPoolConstants.Attr.CUSTOM_ROLE,
           CognitoUserPoolConstants.Role.DEFAULT_ROLE);
 
-      context.getLogger().log("sub : " + sub + " email : " + email);
+      String nickname = userAttributes.getOrDefault(
+          CognitoUserPoolConstants.Attr.CUSTOM_NICKNAME,
+          "");
+
+      String pubId = userAttributes.getOrDefault(
+          CognitoUserPoolConstants.Attr.CUSTOM_PUB_ID,
+          "");
+
+      context.getLogger().log(
+          "sub : " + sub + " email : " + email + " role : " + role
+              + " nickname : " + nickname + " pubId : " + pubId);
 
       Map<String, Object> response = (Map<String, Object>) event.get("response");
+      if (response == null) {
+        response = new HashMap<>();
+        event.put("response", response);
+      }
+
       Map<String, Object> claimsOverrideDetails =
           (Map<String, Object>) response.get("claimsOverrideDetails");
 
@@ -46,8 +61,10 @@ public class PreTokenGenerationHandler implements
 
       // 커스텀 클레임 주입
       claimsToAddOrOverride.put(CognitoUserPoolConstants.Claims.USER_ID, sub);
-      claimsToAddOrOverride.put(CognitoUserPoolConstants.Claims.ROLE, role);
       claimsToAddOrOverride.put(CognitoUserPoolConstants.Claims.EMAIL, email);
+      claimsToAddOrOverride.put(CognitoUserPoolConstants.Claims.ROLE, role);
+      claimsToAddOrOverride.put(CognitoUserPoolConstants.Claims.NICKNAME, nickname);
+      claimsToAddOrOverride.put(CognitoUserPoolConstants.Claims.PUB_ID, pubId);
 
       context.getLogger().log("claimsOverrideDetails : " + claimsOverrideDetails);
     } catch (Exception e) {
@@ -58,7 +75,6 @@ public class PreTokenGenerationHandler implements
     context.getLogger().log(
         "[PreToken] entire time : " + (entire_t1 - entire_t0) / 1_000_000);
 
-    // 수정된 event 반환
     return event;
   }
 }

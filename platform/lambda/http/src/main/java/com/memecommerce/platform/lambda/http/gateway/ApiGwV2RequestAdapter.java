@@ -1,13 +1,12 @@
 package com.memecommerce.platform.lambda.http.gateway;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
-import com.memecommerce.common.web.gateway.GatewayHttpRequest;
+import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * ?�당 ?�이로드
  * https://docs.aws.amazon.com/ko_kr/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html
  * HTTP API(v2)
  * - 메서드 requestContext.http.method

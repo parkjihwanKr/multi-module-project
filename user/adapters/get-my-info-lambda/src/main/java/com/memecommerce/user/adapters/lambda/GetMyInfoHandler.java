@@ -4,15 +4,13 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.common.web.gateway.GatewayHttpRequest;
-import com.memecommerce.common.web.gateway.GatewayHttpResponse;
-import com.memecommerce.common.web.response.StandardResponse;
-import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
 import com.memecommerce.user.contract.app.GetMyInfoApplicationServiceV1;
 import com.memecommerce.user.contract.usecase.response.GetUserResponse;
 import com.memecommerce.user.wiring.getmyinfo.GetMyInfoWiring;
@@ -41,10 +39,6 @@ public class GetMyInfoHandler
     GatewayHttpRequest request = new ApiGwV2RequestAdapter(event);
     log.info("[GetMyInfo] request adapted. elapsedMs={}", elapsedMillis(startedAtNanos));
     try {
-      if ("OPTIONS".equalsIgnoreCase(request.method())) {
-        return GatewayResponsesV2.toGateway(GatewayHttpResponse.noContentWithCreds());
-      }
-
       String sub = AuthClaims.extractSub(request);
       if (sub == null || sub.isBlank()) {
         return ApiErrorResponses.forbidden(

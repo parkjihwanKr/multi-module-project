@@ -4,18 +4,18 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
+import com.memecommerce.order.infra.mapper.OrderMapAttr;
 import com.memecommerce.order.infra.outbox.OrderOutboxStatus;
 import com.memecommerce.order.infra.outbox.OrderOutboxType;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
-import com.memecommerce.order.port.usecase.outbox.reqeust.ConsumeOrderOutboxRequest;
 import com.memecommerce.order.port.usecase.outbox.command.OrderOutboxConsumeMessage;
 import com.memecommerce.order.port.usecase.outbox.command.OrderOutboxStreamRecord;
 import com.memecommerce.order.port.usecase.outbox.command.PublishOrderOutboxToQueueCommand;
+import com.memecommerce.order.port.usecase.outbox.reqeust.ConsumeOrderOutboxRequest;
 import com.memecommerce.order.port.usecase.outbox.result.ConsumeOrderOutboxMessageResult;
-import com.memecommerce.platform.core.map.ObjMapAttr;
-import com.memecommerce.platform.core.sqs.SqsPublishTargets;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
+import com.memecommerce.platform.aws.sqs.SqsPublishTargets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
@@ -50,8 +50,8 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
       String type = r.type();
       String status = r.status();
 
-      if (ObjMapAttr.isBlank(id) || ObjMapAttr.isBlank(orderId)
-          || ObjMapAttr.isBlank(type) || ObjMapAttr.isBlank(status))
+      if (OrderMapAttr.isBlank(id) || OrderMapAttr.isBlank(orderId)
+          || OrderMapAttr.isBlank(type) || OrderMapAttr.isBlank(status))
         continue;
 
       // 
@@ -78,14 +78,11 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
             "id", id, "orderId", orderId,
             "type", type, "status", status);
 
-      // 
       String groupId = SqsPublishTargets.group(type, orderId);
       String dedupId = SqsPublishTargets.dedup(id);
 
-      // 1) SQS publish
       publisher.publish(queueUrl, payload, groupId, dedupId);
 
-      // 
       orderTxnRepository.markOutboxPublished(id, Instant.now(clock));
     }
   }
@@ -101,12 +98,12 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
       Map<String, Object> envelope = msg.envelope();
       if (envelope == null || envelope.isEmpty()) continue;
 
-      String type = ObjMapAttr.asString(envelope.get("type"));
-      String id = ObjMapAttr.asString(envelope.get("id"));
-      String orderId = ObjMapAttr.asString(envelope.get("orderId"));
+      String type = OrderMapAttr.asString(envelope.get("type"));
+      String id = OrderMapAttr.asString(envelope.get("id"));
+      String orderId = OrderMapAttr.asString(envelope.get("orderId"));
 
-      if (ObjMapAttr.isBlank(type) || ObjMapAttr.isBlank(id) || ObjMapAttr.isBlank(orderId)) {
-        if (!ObjMapAttr.isBlank(id)) {
+      if (OrderMapAttr.isBlank(type) || OrderMapAttr.isBlank(id) || OrderMapAttr.isBlank(orderId)) {
+        if (!OrderMapAttr.isBlank(id)) {
           orderTxnRepository.markOutboxFailed(id, "Invalid envelope fields", Instant.now(clock));
         }
         continue;
@@ -163,23 +160,23 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
     Map<String, Object> payload = normalizePayload(message.envelope());
 
     // 
-    String outboxId = ObjMapAttr.s(payload, "id");
-    String orderId = ObjMapAttr.s(payload, "orderId");
-    String productId = ObjMapAttr.s(payload, "productId");
-    String type = ObjMapAttr.s(payload, "type");
+    String outboxId = OrderMapAttr.s(payload, "id");
+    String orderId = OrderMapAttr.s(payload, "orderId");
+    String productId = OrderMapAttr.s(payload, "productId");
+    String type = OrderMapAttr.s(payload, "type");
 
     return ConsumeOrderOutboxMessageResult.builder()
         .outboxId(outboxId)
         .orderId(orderId)
         .productId(productId)
         .type(type)
-        .idempotencyKey(ObjMapAttr.s(payload, "idempotencyKey"))
-        .orderedSub(ObjMapAttr.s(payload, "orderedSub"))
-        .reservedQty(ObjMapAttr.lng(payload, "reservedQty"))
-        .inventoryAction(ObjMapAttr.s(payload, "inventoryAction"))
-        .appliedDelta(ObjMapAttr.lng(payload, "appliedDelta"))
-        .invRollbackFailed(ObjMapAttr.bool(payload, "invRollbackFailed"))
-        .holdRollbackFailed(ObjMapAttr.bool(payload, "holdRollbackFailed"))
+        .idempotencyKey(OrderMapAttr.s(payload, "idempotencyKey"))
+        .orderedSub(OrderMapAttr.s(payload, "orderedSub"))
+        .reservedQty(OrderMapAttr.lng(payload, "reservedQty"))
+        .inventoryAction(OrderMapAttr.s(payload, "inventoryAction"))
+        .appliedDelta(OrderMapAttr.lng(payload, "appliedDelta"))
+        .invRollbackFailed(OrderMapAttr.bool(payload, "invRollbackFailed"))
+        .holdRollbackFailed(OrderMapAttr.bool(payload, "holdRollbackFailed"))
         .build();
   }
 
@@ -221,22 +218,22 @@ public class OrderOutboxProcessorServiceImplV1 implements OrderOutboxProcessorSe
 
   private void handlePrepareCompensate(Map<String, Object> payload) {
     // 
-    String outboxId = ObjMapAttr.s(payload, "id");
-    String orderId = ObjMapAttr.s(payload, "orderId");
-    String orderedSub = ObjMapAttr.s(payload, "orderedSub");
-    String idempotencyKey = ObjMapAttr.s(payload, "idempotencyKey");
-    String productId = ObjMapAttr.s(payload, "productId");
+    String outboxId = OrderMapAttr.s(payload, "id");
+    String orderId = OrderMapAttr.s(payload, "orderId");
+    String orderedSub = OrderMapAttr.s(payload, "orderedSub");
+    String idempotencyKey = OrderMapAttr.s(payload, "idempotencyKey");
+    String productId = OrderMapAttr.s(payload, "productId");
 
     // 
-    boolean invRollbackFailed = ObjMapAttr.bool(payload, "invRollbackFailed");
-    boolean holdRollbackFailed = ObjMapAttr.bool(payload, "holdRollbackFailed");
+    boolean invRollbackFailed = OrderMapAttr.bool(payload, "invRollbackFailed");
+    boolean holdRollbackFailed = OrderMapAttr.bool(payload, "holdRollbackFailed");
 
     // 
-    long appliedDelta = ObjMapAttr.lng(payload, "appliedDelta");
+    long appliedDelta = OrderMapAttr.lng(payload, "appliedDelta");
     // 
-    long reservedQty = ObjMapAttr.lng(payload, "reservedQty");
+    long reservedQty = OrderMapAttr.lng(payload, "reservedQty");
 
-    if (ObjMapAttr.isBlank(orderId) || ObjMapAttr.isBlank(productId)) {
+    if (OrderMapAttr.isBlank(orderId) || OrderMapAttr.isBlank(productId)) {
       throw new IllegalArgumentException(
           "prepare-compensate payload missing fields. id=" + outboxId);
     }

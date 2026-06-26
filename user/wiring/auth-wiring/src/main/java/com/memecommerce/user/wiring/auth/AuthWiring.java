@@ -2,8 +2,7 @@ package com.memecommerce.user.wiring.auth;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.user.app.auth.AuthApplicationServiceImplV1;
@@ -62,8 +61,9 @@ public final class AuthWiring {
     return AwsClients.DDB;
   }
 
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
-    return PlatformClocks.utc();
+    return UTC_CLOCK;
   }
 
   private static ObjectMapper objectMapper() {

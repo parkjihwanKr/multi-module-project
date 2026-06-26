@@ -13,7 +13,7 @@ import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;

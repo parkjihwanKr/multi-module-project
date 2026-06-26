@@ -7,19 +7,17 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.common.web.gateway.GatewayHttpRequest;
-import com.memecommerce.common.web.gateway.GatewayHttpResponse;
-import com.memecommerce.common.web.response.StandardResponse;
-import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.file.wiring.FileWiring;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.file.wiring.export.FileExportWiring;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.json.JsonMapperFactory;
+import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
 import com.memecommerce.user.api.converter.UserApiConverter;
 import com.memecommerce.user.api.dto.UserRequestDto;
 import com.memecommerce.user.api.dto.UserRequestDto.PatchOneDto;
@@ -44,7 +42,7 @@ public class PatchMyInfoHandler
   private final UserApplicationServiceV1 userApplicationService;
 
   public PatchMyInfoHandler() {
-    this(UserWiring.applicationService(FileWiring.useOutboundPort()));
+    this(UserWiring.applicationService(FileExportWiring.outboundPort()));
   }
 
   public PatchMyInfoHandler(UserApplicationServiceV1 userApplicationService){
@@ -60,10 +58,6 @@ public class PatchMyInfoHandler
       // 1) 메서드/헤더 검증(선택)
       String method = event.getRequestContext() != null
           ? event.getRequestContext().getHttp().getMethod() : null;
-      // 1-1 Preflight 처리
-      if ("OPTIONS".equalsIgnoreCase(req.method()))
-        return GatewayResponsesV2.toGateway(
-            GatewayHttpResponse.noContentWithCreds());
       if (method != null && !method.equalsIgnoreCase("PATCH"))
         return ApiErrorResponses.forbidden(
             GlobalExceptionCode.NOT_ALLOWED_HTTP_METHOD.getErrorCode(),
@@ -102,8 +96,7 @@ public class PatchMyInfoHandler
           e.getErrorCode(), e.getMessage(), t0);
     } catch (Exception e) {
       log.error("PatchMyInfoHandler error : {}", e.toString());
-      return GatewayResponsesV2.toGateway(
-          GatewayHttpResponse.jsonError(500, "SERVER_ERROR", e.getMessage()));
+      return ApiErrorResponses.badRequest("SERVER-ERROR", e.getMessage(), t0);
     }
   }
 }

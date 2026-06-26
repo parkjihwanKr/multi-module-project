@@ -1,6 +1,5 @@
 package com.memecommerce.file.port.usecase.result;
 
-import java.util.List;
 import java.util.Map;
 import lombok.Builder;
 import lombok.Getter;
@@ -17,9 +16,5 @@ public class PresignResult {
         .key(key)
         .headers(headers)
         .build();
-  }
-
-  public static PresignResult batch(List<PresignResult> items){
-    return null;
   }
 }

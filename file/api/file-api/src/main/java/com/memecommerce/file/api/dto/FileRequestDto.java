@@ -1,6 +1,5 @@
 package com.memecommerce.file.api.dto;
 
-import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -33,7 +32,7 @@ public class FileRequestDto {
     @NotBlank(message = "filename은 필수입니다.")
     private String filename;
 
-    @JsonAlias({"contentType", "mimeType"})
+    // @JsonAlias({"contentType", "mimeType"})
     private String mimeType;
 
     @NotNull(message = "size는 필수입니다.")

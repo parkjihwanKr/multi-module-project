@@ -1,0 +1,10 @@
+dependencies {
+    implementation project(":file:infra:file-ddb-infra")
+    implementation project(":file:port:file-event-port")
+    implementation project(":file:infra:file-outbox-infra")
+    implementation project(":file:infra:file-infra")
+    // implementation project(":common:types")
+    implementation project(":common:port")
+    implementation project(":platform:aws:s3")
+    implementation project(":platform:aws:sqs")
+}

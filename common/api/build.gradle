@@ -7,7 +7,6 @@ version = '1.0.0'
 
 dependencies {
     api 'jakarta.validation:jakarta.validation-api:3.0.2'
-    implementation 'software.amazon.awssdk:http-client-spi'
 }
 
 java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }

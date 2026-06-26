@@ -6,7 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.usecase.request.DeleteMemeRequest;
 import com.memecommerce.common.error.response.ErrorCode;
@@ -19,10 +19,6 @@ import java.util.Objects;
 
 // Lambda Func name : restore-meme-adapters-${DeployEnv}
 // Route Path : PATCH /v1/memes/{id}
-
-/**
- * 二쇰Ц???占쎈즺???占쏀깭??二쇰Ц??'??占쏙옙'?占쎈뒗 硫붿꽌??
- * */
 public class RestoreMemeHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 

@@ -7,7 +7,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
 import com.memecommerce.memeemoji.port.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.common.error.response.ErrorCode;

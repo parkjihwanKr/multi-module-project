@@ -6,8 +6,8 @@ import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
-import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
+import com.memecommerce.file.port.export.snapshot.FileSnapshot;
 import com.memecommerce.user.port.export.snapshot.UserFileIdentitySnapshot;
 import java.util.List;
 

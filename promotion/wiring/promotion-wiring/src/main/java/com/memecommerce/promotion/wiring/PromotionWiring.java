@@ -8,7 +8,6 @@ import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.aws.scheduler.SchedulerClients;
-import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import com.memecommerce.promotion.app.ApplyPromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.ConfirmPromotionPaymentApplicationServiceImplV1;
@@ -140,10 +139,11 @@ public final class PromotionWiring {
       cachedDailyPerformanceApplicationService;
   private static volatile PromotionSchedulerServiceV1 cachedSchedulerService;
   private static volatile PromotionQueryOutboundPortV1 cachedQueryOutboundPort;
-
   private static DynamoDbClient ddb() { return AwsClients.DDB; }
-  private static Clock clock() { return PlatformClocks.utc(); }
-
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
+  private static Clock clock() {
+    return UTC_CLOCK;
+  }
   private static PromotionSchedulerServiceV1 schedulerService() {
     PromotionSchedulerServiceV1 local = cachedSchedulerService;
     if (local != null) return local;

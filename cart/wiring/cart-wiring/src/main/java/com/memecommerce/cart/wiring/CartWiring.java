@@ -26,7 +26,6 @@ import com.memecommerce.cart.port.service.CartQueryServiceV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
@@ -66,8 +65,9 @@ public class CartWiring {
     }
   }
 
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
-    return PlatformClocks.utc();
+    return UTC_CLOCK;
   }
 
   public static CartFactory factory() {

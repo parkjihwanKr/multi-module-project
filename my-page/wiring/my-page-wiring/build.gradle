@@ -10,7 +10,7 @@ dependencies {
     implementation project(":cart:port:cart-port")
     implementation project(":promotion:port:promotion-port")
     
-    implementation project(':platform:core')
+    
     implementation project(':platform:aws:ddb')
 
     implementation 'jakarta.validation:jakarta.validation-api:3.0.2'

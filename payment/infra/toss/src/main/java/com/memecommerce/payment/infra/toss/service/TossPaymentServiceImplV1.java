@@ -1,6 +1,25 @@
 package com.memecommerce.payment.infra.toss.service;
 
-import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.*;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_AMOUNT;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_APPROVED_AT;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_CANCELED_AT;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_CANCELS;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_CANCEL_AMOUNT;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_CANCEL_REASON;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_CANCEL_STATUS;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_CODE;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_COUNTRY;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_CURRENCY;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_MESSAGE;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_METHOD;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_ORDER_ID;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_PAYMENT_KEY;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_RECEIPT;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_STATUS;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.FIELD_TAX_FREE_AMOUNT;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.META_HTTP_STATUS;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.META_PARSE_ERROR;
+import static com.memecommerce.payment.infra.constants.TossPaymentsConstants.META_RAW;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -10,7 +29,7 @@ import com.memecommerce.payment.port.usecase.command.provider.toss.CancelTossPay
 import com.memecommerce.payment.port.usecase.command.provider.toss.ConfirmTossPaymentCommand;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
 import com.memecommerce.payment.port.usecase.result.provider.RefundProviderResult;
-import com.memecommerce.platform.core.json.JsonNodes;
+import com.memecommerce.platform.json.JsonNodes;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

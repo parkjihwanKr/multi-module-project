@@ -43,7 +43,6 @@ import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.comment.port.service.CommentTxnServiceV1;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
@@ -86,9 +85,9 @@ public final class CommentWiring {
   public static DynamoDbClient dynamoDbClient() {
     return AwsClients.DDB;
   }
-
-  public static Clock clock(){
-    return PlatformClocks.utc();
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
+  private static Clock clock() {
+    return UTC_CLOCK;
   }
 
   public static CommentFactory factory() {

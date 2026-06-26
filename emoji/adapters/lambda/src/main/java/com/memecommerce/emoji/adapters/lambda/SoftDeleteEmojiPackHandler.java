@@ -8,7 +8,7 @@ import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emotion.api.converter.EmojiApiConverter;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;

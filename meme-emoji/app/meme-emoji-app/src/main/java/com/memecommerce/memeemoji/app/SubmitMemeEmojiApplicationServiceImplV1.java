@@ -2,9 +2,9 @@ package com.memecommerce.memeemoji.app;
 
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
-import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.port.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
-import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
+import com.memecommerce.file.port.export.snapshot.FileSnapshot;
+import com.memecommerce.file.port.export.usecase.command.memeemoji.CreateMemeEmojiImageCommand;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiImageRefAssembler;
@@ -20,6 +20,7 @@ import com.memecommerce.memeemoji.port.usecase.request.SubmitMemeEmojiFinalsRequ
 import com.memecommerce.memeemoji.port.usecase.response.SubmitMemeEmojiFinalsResponse;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
+import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
@@ -99,7 +100,7 @@ public class SubmitMemeEmojiApplicationServiceImplV1 implements
                 fileSnapshot.getBucket(),
                 fileSnapshot.getKey(),
                 fileSnapshot.getContentType(),
-                fileSnapshot.getCreatedAt(),
+                Instant.parse(fileSnapshot.getCreatedAt()),
                 fileSnapshot.getSize()))
             .toList());
   }

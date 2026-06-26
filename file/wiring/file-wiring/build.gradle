@@ -1,14 +1,11 @@
 dependencies {
-    implementation project(":file:infra:file-infra")
     implementation project(":file:port:file-port")
     implementation project(":file:app:file-app")
-    implementation project(":file:domain:file-domain")
+    implementation project(":file:infra:file-s3-infra")
+    implementation project(":file:contract:file-contract")
 
     implementation project(":common:port")
     implementation project(":user:port:user-export")
-
-    implementation project(":platform:core")
+    
     implementation project(":platform:aws:s3")
-    implementation project(":platform:aws:sqs")
-    implementation project(":platform:aws:ddb")
 }

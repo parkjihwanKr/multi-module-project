@@ -7,17 +7,17 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.commerce.catalog.outbox.wiring.CommerceCatalogOutboxWiring;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.common.web.response.StandardResponse;
-import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.file.wiring.FileWiring;
+import com.memecommerce.file.wiring.export.FileExportWiring;
 import com.memecommerce.inventory.wiring.InventoryWiring;
-import com.memecommerce.notification.adapters.lambda.wiring.NotificationWiring;
+import com.memecommerce.notification.wiring.NotificationWiring;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
@@ -39,7 +39,7 @@ public class GetProductSummaryPageHandler
   public GetProductSummaryPageHandler() {
     this(ProductWiring.productApplicationService(
         UserExportWiring.useOutboundPort(),
-        FileWiring.useOutboundPort(),
+        FileExportWiring.outboundPort(),
         NotificationWiring.commandOutboundPort(),
         InventoryWiring.inventoryQueryOutboundPort(),
         CommerceCatalogOutboxWiring.outboundPort()

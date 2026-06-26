@@ -1,0 +1,4 @@
+dependencies {
+    implementation project(":file:port:file-port")
+    implementation project(":platform:aws:s3")
+}

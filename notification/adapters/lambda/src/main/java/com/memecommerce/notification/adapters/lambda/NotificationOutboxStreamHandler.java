@@ -4,7 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
 import com.memecommerce.notification.adapters.lambda.converter.NotificationOutboxStreamCommandConverter;
-import com.memecommerce.notification.adapters.lambda.wiring.NotificationWiring;
+import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.notification.port.app.NotificationEventApplicationServiceV1;
 import com.memecommerce.notification.port.usecase.outbox.PublishNotificationOutboxToQueueCommand;
 import java.util.Objects;

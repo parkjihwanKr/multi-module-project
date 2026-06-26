@@ -35,8 +35,8 @@ import com.memecommerce.emoji.port.usecase.response.PatchEmojiResponse;
 import com.memecommerce.emoji.port.usecase.response.ReplacePrimaryEmojiImageResponse;
 import com.memecommerce.emoji.port.usecase.result.ApproveEmojiTxnResult;
 import com.memecommerce.emoji.port.usecase.result.PatchEmojiPackTxnResult;
-import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
+import com.memecommerce.file.port.export.snapshot.FileSnapshot;
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.export.snapshot.UserFileIdentitySnapshot;
@@ -214,9 +214,10 @@ public class PatchEmojiApplicationServiceImplV1 implements PatchEmojiApplication
         PatchEmojiImageCommandSupport.findTargetImageRef(before, request.getImageId());
 
     // 5) 교체할 신규 이미지 파일 생성
-    List<FileSnapshot> newFileSnapshots = fileOutboundPort.createEmojiImageFiles(
-        EmojiFileCommandSupport.toCreateEmojiFileCommandForPatchImage(
-            userFileIdentitySnapshot, request));
+    List<FileSnapshot> newFileSnapshots
+        = fileOutboundPort.createEmojiImageFiles(
+            EmojiFileCommandSupport.toCreateEmojiFileCommandForPatchImage(
+                userFileIdentitySnapshot, request));
 
     // 6) 생성된 파일 결과 검증
     policies.validatePatchImageCreatedFileSnapshots(newFileSnapshots);

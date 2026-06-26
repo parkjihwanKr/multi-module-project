@@ -6,7 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse.BatchItemFailure;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.memecommerce.notification.adapters.lambda.converter.NotificationOutboxConsumeConverter;
-import com.memecommerce.notification.adapters.lambda.wiring.NotificationWiring;
+import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.notification.port.app.NotificationEventApplicationServiceV1;
 import com.memecommerce.notification.port.usecase.sqs.event.NotificationOutboxQueueMessage;
 import java.util.ArrayList;

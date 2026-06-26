@@ -1,6 +1,6 @@
 package com.memecommerce.product.app.cleanup;
 
-import com.memecommerce.file.port.usecase.command.product.EnqueueProductFileCleanupCommand;
+import com.memecommerce.file.port.export.usecase.command.product.EnqueueProductFileCleanupCommand;
 
 public record ProductFileWork(
     EnqueueProductFileCleanupCommand cleanupHandle

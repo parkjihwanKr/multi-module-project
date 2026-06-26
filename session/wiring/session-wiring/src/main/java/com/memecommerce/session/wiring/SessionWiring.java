@@ -1,22 +1,21 @@
 package com.memecommerce.session.wiring;
 
-import com.memecomerce.session.infra.export.SessionCommandOutboundPortImplV1;
-import com.memecomerce.session.infra.export.SessionQueryOutboundPortImplV1;
 import com.memecomerce.session.infra.crypto.KmsSessionRefreshTokenCipher;
 import com.memecomerce.session.infra.crypto.SessionRefreshTokenCipher;
+import com.memecomerce.session.infra.export.SessionCommandOutboundPortImplV1;
+import com.memecomerce.session.infra.export.SessionQueryOutboundPortImplV1;
 import com.memecomerce.session.infra.repository.SessionRepositoryImplV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.session.domain.factory.SessionFactory;
 import com.memecommerce.session.domain.exception.SessionCustomException;
 import com.memecommerce.session.domain.exception.SessionExceptionCode;
+import com.memecommerce.session.domain.factory.SessionFactory;
 import com.memecommerce.session.domain.validator.SessionValidator;
 import com.memecommerce.session.port.export.SessionCommandOutboundPortV1;
 import com.memecommerce.session.port.export.SessionQueryOutboundPortV1;
 import com.memecommerce.session.port.repository.SessionRepositoryV1;
-import com.memecommerce.platform.core.time.PlatformClocks;
 import java.time.Clock;
-import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.kms.KmsClient;
 
 public final class SessionWiring {
@@ -35,8 +34,9 @@ public final class SessionWiring {
     return AwsClients.DDB;
   }
 
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
-    return PlatformClocks.utc();
+    return UTC_CLOCK;
   }
 
   private static KmsClient kmsClient() {

@@ -24,7 +24,7 @@ import com.memecommerce.commerce.catalog.port.service.CommerceCatalogCommandServ
 import com.memecommerce.commerce.catalog.port.service.CommerceCatalogQueryServiceV1;
 import com.memecommerce.commerce.catalog.port.usecase.provider.CommerceCatalogSearchProvider;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;

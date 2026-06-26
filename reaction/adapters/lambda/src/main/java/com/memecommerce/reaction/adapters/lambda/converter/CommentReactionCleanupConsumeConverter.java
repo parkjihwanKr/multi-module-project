@@ -2,7 +2,7 @@ package com.memecommerce.reaction.adapters.lambda.converter;
 
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.reaction.port.usecase.sqs.event.CommentReactionCleanupQueueMessage;
 
 public final class CommentReactionCleanupConsumeConverter {

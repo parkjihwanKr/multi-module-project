@@ -10,7 +10,7 @@ import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.meme.api.converter.MemeApiConverter;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.usecase.request.GetMemeListRequest;
@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 // Route Path :
 // - GET /v1/memes?status=ACTIVE&order=latest&cursor=...&size=20
 // - GET /v1/memes?status=ACTIVE&order=oldest&cursor=...&size=20
-// - opt filters : '가?�다 ?? ?�렬 (??존재), '최신??(??존재),
+
 @Slf4j
 public class GetMemeListHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {

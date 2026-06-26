@@ -14,8 +14,8 @@ import com.memecommerce.commerce.catalog.wiring.CatalogWiring;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.wiring.EmojiWiring;
-import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.wiring.FileWiring;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
+import com.memecommerce.file.wiring.export.FileExportWiring;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.inventory.wiring.InventoryWiring;
@@ -26,8 +26,8 @@ import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
 import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
 import com.memecommerce.mypage.wiring.MyPageWiring;
-import com.memecommerce.notification.adapters.lambda.wiring.NotificationWiring;
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
+import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.order.port.app.CheckoutOrderApplicationServiceV1;
 import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
@@ -94,7 +94,7 @@ public final class PlatformWiring {
     if (cachedFileOutboundPort != null) return cachedFileOutboundPort;
     synchronized (PlatformWiring.class) {
       if (cachedFileOutboundPort == null)
-        cachedFileOutboundPort = FileWiring.useOutboundPort();
+        cachedFileOutboundPort = FileExportWiring.outboundPort();
       return cachedFileOutboundPort;
     }
   }

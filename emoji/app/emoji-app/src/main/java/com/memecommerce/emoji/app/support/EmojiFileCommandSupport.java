@@ -2,8 +2,8 @@ package com.memecommerce.emoji.app.support;
 
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageFileRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
-import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileCommand;
-import com.memecommerce.file.port.usecase.command.emoji.CreateEmojiFileItemCommand;
+import com.memecommerce.file.port.export.usecase.command.emoji.CreateEmojiFileCommand;
+import com.memecommerce.file.port.export.usecase.command.emoji.CreateEmojiFileItemCommand;
 import com.memecommerce.user.port.export.snapshot.UserFileIdentitySnapshot;
 import java.util.ArrayList;
 import java.util.List;

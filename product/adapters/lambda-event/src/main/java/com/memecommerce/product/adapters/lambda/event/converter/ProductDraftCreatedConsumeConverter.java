@@ -2,7 +2,7 @@ package com.memecommerce.product.adapters.lambda.event.converter;
 
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.product.contract.event.ProductDraftCreatedQueueMessage;
 
 public final class ProductDraftCreatedConsumeConverter {

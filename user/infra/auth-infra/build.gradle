@@ -1,7 +1,10 @@
 dependencies {
-    implementation project(":common:web")
     implementation project(":user:infra:user-ddb")
     implementation project(":user:contract:auth-contract")
     implementation project(":user:port:auth-port")
     implementation project(":user:port:cognito-port")
+
+    implementation project(":platform:json")
+    implementation project(":platform:jwt")
+    implementation project(":platform:aws:cognito")
 }

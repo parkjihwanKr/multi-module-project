@@ -3,9 +3,8 @@ dependencies {
     api project(":file:infra:file-ddb-infra")
     implementation project(':common:port')
     implementation project(':platform:aws:ddb')
-    implementation project(':platform:core')
+    
     implementation project(':platform:aws:s3')
-    implementation project(':platform:aws:sqs')
 
     // jackson
     implementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"

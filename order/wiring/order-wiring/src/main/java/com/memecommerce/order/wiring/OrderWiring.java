@@ -65,8 +65,7 @@ import com.memecommerce.payment.port.export.PaymentRefundOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.product.port.export.service.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
@@ -137,10 +136,10 @@ public class OrderWiring {
     }
   }
 
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
-    return PlatformClocks.utc();
+    return UTC_CLOCK;
   }
-
   private static ObjectMapper objectMapper() {
     ObjectMapper local = cachedObjectMapper;
     if (local != null) return local;

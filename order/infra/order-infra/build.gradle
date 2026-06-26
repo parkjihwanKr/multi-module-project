@@ -3,7 +3,7 @@ dependencies {
     api project(':order:infra:order-ddb-infra')
     implementation project(':order:port:order-port')
 
-    implementation project(':platform:core')
+    
     implementation project(':platform:aws:sqs')
     implementation project(':common:utils')
 

@@ -2,11 +2,10 @@ package com.memecommerce.product.wiring;
 
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
 import com.memecommerce.common.utils.ProfanityFilter;
-import com.memecommerce.file.port.export.FileOutboundPortV1;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.product.app.ApproveRejectProductApplicationServiceImplV1;
 import com.memecommerce.product.app.CheckProductApplicationServiceImplV1;
 import com.memecommerce.product.app.CreateProductApplicationServiceImplV1;
@@ -14,6 +13,7 @@ import com.memecommerce.product.app.DeleteProductApplicationServiceImplV1;
 import com.memecommerce.product.app.GetProductApplicationServiceImplV1;
 import com.memecommerce.product.app.PatchProductApplicationServiceImplV1;
 import com.memecommerce.product.app.ProductApplicationServiceImplV1;
+import com.memecommerce.product.app.access.ProductDeletedAccessPolicy;
 import com.memecommerce.product.app.cleanup.ProductFileCleanupCoordinator;
 import com.memecommerce.product.app.composer.ProductCatalogOutboxComposer;
 import com.memecommerce.product.app.id.ProductIdGenerator;
@@ -55,7 +55,6 @@ import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
-import com.memecommerce.product.app.access.ProductDeletedAccessPolicy;
 
 public final class ProductWiring {
 
@@ -74,8 +73,9 @@ public final class ProductWiring {
     return AwsClients.DDB;
   }
 
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
-    return PlatformClocks.utc();
+    return UTC_CLOCK;
   }
 
   private static volatile ProductTxnRepositoryV1 cachedTxnRepository;

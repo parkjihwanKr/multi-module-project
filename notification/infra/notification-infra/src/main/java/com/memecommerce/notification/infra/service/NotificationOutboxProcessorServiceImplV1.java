@@ -10,7 +10,7 @@ import com.memecommerce.notification.port.usecase.outbox.NotificationOutboxActio
 import com.memecommerce.notification.port.usecase.outbox.PublishNotificationOutboxToQueueCommand;
 import com.memecommerce.notification.port.usecase.sqs.event.NotificationOutboxQueueMessage;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
-import com.memecommerce.platform.core.sqs.SqsPublishTargets;
+import com.memecommerce.platform.aws.sqs.SqsPublishTargets;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;

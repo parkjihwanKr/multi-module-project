@@ -5,27 +5,26 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.common.web.gateway.GatewayHttpRequest;
-import com.memecommerce.common.web.response.StandardResponse;
-import com.memecommerce.common.web.utils.AuthClaims;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.file.api.converter.FileApiConverter;
 import com.memecommerce.file.api.dto.FileRequestDto;
-import com.memecommerce.file.api.view.FileView;
-import com.memecommerce.file.port.service.FileApplicationServiceV1;
-import com.memecommerce.file.port.usecase.result.PresignResult;
+import com.memecommerce.file.contract.app.FileApplicationServiceV1;
+import com.memecommerce.file.contract.response.PresignResponse;
 import com.memecommerce.file.wiring.FileWiring;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.json.JsonMapperFactory;
+import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.user.wiring.UserWiring;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -37,8 +36,11 @@ public class UploadsPresignHandler
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
+  public UploadsPresignHandler(){
+    this(FileWiring.fileApplicationService(UserExportWiring.useOutboundPort()));
+  }
   public UploadsPresignHandler(FileApplicationServiceV1 fileApplicationService) {
-    this.fileApplicationService = Objects.requireNonNull(fileApplicationService);
+    this.fileApplicationService = fileApplicationService;
   }
 
   @Override
@@ -47,12 +49,12 @@ public class UploadsPresignHandler
     GatewayHttpRequest req = new ApiGwV2RequestAdapter(event);
 
     try {
-      // 1) ?占쎌슜???占쎌쬆 ?占쎈낫占?寃占?
       String sub = AuthClaims.extractSub(req);
       if (sub == null || sub.isBlank())
-        return ApiErrorResponses.forbidden("UNAUTHORIZED", "沅뚰븳???占쎌뒿?占쎈떎.", t0);
+        return ApiErrorResponses.forbidden(
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), t0);
 
-      // 2) Presign ?占쎌껌 DTO占??占쎌떛?占쎄퀬 寃占?
       FileRequestDto.PresignDto dto =
           OM.readValue(req.body(), FileRequestDto.PresignDto.class);
 
@@ -63,14 +65,10 @@ public class UploadsPresignHandler
             ValidationMessages.joinMessages(violations), t0);
       }
 
-      // 3) Presign ?占쎌껌??application service占??占쎈떖
-      PresignResult presignResult =
-          fileApplicationService.presign(
-              FileApiConverter.toPresignUploadsCommand(dto, sub));
+      PresignResponse presignResponse =
+          fileApplicationService.presign(FileApiConverter.toPresignUploadsRequest(dto, sub));
 
-      // 4) Presign ?占쎈떟??view占?蹂????諛섑솚
-      FileView view = FileView.toView(presignResult);
-      StandardResponse<FileView> payload = StandardResponse.ok(view);
+      StandardResponse<PresignResponse> payload = StandardResponse.ok(presignResponse);
       return ApiSuccessResponses.ok(payload, t0, ctx.getAwsRequestId());
     } catch (BusinessException e) {
       String errorCode = e.getErrorCode();

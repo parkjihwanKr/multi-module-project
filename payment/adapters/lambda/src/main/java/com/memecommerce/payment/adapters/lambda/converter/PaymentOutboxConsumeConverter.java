@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.payment.port.usecase.outbox.ConsumePaymentOutboxCommand;
 import com.memecommerce.payment.port.usecase.sqs.event.ConsumePaymentOutboxEvent;
 import com.memecommerce.payment.port.usecase.sqs.event.PaymentOutboxQueueMessage;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import java.util.List;
 
 public final class PaymentOutboxConsumeConverter {

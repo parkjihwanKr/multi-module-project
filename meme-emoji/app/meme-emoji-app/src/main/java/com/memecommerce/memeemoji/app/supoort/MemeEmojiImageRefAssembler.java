@@ -1,8 +1,9 @@
 package com.memecommerce.memeemoji.app.supoort;
 
-import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
+import com.memecommerce.file.port.export.snapshot.FileSnapshot;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.port.usecase.request.image.ImageOneRequest;
+import java.time.Instant;
 import java.util.List;
 
 public final class MemeEmojiImageRefAssembler {
@@ -23,8 +24,8 @@ public final class MemeEmojiImageRefAssembler {
             fileSnapshot.getContentType(),
             fileSnapshot.getSize(),
             isPrimary(fileSnapshot, imageRequests),
-            fileSnapshot.getCreatedAt(),
-            fileSnapshot.getCreatedAt()))
+            Instant.parse(fileSnapshot.getCreatedAt()),
+            Instant.parse(fileSnapshot.getCreatedAt())))
         .toList();
   }
 

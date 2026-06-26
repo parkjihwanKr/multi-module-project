@@ -4,24 +4,19 @@ plugins {
 }
 
 dependencies {
-    implementation project(':common:api')
     api project(':common:error')
-    implementation project(':common:web')
-    api project(':common:types')
-
-    implementation project(":commerce-catalog:api:commerce-catalog-api")
+    api project(":commerce-catalog:api:commerce-catalog-api")
     implementation project(":commerce-catalog:port:commerce-catalog-port")
     implementation project(":commerce-catalog:wiring:commerce-catalog-wiring")
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
     implementation project(":commerce-catalog-outbox:wiring:commerce-catalog-outbox-wiring")
-    implementation project(":platform:core")
-    implementation project(":platform:wiring")
 
+    implementation project(":platform:json")
     implementation project(":platform:lambda:http")
+    implementation project(":platform:lambda:http-contract")
+    implementation project(":platform:lambda:http-auth")
+    implementation project(":platform:lambda:ddb")
 
-    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
-    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
-
-    // valid
-    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+    implementation project(":platform:wiring")
+    implementation project(":platform:lambda:http")
 }

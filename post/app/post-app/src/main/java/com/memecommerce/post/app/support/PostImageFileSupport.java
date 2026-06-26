@@ -2,8 +2,8 @@ package com.memecommerce.post.app.support;
 
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.common.types.StoredFileRef;
-import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.port.usecase.command.EnqueueFileCleanupCommand;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
+import com.memecommerce.file.port.export.usecase.command.EnqueueFileCleanupCommand;
 import com.memecommerce.post.domain.exception.PostCustomException;
 import com.memecommerce.post.domain.exception.PostExceptionCode;
 import java.util.ArrayList;

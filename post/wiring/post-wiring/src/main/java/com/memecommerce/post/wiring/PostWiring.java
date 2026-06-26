@@ -3,10 +3,9 @@ package com.memecommerce.post.wiring;
 import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.file.port.export.FileOutboundPortV1;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.post.app.PostApplicationServiceImplV1;
 import com.memecommerce.post.app.create.CreatePostApplicationServiceImplV1;
 import com.memecommerce.post.app.get.GetPostApplicationServiceImplV1;
@@ -79,9 +78,11 @@ public final class PostWiring {
     return AwsClients.DDB;
   }
 
-  public static Clock clock() {
-    return PlatformClocks.utc();
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
+  private static Clock clock() {
+    return UTC_CLOCK;
   }
+
 
   public static PostFactory factory(){
     PostFactory local = cachedFactory;

@@ -1,8 +1,6 @@
 package com.memecommerce.platform.lambda.http.response;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.memecommerce.common.web.gateway.GatewayHttpResponse;
-import com.memecommerce.common.web.response.WebResponses;
 import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 

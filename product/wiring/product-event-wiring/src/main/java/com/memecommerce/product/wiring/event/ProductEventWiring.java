@@ -3,7 +3,7 @@ package com.memecommerce.product.wiring.event;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.product.app.event.ProductEventApplicationServiceImplV1;
 import com.memecommerce.product.contract.app.ProductEventApplicationServiceV1;
 import com.memecommerce.product.infra.event.service.ProductDraftEventProcessorServiceImplV1;

@@ -1,0 +1,12 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    api project(":file:api:file-api")
+    implementation project(":file:wiring:file-event-wiring")
+    api project(':platform:json')
+
+    implementation project(":platform:lambda:ddb")
+}
