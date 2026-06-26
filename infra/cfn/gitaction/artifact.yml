@@ -1,4 +1,4 @@
-# 템플릿 변경 감지 테스트 v1 - 주석으로만은 감지 안되니까, Description 부분 수정, 테스트
+# 템플릿 변경 감지 테스트 v1
 AWSTemplateFormatVersion: "2010-09-09"
 Description: "GitHub Actions Artifact Role - S3 artifact upload/download"
 
