@@ -1,14 +1,24 @@
 name: Platform
 
-#on:
-#  push:
-#    branches: [ master ]
-#    paths:
-#      - 'platform/**'
-#      - 'infra/cfn/platform.yml'
-#      - '.github/workflows/platform.yml'
-#      - '.github/workflows/platform-libs.yml'
-#      - '.github/workflows/platform-setup.yml'
+on:
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'settings.gradle'
+      - 'platform/**'
+      - 'infra/cfn/platform.yml'
+      - '.github/workflows/platform.yml'
+      - '.github/workflows/platform-libs.yml'
+      - '.github/workflows/platform-setup.yml'
+  push:
+    branches: [ master ]
+    paths:
+      - 'settings.gradle'
+      - 'platform/**'
+      - 'infra/cfn/platform.yml'
+      - '.github/workflows/platform.yml'
+      - '.github/workflows/platform-libs.yml'
+      - '.github/workflows/platform-setup.yml'
 
 permissions:
   contents: read
@@ -18,4 +28,3 @@ jobs:
   platform-libs:
     uses: ./.github/workflows/platform-libs.yml
     secrets: inherit
-

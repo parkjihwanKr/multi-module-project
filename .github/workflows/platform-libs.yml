@@ -10,34 +10,50 @@ permissions:
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
+
     strategy:
       fail-fast: false
       matrix:
         include:
-          - id: platform-core
-            gradlePath: ':platform:core'
-            dir: 'platform/core'
-          - id: platform-http-lambda
-            gradlePath: ':platform:lambda:http'
-            dir: 'platform/lambda/http'
-          - id: platform-ddb-lambda
+          - id: platform-json
+            gradlePath: ':platform:json'
+            dir: 'platform/json'
+          - id: platform-jwt
+            gradlePath: ':platform:jwt'
+            dir: 'platform/jwt'
+          - id: platform-lambda-ddb
             gradlePath: ':platform:lambda:ddb'
             dir: 'platform/lambda/ddb'
-          - id: platform-s3
-            gradlePath: ':platform:aws:s3'
-            dir: 'platform/aws/s3'
-          - id: platform-sqs
-            gradlePath: ':platform:aws:sqs'
-            dir: 'platform/aws/sqs'
-          - id: platform-ddb
-            gradlePath: ':platform:aws:ddb'
-            dir: 'platform/aws/ddb'
-          - id: platform-scheduler
-            gradlePath: ':platform:aws:scheduler'
-            dir: 'platform/aws/scheduler'
+          - id: platform-lambda-http
+            gradlePath: ':platform:lambda:http'
+            dir: 'platform/lambda/http'
+          - id: platform-lambda-http-auth
+            gradlePath: ':platform:lambda:http-auth'
+            dir: 'platform/lambda/http-auth'
+          - id: platform-lambda-http-contract
+            gradlePath: ':platform:lambda:http-contract'
+            dir: 'platform/lambda/http-contract'
+          - id: platform-idempotency
+            gradlePath: ':platform:idempotency'
+            dir: 'platform/idempotency'
           - id: platform-wiring
             gradlePath: ':platform:wiring'
             dir: 'platform/wiring'
+          - id: platform-aws-s3
+            gradlePath: ':platform:aws:s3'
+            dir: 'platform/aws/s3'
+          - id: platform-aws-sqs
+            gradlePath: ':platform:aws:sqs'
+            dir: 'platform/aws/sqs'
+          - id: platform-aws-ddb
+            gradlePath: ':platform:aws:ddb'
+            dir: 'platform/aws/ddb'
+          - id: platform-aws-cognito
+            gradlePath: ':platform:aws:cognito'
+            dir: 'platform/aws/cognito'
+          - id: platform-aws-scheduler
+            gradlePath: ':platform:aws:scheduler'
+            dir: 'platform/aws/scheduler'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -48,17 +64,22 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
 
-      - name: Init submodules (use PAT)
-        
+      - name: Init submodules
+        shell: bash
         run: |
+          set -euo pipefail
           git submodule sync --recursive
           AUTH=$(printf "x-access-token:%s" "${SUBMODULE_TOKEN}" | base64)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" submodule update --init --recursive
 
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17, cache: gradle }
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -67,10 +88,14 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - run: chmod +x ./gradlew
-      - run: ./gradlew ${{ matrix.gradlePath }}:help
-      - run: ./gradlew ${{ matrix.gradlePath }}:clean ${{ matrix.gradlePath }}:test -x javadoc --no-daemon --info
 
-      - name: Upload test reports (only on failure)
+      - name: Check Gradle project
+        run: ./gradlew ${{ matrix.gradlePath }}:help
+
+      - name: Test
+        run: ./gradlew ${{ matrix.gradlePath }}:clean ${{ matrix.gradlePath }}:test -x javadoc --no-daemon --info
+
+      - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -82,7 +107,10 @@ jobs:
           if-no-files-found: ignore
 
       - name: Publish
+        shell: bash
         run: |
+          set -euo pipefail
+
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
             REPO="s3://maven-meme-commerce-apne2/releases/maven"
@@ -90,4 +118,8 @@ jobs:
             VERSION="${SNAPSHOT_VERSION}"
             REPO="s3://maven-meme-commerce-apne2/snapshots/maven"
           fi
-          ./gradlew ${{ matrix.gradlePath }}:publish -PmavenRepoUrl="${REPO}" -PlibVersion="${VERSION}" -x javadoc
+
+          ./gradlew ${{ matrix.gradlePath }}:publish \
+            -PmavenRepoUrl="${REPO}" \
+            -PlibVersion="${VERSION}" \
+            -x javadoc
