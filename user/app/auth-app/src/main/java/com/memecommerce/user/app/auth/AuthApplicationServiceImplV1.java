@@ -32,7 +32,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
-  // 테스트
+  // 테스트 v2
   private final AuthServiceV1 authService;
   private final UserServiceV1 userService;
   private final IdentityParser identityParser;
