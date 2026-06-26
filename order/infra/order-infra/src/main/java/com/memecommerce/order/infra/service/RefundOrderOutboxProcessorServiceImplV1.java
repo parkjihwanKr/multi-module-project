@@ -2,6 +2,7 @@ package com.memecommerce.order.infra.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.order.infra.mapper.OrderMapAttr;
 import com.memecommerce.order.infra.outbox.OrderOutboxStatus;
 import com.memecommerce.order.infra.outbox.OrderOutboxType;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
@@ -10,8 +11,7 @@ import com.memecommerce.order.port.usecase.outbox.command.OrderOutboxConsumeMess
 import com.memecommerce.order.port.usecase.outbox.command.OrderOutboxStreamRecord;
 import com.memecommerce.order.port.usecase.outbox.command.PublishOrderOutboxToQueueCommand;
 import com.memecommerce.order.port.usecase.outbox.result.ConsumeOrderOutboxMessageResult;
-import com.memecommerce.platform.core.map.ObjMapAttr;
-import com.memecommerce.platform.core.sqs.SqsPublishTargets;
+import com.memecommerce.platform.aws.sqs.SqsPublishTargets;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import java.time.Clock;
 import java.time.Instant;
@@ -42,8 +42,8 @@ public class RefundOrderOutboxProcessorServiceImplV1 implements RefundOrderOutbo
       String type = r.type();
       String status = r.status();
 
-      if (ObjMapAttr.isBlank(id) || ObjMapAttr.isBlank(orderId)
-          || ObjMapAttr.isBlank(type) || ObjMapAttr.isBlank(status)) {
+      if (OrderMapAttr.isBlank(id) || OrderMapAttr.isBlank(orderId)
+          || OrderMapAttr.isBlank(type) || OrderMapAttr.isBlank(status)) {
         continue;
       }
 
@@ -91,12 +91,12 @@ public class RefundOrderOutboxProcessorServiceImplV1 implements RefundOrderOutbo
     if (envelope == null || envelope.isEmpty())
       throw new IllegalArgumentException("envelope is empty");
 
-    String type = ObjMapAttr.asString(envelope.get("type"));
-    String outboxId = ObjMapAttr.asString(envelope.get("id"));
-    String orderId = ObjMapAttr.asString(envelope.get("orderId"));
-    String productId = ObjMapAttr.asString(envelope.get("productId"));
+    String type = OrderMapAttr.asString(envelope.get("type"));
+    String outboxId = OrderMapAttr.asString(envelope.get("id"));
+    String orderId = OrderMapAttr.asString(envelope.get("orderId"));
+    String productId = OrderMapAttr.asString(envelope.get("productId"));
 
-    if (ObjMapAttr.isBlank(type) || ObjMapAttr.isBlank(outboxId) || ObjMapAttr.isBlank(orderId)) {
+    if (OrderMapAttr.isBlank(type) || OrderMapAttr.isBlank(outboxId) || OrderMapAttr.isBlank(orderId)) {
       throw new IllegalArgumentException("Invalid envelope fields");
     }
 
@@ -126,8 +126,8 @@ public class RefundOrderOutboxProcessorServiceImplV1 implements RefundOrderOutbo
     }
 
     // 
-    if (ObjMapAttr.isBlank(productId)) {
-      productId = ObjMapAttr.asString(merged.get("productId"));
+    if (OrderMapAttr.isBlank(productId)) {
+      productId = OrderMapAttr.asString(merged.get("productId"));
     }
 
     // 

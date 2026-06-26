@@ -5,11 +5,8 @@ dependencies {
     implementation project(":meme:infra:meme-infra")
 
     implementation project(":user:port:user-export")
-    implementation project(':platform:core')
+    implementation project(":platform:json")
     implementation project(':platform:aws:ddb')
 
-    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
-
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
     implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
 }

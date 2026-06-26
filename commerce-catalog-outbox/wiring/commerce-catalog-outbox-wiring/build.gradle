@@ -1,10 +1,11 @@
 dependencies {
+    implementation project(":common:utils")
+
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
     implementation project(":commerce-catalog-outbox:infra:commerce-catalog-outbox-infra")
 
-    implementation project(":platform:aws:ddb")
-    implementation project(":common:utils")
-    implementation project(":platform:core")
+    implementation project(":platform:json")
     implementation project(":platform:aws:sqs")
     implementation project(":platform:aws:scheduler")
+    implementation project(":platform:aws:ddb")
 }

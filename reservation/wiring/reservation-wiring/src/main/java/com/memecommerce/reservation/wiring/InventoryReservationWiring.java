@@ -12,7 +12,6 @@ import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboun
 import com.memecommerce.reservation.port.repository.InventoryReservationAtomicRepositoryV1;
 import com.memecommerce.reservation.port.repository.InventoryReservationQueryRepositoryV1;
 import com.memecommerce.reservation.port.repository.InventoryReservationTxnRepositoryV1;
-import com.memecommerce.platform.core.time.PlatformClocks;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -40,8 +39,9 @@ public final class InventoryReservationWiring {
     return AwsClients.DDB;
   }
 
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
-    return PlatformClocks.utc();
+    return UTC_CLOCK;
   }
 
   public static InventoryReservationFactory inventoryReservationFactory() {

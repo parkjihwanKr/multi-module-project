@@ -7,10 +7,10 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.commerce.catalog.outbox.wiring.CommerceCatalogOutboxWiring;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.file.wiring.FileWiring;
+import com.memecommerce.file.wiring.export.FileExportWiring;
 import com.memecommerce.inventory.wiring.InventoryWiring;
-import com.memecommerce.notification.adapters.lambda.wiring.NotificationWiring;
+import com.memecommerce.notification.wiring.NotificationWiring;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
@@ -32,7 +32,7 @@ public class SoftDeleteProductHandler
   public SoftDeleteProductHandler(){
     this(ProductWiring.productApplicationService(
         UserExportWiring.useOutboundPort(),
-        FileWiring.useOutboundPort(),
+        FileExportWiring.outboundPort(),
         NotificationWiring.commandOutboundPort(),
         InventoryWiring.inventoryQueryOutboundPort(),
         CommerceCatalogOutboxWiring.outboundPort()

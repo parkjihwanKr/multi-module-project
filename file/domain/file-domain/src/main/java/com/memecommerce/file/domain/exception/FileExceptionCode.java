@@ -67,6 +67,12 @@ public enum FileExceptionCode {
       "FILE-010",
       "file table과 연결되지 않았습니다."
   ),
+
+  INVALID_FILE_KEY_PREFIX(
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "FILE-011",
+      "파일 key prefix가 올바르지 않습니다."
+  ),
   ;
 
   private final int httpStatus;

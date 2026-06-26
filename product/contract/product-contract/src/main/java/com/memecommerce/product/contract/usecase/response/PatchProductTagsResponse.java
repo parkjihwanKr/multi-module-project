@@ -1,9 +1,7 @@
 package com.memecommerce.product.contract.usecase.response;
 
-import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -25,21 +23,11 @@ public class PatchProductTagsResponse {
   }
 
   public static PatchProductTagsResponse of(
-      String id, List<CatalogTag> tags, Instant updatedAt){
+      String id, List<String> tags, Instant updatedAt){
     return PatchProductTagsResponse.builder()
         .id(id)
-        .productTags(toTagCodes(tags))
+        .productTags(tags)
         .updatedAt(updatedAt)
         .build();
-  }
-
-  private static List<String> toTagCodes(List<CatalogTag> tags) {
-    if (tags == null || tags.isEmpty()) {
-      return List.of();
-    }
-    return tags.stream()
-        .filter(Objects::nonNull)
-        .map(CatalogTag::getCode)
-        .toList();
   }
 }

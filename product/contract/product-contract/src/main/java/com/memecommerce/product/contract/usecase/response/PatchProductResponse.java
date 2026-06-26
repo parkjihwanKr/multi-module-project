@@ -1,11 +1,8 @@
 package com.memecommerce.product.contract.usecase.response;
 
 import com.memecommerce.common.contract.response.UseCaseSupport;
-import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.product.domain.entity.Product;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -89,38 +86,5 @@ public class PatchProductResponse {
         .searchBoostScore(searchBoostScore)
         .totalQty(totalQty)
         .build();
-  }
-
-  public static PatchProductResponse from(Product updated, long availableQty, long totalQty) {
-    return PatchProductResponse.builder()
-        .id(updated.getId())
-        .name(updated.getName())
-        .description(updated.getDescription())
-        .price(ProductResponseSupport.decimal(updated.getPrice()))
-        .categories(updated.getCategory().getCode())
-        .color(updated.getColor().getCode())
-        .size(updated.getSize().getCode())
-        .ownerNickname(updated.getOwnerNickname())
-        .createdAt(updated.getCreatedAt())
-        .imageKeyList(updated.getImageKeyList())
-        .certificatesToString(updated.getCertificateKeyList())
-        .imageListToString(updated.getImageKeyList())
-        .productTags(toTagCodes(updated.getTags()))
-        .searchable(updated.isSearchable())
-        .coverImageKey(updated.getCoverImageKey())
-        .certVisibility(updated.isCertVisibility())
-        .availableQty(availableQty)
-        .totalQty(totalQty)
-        .build();
-  }
-
-  private static List<String> toTagCodes(List<CatalogTag> tags) {
-    if (tags == null || tags.isEmpty()) {
-      return List.of();
-    }
-    return tags.stream()
-        .filter(Objects::nonNull)
-        .map(CatalogTag::getCode)
-        .toList();
   }
 }

@@ -3,7 +3,7 @@ dependencies {
     implementation project(':product:domain:product-domain')
     implementation project(':product:port:product-event-port')
 
-    implementation project(':platform:core')
+    
     implementation project(':platform:aws:sqs')
     implementation project(':platform:aws:ddb')
     implementation project(':common:utils')

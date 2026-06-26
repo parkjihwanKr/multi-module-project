@@ -42,8 +42,7 @@ import com.memecommerce.payment.port.service.PaymentProviderServiceV1;
 import com.memecommerce.payment.port.service.PaymentQueryServiceV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import java.time.Clock;
@@ -113,8 +112,9 @@ public class PaymentWiring {
   private static volatile PaymentCompensateApplicationServiceV1 cachedPaymentCompensateApplicationService;
   private static volatile PaymentEventApplicationServiceV1 cachedPaymentEventApplicationService;
 
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
-    return PlatformClocks.utc();
+    return UTC_CLOCK;
   }
 
   private static DynamoDbEnhancedClient enh() {

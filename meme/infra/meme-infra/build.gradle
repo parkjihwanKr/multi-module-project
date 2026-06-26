@@ -2,7 +2,7 @@ dependencies {
     implementation project(':meme:domain:meme-domain')
     implementation project(':meme:port:meme-port')
 
-    implementation project(':platform:core')
+    
     // implementation project(':platform:aws:sqs')
     implementation project(':platform:aws:ddb')
     implementation project(':common:utils')

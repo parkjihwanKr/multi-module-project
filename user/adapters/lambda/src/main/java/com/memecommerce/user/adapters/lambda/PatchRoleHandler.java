@@ -6,12 +6,13 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.common.web.gateway.GatewayHttpRequest;
-import com.memecommerce.common.web.response.StandardResponse;
-import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.file.wiring.FileWiring;
+import com.memecommerce.file.wiring.export.FileExportWiring;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.json.JsonMapperFactory;
+import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
@@ -36,7 +37,7 @@ public class PatchRoleHandler implements
   private final UserApplicationServiceV1 userApplicationService;
 
   public PatchRoleHandler() {
-    this(UserWiring.applicationService(FileWiring.useOutboundPort()));
+    this(UserWiring.applicationService(FileExportWiring.outboundPort()));
   }
 
   public PatchRoleHandler(UserApplicationServiceV1 userApplicationService){
@@ -45,7 +46,7 @@ public class PatchRoleHandler implements
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   // JavaTimeModule 등록 확인
-  private static final ObjectMapper OM = com.memecommerce.platform.core.json.JsonMapperFactory.defaultMapper();
+  private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {

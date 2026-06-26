@@ -4,7 +4,7 @@ dependencies {
     implementation project(':comment:port:comment-port')
     api project(':comment:infra:comment-ddb-infra')
 
-    implementation project(':platform:core')
+    
     implementation project(':common:utils')
 
     // jackson

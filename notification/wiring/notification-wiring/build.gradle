@@ -4,7 +4,7 @@ dependencies {
     implementation project(':notification:infra:notification-infra')
     implementation project(":user:port:user-export")
     implementation project(':platform:aws:ddb')
-
-    implementation project(':platform:core')
+    implementation project(":platform:json")
+    
     implementation project(':platform:aws:sqs')
 }

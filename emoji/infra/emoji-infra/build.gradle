@@ -2,7 +2,7 @@ dependencies {
     implementation project(':emoji:port:emoji-port')
     api project(':emoji:infra:emoji-ddb-infra')
 
-    implementation project(':platform:core')
+    
     implementation project(':common:utils')
 
     implementation project(

@@ -2,7 +2,7 @@ dependencies {
     api project(':payment:infra:payment-ddb-infra')
     implementation project(':payment:port:payment-port')
     implementation project(':common:utils')
-    implementation project(':platform:core')
+    
     implementation project(':platform:aws:sqs')
 
     // ObjectMapper

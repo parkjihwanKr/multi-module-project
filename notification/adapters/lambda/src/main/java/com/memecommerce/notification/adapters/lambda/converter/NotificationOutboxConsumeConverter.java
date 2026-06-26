@@ -5,7 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.notification.port.usecase.outbox.NotificationOutboxActionType;
 import com.memecommerce.notification.port.usecase.sqs.event.NotificationOutboxQueueMessage;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import java.util.Map;
 
 public final class NotificationOutboxConsumeConverter {

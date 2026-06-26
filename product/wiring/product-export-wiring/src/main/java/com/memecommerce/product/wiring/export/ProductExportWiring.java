@@ -1,7 +1,6 @@
 package com.memecommerce.product.wiring.export;
 
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.product.infra.export.repository.ProductSnapshotDdbOutboundAdapterImplV1;
 import com.memecommerce.product.infra.export.service.ProductCommandOutboundPortImplV1;
 import com.memecommerce.product.infra.export.service.ProductQueryOutboundPortImplV1;
@@ -26,8 +25,9 @@ public class ProductExportWiring {
     return AwsClients.DDB;
   }
 
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
-    return PlatformClocks.utc();
+    return UTC_CLOCK;
   }
 
   public static ProductQueryOutboundPortV1 queryOutboundPort() {

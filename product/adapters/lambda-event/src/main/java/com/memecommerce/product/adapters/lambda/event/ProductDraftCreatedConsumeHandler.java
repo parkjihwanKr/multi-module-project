@@ -5,7 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse.BatchItemFailure;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
-import com.memecommerce.notification.adapters.lambda.wiring.NotificationWiring;
+import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.product.adapters.lambda.event.converter.ProductDraftCreatedConsumeConverter;
 import com.memecommerce.product.contract.app.ProductEventApplicationServiceV1;
 import com.memecommerce.product.contract.event.ProductDraftCreatedQueueMessage;

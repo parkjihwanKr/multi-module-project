@@ -5,10 +5,7 @@ plugins {
 
 dependencies {
     api project(':common:error')
-    implementation project(':common:web')
-    api project(':common:types')
-
-    implementation project(":my-page:api:my-page-api")
+    api project(":my-page:api:my-page-api")
     implementation project(":my-page:wiring:my-page-wiring")
 
     implementation project(":user:port:user-export")
@@ -26,13 +23,9 @@ dependencies {
     implementation project(":promotion:port:promotion-port")
     implementation project(":promotion:wiring:promotion-wiring")
 
-    implementation project(":platform:core")
-
+    implementation project(":platform:json")
     implementation project(":platform:lambda:http")
-
-    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
-    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
-
-    // valid
-    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+    implementation project(":platform:lambda:http-contract")
+    implementation project(":platform:lambda:http-auth")
+    implementation project(":platform:lambda:ddb")
 }

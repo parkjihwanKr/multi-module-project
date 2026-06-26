@@ -6,7 +6,7 @@ dependencies {
     implementation project(":reaction:port:reaction-port")
 
     implementation project(":user:port:user-export")
-    implementation project(":file:port:file-port")
+    implementation project(":file:port:file-export")
     implementation project(":emoji:port:emoji-port")
     implementation project(":meme-emoji:port:meme-emoji-port")
 

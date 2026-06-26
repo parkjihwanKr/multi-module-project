@@ -9,17 +9,15 @@ configurations.configureEach {
 }
 
 dependencies {
-    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
-    implementation 'com.amazonaws:aws-lambda-java-events:3.13.0'
-
+    api project(":common:api")
     implementation project(":user:contract:user-contract")
     implementation project(":user:wiring:get-my-info-wiring")
     implementation project(":common:error")
-    implementation project(":common:web")
-    implementation project(":platform:lambda:http")
 
-    implementation 'org.slf4j:slf4j-api:2.0.13'
-    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+    implementation project(":platform:lambda:http")
+    implementation project(":platform:lambda:http-contract")
+    implementation project(":platform:lambda:http-auth")
+    implementation project(":platform:lambda:ddb")
 }
 
 tasks.named('shadowJar') {

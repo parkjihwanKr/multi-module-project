@@ -14,6 +14,7 @@ import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.product.port.usecase.query.GetProductSummaryPageQuery;
 import com.memecommerce.product.port.usecase.result.GetProductSummaryResult;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
@@ -37,11 +38,40 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
 
     boolean isOwner = policies.isOwner(product, request.getSub());
     if (isOwner) {
-      return GetProductResponse.fromOwner(product);
+      return GetProductResponse.ofOwner(
+          product.getId(),
+          product.getName(),
+          product.getDescription(),
+          decimal(product.getPrice()),
+          product.getStatus() == null ? null : product.getStatus().getCode(),
+          product.getCategory() == null ? null : product.getCategory().getCode(),
+          product.getColor() == null ? null : product.getColor().getCode(),
+          product.getSize() == null ? null : product.getSize().getCode(),
+          product.getOwnerNickname(),
+          product.getCreatedAt(),
+          product.getCertificateKeyList(),
+          product.getImageKeyList(),
+          product.getCoverImageKey(),
+          product.isCertVisibility(),
+          safeViewCount(product));
     }
 
     long viewCount = commandService.incrementViewCount(product.getId());
-    return GetProductResponse.fromPublic(product, viewCount);
+    return GetProductResponse.ofPublic(
+        product.getId(),
+        product.getName(),
+        product.getDescription(),
+        decimal(product.getPrice()),
+        product.getStatus() == null ? null : product.getStatus().getCode(),
+        product.getCategory() == null ? null : product.getCategory().getCode(),
+        product.getColor() == null ? null : product.getColor().getCode(),
+        product.getSize() == null ? null : product.getSize().getCode(),
+        product.getOwnerNickname(),
+        product.getCreatedAt(),
+        product.getImageKeyList(),
+        product.getCoverImageKey(),
+        product.isCertVisibility(),
+        viewCount);
   }
 
   @Override
@@ -77,5 +107,13 @@ public class GetProductApplicationServiceImplV1 implements GetProductApplication
             .toList(),
         productPageResult.getNextCursor(),
         productPageResult.isHasMore());
+  }
+
+  private static String decimal(BigDecimal value) {
+    return value == null ? null : value.toPlainString();
+  }
+
+  private static long safeViewCount(Product product) {
+    return product.getViewCount() == null ? 0L : product.getViewCount();
   }
 }

@@ -1,0 +1,10 @@
+dependencies {
+    implementation project(":common:port")
+    implementation project(":file:domain:file-domain")
+    implementation project(":file:port:file-export")
+    implementation project(":platform:aws:ddb")
+    implementation project(":file:infra:file-export-infra")
+    implementation project(":file:infra:file-outbox-infra")
+    
+    implementation project(":platform:aws:s3")
+}

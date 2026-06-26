@@ -3,7 +3,7 @@ dependencies {
     implementation project(":session:infra:session-infra")
     implementation project(":session:domain:session-domain")
 
-    implementation project(':platform:core')
+    
     implementation project(':platform:aws:ddb')
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")

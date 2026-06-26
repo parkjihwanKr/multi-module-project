@@ -5,7 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
 import com.memecommerce.comment.adapters.lambda.converter.CommentHardDeleteReactionCleanupStreamConverter;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;

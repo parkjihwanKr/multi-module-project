@@ -1,8 +1,8 @@
 package com.memecommerce.user.auth.infra.service;
 
-import com.memecommerce.common.web.cognito.CognitoConstants;
-import com.memecommerce.common.web.cognito.CognitoHttpClients;
-import com.memecommerce.common.web.utils.JwtUtils;
+import com.memecommerce.platform.aws.cognito.CognitoConstants;
+import com.memecommerce.platform.aws.cognito.CognitoHttpClients;
+import com.memecommerce.platform.jwt.JwtUtils;
 import com.memecommerce.user.port.cognito.client.CognitoTokenClient;
 import com.memecommerce.user.port.cognito.result.TokenBundle;
 import com.memecommerce.user.auth.infra.env.EnvProvider;

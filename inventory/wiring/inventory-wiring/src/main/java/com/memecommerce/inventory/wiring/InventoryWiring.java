@@ -1,6 +1,5 @@
 package com.memecommerce.inventory.wiring;
 
-import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.inventory.domain.factory.InventoryFactory;
 import com.memecommerce.inventory.infra.export.InventoryCommandOutboundPortImplV1;
 import com.memecommerce.inventory.infra.export.InventoryQueryOutboundPortImplV1;
@@ -11,7 +10,7 @@ import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.inventory.port.repository.InventoryAtomicRepositoryV1;
 import com.memecommerce.inventory.port.repository.InventoryQueryRepositoryV1;
-import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.platform.aws.ddb.AwsClients;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -35,8 +34,9 @@ public final class InventoryWiring {
     return AwsClients.DDB;
   }
 
-  public static Clock clock() {
-    return PlatformClocks.utc();
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
+  private static Clock clock() {
+    return UTC_CLOCK;
   }
 
   public static InventoryFactory inventoryFactory() {

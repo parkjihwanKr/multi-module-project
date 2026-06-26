@@ -2,7 +2,7 @@ dependencies {
     api project(':notification:infra:notification-ddb-infra')
     implementation project(':notification:port:notification-port')
 
-    implementation project(':platform:core')
+    
     implementation project(':platform:aws:sqs')
     implementation project(':platform:aws:ddb')
     implementation project(':platform:aws:ddb')

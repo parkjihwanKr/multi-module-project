@@ -2,7 +2,7 @@ dependencies {
     api project(':reaction:infra:reaction-ddb-infra')
     implementation project(':reaction:port:reaction-port')
 
-    implementation project(':platform:core')
+    
     implementation project(':common:utils')
 
     // jackson

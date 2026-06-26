@@ -38,11 +38,10 @@ import com.memecommerce.emoji.port.repository.EmojiQueryRepositoryV2;
 import com.memecommerce.emoji.port.repository.EmojiTxnRepositoryV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
 import com.memecommerce.emoji.port.service.EmojiTxnServiceV1;
-import com.memecommerce.file.port.export.FileOutboundPortV1;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -107,8 +106,9 @@ public class EmojiWiring {
     }
   }
 
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
-    return PlatformClocks.utc();
+    return UTC_CLOCK;
   }
 
   private static EmojiFactory factory() {

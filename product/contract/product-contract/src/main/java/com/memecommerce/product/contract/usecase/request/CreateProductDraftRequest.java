@@ -1,11 +1,7 @@
 package com.memecommerce.product.contract.usecase.request;
 
 import com.memecommerce.common.contract.ValidationAssert;
-import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.common.types.S3ObjectMeta;
-import com.memecommerce.product.domain.entity.ProductCategory;
-import com.memecommerce.product.domain.entity.ProductColor;
-import com.memecommerce.product.domain.entity.ProductSize;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -19,10 +15,10 @@ public class CreateProductDraftRequest {
   private final String description;
   private final Long quantity;
   private final BigDecimal price;
-  private final ProductCategory category;
-  private final ProductColor color;
-  private final ProductSize size;
-  private final List<CatalogTag> tags;
+  private final String category;
+  private final String color;
+  private final String size;
+  private final List<String> tags;
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
@@ -44,14 +40,14 @@ public class CreateProductDraftRequest {
     this.name = ValidationAssert.requireNonBlank("name", name);
     this.quantity = ValidationAssert.requirePositive("quantity", quantity);
     this.price = ValidationAssert.requirePositive("price", price);
-    this.category = ProductCategory.from(category);
+    this.category = category;
 
     this.description = ValidationAssert.trimToNull(description);
     this.imageKeyList = ValidationAssert.normalizeList(imageKeyList);
     this.certificateKeyList = ValidationAssert.normalizeList(certificateKeyList);
     this.images = ValidationAssert.normalizeList(images);
     this.certificates = ValidationAssert.normalizeList(certificates);
-    this.tags = ValidationAssert.normalizeList(CatalogTag.listOf(tags));
+    this.tags = ValidationAssert.normalizeList(tags);
     this.searchable = searchable;
 
     boolean hasAnyImages = !this.imageKeyList.isEmpty() || !this.images.isEmpty();
@@ -68,8 +64,8 @@ public class CreateProductDraftRequest {
     ValidationAssert.requireNoBlankElements("imageKeyList", this.imageKeyList);
     ValidationAssert.requireNoBlankElements("certificateKeyList", this.certificateKeyList);
 
-    this.color = ProductColor.from(color);
-    this.size = ProductSize.from(size);
+    this.color = color;
+    this.size = size;
     this.saleStartAt = Instant.parse(saleStartAt);
     this.saleEndAt = Instant.parse(saleEndAt);
   }

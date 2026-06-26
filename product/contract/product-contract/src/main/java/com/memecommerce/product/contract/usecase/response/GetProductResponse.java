@@ -1,6 +1,5 @@
 package com.memecommerce.product.contract.usecase.response;
 
-import com.memecommerce.product.domain.entity.Product;
 import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
@@ -49,56 +48,51 @@ public class GetProductResponse {
     this.viewCount = viewCount;
   }
 
-  public static GetProductResponse fromOwner(Product product) {
-    return fromOwner(product, safeViewCount(product));
-  }
-
-  public static GetProductResponse fromOwner(Product product, long viewCount) {
+  public static GetProductResponse ofOwner(
+      String id, String name, String description, String price, String status,
+      String categories, String color, String size, String ownerNickname, Instant createdAt,
+      List<String> certificateKeyList, List<String> imageKeyList, String coverImageKey,
+      boolean certVisibility, long viewCount) {
     return GetProductResponse.builder()
-        .id(product.getId())
-        .name(product.getName())
-        .description(product.getDescription())
-        .price(ProductResponseSupport.decimal(product.getPrice()))
-        .status(product.getStatus() == null ? null : product.getStatus().getCode())
-        .categories(product.getCategory().getCode())
-        .color(product.getColor().getCode())
-        .size(product.getSize().getCode())
-        .ownerNickname(product.getOwnerNickname())
-        .createdAt(product.getCreatedAt())
-        .imageKeyList(product.getImageKeyList())
-        .certificatesToString(product.getCertificateKeyList())
-        .imageListToString(product.getImageKeyList())
-        .coverImageKey(product.getCoverImageKey())
-        .certVisibility(product.isCertVisibility())
+        .id(id)
+        .name(name)
+        .description(description)
+        .price(price)
+        .status(status)
+        .categories(categories)
+        .color(color)
+        .size(size)
+        .ownerNickname(ownerNickname)
+        .createdAt(createdAt)
+        .imageKeyList(imageKeyList)
+        .certificatesToString(certificateKeyList)
+        .imageListToString(imageKeyList)
+        .coverImageKey(coverImageKey)
+        .certVisibility(certVisibility)
         .viewCount(viewCount)
         .build();
   }
 
-  public static GetProductResponse fromPublic(Product product) {
-    return fromPublic(product, safeViewCount(product));
-  }
-
-  public static GetProductResponse fromPublic(Product product, long viewCount) {
+  public static GetProductResponse ofPublic(
+      String id, String name, String description, String price, String status,
+      String categories, String color, String size, String ownerNickname, Instant createdAt,
+      List<String> imageKeyList, String coverImageKey, boolean certVisibility, long viewCount) {
     return GetProductResponse.builder()
-        .id(product.getId())
-        .name(product.getName())
-        .description(product.getDescription())
-        .price(ProductResponseSupport.decimal(product.getPrice()))
-        .status(product.getStatus() == null ? null : product.getStatus().getCode())
-        .categories(product.getCategory().getCode())
-        .color(product.getColor().getCode())
-        .size(product.getSize().getCode())
-        .ownerNickname(product.getOwnerNickname())
-        .createdAt(product.getCreatedAt())
-        .imageKeyList(product.getImageKeyList())
-        .imageListToString(product.getImageKeyList())
-        .coverImageKey(product.getCoverImageKey())
-        .certVisibility(product.isCertVisibility())
+        .id(id)
+        .name(name)
+        .description(description)
+        .price(price)
+        .status(status)
+        .categories(categories)
+        .color(color)
+        .size(size)
+        .ownerNickname(ownerNickname)
+        .createdAt(createdAt)
+        .imageKeyList(imageKeyList)
+        .imageListToString(imageKeyList)
+        .coverImageKey(coverImageKey)
+        .certVisibility(certVisibility)
         .viewCount(viewCount)
         .build();
-  }
-
-  private static long safeViewCount(Product product) {
-    return product.getViewCount() == null ? 0L : product.getViewCount();
   }
 }

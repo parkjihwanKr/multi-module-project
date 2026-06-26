@@ -2,7 +2,7 @@ dependencies {
     api project(':post:infra:post-ddb-infra')
     implementation project(':post:port:post-port')
 
-    implementation project(':platform:core')
+    
     implementation project(':common:utils')
 
     // jackson

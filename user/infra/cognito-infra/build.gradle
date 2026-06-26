@@ -1,0 +1,5 @@
+dependencies {
+    implementation project(":user:port:cognito-port")
+    implementation platform('software.amazon.awssdk:bom:2.25.60')
+    implementation 'software.amazon.awssdk:cognitoidentityprovider'
+}

@@ -3,7 +3,7 @@ package com.memecommerce.product.adapters.lambda.event;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
-import com.memecommerce.notification.adapters.lambda.wiring.NotificationWiring;
+import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.product.adapters.lambda.event.converter.ProductDraftCreatedStreamCommandConverter;
 import com.memecommerce.product.contract.app.ProductEventApplicationServiceV1;
 import com.memecommerce.product.contract.event.PublishProductDraftCreatedToQueueRequest;

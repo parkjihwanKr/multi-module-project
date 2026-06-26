@@ -8,21 +8,25 @@ include(
         ":common:error",
         ":common:types",
         ":common:utils",
-        ":common:web",
         ":common:port",
 )
 
 include(
         ":platform",
-        ":platform:core",
+        ":platform:json",
+        ":platform:jwt",
         ":platform:lambda",
         ":platform:lambda:ddb",
         ":platform:lambda:http",
+        ":platform:lambda:http-auth",
+        ":platform:lambda:http-contract",
+        ":platform:idempotency",
         ":platform:wiring",
         ":platform:aws",
         ":platform:aws:s3",
         ":platform:aws:sqs",
         ":platform:aws:ddb",
+        ":platform:aws:cognito",
         ":platform:aws:scheduler"
 )
 
@@ -30,19 +34,31 @@ include(
         ":file",
         ":file:adapters",
         ":file:adapters:lambda",
+        ":file:adapters:lambda-event",
         ":file:api",
         ":file:api:file-api",
         ":file:app",
         ":file:app:file-app",
+        ":file:app:file-event-app",
         ":file:domain",
         ":file:domain:file-domain",
         ":file:infra",
         ":file:infra:file-infra",
+        ":file:infra:file-export-infra",
+        ":file:infra:file-event-infra",
         ":file:infra:file-ddb-infra",
+        ":file:infra:file-s3-infra",
+        ":file:infra:file-outbox-infra",
         ":file:port",
         ":file:port:file-port",
+        ":file:port:file-event-port",
+        ":file:port:file-export",
+        ":file:contract",
+        ":file:contract:file-contract",
         ":file:wiring",
-        ":file:wiring:file-wiring"
+        ":file:wiring:file-wiring",
+        ":file:wiring:file-export-wiring",
+        ":file:wiring:file-event-wiring"
 )
 
 include(
@@ -190,6 +206,7 @@ include(
         ":user:infra:user-infra",
         ":user:infra:auth-infra",
         ":user:infra:user-export-infra",
+        ":user:infra:cognito-infra",
         ":user:port",
         ":user:port:user-port",
         ":user:port:auth-port",
@@ -419,6 +436,8 @@ project(":product:adapters:lambda-event").name = "lambda-product-event"
 
 project(":promotion:adapters:lambda").name = "lambda-promotion-adapters"
 project(":file:adapters:lambda").name = "lambda-file-adapters"
+project(":file:adapters:lambda-event").name = "lambda-file-event"
+
 project(":meme:adapters:lambda").name = "lambda-meme-adapters"
 project(":emoji:adapters:lambda").name = "lambda-emoji-adapters"
 project(":meme-emoji:adapters:lambda").name = "lambda-meme-emoji-adapters"

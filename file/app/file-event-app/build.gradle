@@ -1,0 +1,4 @@
+dependencies {
+    implementation project(":file:contract:file-contract")
+    implementation project(":file:port:file-event-port")
+}

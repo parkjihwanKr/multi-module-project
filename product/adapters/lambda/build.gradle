@@ -4,16 +4,13 @@ plugins {
 }
 
 dependencies {
-    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
-    implementation 'com.amazonaws:aws-lambda-java-events:3.13.0'
-
-    implementation 'org.slf4j:slf4j-api:2.0.13'
-    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+    api project(':common:error')
 
     api project(':product:api:product-api')
     implementation project(':product:wiring:product-wiring')
-    implementation project(':file:wiring:file-wiring')
-    implementation project(':file:port:file-port')
+
+    implementation project(':file:wiring:file-export-wiring')
+    implementation project(':file:port:file-export')
     implementation project(':user:wiring:user-export-wiring')
     implementation project(':user:port:user-export')
     implementation project(':notification:wiring:notification-wiring')
@@ -22,8 +19,10 @@ dependencies {
     implementation project(':inventory:port:inventory-port')
     implementation project(':commerce-catalog-outbox:wiring:commerce-catalog-outbox-wiring')
     implementation project(':commerce-catalog-outbox:port:commerce-catalog-outbox-port')
-    api project(':common:error')
+
+    implementation project(":platform:json")
     implementation project(":platform:lambda:http")
-    implementation project(":common:web")
-    implementation project(":platform:core")
+    implementation project(":platform:lambda:http-contract")
+    implementation project(":platform:lambda:http-auth")
+    implementation project(":platform:lambda:ddb")
 }

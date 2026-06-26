@@ -1,8 +1,7 @@
 package com.memecommerce.user.wiring;
 
-import com.memecommerce.file.port.export.FileOutboundPortV1;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.user.app.UserApplicationServiceImplV1;
 import com.memecommerce.user.app.policy.PatchUserPolicyImplV1;
 import com.memecommerce.user.app.policy.PatchUserPolicyV1;
@@ -23,6 +22,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public final class UserWiring {
   private UserWiring(){}
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static volatile UserFactory cachedFactory;
   private static volatile PubIdGenerator cachedPubIdGenerator;
   private static volatile UserValidator cachedValidator;
@@ -40,7 +40,7 @@ public final class UserWiring {
   }
 
   private static Clock clock() {
-    return PlatformClocks.utc();
+    return UTC_CLOCK;
   }
 
   public static PubIdGenerator pubIdGenerator(){

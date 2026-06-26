@@ -16,8 +16,7 @@ import com.memecommerce.meme.port.repository.MemeQueryRepositoryV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.port.service.MemeQueryServiceV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.platform.core.time.PlatformClocks;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
 import java.util.Optional;
@@ -79,8 +78,9 @@ public class MemeWiring {
     }
   }
 
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
-    return PlatformClocks.utc();
+    return UTC_CLOCK;
   }
 
   private static ObjectMapper objectMapper() {

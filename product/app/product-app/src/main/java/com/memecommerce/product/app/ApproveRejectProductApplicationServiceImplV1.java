@@ -64,9 +64,9 @@ public class ApproveRejectProductApplicationServiceImplV1
       notificationSender.rejected(before, sub, result.getId());
     }
 
-    return ApproveRejectProductResponse.from(
+    return ApproveRejectProductResponse.of(
         result.getId(),
-        result.getStatus(),
+        result.getStatus().getCode(),
         result.getUpdatedAt(),
         approve);
   }

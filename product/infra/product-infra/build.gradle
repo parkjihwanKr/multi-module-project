@@ -1,12 +1,11 @@
 dependencies {
     api project(":product:infra:product-ddb")
-    implementation project(':product:domain:product-domain')
     implementation project(':product:port:product-port')
 
     implementation project(
             ":commerce-catalog-outbox:contract:commerce-catalog-outbox-contract")
 
-    implementation project(':platform:core')
+    
     implementation project(':common:utils')
 
     // Jackson

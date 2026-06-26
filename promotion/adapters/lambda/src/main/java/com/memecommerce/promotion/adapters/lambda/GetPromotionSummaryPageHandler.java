@@ -10,7 +10,7 @@ import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;

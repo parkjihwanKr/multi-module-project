@@ -6,7 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.usecase.response.GetMemeResponse;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
@@ -23,7 +23,6 @@ import lombok.extern.slf4j.Slf4j;
 public class GetMemeHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  // ?��??�을 ?�해, QueryService ?�존?�을 ?�고 ApplicationService�??�동
   private final MemeApplicationServiceV1 memeApplicationService;
 
   public GetMemeHandler() {

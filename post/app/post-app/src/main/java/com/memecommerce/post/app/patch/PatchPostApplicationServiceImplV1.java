@@ -2,10 +2,10 @@ package com.memecommerce.post.app.patch;
 
 import com.memecommerce.common.types.S3ObjectMeta;
 import com.memecommerce.common.types.StoredFileRef;
-import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.port.usecase.command.EnqueueFileCleanupCommand;
-import com.memecommerce.file.port.usecase.command.post.CreatePostImageFilesCommand;
-import com.memecommerce.file.port.usecase.command.post.ReplacePostImageFilesCommand;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
+import com.memecommerce.file.port.export.usecase.command.EnqueueFileCleanupCommand;
+import com.memecommerce.file.port.export.usecase.command.post.CreatePostImageFilesCommand;
+import com.memecommerce.file.port.export.usecase.command.post.ReplacePostImageFilesCommand;
 import com.memecommerce.post.app.policy.PostPolicies;
 import com.memecommerce.post.app.support.PostImageFileSupport;
 import com.memecommerce.post.domain.entity.Post;

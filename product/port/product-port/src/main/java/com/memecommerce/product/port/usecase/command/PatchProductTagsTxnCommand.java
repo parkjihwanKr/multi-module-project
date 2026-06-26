@@ -30,7 +30,7 @@ public class PatchProductTagsTxnCommand {
       String catalogOutboxId, String catalogPayloadToJson){
     return PatchProductTagsTxnCommand.builder()
         .id(id)
-        .productTags(request.getProductTags())
+        .productTags(CatalogTag.listOf(request.getProductTags()))
         .expectedVer(expectedVer)
         .catalogOutboxId(catalogOutboxId)
         .catalogPayloadToJson(catalogPayloadToJson)

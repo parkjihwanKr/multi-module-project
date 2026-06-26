@@ -10,7 +10,7 @@ import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.common.web.response.StandardResponse;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;

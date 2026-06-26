@@ -3,7 +3,7 @@ dependencies {
     implementation project(':commerce-catalog:port:commerce-catalog-port')
     api project(':commerce-catalog:infra:commerce-catalog-ddb-infra')
 
-    implementation project(':platform:core')
+    
     implementation project(':common:utils')
 
     // jackson

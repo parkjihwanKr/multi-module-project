@@ -1,0 +1,30 @@
+package com.memecommerce.file.adapters.event;
+
+import com.amazonaws.services.lambda.runtime.Context;
+import com.amazonaws.services.lambda.runtime.RequestHandler;
+import com.amazonaws.services.lambda.runtime.events.DynamodbEvent;
+import com.memecommerce.file.adapters.event.converter.FileOutboxStreamCommandConverter;
+import com.memecommerce.file.contract.app.FileEventApplicationServiceV1;
+import com.memecommerce.file.contract.request.PublishFileOutboxToQueueRequest;
+import com.memecommerce.file.wiring.event.FileEventWiring;
+import java.util.Objects;
+
+public class FileOutboxStreamHandler implements RequestHandler<DynamodbEvent, Void> {
+
+  private final FileEventApplicationServiceV1 fileEventApplicationService;
+
+  public FileOutboxStreamHandler() {
+    this(FileEventWiring.fileEventApplicationService());
+  }
+
+  public FileOutboxStreamHandler(FileEventApplicationServiceV1 fileEventApplicationService) {
+    this.fileEventApplicationService = Objects.requireNonNull(fileEventApplicationService);
+  }
+
+  @Override
+  public Void handleRequest(DynamodbEvent event, Context context) {
+    PublishFileOutboxToQueueRequest cmd = FileOutboxStreamCommandConverter.toCommand(event);
+    fileEventApplicationService.publishCleanupOutbox(cmd);
+    return null;
+  }
+}

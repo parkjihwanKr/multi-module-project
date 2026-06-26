@@ -16,5 +16,5 @@ dependencies {
     implementation project(":common:utils")
 
     implementation project(":platform:aws:ddb")
-    implementation project(":platform:core")
+    
 }

@@ -1,5 +1,4 @@
 dependencies {
-    implementation project(":common:contract")
     api "software.amazon.awssdk:regions"
     api (platform("software.amazon.awssdk:bom:2.35.0"))
     api 'software.amazon.awssdk:dynamodb'

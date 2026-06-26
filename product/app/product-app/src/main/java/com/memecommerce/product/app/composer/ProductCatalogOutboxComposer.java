@@ -32,12 +32,12 @@ public class ProductCatalogOutboxComposer {
             request.getName(),
             request.getDescription(),
             request.getPrice().toPlainString(),
-            request.getColor() == null ? null : request.getColor().getCode(),
-            request.getSize() == null ? null : request.getSize().getCode(),
+            request.getColor(),
+            request.getSize(),
             user.getSub(),
             user.getNickname(),
             request.getCoverImageKey(),
-            toCodes(request.getTags()),
+            request.getTags(),
             request.isSearchable(),
             searchBoostScore,
             status.getCode(),
@@ -55,12 +55,12 @@ public class ProductCatalogOutboxComposer {
             request.getName(),
             request.getDescription(),
             request.getPrice().toPlainString(),
-            request.getColor().getCode(),
-            request.getSize().getCode(),
+            request.getColor(),
+            request.getSize(),
             before.getUserSub(),
             before.getOwnerNickname(),
             request.getCoverImageKey(),
-            toCodes(request.getTags()),
+            before.getTags().stream().map(String::valueOf).toList(),
             request.isSearchable(),
             before.getSearchBoostScore(),
             before.getStatus().getCode(),
@@ -71,7 +71,7 @@ public class ProductCatalogOutboxComposer {
     return draft(command);
   }
 
-  public ProductCatalogOutboxDraft forPatchTags(Product before, List<CatalogTag> tags) {
+  public ProductCatalogOutboxDraft forPatchTags(Product before, List<String> tags) {
     SerializeProductCatalogCommand command =
         SerializeProductCatalogCommand.of(
             before.getId(),
@@ -83,7 +83,7 @@ public class ProductCatalogOutboxComposer {
             before.getUserSub(),
             before.getOwnerNickname(),
             before.getCoverImageKey(),
-            toCodes(tags),
+            before.getTags().stream().map(String::valueOf).toList(),
             before.isSearchable(),
             before.getSearchBoostScore(),
             before.getStatus().getCode(),
@@ -106,7 +106,7 @@ public class ProductCatalogOutboxComposer {
             product.getUserSub(),
             product.getOwnerNickname(),
             product.getCoverImageKey(),
-            toCodes(product.getTags()),
+            product.getTags().stream().map(String::valueOf).toList(),
             product.isSearchable(),
             product.getSearchBoostScore(),
             product.getStatus().getCode(),
@@ -136,7 +136,7 @@ public class ProductCatalogOutboxComposer {
         product.getUserSub(),
         product.getOwnerNickname(),
         product.getCoverImageKey(),
-        toCodes(product.getTags()),
+        product.getTags().stream().map(String::valueOf).toList(),
         product.isSearchable(),
         product.getSearchBoostScore(),
         product.getStatus().getCode(),
@@ -149,14 +149,5 @@ public class ProductCatalogOutboxComposer {
     return ProductCatalogOutboxDraft.of(
         commerceCatalogOutboxOutboundPort.generateId(),
         commerceCatalogOutboxOutboundPort.serialize(command));
-  }
-
-  private static List<String> toCodes(List<CatalogTag> tags) {
-    if (tags == null || tags.isEmpty()) {
-      return List.of();
-    }
-    return tags.stream()
-        .map(CatalogTag::getCode)
-        .toList();
   }
 }

@@ -7,46 +7,37 @@ import com.memecommerce.session.port.usecase.command.DeleteSessionCommand;
 import com.memecommerce.session.port.usecase.command.UpsertSessionCommand;
 import com.memecommerce.session.port.usecase.query.GetSessionQuery;
 import com.memecommerce.session.port.usecase.snapshot.SessionSnapshot;
-import com.memecommerce.user.domain.entity.User;
-import com.memecommerce.user.domain.exception.UserCustomException;
-import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.auth.contract.app.AuthApplicationServiceV1;
-import com.memecommerce.user.port.auth.service.AuthServiceV1;
-import com.memecommerce.user.port.auth.usecase.common.AuthProcessStatus;
 import com.memecommerce.user.auth.contract.usecase.request.AuthCallbackRequest;
-import com.memecommerce.user.port.auth.usecase.request.LogoutRequest;
-import com.memecommerce.user.auth.contract.usecase.request.PostConfirmRequest;
-import com.memecommerce.user.port.auth.usecase.request.RefreshTokenRequest;
 import com.memecommerce.user.auth.contract.usecase.response.AuthCallbackResponse;
 import com.memecommerce.user.auth.contract.usecase.response.LogoutResponse;
 import com.memecommerce.user.auth.contract.usecase.response.RefreshResponse;
-import com.memecommerce.user.auth.contract.usecase.response.TouchLastLoginUserResponse;
-import com.memecommerce.user.port.auth.usecase.result.AuthCallbackExchangeResult;
-import com.memecommerce.user.port.auth.usecase.result.LogoutResult;
-import com.memecommerce.user.port.auth.usecase.result.RefreshTokenResult;
+import com.memecommerce.user.domain.entity.User;
+import com.memecommerce.user.domain.exception.UserCustomException;
+import com.memecommerce.user.domain.exception.UserExceptionCode;
 import com.memecommerce.user.port.auth.identity.IdentityParser;
-import com.memecommerce.user.port.service.UserServiceV1;
-import com.memecommerce.user.port.usecase.command.PostConfirmUserCommand;
+import com.memecommerce.user.port.auth.service.AuthServiceV1;
+import com.memecommerce.user.port.auth.usecase.common.AuthProcessStatus;
 import com.memecommerce.user.port.auth.usecase.exception.AuthCallbackForbiddenException;
 import com.memecommerce.user.port.auth.usecase.exception.LogoutForbiddenException;
 import com.memecommerce.user.port.auth.usecase.exception.RefreshForbiddenException;
+import com.memecommerce.user.port.auth.usecase.request.LogoutRequest;
+import com.memecommerce.user.port.auth.usecase.request.RefreshTokenRequest;
+import com.memecommerce.user.port.auth.usecase.result.AuthCallbackExchangeResult;
+import com.memecommerce.user.port.auth.usecase.result.LogoutResult;
+import com.memecommerce.user.port.auth.usecase.result.RefreshTokenResult;
+import com.memecommerce.user.port.service.UserServiceV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
-  // 테스트
+  // 테스트 v2
   private final AuthServiceV1 authService;
   private final UserServiceV1 userService;
   private final IdentityParser identityParser;
   private final SessionQueryOutboundPortV1 sessionQueryOutboundPort;
   private final SessionCommandOutboundPortV1 sessionCommandOutboundPort;
-
-  @Override
-  public void postConfirm(PostConfirmRequest request) {
-    String providerName = identityParser.extractProviderNameOrNull(request.getIdentitiesJson());
-    userService.postConfirm(PostConfirmUserCommand.from(request, providerName));
-  }
 
   @Override
   public AuthCallbackResponse callbackHostUi(AuthCallbackRequest request) {
@@ -118,12 +109,6 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
         newSessionSnapshot.getSessionId(),
         (int) newSessionSnapshot.getRefreshTtl(),
         result.getCookieDomain());
-  }
-
-  @Override
-  public TouchLastLoginUserResponse touchLastLogin(String sub) {
-    User user = userService.touchLastLogin(sub);
-    return TouchLastLoginUserResponse.from(user);
   }
 
   private static void validateCallbackResult(AuthCallbackExchangeResult result) {

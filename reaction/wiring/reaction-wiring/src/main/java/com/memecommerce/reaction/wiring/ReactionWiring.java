@@ -5,7 +5,6 @@ import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.platform.core.time.PlatformClocks;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
 import com.memecommerce.reaction.app.ReactionApplicationServiceImplV1;
@@ -53,8 +52,9 @@ public class ReactionWiring {
   private static volatile ReactionPolicies cachedPolicies;
   private static volatile ReactionApplicationServiceV1 cachedApplicationService;
   
-  public static Clock clock(){
-    return PlatformClocks.utc();
+    private static final Clock UTC_CLOCK = Clock.systemUTC();
+  private static Clock clock() {
+    return UTC_CLOCK;
   }
 
   public static DynamoDbClient dynamoDbClient() {

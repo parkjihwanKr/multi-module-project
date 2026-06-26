@@ -74,6 +74,8 @@ public final class CognitoUserPoolConstants {
 
     // 사용자 지정 속성 키
     public static final String CUSTOM_ROLE = "custom:role";
+    public static final String CUSTOM_NICKNAME = "custom:nickname";
+    public static final String CUSTOM_PUB_ID = "custom:pubId";
   }
 
   /** 토큰 생성 전 핸들러에서 사용하는 클레임 네임스페이스 */
@@ -85,6 +87,8 @@ public final class CognitoUserPoolConstants {
     public static final String USER_ID = NAMESPACE + ":user_id";
     public static final String ROLE = NAMESPACE + ":role";
     public static final String EMAIL = NAMESPACE + ":email";
+    public static final String NICKNAME = NAMESPACE + ":nickname";
+    public static final String PUB_ID = NAMESPACE + ":pub_id";
   }
 
   /** 역할 기본값 */

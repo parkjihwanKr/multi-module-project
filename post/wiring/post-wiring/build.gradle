@@ -12,9 +12,9 @@ dependencies {
     implementation project(":reaction:port:reaction-port")
     implementation project(":comment:port:comment-port")
     implementation project(":user:port:user-export")
-    implementation project(":file:port:file-port")
+    implementation project(":file:port:file-export")
     implementation project(":common:utils")
 
     implementation project(":platform:aws:ddb")
-    implementation project(":platform:core")
+    
 }

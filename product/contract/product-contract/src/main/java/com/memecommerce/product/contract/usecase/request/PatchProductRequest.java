@@ -2,10 +2,6 @@ package com.memecommerce.product.contract.usecase.request;
 
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.types.S3ObjectMeta;
-import com.memecommerce.product.domain.entity.ProductCategory;
-import com.memecommerce.product.domain.entity.ProductColor;
-import com.memecommerce.product.domain.entity.ProductSize;
-import com.memecommerce.common.domain.catalog.CatalogTag;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -21,16 +17,16 @@ public class PatchProductRequest {
   private final String description;
   private final Long quantity;
   private final BigDecimal price;
-  private final ProductCategory category;
-  private final ProductColor color;
-  private final ProductSize size;
+  private final String category;
+  private final String color;
+  private final String size;
   private final String coverImageKey;
   private final List<String> imageKeyList;
   private final List<String> certificateKeyList;
   private final List<S3ObjectMeta> certificates;
   private final List<S3ObjectMeta> images;
   private final Boolean certVisibility;
-  private final List<CatalogTag> tags;
+  private final List<String> tags;
   private final boolean searchable;
   private final Instant saleStartAt;
   private final Instant saleEndAt;
@@ -69,15 +65,15 @@ public class PatchProductRequest {
     this.quantity = ValidationAssert.requirePositiveIfPresent("quantity", quantity);
     this.price = ValidationAssert.requirePositiveIfPresent("price", price);
 
-    this.category = ProductCategory.from(category);
-    this.color = ProductColor.from(color);
-    this.size = ProductSize.from(size);
+    this.category = category;
+    this.color = color;
+    this.size = size;
     this.imageKeyList = imageKeyList;
     this.certificateKeyList = certificateKeyList;
     this.images = images;
     this.certificates = certificates;
     this.certVisibility = certVisibility;
-    this.tags = CatalogTag.listOf(tags);
+    this.tags = tags;
     this.searchable = searchable;
 
     ValidationAssert.requireNoBlankElements("imageKeyList", this.imageKeyList);

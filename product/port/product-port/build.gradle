@@ -1,4 +1,6 @@
 dependencies {
     api project(":common:utils")
+    // inbound port이기 때문에, domain 모듈 주입이 되어 있어야함.
+    implementation project(":product:domain:product-domain")
     implementation project(":product:contract:product-contract")
 }

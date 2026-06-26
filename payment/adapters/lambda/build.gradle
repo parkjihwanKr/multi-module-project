@@ -5,21 +5,14 @@ plugins {
 
 dependencies {
     api project(':common:error')
-    implementation project(':common:api')
-    implementation project(':common:web')
-    api project(':common:types')
-
-    implementation project(":payment:api:payment-api")
+    api project(":payment:api:payment-api")
     implementation project(":payment:port:payment-port")
-    implementation project(":platform:core")
+    
     implementation project(":platform:wiring")
-
+    implementation project(":platform:json")
     implementation project(":platform:lambda:http")
+    implementation project(":platform:lambda:http-contract")
+    implementation project(":platform:lambda:http-auth")
+    implementation project(":platform:idempotency")
     implementation project(":platform:lambda:ddb")
-
-    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
-    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
-
-    // valid
-    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
 }

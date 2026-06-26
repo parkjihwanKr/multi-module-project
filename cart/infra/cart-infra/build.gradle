@@ -2,7 +2,6 @@ dependencies {
     implementation project(':cart:port:cart-port')
     api project(':cart:infra:cart-ddb-infra')
 
-    implementation project(':platform:core')
     implementation project(':common:utils')
 
     // jackson

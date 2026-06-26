@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(":file:contract:file-contract")
     implementation project(":file:port:file-port")
     implementation project(":file:domain:file-domain")
     implementation project(":user:port:user-export")

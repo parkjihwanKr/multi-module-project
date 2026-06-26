@@ -1,7 +1,7 @@
 package com.memecommerce.emoji.app.support;
 
-import com.memecommerce.file.port.export.FileOutboundPortV1;
-import com.memecommerce.file.port.usecase.command.emoji.DeleteEmojiFileCommand;
+import com.memecommerce.file.port.export.service.FileOutboundPortV1;
+import com.memecommerce.file.port.export.usecase.command.emoji.DeleteEmojiFileCommand;
 import java.util.List;
 import org.slf4j.Logger;
 

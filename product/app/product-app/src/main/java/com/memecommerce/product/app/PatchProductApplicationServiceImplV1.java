@@ -112,7 +112,7 @@ public class PatchProductApplicationServiceImplV1 implements PatchProductApplica
 
     return PatchProductTagsResponse.of(
         afterResult.getId(),
-        afterResult.getTags(),
+        afterResult.getTags().stream().map(String::valueOf).toList(),
         afterResult.getUpdatedAt());
   }
 }

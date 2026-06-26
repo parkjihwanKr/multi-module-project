@@ -1,39 +1,24 @@
 package com.memecommerce.file.infra.validator;
 
-import java.util.List;
+import com.memecommerce.file.domain.exception.FileCustomException;
+import com.memecommerce.file.domain.exception.FileExceptionCode;
 
 public class FileValidator {
-  public FileValidator(){}
-
-  public void requireDynamoDbClient(Object dynamoDbClient) {
-    if (dynamoDbClient == null) {
-      throw new IllegalArgumentException("dynamoDbClient is required");
-    }
-  }
 
   public String requireNonBlank(String name, String value) {
     if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(name + " is required");
+      throw new FileCustomException(
+          FileExceptionCode.INVALID_ARGUMENT,
+          name + "는 필수입니다.");
     }
     return value.trim();
   }
 
-  public String trimToNull(String value) {
-    if (value == null) {
-      return null;
-    }
-    String trimmed = value.trim();
-    return trimmed.isBlank() ? null : trimmed;
+  public String requireCleanupTargetPk(String pk) {
+    return requireNonBlank("파일 정리 대상 pk", pk);
   }
 
-  public boolean isBlank(String value) {
-    return value == null || value.isBlank();
-  }
-
-  public void requireSameSize(String leftName, List<String> left,
-      String rightName, List<String> right) {
-    if (left == null || right == null || left.size() != right.size()) {
-      throw new IllegalArgumentException(leftName + ", " + rightName + " size mismatch");
-    }
+  public String requireCleanupTargetSk(String sk) {
+    return requireNonBlank("파일 정리 대상 sk", sk);
   }
 }

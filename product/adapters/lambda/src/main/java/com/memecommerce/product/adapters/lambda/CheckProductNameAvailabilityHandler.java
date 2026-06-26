@@ -8,11 +8,11 @@ import com.memecommerce.commerce.catalog.outbox.wiring.CommerceCatalogOutboxWiri
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.common.web.gateway.GatewayHttpRequest;
-import com.memecommerce.common.web.utils.AuthClaims;
-import com.memecommerce.file.wiring.FileWiring;
+import com.memecommerce.file.wiring.export.FileExportWiring;
 import com.memecommerce.inventory.wiring.InventoryWiring;
-import com.memecommerce.notification.adapters.lambda.wiring.NotificationWiring;
+import com.memecommerce.notification.wiring.NotificationWiring;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
@@ -30,7 +30,7 @@ public class CheckProductNameAvailabilityHandler
   public CheckProductNameAvailabilityHandler(){
     this(ProductWiring.productApplicationService(
         UserExportWiring.useOutboundPort(),
-        FileWiring.useOutboundPort(),
+        FileExportWiring.outboundPort(),
         NotificationWiring.commandOutboundPort(),
         InventoryWiring.inventoryQueryOutboundPort(),
         CommerceCatalogOutboxWiring.outboundPort()

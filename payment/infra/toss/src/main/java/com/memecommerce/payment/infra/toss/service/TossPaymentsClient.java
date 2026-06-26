@@ -4,8 +4,7 @@ package com.memecommerce.payment.infra.toss.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memecommerce.payment.infra.constants.TossPaymentsConstants;
-import com.memecommerce.platform.core.json.JsonMapperFactory;
-import com.memecommerce.platform.core.text.Texts;
+import com.memecommerce.platform.json.JsonMapperFactory;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -17,8 +16,6 @@ import java.util.Base64;
 import java.util.Objects;
 
 public final class TossPaymentsClient {
-
-  // 
   private static final ObjectMapper OM = JsonMapperFactory.defaultAddUnknownProperties();
 
   private final HttpClient http;
@@ -27,16 +24,16 @@ public final class TossPaymentsClient {
   private final Duration timeout;
 
   public TossPaymentsClient(String baseUrl, String secretKey, Duration timeout) {
-    this.baseUrl = Texts.isBlank(baseUrl) ? TossPaymentsConstants.DEFAULT_BASE_URL : baseUrl;
+    this.baseUrl = isBlank(baseUrl) ? TossPaymentsConstants.DEFAULT_BASE_URL : baseUrl;
     this.secretKey = Objects.requireNonNull(secretKey, "secretKey");
     this.timeout = Objects.requireNonNullElse(timeout, Duration.ofSeconds(8));
     this.http = HttpClient.newBuilder().connectTimeout(this.timeout).build();
   }
 
   public ObjectNode confirm(String paymentKey, String orderId, long amount) throws Exception {
-    if (Texts.isBlank(paymentKey))
+    if (isBlank(paymentKey))
       throw new IllegalArgumentException("paymentKey must not be blank");
-    if (Texts.isBlank(orderId))
+    if (isBlank(orderId))
       throw new IllegalArgumentException("orderId must not be blank");
     if (amount <= 0)
       throw new IllegalArgumentException("amount must be > 0");
@@ -63,9 +60,9 @@ public final class TossPaymentsClient {
       String paymentKey, long cancelAmount, String cancelReason, String idempotencyKey
   ) throws Exception {
 
-    if (Texts.isBlank(paymentKey)) throw new IllegalArgumentException("paymentKey must not be blank");
+    if (isBlank(paymentKey)) throw new IllegalArgumentException("paymentKey must not be blank");
     if (cancelAmount <= 0) throw new IllegalArgumentException("cancelAmount must be > 0");
-    if (Texts.isBlank(cancelReason)) throw new IllegalArgumentException("cancelReason must not be blank");
+    if (isBlank(cancelReason)) throw new IllegalArgumentException("cancelReason must not be blank");
 
     ObjectNode req = OM.createObjectNode()
         .put("cancelReason", cancelReason)
@@ -87,7 +84,7 @@ public final class TossPaymentsClient {
         .header(TossPaymentsConstants.HEADER_AUTHORIZATION, "Basic " + basicAuth(secretKey))
         .header(TossPaymentsConstants.HEADER_CONTENT_TYPE, TossPaymentsConstants.CONTENT_TYPE_JSON);
 
-    if (!Texts.isBlank(idempotencyKey)) {
+    if (!isBlank(idempotencyKey)) {
       b.header(TossPaymentsConstants.HEADER_IDEMPOTENCY_KEY, idempotencyKey);
     }
     return b;
@@ -120,5 +117,9 @@ public final class TossPaymentsClient {
   private static String urlEncodePath(String raw) {
     // 
     return URLEncoder.encode(raw, StandardCharsets.UTF_8);
+  }
+
+  public static boolean isBlank(String s) {
+    return s == null || s.isBlank();
   }
 }

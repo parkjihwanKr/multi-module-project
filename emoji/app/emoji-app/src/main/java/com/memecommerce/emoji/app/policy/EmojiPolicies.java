@@ -12,7 +12,7 @@ import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageFileRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.ReplacePrimaryEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
-import com.memecommerce.file.port.usecase.snapshot.FileSnapshot;
+import com.memecommerce.file.port.export.snapshot.FileSnapshot;
 import com.memecommerce.user.port.export.snapshot.UserFileIdentitySnapshot;
 import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
 import java.util.List;
