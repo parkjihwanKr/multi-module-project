@@ -30,6 +30,9 @@ jobs:
           - id: auth-contract
             gradlePath: ':user:contract:auth-contract'
             dir: 'user/contract/auth-contract'
+          - id: user-port
+            gradlePath: ':user:port:user-port'
+            dir: 'user/port/user-port'
           - id: user-export
             gradlePath: ':user:port:user-export'
             dir: 'user/port/user-export'
@@ -42,6 +45,9 @@ jobs:
           - id: user-app
             gradlePath: ':user:app:user-app'
             dir: 'user/app/user-app'
+          - id: get-my-info-app
+            gradlePath: ':user:app:get-my-info-app'
+            dir: 'user/app/get-my-info-app'
           - id: auth-app
             gradlePath: ':user:app:auth-app'
             dir: 'user/app/auth-app'
@@ -51,12 +57,24 @@ jobs:
           - id: auth-wiring
             gradlePath: ':user:wiring:auth-wiring'
             dir: 'user/wiring/auth-wiring'
+          - id: get-my-info-wiring
+            gradlePath: ':user:wiring:get-my-info-wiring'
+            dir: 'user/wiring/get-my-info-wiring'
+          - id: user-export-wiring
+            gradlePath: ':user:wiring:user-export-wiring'
+            dir: 'user/wiring/user-export-wiring'
+          - id: user-ddb
+            gradlePath: ':user:infra:user-ddb'
+            dir: 'user/infra/user-ddb'
           - id: user-infra
             gradlePath: ':user:infra:user-infra'
             dir: 'user/infra/user-infra'
           - id: auth-infra
             gradlePath: ':user:infra:auth-infra'
             dir: 'user/infra/auth-infra'
+          - id: cognito-infra
+            gradlePath: ':user:infra:cognito-infra'
+            dir: 'user/infra/cognito-infra'
           - id: user-export-infra
             gradlePath: ':user:infra:user-export-infra'
             dir: 'user/infra/user-export-infra'
