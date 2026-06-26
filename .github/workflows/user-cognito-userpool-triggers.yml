@@ -40,10 +40,11 @@ jobs:
       MODULE_DIR: user/adapters/lambda-cognito
       GRADLE_PROJECT: :user:adapters:lambda-user-cognito
       ARTIFACT_NAME: user-adapters-lambda-user-cognito
-      POST_CONFIRMATION_MODULE_DIR: user/adapters/lambda-cognito-postconfirm
+      POST_CONFIRMATION_MODULE_DIR: user/adapters/lambda-user-cognito-postconfirm
       POST_CONFIRMATION_GRADLE_PROJECT: :user:adapters:lambda-user-cognito-postconfirm
       POST_CONFIRMATION_ARTIFACT_NAME: user-adapters-lambda-user-cognito-postconfirm
-      POST_AUTHENTICATION_MODULE_DIR: user/adapters/lambda-cognito-postauth
+
+      POST_AUTHENTICATION_MODULE_DIR: user/adapters/lambda-user-cognito-postauth
       POST_AUTHENTICATION_GRADLE_PROJECT: :user:adapters:lambda-user-cognito-postauth
       POST_AUTHENTICATION_ARTIFACT_NAME: user-adapters-lambda-user-cognito-postauth
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
