@@ -1,21 +1,21 @@
 name: Users
 
 on:
-#  pull_request:
-#    branches: [ master ]
-#    paths:
-#      - 'user/**'
-#      - 'session/**'
-#      - 'infra/cfn/user/user.yml'
-#      - 'infra/cfn/session/session.yml'
-#      - 'infra/cfn/user/auth.yml'
-#      - '.github/workflows/users.yml'
-#      - '.github/workflows/user-libs.yml'
-#      - '.github/workflows/user-adapters.yml'
-#      - '.github/workflows/user-cognito-userpool-triggers.yml'
-#      - '.github/workflows/cfn-setup-user.yml'
-#      - '.github/workflows/cfn-setup-session.yml'
-#      - '.github/workflows/cfn-setup-user-cognito.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'user/**'
+      - 'session/**'
+      - 'infra/cfn/user/user.yml'
+      - 'infra/cfn/session/session.yml'
+      - 'infra/cfn/user/auth.yml'
+      - '.github/workflows/users.yml'
+      - '.github/workflows/user-libs.yml'
+      - '.github/workflows/user-adapters.yml'
+      - '.github/workflows/user-cognito-userpool-triggers.yml'
+      - '.github/workflows/cfn-setup-user.yml'
+      - '.github/workflows/cfn-setup-session.yml'
+      - '.github/workflows/cfn-setup-user-cognito.yml'
   push:
     branches: [ master ]
     paths:
