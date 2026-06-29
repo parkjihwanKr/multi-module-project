@@ -27,6 +27,7 @@ public final class EmojiPack {
   private final boolean isDerivative;
   private final boolean searchable;
   private final Long searchBoostScore;
+  private final EmojiPackRefundReason refundReason;
 
   private EmojiPack(
       String id,
@@ -48,7 +49,8 @@ public final class EmojiPack {
       List<EmojiImageRef> emojiImageRefs,
       boolean isDerivative,
       boolean searchable,
-      Long searchBoostScore
+      Long searchBoostScore,
+      EmojiPackRefundReason refundReason
   ) {
     this.id = id;
     this.name = name;
@@ -70,6 +72,7 @@ public final class EmojiPack {
     this.isDerivative = isDerivative;
     this.searchable = searchable;
     this.searchBoostScore = searchBoostScore;
+    this.refundReason = refundReason;
   }
 
   public String getId() {
@@ -152,6 +155,10 @@ public final class EmojiPack {
     return searchBoostScore;
   }
 
+  public EmojiPackRefundReason getRefundReason() {
+    return refundReason;
+  }
+
   public static Builder builder() {
     return new Builder();
   }
@@ -177,7 +184,8 @@ public final class EmojiPack {
         .emojiImageRefs(emojiImageRefs)
         .isDerivative(isDerivative)
         .searchable(searchable)
-        .searchBoostScore(searchBoostScore);
+        .searchBoostScore(searchBoostScore)
+        .refundReason(refundReason);
   }
 
   private static <T> List<T> immutableList(List<T> values) {
@@ -206,6 +214,7 @@ public final class EmojiPack {
     private boolean isDerivative;
     private boolean searchable;
     private Long searchBoostScore;
+    private EmojiPackRefundReason refundReason;
 
     private Builder() {
     }
@@ -310,6 +319,11 @@ public final class EmojiPack {
       return this;
     }
 
+    public Builder refundReason(EmojiPackRefundReason value) {
+      this.refundReason = value;
+      return this;
+    }
+
     public EmojiPack build() {
       return new EmojiPack(
           id,
@@ -331,7 +345,8 @@ public final class EmojiPack {
           emojiImageRefs,
           isDerivative,
           searchable,
-          searchBoostScore
+          searchBoostScore,
+          refundReason
       );
     }
   }

@@ -167,7 +167,6 @@ Method order per module: `POST`, `GET`, `PATCH`, `DELETE`.
 | PATCH | `/v1/promotions/{id}/apply` | Path `id` + auth sub; app `PromotionApiConverter.toApplyRequest(...)` | `StandardResponse<PatchPromotionResponse>` | Apply promotion |
 | PATCH | `/v1/promotions/{id}/reject` | Path `id` + body `PromotionRequestDto.RejectDto`; app `PromotionApiConverter.toRejectRequest(...)` | `StandardResponse<PatchPromotionResponse>` | Reject promotion |
 | PATCH | `/v1/promotions/{id}/refund` | Path `id` + body `PromotionRequestDto.RefundDto`; app `PromotionApiConverter.toRefundRequest(...)` | `StandardResponse<RefundPromotionResponse>` | Refund promotion |
-| PATCH | `/v1/promotions/{id}/payment/confirm` | Path `id` + body `PromotionRequestDto.ConfirmPaymentDto`; app `PromotionApiConverter.toConfirmPaymentRequest(...)` | `StandardResponse<PatchPromotionResponse>` | Confirm promotion Toss payment |
 | PATCH | `/v1/promotions/{id}/restore` | Path `id` + auth sub; app `PromotionApiConverter.toSoftDeleteOrRestoreRequest(..., false)` | `StandardResponse<Void>` | Restore promotion |
 | PATCH | `/v1/promotions/{id}/soft-delete` | Path `id` + auth sub; app `PromotionApiConverter.toSoftDeleteOrRestoreRequest(..., true)` | `StandardResponse<Void>` | Soft delete promotion |
 

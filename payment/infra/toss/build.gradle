@@ -1,29 +1,6 @@
-plugins {
-    id 'com.github.johnrengelman.shadow'
-}
-
 dependencies {
-    api project(':payment:domain:payment-domain')
-    api project(':payment:infra:payment-infra')
+    implementation project(':payment:port:payment-gateway-toss')
     implementation project(':payment:port:payment-port')
-
-    
-    api project(':platform:aws:ddb')
-    api project(':platform:json')
-    api project(':common:api')
-
+    implementation project(':platform:json')
     implementation 'org.slf4j:slf4j-api:2.0.13'
-    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
-
-    implementation "jakarta.validation:jakarta.validation-api:3.0.2"
-    implementation "org.hibernate.validator:hibernate-validator:8.0.1.Final"
-    implementation "org.glassfish:jakarta.el:4.0.2"
 }
-
-tasks.named('shadowJar') {
-    archiveBaseName.set('payment-api')
-    archiveClassifier.set('all')
-    archiveVersion.set('')
-}
-
-tasks.build { dependsOn tasks.shadowJar }

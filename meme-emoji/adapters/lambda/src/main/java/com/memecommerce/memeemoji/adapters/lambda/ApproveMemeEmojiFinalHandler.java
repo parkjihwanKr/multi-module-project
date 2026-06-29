@@ -7,15 +7,15 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.common.api.response.StandardResponse;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
-import com.memecommerce.memeemoji.port.app.MemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.usecase.response.ApproveMemeEmojiFinalResponse;
+import com.memecommerce.memeemoji.contract.app.MemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.usecase.response.ApproveMemeEmojiFinalResponse;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
@@ -68,8 +68,9 @@ public class ApproveMemeEmojiFinalHandler
             ErrorCode.VALID_ERROR.getCode(), ValidationMessages.joinMessages(violations), t0);
       }
 
-      ApproveMemeEmojiFinalResponse response = memeEmojiApplicationService.approveFinal(
-          MemeEmojiApiConverter.toApproveFinalRequest(sub, id, dto));
+      ApproveMemeEmojiFinalResponse response
+          = memeEmojiApplicationService.approveFinal(
+              MemeEmojiApiConverter.toApproveFinalRequest(sub, id, dto));
       return ApiSuccessResponses.ok(StandardResponse.ok(response), t0, context.getAwsRequestId());
     } catch (IllegalStateException ise) {
       return ApiErrorResponses.serverError(

@@ -4,6 +4,7 @@ import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
+import com.memecommerce.memeemoji.infra.ddb.support.MemeEmojiRepositorySupport;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiCatalogOutboxPutMapper;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiTxnRequestMapper;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
@@ -39,7 +40,7 @@ public class MemeEmojiTxnRepositoryImplV1 implements MemeEmojiTxnRepositoryV1 {
     this.memeEmojiTable = MemeEmojiRepositorySupport.requireTable(memeEmojiTable);
     this.commerceCatalogOutboxTable =
         MemeEmojiRepositorySupport.requireTable(commerceCatalogOutboxTable);
-    this.validator = MemeEmojiRepositorySupport.requireMemeEmojiValidator(validator);
+    this.validator = validator;
   }
 
   @Override

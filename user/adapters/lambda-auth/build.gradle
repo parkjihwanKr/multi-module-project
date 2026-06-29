@@ -8,14 +8,22 @@ dependencies {
     implementation project(":common:api")
     implementation project(':user:contract:auth-contract')
     implementation project(':user:wiring:auth-wiring')
-    implementation project(':session:wiring:session-wiring')
-    implementation project(':session:port:session-port')
 
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
-    implementation project(":platform:lambda:ddb")
+
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+}
+
+configurations.configureEach {
+    exclude group: 'software.amazon.awssdk', module: 'apache-client'
+    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
 }
 
 tasks.named('shadowJar') {

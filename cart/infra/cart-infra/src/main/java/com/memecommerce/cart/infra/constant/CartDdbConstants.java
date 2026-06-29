@@ -17,6 +17,8 @@ public class CartDdbConstants {
   public static final String FIELD_UPDATED_AT = "updatedAt";
   public static final String FIELD_VER = "ver";
 
+  public static final String USER_SUB_CREATED_AT_INDEX = "userSub-createdAt-index";
+
   public static final String NAME_ID = "#id";
   public static final String NAME_USER_SUB = "#userSub";
   public static final String NAME_ITEM_TYPE = "#itemType";

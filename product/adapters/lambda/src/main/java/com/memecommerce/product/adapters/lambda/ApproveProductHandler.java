@@ -36,7 +36,7 @@ public class ApproveProductHandler
         UserExportWiring.useOutboundPort(),
         FileExportWiring.outboundPort(),
         NotificationWiring.commandOutboundPort(),
-        InventoryWiring.inventoryQueryOutboundPort(),
+        InventoryWiring.queryOutboundPort(),
         CommerceCatalogOutboxWiring.outboundPort()
     ));
   }

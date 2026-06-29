@@ -1,6 +1,5 @@
 package com.memecommerce.inventory.wiring;
 
-import com.memecommerce.inventory.domain.factory.InventoryFactory;
 import com.memecommerce.inventory.infra.export.InventoryCommandOutboundPortImplV1;
 import com.memecommerce.inventory.infra.export.InventoryQueryOutboundPortImplV1;
 import com.memecommerce.inventory.infra.repository.InventoryAtomicRepositoryImplV1;
@@ -17,13 +16,9 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public final class InventoryWiring {
   private InventoryWiring() {}
-
   private static final String INVENTORY_TABLE =
       Optional.ofNullable(System.getenv("INVENTORY_TABLE"))
           .orElse("memeowhub-inventories");
-
-  private static volatile InventoryFactory cachedInventoryFactory;
-
   private static volatile InventoryQueryOutboundPortV1 cachedInventoryQueryOutboundPort;
   private static volatile InventoryCommandOutboundPortV1 cachedInventoryCommandOutboundPort;
   private static volatile InventoryQueryRepositoryV1 cachedInventoryQueryRepository;
@@ -39,18 +34,6 @@ public final class InventoryWiring {
     return UTC_CLOCK;
   }
 
-  public static InventoryFactory inventoryFactory() {
-    InventoryFactory local = cachedInventoryFactory;
-    if (local != null) return local;
-
-    synchronized (InventoryWiring.class) {
-      if (cachedInventoryFactory == null) {
-        cachedInventoryFactory = new InventoryFactory(clock());
-      }
-      return cachedInventoryFactory;
-    }
-  }
-
   public static InventoryValidator inventoryValidator() {
     InventoryValidator local = cachedInventoryValidator;
     if (local != null) return local;
@@ -61,7 +44,7 @@ public final class InventoryWiring {
     }
   }
 
-  public static InventoryCommandOutboundPortV1 inventoryCommandOutboundPort() {
+  public static InventoryCommandOutboundPortV1 commandOutboundPort() {
     InventoryCommandOutboundPortV1 local = cachedInventoryCommandOutboundPort;
     if (local != null) return local;
 
@@ -69,26 +52,26 @@ public final class InventoryWiring {
       if (cachedInventoryCommandOutboundPort == null) {
         cachedInventoryCommandOutboundPort =
             new InventoryCommandOutboundPortImplV1(
-                clock(), inventoryAtomicRepository());
+                clock(), atomicRepository());
       }
       return cachedInventoryCommandOutboundPort;
     }
   }
 
-  public static InventoryQueryOutboundPortV1 inventoryQueryOutboundPort() {
+  public static InventoryQueryOutboundPortV1 queryOutboundPort() {
     InventoryQueryOutboundPortV1 local = cachedInventoryQueryOutboundPort;
     if (local != null) return local;
 
     synchronized (InventoryWiring.class) {
       if (cachedInventoryQueryOutboundPort == null) {
         cachedInventoryQueryOutboundPort =
-            new InventoryQueryOutboundPortImplV1(inventoryQueryRepository());
+            new InventoryQueryOutboundPortImplV1(queryRepository());
       }
       return cachedInventoryQueryOutboundPort;
     }
   }
 
-  public static InventoryAtomicRepositoryV1 inventoryAtomicRepository() {
+  public static InventoryAtomicRepositoryV1 atomicRepository() {
     InventoryAtomicRepositoryV1 local = cachedInventoryAtomicRepository;
     if (local != null) return local;
 
@@ -102,7 +85,7 @@ public final class InventoryWiring {
     }
   }
 
-  public static InventoryQueryRepositoryV1 inventoryQueryRepository() {
+  public static InventoryQueryRepositoryV1 queryRepository() {
     InventoryQueryRepositoryV1 local = cachedInventoryQueryRepository;
     if (local != null) return local;
 

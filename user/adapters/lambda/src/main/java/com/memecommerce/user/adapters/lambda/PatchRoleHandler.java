@@ -9,7 +9,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.file.wiring.export.FileExportWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
@@ -37,7 +36,7 @@ public class PatchRoleHandler implements
   private final UserApplicationServiceV1 userApplicationService;
 
   public PatchRoleHandler() {
-    this(UserWiring.applicationService(FileExportWiring.outboundPort()));
+    this(UserWiring.applicationService());
   }
 
   public PatchRoleHandler(UserApplicationServiceV1 userApplicationService){

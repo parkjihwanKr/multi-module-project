@@ -1,12 +1,12 @@
 package com.memecommerce.memeemoji.app;
 
+import com.memecommerce.memeemoji.contract.app.DeleteMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.port.app.DeleteMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.app.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.port.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.memeemoji.port.usecase.command.DeleteMemeEmojiCommand;
-import com.memecommerce.memeemoji.port.usecase.request.DeleteMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.DeleteMemeEmojiRequest;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 

@@ -11,7 +11,6 @@ import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.file.wiring.export.FileExportWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
@@ -42,7 +41,7 @@ public class PatchMyInfoHandler
   private final UserApplicationServiceV1 userApplicationService;
 
   public PatchMyInfoHandler() {
-    this(UserWiring.applicationService(FileExportWiring.outboundPort()));
+    this(UserWiring.applicationService());
   }
 
   public PatchMyInfoHandler(UserApplicationServiceV1 userApplicationService){

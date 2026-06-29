@@ -2,6 +2,7 @@ package com.memecommerce.emoji.infra.validator;
 
 import com.memecommerce.emoji.domain.entity.EmojiImageRef;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
+import com.memecommerce.emoji.domain.entity.EmojiPackRefundReason;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.infra.constants.EmojiDdbConstants;
@@ -9,6 +10,7 @@ import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackTxnCommand;
+import com.memecommerce.emoji.port.usecase.command.RefundEmojiCommand;
 import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.decision.ApproveEmojiPackImageDecision;
 import com.memecommerce.emoji.port.usecase.query.GetEmojiSummaryQuery;
@@ -143,6 +145,15 @@ public class EmojiValidator {
 
   public void validateRestore(String id, Instant now) {
     validateId(id);
+    requireNonNull("now", now);
+  }
+
+  public void validateRefund(RefundEmojiCommand command, Instant now) {
+    requireNonNull("command", command);
+    validateId(command.getId());
+    requirePositive("expectedVer", command.getExpectedVer());
+    requireNonBlank(EmojiDdbConstants.REFUND_REASON, command.getReasonCode());
+    EmojiPackRefundReason.fromCode(command.getReasonCode());
     requireNonNull("now", now);
   }
 

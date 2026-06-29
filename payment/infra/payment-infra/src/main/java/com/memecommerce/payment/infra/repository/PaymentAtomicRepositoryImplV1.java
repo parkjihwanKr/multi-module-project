@@ -6,9 +6,10 @@ import com.memecommerce.payment.domain.entity.RefundStatus;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import com.memecommerce.payment.infra.constants.PaymentDdbExpressions;
-import com.memecommerce.payment.infra.constants.PaymentDdbSchema;
 import com.memecommerce.payment.infra.constants.PaymentDdbTokens;
-import com.memecommerce.payment.infra.mapper.PaymentItemMapper;
+import com.memecommerce.payment.infra.ddb.mapper.PaymentItemMapper;
+import com.memecommerce.payment.infra.ddb.schema.PaymentDdbSchema;
+import com.memecommerce.payment.infra.ddb.support.PaymentRepositorySupport;
 import com.memecommerce.payment.infra.mapper.PaymentRecordMapper;
 import com.memecommerce.payment.infra.validator.PaymentValidator;
 import com.memecommerce.payment.port.repository.PaymentAtomicRepositoryV1;
@@ -31,17 +32,15 @@ public class PaymentAtomicRepositoryImplV1 implements PaymentAtomicRepositoryV1 
 
   public PaymentAtomicRepositoryImplV1(
       DynamoDbClient dynamoDbClient, String table, PaymentValidator validator) {
-    this.dynamoDbClient = dynamoDbClient;
-    this.table = table;
+    this.dynamoDbClient = PaymentRepositorySupport.requireDynamoDbClient(dynamoDbClient);
+    this.table = PaymentRepositorySupport.requireTable(table);
     this.validator = validator;
   }
 
   @Override
   public void create(Payment payment) {
-    // 1) 결제 검�?
     validator.validCreate(payment);
 
-    // 2) DDB Put ?�청 조립
     PutItemRequest request = PutItemRequest.builder()
         .tableName(table)
         .item(PaymentRecordMapper.toItem(payment))
@@ -51,7 +50,6 @@ public class PaymentAtomicRepositoryImplV1 implements PaymentAtomicRepositoryV1 
         .build();
 
     try {
-      // 3) ?�제 DDB PutItem ?�청
       dynamoDbClient.putItem(request);
     } catch (ConditionalCheckFailedException ccfe) {
       throw new PaymentCustomException(PaymentExceptionCode.CONFLICT);
@@ -60,13 +58,11 @@ public class PaymentAtomicRepositoryImplV1 implements PaymentAtomicRepositoryV1 
 
   @Override
   public Payment markRefunding(MarkRefundPaymentCommand command) {
-    // 0) ?�수 ?�언
     final String id = command.getId();
     final long expectedVer = command.getVer();
     final Instant now = command.getNow();
     final String updatedIntentKey = command.getPaymentKeyId();
 
-    // 1) MarkRefund 검�?
     validator.validMarkRefunding(id, now);
 
     UpdateItemRequest request =

@@ -16,13 +16,10 @@ import com.memecommerce.order.port.usecase.outbox.command.PublishOrderOutboxToQu
 import com.memecommerce.order.port.usecase.outbox.reqeust.ConsumeOrderOutboxRequest;
 import com.memecommerce.order.port.usecase.outbox.result.ConsumeOrderOutboxMessageResult;
 import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
-import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
-import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
-import com.memecommerce.payment.port.export.PaymentRefundOutboundPortV1;
-import com.memecommerce.payment.port.snapshot.RefundPaymentSnapshot;
-import com.memecommerce.payment.port.usecase.command.RefundPaymentCommand;
-import com.memecommerce.payment.port.usecase.command.UpdateRefundPaymentCommand;
-import com.memecommerce.payment.port.usecase.query.GetPaymentQuery;
+import com.memecommerce.payment.port.export.service.PaymentOutboundPortV1;
+import com.memecommerce.payment.port.export.snapshot.RefundPaymentSnapshot;
+import com.memecommerce.payment.port.export.usecase.command.UpdateRefundPaymentCommand;
+import com.memecommerce.payment.port.export.usecase.query.GetPaymentQuery;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
 import java.time.Duration;
@@ -45,9 +42,8 @@ public class OrderEventApplicationServiceImplV1 implements OrderEventApplication
   private final InventoryReservationCommandOutboundPortV1 inventoryReservationCommandOutboundPort;
   private final InventoryCommandOutboundPortV1 inventoryCommandOutboundPort;
   private final OrderConfirmedPaymentCompletionService confirmedPaymentCompletionService;
-  private final PaymentQueryOutboundPortV1 paymentQueryOutboundPort;
-  private final PaymentCommandOutboundPortV1 paymentCommandOutboundPort;
-  private final PaymentRefundOutboundPortV1 paymentRefundOutboundPort;
+  private final PaymentOutboundPortV1 paymentOutboundPort;
+  // private final PaymentRefundOutboundPortV1 paymentRefundOutboundPort;
 
   @Override
   public void publishToQueue(PublishOrderOutboxToQueueCommand cmd) {
@@ -202,8 +198,8 @@ public class OrderEventApplicationServiceImplV1 implements OrderEventApplication
         final String refundIdemKey = order.getIdempotencyKey();
 
         RefundPaymentSnapshot refundPaymentSnapshot =
-            paymentQueryOutboundPort.getRefundSnapshot(GetPaymentQuery.of(orderId, productId, null));
-        paymentCommandOutboundPort.updateRefund(
+            paymentOutboundPort.getRefundSnapshot(GetPaymentQuery.of(orderId, productId, null));
+        paymentOutboundPort.updateRefund(
             UpdateRefundPaymentCommand.of(
                 orderId,
                 productId,
@@ -211,11 +207,7 @@ public class OrderEventApplicationServiceImplV1 implements OrderEventApplication
                 refundPaymentSnapshot.getPaymentKey(),
                 refundIdemKey));
         refundPaymentSnapshot =
-            paymentQueryOutboundPort.getRefundSnapshot(GetPaymentQuery.of(orderId, productId, null));
-
-        paymentRefundOutboundPort.refund(
-            RefundPaymentCommand.from(
-                refundPaymentSnapshot, order.getCancelReason().getDisplay()));
+            paymentOutboundPort.getRefundSnapshot(GetPaymentQuery.of(orderId, productId, null));
 
         inventoryCommandOutboundPort.restock(
             RestockInventoryCommand.of(productId, order.getQuantity(), refundIdemKey));

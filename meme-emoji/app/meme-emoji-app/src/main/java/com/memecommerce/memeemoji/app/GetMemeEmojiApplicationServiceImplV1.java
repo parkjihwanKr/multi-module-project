@@ -6,16 +6,16 @@ import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
+import com.memecommerce.memeemoji.contract.app.GetMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.port.app.GetMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
-import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.app.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.memeemoji.port.usecase.query.GetSummarizedMemeEmojiQuery;
-import com.memecommerce.memeemoji.port.usecase.request.GetMemeEmojiRequest;
-import com.memecommerce.memeemoji.port.usecase.request.GetMemeEmojiSummaryPageRequest;
-import com.memecommerce.memeemoji.port.usecase.response.GetMemeEmojiResponse;
-import com.memecommerce.memeemoji.port.usecase.response.GetMemeEmojiSummaryResponse;
+import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiSummaryPageRequest;
+import com.memecommerce.memeemoji.contract.usecase.response.GetMemeEmojiResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.GetMemeEmojiSummaryResponse;
 import com.memecommerce.memeemoji.port.usecase.result.GetSummarizedMemeEmojiResult;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
@@ -71,7 +71,15 @@ public class GetMemeEmojiApplicationServiceImplV1 implements GetMemeEmojiApplica
         memeEmojiQueryService.getSummaries(query);
 
     // 3) 조회 결과를 응답 모델로 매핑해 반환
-    return pageResult.mapItems(GetMemeEmojiSummaryResponse::from);
+    return pageResult.mapItems(result ->
+        GetMemeEmojiSummaryResponse.of(
+            result.getId(),
+            result.getMemeId(),
+            result.getEmojiId(),
+            result.getName(),
+            result.getDescription(),
+            result.getStatus().getCode(),
+            result.getCreatedAt()));
   }
 
   private MemeEmojiTargetSnapshot getTargetSnapshot(String id) {

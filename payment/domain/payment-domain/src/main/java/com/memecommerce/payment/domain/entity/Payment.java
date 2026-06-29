@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 public final class Payment {
-
+  // targetType + targetId
+  // PROMOTION#promotionId, ORDER#orderId, MEME_EMOJI#memeEmojiId, EMOJI#emojiId
   private final String id;
+  // PROMOTION#, PRODUCT#, MEME_EMOJI#, EMOJI#
   private final PaymentTargetType targetType;
   private final String targetId;
   private final PaymentStatus status;

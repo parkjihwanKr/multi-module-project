@@ -4,8 +4,8 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
+import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.response.StandardResponse;
-import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.contract.header.GatewayHttpRequest;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
@@ -40,11 +40,10 @@ public class GetMyInfoHandler
     log.info("[GetMyInfo] request adapted. elapsedMs={}", elapsedMillis(startedAtNanos));
     try {
       String sub = AuthClaims.extractSub(request);
-      if (sub == null || sub.isBlank()) {
+      if (sub == null || sub.isBlank())
         return ApiErrorResponses.forbidden(
-            ErrorCode.FORBIDDEN.getCode(),
-            "일치하는 sub 데이터가 없습니다.", startedAtNanos);
-      }
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getErrorCode(),
+            GlobalExceptionCode.NOT_EXIST_SUB_DATA.getMessage(), startedAtNanos);
 
       log.info("[GetMyInfo] authentication completed. elapsedMs={}",
           elapsedMillis(startedAtNanos));

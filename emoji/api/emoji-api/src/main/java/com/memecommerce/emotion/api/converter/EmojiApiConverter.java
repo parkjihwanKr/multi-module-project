@@ -8,6 +8,7 @@ import com.memecommerce.emoji.port.usecase.request.GetEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageFileRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiPackRequest;
+import com.memecommerce.emoji.port.usecase.request.RefundEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.ReplacePrimaryEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto.ApprovePackDto;
@@ -15,6 +16,7 @@ import com.memecommerce.emotion.api.dto.EmojiRequestDto.ApprovePackImageDto;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto.CreateOneDto;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto.ImageDto;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto.PatchOneDto;
+import com.memecommerce.emotion.api.dto.EmojiRequestDto.RefundOneDto;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto.ReplacePrimaryImageDto;
 import java.util.List;
 
@@ -93,6 +95,11 @@ public final class EmojiApiConverter {
   public static SoftDeleteEmojiPackRequest toSoftDeleteRequest(
       String id, String sub, boolean flags) {
     return SoftDeleteEmojiPackRequest.of(id, sub, flags);
+  }
+
+  public static RefundEmojiPackRequest toRefundRequest(
+      String id, String idempotencyKey, String sub, RefundOneDto dto){
+    return RefundEmojiPackRequest.of(id, sub, idempotencyKey, dto.getReason(), dto.getRefundCode());
   }
 
   private static CreateEmojiImageRequest toCreateImageRequest(ImageDto imageDto) {

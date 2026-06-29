@@ -1,9 +1,7 @@
 package com.memecommerce.payment.infra.mapper;
 
 import com.memecommerce.payment.domain.entity.Payment;
-import com.memecommerce.payment.infra.constants.PaymentDdbExpressions;
-import com.memecommerce.payment.infra.constants.PaymentDdbSchema;
-import com.memecommerce.payment.infra.constants.PaymentDdbTokens;
+import com.memecommerce.payment.infra.ddb.schema.PaymentDdbSchema;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashMap;

@@ -1,0 +1,18 @@
+package com.memecommerce.memeemoji.app.policy.patch;
+
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
+import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
+import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
+
+public class PatchMemeEmojiPolicyImplV1 implements PatchMemeEmojiPolicy {
+
+  @Override
+  public void validateCanPatch(boolean isOwner, MemeEmojiPackStatus status) {
+    // 1) 소유자/소프트 딜리트 상태 체크
+    if (!isOwner)
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.UNAUTHORIZED);
+
+    // 2) status ACTIVE, PENDING 등등의 상태만 Patch 가능
+    MemeEmojiPackStatus.isAbleToPatch(status);
+  }
+}

@@ -2,9 +2,9 @@ package com.memecommerce.memeemoji.port.usecase.query;
 
 import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.common.pagination.PageRequest;
+import com.memecommerce.memeemoji.contract.sort.MemeEmojiSortType;
+import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiSummaryPageRequest;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
-import com.memecommerce.memeemoji.port.usecase.request.GetMemeEmojiSummaryPageRequest;
-import com.memecommerce.memeemoji.port.usecase.sort.MemeEmojiSortType;
 import com.memecommerce.memeemoji.port.usecase.support.MemeEmojiAssert;
 import lombok.Builder;
 import lombok.Getter;

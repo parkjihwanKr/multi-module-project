@@ -9,6 +9,7 @@ import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
+import com.memecommerce.memeemoji.contract.app.RejectMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;
@@ -17,18 +18,17 @@ import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.port.app.RejectMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
-import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
+import com.memecommerce.memeemoji.app.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.memeemoji.port.service.MemeEmojiTxnServiceV1;
 import com.memecommerce.memeemoji.port.usecase.command.txn.RejectMemeEmojiDraftTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.RejectMemeEmojiFinalTxnCommand;
-import com.memecommerce.memeemoji.port.usecase.request.FinalMemeEmojiImageDecisionRequest;
-import com.memecommerce.memeemoji.port.usecase.request.RejectMemeEmojiDraftRequest;
-import com.memecommerce.memeemoji.port.usecase.request.RejectMemeEmojiFinalRequest;
-import com.memecommerce.memeemoji.port.usecase.response.RejectMemeEmojiDraftResponse;
-import com.memecommerce.memeemoji.port.usecase.response.RejectMemeEmojiFinalResponse;
+import com.memecommerce.memeemoji.contract.usecase.request.FinalMemeEmojiImageDecisionRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.RejectMemeEmojiDraftRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.RejectMemeEmojiFinalRequest;
+import com.memecommerce.memeemoji.contract.usecase.response.RejectMemeEmojiDraftResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.RejectMemeEmojiFinalResponse;
 import com.memecommerce.memeemoji.port.usecase.result.RejectMemeEmojiTxnResult;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
@@ -70,7 +70,7 @@ public class RejectMemeEmojiApplicationServiceImplV1
           before.getPrice().toPlainString(), null, null,
           before.getOwnerSub(), userQueryOutboundPort.getNickname(before.getOwnerSub()), null,
           before.getTags().stream().map(CatalogTag::getCode).toList(),
-          before.isSearchable(), before.getSearchBoostScore(),
+          before.getSearchable(), before.getSearchBoostScore(),
           MemeEmojiPackStatus.DRAFT_REJECTED.getCode(),
           UseCaseSupport.isoInstant(before.getCreatedAt()),
           UseCaseSupport.isoInstant(before.getSaleStartAt()),
@@ -101,7 +101,12 @@ public class RejectMemeEmojiApplicationServiceImplV1
         afterResult);
 
     // 6) 반려 결과를 응답 모델로 변환해 반환
-    return RejectMemeEmojiDraftResponse.from(afterResult);
+    return RejectMemeEmojiDraftResponse.of(
+        afterResult.getId(),
+        afterResult.getName(),
+        afterResult.getStatus(),
+        afterResult.getReason() == null ? null : afterResult.getReason().getCode(),
+        afterResult.getUpdatedAt());
   }
 
   @Override
@@ -146,7 +151,12 @@ public class RejectMemeEmojiApplicationServiceImplV1
         after);
 
     // 5) 반려 결과를 응답 모델로 변환해 반환
-    return RejectMemeEmojiFinalResponse.from(after);
+    return RejectMemeEmojiFinalResponse.of(
+        after.getId(),
+        after.getName(),
+        after.getStatus(),
+        after.getReason() == null ? null : after.getReason().getCode(),
+        after.getUpdatedAt());
   }
 
   private MemeEmojiApprovalActor resolveDraftApprovalActor(boolean isAdmin, boolean isIllustrator) {
@@ -206,7 +216,7 @@ public class RejectMemeEmojiApplicationServiceImplV1
             ownerNickname,
             resolveCoverImageKey(imageRefs),
             memeEmojiPack.getTags().stream().map(CatalogTag::getCode).toList(),
-            memeEmojiPack.isSearchable(),
+            memeEmojiPack.getSearchable(),
             memeEmojiPack.getSearchBoostScore(),
             status.getCode(),
             UseCaseSupport.isoInstant(memeEmojiPack.getCreatedAt()),

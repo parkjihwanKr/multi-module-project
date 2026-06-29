@@ -63,6 +63,15 @@ public enum PaymentExceptionCode {
   UNSUPPORTED_CURRENCY(
       DomainHttpStatus.FORBIDDEN.getValue(), "PAYMENT-014",
       "아직 지원하지 않는 통화입니다."),
+
+  INVALID_TYPE(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "PAYMENT-015",
+      "결제 타입이 잘못된 요청을 하였습니다."
+  ),
+
+  INVALID_ARGUMENT(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "PAYMENT-016",
+      "잘못된 파라미터 요청입니다."),
   ;
 
   private final int httpStatus;

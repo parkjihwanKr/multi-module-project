@@ -11,19 +11,18 @@ import com.memecommerce.order.port.service.OrderQueryServiceV1;
 import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderCommand;
 import com.memecommerce.order.port.usecase.request.RefundOrderRequest;
 import com.memecommerce.order.port.usecase.response.RefundOrderResponse;
-import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
-import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
-import com.memecommerce.payment.port.snapshot.PaymentSnapshot;
-import com.memecommerce.payment.port.usecase.command.UpdateRefundPaymentCommand;
-import com.memecommerce.payment.port.usecase.query.GetPaymentQuery;
+import com.memecommerce.payment.port.export.service.PaymentOutboundPortV1;
+import com.memecommerce.payment.port.export.snapshot.PaymentSnapshot;
+import com.memecommerce.payment.port.export.usecase.command.RequestRefundPaymentCommand;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class RefundOrderApplicationServiceImplV1 implements RefundOrderApplicationServiceV1 {
+  private static final String PAYMENT_TARGET_TYPE_ORDER = "ORDER";
+
   private final UserQueryOutboundPortV1 userOutboundPort;
-  private final PaymentQueryOutboundPortV1 paymentQueryOutboundPort;
-  private final PaymentCommandOutboundPortV1 paymentCommandOutboundPort;
+  private final PaymentOutboundPortV1 paymentOutboundPort;
   private final OrderQueryServiceV1 orderQueryService;
   private final OrderCommandServiceV1 orderCommandService;
 
@@ -37,8 +36,8 @@ public class RefundOrderApplicationServiceImplV1 implements RefundOrderApplicati
     validateRequestMatchesOrder(request, order);
 
     // 3) 환불 진행 중/완료 상태의 재시도는 같은 멱등키일 때만 남은 후처리
-    PaymentSnapshot paymentSnapshot = paymentQueryOutboundPort.get(
-        GetPaymentQuery.of(order.getId(), order.getTargetId(), request.getPaymentKey()));
+    PaymentSnapshot paymentSnapshot
+        = paymentOutboundPort.getById("ORDER#" + order.getId());
     if (order.getStatus() == OrderStatus.REFUNDING || order.getStatus() == OrderStatus.REFUNDED) {
       OrderAssert.assertMatchedIdempotencyKey(
           order.getIdempotencyKey(), request.getIdempotencyKey());
@@ -79,12 +78,13 @@ public class RefundOrderApplicationServiceImplV1 implements RefundOrderApplicati
   }
 
   private void markPaymentRefunding(RefundOrderRequest request, Order order, long paymentExpectVer) {
-    paymentCommandOutboundPort.updateRefund(
-        UpdateRefundPaymentCommand.of(
+    paymentOutboundPort.requestRefund(
+        RequestRefundPaymentCommand.of(
+            PAYMENT_TARGET_TYPE_ORDER,
             order.getId(),
-            order.getTargetId(),
-            paymentExpectVer,
-            request.getPaymentKey(),
-            request.getIdempotencyKey()));
+            request.getReasonCode(),
+            request.getIdempotencyKey(),
+            order.getOrderedSub()
+        ));
   }
 }

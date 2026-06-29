@@ -12,7 +12,6 @@ import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayHttpResponse;
 import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
 import com.memecommerce.platform.lambda.http.response.WebResponses;
-import com.memecommerce.session.wiring.SessionWiring;
 import com.memecommerce.user.adapters.lambda.auth.constants.AuthLambdaConstants.Cookie;
 import com.memecommerce.user.auth.contract.app.AuthApplicationServiceV1;
 import com.memecommerce.user.auth.contract.usecase.response.RefreshResponse;
@@ -33,10 +32,7 @@ public class RefreshHandlerV2
   private final AuthApplicationServiceV1 applicationService;
 
   public RefreshHandlerV2() {
-    this(
-        AuthWiring.applicationService(
-            SessionWiring.sessionQueryOutboundPort(),
-            SessionWiring.sessionCommandOutboundPort()));
+    this(AuthWiring.applicationService());
   }
 
   public RefreshHandlerV2(AuthApplicationServiceV1 applicationService) {

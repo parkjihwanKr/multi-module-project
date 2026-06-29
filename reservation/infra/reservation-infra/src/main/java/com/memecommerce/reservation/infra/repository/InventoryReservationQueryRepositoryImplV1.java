@@ -1,53 +1,127 @@
 package com.memecommerce.reservation.infra.repository;
 
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.CREATED_AT;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.EXPIRES_AT;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.IDEMPOTENCY_KEY;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.ORDERED_SUB;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.ORDER_ID;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.PRODUCT_ID;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.QUANTITY;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.RELEASED_AT;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.STATUS;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.TTL;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.UPDATED_AT;
+import static com.memecommerce.reservation.infra.constants.InventoryReservationConstants.VER;
+
 import com.memecommerce.reservation.domain.entity.InventoryReservation;
+import com.memecommerce.reservation.domain.entity.InventoryReservationStatus;
 import com.memecommerce.reservation.domain.exception.InventoryReservationCustomException;
 import com.memecommerce.reservation.domain.exception.InventoryReservationExceptionCode;
 import com.memecommerce.reservation.port.repository.InventoryReservationQueryRepositoryV1;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
-import software.amazon.awssdk.enhanced.dynamodb.Key;
-import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 
 public class InventoryReservationQueryRepositoryImplV1
     implements InventoryReservationQueryRepositoryV1 {
-
-  private final DynamoDbTable<InventoryReservation> inventoryReservationTable;
+  private final String inventoryReservationTable;
+  private final DynamoDbClient dynamoDbClient;
 
   public InventoryReservationQueryRepositoryImplV1(
-      DynamoDbEnhancedClient enhanced, String tableName) {
-    this.inventoryReservationTable =
-        enhanced.table(tableName, TableSchema.fromImmutableClass(InventoryReservation.class));
+      DynamoDbClient dynamoDbClient, String tableName) {
+    this.dynamoDbClient = dynamoDbClient;
+    this.inventoryReservationTable = tableName;
   }
 
   @Override
   public Optional<InventoryReservation> find(String orderId) {
     validateOrderId(orderId);
-    return Optional.ofNullable(inventoryReservationTable.getItem(keyOf(orderId)));
+    return findItem(orderId);
   }
 
   @Override
   public Optional<InventoryReservation> findById(String orderId) {
     validateOrderId(orderId);
-    return Optional.ofNullable(inventoryReservationTable.getItem(keyOf(orderId)));
+    return findItem(orderId);
   }
 
   @Override
   public Instant getTtl(String productId, String orderId) {
     validateOrderId(orderId);
 
-    InventoryReservation item = inventoryReservationTable.getItem(keyOf(orderId));
-    if (item == null || item.getTtl() == null) {
-      return null;
-    }
-
-    return Instant.ofEpochSecond(item.getTtl());
+    return findItem(orderId)
+        .map(InventoryReservation::getTtl)
+        .map(Instant::ofEpochSecond)
+        .orElse(null);
   }
 
-  private Key keyOf(String orderId) {
-    return Key.builder().partitionValue(orderId).build();
+  private Optional<InventoryReservation> findItem(String orderId) {
+    GetItemResponse response =
+        dynamoDbClient.getItem(
+            GetItemRequest.builder()
+                .tableName(inventoryReservationTable)
+                .key(Map.of(ORDER_ID, AttributeValue.fromS(orderId)))
+                .consistentRead(true)
+                .build());
+
+    if (response == null || !response.hasItem() || response.item().isEmpty()) {
+      return Optional.empty();
+    }
+
+    return Optional.of(toDomain(response.item()));
+  }
+
+  private InventoryReservation toDomain(Map<String, AttributeValue> attrs) {
+    if (attrs == null || attrs.isEmpty()) {
+      throw new InventoryReservationCustomException(
+          InventoryReservationExceptionCode.NOT_FOUND);
+    }
+
+    return InventoryReservation.builder()
+        .orderId(getS(attrs, ORDER_ID))
+        .productId(getS(attrs, PRODUCT_ID))
+        .quantity(getNLong(attrs, QUANTITY))
+        .status(getStatus(attrs, STATUS))
+        .orderedSub(getS(attrs, ORDERED_SUB))
+        .idempotencyKey(getS(attrs, IDEMPOTENCY_KEY))
+        .createdAt(getInstantEpochMillis(attrs, CREATED_AT))
+        .updatedAt(getInstantEpochMillis(attrs, UPDATED_AT))
+        .expiresAt(getInstantEpochMillis(attrs, EXPIRES_AT))
+        .releasedAt(getInstantEpochMillis(attrs, RELEASED_AT))
+        .ttl(getNLong(attrs, TTL))
+        .ver(getNLong(attrs, VER))
+        .build();
+  }
+
+  private static InventoryReservationStatus getStatus(
+      Map<String, AttributeValue> attrs, String key) {
+    String code = getS(attrs, key);
+    if (code == null || code.isBlank()) {
+      return null;
+    }
+    return InventoryReservationStatus.from(code);
+  }
+
+  private static Instant getInstantEpochMillis(Map<String, AttributeValue> attrs, String key) {
+    Long epochMillis = getNLong(attrs, key);
+    return epochMillis == null ? null : Instant.ofEpochMilli(epochMillis);
+  }
+
+  private static String getS(Map<String, AttributeValue> attrs, String key) {
+    AttributeValue value = attrs.get(key);
+    return value == null ? null : value.s();
+  }
+
+  private static Long getNLong(Map<String, AttributeValue> attrs, String key) {
+    AttributeValue value = attrs.get(key);
+    if (value == null || value.n() == null) {
+      return null;
+    }
+    return Long.parseLong(value.n());
   }
 
   private void validateOrderId(String orderId) {

@@ -7,20 +7,38 @@ dependencies {
     api project(':common:error')
     api project(':user:api:user-api')
     implementation project(':user:wiring:user-wiring')
-    implementation project(':file:wiring:file-export-wiring')
-    implementation project(':file:port:file-export')
 
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
-    implementation project(":platform:lambda:ddb")
+
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+}
+
+configurations.configureEach {
+    exclude group: 'software.amazon.awssdk', module: 'apache-client'
+    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
 }
 
 tasks.named('shadowJar') {
     archiveBaseName.set('user-adapters-lambda-user-adapters')
     archiveVersion.set('')
     archiveClassifier.set('')
+
+    exclude 'com/memecommerce/file/infra/export/service/FileOutboundPortImplV1.class'
+    exclude 'com/memecommerce/file/infra/export/service/ProductFileService.class'
+    exclude 'com/memecommerce/file/infra/export/service/EmojiFileService.class'
+    exclude 'com/memecommerce/file/infra/export/service/MemeEmojiFileService.class'
+    exclude 'com/memecommerce/file/infra/export/service/PostFileService.class'
+    exclude 'com/memecommerce/file/infra/export/validator/ProductFileCommandValidator.class'
+    exclude 'com/memecommerce/file/infra/export/validator/EmojiFileCommandValidator.class'
+    exclude 'com/memecommerce/file/infra/export/validator/MemeEmojiFileCommandValidator.class'
+    exclude 'com/memecommerce/file/infra/export/validator/PostFileCommandValidator.class'
 
     mergeServiceFiles()
 }

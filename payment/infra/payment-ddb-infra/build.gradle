@@ -1,4 +1,4 @@
 dependencies {
     api project(":payment:domain:payment-domain")
-    api project(":platform:aws:ddb")
+    api 'software.amazon.awssdk:dynamodb'
 }

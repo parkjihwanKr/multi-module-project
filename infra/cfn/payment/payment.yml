@@ -314,7 +314,7 @@ Resources:
     Properties:
       FunctionName: !Sub "confirm-order-payment-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.payment.adapters.lambda.ConfirmOrderPaymentHandler::handleRequest"
+      Handler: "com.memecommerce.payment.adapters.lambda.ConfirmPaymentHandler::handleRequest"
       Role: !GetAtt PaymentLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket

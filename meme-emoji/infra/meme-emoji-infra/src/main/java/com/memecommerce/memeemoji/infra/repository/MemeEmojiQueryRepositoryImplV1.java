@@ -5,27 +5,26 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.memeemoji.contract.sort.MemeEmojiSortType;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbExpressions;
-import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
-import com.memecommerce.memeemoji.infra.ddb.entity.MemeEmojiPackDdbEntity;
+import com.memecommerce.memeemoji.infra.ddb.schema.MemeEmojiDdbSchema;
+import com.memecommerce.memeemoji.infra.ddb.support.MemeEmojiRepositorySupport;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiRecordMapper;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiSummaryQueryMapper;
 import com.memecommerce.memeemoji.infra.validator.MemeEmojiValidator;
 import com.memecommerce.memeemoji.port.repository.MemeEmojiQueryRepositoryV1;
 import com.memecommerce.memeemoji.port.usecase.query.GetSummarizedMemeEmojiQuery;
 import com.memecommerce.memeemoji.port.usecase.result.GetSummarizedMemeEmojiResult;
-import com.memecommerce.memeemoji.port.usecase.sort.MemeEmojiSortType;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.BatchGetItemRequest;
@@ -37,12 +36,20 @@ import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 import software.amazon.awssdk.services.dynamodb.model.Select;
 
-@RequiredArgsConstructor
 public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV1 {
   private final DynamoDbClient dynamoDbClient;
   private final String table;
   private final ObjectMapper objectMapper;
   private final MemeEmojiValidator validator;
+
+  public MemeEmojiQueryRepositoryImplV1(
+      DynamoDbClient dynamoDbClient, String table,
+      ObjectMapper objectMapper, MemeEmojiValidator validator) {
+    this.dynamoDbClient = MemeEmojiRepositorySupport.requireDynamoDbClient(dynamoDbClient);
+    this.table = MemeEmojiRepositorySupport.requireTable(table);
+    this.objectMapper = objectMapper;
+    this.validator = validator;
+  }
 
   @Override
   public Optional<MemeEmojiPack> findById(String id) {
@@ -128,7 +135,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
     if (query.isMine()) {
       validator.validateOwnerSub(query.getOwnerSub());
 
-      builder.indexName(MemeEmojiPackDdbEntity.OWNER_SUB_CREATED_AT_INDEX)
+      builder.indexName(MemeEmojiDdbSchema.OWNER_SUB_CREATED_AT_INDEX)
           .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionOwnerSub())
           .expressionAttributeValues(MemeEmojiSummaryQueryMapper.buildMineValues(query))
           .filterExpression(MemeEmojiSummaryQueryMapper.buildMineFilterExpression(query));
@@ -136,7 +143,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
       MemeEmojiPackStatus status =
           query.getStatus() == null ? MemeEmojiPackStatus.ACTIVE : query.getStatus();
 
-      builder.indexName(MemeEmojiPackDdbEntity.STATUS_CREATED_AT_INDEX)
+      builder.indexName(MemeEmojiDdbSchema.STATUS_CREATED_AT_INDEX)
           .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionStatus())
           .expressionAttributeValues(MemeEmojiSummaryQueryMapper.buildPublicValues(status))
           .filterExpression(MemeEmojiSummaryQueryMapper.buildPublicFilterExpression());
@@ -178,7 +185,7 @@ public class MemeEmojiQueryRepositoryImplV1 implements MemeEmojiQueryRepositoryV
     do {
       QueryRequest.Builder builder = QueryRequest.builder()
           .tableName(table)
-          .indexName(MemeEmojiPackDdbEntity.OWNER_SUB_CREATED_AT_INDEX)
+          .indexName(MemeEmojiDdbSchema.OWNER_SUB_CREATED_AT_INDEX)
           .keyConditionExpression(MemeEmojiDdbExpressions.keyConditionOwnerSub())
           .filterExpression(MemeEmojiDdbExpressions.filterIsNotDeleted())
           .expressionAttributeNames(MemeEmojiDdbExpressions.namesForSummary())

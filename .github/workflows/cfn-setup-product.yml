@@ -6,6 +6,9 @@ on:
       artifact_key:
         description: "S3 key containing deployment jar"
         required: true
+      event_artifact_key:
+        description: "S3 key containing product event deployment jar"
+        required: true
       deploy_env:
         description: "Environment"
         required: false
@@ -21,6 +24,9 @@ on:
   workflow_call:
     inputs:
       artifact_key:
+        required: true
+        type: string
+      event_artifact_key:
         required: true
         type: string
       deploy_env:
@@ -88,6 +94,7 @@ jobs:
       STACK_NAME: ${{ inputs.stack_name || github.event.inputs.stack_name || 'memeowhub-product-dev' }}
       NOTIFICATION_STACK_NAME: ${{ inputs.notification_stack_name || github.event.inputs.notification_stack_name || '' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      EVENT_ARTIFACT_KEY: ${{ inputs.event_artifact_key || github.event.inputs.event_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"
@@ -118,6 +125,7 @@ jobs:
           fi
           test -n "${NOTIFICATION_STACK_NAME}"
           test -n "${ARTIFACT_KEY}"
+          test -n "${EVENT_ARTIFACT_KEY}"
           echo "NOTIFICATION_STACK_NAME=${NOTIFICATION_STACK_NAME}" >> "$GITHUB_ENV"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -162,6 +170,7 @@ jobs:
               DeployEnv="${DEPLOY_ENV}" \
               ArtifactBucket="${ARTIFACT_BUCKET}" \
               ArtifactKey="${ARTIFACT_KEY}" \
+              ProductEventArtifactKey="${EVENT_ARTIFACT_KEY}" \
               Runtime="${RUNTIME}" \
               MemorySize="${MEMORY_SIZE}" \
               Timeout="${TIMEOUT}" \

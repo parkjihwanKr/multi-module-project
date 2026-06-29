@@ -2,7 +2,7 @@ package com.memecommerce.memeemoji.app.supoort;
 
 import com.memecommerce.file.port.export.snapshot.FileSnapshot;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
-import com.memecommerce.memeemoji.port.usecase.request.image.ImageOneRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.image.ImageOneRequest;
 import java.time.Instant;
 import java.util.List;
 

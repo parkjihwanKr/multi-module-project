@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    implementation project(':payment:port:payment-port')
+    api project(":payment:contract:payment-contract")
     api project(':common:api')
 
     implementation "com.fasterxml.jackson.core:jackson-databind:2.17.2"

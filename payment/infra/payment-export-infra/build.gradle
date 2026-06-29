@@ -1,0 +1,5 @@
+dependencies {
+    implementation project(":payment:infra:payment-ddb-infra")
+    implementation project(":payment:infra:toss")
+    implementation project(":payment:port:payment-export")
+}

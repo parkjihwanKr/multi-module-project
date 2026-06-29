@@ -7,10 +7,15 @@ dependencies {
     implementation 'com.amazonaws:aws-lambda-java-events:3.13.0'
 
     implementation project(':user:contract:auth-contract')
-    implementation project(':user:wiring:auth-wiring')
+    implementation project(':user:wiring:cognito-trigger-wiring')
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+}
+
+configurations.configureEach {
+    exclude group: 'software.amazon.awssdk', module: 'apache-client'
+    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
 }
 
 tasks.named('shadowJar') {

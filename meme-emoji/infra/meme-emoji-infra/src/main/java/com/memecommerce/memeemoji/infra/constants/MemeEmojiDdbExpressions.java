@@ -1,5 +1,6 @@
 package com.memecommerce.memeemoji.infra.constants;
 
+import com.memecommerce.memeemoji.infra.ddb.schema.MemeEmojiDdbSchema;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -55,7 +56,7 @@ public final class MemeEmojiDdbExpressions {
         + ", " + MemeEmojiDdbTokens.NAME_MEME_EMOJI_IMAGE_REFS + " = "
         + MemeEmojiDdbTokens.VALUE_MEME_EMOJI_IMAGE_REFS
         + ", " + MemeEmojiDdbTokens.NAME_FEE + " = " + MemeEmojiDdbTokens.VALUE_FEE
-        + ", " + MemeEmojiDdbTokens.NAME_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
+        + ", " + MemeEmojiDdbTokens.NAME_CANCEL_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
         + ", " + MemeEmojiDdbTokens.NAME_IS_DELETED + " = " + MemeEmojiDdbTokens.VALUE_FALSE
         + ", " + MemeEmojiDdbTokens.NAME_DELETED_AT + " = " + MemeEmojiDdbTokens.VALUE_NULL
         + ", " + MemeEmojiDdbTokens.NAME_FINAL_APPROVED_BY_ADMIN + " = "
@@ -81,7 +82,7 @@ public final class MemeEmojiDdbExpressions {
         + MemeEmojiDdbTokens.VALUE_SALE_START_AT
         + ", " + MemeEmojiDdbTokens.NAME_SALE_END_AT + " = "
         + MemeEmojiDdbTokens.VALUE_SALE_END_AT
-        + ", " + MemeEmojiDdbTokens.NAME_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
+        + ", " + MemeEmojiDdbTokens.NAME_CANCEL_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
         + ", " + MemeEmojiDdbTokens.NAME_STATUS + " = " + MemeEmojiDdbTokens.VALUE_TO_STATUS
         + ", " + MemeEmojiDdbTokens.NAME_DRAFT_APPROVED_BY_ADMIN + " = "
         + MemeEmojiDdbTokens.VALUE_FALSE
@@ -105,7 +106,7 @@ public final class MemeEmojiDdbExpressions {
         + MemeEmojiDdbTokens.NAME_MEME_EMOJI_IMAGE_REFS + " = "
         + MemeEmojiDdbTokens.VALUE_MEME_EMOJI_IMAGE_REFS
         + ", " + MemeEmojiDdbTokens.NAME_STATUS + " = " + MemeEmojiDdbTokens.VALUE_TO_STATUS
-        + ", " + MemeEmojiDdbTokens.NAME_REASON + " = " + MemeEmojiDdbTokens.VALUE_REASON
+        + ", " + MemeEmojiDdbTokens.NAME_CANCEL_REASON + " = " + MemeEmojiDdbTokens.VALUE_CANCEL_REASON
         + ", " + MemeEmojiDdbTokens.NAME_FINAL_APPROVED_BY_ADMIN + " = "
         + MemeEmojiDdbTokens.VALUE_FALSE
         + ", " + MemeEmojiDdbTokens.NAME_FINAL_APPROVED_BY_OWNER + " = "
@@ -134,6 +135,30 @@ public final class MemeEmojiDdbExpressions {
         + MemeEmojiDdbTokens.VALUE_UPDATED_AT
         + " REMOVE " + MemeEmojiDdbTokens.NAME_DELETED_AT
         + " ADD " + MemeEmojiDdbTokens.NAME_VER + " " + MemeEmojiDdbTokens.VALUE_VER_INC;
+  }
+
+  public static String updateRefundMemeEmoji() {
+    return "SET "
+        + MemeEmojiDdbTokens.NAME_STATUS + " = " + MemeEmojiDdbTokens.VALUE_STATUS
+        + ", "
+        + MemeEmojiDdbTokens.NAME_REFUND_REASON + " = " + MemeEmojiDdbTokens.VALUE_REFUND_REASON
+        + ", "
+        + MemeEmojiDdbTokens.NAME_UPDATED_AT + " = " + MemeEmojiDdbTokens.VALUE_UPDATED_AT
+        + " ADD " + MemeEmojiDdbTokens.NAME_VER + " " + MemeEmojiDdbTokens.VALUE_VER_INC;
+  }
+
+  public static String conditionExistId() {
+    return "attribute_exists(" + MemeEmojiDdbSchema.FIELD_ID + ")";
+  }
+
+  public static String conditionRefundMemeEmoji() {
+    return "attribute_exists(" + MemeEmojiDdbSchema.FIELD_ID + ")"
+        + " AND " + MemeEmojiDdbTokens.NAME_IS_DELETED + " = "
+        + MemeEmojiDdbTokens.VALUE_FALSE
+        + " AND " + MemeEmojiDdbTokens.NAME_VER + " = "
+        + MemeEmojiDdbTokens.VALUE_EXPECTED_VER
+        + " AND " + MemeEmojiDdbTokens.NAME_STATUS + " <> "
+        + MemeEmojiDdbTokens.VALUE_STATUS;
   }
 
   public static String conditionCreateMemeEmoji() {
@@ -181,7 +206,7 @@ public final class MemeEmojiDdbExpressions {
         + MemeEmojiDdbTokens.NAME_DRAFT_APPROVED_BY_ADMIN + " = "
         + MemeEmojiDdbTokens.VALUE_TRUE
         + ", " + MemeEmojiDdbTokens.NAME_STATUS + " = " + MemeEmojiDdbTokens.VALUE_TO_STATUS
-        + ", " + MemeEmojiDdbTokens.NAME_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
+        + ", " + MemeEmojiDdbTokens.NAME_CANCEL_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
         + ", " + MemeEmojiDdbTokens.NAME_UPDATED_AT + " = "
         + MemeEmojiDdbTokens.VALUE_UPDATED_AT
         + " ADD " + MemeEmojiDdbTokens.NAME_VER + " " + MemeEmojiDdbTokens.VALUE_VER_INC;
@@ -192,21 +217,17 @@ public final class MemeEmojiDdbExpressions {
         + MemeEmojiDdbTokens.NAME_DRAFT_APPROVED_BY_ILLUSTRATOR + " = "
         + MemeEmojiDdbTokens.VALUE_TRUE
         + ", " + MemeEmojiDdbTokens.NAME_STATUS + " = " + MemeEmojiDdbTokens.VALUE_TO_STATUS
-        + ", " + MemeEmojiDdbTokens.NAME_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
+        + ", " + MemeEmojiDdbTokens.NAME_CANCEL_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
         + ", " + MemeEmojiDdbTokens.NAME_UPDATED_AT + " = "
         + MemeEmojiDdbTokens.VALUE_UPDATED_AT
         + " ADD " + MemeEmojiDdbTokens.NAME_VER + " " + MemeEmojiDdbTokens.VALUE_VER_INC;
-  }
-
-  public static String updateApproveDraftByAll(){
-    return "SET ";
   }
 
   public static String updateRejectDraft() {
     return "SET "
         + MemeEmojiDdbTokens.NAME_DRAFT_REJECTED + " = " + MemeEmojiDdbTokens.VALUE_TRUE
         + ", " + MemeEmojiDdbTokens.NAME_STATUS + " = " + MemeEmojiDdbTokens.VALUE_REJECTED
-        + ", " + MemeEmojiDdbTokens.NAME_REASON + " = " + MemeEmojiDdbTokens.VALUE_REASON
+        + ", " + MemeEmojiDdbTokens.NAME_CANCEL_REASON + " = " + MemeEmojiDdbTokens.VALUE_CANCEL_REASON
         + ", " + MemeEmojiDdbTokens.NAME_UPDATED_AT + " = "
         + MemeEmojiDdbTokens.VALUE_UPDATED_AT
         + " ADD " + MemeEmojiDdbTokens.NAME_VER + " " + MemeEmojiDdbTokens.VALUE_VER_INC;
@@ -217,7 +238,7 @@ public final class MemeEmojiDdbExpressions {
         + MemeEmojiDdbTokens.NAME_FINAL_APPROVED_BY_ADMIN + " = "
         + MemeEmojiDdbTokens.VALUE_TRUE
         + ", " + MemeEmojiDdbTokens.NAME_STATUS + " = " + MemeEmojiDdbTokens.VALUE_TO_STATUS
-        + ", " + MemeEmojiDdbTokens.NAME_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
+        + ", " + MemeEmojiDdbTokens.NAME_CANCEL_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
         + ", " + MemeEmojiDdbTokens.NAME_MEME_EMOJI_IMAGE_REFS + " = "
         + MemeEmojiDdbTokens.VALUE_MEME_EMOJI_IMAGE_REFS
         + ", " + MemeEmojiDdbTokens.NAME_UPDATED_AT + " = "
@@ -230,7 +251,7 @@ public final class MemeEmojiDdbExpressions {
         + MemeEmojiDdbTokens.NAME_FINAL_APPROVED_BY_OWNER + " = "
         + MemeEmojiDdbTokens.VALUE_TRUE
         + ", " + MemeEmojiDdbTokens.NAME_STATUS + " = " + MemeEmojiDdbTokens.VALUE_TO_STATUS
-        + ", " + MemeEmojiDdbTokens.NAME_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
+        + ", " + MemeEmojiDdbTokens.NAME_CANCEL_REASON + " = " + MemeEmojiDdbTokens.VALUE_NULL
         + ", " + MemeEmojiDdbTokens.NAME_MEME_EMOJI_IMAGE_REFS + " = "
         + MemeEmojiDdbTokens.VALUE_MEME_EMOJI_IMAGE_REFS
         + ", " + MemeEmojiDdbTokens.NAME_UPDATED_AT + " = "
@@ -242,7 +263,7 @@ public final class MemeEmojiDdbExpressions {
     return "SET "
         + MemeEmojiDdbTokens.NAME_FINAL_REJECTED + " = " + MemeEmojiDdbTokens.VALUE_TRUE
         + ", " + MemeEmojiDdbTokens.NAME_STATUS + " = " + MemeEmojiDdbTokens.VALUE_REJECTED
-        + ", " + MemeEmojiDdbTokens.NAME_REASON + " = " + MemeEmojiDdbTokens.VALUE_REASON
+        + ", " + MemeEmojiDdbTokens.NAME_CANCEL_REASON + " = " + MemeEmojiDdbTokens.VALUE_CANCEL_REASON
         + ", " + MemeEmojiDdbTokens.NAME_MEME_EMOJI_IMAGE_REFS + " = "
         + MemeEmojiDdbTokens.VALUE_MEME_EMOJI_IMAGE_REFS
         + ", " + MemeEmojiDdbTokens.NAME_UPDATED_AT + " = "
@@ -337,7 +358,7 @@ public final class MemeEmojiDdbExpressions {
         MemeEmojiDdbSchema.FIELD_MEME_EMOJI_IMAGE_REFS
     );
     names.put(MemeEmojiDdbTokens.NAME_FEE, MemeEmojiDdbSchema.FIELD_FEE);
-    names.put(MemeEmojiDdbTokens.NAME_REASON, MemeEmojiDdbSchema.FIELD_REASON);
+    names.put(MemeEmojiDdbTokens.NAME_CANCEL_REASON, MemeEmojiDdbSchema.FIELD_CANCEL_REASON);
     names.put(MemeEmojiDdbTokens.NAME_IS_DELETED, MemeEmojiDdbSchema.FIELD_IS_DELETED);
     names.put(MemeEmojiDdbTokens.NAME_DELETED_AT, MemeEmojiDdbSchema.FIELD_DELETED_AT);
     names.put(MemeEmojiDdbTokens.NAME_STATUS, MemeEmojiDdbSchema.FIELD_STATUS);
@@ -373,7 +394,7 @@ public final class MemeEmojiDdbExpressions {
     names.put(MemeEmojiDdbTokens.NAME_SEARCHABLE, MemeEmojiDdbSchema.FIELD_SEARCHABLE);
     names.put(MemeEmojiDdbTokens.NAME_SALE_START_AT, MemeEmojiDdbSchema.FIELD_SALE_START_AT);
     names.put(MemeEmojiDdbTokens.NAME_SALE_END_AT, MemeEmojiDdbSchema.FIELD_SALE_END_AT);
-    names.put(MemeEmojiDdbTokens.NAME_REASON, MemeEmojiDdbSchema.FIELD_REASON);
+    names.put(MemeEmojiDdbTokens.NAME_CANCEL_REASON, MemeEmojiDdbSchema.FIELD_CANCEL_REASON);
     names.put(MemeEmojiDdbTokens.NAME_STATUS, MemeEmojiDdbSchema.FIELD_STATUS);
     names.put(MemeEmojiDdbTokens.NAME_UPDATED_AT, MemeEmojiDdbSchema.FIELD_UPDATED_AT);
     names.put(MemeEmojiDdbTokens.NAME_OWNER_SUB, MemeEmojiDdbSchema.FIELD_OWNER_SUB);
@@ -407,7 +428,7 @@ public final class MemeEmojiDdbExpressions {
         MemeEmojiDdbSchema.FIELD_MEME_EMOJI_IMAGE_REFS
     );
     names.put(MemeEmojiDdbTokens.NAME_STATUS, MemeEmojiDdbSchema.FIELD_STATUS);
-    names.put(MemeEmojiDdbTokens.NAME_REASON, MemeEmojiDdbSchema.FIELD_REASON);
+    names.put(MemeEmojiDdbTokens.NAME_CANCEL_REASON, MemeEmojiDdbSchema.FIELD_CANCEL_REASON);
     names.put(
         MemeEmojiDdbTokens.NAME_FINAL_APPROVED_BY_ADMIN,
         MemeEmojiDdbSchema.FIELD_FINAL_APPROVED_BY_ADMIN
@@ -443,6 +464,16 @@ public final class MemeEmojiDdbExpressions {
     return names;
   }
 
+  public static Map<String, String> namesForRefund() {
+    Map<String, String> names = new LinkedHashMap<>();
+    names.put(MemeEmojiDdbTokens.NAME_STATUS, MemeEmojiDdbSchema.FIELD_STATUS);
+    names.put(MemeEmojiDdbTokens.NAME_REFUND_REASON, MemeEmojiDdbSchema.FIELD_REFUND_REASON);
+    names.put(MemeEmojiDdbTokens.NAME_IS_DELETED, MemeEmojiDdbSchema.FIELD_IS_DELETED);
+    names.put(MemeEmojiDdbTokens.NAME_UPDATED_AT, MemeEmojiDdbSchema.FIELD_UPDATED_AT);
+    names.put(MemeEmojiDdbTokens.NAME_VER, MemeEmojiDdbSchema.FIELD_VER);
+    return names;
+  }
+
   public static Map<String, String> namesForApproveRejectCommon() {
     Map<String, String> names = new LinkedHashMap<>();
     names.put(MemeEmojiDdbTokens.NAME_STATUS, MemeEmojiDdbSchema.FIELD_STATUS);
@@ -452,7 +483,7 @@ public final class MemeEmojiDdbExpressions {
         MemeEmojiDdbSchema.FIELD_MEME_EMOJI_IMAGE_REFS
     );
     names.put(MemeEmojiDdbTokens.NAME_VER, MemeEmojiDdbSchema.FIELD_VER);
-    names.put(MemeEmojiDdbTokens.NAME_REASON, MemeEmojiDdbSchema.FIELD_REASON);
+    names.put(MemeEmojiDdbTokens.NAME_CANCEL_REASON, MemeEmojiDdbSchema.FIELD_CANCEL_REASON);
     names.put(
         MemeEmojiDdbTokens.NAME_DRAFT_APPROVED_BY_ADMIN,
         MemeEmojiDdbSchema.FIELD_DRAFT_APPROVED_BY_ADMIN
@@ -499,8 +530,8 @@ public final class MemeEmojiDdbExpressions {
     return MemeEmojiDdbTokens.VALUE_REJECTED;
   }
 
-  public static String valueReason() {
-    return MemeEmojiDdbTokens.VALUE_REASON;
+  public static String valueCancelReason() {
+    return MemeEmojiDdbTokens.VALUE_CANCEL_REASON;
   }
 
   public static String valueName() {
@@ -594,6 +625,9 @@ public final class MemeEmojiDdbExpressions {
     return MemeEmojiDdbTokens.VALUE_STATUS;
   }
 
+  public static String valueRefundReason() {
+    return MemeEmojiDdbTokens.VALUE_REFUND_REASON;
+  }
   public static String statusDraftRejected() {
     return MemeEmojiDdbSchema.STATUS_DRAFT_REJECTED;
   }

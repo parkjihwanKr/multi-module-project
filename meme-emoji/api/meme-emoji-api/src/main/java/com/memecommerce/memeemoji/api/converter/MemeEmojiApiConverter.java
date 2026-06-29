@@ -4,19 +4,20 @@ import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.CreateOneDto;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.CreateOneDto.ImageOneDto;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.PatchImageDecisionDto;
-import com.memecommerce.memeemoji.port.usecase.request.ApproveMemeEmojiDraftRequest;
-import com.memecommerce.memeemoji.port.usecase.request.ApproveMemeEmojiFinalRequest;
-import com.memecommerce.memeemoji.port.usecase.request.ConfirmMemeEmojiPaymentRequest;
-import com.memecommerce.memeemoji.port.usecase.request.CreateMemeEmojiDraftRequest;
-import com.memecommerce.memeemoji.port.usecase.request.FinalMemeEmojiImageDecisionRequest;
-import com.memecommerce.memeemoji.port.usecase.request.PatchMemeEmojiFinalImageRequest;
-import com.memecommerce.memeemoji.port.usecase.request.SubmitMemeEmojiFinalsRequest;
-import com.memecommerce.memeemoji.port.usecase.request.DeleteMemeEmojiRequest;
-import com.memecommerce.memeemoji.port.usecase.request.GetMemeEmojiRequest;
-import com.memecommerce.memeemoji.port.usecase.request.PatchMemeEmojiRequest;
-import com.memecommerce.memeemoji.port.usecase.request.RejectMemeEmojiDraftRequest;
-import com.memecommerce.memeemoji.port.usecase.request.RejectMemeEmojiFinalRequest;
-import com.memecommerce.memeemoji.port.usecase.request.image.ImageOneRequest;
+import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto.RefundOneDto;
+import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiDraftRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiFinalRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.CreateMemeEmojiDraftRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.DeleteMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.FinalMemeEmojiImageDecisionRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.PatchMemeEmojiFinalImageRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.PatchMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.RefundMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.RejectMemeEmojiDraftRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.RejectMemeEmojiFinalRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.SubmitMemeEmojiFinalsRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.image.ImageOneRequest;
 import java.util.List;
 
 public class MemeEmojiApiConverter {
@@ -51,18 +52,6 @@ public class MemeEmojiApiConverter {
 
   public static GetMemeEmojiRequest toGetRequest(String sub, String id) {
     return GetMemeEmojiRequest.of(sub, id);
-  }
-
-  public static ConfirmMemeEmojiPaymentRequest toConfirmPaymentRequest(
-      String sub, String id, MemeEmojiRequestDto.ConfirmPaymentDto dto) {
-    return ConfirmMemeEmojiPaymentRequest.of(
-        sub,
-        id,
-        dto.getOrderId(),
-        dto.getPaymentKey(),
-        dto.getAmount(),
-        dto.getIdempotencyKey(),
-        dto.getCurrency());
   }
 
   public static SubmitMemeEmojiFinalsRequest toCreateRequest(String sub, String id, CreateOneDto dto) {
@@ -128,5 +117,15 @@ public class MemeEmojiApiConverter {
 
   public static DeleteMemeEmojiRequest toDeleteRequest(String id, String sub, boolean isDeleted){
     return DeleteMemeEmojiRequest.of(id, sub, isDeleted);
+  }
+
+  public static RefundMemeEmojiRequest toRefundRequest(
+      String sub, String id, String idempotencyKey, RefundOneDto dto){
+    return RefundMemeEmojiRequest.of(
+        id,
+        sub,
+        dto.getRefundCode(),
+        idempotencyKey,
+        dto.getReason());
   }
 }

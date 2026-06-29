@@ -12,6 +12,7 @@ import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackTxnCommand;
+import com.memecommerce.emoji.port.usecase.command.RefundEmojiCommand;
 import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.SoftDeleteEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.result.ApproveEmojiTxnResult;
@@ -87,6 +88,11 @@ public class EmojiTxnServiceImplV1 implements EmojiTxnServiceV1 {
   @Override
   public EmojiImageRef replacePrimaryImage(ReplacePrimaryEmojiImageCommand command) {
     return emojiTxnRepository.replacePrimaryImage(command, getNow());
+  }
+
+  @Override
+  public EmojiPack refund(RefundEmojiCommand command) {
+    return emojiTxnRepository.refund(command, getNow());
   }
 
   private List<EmojiImageRef> getEmojiImageRefs(List<CreateEmojiImageCommand> commands) {

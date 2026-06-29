@@ -5,6 +5,7 @@ import java.util.Map;
 public final class NotificationDdbConstants {
   private NotificationDdbConstants() {}
 
+  public static final String TARGET_KEY_CREATED_AT_INDEX = "TargetKeyCreatedAtIndex";
   public static final String FIELD_ID = "id";
   public static final String FIELD_SOURCE_EVENT_ID = "sourceEventId";
   public static final String FIELD_SOURCE_DOMAIN = "sourceDomain";

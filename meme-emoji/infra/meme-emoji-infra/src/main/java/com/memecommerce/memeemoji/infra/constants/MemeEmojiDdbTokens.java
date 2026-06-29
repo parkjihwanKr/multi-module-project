@@ -17,7 +17,8 @@ final class MemeEmojiDdbTokens {
   static final String NAME_PRICE = "#price";
   static final String NAME_FEE = "#fee";
   static final String NAME_PREVIOUS_STATUS = "#previousStatus";
-  static final String NAME_REASON = "#reason";
+  static final String NAME_CANCEL_REASON = "#cancelReason";
+  static final String NAME_REFUND_REASON = "#refundReason";
   static final String NAME_STATUS = "#status";
   static final String NAME_TAGS = "#tags";
   static final String NAME_SEARCHABLE = "#searchable";
@@ -42,7 +43,8 @@ final class MemeEmojiDdbTokens {
   static final String VALUE_FROM_STATUS = ":fromStatus";
   static final String VALUE_TO_STATUS = ":toStatus";
   static final String VALUE_REJECTED = ":rejected";
-  static final String VALUE_REASON = ":reason";
+  static final String VALUE_CANCEL_REASON = ":cancelReason";
+  static final String VALUE_REFUND_REASON = ":refundReason";
   static final String VALUE_NAME = ":name";
   static final String VALUE_DESCRIPTION = ":description";
   static final String VALUE_DETAILS = ":details";

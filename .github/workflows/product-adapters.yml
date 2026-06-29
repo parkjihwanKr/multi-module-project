@@ -10,6 +10,9 @@ on:
       artifact_key:
         description: "Uploaded artifact key"
         value: ${{ jobs.build.outputs.artifact_key }}
+      event_artifact_key:
+        description: "Uploaded product event adapters artifact key"
+        value: ${{ jobs.build.outputs.event_artifact_key }}
 
 permissions:
   contents: read
@@ -22,6 +25,7 @@ jobs:
     outputs:
       artifact_bucket: ${{ steps.s3.outputs.bucket }}
       artifact_key: ${{ steps.s3.outputs.key }}
+      event_artifact_key: ${{ steps.s3.outputs.event_key }}
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -30,8 +34,11 @@ jobs:
       SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
       MODULE_DIR: product/adapters/lambda
-      GRADLE_PROJECT: :product:adapters:product-adapters-lambda
-      ARTIFACT_NAME: product-adapters-lambda
+      GRADLE_PROJECT: :product:adapters:lambda-product-adapters
+      ARTIFACT_NAME: lambda-product-adapters
+      EVENT_MODULE_DIR: product/adapters/lambda-event
+      EVENT_GRADLE_PROJECT: :product:adapters:lambda-product-event
+      EVENT_ARTIFACT_NAME: lambda-product-event
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -69,6 +76,9 @@ jobs:
           test -n "${MODULE_DIR}"
           test -n "${GRADLE_PROJECT}"
           test -n "${ARTIFACT_NAME}"
+          test -n "${EVENT_MODULE_DIR}"
+          test -n "${EVENT_GRADLE_PROJECT}"
+          test -n "${EVENT_ARTIFACT_NAME}"
 
       - name: Resolve Gradle project and artifact name
         shell: bash
@@ -92,13 +102,31 @@ jobs:
           echo "GRADLE_PROJECT=${RESOLVED_PROJECT}" >> "$GITHUB_ENV"
           echo "ARTIFACT_NAME=${RESOLVED_ARTIFACT_NAME}" >> "$GITHUB_ENV"
 
+          EVENT_DERIVED_PROJECT=":$(echo "${EVENT_MODULE_DIR}" | tr '/' ':')"
+          EVENT_LEAF_NAME="$(basename "${EVENT_MODULE_DIR}")"
+          EVENT_PARENT_PATH="${EVENT_DERIVED_PROJECT%:${EVENT_LEAF_NAME}}"
+          EVENT_RENAMED_LEAF="$(
+            grep -F "project(\"${EVENT_DERIVED_PROJECT}\").name =" settings.gradle |
+            sed -E 's/.*"([^"]+)".*/\1/' |
+            head -n1
+          )"
+          if [[ -n "${EVENT_RENAMED_LEAF}" ]]; then
+            EVENT_RESOLVED_PROJECT="${EVENT_PARENT_PATH}:${EVENT_RENAMED_LEAF}"
+            EVENT_RESOLVED_ARTIFACT_NAME="${EVENT_RENAMED_LEAF}"
+          else
+            EVENT_RESOLVED_PROJECT="${EVENT_DERIVED_PROJECT}"
+            EVENT_RESOLVED_ARTIFACT_NAME="${EVENT_LEAF_NAME}"
+          fi
+          echo "EVENT_GRADLE_PROJECT=${EVENT_RESOLVED_PROJECT}" >> "$GITHUB_ENV"
+          echo "EVENT_ARTIFACT_NAME=${EVENT_RESOLVED_ARTIFACT_NAME}" >> "$GITHUB_ENV"
+
       - name: Grant gradlew executable
         shell: bash
         run: chmod +x ./gradlew
 
       - name: Check adapters Gradle project
         shell: bash
-        run: ./gradlew ${GRADLE_PROJECT}:help
+        run: ./gradlew ${GRADLE_PROJECT}:help ${EVENT_GRADLE_PROJECT}:help
 
       - name: Select artifact location
         id: repo
@@ -109,17 +137,19 @@ jobs:
             VER="${GITHUB_REF_NAME#v}"
             echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "event_lambda_key=lambda/${EVENT_ARTIFACT_NAME}/${VER}/${EVENT_ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA="$(git rev-parse --short HEAD)"
             BRANCH="${GITHUB_REF_NAME//\//-}"
             echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
             echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
+            echo "event_lambda_key=lambda/${EVENT_ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${EVENT_ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build product adapters fat jar
         shell: bash
         run: |
-          ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+          ./gradlew ${GRADLE_PROJECT}:shadowJar ${EVENT_GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
 
       - name: Derive S3 bucket and key
         id: s3
@@ -128,11 +158,13 @@ jobs:
           set -euo pipefail
           LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
           LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
+          EVENT_LAMBDA_KEY="${{ steps.repo.outputs.event_lambda_key }}"
           BUCKET="${LAMBDA_BASE#s3://}"
           BUCKET="${BUCKET%%/*}"
           PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
+          echo "event_key=${PREFIX}/${EVENT_LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
 
       - name: Upload product adapters jar
         shell: bash
@@ -144,3 +176,14 @@ jobs:
             exit 1
           fi
           aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+
+      - name: Upload product event adapters jar
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_PATH=$(find "${EVENT_MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
+          if [[ -z "${JAR_PATH}" ]]; then
+            echo "shadowJar output (*-all.jar) not found in ${EVENT_MODULE_DIR}/build/libs"
+            exit 1
+          fi
+          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.event_lambda_key }}"

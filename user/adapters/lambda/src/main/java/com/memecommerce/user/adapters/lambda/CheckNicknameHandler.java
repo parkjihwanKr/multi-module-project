@@ -9,7 +9,6 @@ import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.file.wiring.export.FileExportWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
@@ -30,7 +29,7 @@ public class CheckNicknameHandler implements RequestHandler<APIGatewayV2HTTPEven
   private final UserApplicationServiceV1 userApplicationService;
 
   public CheckNicknameHandler() {
-    this(UserWiring.applicationService(FileExportWiring.outboundPort()));
+    this(UserWiring.applicationService());
   }
 
   public CheckNicknameHandler(UserApplicationServiceV1 userApplicationService){

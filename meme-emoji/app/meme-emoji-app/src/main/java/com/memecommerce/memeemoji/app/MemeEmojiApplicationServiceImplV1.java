@@ -1,51 +1,51 @@
 package com.memecommerce.memeemoji.app;
 
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.memeemoji.port.app.ApproveMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.app.ConfirmMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.app.CreateMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.app.DeleteMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.app.GetMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.app.MemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.app.PatchMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.app.RejectMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.app.SubmitMemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.usecase.request.ApproveMemeEmojiDraftRequest;
-import com.memecommerce.memeemoji.port.usecase.request.ApproveMemeEmojiFinalRequest;
-import com.memecommerce.memeemoji.port.usecase.request.ConfirmMemeEmojiPaymentRequest;
-import com.memecommerce.memeemoji.port.usecase.request.CreateMemeEmojiDraftRequest;
-import com.memecommerce.memeemoji.port.usecase.request.DeleteMemeEmojiRequest;
-import com.memecommerce.memeemoji.port.usecase.request.GetMemeEmojiRequest;
-import com.memecommerce.memeemoji.port.usecase.request.GetMemeEmojiSummaryPageRequest;
-import com.memecommerce.memeemoji.port.usecase.request.PatchMemeEmojiFinalImageRequest;
-import com.memecommerce.memeemoji.port.usecase.request.PatchMemeEmojiRequest;
-import com.memecommerce.memeemoji.port.usecase.request.RejectMemeEmojiDraftRequest;
-import com.memecommerce.memeemoji.port.usecase.request.RejectMemeEmojiFinalRequest;
-import com.memecommerce.memeemoji.port.usecase.request.SubmitMemeEmojiFinalsRequest;
-import com.memecommerce.memeemoji.port.usecase.response.ApproveMemeEmojiDraftResponse;
-import com.memecommerce.memeemoji.port.usecase.response.ApproveMemeEmojiFinalResponse;
-import com.memecommerce.memeemoji.port.usecase.response.ConfirmMemeEmojiPaymentResponse;
-import com.memecommerce.memeemoji.port.usecase.response.CreateMemeEmojiDraftResponse;
-import com.memecommerce.memeemoji.port.usecase.response.GetMemeEmojiResponse;
-import com.memecommerce.memeemoji.port.usecase.response.GetMemeEmojiSummaryResponse;
-import com.memecommerce.memeemoji.port.usecase.response.PatchMemeEmojiFinalImageResponse;
-import com.memecommerce.memeemoji.port.usecase.response.PatchMemeEmojiResponse;
-import com.memecommerce.memeemoji.port.usecase.response.RejectMemeEmojiDraftResponse;
-import com.memecommerce.memeemoji.port.usecase.response.RejectMemeEmojiFinalResponse;
-import com.memecommerce.memeemoji.port.usecase.response.SubmitMemeEmojiFinalsResponse;
+import com.memecommerce.memeemoji.contract.app.ApproveMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.app.CreateMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.app.DeleteMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.app.GetMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.app.MemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.app.PatchMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.app.RefundMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.app.RejectMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.app.SubmitMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiDraftRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.ApproveMemeEmojiFinalRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.CreateMemeEmojiDraftRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.DeleteMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.GetMemeEmojiSummaryPageRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.PatchMemeEmojiFinalImageRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.PatchMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.RefundMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.RejectMemeEmojiDraftRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.RejectMemeEmojiFinalRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.SubmitMemeEmojiFinalsRequest;
+import com.memecommerce.memeemoji.contract.usecase.response.ApproveMemeEmojiDraftResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.ApproveMemeEmojiFinalResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.CreateMemeEmojiDraftResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.GetMemeEmojiResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.GetMemeEmojiSummaryResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.PatchMemeEmojiFinalImageResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.PatchMemeEmojiResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.RefundMemeEmojiResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.RejectMemeEmojiDraftResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.RejectMemeEmojiFinalResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.SubmitMemeEmojiFinalsResponse;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationServiceV1 {
 
   private final ApproveMemeEmojiApplicationServiceV1 approveMemeEmojiApplicationService;
-  private final ConfirmMemeEmojiApplicationServiceV1 confirmMemeEmojiApplicationService;
   private final CreateMemeEmojiApplicationServiceV1 createMemeEmojiApplicationService;
   private final DeleteMemeEmojiApplicationServiceV1 deleteMemeEmojiApplicationService;
   private final GetMemeEmojiApplicationServiceV1 getMemeEmojiApplicationService;
   private final PatchMemeEmojiApplicationServiceV1 patchMemeEmojiApplicationService;
   private final RejectMemeEmojiApplicationServiceV1 rejectMemeEmojiApplicationService;
   private final SubmitMemeEmojiApplicationServiceV1 submitMemeEmojiApplicationService;
+  private final RefundMemeEmojiApplicationServiceV1 refundMemeEmojiApplicationService;
 
   @Override
   public CreateMemeEmojiDraftResponse createDraft(CreateMemeEmojiDraftRequest request) {
@@ -60,12 +60,6 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
   @Override
   public RejectMemeEmojiDraftResponse rejectDraft(RejectMemeEmojiDraftRequest request) {
     return rejectMemeEmojiApplicationService.rejectDraft(request);
-  }
-
-  @Deprecated
-  @Override
-  public ConfirmMemeEmojiPaymentResponse confirmPayment(ConfirmMemeEmojiPaymentRequest request) {
-    return confirmMemeEmojiApplicationService.confirmPayment(request);
   }
 
   @Override
@@ -109,5 +103,10 @@ public class MemeEmojiApplicationServiceImplV1 implements MemeEmojiApplicationSe
   public PatchMemeEmojiFinalImageResponse patchFinalImage(
       PatchMemeEmojiFinalImageRequest request) {
     return patchMemeEmojiApplicationService.patchFinalImage(request);
+  }
+
+  @Override
+  public RefundMemeEmojiResponse refund(RefundMemeEmojiRequest request) {
+    return refundMemeEmojiApplicationService.refund(request);
   }
 }

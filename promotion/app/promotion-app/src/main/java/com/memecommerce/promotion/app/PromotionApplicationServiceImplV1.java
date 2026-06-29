@@ -2,7 +2,6 @@ package com.memecommerce.promotion.app;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.promotion.port.app.ApplyPromotionApplicationServiceV1;
-import com.memecommerce.promotion.port.app.ConfirmPromotionPaymentApplicationServiceV1;
 import com.memecommerce.promotion.port.app.DeletePromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.GetPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PatchPromotionApplicationServiceV1;
@@ -11,7 +10,6 @@ import com.memecommerce.promotion.port.app.RefundPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.RegisterPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.RejectPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.GetMyPromotionPageRequest;
 import com.memecommerce.promotion.port.usecase.request.GetPromotionPerformanceRequest;
 import com.memecommerce.promotion.port.usecase.request.GetPromotionRegistrationPeriodRequest;
@@ -37,7 +35,6 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
   private final GetPromotionApplicationServiceV1 getApplicationService;
   private final DeletePromotionApplicationServiceV1 deleteApplicationService;
   private final RegisterPromotionApplicationServiceV1 registerApplicationService;
-  private final ConfirmPromotionPaymentApplicationServiceV1 confirmPaymentApplicationService;
   private final PatchPromotionApplicationServiceV1 patchApplicationService;
   private final RejectPromotionApplicationServiceV1 rejectApplicationService;
   private final RefundPromotionApplicationServiceV1 refundApplicationService;
@@ -46,11 +43,6 @@ public class PromotionApplicationServiceImplV1 implements PromotionApplicationSe
   @Override
   public RegisterPromotionResponse register(RegisterPromotionRequest request) {
     return registerApplicationService.register(request);
-  }
-
-  @Override
-  public PatchPromotionResponse confirmPayment(ConfirmPromotionPaymentRequest request) {
-    return confirmPaymentApplicationService.confirmPayment(request);
   }
 
   @Override

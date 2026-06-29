@@ -138,7 +138,7 @@ public class MemeEmojiFinalDecisionNotificationSender {
       return "\"" + memeEmojiPack.getName() + "\" final image was approved.";
     }
 
-    MemeEmojiPackCancelReason reason = memeEmojiPack.getReason();
+    MemeEmojiPackCancelReason reason = memeEmojiPack.getCancelReason();
     String suffix = reason == null ? "" : " Reason: " + reason.getCode();
     return "\"" + memeEmojiPack.getName() + "\" final image was rejected." + suffix;
   }

@@ -9,7 +9,6 @@ import com.memecommerce.paltform.lambda.http.auth.CookieUtils;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayHttpResponse;
 import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
-import com.memecommerce.session.wiring.SessionWiring;
 import com.memecommerce.user.adapters.lambda.auth.constants.AuthLambdaConstants.Cookie;
 import com.memecommerce.user.adapters.lambda.auth.constants.AuthLambdaConstants.Http;
 import com.memecommerce.user.auth.contract.app.AuthApplicationServiceV1;
@@ -32,10 +31,7 @@ public class AuthCallbackHandlerV2
   private final AuthApplicationServiceV1 authApplicationService;
 
   public AuthCallbackHandlerV2() {
-    this(
-        AuthWiring.applicationService(
-            SessionWiring.sessionQueryOutboundPort(),
-            SessionWiring.sessionCommandOutboundPort()));
+    this(AuthWiring.applicationService());
   }
 
   public AuthCallbackHandlerV2(AuthApplicationServiceV1 authApplicationService) {

@@ -11,25 +11,25 @@ import com.memecommerce.file.port.export.snapshot.FileSnapshot;
 import com.memecommerce.file.port.export.usecase.command.memeemoji.DeleteMemeEmojiImageCommand;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
+import com.memecommerce.memeemoji.app.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.app.supoort.MemeEmojiTargetSnapshot;
+import com.memecommerce.memeemoji.contract.app.PatchMemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.usecase.request.PatchMemeEmojiFinalImageRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.PatchMemeEmojiRequest;
+import com.memecommerce.memeemoji.contract.usecase.response.PatchMemeEmojiFinalImageResponse;
+import com.memecommerce.memeemoji.contract.usecase.response.PatchMemeEmojiResponse;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.port.app.PatchMemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.port.constant.MemeEmojiRoleAuthorities;
-import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
 import com.memecommerce.memeemoji.port.service.MemeEmojiCommandServiceV1;
 import com.memecommerce.memeemoji.port.service.MemeEmojiQueryServiceV1;
 import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiFinalImageCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.constants.MemeEmojiPackConstants;
-import com.memecommerce.memeemoji.port.usecase.request.PatchMemeEmojiFinalImageRequest;
-import com.memecommerce.memeemoji.port.usecase.request.PatchMemeEmojiRequest;
-import com.memecommerce.memeemoji.port.usecase.response.PatchMemeEmojiFinalImageResponse;
-import com.memecommerce.memeemoji.port.usecase.response.PatchMemeEmojiResponse;
 import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.export.snapshot.UserIdentitySnapshot;
@@ -84,7 +84,7 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
                 request.getTags() == null
                     ? before.getTags().stream().map(CatalogTag::getCode).toList()
                     : request.getTags().stream().map(CatalogTag::getCode).toList(),
-                request.getSearchable() == null ? before.isSearchable() : request.getSearchable(),
+                request.getSearchable() == null ? before.getSearchable() : request.getSearchable(),
                 before.getSearchBoostScore() == null
                     ? MemeEmojiPackConstants.DEFAULT_SEARCH_BOOST_SCORE
                     : before.getSearchBoostScore(),
@@ -101,23 +101,34 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
 
     // 4) patch command 를 수행해 수정 후 전체 patchable 값과 outbox 를 함께 반영
     PatchMemeEmojiPackTxnResult patchResult = memeEmojiCommandService.patch(
-          PatchMemeEmojiTxnCommand.of(
-              before.getId(),
-              userIdentitySnapshot.getSub(),
-              request.getName() == null ? before.getName() : request.getName(),
-              request.getDescription() == null ? before.getDescription() : request.getDescription(),
-              request.getDetails() == null ? before.getDetails() : request.getDetails(),
-              request.getTags() == null ? before.getTags() : request.getTags(),
-              request.getPrice() == null ? before.getPrice() : request.getPrice(),
-              request.getSaleStartAt() == null ? before.getSaleStartAt() : request.getSaleStartAt(),
-              request.getSaleEndAt() == null ? before.getSaleEndAt() : request.getSaleEndAt(),
-              request.getSearchable() == null ? before.isSearchable() : request.getSearchable(),
-              before.getVer(),
-              catalogOutboxId,
-              catalogPayloadToJson));
+        PatchMemeEmojiTxnCommand.of(
+            before.getId(),
+            userIdentitySnapshot.getSub(),
+            request.getName() == null ? before.getName() : request.getName(),
+            request.getDescription() == null ? before.getDescription() : request.getDescription(),
+            request.getDetails() == null ? before.getDetails() : request.getDetails(),
+            request.getTags() == null ? before.getTags() : request.getTags(),
+            request.getPrice() == null ? before.getPrice() : request.getPrice(),
+            request.getSaleStartAt() == null ? before.getSaleStartAt() : request.getSaleStartAt(),
+            request.getSaleEndAt() == null ? before.getSaleEndAt() : request.getSaleEndAt(),
+            request.getSearchable() == null ? before.getSearchable() : request.getSearchable(),
+            before.getVer(),
+            catalogOutboxId,
+            catalogPayloadToJson));
 
     // 5) 수정 결과를 응답 모델로 변환해 반환
-    return PatchMemeEmojiResponse.from(patchResult);
+    return PatchMemeEmojiResponse.of(
+        patchResult.getId(),
+        patchResult.getName(),
+        patchResult.getDescription(),
+        patchResult.getDetails(),
+        patchResult.getTags(),
+        patchResult.getPrice(),
+        patchResult.getSaleStartAt(),
+        patchResult.getSaleEndAt(),
+        patchResult.getSearchable(),
+        patchResult.getStatus(),
+        patchResult.getUpdatedAt());
   }
 
   @Override
@@ -142,7 +153,7 @@ public class PatchMemeEmojiApplicationServiceImplV1 implements PatchMemeEmojiApp
             before.getId(),
             before.getStatus(),
             nextStatus,
-            hasRejectedImage ? before.getReason() : null,
+            hasRejectedImage ? before.getCancelReason() : null,
             hasRejectedImage,
             patchedImageRefs));
 

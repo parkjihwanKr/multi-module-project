@@ -113,6 +113,23 @@ public final class EmojiDdbExpressions {
         + ")";
   }
 
+  public static String conditionRefundEmoji() {
+    return "attribute_exists("
+        + EmojiDdbTokens.NAME_ID
+        + ") AND "
+        + EmojiDdbTokens.NAME_VER
+        + " = "
+        + EmojiDdbTokens.VALUE_EXPECTED_VER
+        + " AND "
+        + EmojiDdbTokens.NAME_IS_DELETED
+        + " = "
+        + EmojiDdbTokens.VALUE_FALSE
+        + " AND "
+        + EmojiDdbTokens.NAME_STATUS
+        + " <> "
+        + EmojiDdbTokens.VALUE_STATUS;
+  }
+
   public static String conditionExistsIdAndDeletedAndNotRejected() {
     return "attribute_exists("
         + EmojiDdbTokens.NAME_ID
@@ -198,6 +215,16 @@ public final class EmojiDdbExpressions {
         + " ADD " + EmojiDdbTokens.NAME_VER + " " + EmojiDdbTokens.VALUE_ONE;
   }
 
+  public static String updateRefundEmoji() {
+    return "SET "
+        + EmojiDdbTokens.NAME_STATUS + " = " + EmojiDdbTokens.VALUE_STATUS
+        + ", " + EmojiDdbTokens.NAME_REFUND_REASON + " = "
+        + EmojiDdbTokens.VALUE_REFUND_REASON
+        + ", " + EmojiDdbTokens.NAME_UPDATED_AT + " = "
+        + EmojiDdbTokens.VALUE_UPDATED_AT
+        + " ADD " + EmojiDdbTokens.NAME_VER + " " + EmojiDdbTokens.VALUE_ONE;
+  }
+
   // 4) Projection expression
 
   public static String projectionSummary() {
@@ -234,6 +261,7 @@ public final class EmojiDdbExpressions {
     names.put(EmojiDdbTokens.NAME_SEARCHABLE, EmojiDdbSchema.FIELD_SEARCHABLE);
     names.put(EmojiDdbTokens.NAME_SEARCH_BOOST_SCORE, EmojiDdbSchema.FIELD_SEARCH_BOOST_SCORE);
     names.put(EmojiDdbTokens.NAME_REJECT_REASON, EmojiDdbSchema.FIELD_REJECT_REASON);
+    names.put(EmojiDdbTokens.NAME_REFUND_REASON, EmojiDdbSchema.FIELD_REFUND_REASON);
     return names;
   }
 
@@ -365,5 +393,9 @@ public final class EmojiDdbExpressions {
 
   public static String valueRejected() {
     return EmojiDdbTokens.VALUE_REJECTED;
+  }
+
+  public static String valueRefundReason() {
+    return EmojiDdbTokens.VALUE_REFUND_REASON;
   }
 }

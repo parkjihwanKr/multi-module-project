@@ -22,6 +22,7 @@ public final class EmojiDdbConstants {
   public static final String SEARCHABLE = "searchable";
   public static final String SEARCH_BOOST_SCORE = "searchBoostScore";
   public static final String REJECT_REASON = "rejectReason";
+  public static final String REFUND_REASON = "refundReason";
 
   public static final String FILE_ID = "fileId";
   public static final String FILE_KEY = "fileKey";

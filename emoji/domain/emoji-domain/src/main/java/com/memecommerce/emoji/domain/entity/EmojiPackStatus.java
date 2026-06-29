@@ -8,57 +8,57 @@ import java.util.Locale;
 import java.util.Set;
 
 public enum EmojiPackStatus {
-  // 판매 중
   ACTIVE("ACTIVE"),
   ON_SALE("ON_SALE"),
-  SOLD_OUT("SOLD_OUT"),
-  // 심사/검수 대기, 노출 불가, 판매자 자신한테만 보이는 페이지에서만 노출
   REVIEW_PENDING("REVIEW_PENDING"),
-  // 반려됨(노출 불가)
   REJECTED("REJECTED"),
-  // 판매 예정(사전 공개/오픈 전), 보이지만 필터링
   COMING_SOON("COMING_SOON"),
-  DELETED("DELETED");
+  DELETED("DELETED"),
+  REFUNDED("REFUNDED");
 
   private final String code;
-  EmojiPackStatus(String code) { this.code = code; }
+
+  EmojiPackStatus(String code) {
+    this.code = code;
+  }
 
   @JsonValue
-  public String getCode() { return code; }
+  public String getCode() {
+    return code;
+  }
 
-  /** 문자열 → Enum 안전 변환(과거/대소문자/별칭 대응) */
   @JsonCreator
-  public static EmojiPackStatus from(String v) {
-    if (v == null) return REVIEW_PENDING;
-    String s = v.trim().toUpperCase(Locale.ROOT);
+  public static EmojiPackStatus from(String value) {
+    if (value == null) return REVIEW_PENDING;
+    String normalized = value.trim().toUpperCase(Locale.ROOT);
 
-    // 정식 코드와 일치하면 바로 반환
-    for (EmojiPackStatus st : values()) {
-      if (st.code.equals(s)) return st;
+    for (EmojiPackStatus status : values()) {
+      if (status.code.equals(normalized)) return status;
     }
 
-    if ("ONSALE".equals(s)) return ON_SALE;
-    if ("PENDING_REVIEW".equals(s)) return REVIEW_PENDING;
-    if ("COMINGSOON".equals(s)) return COMING_SOON;
+    if ("ONSALE".equals(normalized)) return ON_SALE;
+    if ("PENDING_REVIEW".equals(normalized)) return REVIEW_PENDING;
+    if ("COMINGSOON".equals(normalized)) return COMING_SOON;
 
-    // 알 수 없는 값은 검수 대기로 폴백
     return REVIEW_PENDING;
   }
 
-  /** 상태 전이 규칙 (상품 도메인 전용) */
   public boolean canTransitTo(EmojiPackStatus target) {
     return switch (this) {
-      // 검수 대기 → 판매중 / 반려 / 판매예정
-      case REVIEW_PENDING, ACTIVE
-          -> target == ON_SALE || target == REJECTED || target == COMING_SOON || target == DELETED;
-      // 판매 예정 → 판매중 / 반려
-      case COMING_SOON -> target == ON_SALE || target == REJECTED;
-      // 판매 중 → 검수 대기(수정/재검), 반려(운영 중단)
-      case ON_SALE -> target == REVIEW_PENDING || target == REJECTED || target == DELETED;
-      case SOLD_OUT -> target == SOLD_OUT;
-      // 반려는 종단 상태
-      case REJECTED -> target == DELETED;
-      case DELETED -> false;
+      case REVIEW_PENDING, ACTIVE ->
+          target == ON_SALE
+              || target == REJECTED
+              || target == COMING_SOON
+              || target == DELETED
+              || target == REFUNDED;
+      case COMING_SOON -> target == ON_SALE || target == REJECTED || target == REFUNDED;
+      case ON_SALE ->
+          target == REVIEW_PENDING
+              || target == REJECTED
+              || target == DELETED
+              || target == REFUNDED;
+      case REJECTED -> target == DELETED || target == REFUNDED;
+      case DELETED, REFUNDED -> false;
     };
   }
 
@@ -66,35 +66,36 @@ public enum EmojiPackStatus {
     return this == ON_SALE || this == COMING_SOON;
   }
 
-  public static void isOnSale(EmojiPackStatus currentStatus){
-    if(!ON_SALE.equals(currentStatus))
+  public static void isOnSale(EmojiPackStatus currentStatus) {
+    if (!ON_SALE.equals(currentStatus)) {
       throw new EmojiCustomException(EmojiExceptionCode.INVALID_ARGUMENT);
+    }
   }
 
-  public static boolean isAvailableRestore(EmojiPackStatus previousStatus){
-    // 1) 삭제된 상태 확인
-    if (!previousStatus.equals(DELETED))
+  public static boolean isAvailableRestore(EmojiPackStatus previousStatus) {
+    if (!previousStatus.equals(DELETED)) {
       throw new EmojiCustomException(EmojiExceptionCode.INVALID_ARGUMENT);
+    }
 
-    // 2) 복원할 수 있는지 확인
     Set<EmojiPackStatus> availableSet = Set.of(ACTIVE, ON_SALE);
     for (EmojiPackStatus status : availableSet) {
-      if (previousStatus.equals(status))
+      if (previousStatus.equals(status)) {
         return true;
+      }
     }
     return false;
   }
 
-  public static boolean isAvailableDelete(EmojiPackStatus requestStatus){
-    // 1) 삭제된 상태 확인
-    if (requestStatus.equals(DELETED))
+  public static boolean isAvailableDelete(EmojiPackStatus requestStatus) {
+    if (requestStatus.equals(DELETED)) {
       throw new EmojiCustomException(EmojiExceptionCode.INVALID_ARGUMENT);
+    }
 
-    // 2) 삭제 할 수 있는지 확인
     Set<EmojiPackStatus> availableSet = Set.of(ACTIVE, ON_SALE);
     for (EmojiPackStatus status : availableSet) {
-      if (requestStatus.equals(status))
+      if (requestStatus.equals(status)) {
         return true;
+      }
     }
     return false;
   }

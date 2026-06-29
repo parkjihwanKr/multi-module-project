@@ -1,36 +1,26 @@
 package com.memecommerce.payment.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
-import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.payment.app.ConfirmPaymentApplicationServiceImplV1;
+import com.memecommerce.payment.app.PaymentApplicationServiceImplV1;
 import com.memecommerce.payment.app.PaymentCompensateApplicationServiceImplV1;
-import com.memecommerce.payment.app.PaymentOutboxConsumeApplicationServiceImplV1;
-import com.memecommerce.payment.app.PaymentRefundOutboundPortImplV1;
+import com.memecommerce.payment.app.PaymentProviderGatewayServiceImplV1;
 import com.memecommerce.payment.app.policy.ConfirmPaymentPolicy;
 import com.memecommerce.payment.app.policy.ConfirmPaymentPolicyImplV1;
+import com.memecommerce.payment.contract.app.ConfirmPaymentApplicationServiceV1;
+import com.memecommerce.payment.contract.app.PaymentApplicationServiceV1;
 import com.memecommerce.payment.domain.factory.PaymentFactory;
-import com.memecommerce.payment.infra.export.PaymentCommandOutboundPortImplV1;
-import com.memecommerce.payment.infra.export.PaymentQueryOutboundPortImplV1;
+import com.memecommerce.payment.gateway.toss.TossPaymentGatewayPortV1;
 import com.memecommerce.payment.infra.repository.PaymentAtomicRepositoryImplV1;
 import com.memecommerce.payment.infra.repository.PaymentOutboxRepositoryImplV1;
 import com.memecommerce.payment.infra.repository.PaymentQueryRepositoryImplV1;
 import com.memecommerce.payment.infra.repository.PaymentTxnRepositoryImplV2;
 import com.memecommerce.payment.infra.service.PaymentCommandServiceImplV1;
 import com.memecommerce.payment.infra.service.PaymentOutboxProcessorServiceImplV1;
-import com.memecommerce.payment.infra.service.PaymentProviderGatewayServiceImplV1;
-import com.memecommerce.payment.infra.service.PaymentQueryServiceImplV1;
-import com.memecommerce.payment.infra.toss.service.TossPaymentServiceImplV1;
-import com.memecommerce.payment.infra.toss.service.TossPaymentsClient;
+import com.memecommerce.payment.infra.toss.client.TossPaymentsClient;
+import com.memecommerce.payment.infra.toss.service.TossPaymentGatewayAdapterV1;
 import com.memecommerce.payment.infra.validator.PaymentOutboxValidator;
 import com.memecommerce.payment.infra.validator.PaymentValidator;
-import com.memecommerce.payment.port.app.PaymentApplicationServiceV1;
-import com.memecommerce.payment.port.app.PaymentCompensateApplicationServiceV1;
-import com.memecommerce.payment.port.app.PaymentEventApplicationServiceV1;
-import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
-import com.memecommerce.payment.port.export.PaymentQueryOutboundPortV1;
-import com.memecommerce.payment.port.export.PaymentRefundOutboundPortV1;
 import com.memecommerce.payment.port.repository.PaymentAtomicRepositoryV1;
 import com.memecommerce.payment.port.repository.PaymentOutboxRepositoryV1;
 import com.memecommerce.payment.port.repository.PaymentQueryRepositoryV1;
@@ -38,18 +28,17 @@ import com.memecommerce.payment.port.repository.PaymentTxnRepositoryV2;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
-import com.memecommerce.payment.port.service.PaymentProviderServiceV1;
-import com.memecommerce.payment.port.service.PaymentQueryServiceV1;
-import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.json.JsonMapperFactory;
-import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
-import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.core.retry.RetryPolicy;
+import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.sqs.SqsClient;
 
@@ -58,30 +47,27 @@ public class PaymentWiring {
   private static final String ENV_PROVIDER =
       Optional.ofNullable(System.getenv("PAYMENT_PROVIDER"))
           .orElse("toss");
-
   private static final String ENV_TABLE =
       Optional.ofNullable(System.getenv("ENV_TABLE"))
-          .orElse("memeowhub-payments");
-
+          .orElseGet(() -> Optional.ofNullable(System.getenv("PAYMENT_TABLE_NAME"))
+              .orElse("memeowhub-payments"));
   private static final String ENV_OUT_BOX =
       Optional.ofNullable(System.getenv("ENV_OUT_BOX"))
-          .orElse("memeowhub-payments-outbox");
-
+          .orElseGet(() -> Optional.ofNullable(System.getenv("PAYMENT_OUTBOX_TABLE_NAME"))
+              .orElse("memeowhub-payments-outbox"));
   private static final String PAYMENT_OUTBOX_QUEUE_URL =
       Optional.ofNullable(System.getenv("PAYMENT_OUTBOX_QUEUE_URL"))
           .orElse("payments.outbox.fifo");
-
   private static final String ENV_TOSS_BASE_URL =
       Optional.ofNullable(System.getenv("TOSS_BASE_URL"))
           .orElse("https://api.tosspayments.com");
-
   private static final String ENV_TOSS_SECRET_KEY =
       Optional.ofNullable(System.getenv("TOSS_SECRET_KEY"))
           .orElse(null);
 
   private PaymentWiring() {}
 
-  private static volatile DynamoDbEnhancedClient cachedEnh;
+  private static volatile SdkHttpClient cachedHttp;
   private static volatile DynamoDbClient cachedDdb;
   private static volatile SqsClient cachedSqs;
   private static volatile ObjectMapper cachedObjectMapper;
@@ -89,8 +75,6 @@ public class PaymentWiring {
   private static volatile PaymentOutboxValidator cachedPaymentOutboxValidator;
   private static volatile SqsEventPublisher cachedSqsPublisher;
   private static volatile TossPaymentsClient cachedTossClient;
-  private static volatile PaymentProviderServiceV1 cachedTossProviderService;
-  private static volatile PaymentProviderGatewayServiceV1 cachedTossGateway;
 
   private static volatile PaymentFactory cachedPaymentFactory;
   private static volatile PaymentQueryRepositoryV1 cachedPaymentQueryRepository;
@@ -98,31 +82,40 @@ public class PaymentWiring {
   private static volatile PaymentTxnRepositoryV2 cachedPaymentTxnRepository;
   private static volatile PaymentOutboxRepositoryV1 cachedPaymentOutboxRepository;
 
-  private static volatile PaymentQueryOutboundPortV1 cachedPaymentQueryOutboundPort;
-  private static volatile PaymentCommandOutboundPortV1 cachedPaymentCommandOutboundPort;
-  private static volatile PaymentRefundOutboundPortV1 cachedPaymentRefundOutboundPort;
-
-  private static volatile PaymentQueryServiceV1 cachedPaymentQueryService;
   private static volatile PaymentCommandServiceV1 cachedPaymentCommandService;
   private static volatile PaymentOutboxProcessorServiceV1 cachedPaymentOutboxProcessorService;
+  private static volatile TossPaymentGatewayPortV1 cachedTossProviderService;
+  private static volatile PaymentProviderGatewayServiceV1 cachedTossGateway;
   private static volatile PaymentProviderGatewayServiceV1 cachedPaymentProviderGatewayService;
   private static volatile ConfirmPaymentPolicy cachedConfirmPaymentPolicy;
 
   private static volatile PaymentApplicationServiceV1 cachedPaymentApplicationService;
-  private static volatile PaymentCompensateApplicationServiceV1 cachedPaymentCompensateApplicationService;
-  private static volatile PaymentEventApplicationServiceV1 cachedPaymentEventApplicationService;
+  private static volatile ConfirmPaymentApplicationServiceV1 cachedConfirmPaymentApplicationService;
+  private static volatile PaymentCompensateApplicationServiceImplV1
+      cachedPaymentCompensateApplicationService;
 
   private static final Clock UTC_CLOCK = Clock.systemUTC();
+
   private static Clock clock() {
     return UTC_CLOCK;
   }
 
-  private static DynamoDbEnhancedClient enh() {
-    DynamoDbEnhancedClient local = cachedEnh;
+  private static Region region() {
+    return Region.of(System.getenv().getOrDefault("AWS_REGION", "ap-northeast-2"));
+  }
+
+  private static SdkHttpClient httpClient() {
+    SdkHttpClient local = cachedHttp;
     if (local != null) return local;
     synchronized (PaymentWiring.class) {
-      if (cachedEnh == null) cachedEnh = AwsClients.ENH;
-      return cachedEnh;
+      if (cachedHttp == null) {
+        cachedHttp =
+            UrlConnectionHttpClient.builder()
+                .connectionTimeout(Duration.ofMillis(300))
+                .socketTimeout(Duration.ofSeconds(3))
+                .build();
+      }
+      return cachedHttp;
     }
   }
 
@@ -130,7 +123,19 @@ public class PaymentWiring {
     DynamoDbClient local = cachedDdb;
     if (local != null) return local;
     synchronized (PaymentWiring.class) {
-      if (cachedDdb == null) cachedDdb = AwsClients.DDB;
+      if (cachedDdb == null) {
+        cachedDdb =
+            DynamoDbClient.builder()
+                .region(region())
+                .httpClient(httpClient())
+                .overrideConfiguration(
+                    ClientOverrideConfiguration.builder()
+                        .apiCallAttemptTimeout(Duration.ofMillis(800))
+                        .apiCallTimeout(Duration.ofSeconds(3))
+                        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
+                        .build())
+                .build();
+      }
       return cachedDdb;
     }
   }
@@ -139,7 +144,19 @@ public class PaymentWiring {
     SqsClient local = cachedSqs;
     if (local != null) return local;
     synchronized (PaymentWiring.class) {
-      if (cachedSqs == null) cachedSqs = SqsClient.builder().build();
+      if (cachedSqs == null) {
+        cachedSqs =
+            SqsClient.builder()
+                .region(region())
+                .httpClient(httpClient())
+                .overrideConfiguration(
+                    ClientOverrideConfiguration.builder()
+                        .apiCallAttemptTimeout(Duration.ofSeconds(2))
+                        .apiCallTimeout(Duration.ofSeconds(8))
+                        .retryPolicy(RetryPolicy.defaultRetryPolicy())
+                        .build())
+                .build();
+      }
       return cachedSqs;
     }
   }
@@ -155,7 +172,7 @@ public class PaymentWiring {
     }
   }
 
-  private static PaymentValidator validator(){
+  private static PaymentValidator validator() {
     PaymentValidator local = cachedValidator;
     if (local != null) return local;
     synchronized (PaymentWiring.class) {
@@ -194,7 +211,7 @@ public class PaymentWiring {
     if (local != null) return local;
     synchronized (PaymentWiring.class) {
       if (cachedSqsPublisher == null) {
-        cachedSqsPublisher = new SqsEventPublisher(objectMapper());
+        cachedSqsPublisher = new SqsEventPublisher(sqs(), objectMapper());
       }
       return cachedSqsPublisher;
     }
@@ -206,22 +223,18 @@ public class PaymentWiring {
     synchronized (PaymentWiring.class) {
       if (cachedTossClient == null) {
         String secretKey = requireNonBlank("TOSS_SECRET_KEY", ENV_TOSS_SECRET_KEY);
-        cachedTossClient = new TossPaymentsClient(
-            ENV_TOSS_BASE_URL,
-            secretKey,
-            Duration.ofSeconds(8)
-        );
+        cachedTossClient = new TossPaymentsClient(ENV_TOSS_BASE_URL, secretKey, Duration.ofSeconds(8));
       }
       return cachedTossClient;
     }
   }
 
-  private static PaymentProviderServiceV1 tossProviderService() {
-    PaymentProviderServiceV1 local = cachedTossProviderService;
+  private static TossPaymentGatewayPortV1 tossProviderService() {
+    TossPaymentGatewayPortV1 local = cachedTossProviderService;
     if (local != null) return local;
     synchronized (PaymentWiring.class) {
       if (cachedTossProviderService == null) {
-        cachedTossProviderService = new TossPaymentServiceImplV1(tossClient());
+        cachedTossProviderService = new TossPaymentGatewayAdapterV1(tossClient());
       }
       return cachedTossProviderService;
     }
@@ -240,14 +253,11 @@ public class PaymentWiring {
 
   private static PaymentProviderGatewayServiceV1 buildProviderGateway(String providerRaw) {
     String provider = normalize(providerRaw);
-    switch (provider) {
-      case "toss":
-        return tossGateway();
-      default:
-        throw new IllegalStateException(
-            "Unsupported PAYMENT_PROVIDER=" + providerRaw + " (supported: toss)"
-        );
-    }
+    return switch (provider) {
+      case "toss" -> tossGateway();
+      default -> throw new IllegalStateException(
+          "Unsupported PAYMENT_PROVIDER=" + providerRaw + " (supported: toss)");
+    };
   }
 
   public static PaymentFactory paymentFactory() {
@@ -300,54 +310,12 @@ public class PaymentWiring {
   public static PaymentOutboxRepositoryV1 paymentOutboxRepository() {
     PaymentOutboxRepositoryV1 local = cachedPaymentOutboxRepository;
     if (local != null) return local;
-      synchronized (PaymentWiring.class) {
-          if (cachedPaymentOutboxRepository == null) {
-            cachedPaymentOutboxRepository =
+    synchronized (PaymentWiring.class) {
+      if (cachedPaymentOutboxRepository == null) {
+        cachedPaymentOutboxRepository =
             new PaymentOutboxRepositoryImplV1(ddb(), ENV_OUT_BOX, paymentOutboxValidator());
-        }
-        return cachedPaymentOutboxRepository;
       }
-  }
-
-  public static PaymentQueryOutboundPortV1 paymentQueryOutboundPort() {
-    PaymentQueryOutboundPortV1 local = cachedPaymentQueryOutboundPort;
-    if (local != null) return local;
-    synchronized (PaymentWiring.class) {
-      if (cachedPaymentQueryOutboundPort == null) {
-        cachedPaymentQueryOutboundPort =
-            new PaymentQueryOutboundPortImplV1(paymentQueryRepository());
-      }
-      return cachedPaymentQueryOutboundPort;
-    }
-  }
-
-  public static PaymentCommandOutboundPortV1 paymentCommandOutboundPort() {
-    PaymentCommandOutboundPortV1 local = cachedPaymentCommandOutboundPort;
-    if (local != null) return local;
-    synchronized (PaymentWiring.class) {
-      if (cachedPaymentCommandOutboundPort == null) {
-        cachedPaymentCommandOutboundPort =
-            new PaymentCommandOutboundPortImplV1(
-                clock(),
-                paymentCommandService(),
-                paymentQueryRepository(),
-                paymentAtomicRepository());
-      }
-      return cachedPaymentCommandOutboundPort;
-    }
-  }
-
-  public static PaymentRefundOutboundPortV1 paymentRefundOutboundPort() {
-    PaymentRefundOutboundPortV1 local = cachedPaymentRefundOutboundPort;
-    if (local != null) return local;
-
-    synchronized (PaymentWiring.class) {
-      if (cachedPaymentRefundOutboundPort == null) {
-        cachedPaymentRefundOutboundPort =
-            new PaymentRefundOutboundPortImplV1(
-                clock(), paymentProviderGatewayService(), paymentCommandService());
-      }
-      return cachedPaymentRefundOutboundPort;
+      return cachedPaymentOutboxRepository;
     }
   }
 
@@ -361,24 +329,22 @@ public class PaymentWiring {
                 clock(),
                 paymentFactory(),
                 paymentAtomicRepository(),
-                paymentQueryRepository(),
                 paymentTxnRepository());
       }
       return cachedPaymentCommandService;
     }
   }
 
-  public static PaymentQueryServiceV1 paymentQueryService() {
-    PaymentQueryServiceV1 local = cachedPaymentQueryService;
-    if (local != null) return local;
-    synchronized (PaymentWiring.class) {
-      if (cachedPaymentQueryService == null) {
-        cachedPaymentQueryService =
-            new PaymentQueryServiceImplV1(paymentQueryRepository());
-      }
-      return cachedPaymentQueryService;
-    }
-  }
+//  public static PaymentQueryServiceV1 paymentQueryService() {
+//    PaymentQueryServiceV1 local = cachedPaymentQueryService;
+//    if (local != null) return local;
+//    synchronized (PaymentWiring.class) {
+//      if (cachedPaymentQueryService == null) {
+//        cachedPaymentQueryService = new PaymentQueryServiceImplV1(paymentQueryRepository());
+//      }
+//      return cachedPaymentQueryService;
+//    }
+//  }
 
   public static PaymentProviderGatewayServiceV1 paymentProviderGatewayService() {
     PaymentProviderGatewayServiceV1 local = cachedPaymentProviderGatewayService;
@@ -396,8 +362,8 @@ public class PaymentWiring {
     if (local != null) return local;
     synchronized (PaymentWiring.class) {
       if (cachedPaymentOutboxProcessorService == null) {
-          String queueUrl = requireNonBlank("PAYMENT_OUTBOX_QUEUE_URL", PAYMENT_OUTBOX_QUEUE_URL);
-          cachedPaymentOutboxProcessorService =
+        String queueUrl = requireNonBlank("PAYMENT_OUTBOX_QUEUE_URL", PAYMENT_OUTBOX_QUEUE_URL);
+        cachedPaymentOutboxProcessorService =
             new PaymentOutboxProcessorServiceImplV1(
                 clock(),
                 paymentOutboxRepository(),
@@ -419,8 +385,9 @@ public class PaymentWiring {
     }
   }
 
-  private static PaymentCompensateApplicationServiceV1 paymentCompensateApplicationService() {
-    PaymentCompensateApplicationServiceV1 local = cachedPaymentCompensateApplicationService;
+  private static PaymentCompensateApplicationServiceImplV1 paymentCompensateApplicationService() {
+    PaymentCompensateApplicationServiceImplV1 local =
+        cachedPaymentCompensateApplicationService;
     if (local != null) return local;
     synchronized (PaymentWiring.class) {
       if (cachedPaymentCompensateApplicationService == null) {
@@ -431,47 +398,34 @@ public class PaymentWiring {
     }
   }
 
-  public static PaymentApplicationServiceV1 paymentApplicationService(
-      OrderQueryOutboundPortV1 orderQueryOutboundPort,
-      ProductQueryOutboundPortV1 productQueryOutboundPort,
-      InventoryReservationQueryOutboundPortV1 inventoryReservationQueryOutboundPort,
-      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort) {
-
+  public static PaymentApplicationServiceV1 applicationService() {
     PaymentApplicationServiceV1 local = cachedPaymentApplicationService;
     if (local != null) return local;
 
     synchronized (PaymentWiring.class) {
       if (cachedPaymentApplicationService == null) {
         cachedPaymentApplicationService =
-            new ConfirmPaymentApplicationServiceImplV1(
-                confirmPaymentPolicy(),
-                paymentCommandService(),
-                paymentProviderGatewayService(),
-                paymentCompensateApplicationService(),
-                productQueryOutboundPort,
-                orderQueryOutboundPort,
-                inventoryReservationQueryOutboundPort,
-                emojiQueryOutboundPort,
-                memeEmojiQueryOutboundPort);
+            new PaymentApplicationServiceImplV1(
+                confirmApplicationService());
       }
       return cachedPaymentApplicationService;
     }
   }
 
-  public static PaymentEventApplicationServiceV1 paymentEventApplicationService() {
-
-    PaymentEventApplicationServiceV1 local = cachedPaymentEventApplicationService;
+  public static ConfirmPaymentApplicationServiceV1 confirmApplicationService() {
+    ConfirmPaymentApplicationServiceV1 local = cachedConfirmPaymentApplicationService;
     if (local != null) return local;
 
     synchronized (PaymentWiring.class) {
-      if (cachedPaymentEventApplicationService == null) {
-        cachedPaymentEventApplicationService =
-            new PaymentOutboxConsumeApplicationServiceImplV1(
+      if (cachedConfirmPaymentApplicationService == null) {
+        cachedConfirmPaymentApplicationService =
+            new ConfirmPaymentApplicationServiceImplV1(
+                confirmPaymentPolicy(),
                 paymentCommandService(),
-                paymentOutboxProcessorService());
+                paymentProviderGatewayService(),
+                paymentCompensateApplicationService());
       }
-      return cachedPaymentEventApplicationService;
+      return cachedConfirmPaymentApplicationService;
     }
   }
 }
