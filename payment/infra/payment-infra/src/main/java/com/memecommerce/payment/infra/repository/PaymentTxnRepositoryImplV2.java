@@ -8,11 +8,11 @@ import com.memecommerce.payment.domain.entity.RefundStatus;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import com.memecommerce.payment.infra.constants.PaymentDdbExpressions;
-import com.memecommerce.payment.infra.constants.PaymentDdbSchema;
 import com.memecommerce.payment.infra.constants.PaymentDdbTokens;
 import com.memecommerce.payment.infra.constants.PaymentOutboxDdbConstants;
+import com.memecommerce.payment.infra.ddb.mapper.PaymentItemMapper;
+import com.memecommerce.payment.infra.ddb.schema.PaymentDdbSchema;
 import com.memecommerce.payment.infra.mapper.PaymentDdbAttributeReader;
-import com.memecommerce.payment.infra.mapper.PaymentItemMapper;
 import com.memecommerce.payment.infra.outbox.PaymentOutbox;
 import com.memecommerce.payment.infra.outbox.PaymentOutboxEventType;
 import com.memecommerce.payment.infra.outbox.PaymentOutboxStatus;
@@ -71,9 +71,6 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
   public void confirmSync(Payment payment) {
     validator.validConfirmSync(payment);
 
-    // 1) Payment ????
-    // - 理쒖????�꽦: attribute_not_exists(id)
-    // - ????? status == PENDING AND paymentKeyId ??�씪?????�� ??�슜
     Put putPayment = Put.builder()
         .tableName(paymentTable)
         .item(toPaymentItem(payment))
@@ -91,9 +88,6 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
         ))
         .build();
 
-    // 2) Payment outbox
-    // - id = PAYMENT_CONFIRMED#orderId#paymentId (PaymentOutbox ??�? 洹쒖??
-    // - ??�??�뒗 orderId == payment.getId() (pk ?뺤콉)�?媛꾩�?
     PaymentOutbox outbox =
         PaymentOutbox.newPaymentConfirmed(
             payment.getId(), payment.getTargetType().getCode(), payment.getTargetId());
@@ -123,7 +117,6 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
 
     Instant now = Instant.now();
 
-    // 1) Payment: PENDING -> SUCCEEDED (id == orderId ?뺤콉)
     Update updatePayment = Update.builder()
         .tableName(paymentTable)
         .key(pk(paymentId))
@@ -143,7 +136,6 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
         ))
         .build();
 
-    // 2) Outbox: PENDING -> DONE (id == outboxId)
     Update updateOutbox = Update.builder()
         .tableName(outboxTable)
         .key(pkOutbox(outboxId))
@@ -163,7 +155,6 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
         ))
         .build();
 
-    // 3) TransactWrite
     try {
       TransactWriteItemsRequest req = TransactWriteItemsRequest.builder()
           .transactItems(
@@ -214,7 +205,6 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
           .item();
       return mapToPayment(items);
     } catch (ConditionalCheckFailedException | TransactionCanceledException ex) {
-      // ??�? 泥섎??�?��??硫깅�?, ?곹깭媛 ??�긽????�쫫
       Payment current = findRefundedPayment(cmd);
       if (current != null) {
         return current;
@@ -358,6 +348,9 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
   }
 
   private static String orderPaymentId(String orderId) {
+    if (orderId != null && orderId.contains("#")) {
+      return orderId;
+    }
     return PaymentTargetType.paymentId(PaymentTargetType.ORDER, orderId);
   }
 

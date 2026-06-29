@@ -1,0 +1,9 @@
+dependencies {
+    api project(":common:contract")
+    api project(":common:types")
+
+    implementation project(":common:utils")
+
+    // TODO 안되는 것 알지만, 당장 컴파일을 위해 임시 방편으로 넣음
+    implementation project(":meme-emoji:domain:meme-emoji-domain")
+}

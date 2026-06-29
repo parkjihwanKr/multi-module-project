@@ -5,8 +5,11 @@ import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
+import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
+import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbExpressions;
-import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
+import com.memecommerce.memeemoji.infra.ddb.schema.MemeEmojiDdbSchema;
+import com.memecommerce.memeemoji.infra.ddb.support.MemeEmojiRepositorySupport;
 import com.memecommerce.memeemoji.infra.mapper.ApproveMemeEmojiItemMapper;
 import com.memecommerce.memeemoji.infra.mapper.CreateMemeEmojiItemMapper;
 import com.memecommerce.memeemoji.infra.mapper.MemeEmojiItemMapper;
@@ -20,12 +23,13 @@ import com.memecommerce.memeemoji.port.usecase.command.ApproveMemeEmojiFinalComm
 import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.DeleteMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiFinalImageCommand;
+import com.memecommerce.memeemoji.port.usecase.command.RefundMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiFinalCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
@@ -33,12 +37,18 @@ import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
-@RequiredArgsConstructor
 public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositoryV1 {
 
   private final DynamoDbClient dynamoDbClient;
   private final String table;
   private final MemeEmojiValidator validator;
+
+  public MemeEmojiAtomicRepositoryImplV1(DynamoDbClient dynamoDbClient, String table,
+      MemeEmojiValidator validator) {
+    this.dynamoDbClient = MemeEmojiRepositorySupport.requireDynamoDbClient(dynamoDbClient);
+    this.table = MemeEmojiRepositorySupport.requireTable(table);
+    this.validator = validator;
+  }
 
   @Override
   public void createDraft(MemeEmojiPack memeEmojiPack) {
@@ -54,7 +64,11 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
             .expressionAttributeNames(MemeEmojiDdbExpressions.namesForCreateDraft())
             .build();
 
-    dynamoDbClient.putItem(putItemRequest);
+    try {
+      dynamoDbClient.putItem(putItemRequest);
+    }catch (Exception e) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    }
   }
 
   @Override
@@ -103,7 +117,11 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
             .returnValues(ReturnValue.ALL_NEW)
             .build();
 
-    return toDomain(dynamoDbClient.updateItem(request));
+    try {
+      return toDomain(dynamoDbClient.updateItem(request));
+    }catch (Exception e) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    }
   }
 
   @Override
@@ -118,7 +136,7 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
     values.put(MemeEmojiDdbExpressions.valueToStatus(), MemeEmojiItemMapper.stringAttr(command.getToStatus().getCode()));
     values.put(MemeEmojiDdbExpressions.valueMemeEmojiImageRefs(),
         MemeEmojiItemMapper.imageRefsAttr(command.getMemeEmojiImageRefs()));
-    values.put(MemeEmojiDdbExpressions.valueReason(), command.getReason() == null
+    values.put(MemeEmojiDdbExpressions.valueCancelReason(), command.getReason() == null
         ? MemeEmojiItemMapper.nullAttr()
         : MemeEmojiItemMapper.stringAttr(command.getReason().getCode()));
     values.put(MemeEmojiDdbExpressions.valueRejected(), MemeEmojiItemMapper.boolAttr(command.isFinalRejected()));
@@ -137,7 +155,12 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
             .returnValues(ReturnValue.ALL_NEW)
             .build();
 
-    return toDomain(dynamoDbClient.updateItem(request));
+    try {
+      return toDomain(dynamoDbClient.updateItem(request));
+    }catch (Exception e) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    }
+
   }
 
   @Override
@@ -186,7 +209,11 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
             .returnValues(ReturnValue.ALL_NEW)
             .build();
 
-    return toDomain(dynamoDbClient.updateItem(request));
+    try {
+      return toDomain(dynamoDbClient.updateItem(request));
+    }catch (Exception e) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    }
   }
 
   @Override
@@ -238,7 +265,11 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
             .expressionAttributeValues(values)
             .build();
 
-    dynamoDbClient.updateItem(request);
+    try {
+      dynamoDbClient.updateItem(request);
+    }catch (Exception e) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    }
   }
 
   @Override
@@ -246,7 +277,7 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
     validator.validateRestore(command.getId(), now);
 
     Map<String, AttributeValue> key = buildKey(command.getId());
-    Map<String, AttributeValue> values = new java.util.HashMap<>();
+    Map<String, AttributeValue> values = new HashMap<>();
     values.put(MemeEmojiDdbExpressions.valueTrue(), MemeEmojiItemMapper.boolAttr(true));
     values.put(MemeEmojiDdbExpressions.valueFalse(), MemeEmojiItemMapper.boolAttr(false));
     values.put(MemeEmojiDdbExpressions.valueUpdatedAt(), MemeEmojiItemMapper.instantAttr(now));
@@ -262,7 +293,48 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
             .expressionAttributeValues(values)
             .build();
 
-    dynamoDbClient.updateItem(request);
+    try {
+      dynamoDbClient.updateItem(request);
+    }catch (Exception e) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    }
+  }
+
+  @Override
+  public MemeEmojiPack refund(RefundMemeEmojiCommand command, Instant now) {
+    validator.validateRefund(command, now);
+
+    Map<String, AttributeValue> key = buildKey(command.getId());
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(
+        MemeEmojiDdbExpressions.valueStatus(),
+        MemeEmojiItemMapper.stringAttr(MemeEmojiPackStatus.REFUNDED.getCode()));
+    values.put(
+        MemeEmojiDdbExpressions.valueRefundReason(),
+        MemeEmojiItemMapper.stringAttr(command.getReasonCode()));
+    values.put(MemeEmojiDdbExpressions.valueFalse(), MemeEmojiItemMapper.boolAttr(false));
+    values.put(MemeEmojiDdbExpressions.valueUpdatedAt(), MemeEmojiItemMapper.instantAttr(now));
+    values.put(MemeEmojiDdbExpressions.valueVerInc(), MemeEmojiItemMapper.numberAttr(1));
+    values.put(
+        MemeEmojiDdbExpressions.valueExpectedVer(),
+        MemeEmojiItemMapper.numberAttr(command.getExpectedVer()));
+
+    UpdateItemRequest request =
+        UpdateItemRequest.builder()
+            .tableName(table)
+            .key(key)
+            .updateExpression(MemeEmojiDdbExpressions.updateRefundMemeEmoji())
+            .conditionExpression(MemeEmojiDdbExpressions.conditionRefundMemeEmoji())
+            .expressionAttributeNames(MemeEmojiDdbExpressions.namesForRefund())
+            .expressionAttributeValues(values)
+            .returnValues(ReturnValue.ALL_NEW)
+            .build();
+
+    try {
+      return toDomain(dynamoDbClient.updateItem(request));
+    }catch (Exception e) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    }
   }
 
   private MemeEmojiPack updateApproval(
@@ -304,7 +376,11 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
             .returnValues(ReturnValue.ALL_NEW)
             .build();
 
-    return toDomain(dynamoDbClient.updateItem(request));
+    try {
+      return toDomain(dynamoDbClient.updateItem(request));
+    }catch (Exception e) {
+      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.CONFLICT);
+    }
   }
 
   private MemeEmojiPack updateRejection(

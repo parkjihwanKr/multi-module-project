@@ -2,8 +2,8 @@ package com.memecommerce.reservation.wiring;
 
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.reservation.domain.factory.InventoryReservationFactory;
-import com.memecommerce.reservation.infra.port.InventoryReservationCommandOutboundPortImplV1;
-import com.memecommerce.reservation.infra.port.InventoryReservationQueryOutboundPortImplV1;
+import com.memecommerce.reservation.infra.export.InventoryReservationCommandOutboundPortImplV1;
+import com.memecommerce.reservation.infra.export.InventoryReservationQueryOutboundPortImplV1;
 import com.memecommerce.reservation.infra.repository.InventoryReservationAtomicRepositoryImplV1;
 import com.memecommerce.reservation.infra.repository.InventoryReservationQueryRepositoryImplV1;
 import com.memecommerce.reservation.infra.repository.InventoryReservationTxnRepositoryImplV1;
@@ -14,7 +14,6 @@ import com.memecommerce.reservation.port.repository.InventoryReservationQueryRep
 import com.memecommerce.reservation.port.repository.InventoryReservationTxnRepositoryV1;
 import java.time.Clock;
 import java.util.Optional;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public final class InventoryReservationWiring {
@@ -30,10 +29,6 @@ public final class InventoryReservationWiring {
   private static volatile InventoryReservationQueryRepositoryV1 cachedInventoryReservationQueryRepository;
   private static volatile InventoryReservationAtomicRepositoryV1 cachedInventoryReservationAtomicRepository;
   private static volatile InventoryReservationTxnRepositoryV1 cachedInventoryReservationTxnRepository;
-
-  private static DynamoDbEnhancedClient enh() {
-    return AwsClients.ENH;
-  }
 
   private static DynamoDbClient ddb() {
     return AwsClients.DDB;
@@ -103,7 +98,7 @@ public final class InventoryReservationWiring {
     synchronized (InventoryReservationWiring.class) {
       if (cachedInventoryReservationQueryRepository == null) {
         cachedInventoryReservationQueryRepository =
-            new InventoryReservationQueryRepositoryImplV1(enh(), ENV_TABLE);
+            new InventoryReservationQueryRepositoryImplV1(ddb(), ENV_TABLE);
       }
       return cachedInventoryReservationQueryRepository;
     }

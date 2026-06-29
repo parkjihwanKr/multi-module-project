@@ -515,32 +515,6 @@ Resources:
           TOSS_BASE_URL: !Ref TossBaseUrl
           TOSS_SECRET_KEY: !Ref TossSecretKey
 
-  ConfirmPromotionTossPaymentFn:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub "confirm-promotion-toss-payment-adapters-${DeployEnv}"
-      Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.ConfirmPromotionTossPaymentHandler::handleRequest"
-      Role: !GetAtt PromotionLambdaRole.Arn
-      Code:
-        S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
-      MemorySize: !Ref MemorySize
-      Timeout: !Ref Timeout
-      Environment:
-        Variables:
-          PROMOTION_TABLE: !Ref PromotionsTable
-          USERS_TABLE: !Ref UsersTableName
-          PRODUCTS_TABLE: !Ref ProductsTableName
-          ENV_TABLE: !Ref PaymentTableName
-          ENV_OUT_BOX: !Ref PaymentOutboxTableName
-          NOTIFICATION_TABLE_NAME: !Ref NotificationTableName
-          NOTIFICATION_OUTBOX_QUEUE_URL: !Ref NotificationOutboxQueueUrl
-          TOSS_BASE_URL: !Ref TossBaseUrl
-          TOSS_SECRET_KEY: !Ref TossSecretKey
-          PROMOTION_SCHEDULE_TARGET_LAMBDA_ARN: !GetAtt ProcessPromotionScheduleFn.Arn
-          PROMOTION_SCHEDULER_ROLE_ARN: !GetAtt PromotionSchedulerInvokeRole.Arn
-
   ProcessPromotionScheduleFn:
     Type: AWS::Lambda::Function
     Properties:
@@ -792,13 +766,6 @@ Resources:
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ConfirmPromotionTossPaymentFn.Arn}/invocations"
       PayloadFormatVersion: "2.0"
-
-  RouteConfirmPromotionTossPayment:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref PromotionHttpApi
-      RouteKey: "PATCH /v1/promotions/{id}/payment/confirm"
-      Target: !Sub "integrations/${IntegConfirmPromotionTossPayment}"
 
   IntegRestorePromotion:
     Type: AWS::ApiGatewayV2::Integration

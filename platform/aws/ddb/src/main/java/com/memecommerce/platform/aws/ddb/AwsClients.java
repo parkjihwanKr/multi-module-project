@@ -3,7 +3,6 @@ package com.memecommerce.platform.aws.ddb;
 import java.time.Duration;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.retry.RetryPolicy;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.apache.ApacheHttpClient;
 import software.amazon.awssdk.regions.Region;
@@ -35,9 +34,5 @@ public final class AwsClients {
       .httpClient(DDB_HTTP)
       .overrideConfiguration(DDB_OVERRIDES)
       .build();
-
-  public static final DynamoDbEnhancedClient ENH
-      = DynamoDbEnhancedClient.builder().dynamoDbClient(DDB).build();
-
 }
 

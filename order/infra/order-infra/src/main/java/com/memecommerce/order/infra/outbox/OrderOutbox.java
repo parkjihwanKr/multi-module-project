@@ -1,15 +1,9 @@
 package com.memecommerce.order.infra.outbox;
 
-import com.memecommerce.platform.aws.ddb.converter.InstantEpochMillisConverter;
 import java.time.Instant;
 import lombok.AllArgsConstructor;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 
 @AllArgsConstructor
-@DynamoDbImmutable(builder = OrderOutbox.Builder.class)
 public final class OrderOutbox {
 
   /** ORDER_CANCELLED#{orderId} */
@@ -27,45 +21,28 @@ public final class OrderOutbox {
   private final Instant updatedAt;
   private final String lastError;
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
   public String getId() { return id; }
 
-  @DynamoDbAttribute("orderId")
   public String getOrderId() { return orderId; }
 
-  @DynamoDbAttribute("idempotencyKey")
   public String getIdempotencyKey() { return idempotencyKey; }
 
-  @DynamoDbAttribute("productId")
   public String getProductId() { return productId; }
 
-  @DynamoDbAttribute("qty")
   public Long getQty() { return qty; }
 
-  @DynamoDbAttribute("orderedSub")
   public String getOrderedSub() { return orderedSub; }
 
-  @DynamoDbAttribute("status")
-  @DynamoDbConvertedBy(OrderOutboxStatusConverter.class)
   public OrderOutboxStatus getStatus() { return status; }
 
-  @DynamoDbAttribute("type")
-  @DynamoDbConvertedBy(OrderOutboxTypeConverter.class)
   public OrderOutboxType getType() { return type; }
 
-  @DynamoDbAttribute("payload")
   public String getPayload() { return payload; }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() { return createdAt; }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() { return updatedAt; }
 
-  @DynamoDbAttribute("lastError")
   public String getLastError() { return lastError; }
 
   public static String cancelOutboxId(String orderId) {

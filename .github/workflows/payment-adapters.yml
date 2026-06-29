@@ -107,7 +107,7 @@ jobs:
             echo "shadowJar output (*-all.jar) not found in ${MODULE_DIR}/build/libs"
             exit 1
           fi
-          jar tf "${JAR_PATH}" | grep -F "com/memecommerce/payment/adapters/lambda/ConfirmOrderPaymentHandler.class"
+          jar tf "${JAR_PATH}" | grep -F "com/memecommerce/payment/adapters/lambda/ConfirmPaymentHandler.class"
 
       - name: Derive S3 bucket and key
         id: s3

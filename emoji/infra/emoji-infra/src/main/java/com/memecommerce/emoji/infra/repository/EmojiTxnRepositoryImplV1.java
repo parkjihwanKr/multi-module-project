@@ -5,25 +5,34 @@ import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
+import com.memecommerce.emoji.infra.constants.EmojiDdbExpressions;
+import com.memecommerce.emoji.infra.constants.EmojiDdbSchema;
 import com.memecommerce.emoji.infra.mapper.EmojiCatalogOutboxPutMapper;
+import com.memecommerce.emoji.infra.mapper.EmojiItemMapper;
 import com.memecommerce.emoji.infra.mapper.EmojiTxnRequestMapper;
 import com.memecommerce.emoji.infra.validator.EmojiValidator;
 import com.memecommerce.emoji.port.repository.EmojiTxnRepositoryV1;
 import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackTxnCommand;
+import com.memecommerce.emoji.port.usecase.command.RefundEmojiCommand;
 import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.SoftDeleteEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.result.ApproveEmojiTxnResult;
 import com.memecommerce.emoji.port.usecase.result.PatchEmojiPackTxnResult;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.Put;
+import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
+import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
 public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
 
@@ -200,6 +209,48 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
                 command.getCatalogPayloadToJson(),
                 now))
             .build());
+  }
+
+  @Override
+  public EmojiPack refund(RefundEmojiCommand command, Instant now) {
+    validator.validateRefund(command, now);
+
+    UpdateItemRequest request =
+        UpdateItemRequest.builder()
+            .tableName(emojiTable)
+            .key(Map.of(EmojiDdbSchema.FIELD_ID, AttributeValue.fromS(command.getId())))
+            .updateExpression(EmojiDdbExpressions.updateRefundEmoji())
+            .conditionExpression(EmojiDdbExpressions.conditionRefundEmoji())
+            .expressionAttributeNames(EmojiDdbExpressions.namesForEmojiFields())
+            .expressionAttributeValues(refundExpressionAttributeValues(command, now))
+            .returnValues(ReturnValue.ALL_NEW)
+            .build();
+
+    try {
+      UpdateItemResponse response = dynamoDbClient.updateItem(request);
+      return EmojiItemMapper.toDomain(response.attributes());
+    } catch (RuntimeException exception) {
+      throw new EmojiCustomException(EmojiExceptionCode.CONFLICT);
+    }
+  }
+
+  private Map<String, AttributeValue> refundExpressionAttributeValues(
+      RefundEmojiCommand command,
+      Instant now
+  ) {
+    return Map.of(
+        EmojiDdbExpressions.valueStatus(),
+        AttributeValue.fromS(EmojiPackStatus.REFUNDED.getCode()),
+        EmojiDdbExpressions.valueRefundReason(),
+        AttributeValue.fromS(command.getReasonCode()),
+        EmojiDdbExpressions.valueUpdatedAt(),
+        AttributeValue.fromN(Long.toString(now.toEpochMilli())),
+        EmojiDdbExpressions.valueOne(),
+        AttributeValue.fromN("1"),
+        EmojiDdbExpressions.valueExpectedVer(),
+        AttributeValue.fromN(Long.toString(command.getExpectedVer())),
+        EmojiDdbExpressions.valueFalse(),
+        AttributeValue.fromBool(false));
   }
 
   private Put buildApproveOutboxPut(ApproveEmojiPackCommand command, Instant now) {

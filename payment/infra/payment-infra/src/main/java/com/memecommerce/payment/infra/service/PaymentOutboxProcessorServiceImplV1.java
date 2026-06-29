@@ -5,7 +5,7 @@ import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.usecase.query.PaymentOutboxQuery;
 import com.memecommerce.payment.port.usecase.query.status.PaymentOutboxStatusPort;
 import com.memecommerce.payment.port.usecase.result.PaymentOutboxResult;
-import com.memecommerce.payment.port.usecase.sqs.event.PaymentOutboxQueueMessage;
+import com.memecommerce.payment.contract.event.PaymentOutboxQueueMessage;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.aws.sqs.SqsPublishTargets;
 import java.time.Clock;
@@ -45,7 +45,9 @@ public class PaymentOutboxProcessorServiceImplV1 implements PaymentOutboxProcess
 
   private void publishProcessingOutbox(PaymentOutboxQuery processing) {
     try {
-      PaymentOutboxQueueMessage payload = PaymentOutboxQueueMessage.from(processing);
+      PaymentOutboxQueueMessage payload = PaymentOutboxQueueMessage.of(
+          processing.getId(), processing.getEventType(), processing.getPaymentId(),
+          processing.getTargetType(), processing.getTargetId(), processing.getOrderId());
 
       final boolean fifo = SqsPublishTargets.isFifoQueueUrl(queueUrl);
       if (fifo) {

@@ -15,6 +15,9 @@ Parameters:
   ArtifactKey:
     Type: String
     Description: "S3 key for initial jar"
+  ProductEventArtifactKey:
+    Type: String
+    Description: "S3 key for product event jar"
 
   Runtime:
     Type: String
@@ -322,9 +325,9 @@ Resources:
     Properties:
       FunctionName: !Sub "product-draft-created-stream-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.ProductDraftCreatedStreamHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapters.lambda.event.ProductDraftCreatedStreamHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ProductEventArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
@@ -340,9 +343,9 @@ Resources:
     Properties:
       FunctionName: !Sub "product-draft-created-consume-handler-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.product.adapters.lambda.ProductDraftCreatedConsumeHandler::handleRequest"
+      Handler: "com.memecommerce.product.adapters.lambda.event.ProductDraftCreatedConsumeHandler::handleRequest"
       Role: !GetAtt ProductLambdaRole.Arn
-      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ArtifactKey }
+      Code: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ProductEventArtifactKey }
       MemorySize: !Ref MemorySize
       Timeout: 60
       Environment:

@@ -1,16 +1,17 @@
 dependencies {
     // 외부 BC
+    implementation project(":common:types")
     implementation project(":meme:port:meme-port")
     implementation project(":emoji:port:emoji-port")
 
+    implementation project(":meme-emoji:contract:meme-emoji-contract")
     implementation project(":meme-emoji:port:meme-emoji-port")
     implementation project(":meme-emoji:domain:meme-emoji-domain")
 
     implementation project(":user:port:user-export")
     implementation project(":file:port:file-export")
     implementation project(":notification:port:notification-port")
-    implementation project(":payment:port:payment-port")
-
+    implementation project(":payment:port:payment-export")
     implementation project(
             ":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
 

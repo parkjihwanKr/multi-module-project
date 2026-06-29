@@ -17,6 +17,8 @@ public final class FileDdbSchema {
   public static final String FIELD_PRODUCT_ID = "productId";
   public static final String FIELD_ID = "id";
 
+  public static final String PUB_ID_CREATED_AT_INDEX = "pubId-createdAt-index";
+
   public static final int BATCH_WRITE_SIZE = 25;
   public static final int BATCH_GET_SIZE = 100;
 }

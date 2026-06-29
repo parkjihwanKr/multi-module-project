@@ -37,7 +37,7 @@ public class GetProductDetailsHandler implements
         UserExportWiring.useOutboundPort(),
         FileExportWiring.outboundPort(),
         NotificationWiring.commandOutboundPort(),
-        InventoryWiring.inventoryQueryOutboundPort(),
+        InventoryWiring.queryOutboundPort(),
         CommerceCatalogOutboxWiring.outboundPort()
     ));
   }

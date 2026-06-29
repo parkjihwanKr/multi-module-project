@@ -36,6 +36,7 @@ public class EmojiFactory {
         .isDerivative(isDerivative)
         .searchable(searchable)
         .searchBoostScore(searchBoostScore)
+        .refundReason(null)
         .build();
   }
 

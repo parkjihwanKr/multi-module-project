@@ -1,8 +1,8 @@
 dependencies {
     implementation project(":session:port:session-port")
     implementation project(":session:domain:session-domain")
-    implementation project(":platform:aws:ddb")
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
     implementation "software.amazon.awssdk:kms"
 }

@@ -1,5 +1,8 @@
 package com.memecommerce.memeemoji.domain.entity;
 
+import lombok.Getter;
+
+@Getter
 public enum MemeEmojiPackCancelReason {
   POLICY_VIOLATION("POLICY_VIOLATION"),
   COPYRIGHT_CONCERN("COPYRIGHT_CONCERN"),

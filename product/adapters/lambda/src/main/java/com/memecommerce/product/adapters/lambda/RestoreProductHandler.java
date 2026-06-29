@@ -34,7 +34,7 @@ public class RestoreProductHandler implements RequestHandler<APIGatewayV2HTTPEve
         UserExportWiring.useOutboundPort(),
         FileExportWiring.outboundPort(),
         NotificationWiring.commandOutboundPort(),
-        InventoryWiring.inventoryQueryOutboundPort(),
+        InventoryWiring.queryOutboundPort(),
         CommerceCatalogOutboxWiring.outboundPort()
     ));
   }

@@ -6,7 +6,8 @@ import java.util.Set;
 import lombok.Getter;
 
 public enum PaymentOutboxEventType {
-  PAYMENT_CONFIRMED("payment_confirmed"),;
+  PAYMENT_CONFIRMED("payment_confirmed"),
+  PAYMENT_REFUND_REQUESTED("payment_refund_requested");
 
   @Getter
   private final String code;
@@ -15,7 +16,8 @@ public enum PaymentOutboxEventType {
   }
 
   public static PaymentOutboxEventType from(String code){
-    Set<PaymentOutboxEventType> paymentOutboxEventTypeSet = Set.of(PAYMENT_CONFIRMED);
+    Set<PaymentOutboxEventType> paymentOutboxEventTypeSet =
+        Set.of(PAYMENT_CONFIRMED, PAYMENT_REFUND_REQUESTED);
     for(PaymentOutboxEventType type : paymentOutboxEventTypeSet){
       if(type.getCode().equals(code))
         return type;

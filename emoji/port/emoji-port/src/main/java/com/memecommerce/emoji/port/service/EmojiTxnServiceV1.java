@@ -6,6 +6,7 @@ import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackTxnCommand;
+import com.memecommerce.emoji.port.usecase.command.RefundEmojiCommand;
 import com.memecommerce.emoji.port.usecase.command.ReplacePrimaryEmojiImageCommand;
 import com.memecommerce.emoji.port.usecase.command.SoftDeleteEmojiPackTxnCommand;
 import com.memecommerce.emoji.port.usecase.result.ApproveEmojiTxnResult;
@@ -19,4 +20,5 @@ public interface EmojiTxnServiceV1 {
   void restore(SoftDeleteEmojiPackTxnCommand command);
   EmojiImageRef patchImage(PatchEmojiPackImageCommand command);
   EmojiImageRef replacePrimaryImage(ReplacePrimaryEmojiImageCommand command);
+  EmojiPack refund(RefundEmojiCommand command);
 }

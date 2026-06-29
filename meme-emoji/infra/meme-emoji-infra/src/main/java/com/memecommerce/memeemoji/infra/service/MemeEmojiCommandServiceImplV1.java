@@ -11,6 +11,7 @@ import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.CreateMemeEmojiDraftCommand;
 import com.memecommerce.memeemoji.port.usecase.command.DeleteMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.PatchMemeEmojiFinalImageCommand;
+import com.memecommerce.memeemoji.port.usecase.command.RefundMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.RejectMemeEmojiFinalCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.result.PatchMemeEmojiPackTxnResult;
@@ -88,7 +89,12 @@ public class MemeEmojiCommandServiceImplV1 implements MemeEmojiCommandServiceV1 
   public void restore(DeleteMemeEmojiCommand command) {
     memeEmojiAtomicRepository.restore(command, getNow());
   }
-  
+
+  @Override
+  public MemeEmojiPack refund(RefundMemeEmojiCommand command) {
+    return memeEmojiAtomicRepository.refund(command, getNow());
+  }
+
   private Instant getNow(){
     return Instant.now(clock);
   }

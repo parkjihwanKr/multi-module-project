@@ -3,7 +3,6 @@ package com.memecommerce.promotion.app.policy;
 import com.memecommerce.promotion.app.policy.processschedule.ProcessPromotionSchedulePolicy;
 import com.memecommerce.promotion.port.snapshot.PromotionTargetSnapshot;
 import com.memecommerce.promotion.app.policy.apply.ApplyPromotionPolicy;
-import com.memecommerce.promotion.app.policy.confirm.ConfirmPromotionPaymentPolicy;
 import com.memecommerce.promotion.app.policy.harddelete.HardDeletePromotionPolicy;
 import com.memecommerce.promotion.app.policy.patch.PatchPromotionPolicy;
 import com.memecommerce.promotion.app.policy.register.RegisterPromotionPolicy;
@@ -14,7 +13,6 @@ import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.domain.entity.PromotionType;
-import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.ProcessPromotionScheduleRequest;
 import java.time.Instant;
@@ -27,7 +25,6 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
   private final PatchPromotionPolicy patch;
   private final RejectPromotionPolicy reject;
   private final ApplyPromotionPolicy apply;
-  private final ConfirmPromotionPaymentPolicy confirmPayment;
   private final SoftDeleteOrRestorePromotionPolicy softDeleteOrRestore;
   private final HardDeletePromotionPolicy hardDelete;
   private final PromotionRegistrationPeriodPolicy registrationPeriod;
@@ -52,12 +49,6 @@ public class PromotionPoliciesImplV1 implements PromotionPolicies {
         productOnSalesEndAt,
         startAt,
         endAt);
-  }
-
-  @Override
-  public void validateConfirmPayment(
-      Promotion before, ConfirmPromotionPaymentRequest request) {
-    confirmPayment.validate(before, request);
   }
 
   @Override

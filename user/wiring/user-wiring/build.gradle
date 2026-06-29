@@ -8,7 +8,14 @@ dependencies {
     implementation project(":user:domain:user-domain")
 
     implementation project(":file:port:file-export")
-    implementation project(":session:port:session-port")
+    implementation project(":file:infra:file-export-infra")
+    implementation project(":file:domain:file-domain")
+    implementation project(":common:port")
 
-    implementation project(':platform:aws:ddb')
+    implementation project(':platform:aws:s3')
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:s3"
+    implementation "software.amazon.awssdk:url-connection-client"
 }

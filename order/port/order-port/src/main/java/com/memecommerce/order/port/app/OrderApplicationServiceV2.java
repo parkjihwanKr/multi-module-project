@@ -28,5 +28,4 @@ public interface OrderApplicationServiceV2 {
   RefundOrderResponse refundSync(RefundOrderRequest request);
   void softDeleteOrRestore(DeleteRestoreOrderRequest request);
   GetOrderResponse get(GetOrderRequest request);
-  ConfirmOrderPaymentResponse confirmPayment(ConfirmOrderPaymentRequest request);
 }

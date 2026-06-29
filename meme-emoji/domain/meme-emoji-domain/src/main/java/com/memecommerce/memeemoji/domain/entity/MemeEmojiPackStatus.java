@@ -16,7 +16,8 @@ public enum MemeEmojiPackStatus {
   ACTIVE("ACTIVE"),
   DELETED("DELETED"),
   DRAFT_REJECTED("DRAFT_REJECTED"),
-  FINAL_REJECTED("FINAL_REJECTED");
+  FINAL_REJECTED("FINAL_REJECTED"),
+  REFUNDED("REFUNDED");
 
   private final String code;
 

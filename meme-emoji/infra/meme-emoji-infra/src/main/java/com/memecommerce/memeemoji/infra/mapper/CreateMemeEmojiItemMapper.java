@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
-import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
+import com.memecommerce.memeemoji.infra.ddb.schema.MemeEmojiDdbSchema;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -30,7 +30,7 @@ public class CreateMemeEmojiItemMapper extends MemeEmojiItemMapper {
             ? nullAttr()
             : stringAttr(memeEmojiPack.getPreviousStatus().getCode()));
     item.put(MemeEmojiDdbSchema.FIELD_TAGS, tagsAttr(memeEmojiPack.getTags()));
-    item.put(MemeEmojiDdbSchema.FIELD_SEARCHABLE, boolAttr(memeEmojiPack.isSearchable()));
+    item.put(MemeEmojiDdbSchema.FIELD_SEARCHABLE, boolAttr(memeEmojiPack.getSearchable()));
     item.put(MemeEmojiDdbSchema.FIELD_SEARCH_BOOST_SCORE,
         numberAttr(memeEmojiPack.getSearchBoostScore()));
     item.put(MemeEmojiDdbSchema.FIELD_SALE_START_AT, instantAttr(memeEmojiPack.getSaleStartAt()));
@@ -49,8 +49,8 @@ public class CreateMemeEmojiItemMapper extends MemeEmojiItemMapper {
 
     item.put(MemeEmojiDdbSchema.FIELD_DELETED_AT,
         memeEmojiPack.getDeletedAt() != null ? instantAttr(memeEmojiPack.getDeletedAt()) : nullAttr());
-    item.put(MemeEmojiDdbSchema.FIELD_REASON,
-        memeEmojiPack.getReason() != null ? stringAttr(memeEmojiPack.getReason().getCode()) : nullAttr());
+    item.put(MemeEmojiDdbSchema.FIELD_CANCEL_REASON,
+        memeEmojiPack.getCancelReason() != null ? stringAttr(memeEmojiPack.getCancelReason().getCode()) : nullAttr());
     return item;
   }
 }

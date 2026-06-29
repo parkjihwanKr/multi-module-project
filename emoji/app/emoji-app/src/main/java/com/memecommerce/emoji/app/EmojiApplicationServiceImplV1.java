@@ -6,12 +6,14 @@ import com.memecommerce.emoji.port.app.DeleteEmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.app.GetEmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.app.PatchEmojiApplicationServiceV1;
+import com.memecommerce.emoji.port.app.RefundEmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.usecase.request.ApproveEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.CreateEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.GetEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.GetEmojiPackSummaryPageRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiImageFileRequest;
 import com.memecommerce.emoji.port.usecase.request.PatchEmojiPackRequest;
+import com.memecommerce.emoji.port.usecase.request.RefundEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.request.ReplacePrimaryEmojiImageRequest;
 import com.memecommerce.emoji.port.usecase.request.SoftDeleteEmojiPackRequest;
 import com.memecommerce.emoji.port.usecase.response.ApproveEmojiPackResponse;
@@ -20,6 +22,7 @@ import com.memecommerce.emoji.port.usecase.response.GetEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.response.GetSummarizedEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.response.PatchEmojiImageResponse;
 import com.memecommerce.emoji.port.usecase.response.PatchEmojiResponse;
+import com.memecommerce.emoji.port.usecase.response.RefundEmojiPackResponse;
 import com.memecommerce.emoji.port.usecase.response.ReplacePrimaryEmojiImageResponse;
 import com.memecommerce.emoji.port.usecase.response.SoftDeleteEmojiPackResponse;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +36,7 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
   private final GetEmojiApplicationServiceV1 getEmojiApplicationService;
   private final PatchEmojiApplicationServiceV1 patchEmojiApplicationService;
   private final DeleteEmojiApplicationServiceV1 deleteEmojiApplicationService;
+  private final RefundEmojiApplicationServiceV1 refundEmojiApplicationService;
 
   @Override
   public CreateEmojiPackResponse create(CreateEmojiPackRequest request) {
@@ -74,5 +78,10 @@ public class EmojiApplicationServiceImplV1 implements EmojiApplicationServiceV1 
   public ReplacePrimaryEmojiImageResponse replacePrimaryImage(
       ReplacePrimaryEmojiImageRequest request) {
     return patchEmojiApplicationService.replacePrimaryImage(request);
+  }
+
+  @Override
+  public RefundEmojiPackResponse refund(RefundEmojiPackRequest request) {
+    return refundEmojiApplicationService.refund(request);
   }
 }

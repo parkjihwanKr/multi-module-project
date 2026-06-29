@@ -5,6 +5,7 @@ import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import com.memecommerce.payment.infra.constants.PaymentOutboxDdbConstants;
 import com.memecommerce.payment.infra.outbox.PaymentOutboxStatus;
 import com.memecommerce.payment.port.usecase.result.PaymentOutboxResult;
+import java.time.Instant;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
@@ -12,25 +13,47 @@ public abstract class PaymentOutboxItemMapper {
   protected PaymentOutboxItemMapper() {}
 
   public static PaymentOutboxResult toOutbox(Map<String, AttributeValue> item) {
-    String id = PaymentItemMapper.stringValue(item, PaymentOutboxDdbConstants.FIELD_ID);
+    String id = stringValue(item, PaymentOutboxDdbConstants.FIELD_ID);
     if (id == null || id.isBlank()) {
       throw new PaymentCustomException(PaymentExceptionCode.NOT_FOUND);
     }
 
-    String statusCode = PaymentItemMapper.stringValue(item, PaymentOutboxDdbConstants.FIELD_STATUS);
+    String statusCode = stringValue(item, PaymentOutboxDdbConstants.FIELD_STATUS);
     PaymentOutboxStatus status =
         statusCode == null ? null : PaymentOutboxStatus.valueOf(statusCode);
 
     return PaymentOutboxResult.of(
         id,
-        PaymentItemMapper.stringValue(item, PaymentOutboxDdbConstants.FIELD_EVENT_TYPE),
+        stringValue(item, PaymentOutboxDdbConstants.FIELD_EVENT_TYPE),
         PaymentOutboxStatus.transitToPort(status),
-        PaymentItemMapper.stringValue(item, PaymentOutboxDdbConstants.FIELD_PAYMENT_ID),
-        PaymentItemMapper.stringValue(item, PaymentOutboxDdbConstants.FIELD_TARGET_TYPE),
-        PaymentItemMapper.stringValue(item, PaymentOutboxDdbConstants.FIELD_TARGET_ID),
-        PaymentItemMapper.stringValue(item, PaymentOutboxDdbConstants.FIELD_ORDER_ID),
-        PaymentItemMapper.longValue(item, PaymentOutboxDdbConstants.FIELD_VER),
-        PaymentItemMapper.instantEpochMillisValue(item, PaymentOutboxDdbConstants.FIELD_CREATED_AT),
-        PaymentItemMapper.instantEpochMillisValue(item, PaymentOutboxDdbConstants.FIELD_UPDATED_AT));
+        stringValue(item, PaymentOutboxDdbConstants.FIELD_PAYMENT_ID),
+        stringValue(item, PaymentOutboxDdbConstants.FIELD_TARGET_TYPE),
+        stringValue(item, PaymentOutboxDdbConstants.FIELD_TARGET_ID),
+        stringValue(item, PaymentOutboxDdbConstants.FIELD_ORDER_ID),
+        longValue(item, PaymentOutboxDdbConstants.FIELD_VER),
+        instantEpochMillisValue(item, PaymentOutboxDdbConstants.FIELD_CREATED_AT),
+        instantEpochMillisValue(item, PaymentOutboxDdbConstants.FIELD_UPDATED_AT));
+  }
+
+  private static String stringValue(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || Boolean.TRUE.equals(attributeValue.nul())) {
+      return null;
+    }
+    String value = attributeValue.s();
+    return (value == null || value.isBlank()) ? null : value;
+  }
+
+  private static Long longValue(Map<String, AttributeValue> item, String fieldName) {
+    AttributeValue attributeValue = item.get(fieldName);
+    if (attributeValue == null || attributeValue.n() == null || attributeValue.n().isBlank()) {
+      return null;
+    }
+    return Long.parseLong(attributeValue.n());
+  }
+
+  private static Instant instantEpochMillisValue(Map<String, AttributeValue> item, String fieldName) {
+    Long epochMillis = longValue(item, fieldName);
+    return epochMillis == null ? null : Instant.ofEpochMilli(epochMillis);
   }
 }

@@ -2,7 +2,8 @@ package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
-import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackRefundReason;
+import com.memecommerce.memeemoji.infra.ddb.schema.MemeEmojiDdbSchema;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
@@ -37,7 +38,8 @@ public class MemeEmojiRecordMapper extends MemeEmojiItemMapper {
         .finalApprovedByAdmin(boolValue(item, MemeEmojiDdbSchema.FIELD_FINAL_APPROVED_BY_ADMIN))
         .finalApprovedByOwner(boolValue(item, MemeEmojiDdbSchema.FIELD_FINAL_APPROVED_BY_OWNER))
         .finalRejected(boolValue(item, MemeEmojiDdbSchema.FIELD_FINAL_REJECTED))
-        .reason(MemeEmojiPackCancelReason.fromCode(stringValue(item, MemeEmojiDdbSchema.FIELD_REASON)))
+        .cancelReason(MemeEmojiPackCancelReason.fromCode(stringValue(item, MemeEmojiDdbSchema.FIELD_CANCEL_REASON)))
+        .refundReason(MemeEmojiPackRefundReason.fromCode(stringValue(item, MemeEmojiDdbSchema.FIELD_REFUND_REASON)))
         .tags(tagsValue(item, MemeEmojiDdbSchema.FIELD_TAGS))
         .searchable(boolValue(item, MemeEmojiDdbSchema.FIELD_SEARCHABLE))
         .searchBoostScore(longValue(item, MemeEmojiDdbSchema.FIELD_SEARCH_BOOST_SCORE))

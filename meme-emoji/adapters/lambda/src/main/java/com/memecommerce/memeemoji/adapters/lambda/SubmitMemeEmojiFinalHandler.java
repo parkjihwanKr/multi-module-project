@@ -7,24 +7,24 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.common.api.response.StandardResponse;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
-import com.memecommerce.memeemoji.port.app.MemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.usecase.response.SubmitMemeEmojiFinalsResponse;
+import com.memecommerce.memeemoji.contract.app.MemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.usecase.response.SubmitMemeEmojiFinalsResponse;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
-import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
 import com.memecommerce.platform.wiring.PlatformWiring;
-import java.util.Objects;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 /*
@@ -76,7 +76,8 @@ public class SubmitMemeEmojiFinalHandler
 
       // 5) 밈모지 최종안 제출 요청
       SubmitMemeEmojiFinalsResponse response =
-          memeEmojiApplicationService.submitFinals(MemeEmojiApiConverter.toCreateRequest(sub, id, dto));
+          memeEmojiApplicationService.submitFinals(
+              MemeEmojiApiConverter.toCreateRequest(sub, id, dto));
 
       // 6) 밈모지 최종안 제출 최종 응답
       StandardResponse<SubmitMemeEmojiFinalsResponse> payload = StandardResponse.ok(response);

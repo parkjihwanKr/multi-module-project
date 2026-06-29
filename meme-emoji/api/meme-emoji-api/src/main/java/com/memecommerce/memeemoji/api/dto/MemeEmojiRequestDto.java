@@ -19,8 +19,7 @@ public class MemeEmojiRequestDto {
 
   private static final String PRICE_PATTERN = "^(0|[1-9]\\d*)(\\.\\d{1,2})?$";
 
-  private MemeEmojiRequestDto() {
-  }
+  private MemeEmojiRequestDto() {}
 
   @Getter
   @Builder
@@ -275,5 +274,19 @@ public class MemeEmojiRequestDto {
     @NotNull(message = "대표 이미지 여부는 필수입니다.")
     @JsonAlias({"primary", "isPrimary"})
     private Boolean primary;
+  }
+
+  @Getter
+  @Builder
+  @AllArgsConstructor
+  @NoArgsConstructor
+  public static class RefundOneDto {
+    @NotNull(message = "환불 사유 코드는 필수입니다.")
+    @NotBlank(message = "환불 사유 코드는 필수입니다.")
+    @Size(max = 32, message = "환불 사유 코드는 32자 이하여야 합니다.")
+    private String refundCode;
+
+    @Size(max = 500, message = "환불 사유는 500자 이하여야 합니다.")
+    private String reason;
   }
 }

@@ -5,7 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostConfirmationEvent;
 import com.memecommerce.user.auth.contract.app.PostConfirmationApplicationServiceV1;
 import com.memecommerce.user.auth.contract.usecase.request.PostConfirmRequest;
-import com.memecommerce.user.wiring.auth.AuthWiring;
+import com.memecommerce.user.wiring.cognito.CognitoTriggerWiring;
 import java.util.Map;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +26,7 @@ public class PostConfirmationHandler
   private final PostConfirmationApplicationServiceV1 applicationService;
 
   public PostConfirmationHandler() {
-    this(AuthWiring.postConfirmationApplicationService());
+    this(CognitoTriggerWiring.postConfirmationApplicationService());
   }
 
   public PostConfirmationHandler(PostConfirmationApplicationServiceV1 applicationService) {

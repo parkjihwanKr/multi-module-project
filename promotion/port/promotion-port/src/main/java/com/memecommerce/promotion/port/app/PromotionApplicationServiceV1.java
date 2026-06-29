@@ -2,7 +2,6 @@ package com.memecommerce.promotion.port.app;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.GetMyPromotionPageRequest;
 import com.memecommerce.promotion.port.usecase.request.GetPromotionPerformanceRequest;
 import com.memecommerce.promotion.port.usecase.request.GetPromotionRegistrationPeriodRequest;
@@ -23,7 +22,6 @@ import com.memecommerce.promotion.port.usecase.response.RegisterPromotionRespons
 
 public interface PromotionApplicationServiceV1 {
   RegisterPromotionResponse register(RegisterPromotionRequest request);
-  PatchPromotionResponse confirmPayment(ConfirmPromotionPaymentRequest request);
   PatchPromotionResponse patch(PatchPromotionRequest request);
   PatchPromotionResponse reject(RejectPromotionRequest request);
   RefundPromotionResponse refund(RefundPromotionRequest request);

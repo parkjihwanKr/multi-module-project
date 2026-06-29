@@ -2,7 +2,6 @@ package com.memecommerce.order.app.policy;
 
 import com.memecommerce.cart.port.usecase.snapshot.CartSnapshot;
 import com.memecommerce.order.app.plan.CancelOrderPlan;
-import com.memecommerce.order.app.plan.ConfirmOrderPaymentPlan;
 import com.memecommerce.order.app.plan.CreateOrderPlan;
 import com.memecommerce.order.app.plan.DeleteRestoreOrderPlan;
 import com.memecommerce.order.app.plan.GetOrderPlan;
@@ -10,7 +9,6 @@ import com.memecommerce.order.app.plan.PrepareOrderPlan;
 import com.memecommerce.order.app.plan.RefundOrderPlan;
 import com.memecommerce.order.app.policy.cancel.CancelOrderPolicyV1;
 import com.memecommerce.order.app.policy.checkout.OrderCheckoutPolicyV1;
-import com.memecommerce.order.app.policy.confirm.ConfirmOrderPaymentPolicyV1;
 import com.memecommerce.order.app.policy.create.CreateOrderPolicyV1;
 import com.memecommerce.order.app.policy.get.GetOrderPolicyV1;
 import com.memecommerce.order.app.policy.prepare.PrepareOrderPolicyV1;
@@ -26,10 +24,7 @@ import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
 import com.memecommerce.order.port.usecase.request.GetOrderRequest;
 import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.request.RefundOrderRequest;
-import com.memecommerce.payment.port.snapshot.PaymentSnapshot;
-import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
 import com.memecommerce.product.port.export.snapshot.ProductSnapshot;
-import com.memecommerce.reservation.port.usecase.snapshot.InventoryReservationSnapshot;
 import com.memecommerce.user.port.export.snapshot.UserSnapshot;
 import java.util.List;
 import java.util.Optional;
@@ -43,7 +38,6 @@ public final class OrderPolicies {
   private final RefundOrderPolicyV1 refund;
   private final DeleteRestoreOrderPolicyV1 deleteRestore;
   private final GetOrderPolicyV1 get;
-  private final ConfirmOrderPaymentPolicyV1 confirmOrderPayment;
   private final OrderCheckoutPolicyV1 checkout;
 
   public PrepareOrderPlan planPrepare(
@@ -80,20 +74,6 @@ public final class OrderPolicies {
 
   public GetOrderPlan planGet(GetOrderRequest request, Order order) {
     return get.plan(request, order);
-  }
-
-  public ConfirmOrderPaymentPlan planConfirmPayment(
-      Order order,
-      ItemTargetSnapshot itemTargetSnapshot,
-      InventoryReservationSnapshot inventoryReservationSnapshot,
-      PaymentSnapshot paymentSnapshot,
-      ConfirmProviderResult providerConfirmResult) {
-    return confirmOrderPayment.plan(
-        order,
-        itemTargetSnapshot,
-        inventoryReservationSnapshot,
-        paymentSnapshot,
-        providerConfirmResult);
   }
 
   public CheckoutRecipient validateCheckout(

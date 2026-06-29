@@ -1,12 +1,12 @@
 package com.memecommerce.memeemoji.port.usecase.support;
 
 import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.memeemoji.contract.usecase.request.FinalMemeEmojiImageDecisionRequest;
+import com.memecommerce.memeemoji.contract.usecase.request.image.ImageOneRequest;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
 import com.memecommerce.memeemoji.port.usecase.constants.MemeEmojiImageRequestConstants;
-import com.memecommerce.memeemoji.port.usecase.request.FinalMemeEmojiImageDecisionRequest;
-import com.memecommerce.memeemoji.port.usecase.request.image.ImageOneRequest;
 import java.util.List;
 
 public final class MemeEmojiAssert {

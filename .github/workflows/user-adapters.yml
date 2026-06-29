@@ -42,12 +42,12 @@ jobs:
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
 
       MODULE_DIR: user/adapters/lambda
-      GRADLE_PROJECT: :user:adapters:lambda
-      ARTIFACT_NAME: user-adapters-lambda
+      GRADLE_PROJECT: :user:adapters:lambda-user-adapters
+      ARTIFACT_NAME: user-adapters-lambda-user-adapters
 
       AUTH_MODULE_DIR: user/adapters/lambda-auth
-      AUTH_GRADLE_PROJECT: :user:adapters:lambda-auth
-      AUTH_ARTIFACT_NAME: user-adapters-lambda-auth
+      AUTH_GRADLE_PROJECT: :user:adapters:lambda-user-auth
+      AUTH_ARTIFACT_NAME: user-adapters-lambda-user-auth
 
       GET_MY_INFO_MODULE_DIR: user/adapters/get-my-info-lambda
       GET_MY_INFO_GRADLE_PROJECT: :user:adapters:get-my-info-lambda

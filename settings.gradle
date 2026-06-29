@@ -96,20 +96,30 @@ include(
         ":payment",
         ":payment:adapters",
         ":payment:adapters:lambda",
+        ":payment:adapters:lambda-event",
+        ":payment:contract:payment-contract",
         ":payment:api",
         ":payment:api:payment-api",
         ":payment:app",
         ":payment:app:payment-app",
+        ":payment:app:payment-event-app",
         ":payment:domain",
         ":payment:domain:payment-domain",
         ":payment:infra",
         ":payment:infra:payment-infra",
         ":payment:infra:payment-ddb-infra",
+        ":payment:infra:payment-export-infra",
+        ":payment:infra:payment-event-infra",
         ":payment:infra:toss",
         ":payment:port",
         ":payment:port:payment-port",
+        ":payment:port:payment-export",
+        ":payment:port:payment-event-port",
+        ":payment:port:payment-gateway-toss",
         ":payment:wiring",
-        ":payment:wiring:payment-wiring"
+        ":payment:wiring:payment-wiring",
+        ":payment:wiring:payment-export-wiring",
+        ":payment:wiring:payment-event-wiring"
 )
 
 include(
@@ -147,6 +157,8 @@ include(
         ":promotion:adapters:lambda",
         ":promotion:api",
         ":promotion:api:promotion-api",
+        ":promotion:contract",
+        ":promotion:contract:promotion-contract",
         ":promotion:app",
         ":promotion:app:promotion-app",
         ":promotion:domain",
@@ -199,6 +211,7 @@ include(
         ":user:app:user-app",
         ":user:app:get-my-info-app",
         ":user:app:auth-app",
+        ":user:app:cognito-trigger-app",
         ":user:domain",
         ":user:domain:user-domain",
         ":user:infra",
@@ -214,6 +227,7 @@ include(
         ":user:port:user-export",
         ":user:wiring",
         ":user:wiring:auth-wiring",
+        ":user:wiring:cognito-trigger-wiring",
         ":user:wiring:user-wiring",
         ":user:wiring:get-my-info-wiring",
         ":user:wiring:user-export-wiring",
@@ -268,6 +282,8 @@ include(
         ":meme-emoji:api:meme-emoji-api",
         ":meme-emoji:app",
         ":meme-emoji:app:meme-emoji-app",
+        ":meme-emoji:contract",
+        ":meme-emoji:contract:meme-emoji-contract",
         ":meme-emoji:domain",
         ":meme-emoji:domain:meme-emoji-domain",
         ":meme-emoji:infra",
@@ -431,6 +447,8 @@ project(":user:adapters:lambda-cognito-postconfirm").name = "lambda-user-cognito
 
 project(":order:adapters:lambda").name = "lambda-order-adapters"
 project(":payment:adapters:lambda").name = "lambda-payment-adapters"
+project(":payment:adapters:lambda-event").name = "lambda-payment-event"
+
 project(":product:adapters:lambda").name = "lambda-product-adapters"
 project(":product:adapters:lambda-event").name = "lambda-product-event"
 

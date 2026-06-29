@@ -2,10 +2,10 @@ package com.memecommerce.promotion.app;
 
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notification.port.usecase.command.SendPromotionCommand;
-import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
+import com.memecommerce.payment.port.export.service.PaymentOutboundPortV1;
+import com.memecommerce.payment.port.export.usecase.command.RequestRefundPaymentCommand;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
-import com.memecommerce.payment.port.usecase.command.RefundTargetPaymentCommand;
-import com.memecommerce.payment.port.usecase.command.provider.RefundPromotionProviderCommand;
+import com.memecommerce.payment.port.usecase.command.RefundOrderProviderCommand;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
@@ -25,7 +25,7 @@ public class PromotionCompensateApplicationServiceImplV1
   private static final String PROVIDER_STATUS_DONE = "DONE";
 
   private final PaymentProviderGatewayServiceV1 paymentProviderGatewayService;
-  private final PaymentCommandOutboundPortV1 paymentCommandOutboundPort;
+  private final PaymentOutboundPortV1 paymentOutboundPort;
   private final PromotionCommandServiceV1 promotionCommandService;
   private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
@@ -61,13 +61,13 @@ public class PromotionCompensateApplicationServiceImplV1
       String refundIdempotencyKey =
           processIdempotencyKey("REFUND_PROMOTION", command.getIdempotencyKey());
 
-      refundProvider(command, refundIdempotencyKey);
-      paymentCommandOutboundPort.refundTarget(
-          RefundTargetPaymentCommand.of(
+      paymentOutboundPort.requestRefund(
+          RequestRefundPaymentCommand.of(
               PAYMENT_TARGET_TYPE_PROMOTION,
               command.getPromotionId(),
               "Promotion payment post-confirm process failed",
-              refundIdempotencyKey));
+              refundIdempotencyKey,
+              command.getUserSub()));
 
       promotionCommandService.patch(
           PatchPromotionCommand.paymentFailed(command.getPromotionId()));
@@ -87,15 +87,16 @@ public class PromotionCompensateApplicationServiceImplV1
   private void refundProvider(
       CompensatePromotionPaymentCommand command,
       String refundIdempotencyKey) {
-    paymentProviderGatewayService.refundPromotion(
-        RefundPromotionProviderCommand.of(
-            command.getPromotionId(),
-            providerPaymentKey(command),
-            command.getFailureReason(),
-            command.getProvider(),
-            BigDecimal.valueOf(command.getAmount()),
-            null,
-            refundIdempotencyKey));
+    paymentProviderGatewayService.refund(
+        RefundOrderProviderCommand.builder()
+            .orderId(command.getPromotionId())
+            .paymentKey(providerPaymentKey(command))
+            .cancelReason(command.getFailureReason())
+            .provider(command.getProvider())
+            .cancelAmount(BigDecimal.valueOf(command.getAmount()))
+            .taxFreeAmount(null)
+            .idempotencyKey(refundIdempotencyKey)
+            .build());
   }
 
   private String providerPaymentKey(CompensatePromotionPaymentCommand command) {

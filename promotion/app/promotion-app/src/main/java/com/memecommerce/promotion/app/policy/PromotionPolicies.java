@@ -5,7 +5,6 @@ import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.domain.entity.PromotionType;
-import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
 import com.memecommerce.promotion.port.usecase.request.ProcessPromotionScheduleRequest;
 import java.time.Instant;
@@ -21,8 +20,6 @@ public interface PromotionPolicies {
       Instant productOnSalesEndAt,
       Instant startAt,
       Instant endAt);
-  void validateConfirmPayment(
-      Promotion before, ConfirmPromotionPaymentRequest request);
   void validatePatch(
       Promotion before,
       PatchPromotionRequest request,

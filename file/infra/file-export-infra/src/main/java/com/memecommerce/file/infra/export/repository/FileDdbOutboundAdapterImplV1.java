@@ -17,7 +17,6 @@ import static com.memecommerce.file.infra.export.constants.FileDdbExpressions.va
 import com.memecommerce.file.domain.entity.FileType;
 import com.memecommerce.file.domain.entity.UploadFile;
 import com.memecommerce.file.domain.key.strategy.KeyStrategy;
-import com.memecommerce.file.infra.ddb.entity.UploadFileDdbEntity;
 import com.memecommerce.file.infra.ddb.mapper.FileItemMapper;
 import com.memecommerce.file.infra.ddb.schema.FileDdbSchema;
 import com.memecommerce.file.infra.ddb.support.FileRepositorySupport;
@@ -177,7 +176,7 @@ public class FileDdbOutboundAdapterImplV1 {
 
     QueryRequest request = QueryRequest.builder()
         .tableName(table)
-        .indexName(UploadFileDdbEntity.PUB_ID_CREATED_AT_INDEX)
+        .indexName(FileDdbSchema.PUB_ID_CREATED_AT_INDEX)
         .keyConditionExpression(keyConditionPubId())
         .filterExpression(filterKeyBeginsWithPrefix())
         .expressionAttributeNames(namesForPubIdAndKey())

@@ -1,16 +1,8 @@
 package com.memecommerce.payment.infra.outbox;
 
-import com.memecommerce.platform.aws.ddb.converter.InstantEpochMillisConverter;
 import java.time.Instant;
 import java.util.UUID;
-import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecondaryPartitionKey;
 
-@DynamoDbImmutable(builder = PaymentOutbox.Builder.class)
 public final class PaymentOutbox {
   private final String id;                // HASH key UUID
   private final PaymentOutboxEventType eventType;
@@ -23,40 +15,24 @@ public final class PaymentOutbox {
   private final String targetId;
   private final String orderId;
 
-  @DynamoDbPartitionKey
-  @DynamoDbAttribute("id")
   public String getId() { return id; }
 
-  @DynamoDbAttribute("eventType")
-  @DynamoDbConvertedBy(PaymentOutboxEventTypeConverter.class)
   public PaymentOutboxEventType getEventType() { return eventType; }
 
-  @DynamoDbAttribute("status")
-  @DynamoDbConvertedBy(PaymentOutboxStatusConverter.class)
   public PaymentOutboxStatus getStatus() { return status; }
 
-  @DynamoDbAttribute("createdAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getCreatedAt() { return createdAt; }
 
-  @DynamoDbAttribute("updatedAt")
-  @DynamoDbConvertedBy(InstantEpochMillisConverter.class)
   public Instant getUpdatedAt() { return updatedAt; }
 
-  @DynamoDbVersionAttribute
   public Long getVer() { return ver; }
 
-  @DynamoDbAttribute("paymentId")
   public String getPaymentId() { return paymentId; }
 
-  @DynamoDbAttribute("targetType")
   public String getTargetType() { return targetType; }
 
-  @DynamoDbAttribute("targetId")
   public String getTargetId() { return targetId; }
 
-  @DynamoDbAttribute("orderId")
-  @DynamoDbSecondaryPartitionKey(indexNames = {"orderIdIndex"})
   public String getOrderId() { return orderId; }
 
 
@@ -79,13 +55,30 @@ public final class PaymentOutbox {
 
   public static PaymentOutbox newPaymentConfirmed(
       String paymentId, String targetType, String targetId) {
-    String orderId = "ORDER".equals(targetType) ? targetId : targetId;;
+    String orderId = "ORDER".equals(targetType) ? targetId : targetId;
+    return newOutbox(
+        PaymentOutboxEventType.PAYMENT_CONFIRMED, paymentId, targetType, targetId, orderId);
+  }
+
+  public static PaymentOutbox newPaymentRefundRequested(
+      String paymentId, String targetType, String targetId) {
+    String orderId = "ORDER".equals(targetType) ? targetId : targetId;
+    return newOutbox(
+        PaymentOutboxEventType.PAYMENT_REFUND_REQUESTED, paymentId, targetType, targetId, orderId);
+  }
+
+  private static PaymentOutbox newOutbox(
+      PaymentOutboxEventType eventType,
+      String paymentId,
+      String targetType,
+      String targetId,
+      String orderId) {
     Instant now = Instant.now();
     String id = UUID.randomUUID().toString();
 
     return Builder.builder()
         .id(id)
-        .eventType(PaymentOutboxEventType.PAYMENT_CONFIRMED)
+        .eventType(eventType)
         .status(PaymentOutboxStatus.PENDING)
         .createdAt(now)
         .updatedAt(now)

@@ -10,7 +10,6 @@ import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.GatewayHttpResponse;
 import com.memecommerce.platform.lambda.http.response.GatewayResponsesV2;
-import com.memecommerce.session.wiring.SessionWiring;
 import com.memecommerce.user.adapters.lambda.auth.constants.AuthLambdaConstants.Cookie;
 import com.memecommerce.user.auth.contract.app.AuthApplicationServiceV1;
 import com.memecommerce.user.auth.contract.usecase.response.LogoutResponse;
@@ -29,10 +28,7 @@ public final class LogoutHandlerV2
   private final AuthApplicationServiceV1 authApplicationService;
 
   public LogoutHandlerV2() {
-    this(
-        AuthWiring.applicationService(
-            SessionWiring.sessionQueryOutboundPort(),
-            SessionWiring.sessionCommandOutboundPort()));
+    this(AuthWiring.applicationService());
   }
 
   public LogoutHandlerV2(AuthApplicationServiceV1 authApplicationService){

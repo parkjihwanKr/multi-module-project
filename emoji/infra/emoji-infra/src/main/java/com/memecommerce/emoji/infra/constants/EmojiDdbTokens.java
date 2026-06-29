@@ -26,6 +26,7 @@ public final class EmojiDdbTokens {
   public static final String NAME_SEARCHABLE = "#searchable";
   public static final String NAME_SEARCH_BOOST_SCORE = "#searchBoostScore";
   public static final String NAME_REJECT_REASON = "#rejectReason";
+  public static final String NAME_REFUND_REASON = "#refundReason";
 
   // 2) Expression value aliases
   public static final String VALUE_OWNER_SUB = ":ownerSub";
@@ -53,4 +54,5 @@ public final class EmojiDdbTokens {
   public static final String VALUE_DELETE_AT = ":deleteAt";
   public static final String VALUE_PENDING = ":pending";
   public static final String VALUE_REJECTED = ":rejected";
+  public static final String VALUE_REFUND_REASON = ":refundReason";
 }

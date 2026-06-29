@@ -32,3 +32,4 @@ jobs:
     secrets: inherit
     with:
       artifact_key: ${{ needs.product-adapters.outputs.artifact_key }}
+      event_artifact_key: ${{ needs.product-adapters.outputs.event_artifact_key }}

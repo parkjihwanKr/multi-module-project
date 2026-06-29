@@ -8,7 +8,7 @@ import com.memecommerce.user.domain.entity.Role;
 import com.memecommerce.user.domain.entity.User;
 import com.memecommerce.user.domain.exception.UserCustomException;
 import com.memecommerce.user.domain.exception.UserExceptionCode;
-import com.memecommerce.user.infra.export.repository.UserQueryOutboundPortDdbImplV1;
+import com.memecommerce.user.infra.export.repository.UserQueryDdbAdapterImplV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class UserQueryOutboundPortImplV1 implements UserQueryOutboundPortV1 {
-  private final UserQueryOutboundPortDdbImplV1 ddb;
+  private final UserQueryDdbAdapterImplV1 ddb;
 
   @Override
   public void validateUserOrThrow(String sub) {

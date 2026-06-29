@@ -31,7 +31,6 @@ import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
 public class InventoryReservationAtomicRepositoryImplV1
     implements InventoryReservationAtomicRepositoryV1 {
-
   private final String inventoryReservationTable;
   private final DynamoDbClient dynamoDbClient;
 

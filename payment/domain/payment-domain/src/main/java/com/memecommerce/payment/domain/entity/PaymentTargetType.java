@@ -3,11 +3,14 @@ package com.memecommerce.payment.domain.entity;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.memecommerce.common.domain.DomainAssert;
+import com.memecommerce.payment.domain.exception.PaymentCustomException;
+import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import java.util.Locale;
 
 public enum PaymentTargetType {
   ORDER("ORDER"),
   PROMOTION("PROMOTION"),
+  EMOJI("EMOJI"),
   MEME_EMOJI("MEME_EMOJI");
 
   private final String code;
@@ -28,7 +31,7 @@ public enum PaymentTargetType {
     for (PaymentTargetType type : values()) {
       if (type.code.equals(normalized)) return type;
     }
-    throw new IllegalArgumentException("Invalid payment target type: " + value);
+    throw new PaymentCustomException(PaymentExceptionCode.INVALID_TYPE, value);
   }
 
   public static String paymentId(PaymentTargetType targetType, String targetId) {

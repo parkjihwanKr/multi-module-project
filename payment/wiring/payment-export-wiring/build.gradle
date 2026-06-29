@@ -1,0 +1,8 @@
+dependencies {
+    implementation project(":payment:port:payment-export")
+    implementation project(":payment:infra:payment-export-infra")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

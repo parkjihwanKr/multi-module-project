@@ -8,7 +8,6 @@ import com.memecommerce.promotion.api.dto.PromotionRequestDto.RegisterDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.RejectDto;
 import com.memecommerce.promotion.api.parser.PromotionApiParser;
 import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import com.memecommerce.promotion.port.usecase.request.GetMyPromotionPageRequest;
 import com.memecommerce.promotion.port.usecase.request.GetPromotionPerformanceRequest;
 import com.memecommerce.promotion.port.usecase.request.GetPromotionRegistrationPeriodRequest;
@@ -66,17 +65,6 @@ public class PromotionApiConverter {
 
   public static ApplyPromotionRequest toApplyRequest(String sub, String id, boolean flags){
     return ApplyPromotionRequest.of(sub, id, flags);
-  }
-
-  public static ConfirmPromotionPaymentRequest toConfirmPaymentRequest(
-      String sub, String id, ConfirmPaymentDto dto) {
-    return ConfirmPromotionPaymentRequest.of(
-        sub,
-        id,
-        dto.getPaymentKey(),
-        PromotionApiParser.parseLong(dto.getAmount()),
-        dto.getIdempotencyKey(),
-        dto.getCurrency());
   }
 
   public static SoftDeleteOrRestorePromotionRequest toSoftDeleteOrRestoreRequest(

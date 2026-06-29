@@ -31,7 +31,7 @@ public final class RejectMemeEmojiItemMapper extends MemeEmojiItemMapper {
         stringAttr(isDraftStage
             ? MemeEmojiDdbExpressions.valueDraftRejectedStatus()
             : MemeEmojiDdbExpressions.valueFinalRejectedStatus()));
-    values.put(MemeEmojiDdbExpressions.valueReason(), stringAttr(reason.getCode()));
+    values.put(MemeEmojiDdbExpressions.valueCancelReason(), stringAttr(reason.getCode()));
     values.put(MemeEmojiDdbExpressions.valueFalse(), boolAttr(false));
     values.put(MemeEmojiDdbExpressions.valueTrue(), boolAttr(true));
     values.put(MemeEmojiDdbExpressions.valueUpdatedAt(), instantAttr(updatedAt));

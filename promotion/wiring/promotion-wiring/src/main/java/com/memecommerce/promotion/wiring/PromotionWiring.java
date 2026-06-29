@@ -4,13 +4,12 @@ import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
-import com.memecommerce.payment.port.export.PaymentCommandOutboundPortV1;
+import com.memecommerce.payment.port.export.service.PaymentOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.aws.scheduler.SchedulerClients;
 import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import com.memecommerce.promotion.app.ApplyPromotionApplicationServiceImplV1;
-import com.memecommerce.promotion.app.ConfirmPromotionPaymentApplicationServiceImplV1;
 import com.memecommerce.promotion.app.DeletePromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.GetPromotionApplicationServiceImplV1;
 import com.memecommerce.promotion.app.PatchPromotionApplicationServiceImplV1;
@@ -26,8 +25,6 @@ import com.memecommerce.promotion.app.policy.PromotionPolicies;
 import com.memecommerce.promotion.app.policy.PromotionPoliciesImplV1;
 import com.memecommerce.promotion.app.policy.apply.ApplyPromotionPolicy;
 import com.memecommerce.promotion.app.policy.apply.ApplyPromotionPolicyImplV1;
-import com.memecommerce.promotion.app.policy.confirm.ConfirmPromotionPaymentPolicy;
-import com.memecommerce.promotion.app.policy.confirm.ConfirmPromotionPaymentPolicyImplV1;
 import com.memecommerce.promotion.app.policy.harddelete.HardDeletePromotionPolicy;
 import com.memecommerce.promotion.app.policy.harddelete.HardDeletePromotionPolicyImplV1;
 import com.memecommerce.promotion.app.policy.patch.PatchPromotionPolicy;
@@ -59,7 +56,6 @@ import com.memecommerce.promotion.infra.service.PromotionSchedulerServiceImplV1;
 import com.memecommerce.promotion.infra.validator.DailyPromotionPerformanceValidator;
 import com.memecommerce.promotion.infra.validator.PromotionValidator;
 import com.memecommerce.promotion.port.app.ApplyPromotionApplicationServiceV1;
-import com.memecommerce.promotion.port.app.ConfirmPromotionPaymentApplicationServiceV1;
 import com.memecommerce.promotion.port.app.DeletePromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.GetPromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.app.PatchPromotionApplicationServiceV1;
@@ -117,7 +113,6 @@ public final class PromotionWiring {
   private static volatile PatchPromotionPolicy cachedPatchPolicy;
   private static volatile RejectPromotionPolicy cachedRejectPolicy;
   private static volatile ApplyPromotionPolicy cachedApplyPolicy;
-  private static volatile ConfirmPromotionPaymentPolicy cachedConfirmPaymentPolicy;
   private static volatile SoftDeleteOrRestorePromotionPolicy cachedSoftDeleteOrRestorePolicy;
   private static volatile HardDeletePromotionPolicy cachedHardDeletePolicy;
   private static volatile PromotionRegistrationPeriodPolicy cachedRegistrationPeriodPolicy;
@@ -127,8 +122,6 @@ public final class PromotionWiring {
   private static volatile GetPromotionApplicationServiceV1 cachedGetApplicationService;
   private static volatile DeletePromotionApplicationServiceV1 cachedDeleteApplicationService;
   private static volatile RegisterPromotionApplicationServiceV1 cachedRegisterApplicationService;
-  private static volatile ConfirmPromotionPaymentApplicationServiceV1
-      cachedConfirmPaymentApplicationService;
   private static volatile PatchPromotionApplicationServiceV1 cachedPatchApplicationService;
   private static volatile RejectPromotionApplicationServiceV1 cachedRejectApplicationService;
   private static volatile RefundPromotionApplicationServiceV1 cachedRefundApplicationService;
@@ -393,18 +386,6 @@ public final class PromotionWiring {
     }
   }
 
-
-  private static ConfirmPromotionPaymentPolicy confirmPaymentPolicy() {
-    ConfirmPromotionPaymentPolicy local = cachedConfirmPaymentPolicy;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedConfirmPaymentPolicy != null) return cachedConfirmPaymentPolicy;
-      cachedConfirmPaymentPolicy = new ConfirmPromotionPaymentPolicyImplV1();
-      return cachedConfirmPaymentPolicy;
-    }
-  }
-
   private static PromotionRegistrationPeriodPolicy registrationPeriodPolicy() {
     PromotionRegistrationPeriodPolicy local = cachedRegistrationPeriodPolicy;
     if (local != null) return local;
@@ -439,7 +420,6 @@ public final class PromotionWiring {
               patchPolicy(),
               rejectPolicy(),
               applyPolicy(),
-              confirmPaymentPolicy(),
               softDeleteOrRestorePolicy(),
               hardDeletePolicy(),
               registrationPeriodPolicy(),
@@ -450,7 +430,7 @@ public final class PromotionWiring {
 
   public static PromotionCompensateApplicationServiceV1 compensateApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
+      PaymentOutboundPortV1 paymentOutboundPort,
       PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort){
     PromotionCompensateApplicationServiceV1 local = cachedCompensateApplicationService;
@@ -462,7 +442,7 @@ public final class PromotionWiring {
       cachedCompensateApplicationService =
           new PromotionCompensateApplicationServiceImplV1(
               paymentProviderGatewayService,
-              paymentCommandOutboundPort,
+              paymentOutboundPort,
               commandService(),
               notificationCommandOutboundPort,
               userQueryOutboundPort
@@ -477,9 +457,7 @@ public final class PromotionWiring {
       MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
       OrderQueryOutboundPortV1 orderQueryOutboundPort,
-      PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
-      PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
+      PaymentOutboundPortV1 paymentOutboundPort) {
     PromotionApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -496,21 +474,12 @@ public final class PromotionWiring {
               deleteApplicationService(userQueryOutboundPort),
               registerApplicationService(
                   userQueryOutboundPort, productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
-              confirmPaymentApplicationService(
-                  userQueryOutboundPort,
-                  productQueryOutboundPort,
-                  memeEmojiQueryOutboundPort,
-                  emojiQueryOutboundPort,
-                  paymentCommandOutboundPort,
-                  paymentProviderGatewayService,
-                  notificationCommandOutboundPort),
               patchApplicationService(
                   productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
               rejectApplicationService(userQueryOutboundPort),
               refundApplicationService(
                   userQueryOutboundPort,
-                  paymentCommandOutboundPort,
-                  paymentProviderGatewayService),
+                  paymentOutboundPort),
               applyApplicationService(userQueryOutboundPort));
       return cachedApplicationService;
     }
@@ -581,41 +550,6 @@ public final class PromotionWiring {
     }
   }
 
-  private static ConfirmPromotionPaymentApplicationServiceV1 confirmPaymentApplicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      ProductQueryOutboundPortV1 productQueryOutboundPort,
-      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
-      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
-      PaymentProviderGatewayServiceV1 paymentProviderGatewayService,
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
-    ConfirmPromotionPaymentApplicationServiceV1 local = cachedConfirmPaymentApplicationService;
-    if (local != null) return local;
-
-    synchronized (PromotionWiring.class) {
-      if (cachedConfirmPaymentApplicationService != null)
-        return cachedConfirmPaymentApplicationService;
-      cachedConfirmPaymentApplicationService =
-          new ConfirmPromotionPaymentApplicationServiceImplV1(
-              queryService(),
-              commandService(),
-              policies(),
-              compensateApplicationService(
-                  userQueryOutboundPort,
-                  paymentCommandOutboundPort,
-                  paymentProviderGatewayService,
-                  notificationCommandOutboundPort),
-              userQueryOutboundPort,
-              targetResolver(
-                  productQueryOutboundPort, memeEmojiQueryOutboundPort, emojiQueryOutboundPort),
-              paymentProviderGatewayService,
-              paymentCommandOutboundPort,
-              notificationCommandOutboundPort,
-              schedulerService());
-      return cachedConfirmPaymentApplicationService;
-    }
-  }
-
   private static PatchPromotionApplicationServiceV1 patchApplicationService(
       ProductQueryOutboundPortV1 productQueryOutboundPort,
       MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
@@ -655,8 +589,7 @@ public final class PromotionWiring {
 
   private static RefundPromotionApplicationServiceV1 refundApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
-      PaymentCommandOutboundPortV1 paymentCommandOutboundPort,
-      PaymentProviderGatewayServiceV1 paymentProviderGatewayService) {
+      PaymentOutboundPortV1 paymentOutboundPort) {
     RefundPromotionApplicationServiceV1 local = cachedRefundApplicationService;
     if (local != null) return local;
 
@@ -667,8 +600,7 @@ public final class PromotionWiring {
               queryService(),
               commandService(),
               userQueryOutboundPort,
-              paymentCommandOutboundPort,
-              paymentProviderGatewayService);
+              paymentOutboundPort);
       return cachedRefundApplicationService;
     }
   }

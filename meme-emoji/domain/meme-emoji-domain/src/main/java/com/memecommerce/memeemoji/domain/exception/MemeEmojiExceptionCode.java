@@ -117,6 +117,11 @@ public enum MemeEmojiExceptionCode {
       DomainHttpStatus.BAD_REQUEST.getValue(),
       "MEME-EMOJI-022",
       "밈모지 요청 가능 횟수를 모두 소진했습니다."),
+  ALREADY_REFUNDED_ITEM(
+      DomainHttpStatus.BAD_REQUEST.getValue(),
+      "MEME-EMOJI-023",
+      "밈모지가 이미 환불된 상태입니다."
+  ),
   ;
 
   private final int status;

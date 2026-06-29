@@ -17,6 +17,9 @@ public class ReactionDdbConstants {
   public static final String FIELD_UPDATED_AT = "updatedAt";
   public static final String FIELD_VER = "ver";
 
+  public static final String TARGET_CREATED_AT_INDEX = "TargetCreatedAtIndex";
+  public static final String REACTION_KEY_INDEX = "ReactionKeyIndex";
+
   public static final String ITEM_TYPE_TARGET_SUMMARY = "TARGET_SUMMARY";
   public static final String ITEM_TYPE_EMOJI_SUMMARY = "EMOJI_SUMMARY";
   public static final String ITEM_TYPE_UNIQUE_REACTION = "UNIQUE_REACTION";

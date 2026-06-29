@@ -18,21 +18,48 @@ jobs:
           - id: product-api
             gradlePath: ':product:api:product-api'
             dir: 'product/api/product-api'
+          - id: product-contract
+            gradlePath: ':product:contract:product-contract'
+            dir: 'product/contract/product-contract'
           - id: product-domain
             gradlePath: ':product:domain:product-domain'
             dir: 'product/domain/product-domain'
           - id: product-port
             gradlePath: ':product:port:product-port'
             dir: 'product/port/product-port'
+          - id: product-export
+            gradlePath: ':product:port:product-export'
+            dir: 'product/port/product-export'
+          - id: product-event-port
+            gradlePath: ':product:port:product-event-port'
+            dir: 'product/port/product-event-port'
           - id: product-app
             gradlePath: ':product:app:product-app'
             dir: 'product/app/product-app'
+          - id: product-event-app
+            gradlePath: ':product:app:product-event-app'
+            dir: 'product/app/product-event-app'
           - id: product-wiring
             gradlePath: ':product:wiring:product-wiring'
             dir: 'product/wiring/product-wiring'
+          - id: product-export-wiring
+            gradlePath: ':product:wiring:product-export-wiring'
+            dir: 'product/wiring/product-export-wiring'
+          - id: product-event-wiring
+            gradlePath: ':product:wiring:product-event-wiring'
+            dir: 'product/wiring/product-event-wiring'
           - id: product-infra
             gradlePath: ':product:infra:product-infra'
             dir: 'product/infra/product-infra'
+          - id: product-ddb
+            gradlePath: ':product:infra:product-ddb'
+            dir: 'product/infra/product-ddb'
+          - id: product-export-infra
+            gradlePath: ':product:infra:product-export-infra'
+            dir: 'product/infra/product-export-infra'
+          - id: product-event-infra
+            gradlePath: ':product:infra:product-event-infra'
+            dir: 'product/infra/product-event-infra'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}

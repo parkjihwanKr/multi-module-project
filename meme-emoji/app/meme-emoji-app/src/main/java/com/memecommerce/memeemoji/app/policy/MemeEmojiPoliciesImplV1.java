@@ -1,17 +1,16 @@
 package com.memecommerce.memeemoji.app.policy;
 
-import com.memecommerce.memeemoji.port.policy.ApproveMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.port.policy.ApproveMemeEmojiFinalPolicy;
-import com.memecommerce.memeemoji.port.policy.ConfirmPaymentPolicy;
-import com.memecommerce.memeemoji.port.policy.CreateMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.port.policy.CreateMemeEmojiPolicy;
-import com.memecommerce.memeemoji.port.policy.GetMemeEmojiPolicy;
-import com.memecommerce.memeemoji.port.policy.MemeEmojiPolicies;
-import com.memecommerce.memeemoji.port.policy.ModerateMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.port.policy.PatchMemeEmojiPolicy;
-import com.memecommerce.memeemoji.port.policy.RejectMemeEmojiDraftPolicy;
-import com.memecommerce.memeemoji.port.policy.RejectMemeEmojiFinalPolicy;
-import com.memecommerce.memeemoji.port.policy.SoftDeleteMemeEmojiPolicy;
+import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.app.policy.approve.ApproveMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.app.policy.create.CreateMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.app.policy.create.CreateMemeEmojiPolicy;
+import com.memecommerce.memeemoji.app.policy.get.GetMemeEmojiPolicy;
+import com.memecommerce.memeemoji.app.policy.patch.PatchMemeEmojiPolicy;
+import com.memecommerce.memeemoji.app.policy.refund.RefundMemeEmojiPolicy;
+import com.memecommerce.memeemoji.app.policy.reject.RejectMemeEmojiDraftPolicy;
+import com.memecommerce.memeemoji.app.policy.reject.RejectMemeEmojiFinalPolicy;
+import com.memecommerce.memeemoji.app.policy.softdelete.SoftDeleteMemeEmojiPolicy;
+import com.memecommerce.memeemoji.app.policy.update.ModerateMemeEmojiDraftPolicy;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -26,7 +25,7 @@ public class MemeEmojiPoliciesImplV1 implements MemeEmojiPolicies {
   private final ModerateMemeEmojiDraftPolicy moderateDraft;
   private final PatchMemeEmojiPolicy patch;
   private final SoftDeleteMemeEmojiPolicy softDelete;
-  private final ConfirmPaymentPolicy confirmPayment;
+  private final RefundMemeEmojiPolicy refund;
 
   @Override
   public CreateMemeEmojiDraftPolicy createDraft() {
@@ -79,7 +78,7 @@ public class MemeEmojiPoliciesImplV1 implements MemeEmojiPolicies {
   }
 
   @Override
-  public ConfirmPaymentPolicy confirmPayment() {
-    return confirmPayment;
+  public RefundMemeEmojiPolicy refund() {
+    return refund;
   }
 }

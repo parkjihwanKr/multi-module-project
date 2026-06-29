@@ -14,7 +14,7 @@ public class RefundProviderResult {
   private final String currency;
   private final String method;
   private final String status;
-  private final String country;               // KR
+  private final String country;
 
   private final String cancelReason;
   private final OffsetDateTime canceledAt;

@@ -1,7 +1,5 @@
 package com.memecommerce.promotion.port.usecase.command;
 
-import com.memecommerce.promotion.domain.entity.Promotion;
-import com.memecommerce.promotion.port.usecase.request.ConfirmPromotionPaymentRequest;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -50,26 +48,5 @@ public class CompensatePromotionPaymentCommand {
     this.providerStatus = providerStatus;
     this.amount = amount;
     this.failureReason = failureReason;
-  }
-
-  public static CompensatePromotionPaymentCommand from(
-      Promotion promotion,
-      ConfirmPromotionPaymentRequest request,
-      String provider, String providerPaymentKey,
-      String providerStatus, Long amount, Throwable failure) {
-    return CompensatePromotionPaymentCommand.builder()
-        .promotionId(promotion.getId())
-        .targetType(promotion.getTargetType().getCode())
-        .targetId(promotion.getTargetId())
-        .userSub(promotion.getUserSub())
-        .paymentKey(request.getPaymentKey())
-        .idempotencyKey(request.getIdempotencyKey())
-        .currency(request.getCurrency())
-        .provider(provider)
-        .providerPaymentKey(providerPaymentKey)
-        .providerStatus(providerStatus)
-        .amount(amount)
-        .failureReason(failure.getMessage())
-        .build();
   }
 }

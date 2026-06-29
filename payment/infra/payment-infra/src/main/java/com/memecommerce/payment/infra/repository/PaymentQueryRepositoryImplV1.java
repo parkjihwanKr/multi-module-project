@@ -4,7 +4,8 @@ import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.entity.PaymentTargetType;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
-import com.memecommerce.payment.infra.mapper.PaymentItemMapper;
+import com.memecommerce.payment.infra.ddb.mapper.PaymentItemMapper;
+import com.memecommerce.payment.infra.ddb.support.PaymentRepositorySupport;
 import com.memecommerce.payment.infra.validator.PaymentValidator;
 import com.memecommerce.payment.port.repository.PaymentQueryRepositoryV1;
 import java.util.Map;
@@ -54,7 +55,7 @@ public class PaymentQueryRepositoryImplV1 implements PaymentQueryRepositoryV1 {
   private Optional<Payment> getByPaymentId(String paymentId) {
     Map<String, AttributeValue> item = dynamoDbClient.getItem(g -> g
             .tableName(paymentTable)
-            .key(PaymentDdbSupport.pk(paymentId)))
+            .key(PaymentRepositorySupport.pk(paymentId)))
         .item();
 
     if (item == null || item.isEmpty()) {

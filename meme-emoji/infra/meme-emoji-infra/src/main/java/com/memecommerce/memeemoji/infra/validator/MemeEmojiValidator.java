@@ -3,10 +3,12 @@ package com.memecommerce.memeemoji.infra.validator;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
+import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackRefundReason;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiCustomException;
 import com.memecommerce.memeemoji.domain.exception.MemeEmojiExceptionCode;
-import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbSchema;
+import com.memecommerce.memeemoji.infra.ddb.schema.MemeEmojiDdbSchema;
+import com.memecommerce.memeemoji.port.usecase.command.RefundMemeEmojiCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiDraftTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiFinalTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.PatchMemeEmojiTxnCommand;
@@ -145,7 +147,7 @@ public class MemeEmojiValidator {
       Instant now) {
     validateId(id);
     validateStatus(fromStatus);
-    requireNonNull(MemeEmojiDdbSchema.FIELD_REASON, reason);
+    requireNonNull(MemeEmojiDdbSchema.FIELD_CANCEL_REASON, reason);
     requireNonNull("now", now);
   }
 
@@ -173,6 +175,15 @@ public class MemeEmojiValidator {
 
   public void validateRestore(String id, Instant now) {
     validateId(id);
+    requireNonNull("now", now);
+  }
+
+  public void validateRefund(RefundMemeEmojiCommand command, Instant now) {
+    requireNonNull("command", command);
+    validateId(command.getId());
+    requirePositive(MemeEmojiDdbSchema.FIELD_VER, command.getExpectedVer());
+    requireNonBlank(MemeEmojiDdbSchema.FIELD_REFUND_REASON, command.getReasonCode());
+    MemeEmojiPackRefundReason.fromCode(command.getReasonCode());
     requireNonNull("now", now);
   }
 

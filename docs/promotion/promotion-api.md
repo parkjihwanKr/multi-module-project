@@ -253,38 +253,6 @@ Example:
 
 Response `200` data: same shape as `PatchPromotionResponse`.
 
-## PATCH `/v1/promotions/{id}/payment/confirm`
-
-Confirms Toss payment for a promotion.
-
-Path parameters:
-
-| Name | Type | Required |
-| --- | --- | --- |
-| `id` | string | yes |
-
-Request body:
-
-| Field | Type | Required | Rule |
-| --- | --- | --- | --- |
-| `paymentKey` | string | yes | max 128 |
-| `amount` | long | yes | payment amount |
-| `idempotencyKey` | string | yes | length 8-128 |
-| `currency` | string | no | max 3, example `KRW` |
-
-Example:
-
-```json
-{
-  "paymentKey": "toss-payment-key",
-  "amount": 10000,
-  "idempotencyKey": "PROMOTION#promotion-id",
-  "currency": "KRW"
-}
-```
-
-Response `200` data: same shape as `PatchPromotionResponse`.
-
 ## PATCH `/v1/promotions/{id}/restore`
 
 Restores a soft-deleted promotion.

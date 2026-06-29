@@ -5,7 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.CognitoUserPoolPostAuthenticationEvent;
 import com.memecommerce.user.auth.contract.app.PostAuthenticationApplicationServiceV1;
 import com.memecommerce.user.auth.contract.usecase.response.TouchLastLoginUserResponse;
-import com.memecommerce.user.wiring.auth.AuthWiring;
+import com.memecommerce.user.wiring.cognito.CognitoTriggerWiring;
 import java.util.Map;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +17,7 @@ public class PostAuthenticationHandler
   private final PostAuthenticationApplicationServiceV1 applicationService;
 
   public PostAuthenticationHandler() {
-    this(AuthWiring.postAuthenticationApplicationService());
+    this(CognitoTriggerWiring.postAuthenticationApplicationService());
   }
 
   public PostAuthenticationHandler(PostAuthenticationApplicationServiceV1 applicationService) {
