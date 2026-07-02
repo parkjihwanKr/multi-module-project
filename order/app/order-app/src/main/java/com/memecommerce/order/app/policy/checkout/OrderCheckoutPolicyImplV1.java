@@ -2,8 +2,8 @@ package com.memecommerce.order.app.policy.checkout;
 
 import com.memecommerce.cart.port.usecase.snapshot.CartSnapshot;
 import com.memecommerce.common.contract.ValidationAssert;
+import com.memecommerce.order.contract.usecase.request.CreateOrderFromCartRequest;
 import com.memecommerce.order.port.usecase.checkout.CheckoutRecipient;
-import com.memecommerce.order.port.usecase.checkout.request.CreateOrderFromCartRequest;
 import com.memecommerce.user.port.export.snapshot.UserSnapshot;
 import java.util.List;
 
@@ -13,7 +13,8 @@ public class OrderCheckoutPolicyImplV1 implements OrderCheckoutPolicyV1 {
 
   @Override
   public CheckoutRecipient validateCheckout(
-      CreateOrderFromCartRequest request,
+      CreateOrderFromCartRequest
+          request,
       UserSnapshot userSnapshot,
       List<CartSnapshot> cartSnapshots) {
     ValidationAssert.requireNonNull("request", request);

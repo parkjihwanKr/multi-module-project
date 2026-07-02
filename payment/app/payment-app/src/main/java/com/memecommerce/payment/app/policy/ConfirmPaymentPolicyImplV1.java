@@ -4,8 +4,8 @@ import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.payment.app.plan.ConfirmPaymentPlan;
 import com.memecommerce.payment.contract.usecase.request.ConfirmOrderPaymentRequest;
 import com.memecommerce.payment.domain.support.PaymentAssert;
-import com.memecommerce.payment.port.usecase.snapshot.PaymentConfirmTargetSnapshot;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
+import com.memecommerce.payment.port.usecase.snapshot.PaymentConfirmTargetSnapshot;
 import java.math.BigDecimal;
 
 public class ConfirmPaymentPolicyImplV1 implements ConfirmPaymentPolicy {
@@ -22,21 +22,21 @@ public class ConfirmPaymentPolicyImplV1 implements ConfirmPaymentPolicy {
       ConfirmProviderResult providerConfirmResult,
       String confirmIdempotencyKey) {
 
-    // 1) 요청자와 draft 금액 검증
+    // 1) 결제 요청 기본 검증
     ValidationAssert.requireNonBlank("confirmIdempotencyKey", confirmIdempotencyKey);
     ValidationAssert.requireTrue(
         request.getSub().equals(targetSnapshot.getPayerSub()),
-        "주문자만 결제를 확정할 수 있습니다.");
+        "결제 요청자와 주문 결제자가 일치하지 않습니다.");
     requireAmountEquals(
         targetSnapshot.getAmount(),
         BigDecimal.valueOf(request.getAmount()),
-        "결제 요청 금액과 draft 금액이 일치해야 합니다.");
+        "결제 요청 금액과 주문 금액이 일치하지 않습니다.");
 
-    // 2) 결제 확정 가능한 draft 상태 검증
+    // 2) 주문 결제 가능 상태 검증
     ValidationAssert.requireTrue(
         ORDER_STATUS_PREPARE.equals(targetSnapshot.getStatus())
             || ORDER_STATUS_PAYMENT_PENDING.equals(targetSnapshot.getStatus()),
-        "결제 확정 가능한 주문 상태가 아닙니다.");
+        "주문이 결제 가능한 상태가 아닙니다.");
 
     // 3) PG 승인 결과 검증
     validateProviderResult(targetSnapshot, providerConfirmResult);
@@ -44,7 +44,7 @@ public class ConfirmPaymentPolicyImplV1 implements ConfirmPaymentPolicy {
     return ConfirmPaymentPlan.builder()
         .orderId(targetSnapshot.getId())
         .idempotencyKey(confirmIdempotencyKey)
-        .targetId(targetSnapshot.getItemTargetId())
+        .targetId(targetSnapshot.getTargetItemId())
         .price(targetSnapshot.getAmount())
         .productQty(targetSnapshot.getQuantity())
         .orderStatus(targetSnapshot.getStatus())
@@ -73,7 +73,7 @@ public class ConfirmPaymentPolicyImplV1 implements ConfirmPaymentPolicy {
         providerConfirmResult.getProviderStatus());
     ValidationAssert.requireTrue(
         isKnownProviderStatus(providerConfirmResult.getProviderStatus()),
-        "PG 승인 결과 상태는 DONE 또는 FAILED여야 합니다.");
+        "PG 결제 상태는 DONE 또는 FAILED만 허용됩니다.");
 
     if (PROVIDER_STATUS_FAILED.equals(providerConfirmResult.getProviderStatus())) {
       return;
@@ -93,11 +93,11 @@ public class ConfirmPaymentPolicyImplV1 implements ConfirmPaymentPolicy {
         providerConfirmResult.getApprovedAt());
     ValidationAssert.requireTrue(
         PROVIDER_STATUS_DONE.equals(providerConfirmResult.getProviderStatus()),
-        "PG 승인 결과 상태는 DONE이어야 합니다.");
+        "PG 결제 상태는 DONE이어야 합니다.");
     requireAmountEquals(
         targetSnapshot.getAmount(),
         BigDecimal.valueOf(providerConfirmResult.getAmount()),
-        "PG 승인 금액과 draft 금액이 일치해야 합니다.");
+        "PG 승인 금액과 주문 금액이 일치하지 않습니다.");
   }
 
   @Override
@@ -105,10 +105,10 @@ public class ConfirmPaymentPolicyImplV1 implements ConfirmPaymentPolicy {
       String providerStatus, BigDecimal requestAmount, Long providerResultAmount) {
     ValidationAssert.requireTrue(
         PROVIDER_STATUS_DONE.equalsIgnoreCase(providerStatus),
-        "PG 결제가 완료되지 않았습니다.");
+        "PG 결제 승인이 완료되지 않았습니다.");
     ValidationAssert.requireTrue(
         requestAmount.compareTo(BigDecimal.valueOf(providerResultAmount)) == 0,
-        "PG 승인 금액과 요청 금액이 일치해야 합니다.");
+        "PG 승인 금액과 요청 금액이 일치하지 않습니다.");
   }
 
   private boolean isKnownProviderStatus(String providerStatus) {

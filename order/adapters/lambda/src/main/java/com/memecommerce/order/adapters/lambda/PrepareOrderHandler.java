@@ -13,8 +13,9 @@ import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
-import com.memecommerce.order.port.app.OrderApplicationServiceV2;
-import com.memecommerce.order.port.usecase.response.PrepareOrderResponse;
+import com.memecommerce.order.contract.app.OrderApplicationServiceV2;
+import com.memecommerce.order.contract.usecase.response.PrepareOrderResponse;
+import com.memecommerce.order.wiring.OrderWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.idempotency.IdempotencyKeyValidator;
 import com.memecommerce.platform.json.JsonMapperFactory;
@@ -22,7 +23,6 @@ import com.memecommerce.platform.lambda.http.contract.request.HttpHeaders;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -34,22 +34,23 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class PrepareOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
-  private final OrderApplicationServiceV2 orderApplicationService;
-
+  private final OrderApplicationServiceV2 applicationService;
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
-
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
-  public PrepareOrderHandler(OrderApplicationServiceV2 orderApplicationService) {
-    this.orderApplicationService = orderApplicationService;
+  public PrepareOrderHandler(OrderApplicationServiceV2 applicationService) {
+    this.applicationService = applicationService;
   }
 
   public PrepareOrderHandler() {
-    this(PlatformWiring.orderApplicationService());
+    this(OrderWiring.applicationService(
+        null, null,
+        null, null,
+        null, null,
+        null, null,
+        null, null, null));
   }
-
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
     long t0 = System.nanoTime();
@@ -78,7 +79,7 @@ public class PrepareOrderHandler
       }
 
       PrepareOrderResponse response =
-          orderApplicationService.prepare(OrderApiConverter.toPrepareRequest(dto, sub, uuidIdemKey));
+          applicationService.prepare(OrderApiConverter.toPrepareRequest(dto, sub, uuidIdemKey));
 
       StandardResponse<PrepareOrderResponse> payload = StandardResponse.ok(response);
       return ApiSuccessResponses.ok(payload, t0, context.getAwsRequestId());

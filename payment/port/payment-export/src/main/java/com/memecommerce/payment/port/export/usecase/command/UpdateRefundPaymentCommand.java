@@ -7,29 +7,29 @@ import lombok.Getter;
 public class UpdateRefundPaymentCommand {
 
   private final String orderId;
-  private final String itemTargetId;
+  private final String targetItemId;
   private final long ver;
   private final String paymentKeyId;
   private final String paymentIntentId;
 
   @Builder
   public UpdateRefundPaymentCommand(
-      String orderId, String itemTargetId,
+      String orderId, String targetItemId,
       long ver, String paymentKeyId, String paymentIntentId) {
     this.orderId = orderId;
-    this.itemTargetId = itemTargetId;
+    this.targetItemId = targetItemId;
     this.ver = ver;
     this.paymentKeyId = paymentKeyId;
     this.paymentIntentId = paymentIntentId;
   }
 
   public static UpdateRefundPaymentCommand of(
-      String orderId, String itemTargetId,
+      String orderId, String targetItemId,
       long ver, String paymentKeyId, String paymentIntentId) {
 
     return UpdateRefundPaymentCommand.builder()
         .orderId(orderId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .ver(ver)
         .paymentKeyId(paymentKeyId)
         .paymentIntentId(paymentIntentId)

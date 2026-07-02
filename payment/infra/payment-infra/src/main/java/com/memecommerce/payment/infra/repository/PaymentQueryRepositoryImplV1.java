@@ -1,7 +1,7 @@
 package com.memecommerce.payment.infra.repository;
 
 import com.memecommerce.payment.domain.entity.Payment;
-import com.memecommerce.payment.domain.entity.PaymentTargetType;
+import com.memecommerce.payment.domain.entity.PaymentItemTargetType;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import com.memecommerce.payment.infra.ddb.mapper.PaymentItemMapper;
@@ -35,14 +35,14 @@ public class PaymentQueryRepositoryImplV1 implements PaymentQueryRepositoryV1 {
   @Override
   public Optional<Payment> getPaymentWithVerById(String orderId) {
     validator.validGetPaymentWithVerById(orderId);
-    return getByPaymentId(PaymentTargetType.paymentId(PaymentTargetType.ORDER, orderId))
+    return getByPaymentId(orderPaymentId(orderId))
         .or(() -> getByPaymentId(orderId));
   }
 
   @Override
-  public Optional<Payment> getPaymentWithVerByTarget(PaymentTargetType targetType, String targetId) {
+  public Optional<Payment> getPaymentWithVerByTarget(PaymentItemTargetType targetType, String targetId) {
     validator.validGetPaymentWithVerByTarget(targetType, targetId);
-    return getByPaymentId(PaymentTargetType.paymentId(targetType, targetId));
+    return getByPaymentId(orderPaymentId(targetId));
   }
 
   @Override
@@ -62,5 +62,12 @@ public class PaymentQueryRepositoryImplV1 implements PaymentQueryRepositoryV1 {
       return Optional.empty();
     }
     return Optional.of(PaymentItemMapper.toDomain(item));
+  }
+
+  private static String orderPaymentId(String orderId) {
+    if (orderId != null && orderId.contains("#")) {
+      return orderId;
+    }
+    return "ORDER#" + orderId;
   }
 }

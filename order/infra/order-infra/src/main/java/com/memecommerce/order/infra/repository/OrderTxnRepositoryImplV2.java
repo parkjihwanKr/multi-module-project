@@ -2,25 +2,26 @@ package com.memecommerce.order.infra.repository;
 
 import static com.memecommerce.order.infra.mapper.OrderTxnItemMapper.toOrder;
 import static com.memecommerce.order.infra.mapper.OrderTxnItemMapper.toPatchTxnResult;
-import static com.memecommerce.order.infra.repository.OrderTxnDdbSupport.generateOutboxId;
-import static com.memecommerce.order.infra.repository.OrderTxnDdbSupport.getS;
-import static com.memecommerce.order.infra.repository.OrderTxnDdbSupport.isConditionalCheckFailed;
-import static com.memecommerce.order.infra.repository.OrderTxnDdbSupport.isIdempotentPutConflict;
-import static com.memecommerce.order.infra.repository.OrderTxnDdbSupport.n;
-import static com.memecommerce.order.infra.repository.OrderTxnDdbSupport.s;
-import static com.memecommerce.order.infra.repository.OrderTxnDdbSupport.validRefundPrefix;
+import static com.memecommerce.order.infra.ddb.supoort.OrderTxnDdbSupport.generateOutboxId;
+import static com.memecommerce.order.infra.ddb.supoort.OrderTxnDdbSupport.getS;
+import static com.memecommerce.order.infra.ddb.supoort.OrderTxnDdbSupport.isConditionalCheckFailed;
+import static com.memecommerce.order.infra.ddb.supoort.OrderTxnDdbSupport.isIdempotentPutConflict;
+import static com.memecommerce.order.infra.ddb.supoort.OrderTxnDdbSupport.n;
+import static com.memecommerce.order.infra.ddb.supoort.OrderTxnDdbSupport.s;
+import static com.memecommerce.order.infra.ddb.supoort.OrderTxnDdbSupport.validRefundPrefix;
 
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.infra.constants.OrderDdbExpressions;
-import com.memecommerce.order.infra.constants.OrderDdbSchema;
-import com.memecommerce.order.infra.constants.OrderDdbTokens;
+import com.memecommerce.order.infra.ddb.constants.OrderDdbExpressions;
+import com.memecommerce.order.infra.ddb.outbox.OrderOutbox;
+import com.memecommerce.order.infra.ddb.outbox.OrderOutboxStatus;
+import com.memecommerce.order.infra.ddb.outbox.OrderOutboxType;
+import com.memecommerce.order.infra.ddb.schema.OrderDdbSchema;
+import com.memecommerce.order.infra.ddb.constants.OrderDdbTokens;
+import com.memecommerce.order.infra.ddb.supoort.OrderRepositorySupport;
 import com.memecommerce.order.infra.mapper.OrderTxnRequestMapper;
-import com.memecommerce.order.infra.outbox.OrderOutbox;
-import com.memecommerce.order.infra.outbox.OrderOutboxStatus;
-import com.memecommerce.order.infra.outbox.OrderOutboxType;
 import com.memecommerce.order.infra.validator.OrderValidator;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderCommand;
@@ -449,7 +450,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
   }
 
   @Override
-  public void refundSync(RefundSyncOrderCommand cmd, Instant now) {
+  public Order refundSync(RefundSyncOrderCommand cmd, Instant now) {
     validator.validateRefund(cmd, now);
 
     validRefundPrefix(cmd.getIdempotencyKey());
@@ -469,7 +470,11 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
               )
               .build()
       );
-      return;
+      Map<String, AttributeValue> item = dynamoDb.getItem(g -> g
+              .tableName(orderTable)
+              .key(Map.of(OrderDdbSchema.FIELD_ID, s(cmd.getOrderId()))))
+          .item();
+      return toOrder(item);
 
     } catch (TransactionCanceledException tce) {
       boolean outboxAlreadyExists = false;
@@ -511,7 +516,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
 
         if (OrderStatus.REFUNDING.getCode().equals(status)
             || OrderStatus.REFUNDED.getCode().equals(status)) {
-          return;
+          return toOrder(oldOrder);
         }
 
         throw new OrderCustomException(OrderExceptionCode.CONFLICT);
@@ -535,7 +540,7 @@ public class OrderTxnRepositoryImplV2 implements OrderTxnRepositoryV2 {
         if (OrderStatus.REFUNDING.getCode().equals(status)
             || OrderStatus.REFUNDED.getCode().equals(status)) {
           assertSameRefundIdempotencyKey(oldOrder, cmd);
-          return;
+          return toOrder(oldOrder);
         }
 
         throw new OrderCustomException(OrderExceptionCode.NOT_ALLOWED_TO_REFUND_STATUS);

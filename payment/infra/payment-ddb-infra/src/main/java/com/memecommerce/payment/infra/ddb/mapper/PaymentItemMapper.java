@@ -1,6 +1,7 @@
 package com.memecommerce.payment.infra.ddb.mapper;
 
 import com.memecommerce.payment.domain.entity.Payment;
+import com.memecommerce.payment.domain.entity.PaymentItemTargetType;
 import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.domain.entity.PaymentStatus;
 import com.memecommerce.payment.domain.entity.RefundStatus;
@@ -27,15 +28,16 @@ public abstract class PaymentItemMapper {
 
     return Payment.builder()
         .id(id)
-        .targetType(
-            com.memecommerce.payment.domain.entity.PaymentTargetType.from(
-                stringValue(attrs, PaymentDdbSchema.FIELD_TARGET_TYPE)))
+        .itemTargetType(
+            PaymentItemTargetType.from(
+                stringValue(attrs, PaymentDdbSchema.FIELD_ITEM_TARGET_TYPE)))
         .targetId(resolveTargetId(attrs, id))
+        .sub(stringValue(attrs, PaymentDdbSchema.FIELD_SUB))
         .status(statusValue(attrs, PaymentDdbSchema.FIELD_STATUS))
         .createdAt(instantEpochMillisValue(attrs, PaymentDdbSchema.FIELD_CREATED_AT))
         .updatedAt(instantEpochMillisValue(attrs, PaymentDdbSchema.FIELD_UPDATED_AT))
         .ver(longValue(attrs, PaymentDdbSchema.FIELD_VER))
-        .itemTargetId(stringValue(attrs, PaymentDdbSchema.FIELD_ITEM_TARGET_ID))
+        .targetItemId(stringValue(attrs, PaymentDdbSchema.FIELD_TARGET_ITEM_ID))
         .productQty(longValue(attrs, PaymentDdbSchema.FIELD_PRODUCT_QTY))
         .amount(decimalValue(attrs, PaymentDdbSchema.FIELD_AMOUNT))
         .currency(stringValue(attrs, PaymentDdbSchema.FIELD_CURRENCY))

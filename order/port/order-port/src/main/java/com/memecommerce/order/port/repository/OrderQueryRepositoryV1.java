@@ -12,7 +12,7 @@ import java.util.Optional;
 import java.time.Instant;
 
 public interface OrderQueryRepositoryV1 {
-  Optional<Order> existingOrderOpt(String productId, String orderedSub);
+  Optional<Order> existingOrderOpt(String targetId, String orderedSub);
   Optional<Order> findById(String id);
   Optional<Order> findByIdempotencyKey(String idempotencyKey);
   PageResult<Order> findMyOrderPage(

@@ -39,8 +39,8 @@ public class OrderValidator {
     }
   }
 
-  public void validateExistingOrder(String productId, String orderedSub) {
-    if (productId == null || productId.isBlank()) {
+  public void validateExistingOrder(String targetId, String orderedSub) {
+    if (targetId == null || targetId.isBlank()) {
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
     }
     if (orderedSub == null || orderedSub.isBlank()) {
@@ -75,7 +75,7 @@ public class OrderValidator {
     requireCommand(command, now);
     requireNonBlank(command.getOrderId());
     requireNonBlank(command.getIdempotencyKey());
-    requireNonBlank(command.getProductId());
+    requireNonBlank(command.getTargetId());
     requireNonBlank(command.getOrderedSub());
     requireNonBlank(command.getPaymentId());
     requireNonBlank(command.getPaymentKey());

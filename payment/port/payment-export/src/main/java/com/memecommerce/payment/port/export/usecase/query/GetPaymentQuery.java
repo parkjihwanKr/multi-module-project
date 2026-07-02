@@ -7,23 +7,23 @@ import lombok.Getter;
 @Builder
 public class GetPaymentQuery {
   // Promotion, Product, MemeEmoji, Emoji ...
-  private final String itemTargetId;
+  private final String targetItemId;
   private final String paymentKeyId;
 
-  public GetPaymentQuery(String itemTargetId, String paymentKeyId){
-    this.itemTargetId = itemTargetId;
+  public GetPaymentQuery(String targetItemId, String paymentKeyId){
+    this.targetItemId = targetItemId;
     this.paymentKeyId = paymentKeyId;
   }
 
-  public static GetPaymentQuery of(String itemType, String itemTargetId, String paymentKeyId){
+  public static GetPaymentQuery of(String itemType, String targetItemId, String paymentKeyId){
     return GetPaymentQuery.builder()
-        .itemTargetId(getItemTargetId(itemType, itemTargetId))
+        .targetItemId(getTargetItemId(itemType, targetItemId))
         .paymentKeyId(paymentKeyId)
         .build();
   }
 
-  public static String getItemTargetId(String itemType, String itemTargetId){
-    return getDomainType(itemType) + itemTargetId;
+  public static String getTargetItemId(String itemType, String targetItemId){
+    return getDomainType(itemType) + targetItemId;
   }
 
   private static String getDomainType(String itemType){
@@ -32,7 +32,7 @@ public class GetPaymentQuery {
       case "promotion" -> "PROMOTION#";
       case "emoji" -> "EMOJI#";
       case "meme-emoji" -> "MEME_EMOJI#";
-      default -> throw new IllegalArgumentException("지원하지 않는 타입입니다.");
+      default -> throw new IllegalArgumentException("지원하지 않는 도메인 타입입니다.");
     };
   }
 }

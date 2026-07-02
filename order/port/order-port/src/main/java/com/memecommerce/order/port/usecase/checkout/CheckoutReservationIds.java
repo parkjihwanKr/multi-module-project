@@ -7,8 +7,8 @@ public final class CheckoutReservationIds {
 
   private CheckoutReservationIds() {}
 
-  public static String orderProduct(String productId, String orderId) {
-    return ValidationAssert.requireNonBlank("productId", productId)
+  public static String orderProduct(String targetId, String orderId) {
+    return ValidationAssert.requireNonBlank("targetId", targetId)
         + DELIMITER
         + ValidationAssert.requireNonBlank("orderId", orderId);
   }

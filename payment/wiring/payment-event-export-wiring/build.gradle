@@ -1,0 +1,6 @@
+dependencies {
+    implementation project(":payment:port:payment-event-export")
+    implementation project(":payment:port:payment-export")
+    implementation project(":payment:infra:payment-event-export-infra")
+    implementation project(":payment:wiring:payment-export-wiring")
+}

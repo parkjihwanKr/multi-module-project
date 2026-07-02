@@ -1,7 +1,7 @@
 package com.memecommerce.order.infra.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memecommerce.order.infra.outbox.OrderOutboxType;
+import com.memecommerce.order.infra.ddb.outbox.OrderOutboxType;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderOutboxCompensateServiceV1;
 import com.memecommerce.order.port.usecase.event.OrderOutboxConfirmPaymentFailureRequest;
@@ -29,7 +29,7 @@ public class OrderOutboxCompensateServiceImplV1 implements OrderOutboxCompensate
     payload.put("status", "PENDING");
     payload.put("orderId", req.getOrderId());
     payload.put("idempotencyKey", req.getIdempotencyKey());
-    payload.put("productId", req.getProductId());
+    payload.put("targetId", req.getTargetId());
     payload.put("reservedQty", req.getReservedQty());
     payload.put("prepareMode", req.getPrepareMode().name());
     payload.put("inventoryAction", req.getInventoryAction());
@@ -59,7 +59,7 @@ public class OrderOutboxCompensateServiceImplV1 implements OrderOutboxCompensate
     payload.put("status", "PENDING");
     payload.put("orderId", req.getOrderId());
     payload.put("idempotencyKey", req.getIdempotencyKey());
-    payload.put("productId", req.getProductId());
+    payload.put("targetId", req.getTargetId());
     payload.put("orderedSub", req.getOrderedSub());
     payload.put("failureReason", req.getFailureReason());
     payload.put("createdAt", Instant.now(clock).toEpochMilli());

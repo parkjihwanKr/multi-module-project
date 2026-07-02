@@ -1,7 +1,7 @@
 package com.memecommerce.order.port.usecase.snapshot;
 
 import com.memecommerce.order.domain.entity.OrderSummary;
-import com.memecommerce.order.port.usecase.response.OrderResponseSupport;
+import com.memecommerce.order.port.usecase.support.OrderPortUseCaseSupport;
 import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
@@ -46,7 +46,7 @@ public class OrderSummarySnapshot {
     this.cancelledCount = cancelledCount;
     this.refundedCount = refundedCount;
     this.deletedCount = deletedCount;
-    this.updatedAt = OrderResponseSupport.isoInstant(updatedAt);
+    this.updatedAt = OrderPortUseCaseSupport.isoInstant(updatedAt);
   }
 
   public static OrderSummarySnapshot empty() {

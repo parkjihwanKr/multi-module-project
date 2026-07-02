@@ -63,33 +63,50 @@ include(
 
 include(
         ":inventory",
+        ":inventory:adapters",
+        ":inventory:adapters:lambda-event",
         ":inventory:domain",
         ":inventory:domain:inventory-domain",
         ":inventory:infra",
         ":inventory:infra:inventory-infra",
+        ":inventory:infra:inventory-event-export-infra",
         ":inventory:port",
         ":inventory:port:inventory-port",
+        ":inventory:port:inventory-event-export",
         ":inventory:wiring",
-        ":inventory:wiring:inventory-wiring"
+        ":inventory:wiring:inventory-wiring",
+        ":inventory:wiring:inventory-event-wiring",
+        ":inventory:wiring:inventory-event-export-wiring"
 )
 
 include(
         ":order",
         ":order:adapters",
         ":order:adapters:lambda",
+        ":order:adapters:lambda-event",
         ":order:api",
         ":order:api:order-api",
+        ":order:contract",
+        ":order:contract:order-contract",
         ":order:app",
         ":order:app:order-app",
+        ":order:app:order-event-app",
         ":order:domain",
         ":order:domain:order-domain",
         ":order:infra",
         ":order:infra:order-infra",
+        ":order:infra:order-event-infra",
+        ":order:infra:order-event-export-infra",
         ":order:infra:order-ddb-infra",
         ":order:port",
         ":order:port:order-port",
+        ":order:port:order-event-port",
+        ":order:port:order-event-export",
         ":order:wiring",
-        ":order:wiring:order-wiring"
+        ":order:wiring:order-wiring",
+        ":order:wiring:order-export-wiring",
+        ":order:wiring:order-event-wiring",
+        ":order:wiring:order-event-export-wiring"
 )
 
 include(
@@ -110,16 +127,18 @@ include(
         ":payment:infra:payment-ddb-infra",
         ":payment:infra:payment-export-infra",
         ":payment:infra:payment-event-infra",
+        ":payment:infra:payment-event-export-infra",
         ":payment:infra:toss",
         ":payment:port",
         ":payment:port:payment-port",
         ":payment:port:payment-export",
-        ":payment:port:payment-event-port",
+        ":payment:port:payment-event-export",
         ":payment:port:payment-gateway-toss",
         ":payment:wiring",
         ":payment:wiring:payment-wiring",
         ":payment:wiring:payment-export-wiring",
-        ":payment:wiring:payment-event-wiring"
+        ":payment:wiring:payment-event-wiring",
+        ":payment:wiring:payment-event-export-wiring"
 )
 
 include(
@@ -174,14 +193,19 @@ include(
 
 include(
         ":reservation",
+        ":reservation:adapters",
+        ":reservation:adapters:lambda-event",
         ":reservation:domain",
         ":reservation:domain:reservation-domain",
         ":reservation:infra",
         ":reservation:infra:reservation-infra",
+        ":reservation:infra:reservation-event-export-infra",
         ":reservation:port",
         ":reservation:port:reservation-port",
+        ":reservation:port:reservation-event-export",
         ":reservation:wiring",
-        ":reservation:wiring:reservation-wiring"
+        ":reservation:wiring:reservation-wiring",
+        ":reservation:wiring:reservation-event-export-wiring"
 )
 
 include(
@@ -293,6 +317,80 @@ include(
         ":meme-emoji:port:meme-emoji-port",
         ":meme-emoji:wiring",
         ":meme-emoji:wiring:meme-emoji-wiring"
+)
+
+include(
+        ":emoji-entitlement",
+        ":emoji-entitlement:adapters",
+        ":emoji-entitlement:adapters:lambda-stream-event",
+        ":emoji-entitlement:adapters:lambda-consumer-event",
+        ":emoji-entitlement:domain",
+        ":emoji-entitlement:domain:emoji-entitlement-domain",
+        ":emoji-entitlement:infra",
+        ":emoji-entitlement:infra:emoji-entitlement-infra",
+        ":emoji-entitlement:infra:emoji-entitlement-ddb-infra",
+        ":emoji-entitlement:infra:emoji-entitlement-event-export-infra",
+        ":emoji-entitlement:infra:emoji-entitlement-stream-event-infra",
+        ":emoji-entitlement:infra:emoji-entitlement-consumer-event-infra",
+        ":emoji-entitlement:port",
+        ":emoji-entitlement:port:emoji-entitlement-export",
+        ":emoji-entitlement:port:emoji-entitlement-event-export",
+        ":emoji-entitlement:port:emoji-entitlement-stream-event-port",
+        ":emoji-entitlement:port:emoji-entitlement-consumer-event-port",
+        ":emoji-entitlement:port:emoji-entitlement-port",
+        ":emoji-entitlement:wiring",
+        ":emoji-entitlement:wiring:emoji-entitlement-wiring",
+        ":emoji-entitlement:wiring:emoji-entitlement-stream-event-wiring",
+        ":emoji-entitlement:wiring:emoji-entitlement-consumer-event-wiring",
+        ":emoji-entitlement:wiring:emoji-entitlement-event-export-wiring"
+)
+
+include(
+        ":meme-emoji-entitlement",
+        ":meme-emoji-entitlement:adapters",
+        ":meme-emoji-entitlement:adapters:lambda-stream-event",
+        ":meme-emoji-entitlement:adapters:lambda-consumer-event",
+        ":meme-emoji-entitlement:domain",
+        ":meme-emoji-entitlement:domain:meme-emoji-entitlement-domain",
+        ":meme-emoji-entitlement:infra",
+        ":meme-emoji-entitlement:infra:meme-emoji-entitlement-infra",
+        ":meme-emoji-entitlement:infra:meme-emoji-entitlement-ddb-infra",
+        ":meme-emoji-entitlement:infra:meme-emoji-entitlement-event-export-infra",
+        ":meme-emoji-entitlement:infra:meme-emoji-entitlement-stream-event-infra",
+        ":meme-emoji-entitlement:infra:meme-emoji-entitlement-consumer-event-infra",
+        ":meme-emoji-entitlement:port",
+        ":meme-emoji-entitlement:port:meme-emoji-entitlement-export",
+        ":meme-emoji-entitlement:port:meme-emoji-entitlement-event-export",
+        ":meme-emoji-entitlement:port:meme-emoji-entitlement-stream-event-port",
+        ":meme-emoji-entitlement:port:meme-emoji-entitlement-consumer-event-port",
+        ":meme-emoji-entitlement:port:meme-emoji-entitlement-port",
+        ":meme-emoji-entitlement:wiring",
+        ":meme-emoji-entitlement:wiring:meme-emoji-entitlement-wiring",
+        ":meme-emoji-entitlement:wiring:meme-emoji-entitlement-export-wiring",
+        ":meme-emoji-entitlement:wiring:meme-emoji-entitlement-stream-event-wiring",
+        ":meme-emoji-entitlement:wiring:meme-emoji-entitlement-consumer-event-wiring",
+        ":meme-emoji-entitlement:wiring:meme-emoji-entitlement-event-export-wiring"
+)
+
+include(
+        ":emoji-item-entitlement",
+        ":emoji-item-entitlement:adapters",
+        ":emoji-item-entitlement:adapters:lambda",
+        ":emoji-item-entitlement:api",
+        ":emoji-item-entitlement:api:emoji-item-entitlement-api",
+        ":emoji-item-entitlement:app",
+        ":emoji-item-entitlement:app:emoji-item-entitlement-app",
+        ":emoji-item-entitlement:contract",
+        ":emoji-item-entitlement:contract:emoji-item-entitlement-contract",
+        ":emoji-item-entitlement:domain",
+        ":emoji-item-entitlement:domain:emoji-item-entitlement-domain",
+        ":emoji-item-entitlement:infra",
+        ":emoji-item-entitlement:infra:emoji-item-entitlement-infra",
+        ":emoji-item-entitlement:infra:emoji-item-entitlement-ddb-infra",
+        ":emoji-item-entitlement:port",
+        ":emoji-item-entitlement:port:emoji-item-entitlement-port",
+        ":emoji-item-entitlement:wiring",
+        ":emoji-item-entitlement:wiring:emoji-item-entitlement-wiring"
 )
 
 include(
@@ -446,6 +544,8 @@ project(":user:adapters:lambda-cognito-postauth").name = "lambda-user-cognito-po
 project(":user:adapters:lambda-cognito-postconfirm").name = "lambda-user-cognito-postconfirm"
 
 project(":order:adapters:lambda").name = "lambda-order-adapters"
+project(":order:adapters:lambda-event").name = "lambda-order-event"
+
 project(":payment:adapters:lambda").name = "lambda-payment-adapters"
 project(":payment:adapters:lambda-event").name = "lambda-payment-event"
 
@@ -466,3 +566,4 @@ project(":reaction:adapters:lambda").name = "lambda-reaction-adapters"
 project(":cart:adapters:lambda").name = "lambda-cart-adapters"
 project(":commerce-catalog:adapters:lambda").name = "lambda-commerce-catalog-adapters"
 project(":my-page:adapters:lambda").name = "lambda-my-page-adapters"
+project(":emoji-item-entitlement:adapters:lambda").name = "lambda-emoji-item-entitlement-adapters"

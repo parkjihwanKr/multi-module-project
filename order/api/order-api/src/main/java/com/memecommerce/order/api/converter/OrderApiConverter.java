@@ -7,15 +7,15 @@ import com.memecommerce.order.api.dto.OrderRequestDto.PatchOneDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.PrepareDto;
 import com.memecommerce.order.api.dto.OrderRequestDto.RefundDto;
 import com.memecommerce.order.api.support.OrderApiParser;
-import com.memecommerce.order.port.usecase.checkout.request.CreateOrderFromCartRequest;
-import com.memecommerce.order.port.usecase.request.CancelOrderRequest;
-import com.memecommerce.order.port.usecase.request.GetMyOrderPageRequest;
-import com.memecommerce.order.port.usecase.request.GetMyItemOrderPageRequest;
-import com.memecommerce.order.port.usecase.request.PatchOrderRequest;
-import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
-import com.memecommerce.order.port.usecase.request.RefundOrderRequest;
-import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
-import com.memecommerce.order.port.usecase.request.GetOrderRequest;
+import com.memecommerce.order.contract.usecase.request.CancelOrderRequest;
+import com.memecommerce.order.contract.usecase.request.CreateOrderFromCartRequest;
+import com.memecommerce.order.contract.usecase.request.DeleteRestoreOrderRequest;
+import com.memecommerce.order.contract.usecase.request.GetMyItemOrderPageRequest;
+import com.memecommerce.order.contract.usecase.request.GetMyOrderPageRequest;
+import com.memecommerce.order.contract.usecase.request.GetOrderRequest;
+import com.memecommerce.order.contract.usecase.request.PatchOrderRequest;
+import com.memecommerce.order.contract.usecase.request.PrepareOrderRequest;
+import com.memecommerce.order.contract.usecase.request.RefundOrderRequest;
 import java.math.BigDecimal;
 
 public final class OrderApiConverter {
@@ -58,6 +58,7 @@ public final class OrderApiConverter {
     return PatchOrderRequest.of(
         orderId,
         sub,
+        dto.getTargetType(),
         dto.getTargetId(),
         dto.getQuantity(),
         dto.getIdempotencyKey(),
@@ -73,6 +74,7 @@ public final class OrderApiConverter {
     return CancelOrderRequest.of(
         orderedSub,
         orderId,
+        dto.getTargetType(),
         dto.getTargetId(),
         dto.getIdempotencyKey(),
         dto.getReason(),
@@ -103,6 +105,7 @@ public final class OrderApiConverter {
     return RefundOrderRequest.of(
         sub,
         orderId,
+        dto.getTargetType(),
         dto.getTargetId(),
         dto.getIdempotencyKey(),
         dto.getPaymentKey(),

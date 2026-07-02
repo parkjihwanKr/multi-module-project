@@ -2,7 +2,6 @@ package com.memecommerce.payment.infra.export.service;
 
 import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.entity.PaymentStatus;
-import com.memecommerce.payment.domain.entity.PaymentTargetType;
 import com.memecommerce.payment.domain.entity.RefundStatus;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
@@ -27,12 +26,13 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
 
   @Override
   public RefundPaymentSnapshot getRefundSnapshot(GetPaymentQuery query) {
-    Payment payment = adapter.findById(query.getItemTargetId())
+    Payment payment = adapter.findById(query.getTargetItemId())
         .orElseThrow(() -> new PaymentCustomException(PaymentExceptionCode.NOT_FOUND));
 
     return RefundPaymentSnapshot.of(
         payment.getId(),
-        payment.getItemTargetId(),
+        payment.getTargetItemId(),
+        payment.getSub(),
         payment.getPaymentIntentId(),
         payment.getProvider() == null ? null : payment.getProvider().getCode(),
         payment.getPaymentMethod(),
@@ -50,7 +50,7 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
 
     return PaymentSnapshot.of(
         payment.getId(),
-        payment.getTargetType() == null ? null : payment.getTargetType().getCode(),
+        payment.getItemTargetType() == null ? null : payment.getItemTargetType().getCode(),
         payment.getTargetId(),
         payment.getStatus() == null ? null : payment.getStatus().getCode(),
         payment.getProvider() == null ? null : payment.getProvider().getCode(),
@@ -72,7 +72,7 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
                   command.getPaymentIntentId()));
       return PaymentSnapshot.of(
           updated.getId(),
-          updated.getTargetType() == null ? null : updated.getTargetType().getCode(),
+          updated.getItemTargetType() == null ? null : updated.getItemTargetType().getCode(),
           updated.getTargetId(),
           updated.getStatus() == null ? null : updated.getStatus().getCode(),
           updated.getProvider() == null ? null : updated.getProvider().getCode(),
@@ -100,8 +100,7 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
   @Override
   public PaymentSnapshot requestRefund(RequestRefundPaymentCommand command) {
     Instant now = Instant.now(clock);
-    PaymentTargetType targetType = PaymentTargetType.from(command.getTargetType());
-    String paymentId = PaymentTargetType.paymentId(targetType, command.getTargetId());
+    String paymentId = orderPaymentId(command.getTargetId());
 
     Payment before =
         adapter.findById(paymentId)
@@ -118,7 +117,7 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
 
     return PaymentSnapshot.of(
         payment.getId(),
-        payment.getTargetType() == null ? null : payment.getTargetType().getCode(),
+        payment.getItemTargetType() == null ? null : payment.getItemTargetType().getCode(),
         payment.getTargetId(),
         payment.getStatus() == null ? null : payment.getStatus().getCode(),
         payment.getProvider() == null ? null : payment.getProvider().getCode(),
@@ -145,7 +144,7 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
     if (sameIdempotencyKey && alreadyRefunding) {
       return PaymentSnapshot.of(
           current.getId(),
-          current.getTargetType() == null ? null : current.getTargetType().getCode(),
+          current.getItemTargetType() == null ? null : current.getItemTargetType().getCode(),
           current.getTargetId(),
           current.getStatus() == null ? null : current.getStatus().getCode(),
           current.getProvider() == null ? null : current.getProvider().getCode(),
@@ -160,5 +159,12 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
 
   private Instant getNow(Clock clock) {
     return Instant.now(clock);
+  }
+
+  private static String orderPaymentId(String orderId) {
+    if (orderId != null && orderId.contains("#")) {
+      return orderId;
+    }
+    return "ORDER#" + orderId;
   }
 }

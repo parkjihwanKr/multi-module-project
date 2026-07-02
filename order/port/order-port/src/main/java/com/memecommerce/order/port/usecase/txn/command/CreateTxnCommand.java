@@ -8,7 +8,7 @@ public class CreateTxnCommand {
   private final String orderId;
   private final String idempotencyKey;
 
-  private final String productId;
+  private final String targetId;
   private final long quantity;
   private final String orderedSub;
 
@@ -25,14 +25,14 @@ public class CreateTxnCommand {
 
   @Builder
   private CreateTxnCommand(
-      String orderId, String idempotencyKey, String productId,
+      String orderId, String idempotencyKey, String targetId,
       long quantity, String orderedSub, String prevOrderId,
       long prevQuantity, String expectedPrevIdempotencyKey,
       String paymentKey, String paymentProvider, String paymentMethod,
       Long amount, String currency) {
     this.orderId = orderId;
     this.idempotencyKey = idempotencyKey;
-    this.productId = productId;
+    this.targetId = targetId;
     this.quantity = quantity;
     this.orderedSub = orderedSub;
     this.prevOrderId = prevOrderId;
@@ -46,12 +46,12 @@ public class CreateTxnCommand {
   }
 
   public static CreateTxnCommand of(
-      String orderId, String productId, long quantity, String orderedSub,
+      String orderId, String targetId, long quantity, String orderedSub,
       String idempotencyKey, String paymentKey, String paymentProvider, String paymentMethod,
       Long amount, String currency) {
     return CreateTxnCommand.builder()
         .orderId(orderId)
-        .productId(productId)
+        .targetId(targetId)
         .quantity(quantity)
         .orderedSub(orderedSub)
         .idempotencyKey(idempotencyKey)

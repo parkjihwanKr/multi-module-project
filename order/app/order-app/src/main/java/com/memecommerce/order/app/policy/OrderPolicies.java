@@ -6,24 +6,21 @@ import com.memecommerce.order.app.plan.CreateOrderPlan;
 import com.memecommerce.order.app.plan.DeleteRestoreOrderPlan;
 import com.memecommerce.order.app.plan.GetOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
-import com.memecommerce.order.app.plan.RefundOrderPlan;
 import com.memecommerce.order.app.policy.cancel.CancelOrderPolicyV1;
 import com.memecommerce.order.app.policy.checkout.OrderCheckoutPolicyV1;
 import com.memecommerce.order.app.policy.create.CreateOrderPolicyV1;
 import com.memecommerce.order.app.policy.get.GetOrderPolicyV1;
 import com.memecommerce.order.app.policy.prepare.PrepareOrderPolicyV1;
-import com.memecommerce.order.app.policy.refund.RefundOrderPolicyV1;
 import com.memecommerce.order.app.policy.softdelete.DeleteRestoreOrderPolicyV1;
 import com.memecommerce.order.app.support.ItemTargetSnapshot;
+import com.memecommerce.order.contract.usecase.request.CancelOrderRequest;
+import com.memecommerce.order.contract.usecase.request.CreateOrderFromCartRequest;
+import com.memecommerce.order.contract.usecase.request.DeleteRestoreOrderRequest;
+import com.memecommerce.order.contract.usecase.request.GetOrderRequest;
+import com.memecommerce.order.contract.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.port.usecase.checkout.CheckoutRecipient;
-import com.memecommerce.order.port.usecase.checkout.request.CreateOrderFromCartRequest;
 import com.memecommerce.order.port.usecase.general.command.CreateOrderCommand;
-import com.memecommerce.order.port.usecase.request.CancelOrderRequest;
-import com.memecommerce.order.port.usecase.request.DeleteRestoreOrderRequest;
-import com.memecommerce.order.port.usecase.request.GetOrderRequest;
-import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
-import com.memecommerce.order.port.usecase.request.RefundOrderRequest;
 import com.memecommerce.product.port.export.snapshot.ProductSnapshot;
 import com.memecommerce.user.port.export.snapshot.UserSnapshot;
 import java.util.List;
@@ -35,7 +32,6 @@ public final class OrderPolicies {
   private final PrepareOrderPolicyV1 prepare;
   private final CreateOrderPolicyV1 create;
   private final CancelOrderPolicyV1 cancel;
-  private final RefundOrderPolicyV1 refund;
   private final DeleteRestoreOrderPolicyV1 deleteRestore;
   private final GetOrderPolicyV1 get;
   private final OrderCheckoutPolicyV1 checkout;
@@ -57,13 +53,6 @@ public final class OrderPolicies {
 
   public CancelOrderPlan planCancel(CancelOrderRequest request, Order order) {
     return cancel.plan(request, order);
-  }
-
-  public RefundOrderPlan planRefund(
-      RefundOrderRequest request,
-      Order order,
-      ProductSnapshot productSnapshot) {
-    return refund.plan(request, order, productSnapshot);
   }
 
   public DeleteRestoreOrderPlan planDeleteRestore(

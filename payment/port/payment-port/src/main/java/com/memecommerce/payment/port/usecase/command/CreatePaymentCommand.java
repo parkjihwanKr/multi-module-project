@@ -13,7 +13,7 @@ public class CreatePaymentCommand {
 
   private final String orderId;
   private final String idempotencyKey;
-  private final String itemTargetId;
+  private final String targetItemId;
   private final BigDecimal price;
   private final Long productQty;
   private final String provider;
@@ -24,7 +24,7 @@ public class CreatePaymentCommand {
   private CreatePaymentCommand(
       String orderId,
       String idempotencyKey,
-      String itemTargetId,
+      String targetItemId,
       BigDecimal price,
       Long productQty,
       String provider,
@@ -34,7 +34,7 @@ public class CreatePaymentCommand {
     validateAll(
         orderId,
         idempotencyKey,
-        itemTargetId,
+        targetItemId,
         price,
         productQty,
         provider,
@@ -43,7 +43,7 @@ public class CreatePaymentCommand {
 
     this.orderId = orderId;
     this.idempotencyKey = idempotencyKey;
-    this.itemTargetId = itemTargetId;
+    this.targetItemId = targetItemId;
     this.price = price;
     this.productQty = productQty;
     this.provider = provider;
@@ -54,7 +54,7 @@ public class CreatePaymentCommand {
   private static void validateAll(
       String orderId,
       String idempotencyKey,
-      String itemTargetId,
+      String targetItemId,
       BigDecimal price,
       Long productQty,
       String provider,
@@ -64,7 +64,7 @@ public class CreatePaymentCommand {
     ValidationAssert.ValidationErrors errors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("orderId", orderId),
-            () -> ValidationAssert.requireNonBlank("itemTargetId", itemTargetId));
+            () -> ValidationAssert.requireNonBlank("targetItemId", targetItemId));
 
     ValidationAssert.ValidationErrors paymentErrors =
         ValidationAssert.collect(
@@ -87,7 +87,7 @@ public class CreatePaymentCommand {
   public static CreatePaymentCommand of(
       String orderId,
       String idempotencyKey,
-      String itemTargetId,
+      String targetItemId,
       BigDecimal price,
       Long productQty,
       String provider,
@@ -97,7 +97,7 @@ public class CreatePaymentCommand {
     return CreatePaymentCommand.builder()
         .orderId(orderId)
         .idempotencyKey(idempotencyKey)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .price(price)
         .productQty(productQty)
         .provider(provider)

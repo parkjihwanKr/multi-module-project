@@ -2,43 +2,60 @@ package com.memecommerce.order.app;
 
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.order.app.policy.OrderPolicies;
+import com.memecommerce.order.contract.app.GetOrderApplicationServiceV1;
+import com.memecommerce.order.contract.usecase.request.GetMyItemOrderPageRequest;
+import com.memecommerce.order.contract.usecase.request.GetMyOrderPageRequest;
+import com.memecommerce.order.contract.usecase.request.GetOrderRequest;
+import com.memecommerce.order.contract.usecase.response.GetMyItemOrderResponse;
+import com.memecommerce.order.contract.usecase.response.GetMyOrderResponse;
+import com.memecommerce.order.contract.usecase.response.GetOrderResponse;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.port.app.GetOrderApplicationServiceV1;
+import com.memecommerce.order.domain.entity.OrderTerminationReason;
+import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.port.service.OrderQueryServiceV1;
 import com.memecommerce.order.port.usecase.query.GetMyOrderPageQuery;
 import com.memecommerce.order.port.usecase.query.GetMyProductOrderPageQuery;
-import com.memecommerce.order.port.usecase.request.GetMyItemOrderPageRequest;
-import com.memecommerce.order.port.usecase.request.GetMyOrderPageRequest;
-import com.memecommerce.order.port.usecase.request.GetOrderRequest;
-import com.memecommerce.order.port.usecase.response.GetMyItemOrderResponse;
-import com.memecommerce.order.port.usecase.response.GetMyOrderResponse;
-import com.memecommerce.order.port.usecase.response.GetOrderResponse;
-import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class GetOrderApplicationServiceImplV1 implements GetOrderApplicationServiceV1 {
-  private final UserQueryOutboundPortV1 userOutboundPort;
   private final OrderQueryServiceV1 orderQueryService;
   private final OrderPolicies policies;
 
   @Override
   public GetOrderResponse get(GetOrderRequest request) {
-    // 1) 사용자 조회
-    userOutboundPort.validateUserOrThrow(request.getSub());
-
     // 2) 주문 조회 요청
     Order order = orderQueryService.getById(request.getId());
     policies.planGet(request, order);
 
     // 3) 최종 응답
-    return GetOrderResponse.from(order);
+    return GetOrderResponse.of(
+        order.getId(),
+        order.getOrderType() == null ? null : order.getOrderType().getCode(),
+        order.getTargetId(),
+        order.getQuantity(),
+        order.getStatus() == null ? null : order.getStatus().getCode(),
+        order.getIdempotencyKey(),
+        order.getTotalPrice(),
+        order.getCreatedAt(),
+        order.getPaidAt(),
+        order.getCancelledAt(),
+        cancelReasonDisplay(order.getCancelReason()),
+        order.getItemName(),
+        order.getItemDescription(),
+        order.getItemCoverImageKey(),
+        order.getItemOwnerNickname(),
+        order.getRecipientName(),
+        order.getRecipientPhoneNumber(),
+        order.getRecipientAddress(),
+        order.getShippingMemo());
   }
 
   @Override
   public PageResult<GetMyOrderResponse> getMySummaryPage(GetMyOrderPageRequest request) {
     // 1) 사용자 조회
-    userOutboundPort.validateUserOrThrow(request.getSub());
 
     // 2) 나의 주문 페이지 조회 요청
     PageResult<Order> myOrderPageResult =
@@ -46,18 +63,17 @@ public class GetOrderApplicationServiceImplV1 implements GetOrderApplicationServ
             GetMyOrderPageQuery.of(
                 request.getSub(),
                 request.getStatus(),
-                request.getOrderTypes(),
+                toOrderTypes(request.getOrderTypeCodes()),
                 request.getPageRequest()));
 
     // 3) 최종 응답
-    return myOrderPageResult.mapItems(GetMyOrderResponse::toGetMyOrderResult);
+    return myOrderPageResult.mapItems(GetOrderApplicationServiceImplV1::toGetMyOrderResponse);
   }
 
   @Override
   public PageResult<GetMyItemOrderResponse> getMyItemSummaryPage(
       GetMyItemOrderPageRequest request) {
     // 1) 판매자 조회
-    userOutboundPort.validateSellerOrThrow(request.getSub());
 
     // 2) 나의 판매 상품 주문 페이지 요청
     PageResult<Order> myProductOrderPageResult =
@@ -65,10 +81,70 @@ public class GetOrderApplicationServiceImplV1 implements GetOrderApplicationServ
             GetMyProductOrderPageQuery.of(
                 request.getSub(),
                 request.getStatus(),
-                request.getOrderTypes(),
+                toOrderTypes(request.getOrderTypeCodes()),
                 request.getPageRequest()));
 
     // 3) 최종 응답
-    return myProductOrderPageResult.mapItems(GetMyItemOrderResponse::toGetMyProductOrderResult);
+    return myProductOrderPageResult.mapItems(
+        GetOrderApplicationServiceImplV1::toGetMyItemOrderResponse);
+  }
+
+  private static GetMyOrderResponse toGetMyOrderResponse(Order order) {
+    return GetMyOrderResponse.of(
+        order.getId(),
+        order.getOrderType() == null ? null : order.getOrderType().getCode(),
+        order.getTargetId(),
+        order.getStatus() == null ? null : order.getStatus().getCode(),
+        order.getQuantity(),
+        isoInstant(order.getCreatedAt()),
+        cancelReasonDisplay(order.getCancelReason()),
+        isoInstant(order.getCancelledAt()),
+        isoInstant(order.getPaidAt()),
+        order.getTotalPrice(),
+        order.getPaymentProvider(),
+        order.getPaymentMethod(),
+        order.getItemOwnerNickname(),
+        order.getItemCoverImageKey());
+  }
+
+  private static GetMyItemOrderResponse toGetMyItemOrderResponse(Order order) {
+    return GetMyItemOrderResponse.of(
+        order.getId(),
+        order.getOrderType() == null ? null : order.getOrderType().getCode(),
+        order.getTargetId(),
+        order.getStatus() == null ? null : order.getStatus().getCode(),
+        order.getQuantity(),
+        isoInstant(order.getCreatedAt()),
+        cancelReasonDisplay(order.getCancelReason()),
+        isoInstant(order.getCancelledAt()),
+        isoInstant(order.getPaidAt()),
+        order.getTotalPrice(),
+        order.getPaymentProvider(),
+        order.getPaymentMethod(),
+        order.getItemOwnerNickname(),
+        order.getItemCoverImageKey());
+  }
+
+  private static List<OrderType> toOrderTypes(List<String> rawTypes) {
+    if (rawTypes == null || rawTypes.isEmpty()) {
+      return null;
+    }
+
+    List<OrderType> orderTypes =
+        rawTypes.stream()
+            .map(OrderType::findByCodeOrName)
+            .filter(java.util.Optional::isPresent)
+            .map(java.util.Optional::get)
+            .toList();
+
+    return orderTypes.isEmpty() ? null : orderTypes;
+  }
+
+  private static String isoInstant(Instant instant) {
+    return instant == null ? null : instant.toString();
+  }
+
+  private static String cancelReasonDisplay(OrderTerminationReason cancelReason) {
+    return cancelReason == null ? null : cancelReason.display();
   }
 }

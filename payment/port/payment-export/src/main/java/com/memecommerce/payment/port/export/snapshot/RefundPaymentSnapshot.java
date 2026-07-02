@@ -8,7 +8,8 @@ import lombok.Getter;
 public class RefundPaymentSnapshot {
 
   private final String orderId;
-  private final String itemTargetId;
+  private final String targetItemId;
+  private final String orderedSub;
   private final String idempotencyKey;
   private final String provider;
   private final String method;
@@ -20,7 +21,8 @@ public class RefundPaymentSnapshot {
 
   public static RefundPaymentSnapshot of(
       String orderId,
-      String itemTargetId,
+      String targetItemId,
+      String orderedSub,
       String idempotencyKey,
       String provider,
       String method,
@@ -31,7 +33,8 @@ public class RefundPaymentSnapshot {
       Long ver) {
     return RefundPaymentSnapshot.builder()
         .orderId(orderId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
+        .orderedSub(orderedSub)
         .idempotencyKey(idempotencyKey)
         .provider(provider)
         .method(method)

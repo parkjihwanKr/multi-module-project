@@ -10,7 +10,7 @@ import lombok.Getter;
 @Getter
 public class ConfirmApplyProviderCommand {
   private final String orderId;
-  private final String itemTargetId;
+  private final String targetItemId;
   private final String provider;
   private final String paymentKey;
   private final String idempotencyKey;
@@ -22,7 +22,7 @@ public class ConfirmApplyProviderCommand {
   @Builder(toBuilder = true)
   private ConfirmApplyProviderCommand(
       String orderId,
-      String itemTargetId,
+      String targetItemId,
       String provider,
       String paymentKey,
       String idempotencyKey,
@@ -34,7 +34,7 @@ public class ConfirmApplyProviderCommand {
     this.provider = PaymentAssert.requireProvider("provider", provider);
     this.idempotencyKey = ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
     this.orderId = ValidationAssert.requireNonBlank("orderId", orderId);
-    this.itemTargetId = ValidationAssert.requireNonBlank("itemTargetId", itemTargetId);
+    this.targetItemId = ValidationAssert.requireNonBlank("targetItemId", targetItemId);
     this.currency = PaymentAssert.requireCurrency("currency", currency);
 
     PaymentAssert.requireNonNegativeAmount("productPrice", productPrice);
@@ -49,7 +49,7 @@ public class ConfirmApplyProviderCommand {
 
   public static ConfirmApplyProviderCommand of(
       String orderId,
-      String itemTargetId,
+      String targetItemId,
       String provider,
       String paymentKey,
       String idempotencyKey,
@@ -58,7 +58,7 @@ public class ConfirmApplyProviderCommand {
       String currency) {
     return ConfirmApplyProviderCommand.builder()
         .orderId(orderId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .provider(provider)
         .paymentKey(paymentKey)
         .idempotencyKey(idempotencyKey)
@@ -71,7 +71,7 @@ public class ConfirmApplyProviderCommand {
 
   public static ConfirmApplyProviderCommand of(
       String orderId,
-      String itemTargetId,
+      String targetItemId,
       String paymentKey,
       String idempotencyKey,
       Long productPrice,
@@ -79,7 +79,7 @@ public class ConfirmApplyProviderCommand {
       String currency) {
     return ConfirmApplyProviderCommand.builder()
         .orderId(orderId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .provider(PaymentOutboundConstants.PROVIDER_TOSS)
         .paymentKey(paymentKey)
         .idempotencyKey(idempotencyKey)

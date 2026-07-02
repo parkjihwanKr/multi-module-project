@@ -1,0 +1,15 @@
+dependencies {
+    implementation project(
+            ":meme-emoji-entitlement:port:meme-emoji-entitlement-export")
+    implementation project(
+            ":meme-emoji-entitlement:domain:meme-emoji-entitlement-domain")
+    implementation project(
+            ":meme-emoji-entitlement:infra:meme-emoji-entitlement-ddb-infra"
+    )
+    implementation project(":common:error")
+    implementation project(":common:types")
+    implementation project(":platform:aws:ddb")
+
+    api platform("software.amazon.awssdk:bom:2.35.0")
+    api "software.amazon.awssdk:dynamodb"
+}

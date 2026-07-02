@@ -8,7 +8,7 @@ import lombok.Getter;
 public class ConfirmApplyPaymentCommand {
 
   private final String orderId;
-  private final String itemTargetId;
+  private final String targetItemId;
   private final String provider;
   private final String paymentKey;
   private final String idempotencyKey;
@@ -20,7 +20,7 @@ public class ConfirmApplyPaymentCommand {
   @Builder(toBuilder = true)
   private ConfirmApplyPaymentCommand(
       String orderId,
-      String itemTargetId,
+      String targetItemId,
       String provider,
       String paymentKey,
       String idempotencyKey,
@@ -30,7 +30,7 @@ public class ConfirmApplyPaymentCommand {
       String currency) {
 
     this.orderId = orderId;
-    this.itemTargetId = itemTargetId;
+    this.targetItemId = targetItemId;
     this.provider = provider;
     this.paymentKey = paymentKey;
     this.idempotencyKey = idempotencyKey;
@@ -42,7 +42,7 @@ public class ConfirmApplyPaymentCommand {
 
   public static ConfirmApplyPaymentCommand of(
       String orderId,
-      String itemTargetId,
+      String targetItemId,
       String provider,
       String paymentKey,
       String idempotencyKey,
@@ -52,7 +52,7 @@ public class ConfirmApplyPaymentCommand {
 
     return ConfirmApplyPaymentCommand.builder()
         .orderId(orderId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .provider(provider)
         .paymentKey(paymentKey)
         .idempotencyKey(idempotencyKey)

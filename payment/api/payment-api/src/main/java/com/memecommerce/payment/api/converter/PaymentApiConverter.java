@@ -10,9 +10,10 @@ public class PaymentApiConverter {
   public static ConfirmTargetPaymentRequest toConfirmTargetRequest(
       ConfirmDto dto, String sub, String uuidIdemKey) {
     return ConfirmTargetPaymentRequest.of(
+        sub,
         dto.getTargetType(),
         dto.getTargetId(),
-        dto.getItemTargetId(),
+        dto.getTargetItemId(),
         dto.getProviderCode(),
         dto.getPaymentKey(),
         new BigDecimal(dto.getAmount()),

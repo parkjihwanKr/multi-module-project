@@ -25,13 +25,13 @@ public class RefundMemeEmojiApplicationServiceImplV1 implements RefundMemeEmojiA
 
   @Override
   public RefundMemeEmojiResponse refund(RefundMemeEmojiRequest request) {
-    // 1) 환불 대상 조회
+    // 1) Load target
     MemeEmojiPack before = queryService.getById(request.getId());
 
-    // 2) 환불 가능 여부 검증
+    // 2) Validate refund
     policies.refund().validateCanRefund(request, before);
 
-    // 3) 결제 환불 요청 등록
+    // 3) Request payment refund
     PaymentSnapshot paymentSnapshot =
         paymentOutboundPort.requestRefund(
             RequestRefundPaymentCommand.of(
@@ -41,13 +41,13 @@ public class RefundMemeEmojiApplicationServiceImplV1 implements RefundMemeEmojiA
                 request.getIdempotencyKey(),
                 request.getSub()));
 
-    // 4) 밈 이모지 환불 상태 반영
+    // 4) Record refund metadata
     MemeEmojiPack after =
         commandService.refund(
             RefundMemeEmojiCommand.of(
                 request.getId(), before.getVer(), request.getRefundReasonCode()));
 
-    // 5) 환불 요청 결과 응답
+    // 5) Return refund result
     return RefundMemeEmojiResponse.of(
         after.getId(),
         after.getStatus().getCode(),

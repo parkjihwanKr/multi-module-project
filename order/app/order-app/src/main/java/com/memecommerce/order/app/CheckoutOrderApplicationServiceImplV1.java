@@ -7,16 +7,17 @@ import com.memecommerce.common.contract.ValidationAssert;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.usecase.command.ReserveInventoryCommand;
 import com.memecommerce.order.app.policy.OrderPolicies;
+import com.memecommerce.order.contract.app.CheckoutOrderApplicationServiceV1;
+import com.memecommerce.order.contract.app.OrderCompensateApplicationServiceV1;
+import com.memecommerce.order.contract.usecase.request.CreateOrderFromCartRequest;
+import com.memecommerce.order.contract.usecase.response.CreateOrderFromCartResponse;
 import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.port.app.CheckoutOrderApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderCompensateApplicationServiceV1;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;
-import com.memecommerce.order.port.usecase.checkout.CheckoutOrderItem;
+import com.memecommerce.order.contract.usecase.response.CheckoutOrderItem;
 import com.memecommerce.order.port.usecase.checkout.CheckoutRecipient;
 import com.memecommerce.order.port.usecase.checkout.CheckoutReservationIds;
-import com.memecommerce.order.port.usecase.checkout.request.CreateOrderFromCartRequest;
-import com.memecommerce.order.port.usecase.checkout.response.CreateOrderFromCartResponse;
+import com.memecommerce.order.port.usecase.checkout.CheckOutOrderItemCommand;
 import com.memecommerce.order.port.usecase.command.CompensateCartCheckoutFailureCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
@@ -94,9 +95,9 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
         InventoryReservationSnapshot reservation =
             reservationCommandOutboundPort.hold(
                 HoldInventoryReservationCommand.of(
-                    reservationId(item.getProductId(), orderId),
-                    reservationId(item.getProductId(), orderId),
-                    item.getProductId(),
+                    reservationId(item.getTargetId(), orderId),
+                    reservationId(item.getTargetId(), orderId),
+                    item.getTargetId(),
                     item.getQuantity(),
                     HOLD_TTL,
                     request.getOrderedSub(),
@@ -105,7 +106,7 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
 
         // 10) 예약이 성공한 상품 수량만큼 Inventory의 reserved 수량을 반영한다.
         inventoryCommandOutboundPort.reserved(
-            ReserveInventoryCommand.of(item.getProductId(), item.getQuantity()));
+            ReserveInventoryCommand.of(item.getTargetId(), item.getQuantity()));
 
         // 11) 상품별 예약 TTL 중 가장 빠른 만료 시간을 유지한다.
         reservationTtl = minTtl(reservationTtl, reservation.getTtl());
@@ -122,7 +123,7 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
                   orderId,
                   idempotencyKey,
                   request.getOrderedSub(),
-                  firstItem.getProductId(),
+                  firstItem.getTargetId(),
                   totalAmount.longValueExact(),
                   totalQuantity,
                   recipient.getRecipientName(),
@@ -150,7 +151,7 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
                 orderId,
                 idempotencyKey,
                 request.getOrderedSub(),
-                checkoutItems));
+                toCheckoutItemCommands(checkoutItems)));
       } catch (Exception compensateFailure) {
         failure.addSuppressed(compensateFailure);
       }
@@ -184,11 +185,30 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
     // 4) 주문 준비에 사용할 Checkout 상품 객체로 변환한다.
     return CheckoutOrderItem.of(
         cartSnapshot.getId(),
+        "PRODUCT",
         snapshot.getId(),
         snapshot.getName(),
         cartSnapshot.getQuantity(),
         unitPrice,
         totalPrice);
+  }
+
+  private List<CheckOutOrderItemCommand> toCheckoutItemCommands(
+      List<CheckoutOrderItem> checkoutItems) {
+    return checkoutItems.stream()
+        .map(this::toCheckoutItemCommand)
+        .toList();
+  }
+
+  private CheckOutOrderItemCommand toCheckoutItemCommand(CheckoutOrderItem item) {
+    return CheckOutOrderItemCommand.of(
+        item.getCartItemId(),
+        item.getTargetType(),
+        item.getTargetId(),
+        item.getItemName(),
+        item.getQuantity(),
+        item.getUnitPrice(),
+        item.getTotalPrice());
   }
 
   private static Long minTtl(Long current, Long candidate) {
@@ -202,9 +222,9 @@ public class CheckoutOrderApplicationServiceImplV1 implements CheckoutOrderAppli
     return Math.min(current, candidate);
   }
 
-  private static String reservationId(String productId, String orderId) {
+  private static String reservationId(String targetId, String orderId) {
     // 1) 주문-상품 단위로 중복되지 않는 재고 예약 ID를 생성한다.
-    return CheckoutReservationIds.orderProduct(productId, orderId);
+    return CheckoutReservationIds.orderProduct(targetId, orderId);
   }
 
   private static String orderName(List<CheckoutOrderItem> items) {

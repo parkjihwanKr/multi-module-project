@@ -198,7 +198,6 @@ public final class Order {
     public Builder targetId(String v) { this.targetId = v; return this; }
 
     @Deprecated
-    public Builder productId(String v) { this.targetId = v; return this; }
 
     public Builder price(BigDecimal v) { this.price = v; return this; }
     public Builder totalPrice(BigDecimal v) { this.totalPrice = v; return this; }

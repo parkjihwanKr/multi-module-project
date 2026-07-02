@@ -6,12 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import lombok.Getter;
-
-/**
- * DynamoDB Streams ?대깽?몃? app/port ?덈꺼濡??꾨떖?섍린 ?꾪븳 而ㅻ㎤??
- * - AWS DynamodbEvent/AttributeValue 媛숈? ?고?????낆쓣 app???뚯? ?딅룄濡?
- * - api(adapter)?먯꽌 ?꾩슂??媛믩쭔 異붿텧????而ㅻ㎤?쒕줈 ?꾨떖?쒕떎.
- */
 @Getter
 public final class OrderOutboxStreamCommand {
 
@@ -36,10 +30,6 @@ public final class OrderOutboxStreamCommand {
     return new Record(eventName, newImage);
   }
 
-  /**
-   * Stream ?④굔 ?덉퐫??INSERT/MODIFY) + NewImage(?꾨뱶 留?
-   * - newImage??媛믪? api(adapter)?먯꽌 AttributeValue瑜?Java primitive(String/Long/Integer/Boolean/Map/List ??濡?蹂?섑빐 ?ｋ뒗 寃껋쓣 ?꾩젣濡??쒕떎.
-   */
   public static final class Record {
     private final String eventName;           // INSERT, MODIFY ...
     private final Map<String, Object> newImage;

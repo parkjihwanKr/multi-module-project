@@ -7,7 +7,7 @@ import lombok.Getter;
 @Getter
 public class RefundPaymentCommand {
   private final String orderId;
-  private final String itemTargetId;
+  private final String targetItemId;
   private final String paymentKeyId;
   private final String cancelReason;
   private final Long cancelAmount;
@@ -19,7 +19,7 @@ public class RefundPaymentCommand {
   @Builder
   private RefundPaymentCommand(
       String orderId,
-      String itemTargetId,
+      String targetItemId,
       String paymentKeyId,
       String cancelReason,
       Long cancelAmount,
@@ -28,7 +28,7 @@ public class RefundPaymentCommand {
       String provider,
       Long expectedVer) {
     this.orderId = ValidationAssert.requireNonBlank("orderId", orderId);
-    this.itemTargetId = itemTargetId;
+    this.targetItemId = targetItemId;
     this.paymentKeyId = ValidationAssert.requireNonBlank("paymentKeyId", paymentKeyId);
     this.cancelReason = ValidationAssert.requireNonBlank("cancelReason", cancelReason);
     this.cancelAmount = ValidationAssert.requirePositive("cancelAmount", cancelAmount);
@@ -40,7 +40,7 @@ public class RefundPaymentCommand {
 
   public static RefundPaymentCommand of(
       String orderId,
-      String itemTargetId,
+      String targetItemId,
       String paymentKeyId,
       String cancelReason,
       Long cancelAmount,
@@ -50,7 +50,7 @@ public class RefundPaymentCommand {
       Long expectedVer) {
     return RefundPaymentCommand.builder()
         .orderId(orderId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .paymentKeyId(paymentKeyId)
         .cancelReason(cancelReason)
         .cancelAmount(cancelAmount)

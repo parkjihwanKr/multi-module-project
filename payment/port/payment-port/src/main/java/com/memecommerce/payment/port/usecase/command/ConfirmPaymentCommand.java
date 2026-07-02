@@ -13,7 +13,7 @@ public class ConfirmPaymentCommand {
   private final String orderId;
   private final String idempotencyKey;
 
-  private final String itemTargetId;
+  private final String targetItemId;
   private final Long productQty;
   private final Long amount;
 
@@ -28,7 +28,7 @@ public class ConfirmPaymentCommand {
   public ConfirmPaymentCommand(
       String orderId,
       String idempotencyKey,
-      String itemTargetId,
+      String targetItemId,
       Long productQty,
       Long amount,
       String provider,
@@ -41,7 +41,7 @@ public class ConfirmPaymentCommand {
     validateAll(
         orderId,
         idempotencyKey,
-        itemTargetId,
+        targetItemId,
         productQty,
         amount,
         provider,
@@ -49,7 +49,7 @@ public class ConfirmPaymentCommand {
         currency);
 
     this.orderId = orderId;
-    this.itemTargetId = itemTargetId;
+    this.targetItemId = targetItemId;
     this.idempotencyKey = idempotencyKey;
     this.provider = provider;
     this.paymentKey = paymentKey;
@@ -64,20 +64,20 @@ public class ConfirmPaymentCommand {
   private static void validateAll(
       String orderId,
       String idempotencyKey,
-      String itemTargetId,
+      String targetItemId,
       Long productQty,
       Long amount,
       String provider,
       String paymentKey,
       String currency) {
 
-    // 1) ?⑤벏????명??野꺜筌?
+    // 1) 주문 대상 검증
     ValidationAssert.ValidationErrors errors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("orderId", orderId),
-            () -> ValidationAssert.requireNonBlank("itemTargetId", itemTargetId));
+            () -> ValidationAssert.requireNonBlank("targetItemId", targetItemId));
 
-    // 2) Payment ?袁⑤굡 野꺜筌?
+    // 2) 결제 필드 검증
     ValidationAssert.ValidationErrors paymentErrors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey),
@@ -87,10 +87,10 @@ public class ConfirmPaymentCommand {
             () -> PaymentAssert.requirePositiveAmount("amount", amount),
             () -> PaymentAssert.requireProductQty("productQty", productQty));
 
-    // 3) ?癒?쑎 癰귣쵑鍮
+    // 3) 검증 결과 병합
     errors.merge(paymentErrors);
 
-    // 4) 野껉퀣????됱뇚嚥?癰궰??
+    // 4) 검증 실패 처리
     if (errors.hasErrors()) {
       throw new PaymentCustomException(
           PaymentExceptionCode.REQUIRED_FIELDS,
@@ -100,7 +100,7 @@ public class ConfirmPaymentCommand {
 
   public static ConfirmPaymentCommand of(
       String orderId,
-      String itemTargetId,
+      String targetItemId,
       String idempotencyKey,
       String provider,
       String paymentKey,
@@ -113,7 +113,7 @@ public class ConfirmPaymentCommand {
 
     return ConfirmPaymentCommand.builder()
         .orderId(orderId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .idempotencyKey(idempotencyKey)
         .provider(provider)
         .paymentKey(paymentKey)

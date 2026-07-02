@@ -2,5 +2,11 @@ dependencies {
     implementation project(":payment:port:payment-port")
     implementation project(":payment:port:payment-gateway-toss")
     implementation project(":payment:contract:payment-contract")
+    implementation project(":order:port:order-port")
+    implementation project(":order:port:order-event-export")
+    implementation project(":inventory:port:inventory-event-export")
+    implementation project(":reservation:port:reservation-event-export")
+    implementation project(":emoji-entitlement:port:emoji-entitlement-event-export")
+    implementation project(":meme-emoji-entitlement:port:meme-emoji-entitlement-event-export")
     api project(":payment:domain:payment-domain")
 }

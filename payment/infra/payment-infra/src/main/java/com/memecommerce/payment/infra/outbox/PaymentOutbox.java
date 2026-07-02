@@ -55,14 +55,24 @@ public final class PaymentOutbox {
 
   public static PaymentOutbox newPaymentConfirmed(
       String paymentId, String targetType, String targetId) {
-    String orderId = "ORDER".equals(targetType) ? targetId : targetId;
+    return newOutbox(
+        PaymentOutboxEventType.PAYMENT_CONFIRMED, paymentId, targetType, targetId, targetId);
+  }
+
+  public static PaymentOutbox newPaymentConfirmed(
+      String paymentId, String targetType, String targetId, String orderId) {
     return newOutbox(
         PaymentOutboxEventType.PAYMENT_CONFIRMED, paymentId, targetType, targetId, orderId);
   }
 
   public static PaymentOutbox newPaymentRefundRequested(
       String paymentId, String targetType, String targetId) {
-    String orderId = "ORDER".equals(targetType) ? targetId : targetId;
+    return newOutbox(
+        PaymentOutboxEventType.PAYMENT_REFUND_REQUESTED, paymentId, targetType, targetId, targetId);
+  }
+
+  public static PaymentOutbox newPaymentRefundRequested(
+      String paymentId, String targetType, String targetId, String orderId) {
     return newOutbox(
         PaymentOutboxEventType.PAYMENT_REFUND_REQUESTED, paymentId, targetType, targetId, orderId);
   }

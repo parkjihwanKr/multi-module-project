@@ -5,8 +5,8 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.api.response.StandardResponse;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
@@ -32,12 +32,10 @@ public class HealthCheckOrderHandler
     ApiGwV2RequestAdapter req = new ApiGwV2RequestAdapter(event);
 
     try {
-      // (?�택) ?�우???�출 ?�인???�한 최소 로그
       String path = safe(req.pathParam("health"));
       String method = safe(req.method());
       log.debug("[OrderHealth] {} {}", method, path);
 
-      // payload???�영/모니?�링???�기 ?�게 key ?�렬(LinkedHashMap)
       Map<String, Object> body = new LinkedHashMap<>();
       body.put("status", "ok");
       body.put("service", SERVICE);
@@ -45,7 +43,6 @@ public class HealthCheckOrderHandler
       body.put("ts", Instant.now().toString());
 
       StandardResponse<Map<String, Object>> payload = StandardResponse.ok(body);
-      // PrepareOrderHandler?� ?�일?�게 ?��? Success Response ?�용
       return ApiSuccessResponses.ok(payload, t0, context == null ? null : context.getAwsRequestId());
 
     } catch (BusinessException de) {

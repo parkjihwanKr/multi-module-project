@@ -1,0 +1,8 @@
+dependencies {
+    implementation project(":emoji-entitlement:port:emoji-entitlement-stream-event-port")
+    implementation project(":emoji-entitlement:infra:emoji-entitlement-stream-event-infra")
+
+    implementation project(":platform:json")
+    implementation "software.amazon.awssdk:sqs"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

@@ -13,8 +13,9 @@ import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.order.api.converter.OrderApiConverter;
 import com.memecommerce.order.api.dto.OrderRequestDto;
-import com.memecommerce.order.port.app.CheckoutOrderApplicationServiceV1;
-import com.memecommerce.order.port.usecase.checkout.response.CreateOrderFromCartResponse;
+import com.memecommerce.order.contract.app.OrderApplicationServiceV2;
+import com.memecommerce.order.contract.usecase.response.CreateOrderFromCartResponse;
+import com.memecommerce.order.wiring.OrderWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.idempotency.IdempotencyKeyValidator;
 import com.memecommerce.platform.json.JsonMapperFactory;
@@ -22,7 +23,6 @@ import com.memecommerce.platform.lambda.http.contract.request.HttpHeaders;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -34,18 +34,24 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class CreateOrderFromCartHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final CheckoutOrderApplicationServiceV1 checkoutApplicationService;
+  private final OrderApplicationServiceV2 applicationService;
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
   public CreateOrderFromCartHandler(
-      CheckoutOrderApplicationServiceV1 checkoutApplicationService) {
-    this.checkoutApplicationService = checkoutApplicationService;
+      OrderApplicationServiceV2 applicationService) {
+    this.applicationService = applicationService;
   }
 
   public CreateOrderFromCartHandler() {
-    this(PlatformWiring.orderCheckoutApplicationService());
+    this(OrderWiring.applicationService(
+        null, null,
+        null, null,
+        null, null,
+        null, null,
+        null, null,
+        null));
   }
 
   @Override
@@ -73,7 +79,7 @@ public class CreateOrderFromCartHandler
       }
 
       CreateOrderFromCartResponse response =
-          checkoutApplicationService.createFromCart(
+          applicationService.createFromCart(
               OrderApiConverter.toCreateFromCartRequest(dto, sub, idempotencyKey));
 
       return ApiSuccessResponses.ok(

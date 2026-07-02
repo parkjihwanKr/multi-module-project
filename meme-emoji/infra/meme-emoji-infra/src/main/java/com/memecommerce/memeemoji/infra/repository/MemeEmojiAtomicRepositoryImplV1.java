@@ -307,9 +307,6 @@ public class MemeEmojiAtomicRepositoryImplV1 implements MemeEmojiAtomicRepositor
     Map<String, AttributeValue> key = buildKey(command.getId());
     Map<String, AttributeValue> values = new HashMap<>();
     values.put(
-        MemeEmojiDdbExpressions.valueStatus(),
-        MemeEmojiItemMapper.stringAttr(MemeEmojiPackStatus.REFUNDED.getCode()));
-    values.put(
         MemeEmojiDdbExpressions.valueRefundReason(),
         MemeEmojiItemMapper.stringAttr(command.getReasonCode()));
     values.put(MemeEmojiDdbExpressions.valueFalse(), MemeEmojiItemMapper.boolAttr(false));

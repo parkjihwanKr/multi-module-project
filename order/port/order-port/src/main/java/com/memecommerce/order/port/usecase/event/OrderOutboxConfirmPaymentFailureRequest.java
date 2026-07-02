@@ -8,7 +8,7 @@ import lombok.Getter;
 public class OrderOutboxConfirmPaymentFailureRequest {
   private final String orderId;
   private final String idempotencyKey;
-  private final String productId;
+  private final String targetId;
   private final String orderedSub;
   private final String failureReason;
 
@@ -16,12 +16,12 @@ public class OrderOutboxConfirmPaymentFailureRequest {
   private OrderOutboxConfirmPaymentFailureRequest(
       String orderId,
       String idempotencyKey,
-      String productId,
+      String targetId,
       String orderedSub,
       String failureReason) {
     this.orderId = ValidationAssert.requireNonBlank("orderId", orderId);
     this.idempotencyKey = ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
-    this.productId = ValidationAssert.requireNonBlank("productId", productId);
+    this.targetId = ValidationAssert.requireNonBlank("targetId", targetId);
     this.orderedSub = ValidationAssert.requireNonBlank("orderedSub", orderedSub);
     this.failureReason =
         failureReason == null || failureReason.isBlank() ? "unknown" : failureReason;
@@ -30,13 +30,13 @@ public class OrderOutboxConfirmPaymentFailureRequest {
   public static OrderOutboxConfirmPaymentFailureRequest of(
       String orderId,
       String idempotencyKey,
-      String productId,
+      String targetId,
       String orderedSub,
       String failureReason) {
     return OrderOutboxConfirmPaymentFailureRequest.builder()
         .orderId(orderId)
         .idempotencyKey(idempotencyKey)
-        .productId(productId)
+        .targetId(targetId)
         .orderedSub(orderedSub)
         .failureReason(failureReason)
         .build();

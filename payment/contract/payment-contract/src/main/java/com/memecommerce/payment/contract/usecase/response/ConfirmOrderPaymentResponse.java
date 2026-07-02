@@ -8,7 +8,7 @@ import lombok.Getter;
 public class ConfirmOrderPaymentResponse {
   private final String paymentId;
   private final String orderId;
-  private final String itemTargetId;
+  private final String targetItemId;
   private final String idempotencyKey;
   private final BigDecimal amount;
   private final String currency;
@@ -24,7 +24,7 @@ public class ConfirmOrderPaymentResponse {
   private ConfirmOrderPaymentResponse(
       String paymentId,
       String orderId,
-      String itemTargetId,
+      String targetItemId,
       String idempotencyKey,
       BigDecimal amount,
       String currency,
@@ -37,7 +37,7 @@ public class ConfirmOrderPaymentResponse {
       String reservationStatus) {
     this.paymentId = paymentId;
     this.orderId = orderId;
-    this.itemTargetId = itemTargetId;
+    this.targetItemId = targetItemId;
     this.idempotencyKey = idempotencyKey;
     this.amount = amount;
     this.currency = currency;
@@ -53,7 +53,7 @@ public class ConfirmOrderPaymentResponse {
   public static ConfirmOrderPaymentResponse failed(
       String paymentId,
       String orderId,
-      String itemTargetId,
+      String targetItemId,
       String idempotencyKey,
       BigDecimal amount,
       String currency,
@@ -65,7 +65,7 @@ public class ConfirmOrderPaymentResponse {
     return of(
         paymentId,
         orderId,
-        itemTargetId,
+        targetItemId,
         idempotencyKey,
         amount,
         currency,
@@ -81,7 +81,7 @@ public class ConfirmOrderPaymentResponse {
   public static ConfirmOrderPaymentResponse of(
       String paymentId,
       String orderId,
-      String itemTargetId,
+      String targetItemId,
       String idempotencyKey,
       BigDecimal amount,
       String currency,
@@ -95,7 +95,7 @@ public class ConfirmOrderPaymentResponse {
     return ConfirmOrderPaymentResponse.builder()
         .paymentId(paymentId)
         .orderId(orderId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .idempotencyKey(idempotencyKey)
         .amount(amount)
         .currency(currency)

@@ -8,7 +8,7 @@ import lombok.Getter;
 public final class CreateOrderCommand {
   private final String id;
   private final String orderedSub;
-  private final String productId;
+  private final String targetId;
   private final Long quantity;
   private final String idempotencyKey;
   private final String paymentKey;

@@ -10,18 +10,18 @@ public class PatchTxnResult {
   private final String orderId;
   private final String idempotencyKey;
   private final Instant expiresAt;
-  private final String productId;
+  private final String targetId;
   private final Long quantity;
   private final String orderStatus;
 
   public static PatchTxnResult of(
       String orderId, String idempotencyKey, long expiresAtMillis,
-      String productId, Long newQty, String orderStatus){
+      String targetId, Long newQty, String orderStatus){
     return PatchTxnResult.builder()
         .orderId(orderId)
         .idempotencyKey(idempotencyKey)
         .expiresAt(Instant.ofEpochMilli(expiresAtMillis))
-        .productId(productId)
+        .targetId(targetId)
         .quantity(newQty)
         .orderStatus(orderStatus)
         .build();
@@ -29,11 +29,11 @@ public class PatchTxnResult {
 
   public static PatchTxnResult of(
       String orderId, String idempotencyKey,
-      String productId, Long newQty, String orderStatus) {
+      String targetId, Long newQty, String orderStatus) {
     return PatchTxnResult.builder()
         .orderId(orderId)
         .idempotencyKey(idempotencyKey)
-        .productId(productId)
+        .targetId(targetId)
         .quantity(newQty)
         .orderStatus(orderStatus)
         .build();

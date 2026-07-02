@@ -5,6 +5,7 @@ import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.port.usecase.command.RefundOrderProviderCommand;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
 import java.math.BigDecimal;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -12,7 +13,7 @@ public class PaymentCompensateApplicationServiceImplV1 {
   private static final String PROVIDER_STATUS_DONE = "DONE";
   private static final String COMPENSATE_TARGET_REASON = "Target payment confirm process failed";
 
-  private final PaymentProviderGatewayServiceV1 paymentProviderGatewayService;
+  private final Supplier<PaymentProviderGatewayServiceV1> paymentProviderGatewayServiceProvider;
 
   public void compensateConfirmTarget(
       ConfirmTargetPaymentRequest request,
@@ -23,7 +24,7 @@ public class PaymentCompensateApplicationServiceImplV1 {
     }
 
     try {
-      paymentProviderGatewayService.refund(
+      paymentProviderGatewayServiceProvider.get().refund(
           RefundOrderProviderCommand.builder()
               .orderId(request.getTargetId())
               .paymentKey(providerResult.getProviderPaymentKey())

@@ -7,7 +7,7 @@ import lombok.Getter;
 @Builder
 public class CancelPaidTxnCommand {
   private final String orderId;
-  private final String productId;
+  private final String targetId;
   private final String orderedSub;
   private final String idempotencyKey;
 
@@ -19,12 +19,12 @@ public class CancelPaidTxnCommand {
   private final long quantity;
 
   public static CancelPaidTxnCommand of(
-      String orderId, String productId, long quantity, String orderedSub,
+      String orderId, String targetId, long quantity, String orderedSub,
       String idempotencyKey, String paymentKey, String cancelReason,
       Long amount) {
     return CancelPaidTxnCommand.builder()
         .orderId(orderId)
-        .productId(productId)
+        .targetId(targetId)
         .quantity(quantity)
         .orderedSub(orderedSub)
         .idempotencyKey(idempotencyKey)

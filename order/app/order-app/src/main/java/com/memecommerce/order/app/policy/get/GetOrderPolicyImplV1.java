@@ -4,7 +4,7 @@ import com.memecommerce.order.app.plan.GetOrderPlan;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.port.usecase.request.GetOrderRequest;
+import com.memecommerce.order.contract.usecase.request.GetOrderRequest;
 
 /** 議고쉶 媛?ν븳 二쇰Ц?몄? ?앸퀎?먯? ?뚯쑀?먮? 湲곗??쇰줈 寃利앺븳?? */
 public class GetOrderPolicyImplV1 implements GetOrderPolicyV1 {

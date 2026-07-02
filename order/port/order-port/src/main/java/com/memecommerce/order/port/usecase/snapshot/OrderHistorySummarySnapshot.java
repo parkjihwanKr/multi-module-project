@@ -3,7 +3,7 @@ package com.memecommerce.order.port.usecase.snapshot;
 import com.memecommerce.order.domain.entity.OrderHistorySummary;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.entity.OrderType;
-import com.memecommerce.order.port.usecase.response.OrderResponseSupport;
+import com.memecommerce.order.port.usecase.support.OrderPortUseCaseSupport;
 import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.Builder;
@@ -37,11 +37,11 @@ public class OrderHistorySummarySnapshot {
     this.itemName = itemName;
     this.itemCoverImageKey = itemCoverImageKey;
     this.status = status.getCode();
-    this.totalPrice = OrderResponseSupport.decimal(totalPrice);
+    this.totalPrice = OrderPortUseCaseSupport.decimal(totalPrice);
     this.quantity = quantity;
-    this.createdAt = OrderResponseSupport.isoInstant(createdAt);
-    this.paidAt = OrderResponseSupport.isoInstant(paidAt);
-    this.updatedAt = OrderResponseSupport.isoInstant(updatedAt);
+    this.createdAt = OrderPortUseCaseSupport.isoInstant(createdAt);
+    this.paidAt = OrderPortUseCaseSupport.isoInstant(paidAt);
+    this.updatedAt = OrderPortUseCaseSupport.isoInstant(updatedAt);
   }
 
   public static OrderHistorySummarySnapshot from(OrderHistorySummary historySummary){

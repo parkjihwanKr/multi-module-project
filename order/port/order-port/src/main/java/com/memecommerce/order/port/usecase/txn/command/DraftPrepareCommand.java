@@ -16,7 +16,7 @@ public class DraftPrepareCommand {
   private final OrderType orderType;
 
   // ?곹뭹
-  private final String productId;
+  private final String targetId;
   private final long quantity;
   private final long amount;
   private final String itemName;
@@ -33,7 +33,7 @@ public class DraftPrepareCommand {
   @Builder
   private DraftPrepareCommand(
       String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, OrderType orderType, String productId, long quantity, long amount,
+      String orderedSub, OrderType orderType, String targetId, long quantity, long amount,
       String itemName, String itemCoverImageKey, String itemOwnerSub, String itemOwnerNickname,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
@@ -43,7 +43,7 @@ public class DraftPrepareCommand {
     ValidationAssert.requireNonBlank("orderedSub", orderedSub);
     ValidationAssert.requireNonNull("orderType", orderType);
 
-    ValidationAssert.requireNonBlank("productId", productId);
+    ValidationAssert.requireNonBlank("targetId", targetId);
     OrderAssert.requirePositiveQuantity(quantity);
     ValidationAssert.requirePositive("amount", amount);
 
@@ -53,7 +53,7 @@ public class DraftPrepareCommand {
     this.orderedSub = orderedSub;
     this.orderType = orderType;
 
-    this.productId = productId;
+    this.targetId = targetId;
     this.quantity = OrderAssert.requirePositiveQuantity(quantity);
     this.amount = amount;
     this.itemName = itemName;
@@ -69,7 +69,7 @@ public class DraftPrepareCommand {
 
   public static DraftPrepareCommand of(
       String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, String productId, long amount, long quantity,
+      String orderedSub, String targetId, long amount, long quantity,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
     return of(
@@ -78,7 +78,7 @@ public class DraftPrepareCommand {
         idempotencyKey,
         orderedSub,
         OrderType.PRODUCT,
-        productId,
+        targetId,
         amount,
         quantity,
         null,
@@ -93,7 +93,7 @@ public class DraftPrepareCommand {
 
   public static DraftPrepareCommand of(
       String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, OrderType orderType, String productId, long amount, long quantity,
+      String orderedSub, OrderType orderType, String targetId, long amount, long quantity,
       String itemName, String itemCoverImageKey, String itemOwnerSub, String itemOwnerNickname,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
@@ -103,7 +103,7 @@ public class DraftPrepareCommand {
         .idempotencyKey(idempotencyKey)
         .orderedSub(orderedSub)
         .orderType(orderType)
-        .productId(productId)
+        .targetId(targetId)
         .amount(amount)
         .quantity(quantity)
         .itemName(itemName)
@@ -119,7 +119,7 @@ public class DraftPrepareCommand {
 
   public static DraftPrepareCommand of(
       String prevOrderId, String currentOrderId, String idempotencyKey,
-      String orderedSub, OrderType orderType, String productId, long amount, long quantity,
+      String orderedSub, OrderType orderType, String targetId, long amount, long quantity,
       String recipientName, String recipientAddress, String recipientPhoneNumber,
       String shippingMemo) {
     return of(
@@ -128,7 +128,7 @@ public class DraftPrepareCommand {
         idempotencyKey,
         orderedSub,
         orderType,
-        productId,
+        targetId,
         amount,
         quantity,
         null,

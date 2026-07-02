@@ -1,7 +1,7 @@
 package com.memecommerce.payment.infra.service;
 
 import com.memecommerce.payment.domain.entity.Payment;
-import com.memecommerce.payment.domain.entity.PaymentTargetType;
+import com.memecommerce.payment.domain.entity.PaymentItemTargetType;
 import com.memecommerce.payment.domain.factory.PaymentFactory;
 import com.memecommerce.payment.port.repository.PaymentAtomicRepositoryV1;
 import com.memecommerce.payment.port.repository.PaymentTxnRepositoryV2;
@@ -27,7 +27,7 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
     Instant now = Instant.now(clock);
 
     Payment payment = paymentFactory.of(
-        command.getItemTargetId(), command.getOrderId(), command.getIdempotencyKey(),
+        command.getTargetItemId(), command.getOrderId(), command.getIdempotencyKey(),
         command.getProductQty(), command.getProvider(), command.getPrice(),
         command.getProviderPaymentKey(), command.getProviderStatus(), now);
 
@@ -39,12 +39,13 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
   @Override
   public Payment createTarget(CreateTargetPaymentCommand command) {
     Instant now = Instant.now(clock);
-    PaymentTargetType targetType = PaymentTargetType.from(command.getTargetType());
+    PaymentItemTargetType targetType = PaymentItemTargetType.from(command.getTargetType());
     Payment payment =
         paymentFactory.target(
             targetType,
             command.getTargetId(),
-            command.getItemTargetId(),
+            command.getTargetItemId(),
+            command.getSub(),
             command.getIdempotencyKey(),
             command.getProductQty(),
             command.getProvider(),
@@ -64,7 +65,7 @@ public class PaymentCommandServiceImplV1 implements PaymentCommandServiceV1 {
   @Override
   public Payment confirmSync(ConfirmPaymentCommand command) {
     Payment payment = paymentFactory.of(
-        command.getOrderId(), command.getItemTargetId(), command.getIdempotencyKey(),
+        command.getOrderId(), command.getTargetItemId(), command.getIdempotencyKey(),
         command.getProvider(), command.getPaymentKey(), command.getProviderMethod(),
         command.getCurrency(), command.getAmount(), command.getApprovedAt(),
         command.getRawReceipt(), command.getProductQty());

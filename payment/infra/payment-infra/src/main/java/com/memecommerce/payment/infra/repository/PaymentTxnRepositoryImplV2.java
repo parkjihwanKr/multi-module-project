@@ -3,7 +3,7 @@ package com.memecommerce.payment.infra.repository;
 import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.domain.entity.PaymentStatus;
-import com.memecommerce.payment.domain.entity.PaymentTargetType;
+import com.memecommerce.payment.domain.entity.PaymentItemTargetType;
 import com.memecommerce.payment.domain.entity.RefundStatus;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
@@ -90,7 +90,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
 
     PaymentOutbox outbox =
         PaymentOutbox.newPaymentConfirmed(
-            payment.getId(), payment.getTargetType().getCode(), payment.getTargetId());
+            payment.getId(), payment.getItemTargetType().getCode(), payment.getTargetItemId(), payment.getTargetId());
 
     Put putOutbox = Put.builder()
         .tableName(outboxTable)
@@ -166,7 +166,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
       dynamoDbClient.transactWriteItems(req);
 
     } catch (ConditionalCheckFailedException | TransactionCanceledException ex) {
-      // ??�? 泥섎??�?��??硫깅�?, ?곹깭媛 ??�긽????�쫫
+      // ??占? 筌ｌ꼶??占?占쏙옙??筌롪퉭占?, ?怨밴묶揶쎛 ??占쎄맒????占쎌カ
       throw new PaymentCustomException(PaymentExceptionCode.CONFLICT);
     }
   }
@@ -175,7 +175,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
   public Payment refund(RefundPaymentTxnCommand cmd) {
     validator.validRefund(cmd);
 
-    // 1) ??�텋
+    // 1) ??占쏀뀑
     Map<String, String> keys = getRefundAttributeKeys();
     Map<String, AttributeValue> values = refundAttributeValues(cmd);
 
@@ -198,7 +198,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
 
       dynamoDbClient.transactWriteItems(req);
 
-      // 4) 諛섑???理쒖??Order 議고??(TransactWrite??ALL_NEW 諛섑???�덇?)
+      // 4) 獄쏆꼹???筌ㅼ뮇??Order 鈺곌퀬??(TransactWrite??ALL_NEW 獄쏆꼹???占쎈뜃?)
       Map<String, AttributeValue> items = dynamoDbClient.getItem(g -> g
               .tableName(paymentTable)
               .key(Map.of(PaymentDdbSchema.FIELD_ID, s(orderPaymentId(cmd.getOrderId())))))
@@ -237,24 +237,27 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
 
     // PK
     m.put(PaymentDdbSchema.FIELD_ID, s(p.getId()));
-    if (p.getTargetType() != null) {
-      m.put(PaymentDdbSchema.FIELD_TARGET_TYPE, s(p.getTargetType().getCode()));
+    if (p.getItemTargetType() != null) {
+      m.put(PaymentDdbSchema.FIELD_ITEM_TARGET_TYPE, s(p.getItemTargetType().getCode()));
     }
     if (!isBlank(p.getTargetId())) {
       m.put(PaymentDdbSchema.FIELD_TARGET_ID, s(p.getTargetId()));
     }
+    if (!isBlank(p.getSub())) {
+      m.put(PaymentDdbSchema.FIELD_SUB, s(p.getSub()));
+    }
 
-    // status / timestamps / ver (踰꾩??? Enhanced ?꾩슜??�?�?low-level put?�?��??吏곸???명똿 ????�뒗 ?몄씠 ??�쟾)
+    // status / timestamps / ver (甕곌쑴??? Enhanced ?袁⑹뒠??占?占?low-level put?占?占쏙옙??筌욊낯???紐낅샒 ????占쎈뮉 ?紐꾩뵠 ??占쎌읈)
     if (p.getStatus() != null) m.put(PaymentDdbSchema.FIELD_STATUS, s(p.getStatus().name()));
     putInstantAsEpochMillis(m, PaymentDdbSchema.FIELD_CREATED_AT, p.getCreatedAt());
     putInstantAsEpochMillis(m, PaymentDdbSchema.FIELD_UPDATED_AT, p.getUpdatedAt());
     m.put(PaymentDdbSchema.FIELD_VER, n(defaultVer(p.getVer())));
 
     // product
-    if (!isBlank(p.getItemTargetId()))
-      m.put(PaymentDdbSchema.FIELD_ITEM_TARGET_ID, s(p.getItemTargetId()));
-    if (p.getproductQty() != null)
-      m.put(PaymentDdbSchema.FIELD_PRODUCT_QTY, n(p.getproductQty()));
+    if (!isBlank(p.getTargetItemId()))
+      m.put(PaymentDdbSchema.FIELD_TARGET_ITEM_ID, s(p.getTargetItemId()));
+    if (p.getProductQty() != null)
+      m.put(PaymentDdbSchema.FIELD_PRODUCT_QTY, n(p.getProductQty()));
 
     // ledger
     if (p.getAmount() != null)
@@ -277,7 +280,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
       m.put(PaymentDdbSchema.FIELD_PROVIDER_STATUS, s(p.getProviderStatusCode()));
     putInstantAsEpochMillis(m, PaymentDdbSchema.FIELD_APPROVED_AT, p.getApprovedAt());
 
-    // refund fields (??�쑝�?????
+    // refund fields (??占쎌몵占?????
     if (p.getRefundStatus() != null) {
       m.put(PaymentDdbSchema.FIELD_REFUND_STATUS, s(p.getRefundStatus().name()));
     }
@@ -351,7 +354,7 @@ public class PaymentTxnRepositoryImplV2 implements PaymentTxnRepositoryV2 {
     if (orderId != null && orderId.contains("#")) {
       return orderId;
     }
-    return PaymentTargetType.paymentId(PaymentTargetType.ORDER, orderId);
+    return "ORDER#" + orderId;
   }
 
   private Map<String, AttributeValue> pkOutbox(String outboxId) {

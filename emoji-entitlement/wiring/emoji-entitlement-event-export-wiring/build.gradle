@@ -1,0 +1,9 @@
+dependencies {
+    implementation project(":emoji-entitlement:port:emoji-entitlement-event-export")
+    implementation project(":emoji-entitlement:infra:emoji-entitlement-ddb-infra")
+    implementation project(":emoji-entitlement:infra:emoji-entitlement-event-export-infra")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

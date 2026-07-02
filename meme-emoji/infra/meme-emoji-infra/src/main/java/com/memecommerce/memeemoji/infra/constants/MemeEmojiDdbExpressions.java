@@ -139,8 +139,6 @@ public final class MemeEmojiDdbExpressions {
 
   public static String updateRefundMemeEmoji() {
     return "SET "
-        + MemeEmojiDdbTokens.NAME_STATUS + " = " + MemeEmojiDdbTokens.VALUE_STATUS
-        + ", "
         + MemeEmojiDdbTokens.NAME_REFUND_REASON + " = " + MemeEmojiDdbTokens.VALUE_REFUND_REASON
         + ", "
         + MemeEmojiDdbTokens.NAME_UPDATED_AT + " = " + MemeEmojiDdbTokens.VALUE_UPDATED_AT
@@ -157,8 +155,9 @@ public final class MemeEmojiDdbExpressions {
         + MemeEmojiDdbTokens.VALUE_FALSE
         + " AND " + MemeEmojiDdbTokens.NAME_VER + " = "
         + MemeEmojiDdbTokens.VALUE_EXPECTED_VER
-        + " AND " + MemeEmojiDdbTokens.NAME_STATUS + " <> "
-        + MemeEmojiDdbTokens.VALUE_STATUS;
+        + " AND attribute_not_exists("
+        + MemeEmojiDdbTokens.NAME_REFUND_REASON
+        + ")";
   }
 
   public static String conditionCreateMemeEmoji() {
@@ -466,7 +465,6 @@ public final class MemeEmojiDdbExpressions {
 
   public static Map<String, String> namesForRefund() {
     Map<String, String> names = new LinkedHashMap<>();
-    names.put(MemeEmojiDdbTokens.NAME_STATUS, MemeEmojiDdbSchema.FIELD_STATUS);
     names.put(MemeEmojiDdbTokens.NAME_REFUND_REASON, MemeEmojiDdbSchema.FIELD_REFUND_REASON);
     names.put(MemeEmojiDdbTokens.NAME_IS_DELETED, MemeEmojiDdbSchema.FIELD_IS_DELETED);
     names.put(MemeEmojiDdbTokens.NAME_UPDATED_AT, MemeEmojiDdbSchema.FIELD_UPDATED_AT);

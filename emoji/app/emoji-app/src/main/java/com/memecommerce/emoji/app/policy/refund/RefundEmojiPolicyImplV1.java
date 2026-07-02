@@ -31,10 +31,6 @@ public class RefundEmojiPolicyImplV1 implements RefundEmojiPolicy {
       throw new EmojiCustomException(EmojiExceptionCode.ALREADY_DELETED_ITEM);
     }
 
-    if (EmojiPackStatus.REFUNDED.equals(before.getStatus())) {
-      throw new EmojiCustomException(EmojiExceptionCode.INVALID_ARGUMENT, "already refunded");
-    }
-
     if (!REFUNDABLE_STATUSES.contains(before.getStatus())) {
       throw new EmojiCustomException(
           EmojiExceptionCode.INVALID_ARGUMENT,

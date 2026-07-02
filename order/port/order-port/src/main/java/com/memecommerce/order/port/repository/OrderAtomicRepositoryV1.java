@@ -11,5 +11,6 @@ public interface OrderAtomicRepositoryV1 {
   Order markCancelled(Order order);
   void markDeleted(Order order);
   Order markPaidIfAwaitingPayment(String orderId);
+  Order markStatusIfAwaitingPayment(String orderId, String nextStatus);
   void softDeleteOrRestore(DeleteRestoreCommand command, Instant now);
 }
