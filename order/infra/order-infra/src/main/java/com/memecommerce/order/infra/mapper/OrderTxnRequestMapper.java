@@ -9,11 +9,11 @@ import com.memecommerce.order.domain.entity.OrderHistorySummary;
 import com.memecommerce.order.domain.entity.OrderProductDailySummary;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.entity.OrderSummary;
-import com.memecommerce.order.infra.constants.OrderDdbExpressions;
-import com.memecommerce.order.infra.constants.OrderDdbSchema;
-import com.memecommerce.order.infra.constants.OrderDdbTokens;
-import com.memecommerce.order.infra.outbox.OrderOutboxStatus;
-import com.memecommerce.order.infra.outbox.OrderOutboxType;
+import com.memecommerce.order.infra.ddb.constants.OrderDdbExpressions;
+import com.memecommerce.order.infra.ddb.schema.OrderDdbSchema;
+import com.memecommerce.order.infra.ddb.constants.OrderDdbTokens;
+import com.memecommerce.order.infra.ddb.outbox.OrderOutboxStatus;
+import com.memecommerce.order.infra.ddb.outbox.OrderOutboxType;
 import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderCommand;
 import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
@@ -53,7 +53,7 @@ public final class OrderTxnRequestMapper {
     item.put(OrderDdbSchema.FIELD_ID, s(historySummaryId(command.getCurrentOrderId())));
     item.put(OrderDdbSchema.FIELD_ORDERED_SUB, s(command.getOrderedSub()));
     item.put(OrderDdbSchema.FIELD_ORDER_TYPE, s(command.getOrderType().getCode()));
-    item.put(OrderDdbSchema.FIELD_TARGET_ID, s(command.getProductId()));
+    item.put(OrderDdbSchema.FIELD_TARGET_ID, s(command.getTargetId()));
     item.put(OrderDdbSchema.FIELD_ITEM_NAME, nullableString(command.getItemName()));
     item.put(OrderDdbSchema.FIELD_ITEM_COVER_IMAGE_KEY, nullableString(command.getItemCoverImageKey()));
     item.put(OrderDdbSchema.FIELD_STATUS, s(OrderStatus.PAYMENT_PENDING.getCode()));
@@ -136,6 +136,11 @@ public final class OrderTxnRequestMapper {
 
   public static Update buildMarkPaidIfAwaitingPaymentUpdate(
       String orderTable, String orderId, Instant now) {
+    return buildMarkStatusIfAwaitingPaymentUpdate(orderTable, orderId, OrderStatus.PAID, now);
+  }
+
+  public static Update buildMarkStatusIfAwaitingPaymentUpdate(
+      String orderTable, String orderId, OrderStatus targetStatus, Instant now) {
     return Update.builder()
         .tableName(orderTable)
         .key(Map.of(OrderDdbSchema.FIELD_ID, s(orderId)))
@@ -146,7 +151,7 @@ public final class OrderTxnRequestMapper {
             OrderDdbTokens.NAME_PAID_AT, OrderDdbSchema.FIELD_PAID_AT,
             OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT)))
         .expressionAttributeValues(withVersionValues(Map.of(
-            OrderDdbTokens.VALUE_PAID, s(OrderStatus.PAID.getCode()),
+            OrderDdbTokens.VALUE_PAID, s(targetStatus.getCode()),
             OrderDdbTokens.VALUE_PREPARE, s(OrderStatus.PREPARE.getCode()),
             OrderDdbTokens.VALUE_PAYMENT_PENDING, s(OrderStatus.PAYMENT_PENDING.getCode()),
             OrderDdbTokens.VALUE_PAID_AT, n(now.toEpochMilli()),
@@ -157,6 +162,11 @@ public final class OrderTxnRequestMapper {
 
   public static Update buildMarkPaidOrderHistorySummaryUpdate(
       String orderTable, String orderId, Instant now) {
+    return buildMarkOrderHistorySummaryStatusUpdate(orderTable, orderId, OrderStatus.PAID, now);
+  }
+
+  public static Update buildMarkOrderHistorySummaryStatusUpdate(
+      String orderTable, String orderId, OrderStatus targetStatus, Instant now) {
     return Update.builder()
         .tableName(orderTable)
         .key(Map.of(OrderDdbSchema.FIELD_ID, s(historySummaryId(orderId))))
@@ -171,7 +181,7 @@ public final class OrderTxnRequestMapper {
             OrderDdbTokens.NAME_PAID_AT, OrderDdbSchema.FIELD_PAID_AT,
             OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT))
         .expressionAttributeValues(Map.of(
-            OrderDdbTokens.VALUE_PAID, s(OrderStatus.PAID.getCode()),
+            OrderDdbTokens.VALUE_PAID, s(targetStatus.getCode()),
             OrderDdbTokens.VALUE_PAID_AT, n(now.toEpochMilli()),
             OrderDdbTokens.VALUE_UPDATED_AT, n(now.toEpochMilli())))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
@@ -246,7 +256,7 @@ public final class OrderTxnRequestMapper {
     Map<String, AttributeValue> rawValues = new HashMap<>();
     rawValues.put(OrderDdbTokens.VALUE_SUB, s(command.getOrderedSub()));
     rawValues.put(OrderDdbTokens.VALUE_IDEMPOTENCY_KEY, s(command.getIdempotencyKey()));
-    rawValues.put(OrderDdbTokens.VALUE_TARGET_ID, s(command.getProductId()));
+    rawValues.put(OrderDdbTokens.VALUE_TARGET_ID, s(command.getTargetId()));
     rawValues.put(OrderDdbTokens.VALUE_PAYMENT_PENDING, s(OrderStatus.PAYMENT_PENDING.getCode()));
     rawValues.put(OrderDdbTokens.VALUE_PREPARE, s(OrderStatus.PREPARE.getCode()));
     rawValues.put(OrderDdbTokens.VALUE_QUANTITY, n(command.getQuantity()));
@@ -476,6 +486,7 @@ public final class OrderTxnRequestMapper {
     Map<String, AttributeValue> values = withVersionValues(Map.of(
         OrderDdbTokens.VALUE_REFUNDING, s(OrderStatus.REFUNDING.getCode()),
         OrderDdbTokens.VALUE_SHIPPING, s(OrderStatus.SHIPPING.getCode()),
+        OrderDdbTokens.VALUE_COMPLETED, s(OrderStatus.COMPLETED.getCode()),
         OrderDdbTokens.VALUE_PAID, s(OrderStatus.PAID.getCode()),
         OrderDdbTokens.VALUE_CANCEL_CODE, s(command.getReasonCode()),
         OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli()),
@@ -507,17 +518,20 @@ public final class OrderTxnRequestMapper {
       String orderOutboxTable, RefundSyncOrderCommand command, String outboxId, Instant now) {
     return Put.builder()
         .tableName(orderOutboxTable)
-        .item(Map.of(
-            OrderDdbSchema.OUTBOX_FIELD_ID, s(outboxId),
-            OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, s(command.getOrderId()),
-            OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, s(command.getIdempotencyKey()),
-            OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, s(command.getProductId()),
-            OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, s(command.getSub()),
-            OrderDdbSchema.OUTBOX_FIELD_TYPE, s(OrderOutboxType.TYPE_REFUND_REQUESTED.getCode()),
-            OrderDdbSchema.OUTBOX_FIELD_STATUS, s(OrderOutboxStatus.PENDING.getCode()),
-            OrderDdbSchema.OUTBOX_FIELD_RETRY_COUNT, n(0),
-            OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, n(now.toEpochMilli()),
-            OrderDdbSchema.OUTBOX_FIELD_UPDATED_AT, n(now.toEpochMilli())))
+        .item(Map.ofEntries(
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_ID, s(outboxId)),
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, s(command.getOrderId())),
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, s(command.getIdempotencyKey())),
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_TARGET_TYPE, s(command.getTargetType())),
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, s(command.getTargetId())),
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_QTY, n(command.getQuantity())),
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, s(command.getSub())),
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_REASON_CODE, s(command.getReasonCode())),
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_TYPE, s(OrderOutboxType.TYPE_REFUND_REQUESTED.getCode())),
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_STATUS, s(OrderOutboxStatus.PENDING.getCode())),
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_RETRY_COUNT, n(0)),
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, n(now.toEpochMilli())),
+            Map.entry(OrderDdbSchema.OUTBOX_FIELD_UPDATED_AT, n(now.toEpochMilli()))))
         .conditionExpression(OrderDdbExpressions.CONDITION_ATTRIBUTE_NOT_EXISTS_ID_NAME)
         .expressionAttributeNames(Map.of(OrderDdbTokens.NAME_ID, OrderDdbSchema.OUTBOX_FIELD_ID))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
@@ -615,6 +629,7 @@ public final class OrderTxnRequestMapper {
       case PAID -> OrderDdbSchema.FIELD_PAID_COUNT;
       case SHIPPING -> OrderDdbSchema.FIELD_SHIPPING_COUNT;
       case COMPLETED -> OrderDdbSchema.FIELD_COMPLETED_COUNT;
+      case CONFIRMED -> OrderDdbSchema.FIELD_CONFIRMED_COUNT;
       case REJECTED -> OrderDdbSchema.FIELD_REJECTED_COUNT;
       case REFUNDING -> OrderDdbSchema.FIELD_REFUNDING_COUNT;
       case CANCELLED -> OrderDdbSchema.FIELD_CANCELLED_COUNT;

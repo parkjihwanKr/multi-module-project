@@ -14,7 +14,7 @@ public class PrepareTxnCommand {
   private final PrepareMode mode;
   private final String orderId;
   private final String idempotencyKey;
-  private final String productId;
+  private final String targetId;
   private final long quantity;
   private final String orderedSub;
   private final Duration holdTtl;
@@ -32,14 +32,14 @@ public class PrepareTxnCommand {
 
   @Builder
   private PrepareTxnCommand(
-      PrepareMode mode, String orderId, String idempotencyKey, String productId,
+      PrepareMode mode, String orderId, String idempotencyKey, String targetId,
       long quantity, String orderedSub, Duration holdTtl,
       Boolean useProfileShippingInfo, String recipientName,
       String recipientPhoneNumber, String recipientAddress, String shippingMemo,
       String prevOrderId, long prevQuantity, String expectedPrevIdempotencyKey,
       String itemOwnerSub, String itemOwnerNickname) {
     ValidationAssert.requireNonNull("mode", mode);
-    ValidationAssert.requireNonBlank("productId", productId);
+    ValidationAssert.requireNonBlank("targetId", targetId);
     OrderAssert.requirePositiveQuantity(quantity);
     ValidationAssert.requireNonBlank("orderedSub", orderedSub);
 
@@ -79,7 +79,7 @@ public class PrepareTxnCommand {
         idempotencyKey == null
             ? null
             : OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
-    this.productId = productId;
+    this.targetId = targetId;
     this.quantity = OrderAssert.requirePositiveQuantity(quantity);
     this.orderedSub = orderedSub;
     this.holdTtl = holdTtl;

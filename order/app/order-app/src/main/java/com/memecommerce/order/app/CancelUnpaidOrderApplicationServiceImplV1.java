@@ -1,75 +1,94 @@
 package com.memecommerce.order.app;
 
-import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
-import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
-import com.memecommerce.inventory.port.usecase.snapshot.InventorySnapshot;
+import com.memecommerce.inventory.port.event.export.command.CompensatePrepareInventoryEventCommand;
+import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
 import com.memecommerce.order.app.plan.CancelOrderPlan;
 import com.memecommerce.order.app.policy.OrderPolicies;
+import com.memecommerce.order.contract.app.CancelUnpaidOrderApplicationServiceV1;
+import com.memecommerce.order.contract.usecase.request.CancelOrderRequest;
+import com.memecommerce.order.contract.usecase.response.CancelOrderResponse;
 import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
-import com.memecommerce.order.port.app.CancelUnpaidOrderApplicationServiceV1;
+import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;
 import com.memecommerce.order.port.service.OrderQueryServiceV1;
-import com.memecommerce.order.port.usecase.request.CancelOrderRequest;
-import com.memecommerce.order.port.usecase.response.CancelOrderResponse;
-import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
-import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
+import com.memecommerce.reservation.port.export.event.command.ReleaseInventoryReservationEventCommand;
+import com.memecommerce.reservation.port.export.event.service.InventoryReservationEventOutboundPortV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
-import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class CancelUnpaidOrderApplicationServiceImplV1 implements
-    CancelUnpaidOrderApplicationServiceV1 {
+public class CancelUnpaidOrderApplicationServiceImplV1
+    implements CancelUnpaidOrderApplicationServiceV1 {
   private final UserQueryOutboundPortV1 userOutboundPort;
   private final OrderQueryServiceV1 orderQueryService;
   private final OrderPolicies policies;
   private final OrderCommandServiceV1 orderCommandService;
-  private final InventoryReservationCommandOutboundPortV1 inventoryReservationCommandOutboundPort;
-  private final InventoryCommandOutboundPortV1 inventoryCommandOutboundPort;
-  private final InventoryQueryOutboundPortV1 inventoryQueryOutboundPort;
+  private final InventoryEventOutboundPortV1 inventoryEventOutboundPort;
+  private final InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort;
 
   @Override
   public CancelOrderResponse cancel(CancelOrderRequest request) {
+    // 1) 사용자 검증 및 주문 조회
     userOutboundPort.validateUserOrThrow(request.getOrderedSub());
+    Order order =
+        orderQueryService.getPrepareOrderByIdAndOrderedSub(
+            request.getId(), request.getOrderedSub());
 
-    Order order = orderQueryService.getPrepareOrderByIdAndOrderedSub(request.getId(), request.getOrderedSub());
+    // 2) 이미 취소된 주문은 멱등 성공으로 반환
     if (order.getStatus().equals(OrderStatus.CANCELLED)) {
-      OrderAssert.assertMatchedIdempotencyKey(order.getIdempotencyKey(), request.getIdempotencyKey());
-      completeCancellationResources(order);
-      return CancelOrderResponse.from(order);
+      OrderAssert.assertMatchedIdempotencyKey(
+          order.getIdempotencyKey(), request.getIdempotencyKey());
+      return CancelOrderResponse.of(
+          order.getId(),
+          request.getTargetType(),
+          request.getTargetId(),
+          order.getQuantity(),
+          order.getItemOwnerSub(),
+          order.getOrderedSub(),
+          order.getIdempotencyKey(),
+          order.getStatus().getCode());
     }
 
+    // 3) 주문 취소 후 상품 재고/예약 해제를 outbox로 위임
     CancelOrderPlan plan = policies.planCancel(request, order);
     Order cancelled = orderCommandService.cancel(plan.getTxnCommand());
-    completeCancellationResources(cancelled);
-    return CancelOrderResponse.from(cancelled);
+    publishProductInventoryReleaseOutbox(cancelled, request.getIdempotencyKey());
+
+    return CancelOrderResponse.of(
+        cancelled.getId(),
+        request.getTargetType(),
+        request.getTargetId(),
+        cancelled.getQuantity(),
+        cancelled.getItemOwnerSub(),
+        cancelled.getOrderedSub(),
+        cancelled.getIdempotencyKey(),
+        cancelled.getStatus().getCode());
   }
 
-  private void completeCancellationResources(Order cancelled) {
-    releaseReservationIfNeeded(cancelled);
-    releaseInventoryIfNeeded(cancelled);
-  }
-
-  private void releaseReservationIfNeeded(Order cancelled) {
-    inventoryReservationCommandOutboundPort.release(
-        HoldInventoryReservationCommand.of(
-            null,
-            cancelled.getId(),
-            cancelled.getTargetId(),
-            cancelled.getQuantity(),
-            Duration.ofMinutes(10),
-            cancelled.getOrderedSub(),
-            cancelled.getIdempotencyKey()));
-  }
-
-  private void releaseInventoryIfNeeded(Order cancelled) {
-    InventorySnapshot inventory = inventoryQueryOutboundPort.getById(cancelled.getTargetId());
-    long reservedQty = inventory.getReservedQty() == null ? 0L : inventory.getReservedQty();
-    if (reservedQty < cancelled.getQuantity()) {
+  private void publishProductInventoryReleaseOutbox(Order order, String idempotencyKey) {
+    if (order.getOrderType() != OrderType.PRODUCT) {
       return;
     }
-    inventoryCommandOutboundPort.release(cancelled.getTargetId(), cancelled.getQuantity());
+
+    inventoryEventOutboundPort.compensatePrepare(
+        CompensatePrepareInventoryEventCommand.of(
+            order.getId(),
+            order.getTargetId(),
+            order.getOrderedSub(),
+            idempotencyKey,
+            order.getQuantity(),
+            "INCREASE_RESERVED",
+            order.getQuantity(),
+            false,
+            false));
+    inventoryReservationEventOutboundPort.release(
+        ReleaseInventoryReservationEventCommand.of(
+            order.getId(),
+            order.getTargetId(),
+            order.getOrderedSub(),
+            idempotencyKey,
+            order.getQuantity()));
   }
 }

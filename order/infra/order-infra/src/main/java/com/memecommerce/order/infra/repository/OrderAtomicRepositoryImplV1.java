@@ -4,16 +4,19 @@ import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.infra.constants.OrderDdbExpressions;
-import com.memecommerce.order.infra.constants.OrderDdbSchema;
-import com.memecommerce.order.infra.constants.OrderDdbTokens;
-import com.memecommerce.order.infra.mapper.OrderItemMapper;
+import com.memecommerce.order.infra.ddb.constants.OrderDdbExpressions;
+import com.memecommerce.order.infra.ddb.schema.OrderDdbSchema;
+import com.memecommerce.order.infra.ddb.constants.OrderDdbTokens;
+import com.memecommerce.order.infra.ddb.supoort.OrderRepositorySupport;
+import com.memecommerce.order.infra.ddb.mapper.OrderItemMapper;
 import com.memecommerce.order.infra.mapper.OrderTxnRequestMapper;
 import com.memecommerce.order.infra.validator.OrderValidator;
 import com.memecommerce.order.port.repository.OrderAtomicRepositoryV1;
 import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -122,8 +125,10 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
         OrderDdbExpressions.CONDITION_MARK_DELETED_ALLOWED,
         Map.of(OrderDdbTokens.NAME_STATUS, OrderDdbSchema.FIELD_STATUS),
         Map.of(
-            OrderDdbTokens.VALUE_COMPLETED,
-            AttributeValue.fromS(OrderStatus.COMPLETED.getCode()),
+            OrderDdbTokens.VALUE_CONFIRMED,
+            AttributeValue.fromS(OrderStatus.CONFIRMED.getCode()),
+            OrderDdbTokens.VALUE_CANCELLED,
+            AttributeValue.fromS(OrderStatus.CANCELLED.getCode()),
             OrderDdbTokens.VALUE_REFUNDED,
             AttributeValue.fromS(OrderStatus.REFUNDED.getCode()),
             OrderDdbTokens.VALUE_REJECTED,
@@ -132,7 +137,15 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
 
   @Override
   public Order markPaidIfAwaitingPayment(String orderId) {
+    return markStatusIfAwaitingPayment(orderId, OrderStatus.PAID.getCode());
+  }
+
+  @Override
+  public Order markStatusIfAwaitingPayment(String orderId, String nextStatus) {
     validator.validateId(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, orderId);
+    OrderStatus targetStatus =
+        OrderStatus.findByCodeOrName(nextStatus)
+            .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.INVALID_STATUS));
     Instant now = Instant.now();
 
     try {
@@ -141,33 +154,36 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
         throw new OrderCustomException(OrderExceptionCode.NOT_FOUND);
       }
 
-      dynamoDbClient.transactWriteItems(
-          TransactWriteItemsRequest.builder()
-              .transactItems(
-                  TransactWriteItem.builder()
-                      .update(OrderTxnRequestMapper.buildMarkPaidIfAwaitingPaymentUpdate(
-                          tableName, orderId, now))
-                      .build(),
-                  TransactWriteItem.builder()
-                      .update(OrderTxnRequestMapper.buildMarkPaidOrderHistorySummaryUpdate(
-                          tableName, orderId, now))
-                      .build(),
-                  TransactWriteItem.builder()
-                      .update(OrderTxnRequestMapper.buildOrderSummaryStatusTransitionUpdate(
-                          tableName,
-                          before.getOrderedSub(),
-                          before.getStatus(),
-                          OrderStatus.PAID,
-                          now))
-                      .build(),
-                  TransactWriteItem.builder()
-                      .update(OrderTxnRequestMapper.buildProductDailyPaidSummaryUpdate(
-                          tableName,
-                          before.getTargetId(),
-                          now,
-                          now))
-                      .build())
+      List<TransactWriteItem> items = new ArrayList<>();
+      items.add(
+          TransactWriteItem.builder()
+              .update(
+                  OrderTxnRequestMapper.buildMarkStatusIfAwaitingPaymentUpdate(
+                      tableName, orderId, targetStatus, now))
               .build());
+      items.add(
+          TransactWriteItem.builder()
+              .update(
+                  OrderTxnRequestMapper.buildMarkOrderHistorySummaryStatusUpdate(
+                      tableName, orderId, targetStatus, now))
+              .build());
+      items.add(
+          TransactWriteItem.builder()
+              .update(
+                  OrderTxnRequestMapper.buildOrderSummaryStatusTransitionUpdate(
+                      tableName, before.getOrderedSub(), before.getStatus(), targetStatus, now))
+              .build());
+      if (targetStatus == OrderStatus.PAID) {
+        items.add(
+            TransactWriteItem.builder()
+                .update(
+                    OrderTxnRequestMapper.buildProductDailyPaidSummaryUpdate(
+                        tableName, before.getTargetId(), now, now))
+                .build());
+      }
+
+      dynamoDbClient.transactWriteItems(
+          TransactWriteItemsRequest.builder().transactItems(items).build());
 
       Order current = findCurrent(orderId);
       if (current == null) {
@@ -177,7 +193,7 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
 
     } catch (TransactionCanceledException | ConditionalCheckFailedException ex) {
       Order current = findCurrent(orderId);
-      if (current != null && current.getStatus() == OrderStatus.PAID) {
+      if (current != null && current.getStatus() == targetStatus) {
         return current;
       }
       throw new OrderCustomException(OrderExceptionCode.CONFLICT);
@@ -212,6 +228,7 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
     Map<String, String> names = new HashMap<>();
     names.put(OrderDdbTokens.NAME_DELETED_AT, OrderDdbSchema.FIELD_DELETED_AT);
     names.put(OrderDdbTokens.NAME_IS_DELETED, OrderDdbSchema.FIELD_IS_DELETED);
+    names.put(OrderDdbTokens.NAME_STATUS, OrderDdbSchema.FIELD_STATUS);
     names.put(OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT);
     names.put(OrderDdbTokens.NAME_VER, OrderDdbSchema.FIELD_VER);
 
@@ -224,6 +241,10 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
     values.put(
         OrderDdbTokens.VALUE_EXPECTED_VER,
         AttributeValue.fromN(Long.toString(command.getExpectedVer())));
+    values.put(OrderDdbTokens.VALUE_CONFIRMED, AttributeValue.fromS(OrderStatus.CONFIRMED.getCode()));
+    values.put(OrderDdbTokens.VALUE_CANCELLED, AttributeValue.fromS(OrderStatus.CANCELLED.getCode()));
+    values.put(OrderDdbTokens.VALUE_REFUNDED, AttributeValue.fromS(OrderStatus.REFUNDED.getCode()));
+    values.put(OrderDdbTokens.VALUE_REJECTED, AttributeValue.fromS(OrderStatus.REJECTED.getCode()));
     values.put(OrderDdbTokens.VALUE_VER_INCREMENT, AttributeValue.fromN("1"));
 
     UpdateItemRequest.Builder builder =
@@ -239,6 +260,8 @@ public class OrderAtomicRepositoryImplV1 implements OrderAtomicRepositoryV1 {
           AttributeValue.fromN(Long.toString(now.toEpochMilli())));
       builder.conditionExpression(
           OrderDdbExpressions.CONDITION_SOFT_DELETE_ALLOWED
+              + " AND "
+              + OrderDdbExpressions.CONDITION_MARK_DELETED_ALLOWED
               + " AND "
               + OrderDdbExpressions.CONDITION_VERSION_MATCH);
       builder.updateExpression(OrderDdbExpressions.UPDATE_SET_SOFT_DELETE_FIELDS);

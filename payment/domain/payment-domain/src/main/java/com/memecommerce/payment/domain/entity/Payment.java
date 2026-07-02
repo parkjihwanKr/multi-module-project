@@ -4,18 +4,20 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 public final class Payment {
-  // targetType + targetId
-  // PROMOTION#promotionId, ORDER#orderId, MEME_EMOJI#memeEmojiId, EMOJI#emojiId
+  // ORDER#orderId
   private final String id;
-  // PROMOTION#, PRODUCT#, MEME_EMOJI#, EMOJI#
-  private final PaymentTargetType targetType;
+  // PRODUCT, PROMOTION, EMOJI, MEME_EMOJI
+  private final PaymentItemTargetType itemTargetType;
+  // orderId
   private final String targetId;
+  private final String sub;
   private final PaymentStatus status;
   private final Instant createdAt;
   private final Instant updatedAt;
   private final Long ver;
 
-  private final String itemTargetId;
+  // productId, promotionId, emojiId, memeEmojiId
+  private final String targetItemId;
   private final Long productQty;
 
   private final BigDecimal amount;
@@ -37,13 +39,14 @@ public final class Payment {
 
   public Payment(
       String id,
-      PaymentTargetType targetType,
+      PaymentItemTargetType itemTargetType,
       String targetId,
+      String sub,
       PaymentStatus status,
       Instant createdAt,
       Instant updatedAt,
       Long ver,
-      String itemTargetId,
+      String targetItemId,
       Long productQty,
       BigDecimal amount,
       String currency,
@@ -61,13 +64,14 @@ public final class Payment {
       String refundReason
   ) {
     this.id = id;
-    this.targetType = targetType;
+    this.itemTargetType = itemTargetType;
     this.targetId = targetId;
+    this.sub = sub;
     this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
     this.ver = ver;
-    this.itemTargetId = itemTargetId;
+    this.targetItemId = targetItemId;
     this.productQty = productQty;
     this.amount = amount;
     this.currency = currency;
@@ -89,12 +93,16 @@ public final class Payment {
     return id;
   }
 
-  public PaymentTargetType getTargetType() {
-    return targetType;
+  public PaymentItemTargetType getItemTargetType() {
+    return itemTargetType;
   }
 
   public String getTargetId() {
     return targetId;
+  }
+
+  public String getSub() {
+    return sub;
   }
 
   public PaymentStatus getStatus() {
@@ -113,20 +121,10 @@ public final class Payment {
     return ver;
   }
 
-  public String getItemTargetId() {
-    return itemTargetId;
+  public String getTargetItemId() {
+    return targetItemId;
   }
 
-  /**
-   * 기존 호출부 호환을 위해 레거시 getter 이름을 유지한다.
-   */
-  public Long getproductQty() {
-    return productQty;
-  }
-
-  /**
-   * 신규 코드에서 사용할 수 있는 정상 JavaBean 스타일 getter.
-   */
   public Long getProductQty() {
     return productQty;
   }
@@ -198,13 +196,14 @@ public final class Payment {
   public Builder toBuilder() {
     return builder()
         .id(id)
-        .targetType(targetType)
+        .itemTargetType(itemTargetType)
         .targetId(targetId)
+        .sub(sub)
         .status(status)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
         .ver(ver)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .productQty(productQty)
         .amount(amount)
         .currency(currency)
@@ -224,14 +223,15 @@ public final class Payment {
 
   public static final class Builder {
     private String id;
-    private PaymentTargetType targetType;
+    private PaymentItemTargetType itemTargetType;
     private String targetId;
+    private String sub;
     private PaymentStatus status;
     private Instant createdAt;
     private Instant updatedAt;
     private Long ver;
 
-    private String itemTargetId;
+    private String targetItemId;
     private Long productQty;
 
     private BigDecimal amount;
@@ -255,14 +255,15 @@ public final class Payment {
     }
 
     public Builder id(String v) { this.id = v; return this; }
-    public Builder targetType(PaymentTargetType v) { this.targetType = v; return this; }
+    public Builder itemTargetType(PaymentItemTargetType v) { this.itemTargetType = v; return this; }
     public Builder targetId(String v) { this.targetId = v; return this; }
+    public Builder sub(String v) { this.sub = v; return this; }
     public Builder status(PaymentStatus v) { this.status = v; return this; }
     public Builder createdAt(Instant v) { this.createdAt = v; return this; }
     public Builder updatedAt(Instant v) { this.updatedAt = v; return this; }
     public Builder ver(Long v) { this.ver = v; return this; }
 
-    public Builder itemTargetId(String v) { this.itemTargetId = v; return this; }
+    public Builder targetItemId(String v) { this.targetItemId = v; return this; }
     public Builder productQty(Long v) { this.productQty = v; return this; }
 
     public Builder amount(BigDecimal v) { this.amount = v; return this; }
@@ -291,13 +292,14 @@ public final class Payment {
     public Payment build() {
       return new Payment(
           id,
-          targetType,
+          itemTargetType,
           targetId,
+          sub,
           status,
           createdAt,
           updatedAt,
           ver,
-          itemTargetId,
+          targetItemId,
           productQty,
           amount,
           currency,

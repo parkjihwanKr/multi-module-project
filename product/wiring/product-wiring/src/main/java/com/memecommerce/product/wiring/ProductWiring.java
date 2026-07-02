@@ -5,7 +5,6 @@ import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.file.port.export.service.FileOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
-import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.product.app.ApproveRejectProductApplicationServiceImplV1;
 import com.memecommerce.product.app.CheckProductApplicationServiceImplV1;
 import com.memecommerce.product.app.CreateProductApplicationServiceImplV1;
@@ -53,7 +52,13 @@ import com.memecommerce.product.port.service.ProductCommandServiceV1;
 import com.memecommerce.product.port.service.ProductQueryServiceV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.core.retry.RetryPolicy;
+import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public final class ProductWiring {
@@ -68,16 +73,13 @@ public final class ProductWiring {
   private static final String COMMERCE_CATALOG_OUTBOX_TABLE
       = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE "))
       .orElse("memeowhub-catalog-outbox");
-
-  private static DynamoDbClient ddb() {
-    return AwsClients.DDB;
-  }
-
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
     return UTC_CLOCK;
   }
 
+  private static volatile DynamoDbClient cachedDdbClient;
+  private static volatile SdkHttpClient cachedDdbHttpClient;
   private static volatile ProductTxnRepositoryV1 cachedTxnRepository;
   private static volatile ProductQueryRepositoryV1 cachedQueryRepository;
   private static volatile ProductAtomicRepositoryV1 cachedAtomicRepository;
@@ -108,6 +110,53 @@ public final class ProductWiring {
   private static volatile ProductIdGenerator cachedProductIdGenerator;
   private static volatile ProductDeletedAccessPolicy cachedDeletedAccessPolicy;
   private static volatile ProductStatusNotificationSender cachedNotificationSender;
+  private static final String PRODUCT_DRAFT_EVENT_QUEUE_URL =
+      Optional.ofNullable(System.getenv("PRODUCT_DRAFT_EVENT_QUEUE_URL"))
+          .orElse("product.draft-created.fifo");
+  private static DynamoDbClient ddbClient() {
+    DynamoDbClient local = cachedDdbClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (ProductWiring.class) {
+      if (cachedDdbClient == null) {
+        cachedDdbClient =
+            DynamoDbClient.builder()
+                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
+                .httpClient(ddbHttpClient())
+                .overrideConfiguration(ddbOverrides())
+                .build();
+      }
+      return cachedDdbClient;
+    }
+  }
+
+  private static SdkHttpClient ddbHttpClient() {
+    SdkHttpClient local = cachedDdbHttpClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (ProductWiring.class) {
+      if (cachedDdbHttpClient == null) {
+        cachedDdbHttpClient =
+            UrlConnectionHttpClient.builder()
+                .connectionTimeout(Duration.ofMillis(250))
+                .socketTimeout(Duration.ofMillis(800))
+                .build();
+      }
+      return cachedDdbHttpClient;
+    }
+  }
+
+  private static ClientOverrideConfiguration ddbOverrides() {
+    return ClientOverrideConfiguration.builder()
+        .apiCallAttemptTimeout(Duration.ofMillis(800))
+        .apiCallTimeout(Duration.ofSeconds(3))
+        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
+        .build();
+  }
   private static ProductFactoryV2 factoryV2() {
     ProductFactoryV2 local = cachedFactoryV2;
     if (local != null) return local;
@@ -137,7 +186,7 @@ public final class ProductWiring {
     synchronized (ProductWiring.class) {
       if (cachedTxnRepository != null) return cachedTxnRepository;
       cachedTxnRepository = new ProductTxnRepositoryImplV1(
-          ddb(), PRODUCT_TABLE, INVENTORY_TABLE,
+          ddbClient(), PRODUCT_TABLE, INVENTORY_TABLE,
           COMMERCE_CATALOG_OUTBOX_TABLE, validator());
       return cachedTxnRepository;
     }
@@ -149,7 +198,7 @@ public final class ProductWiring {
 
     synchronized (ProductWiring.class) {
       if (cachedQueryRepository != null) return cachedQueryRepository;
-      cachedQueryRepository = new ProductQueryRepositoryImplV1(PRODUCT_TABLE, ddb(), validator());
+      cachedQueryRepository = new ProductQueryRepositoryImplV1(PRODUCT_TABLE, ddbClient(), validator());
       return cachedQueryRepository;
     }
   }
@@ -160,7 +209,7 @@ public final class ProductWiring {
 
     synchronized (ProductWiring.class) {
       if (cachedAtomicRepository != null) return cachedAtomicRepository;
-      cachedAtomicRepository = new ProductAtomicRepositoryImplV1(PRODUCT_TABLE, ddb(), validator());
+      cachedAtomicRepository = new ProductAtomicRepositoryImplV1(PRODUCT_TABLE, ddbClient(), validator());
       return cachedAtomicRepository;
     }
   }

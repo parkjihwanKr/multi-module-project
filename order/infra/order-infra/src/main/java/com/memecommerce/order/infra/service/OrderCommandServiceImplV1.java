@@ -1,6 +1,7 @@
 package com.memecommerce.order.infra.service;
 
 import com.memecommerce.order.domain.entity.Order;
+import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.domain.factory.OrderFactory;
@@ -9,7 +10,6 @@ import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;
 import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
 import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderCommand;
-import com.memecommerce.order.port.usecase.outbox.command.PutPaymentConfirmedOrderOutboxCommand;
 import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PatchTxnCommand;
@@ -46,7 +46,7 @@ public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
         cmd.getCurrentOrderId(),
         cmd.getOrderType(),
         cmd.getIdempotencyKey(),
-        cmd.getProductId(),
+        cmd.getTargetId(),
         cmd.getQuantity(),
         cmd.getOrderedSub(),
         cmd.getRecipientName(),
@@ -73,18 +73,20 @@ public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
   }
 
   @Override
-  public void refund(RefundSyncOrderCommand cmd) {
-    orderTxnRepository.refundSync(cmd, getNow());
+  public Order markStatusIfAwaitingPayment(String orderId, String nextStatus) {
+    OrderStatus.findByCodeOrName(nextStatus)
+        .orElseThrow(() -> new OrderCustomException(OrderExceptionCode.INVALID_STATUS));
+    return orderAtomicRepository.markStatusIfAwaitingPayment(orderId, nextStatus);
+  }
+
+  @Override
+  public Order refund(RefundSyncOrderCommand cmd) {
+    return orderTxnRepository.refundSync(cmd, getNow());
   }
 
   @Override
   public void softDeleteOrRestore(DeleteRestoreCommand command) {
     orderAtomicRepository.softDeleteOrRestore(command, getNow());
-  }
-  
-  @Override
-  public void putPaymentConfirmedOutbox(PutPaymentConfirmedOrderOutboxCommand command) {
-    orderTxnRepository.putOutboxRequested(PatchTxnCommand.from(command), getNow());
   }
   
   private Instant getNow(){

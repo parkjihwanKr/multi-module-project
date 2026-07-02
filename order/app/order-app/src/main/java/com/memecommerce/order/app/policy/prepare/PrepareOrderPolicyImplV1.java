@@ -3,16 +3,15 @@ package com.memecommerce.order.app.policy.prepare;
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
 import com.memecommerce.order.app.plan.PrepareOrderPlan.InventoryAction;
 import com.memecommerce.order.app.support.ItemTargetSnapshot;
+import com.memecommerce.order.contract.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.domain.OrderAssert;
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareTxnCommand.PrepareMode;
 import com.memecommerce.reservation.port.usecase.command.HoldInventoryReservationCommand;
 import com.memecommerce.user.port.export.snapshot.UserSnapshot;
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,7 +29,7 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
 
     RecipientFields recipient = resolveRecipient(request, snapshot, userSnapshot);
     String prepareIdemKey = OrderAssert.normalizePrepareIdempotencyKey(request.getIdempotencyKey());
-    long serverTotalPrice = calculateServerTotalPrice(snapshot, request.getQuantity());
+    long serverTotalPrice = request.getTotalPrice().longValueExact();
 
     if (existingOrderOpt.isEmpty()) {
       String newOrderId = newId();
@@ -168,10 +167,6 @@ public class PrepareOrderPolicyImplV1 implements PrepareOrderPolicyV1 {
         request.getRecipientPhoneNumber(),
         request.getRecipientAddress(),
         request.getShippingMemo());
-  }
-
-  private static long calculateServerTotalPrice(ItemTargetSnapshot snapshot, long quantity) {
-    return snapshot.getPrice().multiply(BigDecimal.valueOf(quantity)).longValueExact();
   }
 
   private static HoldInventoryReservationCommand buildReservationCommand(

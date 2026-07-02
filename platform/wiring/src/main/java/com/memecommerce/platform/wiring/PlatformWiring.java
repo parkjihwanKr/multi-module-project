@@ -28,9 +28,6 @@ import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
 import com.memecommerce.mypage.wiring.MyPageWiring;
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notification.wiring.NotificationWiring;
-import com.memecommerce.order.port.app.CheckoutOrderApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderApplicationServiceV2;
-import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.order.wiring.OrderWiring;
 import com.memecommerce.payment.wiring.export.PaymentExportWiring;
@@ -173,11 +170,6 @@ public final class PlatformWiring {
   private static volatile ProductApplicationServiceV1 cachedProductApp;
   private static volatile ProductEventApplicationServiceV1 cachedProductEventApp;
 
-  // Order BC
-  private static volatile OrderApplicationServiceV2 cachedOrderApp;
-  private static volatile OrderEventApplicationServiceV1 cachedOrderEventApp;
-  private static volatile CheckoutOrderApplicationServiceV1 cachedOrderCheckoutApp;
-
   // Meme BC
   private static volatile MemeApplicationServiceV1 cachedMemeApplicationService;
   private static volatile MemeEmojiApplicationServiceV1 cachedMemeEmojiApplicationService;
@@ -223,68 +215,6 @@ public final class PlatformWiring {
 
   // my-page
   private static volatile MyPageApplicationServiceV1 cachedMyPageApplicationService ;
-
-  public static OrderApplicationServiceV2 orderApplicationService() {
-    if (cachedOrderApp != null) return cachedOrderApp;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedOrderApp == null) {
-        cachedOrderApp =
-            OrderWiring.applicationService(
-                userQueryOutboundPort(),
-                productQueryOutboundPort(),
-                null,
-                inventoryCommandOutboundPort(),
-                inventoryQueryOutboundPort(),
-                null,
-                emojiQueryOutboundPort(),
-                memeEmojiQueryOutboundPort());
-      }
-      return cachedOrderApp;
-    }
-  }
-
-  public static OrderEventApplicationServiceV1 orderEventApplicationService() {
-    if (cachedOrderEventApp != null) return cachedOrderEventApp;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedOrderEventApp == null) {
-        cachedOrderEventApp =
-            //       ProductCommandOutboundPortV1 productCommandOutboundPort,
-            //      InventoryReservationQueryOutboundPortV1 inventoryReservationQueryOutboundPort,
-            //      InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
-            //      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
-            //      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
-            //      PaymentOutboundPortV1 paymentOutboundPort
-            OrderWiring.orderEventApplicationService(
-                productCommandOutboundPort(),
-                inventoryReservationQueryOutboundPort(),
-                null,
-                inventoryQueryOutboundPort(),
-                inventoryCommandOutboundPort(),
-                null);
-      }
-      return cachedOrderEventApp;
-    }
-  }
-
-  public static CheckoutOrderApplicationServiceV1 orderCheckoutApplicationService() {
-    if (cachedOrderCheckoutApp != null) return cachedOrderCheckoutApp;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedOrderCheckoutApp == null) {
-        cachedOrderCheckoutApp =
-            OrderWiring.checkoutApplicationService(
-                cartQueryOutboundPort(),
-                userQueryOutboundPort(),
-                productQueryOutboundPort(),
-                inventoryReservationCommandOutboundPort(),
-                inventoryCommandOutboundPort());
-      }
-      return cachedOrderCheckoutApp;
-    }
-  }
-
   public static MemeApplicationServiceV1 memeApplicationService(){
     if (cachedMemeApplicationService != null)
       return cachedMemeApplicationService;

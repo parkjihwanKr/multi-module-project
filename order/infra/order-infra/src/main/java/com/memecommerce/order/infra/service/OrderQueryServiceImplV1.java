@@ -21,8 +21,8 @@ public class OrderQueryServiceImplV1 implements OrderQueryServiceV1 {
   private final OrderQueryRepositoryV1 orderQueryRepository;
 
   @Override
-  public Optional<Order> findPendingOrderByProductIdAndOrderedSub(String productId, String orderedSub) {
-    Optional<Order> orderOpt = orderQueryRepository.existingOrderOpt(productId, orderedSub);
+  public Optional<Order> findPendingOrderByTargetIdAndOrderedSub(String targetId, String orderedSub) {
+    Optional<Order> orderOpt = orderQueryRepository.existingOrderOpt(targetId, orderedSub);
     boolean existingPaymentPending =
         orderOpt.isPresent() && orderOpt.get().getStatus().equals(OrderStatus.PAYMENT_PENDING);
     return existingPaymentPending ? orderOpt : Optional.empty();

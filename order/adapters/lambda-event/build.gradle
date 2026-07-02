@@ -1,0 +1,7 @@
+dependencies {
+    implementation project(":order:contract:order-contract")
+    implementation project(":order:wiring:order-event-wiring")
+
+    implementation project(":platform:json")
+    implementation project(":platform:lambda:ddb")
+}

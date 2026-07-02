@@ -2,8 +2,8 @@ package com.memecommerce.order.app.policy.prepare;
 
 import com.memecommerce.order.app.plan.PrepareOrderPlan;
 import com.memecommerce.order.app.support.ItemTargetSnapshot;
+import com.memecommerce.order.contract.usecase.request.PrepareOrderRequest;
 import com.memecommerce.order.domain.entity.Order;
-import com.memecommerce.order.port.usecase.request.PrepareOrderRequest;
 import com.memecommerce.user.port.export.snapshot.UserSnapshot;
 import java.util.Optional;
 

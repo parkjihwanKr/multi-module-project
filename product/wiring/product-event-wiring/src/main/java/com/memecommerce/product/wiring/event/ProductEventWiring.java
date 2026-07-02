@@ -19,6 +19,7 @@ public class ProductEventWiring {
   private static final String PRODUCT_DRAFT_EVENT_QUEUE_URL =
       Optional.ofNullable(System.getenv("PRODUCT_DRAFT_EVENT_QUEUE_URL"))
           .orElse("product.draft-created.fifo");
+
   private static ObjectMapper objectMapper() {
     ObjectMapper local = cachedObjectMapper;
     if (local != null) return local;

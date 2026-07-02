@@ -52,7 +52,7 @@ public class ReactionWiring {
   private static volatile ReactionPolicies cachedPolicies;
   private static volatile ReactionApplicationServiceV1 cachedApplicationService;
   
-    private static final Clock UTC_CLOCK = Clock.systemUTC();
+  private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
     return UTC_CLOCK;
   }

@@ -17,9 +17,10 @@ public final class PaymentRecordMapper {
     putString(item, PaymentDdbSchema.FIELD_ID, payment.getId());
     putString(
         item,
-        PaymentDdbSchema.FIELD_TARGET_TYPE,
-        payment.getTargetType() == null ? null : payment.getTargetType().getCode());
+        PaymentDdbSchema.FIELD_ITEM_TARGET_TYPE,
+        payment.getItemTargetType() == null ? null : payment.getItemTargetType().getCode());
     putString(item, PaymentDdbSchema.FIELD_TARGET_ID, payment.getTargetId());
+    putString(item, PaymentDdbSchema.FIELD_SUB, payment.getSub());
     putString(
         item,
         PaymentDdbSchema.FIELD_STATUS,
@@ -28,8 +29,8 @@ public final class PaymentRecordMapper {
     putInstantEpochMillis(item, PaymentDdbSchema.FIELD_UPDATED_AT, payment.getUpdatedAt());
     putLong(item, PaymentDdbSchema.FIELD_VER, defaultVer(payment.getVer()));
 
-    putString(item, PaymentDdbSchema.FIELD_ITEM_TARGET_ID, payment.getItemTargetId());
-    putLong(item, PaymentDdbSchema.FIELD_PRODUCT_QTY, payment.getproductQty());
+    putString(item, PaymentDdbSchema.FIELD_TARGET_ITEM_ID, payment.getTargetItemId());
+    putLong(item, PaymentDdbSchema.FIELD_PRODUCT_QTY, payment.getProductQty());
 
     putDecimal(item, PaymentDdbSchema.FIELD_AMOUNT, payment.getAmount());
     putString(item, PaymentDdbSchema.FIELD_CURRENCY, payment.getCurrency());

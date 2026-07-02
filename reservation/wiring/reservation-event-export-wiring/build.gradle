@@ -1,0 +1,5 @@
+dependencies {
+    implementation project(":reservation:port:reservation-event-export")
+    implementation project(":reservation:infra:reservation-infra")
+    implementation project(":reservation:wiring:reservation-wiring")
+}

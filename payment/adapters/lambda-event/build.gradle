@@ -6,7 +6,7 @@ plugins {
 dependencies {
     api project(':common:error')
     implementation project(":payment:contract:payment-contract")
-    implementation project(":payment:port:payment-event-port")
+    implementation project(":payment:port:payment-event-export")
     implementation project(":payment:wiring:payment-event-wiring")
 
     implementation project(":platform:lambda:ddb")

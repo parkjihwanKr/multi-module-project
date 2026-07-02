@@ -1,5 +1,7 @@
 package com.memecommerce.payment.wiring.event;
 
+import com.memecommerce.emoji.entitlement.wiring.EmojiEntitlementExportWiring;
+import com.memecommerce.memeemoji.entitlement.wiring.export.MemeEmojiEntitlementExportWiring;
 import com.memecommerce.payment.app.event.PaymentOutboxConsumeApplicationServiceImplV1;
 import com.memecommerce.payment.contract.app.PaymentEventApplicationServiceV1;
 import com.memecommerce.payment.wiring.PaymentWiring;
@@ -28,6 +30,8 @@ public class PaymentEventWiring {
                 PaymentWiring.paymentOutboxProcessorService(),
                 PaymentExportWiring.paymentOutboundPort(),
                 PaymentWiring.paymentProviderGatewayService(),
+                EmojiEntitlementExportWiring.commandOutboundPort(),
+                MemeEmojiEntitlementExportWiring.commandOutboundPort(),
                 clock());
       }
       return cachedPaymentEventApplicationService;

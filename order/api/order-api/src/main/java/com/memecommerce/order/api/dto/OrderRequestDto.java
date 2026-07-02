@@ -86,7 +86,10 @@ public class OrderRequestDto {
     private String orderId;
 
     @NotBlank(message = "상품 ID는 필수입니다.")
-    private String productId;
+    private String targetId;
+
+    @NotBlank(message = "?곹뭹 ??낆? ?꾩닔?낅땲??")
+    private String targetType;
 
     @NotBlank(message = "결제 키는 필수입니다.")
     private String paymentKey;
@@ -186,6 +189,8 @@ public class OrderRequestDto {
   @AllArgsConstructor
   @NoArgsConstructor
   public static class RefundDto {
+    private String targetType;
+
     @NotBlank(message = "상품 ID는 필수입니다.")
     private String targetId;
 

@@ -1,0 +1,6 @@
+package com.memecommerce.order.contract.usecase.sqs.request;
+
+import com.memecommerce.order.contract.usecase.sqs.message.OrderOutboxConsumeRequestMessage;
+import java.util.List;
+
+public record ConsumeOrderOutboxRequest(List<OrderOutboxConsumeRequestMessage> messages) {}

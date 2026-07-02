@@ -1,0 +1,36 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+configurations.configureEach {
+    exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+    exclude group: 'software.amazon.awssdk', module: 'apache-client'
+}
+
+dependencies {
+    api project(":common:api")
+    implementation project(":emoji-item-entitlement:api:emoji-item-entitlement-api")
+    implementation project(":emoji-item-entitlement:contract:emoji-item-entitlement-contract")
+    implementation project(":emoji-item-entitlement:wiring:emoji-item-entitlement-wiring")
+    implementation project(":common:error")
+    implementation project(":common:types")
+
+    implementation project(":platform:lambda:http")
+    implementation project(":platform:lambda:http-contract")
+    implementation project(":platform:lambda:http-auth")
+
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+}
+
+tasks.named('shadowJar') {
+    archiveBaseName.set('emoji-item-entitlement-adapters-lambda')
+    archiveVersion.set('')
+    archiveClassifier.set('')
+    mergeServiceFiles()
+}
+
+tasks.named('jar') { enabled = false }

@@ -5,7 +5,7 @@ import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.entity.PaymentProvider;
 import com.memecommerce.payment.domain.entity.PaymentProviderStatus;
 import com.memecommerce.payment.domain.entity.PaymentStatus;
-import com.memecommerce.payment.domain.entity.PaymentTargetType;
+import com.memecommerce.payment.domain.entity.PaymentItemTargetType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -13,7 +13,7 @@ import java.time.OffsetDateTime;
 public class PaymentFactory {
 
   public Payment of(
-      String itemTargetId,
+      String targetItemId,
       String orderId,
       String idempotencyKey,
       Long productQty,
@@ -29,10 +29,10 @@ public class PaymentFactory {
     }
 
     return Payment.builder()
-        .id(paymentId(PaymentTargetType.ORDER, orderId))
-        .targetType(PaymentTargetType.ORDER)
+        .id(paymentId(orderId))
+        .itemTargetType(PaymentItemTargetType.PRODUCT)
         .targetId(orderId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .status(status)
         .paymentIntentId(idempotencyKey)
         .productQty(productQty)
@@ -46,9 +46,10 @@ public class PaymentFactory {
   }
 
   public Payment target(
-      PaymentTargetType targetType,
+      PaymentItemTargetType itemTargetType,
       String targetId,
-      String itemTargetId,
+      String targetItemId,
+      String sub,
       String idempotencyKey,
       Long productQty,
       String provider,
@@ -70,10 +71,11 @@ public class PaymentFactory {
         normalizedProviderStatus.isDone() ? PaymentStatus.SUCCEEDED : PaymentStatus.PG_FAILED;
 
     return Payment.builder()
-        .id(paymentId(targetType, targetId))
-        .targetType(targetType)
+        .id(paymentId(targetId))
+        .itemTargetType(itemTargetType)
         .targetId(targetId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
+        .sub(sub)
         .status(status)
         .paymentIntentId(idempotencyKey)
         .productQty(productQty)
@@ -92,7 +94,7 @@ public class PaymentFactory {
 
   public Payment of(
       String orderId,
-      String itemTargetId,
+      String targetItemId,
       String idempotencyKey,
       String provider,
       String paymentKey,
@@ -110,10 +112,10 @@ public class PaymentFactory {
     Instant now = Instant.now();
 
     return Payment.builder()
-        .id(paymentId(PaymentTargetType.ORDER, orderId))
-        .targetType(PaymentTargetType.ORDER)
+        .id(paymentId(orderId))
+        .itemTargetType(PaymentItemTargetType.PRODUCT)
         .targetId(orderId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .status(PaymentStatus.PENDING)
         .paymentIntentId(idempotencyKey)
         .productQty(productQty)
@@ -129,9 +131,8 @@ public class PaymentFactory {
         .build();
   }
 
-  private static String paymentId(PaymentTargetType targetType, String targetId) {
-    DomainAssert.requireNonNull("targetType", targetType);
-    DomainAssert.requireNonBlank("targetId", targetId);
-    return targetType.getCode() + "#" + targetId;
+  private static String paymentId(String orderId) {
+    DomainAssert.requireNonBlank("orderId", orderId);
+    return "ORDER#" + orderId;
   }
 }

@@ -4,12 +4,13 @@ public final class PaymentDdbSchema {
   private PaymentDdbSchema() {}
 
   public static final String FIELD_ID = "id";
-  public static final String FIELD_TARGET_TYPE = "targetType";
+  public static final String FIELD_ITEM_TARGET_TYPE = "itemTargetType";
   public static final String FIELD_TARGET_ID = "targetId";
+  public static final String FIELD_SUB = "sub";
   public static final String FIELD_STATUS = "status";
   public static final String FIELD_PROVIDER_STATUS = "providerStatus";
   public static final String FIELD_REFUND_STATUS = "refundStatus";
-  public static final String FIELD_ITEM_TARGET_ID = "itemTargetId";
+  public static final String FIELD_TARGET_ITEM_ID = "targetItemId";
   public static final String FIELD_PRODUCT_QTY = "productQty";
   public static final String FIELD_AMOUNT = "amount";
   public static final String FIELD_CURRENCY = "currency";

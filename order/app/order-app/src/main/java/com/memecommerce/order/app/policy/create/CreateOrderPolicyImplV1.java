@@ -32,7 +32,7 @@ public class CreateOrderPolicyImplV1 implements CreateOrderPolicyV1 {
 
     // 3) 최종 트랜잭션 명세(포트 커맨드) 조립
     CreateTxnCommand txn = CreateTxnCommand.of(
-        cmd.getId(), cmd.getProductId(), cmd.getQuantity(),
+        cmd.getId(), cmd.getTargetId(), cmd.getQuantity(),
         cmd.getOrderedSub(), cmd.getIdempotencyKey(),
         cmd.getPaymentKey(), cmd.getPaymentProvider(),
         cmd.getPaymentMethod(), cmd.getAmount(), cmd.getCurrency());

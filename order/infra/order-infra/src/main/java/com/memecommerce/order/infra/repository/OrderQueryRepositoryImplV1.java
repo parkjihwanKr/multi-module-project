@@ -10,11 +10,12 @@ import com.memecommerce.order.domain.entity.OrderSummary;
 import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.infra.constants.OrderDdbExpressions;
-import com.memecommerce.order.infra.constants.OrderDdbSchema;
-import com.memecommerce.order.infra.constants.OrderDdbTokens;
+import com.memecommerce.order.infra.ddb.constants.OrderDdbExpressions;
+import com.memecommerce.order.infra.ddb.schema.OrderDdbSchema;
+import com.memecommerce.order.infra.ddb.constants.OrderDdbTokens;
 import com.memecommerce.order.infra.constants.OrderIndexHint;
-import com.memecommerce.order.infra.mapper.OrderItemMapper;
+import com.memecommerce.order.infra.ddb.supoort.OrderRepositorySupport;
+import com.memecommerce.order.infra.ddb.mapper.OrderItemMapper;
 import com.memecommerce.order.infra.validator.OrderValidator;
 import com.memecommerce.order.port.repository.OrderQueryRepositoryV1;
 import java.math.BigDecimal;
@@ -51,8 +52,8 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
   }
 
   @Override
-  public Optional<Order> existingOrderOpt(String productId, String orderedSub) {
-    validator.validateExistingOrder(productId, orderedSub);
+  public Optional<Order> existingOrderOpt(String targetId, String orderedSub) {
+    validator.validateExistingOrder(targetId, orderedSub);
 
     QueryResponse response =
         dynamoDbClient.query(
@@ -65,7 +66,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
                         OrderDdbTokens.VALUE_ORDERED_SUB,
                         AttributeValue.fromS(orderedSub),
                         OrderDdbTokens.VALUE_TARGET_ID,
-                        AttributeValue.fromS(productId)))
+                        AttributeValue.fromS(targetId)))
                 .limit(1)
                 .build());
 

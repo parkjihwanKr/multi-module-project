@@ -1,5 +1,9 @@
 package com.memecommerce.payment.app.event;
 
+import com.memecommerce.emoji.entitlement.export.service.EmojiEntitlementCommandOutboundPortV1;
+import com.memecommerce.emoji.entitlement.export.usecase.command.RefundEmojiEntitlementCommand;
+import com.memecommerce.memeemoji.entitlement.export.MemeEmojiEntitlementCommandOutboundPortV1;
+import com.memecommerce.memeemoji.entitlement.usecase.command.RefundMemeEmojiEntitlementCommand;
 import com.memecommerce.payment.contract.app.PaymentEventApplicationServiceV1;
 import com.memecommerce.payment.contract.event.ConsumePaymentOutboxEvent;
 import com.memecommerce.payment.contract.event.EventType;
@@ -24,11 +28,15 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PaymentOutboxConsumeApplicationServiceImplV1
     implements PaymentEventApplicationServiceV1 {
+  private static final String TARGET_TYPE_EMOJI = "EMOJI";
+  private static final String TARGET_TYPE_MEME_EMOJI = "MEME_EMOJI";
 
   private final PaymentCommandServiceV1 paymentCommandService;
   private final PaymentOutboxProcessorServiceV1 paymentOutboxProcessorService;
   private final PaymentOutboundPortV1 paymentOutboundPort;
   private final PaymentProviderGatewayServiceV1 paymentProviderGatewayService;
+  private final EmojiEntitlementCommandOutboundPortV1 emojiEntitlementCommandOutboundPort;
+  private final MemeEmojiEntitlementCommandOutboundPortV1 memeEmojiEntitlementCommandOutboundPort;
   private final Clock clock;
 
   @Override
@@ -79,12 +87,12 @@ public class PaymentOutboxConsumeApplicationServiceImplV1
   private void refund(ConsumePaymentOutboxEvent event) {
     RefundPaymentSnapshot snapshot =
         paymentOutboundPort.getRefundSnapshot(
-            GetPaymentQuery.builder().itemTargetId(event.getPaymentId()).build());
+            GetPaymentQuery.builder().targetItemId(event.getPaymentId()).build());
 
     RefundPaymentCommand command =
         RefundPaymentCommand.of(
             snapshot.getOrderId(),
-            snapshot.getItemTargetId(),
+            snapshot.getTargetItemId(),
             snapshot.getPaymentKey(),
             snapshot.getRefundReason(),
             snapshot.getAmount(),
@@ -107,5 +115,28 @@ public class PaymentOutboxConsumeApplicationServiceImplV1
 
     paymentCommandService.refund(
         RefundPaymentTxnCommand.from(command, providerResult, Instant.now(clock)));
+    markEntitlementRefunded(event, command, snapshot.getOrderedSub());
+  }
+
+  private void markEntitlementRefunded(
+      ConsumePaymentOutboxEvent event, RefundPaymentCommand command, String orderedSub) {
+    if (TARGET_TYPE_EMOJI.equals(event.getTargetType())) {
+      emojiEntitlementCommandOutboundPort.markRefunded(
+          RefundEmojiEntitlementCommand.of(
+              event.getOrderId(),
+              orderedSub,
+              command.getCancelReason(),
+              command.getIdempotencyKey()));
+      return;
+    }
+
+    if (TARGET_TYPE_MEME_EMOJI.equals(event.getTargetType())) {
+      memeEmojiEntitlementCommandOutboundPort.markRefunded(
+          RefundMemeEmojiEntitlementCommand.of(
+              event.getOrderId(),
+              orderedSub,
+              command.getCancelReason(),
+              command.getIdempotencyKey()));
+    }
   }
 }

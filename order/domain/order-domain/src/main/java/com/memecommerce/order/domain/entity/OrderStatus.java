@@ -8,20 +8,21 @@ import java.util.Set;
 
 public enum OrderStatus {
   // SUCCESS Status
-  PREPARE("PREPARE"),       // 二쇰Ц 珥덉븞(?덉빟 HOLD ???좏뻾 媛??
-  PAYMENT_PENDING("PAYMENT_PENDING"),     // 二쇰Ц 珥덉븞 ?앹꽦 ?? 珥덇린 ?곹깭
+  PREPARE("PREPARE"),
+  PAYMENT_PENDING("PAYMENT_PENDING"),
   // CONFIRM("CONFIRM"),
-  PAID("PAID"),             // 寃곗젣 寃利??꾨즺 + 二쇰Ц 寃곗젣 ?뺤젙
-  SHIPPING("SHIPPING"),     // 諛곗넚 ?쒖옉
-  COMPLETED("COMPLETED"),   // 諛곗넚 ?꾨즺/援щℓ ?뺤젙
+  PAID("PAID"),
+  SHIPPING("SHIPPING"),
+  COMPLETED("COMPLETED"),
+  CONFIRMED("CONFIRMED"),
 
   // FAIL Status
-  REJECTED("REJECTED"),     // 寃곗젣 ?ㅽ뙣/?ш퀬 臾몄젣 ?깆쑝濡?嫄곗젅(醫낃껐)
+  REJECTED("REJECTED"),
 
   // CANCEL Status
-  REFUNDING("REFUNDING"),   // PG?ъ쓽 ?섎텋 ?붿껌
-  CANCELLED("CANCELLED"),   // ?ъ슜???쒖뒪??痍⑥냼(醫낃껐)
-  REFUNDED("REFUNDED"),     // ?섎텋 ?꾨즺(醫낃껐)
+  CANCELLED("CANCELLED"),
+  REFUNDING("REFUNDING"),
+  REFUNDED("REFUNDED"),
 
   ;
   private final String code;
@@ -35,11 +36,6 @@ public enum OrderStatus {
     return code;
   }
 
-  /**
-   * ??λ맂 臾몄옄??-> enum 蹂듭썝.
-   * - 怨쇨굅 ?곗씠???명솚 ?좎?
-   * - ?????녿뒗 媛믪? ?덉쟾?섍쾶 PREPARE濡??먮뒗 ???뺤콉??留욊쾶 諛붽퓭????
-   */
   @JsonCreator
   public static OrderStatus from(String v) {
     if (v == null) return PAYMENT_PENDING;
@@ -74,12 +70,12 @@ public enum OrderStatus {
   }
 
   public boolean isTerminal() {
-    return this == COMPLETED || this == CANCELLED || this == REJECTED || this == REFUNDED;
+    return this == CONFIRMED || this == CANCELLED || this == REJECTED || this == REFUNDED;
   }
 
   public boolean canTransitTo(OrderStatus target) {
     if (target == null) return false;
-    if (this == target) return true; // 硫깅벑 ?몄텧 ?덉슜(?먰븯硫?false濡?諛붽퓭????
+    if (this == target) return true;
 
     return switch (this) {
       case PREPARE, PAYMENT_PENDING ->
@@ -92,10 +88,9 @@ public enum OrderStatus {
           target == COMPLETED || target == CANCELLED || target == REFUNDED;
 
       case COMPLETED ->
-        // ?꾨즺 ???섎텋 ?덉슜 ?щ????뺤콉???곕씪:
-          target == REFUNDED;
+          target == REFUNDED || target == CONFIRMED;
 
-      case REJECTED, CANCELLED, REFUNDED, REFUNDING ->
+      case REJECTED, CANCELLED, REFUNDED, REFUNDING, CONFIRMED ->
           false;
     };
   }
@@ -116,7 +111,6 @@ public enum OrderStatus {
     return currentStatus != null && currentStatus.canTransitTo(PAID);
   }
 
-  /** 痍⑥냼 媛?ν븳媛(?꾩옱 ?곹깭 湲곗?) */
   public static boolean isAllowedCancelled(OrderStatus currentStatus) {
     return currentStatus != null && currentStatus.canTransitTo(CANCELLED);
   }
@@ -133,10 +127,12 @@ public enum OrderStatus {
     return status != null && status.isTerminal();
   }
 
-  // softDelete ?곹깭媛 ?????덈뒗吏?
   public static boolean isDeletedStatus(OrderStatus currentStatus){
     Set<OrderStatus> allowDeletedStatus = Set.of(
-        OrderStatus.REJECTED, OrderStatus.COMPLETED, OrderStatus.REFUNDED);
+        OrderStatus.CONFIRMED,
+        OrderStatus.REJECTED,
+        OrderStatus.CANCELLED,
+        OrderStatus.REFUNDED);
     for (OrderStatus orderStatus : allowDeletedStatus) {
       if(orderStatus.equals(currentStatus))
         return true;
@@ -156,7 +152,7 @@ public enum OrderStatus {
 
   public static boolean isAllowedRefundStatus(String status){
     Set<OrderStatus> uncompeletedStatusSet = Set.of(
-        OrderStatus.PAID, OrderStatus.SHIPPING);
+        OrderStatus.PAID, OrderStatus.SHIPPING, OrderStatus.COMPLETED);
     for (OrderStatus orderStatus : uncompeletedStatusSet) {
       if (orderStatus.getCode().equals(status))
         return true;
@@ -169,11 +165,8 @@ public enum OrderStatus {
   }
 
   public static boolean isTransitToSoftDeleteOrRestore(OrderStatus status){
-    // PREPARE, PAYMENT_PENDING, PAID, SHIPPING ?곹깭??softDelete/Restore媛 ?꾨땲?? Cancel???듯빐 泥섎━ 媛??
-    // 洹몃윭誘濡? ?대떦 硫붿꽌???덉뿉?쒕뒗 泥섎━瑜??????녾쾶 ??
-    // 寃곕줎 : ?꾨옒???곹깭???꾨줈?몄뒪 吏꾪뻾 以묒뿉 ?덈뒗 ?곹깭?닿린??泥섎━ 遺덇???
     Set<OrderStatus> cannotTransitToResultSet
-        = Set.of(PREPARE, PAYMENT_PENDING, PAID, SHIPPING, REFUNDING);
+        = Set.of(PREPARE, PAYMENT_PENDING, PAID, SHIPPING, COMPLETED, REFUNDING);
     for (OrderStatus orderStatus : cannotTransitToResultSet)
       if (orderStatus.equals(status)) return false;
     return true;

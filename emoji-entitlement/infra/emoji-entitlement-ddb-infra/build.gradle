@@ -1,0 +1,5 @@
+dependencies {
+    api project(":emoji-entitlement:domain:emoji-entitlement-domain")
+    implementation project(":common:error")
+    api 'software.amazon.awssdk:dynamodb'
+}

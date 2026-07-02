@@ -8,7 +8,8 @@ import java.util.Optional;
 public enum OrderType {
   PRODUCT("PRODUCT"),
   EMOJI("EMOJI"),
-  MEME_EMOJI("MEME_EMOJI");
+  MEME_EMOJI("MEME_EMOJI"),
+  PROMOTION("PROMOTION");
 
   private final String code;
 

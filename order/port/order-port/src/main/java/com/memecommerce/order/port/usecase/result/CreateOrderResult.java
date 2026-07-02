@@ -9,7 +9,7 @@ import lombok.Getter;
 public class CreateOrderResult {
   private final String orderId;
   private final String orderType;
-  private final String productId;
+  private final String targetId;
   private final Long quantity;
   private final String itemOwnerSub;
   private final String orderedSub;
@@ -21,7 +21,7 @@ public class CreateOrderResult {
     return CreateOrderResult.builder()
         .orderId(order.getId())
         .orderType(order.getOrderType().getCode())
-        .productId(order.getTargetId())
+        .targetId(order.getTargetId())
         .quantity(order.getQuantity())
         .orderedSub(order.getOrderedSub())
         .itemOwnerSub(order.getItemOwnerSub())

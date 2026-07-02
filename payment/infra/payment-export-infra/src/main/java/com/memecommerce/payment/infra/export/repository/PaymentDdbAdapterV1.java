@@ -2,7 +2,7 @@ package com.memecommerce.payment.infra.export.repository;
 
 import com.memecommerce.payment.domain.entity.Payment;
 import com.memecommerce.payment.domain.entity.PaymentStatus;
-import com.memecommerce.payment.domain.entity.PaymentTargetType;
+import com.memecommerce.payment.domain.entity.PaymentItemTargetType;
 import com.memecommerce.payment.domain.entity.RefundStatus;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
@@ -37,7 +37,7 @@ public class PaymentDdbAdapterV1 {
   private static final String OUTBOX_FIELD_PAYMENT_ID = "paymentId";
   private static final String OUTBOX_FIELD_TARGET_TYPE = "targetType";
   private static final String OUTBOX_FIELD_TARGET_ID = "targetId";
-  private static final String OUTBOX_FIELD_ORDER_ID = "orderId";
+  private static final String OUTBOX_FIELD_PRODUCT_ID = "PRODUCTId";
   private static final String OUTBOX_FIELD_CREATED_AT = "createdAt";
   private static final String OUTBOX_FIELD_UPDATED_AT = "updatedAt";
   private static final String OUTBOX_FIELD_VER = "ver";
@@ -68,11 +68,11 @@ public class PaymentDdbAdapterV1 {
     this.validator = validator;
   }
 
-  public Optional<Payment> getPaymentWithVerById(String orderId) {
+  public Optional<Payment> getPaymentWithVerById(String PRODUCTId) {
     return Optional.ofNullable(null);
-//    validator.validGetPaymentWithVerById(orderId);
-//    return getByPaymentId(PaymentTargetType.paymentId(PaymentTargetType.ORDER, orderId))
-//        .or(() -> getByPaymentId(orderId));
+//    validator.validGetPaymentWithVerById(PRODUCTId);
+//    return getByPaymentId(PaymentTargetType.paymentId(PaymentTargetType.PRODUCT, PRODUCTId))
+//        .or(() -> getByPaymentId(PRODUCTId));
   }
 
   public Optional<Payment> findById(String paymentId) {
@@ -224,8 +224,8 @@ public class PaymentDdbAdapterV1 {
     item.put(OUTBOX_FIELD_STATUS, s(OUTBOX_PENDING));
     item.put(OUTBOX_FIELD_PAYMENT_ID, s(payment.getId()));
     item.put(OUTBOX_FIELD_TARGET_TYPE, s(targetTypeCode(payment)));
-    item.put(OUTBOX_FIELD_TARGET_ID, s(payment.getTargetId()));
-    item.put(OUTBOX_FIELD_ORDER_ID, s(payment.getTargetId()));
+    item.put(OUTBOX_FIELD_TARGET_ID, s(payment.getTargetItemId()));
+    item.put(OUTBOX_FIELD_PRODUCT_ID, s(payment.getTargetId()));
     item.put(OUTBOX_FIELD_CREATED_AT, n(now.toEpochMilli()));
     item.put(OUTBOX_FIELD_UPDATED_AT, n(now.toEpochMilli()));
     item.put(OUTBOX_FIELD_VER, n(0L));
@@ -233,8 +233,8 @@ public class PaymentDdbAdapterV1 {
   }
 
   private static String targetTypeCode(Payment payment) {
-    PaymentTargetType targetType = payment.getTargetType();
-    return targetType == null ? PaymentTargetType.ORDER.getCode() : targetType.getCode();
+    PaymentItemTargetType targetType = payment.getItemTargetType();
+    return targetType == null ? PaymentItemTargetType.PRODUCT.getCode() : targetType.getCode();
   }
 
   private static AttributeValue s(String value) {

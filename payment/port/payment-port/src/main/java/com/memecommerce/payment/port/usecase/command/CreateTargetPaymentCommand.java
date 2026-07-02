@@ -10,7 +10,8 @@ import lombok.Getter;
 public class CreateTargetPaymentCommand {
   private final String targetType;
   private final String targetId;
-  private final String itemTargetId;
+  private final String targetItemId;
+  private final String sub;
   private final String idempotencyKey;
   private final Long productQty;
   private final String provider;
@@ -26,7 +27,8 @@ public class CreateTargetPaymentCommand {
   private CreateTargetPaymentCommand(
       String targetType,
       String targetId,
-      String itemTargetId,
+      String targetItemId,
+      String sub,
       String idempotencyKey,
       Long productQty,
       String provider,
@@ -39,6 +41,7 @@ public class CreateTargetPaymentCommand {
       String rawReceipt) {
     ValidationAssert.requireNonBlank("targetType", targetType);
     ValidationAssert.requireNonBlank("targetId", targetId);
+    ValidationAssert.requireNonBlank("sub", sub);
     ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
     PaymentAssert.requireProvider("provider", provider);
     PaymentAssert.requireProductPrice("amount", amount);
@@ -48,7 +51,8 @@ public class CreateTargetPaymentCommand {
 
     this.targetType = targetType;
     this.targetId = targetId;
-    this.itemTargetId = itemTargetId;
+    this.targetItemId = targetItemId;
+    this.sub = sub;
     this.idempotencyKey = idempotencyKey;
     this.productQty = productQty;
     this.provider = provider;
@@ -64,7 +68,8 @@ public class CreateTargetPaymentCommand {
   public static CreateTargetPaymentCommand of(
       String targetType,
       String targetId,
-      String itemTargetId,
+      String targetItemId,
+      String sub,
       String idempotencyKey,
       Long productQty,
       String provider,
@@ -78,7 +83,8 @@ public class CreateTargetPaymentCommand {
     return CreateTargetPaymentCommand.builder()
         .targetType(targetType)
         .targetId(targetId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
+        .sub(sub)
         .idempotencyKey(idempotencyKey)
         .productQty(productQty)
         .provider(provider)

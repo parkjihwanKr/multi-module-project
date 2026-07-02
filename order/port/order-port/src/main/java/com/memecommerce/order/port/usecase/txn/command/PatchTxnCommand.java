@@ -1,6 +1,4 @@
 package com.memecommerce.order.port.usecase.txn.command;
-
-import com.memecommerce.order.port.usecase.outbox.command.PutPaymentConfirmedOrderOutboxCommand;
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
@@ -11,7 +9,7 @@ public class PatchTxnCommand {
   private final String idempotencyKey;
   private final Long expectedVer;
 
-  private final String productId;
+  private final String targetId;
   private final long quantity;
   private final String orderedSub;
 
@@ -33,7 +31,7 @@ public class PatchTxnCommand {
 
   @Builder
   private PatchTxnCommand(
-      String orderId, String idempotencyKey, Long expectedVer, String productId,
+      String orderId, String idempotencyKey, Long expectedVer, String targetId,
       long quantity, String orderedSub, String prevOrderId,
       long prevQuantity, String expectedPrevIdempotencyKey,
       String paymentKey, String paymentId, String paymentProvider, String paymentMethod,
@@ -42,7 +40,7 @@ public class PatchTxnCommand {
     this.orderId = orderId;
     this.idempotencyKey = idempotencyKey;
     this.expectedVer = expectedVer;
-    this.productId = productId;
+    this.targetId = targetId;
     this.quantity = quantity;
     this.orderedSub = orderedSub;
     this.prevOrderId = prevOrderId;
@@ -59,21 +57,21 @@ public class PatchTxnCommand {
   }
 
   public static PatchTxnCommand of(
-      String orderId, String productId, long quantity, String orderedSub,
+      String orderId, String targetId, long quantity, String orderedSub,
       String idempotencyKey, String paymentKey, String paymentProvider, String paymentMethod,
       BigDecimal totalPrice, String currency) {
     return of(
-        orderId, productId, quantity, orderedSub, idempotencyKey, null,
+        orderId, targetId, quantity, orderedSub, idempotencyKey, null,
         paymentKey, paymentProvider, paymentMethod, totalPrice, currency);
   }
 
   public static PatchTxnCommand of(
-      String orderId, String productId, long quantity, String orderedSub,
+      String orderId, String targetId, long quantity, String orderedSub,
       String idempotencyKey, Long expectedVer, String paymentKey, String paymentProvider,
       String paymentMethod, BigDecimal totalPrice, String currency) {
     return PatchTxnCommand.builder()
         .orderId(orderId)
-        .productId(productId)
+        .targetId(targetId)
         .quantity(quantity)
         .orderedSub(orderedSub)
         .idempotencyKey(idempotencyKey)
@@ -84,25 +82,6 @@ public class PatchTxnCommand {
         .amount(toAmount(totalPrice))
         .totalPrice(totalPrice)
         .currency(currency)
-        .refundOutboxCommand(null)
-        .build();
-  }
-
-  public static PatchTxnCommand from(PutPaymentConfirmedOrderOutboxCommand command){
-    return PatchTxnCommand.builder()
-        .orderId(command.getOrderId())
-        .productId(command.getProductId())
-        .quantity(command.getProductQty())
-        .orderedSub(command.getOrderedSub())
-        .idempotencyKey(command.getIdempotencyKey())
-        .expectedVer(null)
-        .paymentId(command.getPaymentId())
-        .paymentKey(command.getPaymentKey())
-        .paymentProvider("TOSS")
-        .paymentMethod(null)
-        .amount(command.getAmount())
-        .totalPrice(BigDecimal.valueOf(command.getAmount()))
-        .currency("KRW")
         .refundOutboxCommand(null)
         .build();
   }

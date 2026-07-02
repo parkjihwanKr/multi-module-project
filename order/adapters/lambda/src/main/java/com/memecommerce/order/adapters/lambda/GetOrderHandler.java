@@ -5,32 +5,35 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.api.response.StandardResponse;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
-import com.memecommerce.order.api.converter.OrderApiConverter;
-import com.memecommerce.order.port.app.OrderApplicationServiceV2;
-import com.memecommerce.order.port.usecase.response.GetOrderResponse;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.order.api.converter.OrderApiConverter;
+import com.memecommerce.order.contract.app.OrderApplicationServiceV2;
+import com.memecommerce.order.contract.usecase.response.GetOrderResponse;
+import com.memecommerce.order.wiring.OrderWiring;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 
 // Lambda Func name : get-order-adapters
 // Route Path : GET /v1/orders/{id}
 public class GetOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-
-  private final OrderApplicationServiceV2 orderApplicationService;
-
-  public GetOrderHandler (OrderApplicationServiceV2 orderApplicationService){
-    this.orderApplicationService = orderApplicationService;
+  private final OrderApplicationServiceV2 applicationService;
+  public GetOrderHandler(OrderApplicationServiceV2 applicationService) {
+    this.applicationService = applicationService;
   }
 
-  public GetOrderHandler(){
-    this(PlatformWiring.orderApplicationService());
+  public GetOrderHandler() {
+    this(OrderWiring.applicationService(
+        null, null,
+        null, null,
+        null, null,
+        null, null,
+        null, null, null));
   }
 
   @Override
@@ -52,7 +55,7 @@ public class GetOrderHandler
 
       // 4) 주문 상세 조회 요청
       GetOrderResponse response
-          = orderApplicationService.get(OrderApiConverter.toGetRequest(id, sub));
+          = applicationService.get(OrderApiConverter.toGetRequest(id, sub));
 
       // 5) 주문 상세 조회 응답
       StandardResponse<GetOrderResponse> payload = StandardResponse.ok(response);

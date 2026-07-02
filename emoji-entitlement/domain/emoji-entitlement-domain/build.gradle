@@ -1,0 +1,4 @@
+dependencies {
+    implementation project(":common:error")
+    implementation project(":common:domain")
+}

@@ -3,7 +3,7 @@ package com.memecommerce.payment.infra.validator;
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
 import com.memecommerce.payment.domain.entity.Payment;
-import com.memecommerce.payment.domain.entity.PaymentTargetType;
+import com.memecommerce.payment.domain.entity.PaymentItemTargetType;
 import com.memecommerce.payment.port.usecase.command.RefundPaymentTxnCommand;
 import java.time.Instant;
 
@@ -37,7 +37,7 @@ public class PaymentValidator {
     validRequiredField("orderId", orderId);
   }
 
-  public void validGetPaymentWithVerByTarget(PaymentTargetType targetType, String targetId) {
+  public void validGetPaymentWithVerByTarget(PaymentItemTargetType targetType, String targetId) {
     if (targetType == null) {
       throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "targetType");
     }

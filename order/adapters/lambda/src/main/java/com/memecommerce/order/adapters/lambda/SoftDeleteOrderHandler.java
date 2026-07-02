@@ -7,15 +7,15 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
-import com.memecommerce.order.api.converter.OrderApiConverter;
-import com.memecommerce.order.port.app.OrderApplicationServiceV2;
 import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.order.api.converter.OrderApiConverter;
+import com.memecommerce.order.contract.app.OrderApplicationServiceV2;
+import com.memecommerce.order.wiring.OrderWiring;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
@@ -25,15 +25,20 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 @Slf4j
 public class SoftDeleteOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final OrderApplicationServiceV2 orderApplicationService;
-
-  public SoftDeleteOrderHandler (OrderApplicationServiceV2 orderApplicationService){
-    this.orderApplicationService = orderApplicationService;
+  private final OrderApplicationServiceV2 applicationService;
+  public SoftDeleteOrderHandler(OrderApplicationServiceV2 applicationService) {
+    this.applicationService = applicationService;
   }
 
-  public SoftDeleteOrderHandler(){
-    this(PlatformWiring.orderApplicationService());
+  public SoftDeleteOrderHandler() {
+    this(OrderWiring.applicationService(
+        null, null,
+        null, null,
+        null, null,
+        null, null,
+        null, null, null));
   }
+
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
       APIGatewayV2HTTPEvent event, Context context) {
@@ -50,7 +55,7 @@ public class SoftDeleteOrderHandler
 
       String id = GatewayRequestParams.requirePathParam(httpRequest, "id");
 
-      orderApplicationService.softDeleteOrRestore(
+      applicationService.softDeleteOrRestore(
           OrderApiConverter.toDeleteRestoreRequest(id, sub, true));
 
       return ApiSuccessResponses.noContents(t0, context.getAwsRequestId());

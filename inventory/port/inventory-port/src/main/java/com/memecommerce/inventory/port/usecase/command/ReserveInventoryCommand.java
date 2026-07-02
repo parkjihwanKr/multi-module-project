@@ -1,6 +1,5 @@
 package com.memecommerce.inventory.port.usecase.command;
 
-import com.memecommerce.common.contract.ValidationAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -12,8 +11,8 @@ public class ReserveInventoryCommand {
 
   @Builder
   private ReserveInventoryCommand(String productId, long qty){
-    this.productId = ValidationAssert.requireNonBlank("productId", productId);
-    this.qty = ValidationAssert.requirePositive("qty", qty);
+    this.productId = productId;
+    this.qty = qty;
   }
 
   public static ReserveInventoryCommand of(String productId, long qty){

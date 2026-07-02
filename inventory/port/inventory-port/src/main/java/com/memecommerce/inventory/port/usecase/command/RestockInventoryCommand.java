@@ -1,6 +1,5 @@
 package com.memecommerce.inventory.port.usecase.command;
 
-import com.memecommerce.common.contract.ValidationAssert;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -13,9 +12,9 @@ public class RestockInventoryCommand {
   @Builder
   private RestockInventoryCommand(
       String productId, long qty, String refundIdemKey){
-    this.productId = ValidationAssert.requireNonBlank("productId", productId);
-    this.qty = ValidationAssert.requirePositive("qty", qty);
-    this.refundIdemKey = ValidationAssert.requireNonBlank("refundIdemKey", refundIdemKey);
+    this.productId = productId;
+    this.qty = qty;
+    this.refundIdemKey = refundIdemKey;
   }
 
   public static RestockInventoryCommand of(

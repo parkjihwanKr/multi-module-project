@@ -503,7 +503,7 @@ Resources:
     Properties:
       FunctionName: !Sub "order-outbox-stream-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.OrderOutboxStreamHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.event.OrderOutboxStreamHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -522,7 +522,7 @@ Resources:
     Properties:
       FunctionName: !Sub "order-outbox-consumer-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.OrderOutboxConsumerHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.event.OrderOutboxConsumerHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket

@@ -9,7 +9,7 @@ public class ConfirmTargetPaymentResponse {
   private final String paymentId;
   private final String targetType;
   private final String targetId;
-  private final String itemTargetId;
+  private final String targetItemId;
   private final String idempotencyKey;
   private final BigDecimal amount;
   private final String currency;
@@ -26,7 +26,7 @@ public class ConfirmTargetPaymentResponse {
       String paymentId,
       String targetType,
       String targetId,
-      String itemTargetId,
+      String targetItemId,
       String idempotencyKey,
       BigDecimal amount,
       String currency,
@@ -40,7 +40,7 @@ public class ConfirmTargetPaymentResponse {
     this.paymentId = paymentId;
     this.targetType = targetType;
     this.targetId = targetId;
-    this.itemTargetId = itemTargetId;
+    this.targetItemId = targetItemId;
     this.idempotencyKey = idempotencyKey;
     this.amount = amount;
     this.currency = currency;
@@ -57,7 +57,7 @@ public class ConfirmTargetPaymentResponse {
       String paymentId,
       String targetType,
       String targetId,
-      String itemTargetId,
+      String targetItemId,
       String idempotencyKey,
       BigDecimal amount,
       String currency,
@@ -72,7 +72,7 @@ public class ConfirmTargetPaymentResponse {
         .paymentId(paymentId)
         .targetType(targetType)
         .targetId(targetId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .idempotencyKey(idempotencyKey)
         .amount(amount)
         .currency(currency)

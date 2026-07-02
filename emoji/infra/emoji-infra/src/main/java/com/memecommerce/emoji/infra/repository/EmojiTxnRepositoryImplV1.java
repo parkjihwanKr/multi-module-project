@@ -239,8 +239,6 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
       Instant now
   ) {
     return Map.of(
-        EmojiDdbExpressions.valueStatus(),
-        AttributeValue.fromS(EmojiPackStatus.REFUNDED.getCode()),
         EmojiDdbExpressions.valueRefundReason(),
         AttributeValue.fromS(command.getReasonCode()),
         EmojiDdbExpressions.valueUpdatedAt(),

@@ -1,16 +1,28 @@
 package com.memecommerce.payment.app;
 
+import com.memecommerce.emoji.entitlement.port.event.export.service.EmojiEntitlementEventOutboundPortV1;
+import com.memecommerce.emoji.entitlement.port.event.export.service.usecase.command.CreateEmojiEntitlementOutboxCommand;
+import com.memecommerce.inventory.port.event.export.command.ConfirmPaymentInventoryEventCommand;
+import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
+import com.memecommerce.order.export.event.service.OrderEventOutboundPortV1;
+import com.memecommerce.order.export.event.usecase.command.PutPaymentConfirmedOrderOutboxCommand;
 import com.memecommerce.payment.app.policy.ConfirmPaymentPolicy;
 import com.memecommerce.payment.contract.app.ConfirmPaymentApplicationServiceV1;
 import com.memecommerce.payment.contract.usecase.request.ConfirmTargetPaymentRequest;
 import com.memecommerce.payment.contract.usecase.response.ConfirmTargetPaymentResponse;
 import com.memecommerce.payment.domain.entity.Payment;
+import com.memecommerce.payment.domain.entity.PaymentItemTargetType;
 import com.memecommerce.payment.port.service.PaymentCommandServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.port.usecase.command.ConfirmApplyProviderCommand;
 import com.memecommerce.payment.port.usecase.command.CreateTargetPaymentCommand;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
+import com.memecommerce.reservation.port.export.event.command.ConfirmInventoryReservationEventCommand;
+import com.memecommerce.reservation.port.export.event.service.InventoryReservationEventOutboundPortV1;
+import com.memecommere.memeemoji.entitlement.port.event.export.service.MemeEmojiEntitlementEventOutboundPortV1;
+import com.memecommere.memeemoji.entitlement.port.event.export.usecase.command.CreateMemeEmojiEntitlementOutboxCommand;
 import java.math.BigDecimal;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -20,6 +32,13 @@ public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApp
   private final PaymentProviderGatewayServiceV1 paymentProviderGatewayService;
   private final PaymentCompensateApplicationServiceImplV1 paymentCompensateApplicationService;
 
+  // Lambda Handler 초기화 시, 참조만 가지고 있기 때문에, cold start를 늦출 수 있음.
+  private final Supplier<OrderEventOutboundPortV1> orderEventOutboundPortProvider;
+  private final Supplier<InventoryEventOutboundPortV1> inventoryEventOutboundPortProvider;
+  private final Supplier<InventoryReservationEventOutboundPortV1> reservationEventOutboundPortProvider;
+  private final Supplier<EmojiEntitlementEventOutboundPortV1> emojiEntitlementEventOutboundPortProvider;
+  private final Supplier<MemeEmojiEntitlementEventOutboundPortV1> memeEmojiEntitlementEventOutboundPortProvider;
+
   @Override
   public ConfirmTargetPaymentResponse confirmTarget(ConfirmTargetPaymentRequest request) {
     // 1) PG 승인 요청
@@ -27,7 +46,7 @@ public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApp
         paymentProviderGatewayService.confirmAndApply(
             ConfirmApplyProviderCommand.of(
                 request.getTargetId(),
-                request.getItemTargetId(),
+                request.getTargetItemId(),
                 request.getProviderCode(),
                 request.getPaymentKey(),
                 request.getIdempotencyKey(),
@@ -40,13 +59,14 @@ public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApp
       confirmPolicy.targetPlan(
           providerResult.getProviderStatus(), request.getAmount(), providerResult.getAmount());
 
-      // 3) 대상 결제 저장
+      // 3) 결제 저장
       Payment payment =
           paymentCommandService.createTarget(
               CreateTargetPaymentCommand.of(
                   request.getTargetType(),
                   request.getTargetId(),
-                  request.getItemTargetId(),
+                  request.getTargetItemId(),
+                  request.getSub(),
                   request.getIdempotencyKey(),
                   request.getQuantity(),
                   providerResult.getProvider(),
@@ -58,11 +78,13 @@ public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApp
                   providerResult.getApprovedAt(),
                   providerResult.getRawReceipt()));
 
+      requestTargetFollowUp(request, payment);
+
       return ConfirmTargetPaymentResponse.of(
           payment.getId(),
-          payment.getTargetType() == null ? null : payment.getTargetType().getCode(),
+          payment.getItemTargetType() == null ? null : payment.getItemTargetType().getCode(),
           payment.getTargetId(),
-          payment.getItemTargetId(),
+          payment.getTargetItemId(),
           payment.getPaymentIntentId(),
           payment.getAmount(),
           payment.getCurrency(),
@@ -74,9 +96,98 @@ public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApp
           providerResult.getRawReceipt(),
           payment.getStatus() == null ? null : payment.getStatus().getCode());
     } catch (RuntimeException failure) {
-      paymentCompensateApplicationService.compensateConfirmTarget(
-          request, providerResult, failure);
+      paymentCompensateApplicationService.compensateConfirmTarget(request, providerResult, failure);
       throw failure;
+    }
+  }
+
+  private void requestTargetFollowUp(ConfirmTargetPaymentRequest request, Payment payment) {
+    PaymentItemTargetType targetType = payment.getItemTargetType();
+    if (targetType == PaymentItemTargetType.PRODUCT) {
+      orderEventOutboundPortProvider.get().putPaymentConfirmedOutbox(
+          PutPaymentConfirmedOrderOutboxCommand.of(
+              payment.getTargetId(),
+              payment.getTargetItemId(),
+              payment.getSub(),
+              request.getIdempotencyKey(),
+              "PAID",
+              payment.getProductQty(),
+              payment.getId(),
+              payment.getPaymentKeyId(),
+              payment.getAmount().longValueExact()));
+
+      inventoryEventOutboundPortProvider.get().confirmPayment(
+          ConfirmPaymentInventoryEventCommand.of(
+              payment.getTargetId(),
+              payment.getTargetItemId(),
+              payment.getSub(),
+              request.getIdempotencyKey(),
+              payment.getProductQty()));
+
+      reservationEventOutboundPortProvider.get().confirm(
+          ConfirmInventoryReservationEventCommand.of(
+              payment.getTargetId(),
+              request.getIdempotencyKey(),
+              payment.getProductQty()));
+      return;
+    }
+
+    if (targetType == PaymentItemTargetType.EMOJI) {
+      orderEventOutboundPortProvider.get().putPaymentConfirmedOutbox(
+          PutPaymentConfirmedOrderOutboxCommand.of(
+              payment.getTargetId(),
+              payment.getTargetItemId(),
+              payment.getSub(),
+              request.getIdempotencyKey(),
+              "COMPLETED",
+              payment.getProductQty(),
+              payment.getId(),
+              payment.getPaymentKeyId(),
+              payment.getAmount().longValueExact()));
+
+      emojiEntitlementEventOutboundPortProvider.get().createOutbox(
+          CreateEmojiEntitlementOutboxCommand.of(
+              payment.getTargetId(),
+              payment.getTargetItemId(),
+              payment.getId(),
+              payment.getSub(),
+              request.getIdempotencyKey()));
+      return;
+    }
+
+    if (targetType == PaymentItemTargetType.MEME_EMOJI) {
+      orderEventOutboundPortProvider.get().putPaymentConfirmedOutbox(
+          PutPaymentConfirmedOrderOutboxCommand.of(
+              payment.getTargetId(),
+              payment.getTargetItemId(),
+              payment.getSub(),
+              request.getIdempotencyKey(),
+              "COMPLETED",
+              payment.getProductQty(),
+              payment.getId(),
+              payment.getPaymentKeyId(),
+              payment.getAmount().longValueExact()));
+
+      memeEmojiEntitlementEventOutboundPortProvider.get().createOutbox(
+          CreateMemeEmojiEntitlementOutboxCommand.of(
+              payment.getTargetId(),
+              payment.getTargetItemId(),
+              payment.getId(),
+              payment.getSub(),
+              request.getIdempotencyKey()));
+    }
+    if (targetType == PaymentItemTargetType.PROMOTION) {
+      orderEventOutboundPortProvider.get().putPaymentConfirmedOutbox(
+          PutPaymentConfirmedOrderOutboxCommand.of(
+              payment.getTargetId(),
+              payment.getTargetItemId(),
+              payment.getSub(),
+              request.getIdempotencyKey(),
+              "PAID",
+              payment.getProductQty(),
+              payment.getId(),
+              payment.getPaymentKeyId(),
+              payment.getAmount().longValueExact()));
     }
   }
 }

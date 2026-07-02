@@ -13,8 +13,7 @@ public enum EmojiPackStatus {
   REVIEW_PENDING("REVIEW_PENDING"),
   REJECTED("REJECTED"),
   COMING_SOON("COMING_SOON"),
-  DELETED("DELETED"),
-  REFUNDED("REFUNDED");
+  DELETED("DELETED");
 
   private final String code;
 
@@ -49,16 +48,14 @@ public enum EmojiPackStatus {
           target == ON_SALE
               || target == REJECTED
               || target == COMING_SOON
-              || target == DELETED
-              || target == REFUNDED;
-      case COMING_SOON -> target == ON_SALE || target == REJECTED || target == REFUNDED;
+              || target == DELETED;
+      case COMING_SOON -> target == ON_SALE || target == REJECTED;
       case ON_SALE ->
           target == REVIEW_PENDING
               || target == REJECTED
-              || target == DELETED
-              || target == REFUNDED;
-      case REJECTED -> target == DELETED || target == REFUNDED;
-      case DELETED, REFUNDED -> false;
+              || target == DELETED;
+      case REJECTED -> target == DELETED;
+      case DELETED -> false;
     };
   }
 

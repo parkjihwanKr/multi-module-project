@@ -22,6 +22,6 @@ public interface OrderTxnRepositoryV2 {
   void markOutboxDone(String outboxId, Instant now);
   void markOutboxDone(String orderId, String refundIdemKey, String outboxId, Instant now);
   void markOutboxFailed(String outboxId, String lastError, Instant now);
-  void refundSync(RefundSyncOrderCommand cmd, Instant now);
+  Order refundSync(RefundSyncOrderCommand cmd, Instant now);
   void putOutboxRequested(PatchTxnCommand command, Instant now);
 }

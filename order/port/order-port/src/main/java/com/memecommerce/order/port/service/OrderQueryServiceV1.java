@@ -8,7 +8,7 @@ import com.memecommerce.order.port.usecase.query.GetValidOrderQuery;
 import java.util.Optional;
 
 public interface OrderQueryServiceV1 {
-  Optional<Order> findPendingOrderByProductIdAndOrderedSub(String productId, String orderedSub);
+  Optional<Order> findPendingOrderByTargetIdAndOrderedSub(String targetId, String orderedSub);
   Order getPrepareOrderByIdAndOrderedSub(String id, String orderedSub);
   Order getPayableOrderByIdAndIdempotencyKey(String orderId, String idempotencyKey);
   Order getById(String id);

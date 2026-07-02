@@ -10,7 +10,7 @@ public class CreateTxnResult {
   private final String orderId;
   private final String idempotencyKey;
   private final Instant expiresAt;
-  private final String productId;
+  private final String targetId;
   private final Long quantity;
   private final String itemOwnerSub;
   private final String orderedSub;

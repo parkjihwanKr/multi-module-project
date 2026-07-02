@@ -10,7 +10,7 @@ import lombok.Getter;
 public class OrderOutboxPrepareCompensateRequest {
   private final String orderId;
   private final String idempotencyKey;
-  private final String productId;
+  private final String targetId;
   private final String orderedSub;
   private final Long reservedQty;
   private final PrepareMode prepareMode;
@@ -24,7 +24,7 @@ public class OrderOutboxPrepareCompensateRequest {
 
   private OrderOutboxPrepareCompensateRequest(
       String orderId, String idempotencyKey,
-      String productId, String orderedSub, Long reservedQty, PrepareMode prepareMode,
+      String targetId, String orderedSub, Long reservedQty, PrepareMode prepareMode,
       String inventoryAction,
       long appliedDelta, boolean holdDone, boolean inventoryApplied,
       boolean invRollbackFailed, boolean holdRollbackFailed) {
@@ -33,7 +33,7 @@ public class OrderOutboxPrepareCompensateRequest {
     this.orderId = orderId;
     this.idempotencyKey = OrderAssert.requireIdempotencyKey("idempotencyKey", idempotencyKey);
     this.orderedSub = orderedSub;
-    this.productId = productId;
+    this.targetId = targetId;
     this.reservedQty = reservedQty;
     this.prepareMode = prepareMode;
     this.inventoryAction = inventoryAction;
@@ -47,7 +47,7 @@ public class OrderOutboxPrepareCompensateRequest {
 
   public static OrderOutboxPrepareCompensateRequest of(
       String orderId, String idempotencyKey,
-      String productId, String orderedSub, Long reservedQty, PrepareMode prepareMode,
+      String targetId, String orderedSub, Long reservedQty, PrepareMode prepareMode,
       String inventoryAction,
       long appliedDelta, boolean holdDone, boolean inventoryApplied,
       boolean invRollbackFailed, boolean holdRollbackFailed) {
@@ -55,7 +55,7 @@ public class OrderOutboxPrepareCompensateRequest {
     return OrderOutboxPrepareCompensateRequest.builder()
         .orderId(orderId)
         .idempotencyKey(idempotencyKey)
-        .productId(productId)
+        .targetId(targetId)
         .orderedSub(orderedSub)
         .reservedQty(reservedQty)
         .prepareMode(prepareMode)

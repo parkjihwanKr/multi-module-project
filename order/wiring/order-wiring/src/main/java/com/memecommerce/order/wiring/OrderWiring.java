@@ -3,6 +3,7 @@ package com.memecommerce.order.wiring;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.cart.port.export.CartQueryOutboundPortV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
+import com.memecommerce.inventory.port.event.export.service.InventoryEventOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryCommandOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
@@ -11,7 +12,6 @@ import com.memecommerce.order.app.CheckoutOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.DeleteOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.GetOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.OrderApplicationServiceImplV2;
-import com.memecommerce.order.app.OrderEventApplicationServiceImplV1;
 import com.memecommerce.order.app.PrepareOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.RefundOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.compensate.OrderCompensateApplicationServiceImplV1;
@@ -24,7 +24,17 @@ import com.memecommerce.order.app.policy.prepare.PrepareOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.refund.RefundOrderPolicyImplV1;
 import com.memecommerce.order.app.policy.softdelete.DeleteRestoreOrderPolicyImplV1;
 import com.memecommerce.order.app.support.OrderConfirmedPaymentCompletionService;
+import com.memecommerce.order.contract.app.CancelUnpaidOrderApplicationServiceV1;
+import com.memecommerce.order.contract.app.CheckoutOrderApplicationServiceV1;
+import com.memecommerce.order.contract.app.DeleteOrderApplicationServiceV1;
+import com.memecommerce.order.contract.app.GetOrderApplicationServiceV1;
+import com.memecommerce.order.contract.app.OrderApplicationServiceV2;
+import com.memecommerce.order.contract.app.OrderEventApplicationServiceV1;
+import com.memecommerce.order.contract.app.PrepareOrderApplicationServiceV1;
+import com.memecommerce.order.contract.app.RefundOrderApplicationServiceV1;
 import com.memecommerce.order.domain.factory.OrderFactory;
+import com.memecommerce.order.infra.event.repository.OrderEventDdbAdapterV1;
+import com.memecommerce.order.infra.event.service.RefundOrderOutboxProcessorServiceImplV1;
 import com.memecommerce.order.infra.export.OrderCommandOutboundPortImplV1;
 import com.memecommerce.order.infra.export.OrderQueryOutboundPortImplV1;
 import com.memecommerce.order.infra.repository.OrderAtomicRepositoryImplV1;
@@ -32,18 +42,9 @@ import com.memecommerce.order.infra.repository.OrderQueryRepositoryImplV1;
 import com.memecommerce.order.infra.repository.OrderTxnRepositoryImplV2;
 import com.memecommerce.order.infra.service.OrderCommandServiceImplV1;
 import com.memecommerce.order.infra.service.OrderOutboxCompensateServiceImplV1;
-import com.memecommerce.order.infra.service.OrderOutboxProcessorServiceImplV1;
 import com.memecommerce.order.infra.service.OrderQueryServiceImplV1;
-import com.memecommerce.order.infra.service.RefundOrderOutboxProcessorServiceImplV1;
 import com.memecommerce.order.infra.validator.OrderValidator;
-import com.memecommerce.order.port.app.CancelUnpaidOrderApplicationServiceV1;
-import com.memecommerce.order.port.app.CheckoutOrderApplicationServiceV1;
-import com.memecommerce.order.port.app.DeleteOrderApplicationServiceV1;
-import com.memecommerce.order.port.app.GetOrderApplicationServiceV1;
-import com.memecommerce.order.port.app.OrderApplicationServiceV2;
-import com.memecommerce.order.port.app.OrderEventApplicationServiceV1;
-import com.memecommerce.order.port.app.PrepareOrderApplicationServiceV1;
-import com.memecommerce.order.port.app.RefundOrderApplicationServiceV1;
+import com.memecommerce.order.port.event.service.RefundOrderOutboxProcessorServiceV1;
 import com.memecommerce.order.port.export.OrderCommandOutboundPortV1;
 import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
 import com.memecommerce.order.port.repository.OrderAtomicRepositoryV1;
@@ -51,20 +52,24 @@ import com.memecommerce.order.port.repository.OrderQueryRepositoryV1;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;
 import com.memecommerce.order.port.service.OrderOutboxCompensateServiceV1;
-import com.memecommerce.order.port.service.OrderOutboxProcessorServiceV1;
 import com.memecommerce.order.port.service.OrderQueryServiceV1;
-import com.memecommerce.order.port.service.RefundOrderOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.export.service.PaymentOutboundPortV1;
-import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.product.port.export.service.ProductCommandOutboundPortV1;
 import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationCommandOutboundPortV1;
 import com.memecommerce.reservation.port.export.InventoryReservationQueryOutboundPortV1;
+import com.memecommerce.reservation.port.export.event.service.InventoryReservationEventOutboundPortV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.core.retry.RetryPolicy;
+import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class OrderWiring {
@@ -78,14 +83,9 @@ public class OrderWiring {
       Optional.ofNullable(System.getenv("OUTBOX_ORDERS_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ORDER_OUTBOX_TABLE_NAME")))
           .orElse("memeowhub-orders-outbox");
-  private static final String ORDER_OUTBOX_QUEUE_URL =
-      Optional.ofNullable(System.getenv("ORDER_OUTBOX_QUEUE_URL"))
-          .orElse("orders.outbox.fifo");
   private static final String REFUND_ORDER_QUEUE_URL =
       Optional.ofNullable(System.getenv("REFUND_ORDER_QUEUE_URL"))
           .orElse("orders.refund.fifo");
-
-  private static volatile DynamoDbClient cachedDdb;
   private static volatile ObjectMapper cachedObjectMapper;
 
   private static volatile SqsEventPublisher cachedSqsPublisher;
@@ -95,7 +95,7 @@ public class OrderWiring {
   private static volatile OrderTxnRepositoryV2 cachedTxnRepo;
   private static volatile OrderValidator cachedValidator;
   private static volatile OrderOutboxCompensateServiceV1 cachedCompensateService;
-  private static volatile OrderOutboxProcessorServiceV1 cachedOutboxInfraService;
+  private static volatile OrderEventDdbAdapterV1 cachedOrderEventDdbAdapter;
   private static volatile RefundOrderOutboxProcessorServiceV1 cachedRefundOutboxInfraService;
   private static volatile OrderCommandServiceV1 cachedCommandService;
   private static volatile OrderQueryServiceV1 cachedQueryService;
@@ -111,25 +111,61 @@ public class OrderWiring {
   private static volatile OrderEventApplicationServiceV1 cachedEventApplicationService;
   private static volatile OrderQueryOutboundPortV1 cachedQueryOutboundPort;
   private static volatile OrderCommandOutboundPortV1 cachedCommandOutboundPort;
+  private static volatile DynamoDbClient cachedDdbClient;
+  private static volatile SdkHttpClient cachedDdbHttpClient;
   private static String requireNonBlank(String name, String value) {
     if (value == null || value.trim().isEmpty()) {
       throw new IllegalStateException("Missing required env: " + name);
     }
     return value.trim();
   }
-
-  private static DynamoDbClient ddb() {
-    DynamoDbClient local = cachedDdb;
-    if (local != null) return local;
-    synchronized (OrderWiring.class) {
-      if (cachedDdb == null) cachedDdb = AwsClients.DDB;
-      return cachedDdb;
-    }
-  }
-
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
     return UTC_CLOCK;
+  }
+  private static DynamoDbClient ddbClient() {
+    DynamoDbClient local = cachedDdbClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (OrderWiring.class) {
+      if (cachedDdbClient == null) {
+        cachedDdbClient =
+            DynamoDbClient.builder()
+                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
+                .httpClient(ddbHttpClient())
+                .overrideConfiguration(ddbOverrides())
+                .build();
+      }
+      return cachedDdbClient;
+    }
+  }
+
+  private static SdkHttpClient ddbHttpClient() {
+    SdkHttpClient local = cachedDdbHttpClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (OrderWiring.class) {
+      if (cachedDdbHttpClient == null) {
+        cachedDdbHttpClient =
+            UrlConnectionHttpClient.builder()
+                .connectionTimeout(Duration.ofMillis(250))
+                .socketTimeout(Duration.ofMillis(800))
+                .build();
+      }
+      return cachedDdbHttpClient;
+    }
+  }
+
+  private static ClientOverrideConfiguration ddbOverrides() {
+    return ClientOverrideConfiguration.builder()
+        .apiCallAttemptTimeout(Duration.ofMillis(800))
+        .apiCallTimeout(Duration.ofSeconds(3))
+        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
+        .build();
   }
   private static ObjectMapper objectMapper() {
     ObjectMapper local = cachedObjectMapper;
@@ -160,7 +196,7 @@ public class OrderWiring {
     synchronized (OrderWiring.class) {
       if (cachedTxnRepo == null) {
         cachedTxnRepo = new OrderTxnRepositoryImplV2(
-            ddb(), ORDERS_TABLE, OUTBOX_ORDERS_TABLE, validator());
+            ddbClient(), ORDERS_TABLE, OUTBOX_ORDERS_TABLE, validator());
       }
       return cachedTxnRepo;
     }
@@ -183,7 +219,7 @@ public class OrderWiring {
     synchronized (OrderWiring.class) {
       if (cachedCrudRepo == null) {
         cachedCrudRepo = new OrderQueryRepositoryImplV1(
-            ddb(), ORDERS_TABLE, validator());
+            ddbClient(), ORDERS_TABLE, validator());
       }
       return cachedCrudRepo;
     }
@@ -196,7 +232,7 @@ public class OrderWiring {
     synchronized (OrderWiring.class) {
       if (cachedAtomicRepo == null) {
         cachedAtomicRepo
-            = new OrderAtomicRepositoryImplV1(ORDERS_TABLE, ddb(), validator());
+            = new OrderAtomicRepositoryImplV1(ORDERS_TABLE, ddbClient(), validator());
       }
       return cachedAtomicRepo;
     }
@@ -240,7 +276,6 @@ public class OrderWiring {
               new PrepareOrderPolicyImplV1(),
               new CreateOrderPolicyImplV1(),
               new CancelOrderPolicyImplV1(),
-              new RefundOrderPolicyImplV1(),
               new DeleteRestoreOrderPolicyImplV1(),
               new GetOrderPolicyImplV1(),
               new OrderCheckoutPolicyImplV1());
@@ -268,11 +303,8 @@ public class OrderWiring {
 
   public static PrepareOrderApplicationServiceV1 prepareApplicationService(
       UserQueryOutboundPortV1 userOutboundPort,
-      ProductQueryOutboundPortV1 productQueryOutboundPort,
-      InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
-      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
-      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort) {
+      InventoryEventOutboundPortV1 inventoryEventOutboundPort,
+      InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort) {
     PrepareOrderApplicationServiceV1 local = cachedPrepareApplicationService;
     if (local != null) return local;
 
@@ -284,21 +316,17 @@ public class OrderWiring {
               policies(),
               queryService(),
               commandService(),
-              prepareCompensateApplicationService(
-                  inventoryReservationOutboundPort, inventoryCommandOutboundPort),
               userOutboundPort,
-              productQueryOutboundPort,
-              inventoryReservationOutboundPort,
-              inventoryCommandOutboundPort,
-              emojiQueryOutboundPort,
-              memeEmojiQueryOutboundPort);
+              inventoryEventOutboundPort,
+              inventoryReservationEventOutboundPort);
       return cachedPrepareApplicationService;
     }
   }
 
   public static RefundOrderApplicationServiceV1 refundApplicationService(
       UserQueryOutboundPortV1 userOutboundPort,
-      PaymentOutboundPortV1 paymentOutboundPort) {
+      PaymentOutboundPortV1 paymentOutboundPort,
+      InventoryEventOutboundPortV1 inventoryEventOutboundPort) {
     RefundOrderApplicationServiceV1 local = cachedRefundApplicationService;
     if (local != null) return local;
 
@@ -307,8 +335,7 @@ public class OrderWiring {
 
       cachedRefundApplicationService =
           new RefundOrderApplicationServiceImplV1(
-              userOutboundPort,
-              paymentOutboundPort,
+              new RefundOrderPolicyImplV1(),
               queryService(),
               commandService());
       return cachedRefundApplicationService;
@@ -345,7 +372,6 @@ public class OrderWiring {
 
       cachedQueryApplicationService =
           new GetOrderApplicationServiceImplV1(
-              userOutboundPort,
               queryService(),
               policies());
       return cachedQueryApplicationService;
@@ -356,7 +382,9 @@ public class OrderWiring {
       UserQueryOutboundPortV1 userOutboundPort,
       InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
       InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
-      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort) {
+      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
+      InventoryEventOutboundPortV1 inventoryEventOutboundPort,
+      InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort) {
     CancelUnpaidOrderApplicationServiceV1 local = cachedCancelApplicationService;
     if (local != null) return local;
 
@@ -369,9 +397,8 @@ public class OrderWiring {
               queryService(),
               policies(),
               commandService(),
-              inventoryReservationOutboundPort,
-              inventoryCommandOutboundPort,
-              inventoryQueryOutboundPort);
+              inventoryEventOutboundPort,
+              inventoryReservationEventOutboundPort);
       return cachedCancelApplicationService;
     }
   }
@@ -410,6 +437,34 @@ public class OrderWiring {
       InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
       InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
       PaymentOutboundPortV1 paymentOutboundPort,
+      InventoryEventOutboundPortV1 inventoryEventOutboundPort,
+      InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort,
+      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
+      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort) {
+    return applicationService(
+        null,
+        userOutboundPort,
+        productQueryOutboundPort,
+        inventoryReservationOutboundPort,
+        inventoryCommandOutboundPort,
+        inventoryQueryOutboundPort,
+        paymentOutboundPort,
+        inventoryEventOutboundPort,
+        inventoryReservationEventOutboundPort,
+        emojiQueryOutboundPort,
+        memeEmojiQueryOutboundPort);
+  }
+
+  public static OrderApplicationServiceV2 applicationService(
+      CartQueryOutboundPortV1 cartQueryOutboundPort,
+      UserQueryOutboundPortV1 userOutboundPort,
+      ProductQueryOutboundPortV1 productQueryOutboundPort,
+      InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
+      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
+      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
+      PaymentOutboundPortV1 paymentOutboundPort,
+      InventoryEventOutboundPortV1 inventoryEventOutboundPort,
+      InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
       MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort) {
     OrderApplicationServiceV2 local = cachedApplicationService;
@@ -421,51 +476,26 @@ public class OrderWiring {
       cachedApplicationService = new OrderApplicationServiceImplV2(
           prepareApplicationService(
               userOutboundPort,
-              productQueryOutboundPort,
-              inventoryReservationOutboundPort,
-              inventoryCommandOutboundPort,
-              emojiQueryOutboundPort,
-              memeEmojiQueryOutboundPort),
+              inventoryEventOutboundPort,
+              inventoryReservationEventOutboundPort),
           cancelApplicationService(
               userOutboundPort,
               inventoryReservationOutboundPort,
               inventoryCommandOutboundPort,
-              inventoryQueryOutboundPort),
+              inventoryQueryOutboundPort,
+              inventoryEventOutboundPort,
+              inventoryReservationEventOutboundPort),
           queryApplicationService(userOutboundPort),
           refundApplicationService(
-              userOutboundPort, paymentOutboundPort),
-          deleteRestoreApplicationService(userOutboundPort));
-      return cachedApplicationService;
-    }
-  }
-
-  public static OrderEventApplicationServiceV1 orderEventApplicationService(
-      ProductCommandOutboundPortV1 productCommandOutboundPort,
-      InventoryReservationQueryOutboundPortV1 inventoryReservationQueryOutboundPort,
-      InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
-      InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
-      InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
-      PaymentOutboundPortV1 paymentOutboundPort) {
-    OrderEventApplicationServiceV1 local = cachedEventApplicationService;
-    if (local != null) return local;
-
-    synchronized (OrderWiring.class) {
-      if (cachedEventApplicationService != null) return cachedEventApplicationService;
-      cachedEventApplicationService = new OrderEventApplicationServiceImplV1(
-          queryService(),
-          commandService(),
-          orderOutboxProcessorService(),
-          refundOrderOutboxProcessorService(),
-          inventoryReservationOutboundPort,
-          inventoryCommandOutboundPort,
-          confirmedPaymentCompletionService(
-              inventoryReservationQueryOutboundPort,
+              userOutboundPort, paymentOutboundPort, inventoryEventOutboundPort),
+          deleteRestoreApplicationService(userOutboundPort),
+          checkoutApplicationService(
+              cartQueryOutboundPort,
+              userOutboundPort,
+              productQueryOutboundPort,
               inventoryReservationOutboundPort,
-              inventoryQueryOutboundPort,
-              inventoryCommandOutboundPort,
-          productCommandOutboundPort),
-          paymentOutboundPort);
-      return cachedEventApplicationService;
+              inventoryCommandOutboundPort));
+      return cachedApplicationService;
     }
   }
 
@@ -474,7 +504,9 @@ public class OrderWiring {
       InventoryReservationCommandOutboundPortV1 inventoryReservationOutboundPort,
       InventoryQueryOutboundPortV1 inventoryQueryOutboundPort,
       InventoryCommandOutboundPortV1 inventoryCommandOutboundPort,
-      ProductCommandOutboundPortV1 productCommandOutboundPort) {
+      ProductCommandOutboundPortV1 productCommandOutboundPort,
+      InventoryEventOutboundPortV1 inventoryEventOutboundPort,
+      InventoryReservationEventOutboundPortV1 inventoryReservationEventOutboundPort) {
     return new OrderConfirmedPaymentCompletionService(
         queryService(),
         commandService(),
@@ -482,7 +514,9 @@ public class OrderWiring {
         inventoryReservationOutboundPort,
         inventoryQueryOutboundPort,
         inventoryCommandOutboundPort,
-        productCommandOutboundPort);
+        productCommandOutboundPort,
+        inventoryEventOutboundPort,
+        inventoryReservationEventOutboundPort);
   }
 
   public static OrderQueryOutboundPortV1 outboundPort() {
@@ -525,19 +559,15 @@ public class OrderWiring {
     }
   }
 
-  public static OrderOutboxProcessorServiceV1 orderOutboxProcessorService() {
-    OrderOutboxProcessorServiceV1 local = cachedOutboxInfraService;
+  private static OrderEventDdbAdapterV1 orderEventDdbAdapter() {
+    OrderEventDdbAdapterV1 local = cachedOrderEventDdbAdapter;
     if (local != null) return local;
 
     synchronized (OrderWiring.class) {
-      if (cachedOutboxInfraService != null) return cachedOutboxInfraService;
+      if (cachedOrderEventDdbAdapter != null) return cachedOrderEventDdbAdapter;
 
-      String queueUrl = requireNonBlank("ORDER_OUTBOX_QUEUE_URL", ORDER_OUTBOX_QUEUE_URL);
-
-      cachedOutboxInfraService = new OrderOutboxProcessorServiceImplV1(
-          clock(), queueUrl, sqsEventPublisher(), objectMapper(), orderTxnRepository());
-
-      return cachedOutboxInfraService;
+      cachedOrderEventDdbAdapter = new OrderEventDdbAdapterV1(ddbClient(), OUTBOX_ORDERS_TABLE);
+      return cachedOrderEventDdbAdapter;
     }
   }
 
@@ -550,7 +580,7 @@ public class OrderWiring {
 
       String queueUrl = requireNonBlank("REFUND_ORDER_QUEUE_URL", REFUND_ORDER_QUEUE_URL);
       cachedRefundOutboxInfraService = new RefundOrderOutboxProcessorServiceImplV1(
-          clock(), queueUrl, sqsEventPublisher(), objectMapper(), orderTxnRepository());
+          clock(), queueUrl, sqsEventPublisher(), objectMapper(), orderEventDdbAdapter());
 
       return cachedRefundOutboxInfraService;
     }

@@ -1,0 +1,4 @@
+dependencies {
+    implementation project(":emoji-item-entitlement:contract:emoji-item-entitlement-contract")
+    implementation project(":common:types")
+}

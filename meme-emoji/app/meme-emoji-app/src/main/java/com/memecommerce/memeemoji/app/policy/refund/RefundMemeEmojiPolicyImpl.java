@@ -32,10 +32,6 @@ public class RefundMemeEmojiPolicyImpl implements RefundMemeEmojiPolicy {
       throw new MemeEmojiCustomException(MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS);
     }
 
-    if (MemeEmojiPackStatus.REFUNDED.equals(memeEmojiPack.getStatus())) {
-      throw new MemeEmojiCustomException(MemeEmojiExceptionCode.ALREADY_REFUNDED_ITEM);
-    }
-
     if (!REFUNDABLE_STATUSES.contains(memeEmojiPack.getStatus())) {
       throw new MemeEmojiCustomException(
           MemeEmojiExceptionCode.NOT_ALLOW_TRANSIT_STATUS,

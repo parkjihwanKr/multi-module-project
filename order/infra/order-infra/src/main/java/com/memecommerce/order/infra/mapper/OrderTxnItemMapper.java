@@ -12,7 +12,7 @@ import com.memecommerce.order.domain.entity.OrderTerminationReason;
 import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
-import com.memecommerce.order.infra.constants.OrderDdbSchema;
+import com.memecommerce.order.infra.ddb.schema.OrderDdbSchema;
 import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PatchTxnCommand;
@@ -33,7 +33,7 @@ public final class OrderTxnItemMapper {
     item.put(OrderDdbSchema.FIELD_ORDER_TYPE, s(command.getOrderType().getCode()));
     item.put(OrderDdbSchema.FIELD_IDEMPOTENCY_KEY, s(command.getIdempotencyKey()));
     item.put(OrderDdbSchema.FIELD_STATUS, s(OrderStatus.PAYMENT_PENDING.getCode()));
-    item.put(OrderDdbSchema.FIELD_TARGET_ID, s(command.getProductId()));
+    item.put(OrderDdbSchema.FIELD_TARGET_ID, s(command.getTargetId()));
     item.put(OrderDdbSchema.FIELD_ORDERED_SUB, s(command.getOrderedSub()));
     putNullableString(item, OrderDdbSchema.FIELD_ITEM_OWNER_SUB, command.getItemOwnerSub());
     putNullableString(item, OrderDdbSchema.FIELD_ITEM_OWNER_NICKNAME, command.getItemOwnerNickname());
@@ -61,9 +61,10 @@ public final class OrderTxnItemMapper {
     item.put(OrderDdbSchema.OUTBOX_FIELD_ID, s(outboxId));
     item.put(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, s(command.getId()));
     item.put(OrderDdbSchema.OUTBOX_FIELD_ORDER_TYPE, s(OrderType.PRODUCT.getCode()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, s(command.getProductId()));
+    item.put(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, s(command.getTargetId()));
     item.put(OrderDdbSchema.OUTBOX_FIELD_QTY, n(command.getQuantity()));
     item.put(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, s(command.getOrderedSub()));
+    item.put(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, s(command.getIdempotencyKey()));
     item.put(OrderDdbSchema.OUTBOX_FIELD_TYPE, s(OrderDdbSchema.OUTBOX_TYPE_INVENTORY_RELEASE));
     item.put(OrderDdbSchema.OUTBOX_FIELD_STATUS, s(OrderDdbSchema.OUTBOX_STATUS_PENDING));
     item.put(OrderDdbSchema.OUTBOX_FIELD_PAYLOAD, s(OrderDdbSchema.EMPTY));
@@ -94,7 +95,7 @@ public final class OrderTxnItemMapper {
     item.put(OrderDdbSchema.OUTBOX_FIELD_ID, s(outboxId));
     item.put(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, s(command.getOrderId()));
     item.put(OrderDdbSchema.OUTBOX_FIELD_ORDER_TYPE, s(OrderType.PRODUCT.getCode()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, s(command.getProductId()));
+    item.put(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, s(command.getTargetId()));
     item.put(OrderDdbSchema.OUTBOX_FIELD_QTY, n(command.getQuantity()));
     item.put(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, s(command.getOrderedSub()));
     item.put(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, s(command.getIdempotencyKey()));
@@ -134,7 +135,7 @@ public final class OrderTxnItemMapper {
     return Order.builder()
         .id(readS(attrs, OrderDdbSchema.FIELD_ID))
         .orderType(OrderType.from(readS(attrs, OrderDdbSchema.FIELD_ORDER_TYPE)))
-        .productId(readS(attrs, OrderDdbSchema.FIELD_TARGET_ID))
+        .targetId(readS(attrs, OrderDdbSchema.FIELD_TARGET_ID))
         .quantity(readLong(attrs, OrderDdbSchema.FIELD_QUANTITY))
         .status(OrderStatus.from(readS(attrs, OrderDdbSchema.FIELD_STATUS)))
         .orderedSub(readS(attrs, OrderDdbSchema.FIELD_ORDERED_SUB))
@@ -180,7 +181,7 @@ public final class OrderTxnItemMapper {
         + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, command.getOrderId()) + ","
         + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDER_TYPE, OrderType.PRODUCT.getCode()) + ","
         + jsonField(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, command.getIdempotencyKey()) + ","
-        + jsonField(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, command.getProductId()) + ","
+        + jsonField(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, command.getTargetId()) + ","
         + jsonField(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, command.getOrderedSub()) + ","
         + jsonField(OrderDdbSchema.OUTBOX_FIELD_PAYMENT_ID, command.getPaymentId()) + ","
         + jsonField(OrderDdbSchema.OUTBOX_FIELD_PAYMENT_KEY, command.getPaymentKey()) + ","

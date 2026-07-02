@@ -9,7 +9,7 @@ import lombok.Getter;
 public final class PaymentConfirmTargetSnapshot {
   private final String id;
   private final String targetType;
-  private final String itemTargetId;
+  private final String targetItemId;
   private final String idempotencyKey;
   private final BigDecimal amount;
   private final Long quantity;
@@ -20,7 +20,7 @@ public final class PaymentConfirmTargetSnapshot {
   private PaymentConfirmTargetSnapshot(
       String id,
       String targetType,
-      String itemTargetId,
+      String targetItemId,
       String idempotencyKey,
       BigDecimal amount,
       Long quantity,
@@ -28,7 +28,7 @@ public final class PaymentConfirmTargetSnapshot {
       String payerSub) {
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.targetType = ValidationAssert.requireNonBlank("targetType", targetType);
-    this.itemTargetId = ValidationAssert.requireNonBlank("itemTargetId", itemTargetId);
+    this.targetItemId = ValidationAssert.requireNonBlank("targetItemId", targetItemId);
     this.idempotencyKey = ValidationAssert.requireNonBlank("idempotencyKey", idempotencyKey);
     this.amount = ValidationAssert.requirePositive("amount", amount);
     this.quantity = ValidationAssert.requirePositive("quantity", quantity);
@@ -39,7 +39,7 @@ public final class PaymentConfirmTargetSnapshot {
   public static PaymentConfirmTargetSnapshot of(
       String id,
       String targetType,
-      String itemTargetId,
+      String targetItemId,
       String idempotencyKey,
       BigDecimal amount,
       Long quantity,
@@ -48,7 +48,7 @@ public final class PaymentConfirmTargetSnapshot {
     return PaymentConfirmTargetSnapshot.builder()
         .id(id)
         .targetType(targetType)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .idempotencyKey(idempotencyKey)
         .amount(amount)
         .quantity(quantity)

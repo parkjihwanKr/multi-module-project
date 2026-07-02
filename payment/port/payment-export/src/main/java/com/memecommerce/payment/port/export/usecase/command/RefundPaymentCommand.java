@@ -9,7 +9,7 @@ import lombok.Getter;
 public class RefundPaymentCommand {
 
   private final String orderId;
-  private final String itemTargetId;
+  private final String targetItemId;
   private final String paymentKeyId;
 
   private final String cancelReason;
@@ -20,11 +20,11 @@ public class RefundPaymentCommand {
   private final Long expectedVer;
 
   public RefundPaymentCommand(
-      String orderId, String itemTargetId, String paymentKeyId,
+      String orderId, String targetItemId, String paymentKeyId,
       String cancelReason, Long cancelAmount, Long taxFreeAmount,
       String idempotencyKey, String provider, Long expectedVer) {
     this.orderId = orderId;
-    this.itemTargetId = itemTargetId;
+    this.targetItemId = targetItemId;
     this.paymentKeyId = paymentKeyId;
     this.cancelReason = cancelReason;
     this.cancelAmount = cancelAmount;
@@ -35,12 +35,12 @@ public class RefundPaymentCommand {
   }
 
   public static RefundPaymentCommand of(
-      String orderId, String itemTargetId, String paymentKeyId,
+      String orderId, String targetItemId, String paymentKeyId,
       String cancelReason, Long cancelAmount, Long taxFreeAmount,
       String idempotencyKey, String provider, Long expectedVer) {
     return RefundPaymentCommand.builder()
         .orderId(orderId)
-        .itemTargetId(itemTargetId)
+        .targetItemId(targetItemId)
         .paymentKeyId(paymentKeyId)
         .cancelReason(cancelReason)
         .cancelAmount(cancelAmount)
@@ -56,7 +56,7 @@ public class RefundPaymentCommand {
       String cancelReason) {
     return RefundPaymentCommand.builder()
         .orderId(refundPaymentSnapshot.getOrderId())
-        .itemTargetId(refundPaymentSnapshot.getItemTargetId())
+        .targetItemId(refundPaymentSnapshot.getTargetItemId())
         .paymentKeyId(refundPaymentSnapshot.getPaymentKey())
         .cancelReason(cancelReason == null ? refundPaymentSnapshot.getRefundReason() : cancelReason)
         .cancelAmount(refundPaymentSnapshot.getAmount())

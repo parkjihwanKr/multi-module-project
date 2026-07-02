@@ -124,10 +124,9 @@ public final class EmojiDdbExpressions {
         + EmojiDdbTokens.NAME_IS_DELETED
         + " = "
         + EmojiDdbTokens.VALUE_FALSE
-        + " AND "
-        + EmojiDdbTokens.NAME_STATUS
-        + " <> "
-        + EmojiDdbTokens.VALUE_STATUS;
+        + " AND attribute_not_exists("
+        + EmojiDdbTokens.NAME_REFUND_REASON
+        + ")";
   }
 
   public static String conditionExistsIdAndDeletedAndNotRejected() {
@@ -217,8 +216,7 @@ public final class EmojiDdbExpressions {
 
   public static String updateRefundEmoji() {
     return "SET "
-        + EmojiDdbTokens.NAME_STATUS + " = " + EmojiDdbTokens.VALUE_STATUS
-        + ", " + EmojiDdbTokens.NAME_REFUND_REASON + " = "
+        + EmojiDdbTokens.NAME_REFUND_REASON + " = "
         + EmojiDdbTokens.VALUE_REFUND_REASON
         + ", " + EmojiDdbTokens.NAME_UPDATED_AT + " = "
         + EmojiDdbTokens.VALUE_UPDATED_AT

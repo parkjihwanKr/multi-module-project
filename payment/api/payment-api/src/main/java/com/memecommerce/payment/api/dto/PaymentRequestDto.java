@@ -1,5 +1,7 @@
 package com.memecommerce.payment.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -16,35 +18,36 @@ public class PaymentRequestDto {
   @NoArgsConstructor
   @AllArgsConstructor
   public static class ConfirmDto {
-    @NotBlank(message = "결제 대상 타입은 필수입니다.")
+    @NotBlank(message = "寃곗젣 ?????낆? ?꾩닔?낅땲??")
     private String targetType;
 
-    @NotBlank(message = "결제 대상 ID는 필수입니다.")
+    @NotBlank(message = "寃곗젣 ???ID???꾩닔?낅땲??")
     private String targetId;
 
-    @NotBlank(message = "결제 항목 대상 ID는 필수입니다.")
-    private String itemTargetId;
+    @NotBlank(message = "寃곗젣 ??ぉ ???ID???꾩닔?낅땲??")
+    @JsonAlias("itemTargetId")
+    private String targetItemId;
 
-    @NotBlank(message = "결제 provider는 필수입니다.")
+    @NotBlank(message = "寃곗젣 provider???꾩닔?낅땲??")
     private String providerCode;
 
-    @NotBlank(message = "결제 키는 필수입니다.")
-    @Size(max = 128, message = "결제 키는 128자 이하여야 합니다.")
+    @NotBlank(message = "寃곗젣 ?ㅻ뒗 ?꾩닔?낅땲??")
+    @Size(max = 128, message = "寃곗젣 ?ㅻ뒗 128???댄븯?ъ빞 ?⑸땲??")
     private String paymentKey;
 
-    @NotBlank(message = "결제 금액은 필수입니다.")
+    @NotBlank(message = "寃곗젣 湲덉븸? ?꾩닔?낅땲??")
     @Pattern(
         regexp = "^(0|[1-9]\\d*)(\\.\\d{1,2})?$",
-        message = "결제 금액은 0 이상의 숫자이며 소수점 둘째 자리까지만 입력할 수 있습니다.")
+        message = "寃곗젣 湲덉븸? 0 ?댁긽???レ옄?대ŉ ?뚯닔???섏㎏ ?먮━源뚯?留??낅젰?????덉뒿?덈떎.")
     private String amount;
 
-    @NotNull(message = "결제 수량은 필수입니다.")
-    @Positive(message = "결제 수량은 양수만 가능합니다.")
+    @NotNull(message = "寃곗젣 ?섎웾? ?꾩닔?낅땲??")
+    @Positive(message = "寃곗젣 ?섎웾? ?묒닔留?媛?ν빀?덈떎.")
     private Long quantity;
 
     @Pattern(
         regexp = "^[A-Z]{3}$",
-        message = "통화는 ISO-4217 형식만 가능합니다. (e.g., KRW)")
+        message = "?듯솕??ISO-4217 ?뺤떇留?媛?ν빀?덈떎. (e.g., KRW)")
     private String currency = "KRW";
   }
 }
