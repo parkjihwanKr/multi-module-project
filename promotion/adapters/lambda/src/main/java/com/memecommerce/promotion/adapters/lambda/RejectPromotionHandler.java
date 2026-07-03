@@ -41,9 +41,9 @@ public class RejectPromotionHandler
 
   private final PromotionApplicationServiceV1 applicationService;
 
-  public RejectPromotionHandler() {
-    this(PlatformWiring.promotionApplicationService());
-  }
+//  public RejectPromotionHandler() {
+//    this(PlatformWiring.promotionApplicationService());
+//  }
 
   public RejectPromotionHandler(PromotionApplicationServiceV1 applicationService) {
     this.applicationService = applicationService;

@@ -2,7 +2,7 @@ package com.memecommerce.promotion.app;
 
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notification.port.usecase.command.SendPromotionCommand;
-import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
+import com.memecommerce.order.port.export.service.OrderOutboundPortV1;
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
 import com.memecommerce.promotion.app.support.PromotionTargetResolver;
 import com.memecommerce.promotion.domain.entity.Promotion;
@@ -29,7 +29,7 @@ public class ProcessPromotionScheduleApplicationServiceImplV1
   private final PromotionCommandServiceV1 commandService;
 
   private final PromotionTargetResolver targetResolver;
-  private final OrderQueryOutboundPortV1 orderQueryOutboundPort;
+  private final OrderOutboundPortV1 orderQueryOutboundPort;
   private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
 
   @Override

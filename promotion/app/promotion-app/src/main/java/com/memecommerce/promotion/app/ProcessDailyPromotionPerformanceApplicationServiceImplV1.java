@@ -1,6 +1,6 @@
 package com.memecommerce.promotion.app;
 
-import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
+import com.memecommerce.order.port.export.service.OrderOutboundPortV1;
 import com.memecommerce.promotion.app.support.PromotionTargetResolver;
 import com.memecommerce.promotion.domain.entity.DailyPromotionPerformance;
 import com.memecommerce.promotion.domain.entity.Promotion;
@@ -30,7 +30,7 @@ public class ProcessDailyPromotionPerformanceApplicationServiceImplV1
   private final DailyPromotionPerformanceQueryServiceV1 dailyQueryService;
   private final DailyPromotionPerformanceCommandServiceV1 dailyCommandService;
   private final PromotionTargetResolver targetResolver;
-  private final OrderQueryOutboundPortV1 orderQueryOutboundPort;
+  private final OrderOutboundPortV1 orderQueryOutboundPort;
 
   @Override
   public void process(ProcessDailyPromotionPerformanceRequest request) {

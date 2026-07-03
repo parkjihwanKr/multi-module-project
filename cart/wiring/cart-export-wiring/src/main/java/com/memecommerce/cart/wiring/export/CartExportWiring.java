@@ -23,6 +23,7 @@ public class CartExportWiring {
   private static volatile CartQueryOutboundPortV1 cachedQueryOutboundPort;
   private static volatile CartDdbAdapterV1 cachedAdapter;
   private static volatile CartOutboundValidator cartValidator;
+
   public static CartQueryOutboundPortV1 queryOutboundPort() {
     CartQueryOutboundPortV1 local = cachedQueryOutboundPort;
     if (local != null) return local;

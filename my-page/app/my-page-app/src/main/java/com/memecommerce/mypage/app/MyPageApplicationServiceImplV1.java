@@ -1,20 +1,20 @@
 package com.memecommerce.mypage.app;
 
-import com.memecommerce.cart.port.export.CartQueryOutboundPortV1;
+import com.memecommerce.cart.port.export.service.CartQueryOutboundPortV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
 import com.memecommerce.mypage.contract.usecase.request.GetMyPageRequest;
 import com.memecommerce.mypage.contract.usecase.response.GetMyPageResponse;
 import com.memecommerce.mypage.contract.usecase.response.GetMyPageResponse.OrderSummaryHistoryResponse;
-import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
-import com.memecommerce.order.port.usecase.snapshot.OrderHistorySummarySnapshot;
-import com.memecommerce.order.port.usecase.snapshot.OrderSummaryHistorySnapshot;
-import com.memecommerce.order.port.usecase.snapshot.OrderSummarySnapshot;
+import com.memecommerce.order.port.export.service.OrderOutboundPortV1;
+import com.memecommerce.order.port.export.snapshot.OrderHistorySummarySnapshot;
+import com.memecommerce.order.port.export.snapshot.OrderSummaryHistorySnapshot;
+import com.memecommerce.order.port.export.snapshot.OrderSummarySnapshot;
 import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
 import com.memecommerce.promotion.port.export.PromotionQueryOutboundPortV1;
-import com.memecommerce.user.port.export.snapshot.MyPageUserIdentitySnapshot;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.port.export.snapshot.MyPageUserIdentitySnapshot;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +27,7 @@ public class MyPageApplicationServiceImplV1 implements MyPageApplicationServiceV
   private final MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort;
   private final CartQueryOutboundPortV1 cartQueryOutboundPort;
   private final PromotionQueryOutboundPortV1 promotionQueryOutboundPort;
-  private final OrderQueryOutboundPortV1 orderQueryOutboundPort;
+  private final OrderOutboundPortV1 orderQueryOutboundPort;
   @Override
   public GetMyPageResponse getMyPage(GetMyPageRequest request){
     // 1) 마이 페이지에서 다른 DB들 요청

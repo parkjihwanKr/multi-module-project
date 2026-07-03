@@ -1,6 +1,6 @@
 package com.memecommerce.order.infra.service;
 
-import com.memecommerce.order.port.repository.OrderAtomicRepositoryV1;
+import com.memecommerce.order.infra.repository.OrderAtomicRepositoryImplV1;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;
 import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OrderCommandServiceImplV1 implements OrderCommandServiceV1 {
   private final Clock clock;
-  private final OrderAtomicRepositoryV1 orderAtomicRepository;
+  private final OrderAtomicRepositoryImplV1 orderAtomicRepository;
   private final OrderTxnRepositoryV2 orderTxnRepository;
 
   @Override

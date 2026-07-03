@@ -6,10 +6,17 @@ dependencies {
     implementation project(":product:port:product-export")
     implementation project(":meme-emoji:port:meme-emoji-port")
     implementation project(":emoji:port:emoji-port")
-    implementation project(":order:port:order-port")
-    implementation project(":cart:port:cart-port")
+    implementation project(":order:port:order-export")
+    implementation project(":cart:port:cart-export")
     implementation project(":promotion:port:promotion-port")
-    
+
+    implementation project(":user:wiring:user-export-wiring")
+    implementation project(":product:wiring:product-export-wiring")
+    implementation project(":meme-emoji:wiring:meme-emoji-wiring")
+    implementation project(":emoji:wiring:emoji-wiring")
+    implementation project(":order:wiring:order-export-wiring")
+    implementation project(":cart:wiring:cart-export-wiring")
+    implementation project(":promotion:wiring:promotion-wiring")
     
     implementation project(':platform:aws:ddb')
 

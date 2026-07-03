@@ -3,7 +3,7 @@ package com.memecommerce.promotion.wiring;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
-import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
+import com.memecommerce.order.port.export.service.OrderOutboundPortV1;
 import com.memecommerce.payment.port.export.service.PaymentOutboundPortV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
@@ -456,7 +456,7 @@ public final class PromotionWiring {
       ProductQueryOutboundPortV1 productQueryOutboundPort,
       MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      OrderQueryOutboundPortV1 orderQueryOutboundPort,
+      OrderOutboundPortV1 orderQueryOutboundPort,
       PaymentOutboundPortV1 paymentOutboundPort) {
     PromotionApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
@@ -490,7 +490,7 @@ public final class PromotionWiring {
       ProductQueryOutboundPortV1 productQueryOutboundPort,
       MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      OrderQueryOutboundPortV1 orderQueryOutboundPort) {
+      OrderOutboundPortV1 orderQueryOutboundPort) {
     GetPromotionApplicationServiceV1 local = cachedGetApplicationService;
     if (local != null) return local;
 
@@ -634,7 +634,7 @@ public final class PromotionWiring {
       ProductQueryOutboundPortV1 productQueryOutboundPort,
       MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
       EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      OrderQueryOutboundPortV1 orderQueryOutboundPort,
+      OrderOutboundPortV1 orderQueryOutboundPort,
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort) {
     ProcessPromotionScheduleApplicationServiceV1 local = cachedScheduleApplicationService;
     if (local != null) return local;
@@ -660,7 +660,7 @@ public final class PromotionWiring {
           ProductQueryOutboundPortV1 productQueryOutboundPort,
           MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
           EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-          OrderQueryOutboundPortV1 orderQueryOutboundPort) {
+          OrderOutboundPortV1 orderQueryOutboundPort) {
     ProcessDailyPromotionPerformanceApplicationServiceV1 local =
         cachedDailyPerformanceApplicationService;
     if (local != null) return local;

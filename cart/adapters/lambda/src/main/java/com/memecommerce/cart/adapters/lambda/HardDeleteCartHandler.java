@@ -10,6 +10,7 @@ import com.memecommerce.cart.api.converter.CartApiConverter;
 import com.memecommerce.cart.api.dto.CartRequestDto;
 import com.memecommerce.cart.api.dto.CartRequestDto.DeletedListDto;
 import com.memecommerce.cart.port.app.CartApplicationServiceV1;
+import com.memecommerce.cart.wiring.CartWiring;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.api.utils.ValidationMessages;
@@ -20,7 +21,6 @@ import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
@@ -41,7 +41,7 @@ public class HardDeleteCartHandler
   }
 
   public HardDeleteCartHandler() {
-    this(PlatformWiring.cartApplicationService());
+    this(CartWiring.applicationService());
   }
 
   @Override

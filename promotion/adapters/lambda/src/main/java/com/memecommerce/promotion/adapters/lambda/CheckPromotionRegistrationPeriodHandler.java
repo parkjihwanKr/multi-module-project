@@ -6,14 +6,13 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.api.response.StandardResponse;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.api.converter.PromotionApiConverter;
 import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
 import com.memecommerce.promotion.port.usecase.response.GetPromotionRegistrationPeriodResponse;
@@ -26,9 +25,9 @@ public class CheckPromotionRegistrationPeriodHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final PromotionApplicationServiceV1 applicationService;
 
-  public CheckPromotionRegistrationPeriodHandler(){
-    this(PlatformWiring.promotionApplicationService());
-  }
+//  public CheckPromotionRegistrationPeriodHandler(){
+//    this(PlatformWiring.promotionApplicationService());
+//  }
 
   public CheckPromotionRegistrationPeriodHandler(PromotionApplicationServiceV1 applicationService) {
     this.applicationService = applicationService;

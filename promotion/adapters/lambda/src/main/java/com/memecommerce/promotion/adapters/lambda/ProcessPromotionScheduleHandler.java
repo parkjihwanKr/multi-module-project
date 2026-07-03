@@ -15,9 +15,9 @@ public class ProcessPromotionScheduleHandler
 
   private final ProcessPromotionScheduleApplicationServiceV1 applicationService;
 
-  public ProcessPromotionScheduleHandler() {
-    this(PlatformWiring.processPromotionScheduleApplicationService());
-  }
+//  public ProcessPromotionScheduleHandler() {
+//    this(PlatformWiring.processPromotionScheduleApplicationService());
+//  }
 
   public ProcessPromotionScheduleHandler(
       ProcessPromotionScheduleApplicationServiceV1 applicationService) {

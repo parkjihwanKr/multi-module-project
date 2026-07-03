@@ -30,9 +30,9 @@ public class GetPromotionPerformanceHandler
       PromotionApplicationServiceV1 promotionApplicationService){
     this.promotionApplicationService = promotionApplicationService;
   }
-  public GetPromotionPerformanceHandler(){
-    this(PlatformWiring.promotionApplicationService());
-  }
+//  public GetPromotionPerformanceHandler(){
+//    this(PlatformWiring.promotionApplicationService());
+//  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){

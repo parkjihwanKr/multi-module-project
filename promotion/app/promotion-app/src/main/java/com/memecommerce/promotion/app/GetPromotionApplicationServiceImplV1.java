@@ -2,7 +2,7 @@ package com.memecommerce.promotion.app;
 
 import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
+import com.memecommerce.order.port.export.service.OrderOutboundPortV1;
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
 import com.memecommerce.promotion.app.support.PromotionTargetResolver;
 import com.memecommerce.promotion.domain.entity.Promotion;
@@ -38,7 +38,7 @@ public class GetPromotionApplicationServiceImplV1 implements GetPromotionApplica
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final PromotionTargetResolver targetResolver;
-  private final OrderQueryOutboundPortV1 orderQueryOutboundPort;
+  private final OrderOutboundPortV1 orderQueryOutboundPort;
   private final Clock clock;
 
   @Override

@@ -42,9 +42,9 @@ public class PatchPromotionHandler
       PromotionApplicationServiceV1 promotionApplicationService){
     this.promotionApplicationService = promotionApplicationService;
   }
-  public PatchPromotionHandler(){
-    this(PlatformWiring.promotionApplicationService());
-  }
+//  public PatchPromotionHandler(){
+//    this(PlatformWiring.promotionApplicationService());
+//  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){

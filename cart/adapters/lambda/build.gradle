@@ -9,7 +9,6 @@ dependencies {
     implementation project(":cart:port:cart-port")
     implementation project(":cart:wiring:cart-wiring")
 
-    implementation project(":platform:wiring")
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")

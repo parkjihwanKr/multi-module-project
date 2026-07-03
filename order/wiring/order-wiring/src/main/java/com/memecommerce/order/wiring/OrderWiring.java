@@ -3,14 +3,11 @@ package com.memecommerce.order.wiring;
 import com.memecommerce.order.app.DeleteOrderApplicationServiceImplV1;
 import com.memecommerce.order.app.policy.DeleteRestoreOrderPolicyImplV1;
 import com.memecommerce.order.contract.app.DeleteOrderApplicationServiceV1;
-import com.memecommerce.order.infra.export.OrderQueryOutboundPortImplV1;
 import com.memecommerce.order.infra.repository.OrderAtomicRepositoryImplV1;
 import com.memecommerce.order.infra.repository.OrderQueryRepositoryImplV1;
 import com.memecommerce.order.infra.repository.OrderTxnRepositoryImplV2;
 import com.memecommerce.order.infra.service.OrderCommandServiceImplV1;
 import com.memecommerce.order.infra.validator.OrderValidator;
-import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
-import com.memecommerce.order.port.repository.OrderAtomicRepositoryV1;
 import com.memecommerce.order.port.repository.OrderQueryRepositoryV1;
 import com.memecommerce.order.port.repository.OrderTxnRepositoryV2;
 import com.memecommerce.order.port.service.OrderCommandServiceV1;
@@ -38,12 +35,11 @@ public class OrderWiring {
           .orElse("memeowhub-orders-outbox");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static volatile OrderQueryRepositoryV1 cachedCrudRepo;
-  private static volatile OrderAtomicRepositoryV1 cachedAtomicRepo;
+  private static volatile OrderAtomicRepositoryImplV1 cachedAtomicRepo;
   private static volatile OrderTxnRepositoryV2 cachedTxnRepo;
   private static volatile OrderValidator cachedValidator;
   private static volatile OrderCommandServiceV1 cachedCommandService;
   private static volatile DeleteOrderApplicationServiceV1 cachedDeleteRestoreApplicationService;
-  private static volatile OrderQueryOutboundPortV1 cachedQueryOutboundPort;
   private static volatile DynamoDbClient cachedDdbClient;
   private static volatile SdkHttpClient cachedDdbHttpClient;
 
@@ -139,8 +135,8 @@ public class OrderWiring {
     }
   }
 
-  private static OrderAtomicRepositoryV1 orderAtomicRepository() {
-    OrderAtomicRepositoryV1 local = cachedAtomicRepo;
+  private static OrderAtomicRepositoryImplV1 orderAtomicRepository() {
+    OrderAtomicRepositoryImplV1 local = cachedAtomicRepo;
     if (local != null) {
       return local;
     }
@@ -185,20 +181,6 @@ public class OrderWiring {
                 commandService());
       }
       return cachedDeleteRestoreApplicationService;
-    }
-  }
-
-  public static OrderQueryOutboundPortV1 outboundPort() {
-    OrderQueryOutboundPortV1 local = cachedQueryOutboundPort;
-    if (local != null) {
-      return local;
-    }
-
-    synchronized (OrderWiring.class) {
-      if (cachedQueryOutboundPort == null) {
-        cachedQueryOutboundPort = new OrderQueryOutboundPortImplV1(orderCrudRepository());
-      }
-      return cachedQueryOutboundPort;
     }
   }
 }

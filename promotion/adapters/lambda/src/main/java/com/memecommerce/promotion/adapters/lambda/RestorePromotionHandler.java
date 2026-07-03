@@ -23,9 +23,9 @@ public class RestorePromotionHandler
 
   private final PromotionApplicationServiceV1 promotionApplicationService;
 
-  public RestorePromotionHandler(){
-    this(PlatformWiring.promotionApplicationService());
-  }
+//  public RestorePromotionHandler(){
+//    this(PlatformWiring.promotionApplicationService());
+//  }
 
   public RestorePromotionHandler(PromotionApplicationServiceV1 promotionApplicationService) {
     this.promotionApplicationService = promotionApplicationService;
