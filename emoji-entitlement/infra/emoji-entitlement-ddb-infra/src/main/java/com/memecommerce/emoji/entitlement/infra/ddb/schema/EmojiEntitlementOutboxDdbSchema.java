@@ -16,6 +16,7 @@ public class EmojiEntitlementOutboxDdbSchema {
   public static final String FIELD_LAST_ERROR = "lastError";
 
   public static final String TYPE_CREATE_ENTITLEMENT = "EMOJI_ENTITLEMENT_CREATE";
+  public static final String TYPE_REFUNDING_ENTITLEMENT = "EMOJI_ENTITLEMENT_REFUNDING";
   public static final String STATUS_PENDING = "PENDING";
   public static final String STATUS_PROCESSING = "PROCESSING";
   public static final String STATUS_DONE = "DONE";

@@ -3,7 +3,6 @@ package com.memecommerce.promotion.adapters.lambda;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.memecommerce.promotion.api.converter.PromotionApiConverter;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.port.app.ProcessDailyPromotionPerformanceApplicationServiceV1;
 import com.memecommerce.promotion.port.usecase.request.ProcessDailyPromotionPerformanceRequest;
 import java.util.Map;
@@ -15,9 +14,9 @@ public class ProcessDailyPromotionPerformanceHandler
 
   private final ProcessDailyPromotionPerformanceApplicationServiceV1 applicationService;
 
-  public ProcessDailyPromotionPerformanceHandler() {
-    this(PlatformWiring.processDailyPromotionPerformanceApplicationService());
-  }
+//  public ProcessDailyPromotionPerformanceHandler() {
+//    this(PlatformWiring.processDailyPromotionPerformanceApplicationService());
+//  }
 
   public ProcessDailyPromotionPerformanceHandler(
       ProcessDailyPromotionPerformanceApplicationServiceV1 applicationService) {

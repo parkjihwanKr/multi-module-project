@@ -1,39 +1,32 @@
 package com.memecommerce.mypage.wiring;
 
-import com.memecommerce.cart.port.export.CartQueryOutboundPortV1;
-import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
+import com.memecommerce.cart.wiring.export.CartExportWiring;
+import com.memecommerce.emoji.wiring.EmojiWiring;
+import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
 import com.memecommerce.mypage.app.MyPageApplicationServiceImplV1;
 import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
-import com.memecommerce.order.port.export.OrderQueryOutboundPortV1;
-import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
-import com.memecommerce.promotion.port.export.PromotionQueryOutboundPortV1;
-import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.order.wiring.export.OrderExportWiring;
+import com.memecommerce.product.wiring.export.ProductExportWiring;
+import com.memecommerce.promotion.wiring.PromotionWiring;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 
 public class MyPageWiring {
   private MyPageWiring(){}
   private static volatile MyPageApplicationServiceV1 cachedApplicationService;
 
-  public static MyPageApplicationServiceV1 applicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      ProductQueryOutboundPortV1 productQueryOutboundPort,
-      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
-      CartQueryOutboundPortV1 cartQueryOutboundPort,
-      PromotionQueryOutboundPortV1 promotionQueryOutboundPort,
-      OrderQueryOutboundPortV1 orderQueryOutboundPort) {
+  public static MyPageApplicationServiceV1 applicationService() {
     if (cachedApplicationService != null) return cachedApplicationService;
 
     synchronized (MyPageWiring.class) {
       if (cachedApplicationService == null) {
         cachedApplicationService = new MyPageApplicationServiceImplV1(
-            userQueryOutboundPort,
-            productQueryOutboundPort,
-            emojiQueryOutboundPort,
-            memeEmojiQueryOutboundPort,
-            cartQueryOutboundPort,
-            promotionQueryOutboundPort,
-            orderQueryOutboundPort);
+            UserExportWiring.useOutboundPort(),
+            ProductExportWiring.queryOutboundPort(),
+            EmojiWiring.queryOutboundPort(),
+            MemeEmojiWiring.queryOutboundPort(),
+            CartExportWiring.queryOutboundPort(),
+            PromotionWiring.queryOutboundPort(),
+            OrderExportWiring.outboundPort());
       }
       return cachedApplicationService;
     }

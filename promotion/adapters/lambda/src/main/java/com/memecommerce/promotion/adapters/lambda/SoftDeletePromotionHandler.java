@@ -27,9 +27,9 @@ public class SoftDeletePromotionHandler
       PromotionApplicationServiceV1 promotionApplicationService){
     this.promotionApplicationService = promotionApplicationService;
   }
-  public SoftDeletePromotionHandler(){
-    this(PlatformWiring.promotionApplicationService());
-  }
+//  public SoftDeletePromotionHandler(){
+//    this(PlatformWiring.promotionApplicationService());
+//  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){

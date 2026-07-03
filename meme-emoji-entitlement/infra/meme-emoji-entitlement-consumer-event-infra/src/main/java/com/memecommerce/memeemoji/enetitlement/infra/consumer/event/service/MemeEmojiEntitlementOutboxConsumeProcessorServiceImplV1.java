@@ -6,6 +6,7 @@ import com.memecommerce.memeemoji.enetitlement.infra.ddb.schema.MemeEmojiEntitle
 import com.memecommerce.memeemoji.enetitlement.infra.consumer.event.service.MemeEmojiEntitlementCommandServiceImplV1;
 import com.memecommerce.memeemoji.entitlement.port.consumer.event.service.MemeEmojiEntitlementOutboxConsumeProcessorServiceV1;
 import com.memecommerce.memeemoji.entitlement.port.consumer.event.usecase.message.MemeEmojiEntitlementOutboxConsumerMessage;
+import com.memecommerce.memeemoji.entitlement.usecase.command.RefundMemeEmojiEntitlementCommand;
 import java.time.Clock;
 import java.time.Instant;
 
@@ -36,7 +37,7 @@ public class MemeEmojiEntitlementOutboxConsumeProcessorServiceImplV1
   @Override
   public void consume(MemeEmojiEntitlementOutboxConsumerMessage message) {
     validate(message);
-    if (!MemeEmojiEntitlementOutboxDdbSchema.TYPE_CREATE_ENTITLEMENT.equals(message.type())) {
+    if (!isSupported(message.type())) {
       return;
     }
 
@@ -45,13 +46,22 @@ public class MemeEmojiEntitlementOutboxConsumeProcessorServiceImplV1
     }
 
     try {
-      commandService.create(
-          CreateMemeEmojiEntitlementCommand.of(
-              message.orderId(),
-              message.memeEmojiPackId(),
-              message.paymentId(),
-              message.userSub(),
-              message.purchaseIdempotencyKey()));
+      if (MemeEmojiEntitlementOutboxDdbSchema.TYPE_REFUNDING_ENTITLEMENT.equals(message.type())) {
+        commandService.markRefunding(
+            RefundMemeEmojiEntitlementCommand.of(
+                message.orderId(),
+                message.userSub(),
+                refundReason(message.payload()),
+                message.purchaseIdempotencyKey()));
+      } else {
+        commandService.create(
+            CreateMemeEmojiEntitlementCommand.of(
+                message.orderId(),
+                message.memeEmojiPackId(),
+                message.paymentId(),
+                message.userSub(),
+                message.purchaseIdempotencyKey()));
+      }
       outboxAdapter.markDoneIfProcessing(message.id(), now());
     } catch (RuntimeException e) {
       outboxAdapter.markFailed(message.id(), errorMessage(e), now());
@@ -70,6 +80,33 @@ public class MemeEmojiEntitlementOutboxConsumeProcessorServiceImplV1
     requireNonBlank("paymentId", message.paymentId());
     requireNonBlank("userSub", message.userSub());
     requireNonBlank("purchaseIdempotencyKey", message.purchaseIdempotencyKey());
+  }
+
+  private boolean isSupported(String type) {
+    return MemeEmojiEntitlementOutboxDdbSchema.TYPE_CREATE_ENTITLEMENT.equals(type)
+        || MemeEmojiEntitlementOutboxDdbSchema.TYPE_REFUNDING_ENTITLEMENT.equals(type);
+  }
+
+  private String refundReason(String payload) {
+    String value = jsonString(payload, "refundReason");
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException("refundReason is required");
+    }
+    return value;
+  }
+
+  private String jsonString(String payload, String fieldName) {
+    if (payload == null || payload.isBlank()) {
+      return null;
+    }
+    String pattern = "\"" + fieldName + "\":\"";
+    int start = payload.indexOf(pattern);
+    if (start < 0) {
+      return null;
+    }
+    start += pattern.length();
+    int end = payload.indexOf("\"", start);
+    return end < 0 ? null : payload.substring(start, end);
   }
 
   private void requireNonBlank(String name, String value) {

@@ -9,7 +9,6 @@ import com.memecommerce.cart.app.policy.delete.HardDeleteCartPolicyImplV1;
 import com.memecommerce.cart.app.policy.patch.PatchCartItemQuantityPolicy;
 import com.memecommerce.cart.app.policy.patch.PatchCartItemQuantityPolicyImplV1;
 import com.memecommerce.cart.domain.factory.CartFactory;
-import com.memecommerce.cart.infra.export.CartQueryOutboundPortImplV1;
 import com.memecommerce.cart.infra.repository.CartAtomicRepositoryImplV1;
 import com.memecommerce.cart.infra.repository.CartQueryRepositoryImplV1;
 import com.memecommerce.cart.infra.repository.CartTxnRepositoryImplV1;
@@ -17,17 +16,15 @@ import com.memecommerce.cart.infra.service.CartCommandServiceImplV1;
 import com.memecommerce.cart.infra.service.CartQueryServiceImplV1;
 import com.memecommerce.cart.infra.validator.CartValidator;
 import com.memecommerce.cart.port.app.CartApplicationServiceV1;
-import com.memecommerce.cart.port.export.CartQueryOutboundPortV1;
 import com.memecommerce.cart.port.repository.CartAtomicRepositoryV1;
-import com.memecommerce.cart.port.repository.CartQueryRepositoryV1;
 import com.memecommerce.cart.port.repository.CartTxnRepositoryV1;
 import com.memecommerce.cart.port.service.CartCommandServiceV1;
 import com.memecommerce.cart.port.service.CartQueryServiceV1;
-import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
+import com.memecommerce.emoji.wiring.EmojiWiring;
+import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
 import com.memecommerce.platform.aws.ddb.AwsClients;
-import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
-import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.product.wiring.export.ProductExportWiring;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
 import java.util.Optional;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -48,10 +45,9 @@ public class CartWiring {
   private static volatile CartApplicationServiceV1 cachedCartApplicationService;
   private static volatile CartQueryServiceV1 cachedQueryService;
   private static volatile CartCommandServiceV1 cachedCommandService;
-  private static volatile CartQueryRepositoryV1 cachedQueryRepository;
+  private static volatile CartQueryRepositoryImplV1 cachedQueryRepository;
   private static volatile CartAtomicRepositoryV1 cachedAtomicRepository;
   private static volatile CartTxnRepositoryV1 cachedTxnRepository;
-  private static volatile CartQueryOutboundPortV1 cachedQueryOutboundPort;
 
   private static DynamoDbClient ddb() {
     DynamoDbClient local = cachedDdb;
@@ -156,8 +152,8 @@ public class CartWiring {
     }
   }
 
-  public static CartQueryRepositoryV1 queryRepository() {
-    CartQueryRepositoryV1 local = cachedQueryRepository;
+  private static CartQueryRepositoryImplV1 queryRepository() {
+    CartQueryRepositoryImplV1 local = cachedQueryRepository;
     if (local != null) return local;
 
     synchronized (CartWiring.class) {
@@ -168,18 +164,6 @@ public class CartWiring {
             validator());
       }
       return cachedQueryRepository;
-    }
-  }
-
-  public static CartQueryOutboundPortV1 queryOutboundPort() {
-    CartQueryOutboundPortV1 local = cachedQueryOutboundPort;
-    if (local != null) return local;
-
-    synchronized (CartWiring.class) {
-      if (cachedQueryOutboundPort == null) {
-        cachedQueryOutboundPort = new CartQueryOutboundPortImplV1(queryRepository());
-      }
-      return cachedQueryOutboundPort;
     }
   }
 
@@ -229,11 +213,7 @@ public class CartWiring {
     }
   }
 
-  public static CartApplicationServiceV1 applicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      ProductQueryOutboundPortV1 productQueryOutboundPort,
-      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort) {
+  public static CartApplicationServiceV1 applicationService() {
     CartApplicationServiceV1 local = cachedCartApplicationService;
     if (local != null) return local;
 
@@ -244,10 +224,10 @@ public class CartWiring {
           policies(),
           queryService(),
           commandService(),
-          userQueryOutboundPort,
-          productQueryOutboundPort,
-          emojiQueryOutboundPort,
-          memeEmojiQueryOutboundPort);
+          UserExportWiring.useOutboundPort(),
+          ProductExportWiring.queryOutboundPort(),
+          EmojiWiring.queryOutboundPort(),
+          MemeEmojiWiring.queryOutboundPort());
       return cachedCartApplicationService;
     }
   }

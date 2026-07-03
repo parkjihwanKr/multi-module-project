@@ -9,7 +9,7 @@ import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.order.api.converter.OrderApiConverter;
-import com.memecommerce.order.contract.app.OrderApplicationServiceV2;
+import com.memecommerce.order.contract.app.DeleteOrderApplicationServiceV1;
 import com.memecommerce.order.wiring.OrderWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
@@ -25,18 +25,13 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 @Slf4j
 public class RestoreOrderHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final OrderApplicationServiceV2 applicationService;
-  public RestoreOrderHandler(OrderApplicationServiceV2 applicationService) {
+  private final DeleteOrderApplicationServiceV1 applicationService;
+  public RestoreOrderHandler(DeleteOrderApplicationServiceV1 applicationService) {
     this.applicationService = applicationService;
   }
 
   public RestoreOrderHandler() {
-    this(OrderWiring.applicationService(
-        null, null,
-        null, null,
-        null, null,
-        null, null,
-        null, null, null));
+    this(OrderWiring.deleteRestoreApplicationService());
   }
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {

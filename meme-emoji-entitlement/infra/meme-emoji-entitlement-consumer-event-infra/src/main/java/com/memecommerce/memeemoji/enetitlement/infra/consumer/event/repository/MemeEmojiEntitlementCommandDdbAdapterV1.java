@@ -6,12 +6,14 @@ import com.memecommerce.memeemoji.enetitlement.infra.consumer.event.validator.Me
 import com.memecommerce.memeemoji.enetitlement.infra.ddb.schema.MemeEmojiEntitlementDdbSchema;
 import com.memecommerce.memeemoji.enetitlement.infra.ddb.support.MemeEmojiEntitlementRepositorySupport;
 import com.memecommerce.memeemoji.entitlement.domain.entity.MemeEmojiEntitlement;
+import com.memecommerce.memeemoji.entitlement.domain.entity.MemeEmojiEntitlementStatus;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 public class MemeEmojiEntitlementCommandDdbAdapterV1 {
   private final DynamoDbClient dynamoDbClient;
@@ -38,6 +40,39 @@ public class MemeEmojiEntitlementCommandDdbAdapterV1 {
         .build();
 
     dynamoDbClient.putItem(request);
+  }
+
+  public void markRefunding(
+      String orderId,
+      String userSub,
+      String reason,
+      String refundIdempotencyKey,
+      Instant now) {
+    dynamoDbClient.updateItem(
+        UpdateItemRequest.builder()
+            .tableName(table)
+            .key(Map.of(
+                MemeEmojiEntitlementDdbSchema.FIELD_ID,
+                AttributeValue.fromS(MemeEmojiEntitlement.idOf(orderId))))
+            .updateExpression("SET #status = :refunding, #refundRequestedAt = :now, "
+                + "#refundReason = :reason, #refundIdempotencyKey = :refundIdempotencyKey, "
+                + "#updatedAt = :now")
+            .conditionExpression("#userSub = :userSub AND #status = :owned")
+            .expressionAttributeNames(Map.of(
+                "#status", MemeEmojiEntitlementDdbSchema.FIELD_STATUS,
+                "#userSub", MemeEmojiEntitlementDdbSchema.FIELD_USER_SUB,
+                "#refundRequestedAt", MemeEmojiEntitlementDdbSchema.FIELD_REFUND_REQUESTED_AT,
+                "#refundReason", MemeEmojiEntitlementDdbSchema.FIELD_REFUND_REASON,
+                "#refundIdempotencyKey", MemeEmojiEntitlementDdbSchema.FIELD_REFUND_IDEMPOTENCY_KEY,
+                "#updatedAt", MemeEmojiEntitlementDdbSchema.FIELD_UPDATED_AT))
+            .expressionAttributeValues(Map.of(
+                ":refunding", AttributeValue.fromS(MemeEmojiEntitlementStatus.REFUNDING.getCode()),
+                ":owned", AttributeValue.fromS(MemeEmojiEntitlementStatus.OWNED.getCode()),
+                ":userSub", AttributeValue.fromS(userSub),
+                ":reason", AttributeValue.fromS(reason),
+                ":refundIdempotencyKey", AttributeValue.fromS(refundIdempotencyKey),
+                ":now", AttributeValue.fromS(now.toString())))
+            .build());
   }
 
   private static Map<String, AttributeValue> toItem(MemeEmojiEntitlement entitlement) {

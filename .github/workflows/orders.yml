@@ -32,3 +32,10 @@ jobs:
     secrets: inherit
     with:
       artifact_key: ${{ needs.order-adapters.outputs.artifact_key }}
+      prepare_artifact_key: ${{ needs.order-adapters.outputs.prepare_artifact_key }}
+      create_artifact_key: ${{ needs.order-adapters.outputs.create_artifact_key }}
+      query_artifact_key: ${{ needs.order-adapters.outputs.query_artifact_key }}
+      cancel_artifact_key: ${{ needs.order-adapters.outputs.cancel_artifact_key }}
+      refund_artifact_key: ${{ needs.order-adapters.outputs.refund_artifact_key }}
+      stream_event_artifact_key: ${{ needs.order-adapters.outputs.stream_event_artifact_key }}
+      consumer_event_artifact_key: ${{ needs.order-adapters.outputs.consumer_event_artifact_key }}

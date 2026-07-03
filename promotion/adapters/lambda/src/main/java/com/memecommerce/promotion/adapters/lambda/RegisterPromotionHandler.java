@@ -40,9 +40,9 @@ public class RegisterPromotionHandler
       PromotionApplicationServiceV1 promotionApplicationService){
     this.promotionApplicationService = promotionApplicationService;
   }
-  public RegisterPromotionHandler(){
-    this(PlatformWiring.promotionApplicationService());
-  }
+//  public RegisterPromotionHandler(){
+//    this(PlatformWiring.promotionApplicationService());
+//  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){

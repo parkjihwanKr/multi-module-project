@@ -13,7 +13,7 @@ import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.infra.ddb.constants.OrderDdbExpressions;
 import com.memecommerce.order.infra.ddb.schema.OrderDdbSchema;
 import com.memecommerce.order.infra.ddb.constants.OrderDdbTokens;
-import com.memecommerce.order.infra.constants.OrderIndexHint;
+import com.memecommerce.order.infra.ddb.constants.OrderIndexHint;
 import com.memecommerce.order.infra.ddb.supoort.OrderRepositorySupport;
 import com.memecommerce.order.infra.ddb.mapper.OrderItemMapper;
 import com.memecommerce.order.infra.validator.OrderValidator;

@@ -1,4 +1,13 @@
 dependencies {
     implementation project(":payment:port:payment-event-export")
-    implementation project(":payment:port:payment-export")
+    implementation project(":payment:infra:payment-ddb-infra")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}
+
+configurations.configureEach {
+    exclude group: "software.amazon.awssdk", module: "apache-client"
+    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
 }

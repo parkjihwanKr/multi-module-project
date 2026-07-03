@@ -1,6 +1,7 @@
 dependencies {
     implementation project(":emoji-entitlement:port:emoji-entitlement-export")
     implementation project(":emoji-entitlement:domain:emoji-entitlement-domain")
+    implementation project(":emoji-entitlement:infra:emoji-entitlement-ddb-infra")
 
     implementation project(":common:types")
     implementation project(":common:error")

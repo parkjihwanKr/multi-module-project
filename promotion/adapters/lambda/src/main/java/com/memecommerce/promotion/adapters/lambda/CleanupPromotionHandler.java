@@ -2,9 +2,8 @@ package com.memecommerce.promotion.adapters.lambda;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
-import com.memecommerce.platform.wiring.PlatformWiring;
-import com.memecommerce.promotion.port.usecase.response.CleanupPromotionResponse;
 import com.memecommerce.promotion.port.app.PromotionRetentionApplicationServiceV1;
+import com.memecommerce.promotion.port.usecase.response.CleanupPromotionResponse;
 import java.util.Map;
 
 public class CleanupPromotionHandler implements RequestHandler<Map<String, Object>, Void> {
@@ -16,9 +15,9 @@ public class CleanupPromotionHandler implements RequestHandler<Map<String, Objec
     this.retentionApplicationService = retentionApplicationService;
   }
 
-  public CleanupPromotionHandler() {
-    this(PlatformWiring.promotionRetentionApplicationService());
-  }
+//  public CleanupPromotionHandler() {
+//    this(PlatformWiring.promotionRetentionApplicationService());
+//  }
 
   @Override
   public Void handleRequest(Map<String, Object> event, Context context) {

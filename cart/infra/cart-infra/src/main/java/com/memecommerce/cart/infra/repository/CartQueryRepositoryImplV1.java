@@ -4,11 +4,11 @@ import com.memecommerce.cart.domain.entity.Cart;
 import com.memecommerce.cart.domain.entity.CartSummary;
 import com.memecommerce.cart.domain.exception.CartCustomException;
 import com.memecommerce.cart.domain.exception.CartExceptionCode;
-import com.memecommerce.cart.infra.constant.CartDdbConstants;
-import com.memecommerce.cart.infra.mapper.CartItemMapper;
-import com.memecommerce.cart.infra.mapper.CartSummaryMapper;
+import com.memecommerce.cart.infra.ddb.schema.CartDdbConstants;
+import com.memecommerce.cart.infra.ddb.support.CartRepositorySupport;
+import com.memecommerce.cart.infra.ddb.mapper.CartItemMapper;
+import com.memecommerce.cart.infra.ddb.mapper.CartSummaryMapper;
 import com.memecommerce.cart.infra.validator.CartValidator;
-import com.memecommerce.cart.port.repository.CartQueryRepositoryV1;
 import com.memecommerce.cart.port.usecase.query.GetCartSummaryPageQuery;
 import com.memecommerce.cart.port.usecase.query.GetCartQuery;
 import com.memecommerce.common.pagination.PageRequest;
@@ -31,7 +31,7 @@ import software.amazon.awssdk.services.dynamodb.model.KeysAndAttributes;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
-public class CartQueryRepositoryImplV1 implements CartQueryRepositoryV1 {
+public class CartQueryRepositoryImplV1 {
   private static final int BATCH_GET_THRESHOLD = 5;
   private final DynamoDbClient dynamoDbClient;
   private final String table;
@@ -44,7 +44,6 @@ public class CartQueryRepositoryImplV1 implements CartQueryRepositoryV1 {
     this.validator = Objects.requireNonNull(validator);
   }
 
-  @Override
   public Optional<Cart> findById(String id) {
     // 1) id 검증
     validator.validateId(id);
@@ -93,14 +92,12 @@ public class CartQueryRepositoryImplV1 implements CartQueryRepositoryV1 {
     return Optional.of(CartSummaryMapper.toDomain(response.item()));
   }
 
-  @Override
   public int getMyCartTotalCount(String sub) {
     return findSummaryBySub(sub)
         .map(summary -> Math.max(summary.getTotalCount(), 0))
         .orElse(0);
   }
 
-  @Override
   public PageResult<Cart> getSummaryPage(GetCartSummaryPageQuery query) {
     validator.validateGetSummaryPage(query);
 
@@ -142,7 +139,6 @@ public class CartQueryRepositoryImplV1 implements CartQueryRepositoryV1 {
     return PageResult.of(items, nextCursor, nextCursor != null);
   }
 
-  @Override
   public List<Cart> findAll(GetCartQuery query) {
     // 1) ID 목록 검증
     validator.validateFindAll(query.getItemIdList(), query.getSub());

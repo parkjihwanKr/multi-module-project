@@ -2,7 +2,7 @@ dependencies {
     api project(':common:error')
     api project(':order:infra:order-ddb-infra')
     implementation project(':order:port:order-port')
-
+    implementation project(':order:port:order-cancel-port')
     
     implementation project(':platform:aws:sqs')
     implementation project(':common:utils')

@@ -35,9 +35,9 @@ public class GetPromotionSummaryPageHandler
     this.promotionApplicationService = promotionApplicationService;
   }
 
-  public GetPromotionSummaryPageHandler() {
-    this(PlatformWiring.promotionApplicationService());
-  }
+//  public GetPromotionSummaryPageHandler() {
+//    this(PlatformWiring.promotionApplicationService());
+//  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {

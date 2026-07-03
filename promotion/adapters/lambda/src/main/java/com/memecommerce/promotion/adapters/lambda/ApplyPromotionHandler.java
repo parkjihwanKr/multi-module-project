@@ -26,9 +26,9 @@ public class ApplyPromotionHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final PromotionApplicationServiceV1 applicationService;
 
-  public ApplyPromotionHandler(){
-    this(PlatformWiring.promotionApplicationService());
-  }
+//  public ApplyPromotionHandler(){
+//    this(PlatformWiring.promotionApplicationService());
+//  }
 
   public ApplyPromotionHandler(PromotionApplicationServiceV1 applicationService) {
     this.applicationService = applicationService;

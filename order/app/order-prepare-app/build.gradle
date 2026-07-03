@@ -1,0 +1,9 @@
+dependencies {
+    implementation project(":order:port:order-prepare-port")
+    implementation project(":order:contract:order-contract")
+    implementation project(":order:domain:order-domain")
+
+    implementation project(":user:port:user-export")
+    implementation project(":inventory:port:inventory-event-export")
+    implementation project(":reservation:port:reservation-event-export")
+}

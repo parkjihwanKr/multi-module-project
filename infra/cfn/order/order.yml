@@ -18,7 +18,35 @@ Parameters:
 
   ArtifactKey:
     Type: String
-    Description: "S3 key containing lambda jar"
+    Description: "S3 key containing legacy order lambda jar"
+
+  PrepareArtifactKey:
+    Type: String
+    Description: "S3 key containing prepare order lambda jar"
+
+  CreateArtifactKey:
+    Type: String
+    Description: "S3 key containing create order lambda jar"
+
+  QueryArtifactKey:
+    Type: String
+    Description: "S3 key containing query order lambda jar"
+
+  CancelArtifactKey:
+    Type: String
+    Description: "S3 key containing cancel order lambda jar"
+
+  RefundArtifactKey:
+    Type: String
+    Description: "S3 key containing refund order lambda jar"
+
+  StreamEventArtifactKey:
+    Type: String
+    Description: "S3 key containing order stream event lambda jar"
+
+  ConsumerEventArtifactKey:
+    Type: String
+    Description: "S3 key containing order consumer event lambda jar"
 
   Runtime:
     Type: String
@@ -61,6 +89,18 @@ Parameters:
   ReservationTableName:
     Type: String
     Default: "memeowhub-reservations-dev"
+
+  CartTableName:
+    Type: String
+    Default: "memeowhub-carts-dev"
+
+  InventoryOutboxTableName:
+    Type: String
+    Default: "memeowhub-inventory-outbox-dev"
+
+  ReservationOutboxTableName:
+    Type: String
+    Default: "memeowhub-reservation-outbox-dev"
 
   TossBaseUrl:
     Type: String
@@ -290,8 +330,14 @@ Resources:
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductTableName}/index/*"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${InventoryOutboxTableName}/index/*"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}"
                   - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationOutboxTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationOutboxTableName}/index/*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CartTableName}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CartTableName}/index/*"
         - PolicyName: order-sqs
           PolicyDocument:
             Version: "2012-10-17"
@@ -343,126 +389,153 @@ Resources:
     Properties:
       FunctionName: !Sub "prepare-order-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.PrepareOrderHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.prepare.PrepareOrderHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref PrepareArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
-  ConfirmOrderTossPaymentFn:
+  CreateOrderFromCartFn:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub "confirm-order-toss-payment-adapters-${DeployEnv}"
+      FunctionName: !Sub "create-order-from-cart-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.ConfirmOrderTossPaymentHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.create.CreateOrderFromCartHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref CreateArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
+          ORDER_OUTBOX_TABLE: !Ref OrderOutboxTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
-          PAYMENT_TABLE_NAME: !Ref PaymentTableName
-          PAYMENT_OUTBOX_TABLE_NAME: !Ref PaymentOutboxTableName
-          PRODUCTS_TABLE: !Ref ProductTableName
-          INVENTORY_TABLE: !Ref InventoryTableName
-          ENV_TABLE: !Ref ReservationTableName
-          TOSS_BASE_URL: !Ref TossBaseUrl
-          TOSS_SECRET_KEY: !Ref TossSecretKey
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
+          CARTS_TABLE: !Ref CartTableName
+          INVENTORY_OUTBOX_TABLE_NAME: !Ref InventoryOutboxTableName
+          INVENTORY_OUTBOX_TABLE: !Ref InventoryOutboxTableName
+          RESERVATION_OUTBOX_TABLE_NAME: !Ref ReservationOutboxTableName
+          RESERVATION_OUTBOX_TABLE: !Ref ReservationOutboxTableName
 
   GetOrderFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-order-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.GetOrderHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.query.GetOrderHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref QueryArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
   GetMyOrdersFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-my-order-summary-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.GetMyOrderSummaryPageHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.query.GetMyOrderSummaryPageHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref QueryArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
   GetMyProductOrdersFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "get-my-item-order-summary-page-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.GetMyItemOrderSummaryPageHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.query.GetMyItemOrderSummaryPageHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref QueryArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
   CancelOrderFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "cancel-order-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.CancelOrderHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.cancel.CancelOrderHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref CancelArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
   RefundOrderFn:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "refund-order-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.order.adapters.lambda.RefundOrderHandler::handleRequest"
+      Handler: "com.memecommerce.order.adapters.lambda.refund.RefundOrderHandler::handleRequest"
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref RefundArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
   RestoreOrderFn:
     Type: AWS::Lambda::Function
@@ -476,10 +549,14 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
   SoftDeleteOrderFn:
     Type: AWS::Lambda::Function
@@ -493,10 +570,14 @@ Resources:
         S3Key: !Ref ArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
 
   OrderOutboxStreamFn:
     Type: AWS::Lambda::Function
@@ -507,13 +588,15 @@ Resources:
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref StreamEventArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
           ORDER_OUTBOX_QUEUE_URL: !Ref OrderOutboxQueue
           REFUND_ORDER_QUEUE_URL: !Ref OrderOutboxQueue
 
@@ -526,15 +609,134 @@ Resources:
       Role: !GetAtt OrderLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
-        S3Key: !Ref ArtifactKey
+        S3Key: !Ref ConsumerEventArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: 60
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrdersTable
+          ORDERS_TABLE: !Ref OrdersTable
           ORDER_OUTBOX_TABLE_NAME: !Ref OrderOutboxTable
+          OUTBOX_ORDERS_TABLE: !Ref OrderOutboxTable
           ORDER_OUTBOX_QUEUE_URL: !Ref OrderOutboxQueue
           REFUND_ORDER_QUEUE_URL: !Ref OrderOutboxQueue
+
+  PrepareOrderVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref PrepareOrderFn
+      Description: !Sub "prepare order artifact ${PrepareArtifactKey}"
+
+  PrepareOrderAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref PrepareOrderFn
+      FunctionVersion: !GetAtt PrepareOrderVersion.Version
+
+  CreateOrderFromCartVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref CreateOrderFromCartFn
+      Description: !Sub "create order artifact ${CreateArtifactKey}"
+
+  CreateOrderFromCartAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref CreateOrderFromCartFn
+      FunctionVersion: !GetAtt CreateOrderFromCartVersion.Version
+
+  GetOrderVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetOrderFn
+      Description: !Sub "get order artifact ${QueryArtifactKey}"
+
+  GetOrderAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetOrderFn
+      FunctionVersion: !GetAtt GetOrderVersion.Version
+
+  GetMyOrdersVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetMyOrdersFn
+      Description: !Sub "get my orders artifact ${QueryArtifactKey}"
+
+  GetMyOrdersAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetMyOrdersFn
+      FunctionVersion: !GetAtt GetMyOrdersVersion.Version
+
+  GetMyProductOrdersVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref GetMyProductOrdersFn
+      Description: !Sub "get my product orders artifact ${QueryArtifactKey}"
+
+  GetMyProductOrdersAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref GetMyProductOrdersFn
+      FunctionVersion: !GetAtt GetMyProductOrdersVersion.Version
+
+  CancelOrderVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref CancelOrderFn
+      Description: !Sub "cancel order artifact ${CancelArtifactKey}"
+
+  CancelOrderAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref CancelOrderFn
+      FunctionVersion: !GetAtt CancelOrderVersion.Version
+
+  RefundOrderVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref RefundOrderFn
+      Description: !Sub "refund order artifact ${RefundArtifactKey}"
+
+  RefundOrderAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref RefundOrderFn
+      FunctionVersion: !GetAtt RefundOrderVersion.Version
+
+  RestoreOrderVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref RestoreOrderFn
+      Description: !Sub "restore order artifact ${ArtifactKey}"
+
+  RestoreOrderAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref RestoreOrderFn
+      FunctionVersion: !GetAtt RestoreOrderVersion.Version
+
+  SoftDeleteOrderVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref SoftDeleteOrderFn
+      Description: !Sub "soft delete order artifact ${ArtifactKey}"
+
+  SoftDeleteOrderAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref SoftDeleteOrderFn
+      FunctionVersion: !GetAtt SoftDeleteOrderVersion.Version
 
   IntegHealthCheckOrder:
     Type: AWS::ApiGatewayV2::Integration
@@ -557,7 +759,9 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PrepareOrderFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref PrepareOrderAlias
       PayloadFormatVersion: "2.0"
 
   RoutePrepareOrder:
@@ -567,27 +771,31 @@ Resources:
       RouteKey: "POST /v1/orders/prepare"
       Target: !Sub "integrations/${IntegPrepareOrder}"
 
-  IntegConfirmOrderTossPayment:
+  IntegCreateOrderFromCart:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ConfirmOrderTossPaymentFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref CreateOrderFromCartAlias
       PayloadFormatVersion: "2.0"
 
-  RouteConfirmOrderTossPayment:
+  RouteCreateOrderFromCart:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref OrderHttpApi
-      RouteKey: "GET /v1/orders/{orderId}/payment/confirm"
-      Target: !Sub "integrations/${IntegConfirmOrderTossPayment}"
+      RouteKey: "POST /v1/orders/from-cart"
+      Target: !Sub "integrations/${IntegCreateOrderFromCart}"
 
   IntegGetOrder:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetOrderFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref GetOrderAlias
       PayloadFormatVersion: "2.0"
 
   RouteGetOrder:
@@ -602,7 +810,9 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetMyOrdersFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref GetMyOrdersAlias
       PayloadFormatVersion: "2.0"
 
   RouteGetMyOrders:
@@ -617,7 +827,9 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetMyProductOrdersFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref GetMyProductOrdersAlias
       PayloadFormatVersion: "2.0"
 
   RouteGetMyProductOrders:
@@ -632,7 +844,9 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${CancelOrderFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref CancelOrderAlias
       PayloadFormatVersion: "2.0"
 
   RouteCancelOrder:
@@ -647,7 +861,9 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RefundOrderFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref RefundOrderAlias
       PayloadFormatVersion: "2.0"
 
   RouteRefundOrder:
@@ -662,7 +878,9 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RestoreOrderFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref RestoreOrderAlias
       PayloadFormatVersion: "2.0"
 
   RouteRestoreOrder:
@@ -677,7 +895,9 @@ Resources:
     Properties:
       ApiId: !Ref OrderHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SoftDeleteOrderFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref SoftDeleteOrderAlias
       PayloadFormatVersion: "2.0"
 
   RouteSoftDeleteOrder:
@@ -699,15 +919,15 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref PrepareOrderFn
+      FunctionName: !Ref PrepareOrderAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
 
-  PermInvokeConfirmOrderTossPayment:
+  PermInvokeCreateOrderFromCart:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref ConfirmOrderTossPaymentFn
+      FunctionName: !Ref CreateOrderFromCartAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
 
@@ -715,7 +935,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetOrderFn
+      FunctionName: !Ref GetOrderAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
 
@@ -723,7 +943,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetMyOrdersFn
+      FunctionName: !Ref GetMyOrdersAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
 
@@ -731,7 +951,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref GetMyProductOrdersFn
+      FunctionName: !Ref GetMyProductOrdersAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
 
@@ -739,7 +959,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref CancelOrderFn
+      FunctionName: !Ref CancelOrderAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
 
@@ -747,7 +967,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref RefundOrderFn
+      FunctionName: !Ref RefundOrderAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
 
@@ -755,7 +975,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref RestoreOrderFn
+      FunctionName: !Ref RestoreOrderAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
 
@@ -763,7 +983,7 @@ Resources:
     Type: AWS::Lambda::Permission
     Properties:
       Action: lambda:InvokeFunction
-      FunctionName: !Ref SoftDeleteOrderFn
+      FunctionName: !Ref SoftDeleteOrderAlias
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${OrderHttpApi}/*/*/*"
 
@@ -840,9 +1060,9 @@ Outputs:
     Description: "Prepare order lambda function name"
     Value: !Ref PrepareOrderFn
 
-  ConfirmOrderTossPaymentFunctionName:
-    Description: "Confirm order Toss payment lambda function name"
-    Value: !Ref ConfirmOrderTossPaymentFn
+  CreateOrderFromCartFunctionName:
+    Description: "Create order from cart lambda function name"
+    Value: !Ref CreateOrderFromCartFn
 
   GetOrderFunctionName:
     Description: "Get order lambda function name"

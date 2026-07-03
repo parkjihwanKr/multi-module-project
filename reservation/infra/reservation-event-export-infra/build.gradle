@@ -1,0 +1,6 @@
+dependencies {
+    implementation project(":reservation:port:reservation-event-export")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+}

@@ -29,6 +29,30 @@ public class EmojiEntitlementOutboxFactory {
         .build();
   }
 
+  public EmojiEntitlementOutbox refunding(
+      String orderId,
+      String emojiPackId,
+      String userSub,
+      String refundReason,
+      String refundIdempotencyKey,
+      Instant now) {
+    String outboxId = "EMOJI_ENTITLEMENT_REFUNDING#" + orderId + "#" + emojiPackId;
+    return EmojiEntitlementOutbox.builder()
+        .id(outboxId)
+        .type(EmojiEntitlementOutboxDdbSchema.TYPE_REFUNDING_ENTITLEMENT)
+        .status(EmojiEntitlementOutboxDdbSchema.STATUS_PENDING)
+        .orderId(orderId)
+        .emojiPackId(emojiPackId)
+        .paymentId(refundIdempotencyKey)
+        .userSub(userSub)
+        .purchaseIdempotencyKey(refundIdempotencyKey)
+        .payload(refundPayload(orderId, emojiPackId, userSub, refundReason, refundIdempotencyKey))
+        .createdAt(now)
+        .updatedAt(now)
+        .lastError(EmojiEntitlementOutboxDdbSchema.EMPTY)
+        .build();
+  }
+
   private static String payload(
       String orderId,
       String emojiPackId,
@@ -41,6 +65,21 @@ public class EmojiEntitlementOutboxFactory {
         + json("paymentId", paymentId) + ","
         + json("userSub", userSub) + ","
         + json("purchaseIdempotencyKey", purchaseIdemKey)
+        + "}";
+  }
+
+  private static String refundPayload(
+      String orderId,
+      String emojiPackId,
+      String userSub,
+      String refundReason,
+      String refundIdemKey) {
+    return "{"
+        + json("orderId", orderId) + ","
+        + json("emojiPackId", emojiPackId) + ","
+        + json("userSub", userSub) + ","
+        + json("refundReason", refundReason) + ","
+        + json("refundIdempotencyKey", refundIdemKey)
         + "}";
   }
 

@@ -41,9 +41,9 @@ public class RefundPromotionHandler
 
   private final PromotionApplicationServiceV1 applicationService;
 
-  public RefundPromotionHandler() {
-    this(PlatformWiring.promotionApplicationService());
-  }
+//  public RefundPromotionHandler() {
+//    this(PlatformWiring.promotionApplicationService());
+//  }
 
   public RefundPromotionHandler(PromotionApplicationServiceV1 applicationService) {
     this.applicationService = applicationService;

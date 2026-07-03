@@ -1,0 +1,16 @@
+dependencies {
+    implementation project(":order:port:order-stream-event-port")
+    implementation project(":order:infra:order-stream-event-infra")
+
+    implementation project(':platform:aws:sqs')
+    implementation project(":platform:json")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}
+
+configurations.configureEach {
+    exclude group: "software.amazon.awssdk", module: "apache-client"
+    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+}

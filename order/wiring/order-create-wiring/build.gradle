@@ -1,0 +1,24 @@
+dependencies {
+    implementation project(":order:contract:order-contract")
+    implementation project(":order:app:order-create-app")
+    implementation project(":order:port:order-create-port")
+    implementation project(":order:port:order-prepare-port")
+    implementation project(":order:infra:order-create-infra")
+    implementation project(":order:domain:order-domain")
+
+    implementation project(":order:wiring:order-prepare-wiring")
+
+    implementation project(":cart:port:cart-export")
+    implementation project(":cart:wiring:cart-export-wiring")
+    implementation project(":user:port:user-export")
+    implementation project(":user:wiring:user-export-wiring")
+    implementation project(":inventory:port:inventory-event-export")
+    implementation project(":inventory:wiring:inventory-event-export-wiring")
+    implementation project(":reservation:port:reservation-event-export")
+    implementation project(":reservation:wiring:reservation-event-export-wiring")
+    implementation project(":platform:json")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

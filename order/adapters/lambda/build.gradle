@@ -9,21 +9,17 @@ dependencies {
     implementation project(":order:wiring:order-wiring")
 
     implementation project(":user:port:user-export")
-    implementation project(":product:port:product-export")
-    implementation project(":reservation:port:reservation-port")
-    implementation project(":inventory:port:inventory-port")
-    implementation project(":reservation:port:reservation-port")
-    implementation project(":inventory:port:inventory-event-export")
-    implementation project(":reservation:port:reservation-event-export")
-    implementation project(":cart:port:cart-port")
-    implementation project(":emoji:port:emoji-port")
-    implementation project(":meme-emoji:port:meme-emoji-port")
-    implementation project(":payment:port:payment-export")
 
-    implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
-    implementation project(":platform:idempotency")
-    implementation project(":platform:lambda:ddb")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "org.slf4j:slf4j-api:2.0.13"
+}
+
+configurations.configureEach {
+    exclude group: "software.amazon.awssdk", module: "apache-client"
+    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
 }

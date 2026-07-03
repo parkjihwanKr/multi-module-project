@@ -1,8 +1,6 @@
 package com.memecommerce.order.infra.mapper;
 
 import static com.memecommerce.order.infra.mapper.OrderTxnItemMapper.orderItemForPrepare;
-import static com.memecommerce.order.infra.mapper.OrderTxnItemMapper.outboxItemForCancel;
-import static com.memecommerce.order.infra.mapper.OrderTxnItemMapper.paymentConfirmedOutboxItem;
 import static com.memecommerce.order.infra.mapper.OrderTxnItemMapper.prepareOutboxItem;
 
 import com.memecommerce.order.domain.entity.OrderHistorySummary;
@@ -10,12 +8,8 @@ import com.memecommerce.order.domain.entity.OrderProductDailySummary;
 import com.memecommerce.order.domain.entity.OrderStatus;
 import com.memecommerce.order.domain.entity.OrderSummary;
 import com.memecommerce.order.infra.ddb.constants.OrderDdbExpressions;
-import com.memecommerce.order.infra.ddb.schema.OrderDdbSchema;
 import com.memecommerce.order.infra.ddb.constants.OrderDdbTokens;
-import com.memecommerce.order.infra.ddb.outbox.OrderOutboxStatus;
-import com.memecommerce.order.infra.ddb.outbox.OrderOutboxType;
-import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderCommand;
-import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
+import com.memecommerce.order.infra.ddb.schema.OrderDdbSchema;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PatchTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareOutboxCommand;
@@ -158,11 +152,6 @@ public final class OrderTxnRequestMapper {
             OrderDdbTokens.VALUE_UPDATED_AT, n(now.toEpochMilli()))))
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
-  }
-
-  public static Update buildMarkPaidOrderHistorySummaryUpdate(
-      String orderTable, String orderId, Instant now) {
-    return buildMarkOrderHistorySummaryStatusUpdate(orderTable, orderId, OrderStatus.PAID, now);
   }
 
   public static Update buildMarkOrderHistorySummaryStatusUpdate(
@@ -325,53 +314,6 @@ public final class OrderTxnRequestMapper {
         .build();
   }
 
-  public static Update buildCancelOrderUpdate(
-      String orderTable, CancelTxnCommand command, Instant now) {
-    Map<String, AttributeValue> values = withVersionValues(Map.of(
-        OrderDdbTokens.VALUE_SUB, s(command.getOrderedSub()),
-        OrderDdbTokens.VALUE_PAYMENT_PENDING, s(OrderStatus.PAYMENT_PENDING.getCode()),
-        OrderDdbTokens.VALUE_CANCELLED, s(OrderStatus.CANCELLED.getCode()),
-        OrderDdbTokens.VALUE_IDEMPOTENCY_KEY, s(command.getIdempotencyKey()),
-        OrderDdbTokens.VALUE_REASON, s(command.getReason()),
-        OrderDdbTokens.VALUE_REASON_CODE,
-        s(command.getReasonCode() == null ? OrderDdbSchema.EMPTY : command.getReasonCode()),
-        OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli())));
-    String condition = OrderDdbExpressions.CONDITION_CANCEL_ALLOWED;
-    if (command.getExpectedVer() != null) {
-      values.put(OrderDdbTokens.VALUE_EXPECTED_VER, n(command.getExpectedVer()));
-      condition += " AND " + OrderDdbExpressions.CONDITION_VERSION_MATCH;
-    }
-
-    return Update.builder()
-        .tableName(orderTable)
-        .key(Map.of(OrderDdbSchema.FIELD_ID, s(command.getId())))
-        .updateExpression(OrderDdbExpressions.UPDATE_SET_CANCEL)
-        .conditionExpression(condition)
-        .expressionAttributeNames(withVersionName(Map.of(
-            OrderDdbTokens.NAME_ID, OrderDdbSchema.FIELD_ID,
-            OrderDdbTokens.NAME_ORDERED_SUB, OrderDdbSchema.FIELD_ORDERED_SUB,
-            OrderDdbTokens.NAME_ST, OrderDdbSchema.FIELD_STATUS,
-            OrderDdbTokens.NAME_IDEMPOTENCY_KEY, OrderDdbSchema.FIELD_IDEMPOTENCY_KEY,
-            OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT,
-            OrderDdbTokens.NAME_CANCELLED_AT, OrderDdbSchema.FIELD_CANCELLED_AT,
-            OrderDdbTokens.NAME_CANCEL_REASON, OrderDdbSchema.FIELD_CANCEL_REASON,
-            OrderDdbTokens.NAME_CANCEL_REASON_CODE, OrderDdbSchema.FIELD_CANCEL_REASON_CODE)))
-        .expressionAttributeValues(values)
-        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
-        .build();
-  }
-
-  public static Put buildCancelOutboxPut(
-      String orderOutboxTable, CancelTxnCommand command, String outboxId, Instant now) {
-    return Put.builder()
-        .tableName(orderOutboxTable)
-        .item(outboxItemForCancel(command, outboxId, now))
-        .conditionExpression(OrderDdbExpressions.CONDITION_ATTRIBUTE_NOT_EXISTS_PK)
-        .expressionAttributeNames(Map.of(OrderDdbTokens.NAME_PK, OrderDdbSchema.OUTBOX_FIELD_ID))
-        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
-        .build();
-  }
-
   public static Put buildPrepareOutboxPut(
       String orderOutboxTable, PrepareOutboxCommand command, Instant now) {
     return Put.builder()
@@ -379,182 +321,6 @@ public final class OrderTxnRequestMapper {
         .item(prepareOutboxItem(command, now))
         .conditionExpression(OrderDdbExpressions.CONDITION_ATTRIBUTE_NOT_EXISTS_ID_NAME)
         .expressionAttributeNames(Map.of(OrderDdbTokens.NAME_ID, OrderDdbSchema.OUTBOX_FIELD_ID))
-        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
-        .build();
-  }
-
-  public static Put buildPaymentConfirmedOutboxPut(
-      String orderOutboxTable, PatchTxnCommand command, Instant now) {
-    return Put.builder()
-        .tableName(orderOutboxTable)
-        .item(paymentConfirmedOutboxItem(command, now))
-        .conditionExpression(OrderDdbExpressions.CONDITION_ATTRIBUTE_NOT_EXISTS_ID_NAME)
-        .expressionAttributeNames(Map.of(OrderDdbTokens.NAME_ID, OrderDdbSchema.OUTBOX_FIELD_ID))
-        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
-        .build();
-  }
-
-  public static Update buildOutboxPublishedUpdate(String orderOutboxTable, String outboxId, Instant now) {
-    return outboxStatusUpdate(
-        orderOutboxTable,
-        outboxId,
-        OrderDdbExpressions.UPDATE_SET_OUTBOX_PUBLISHED,
-        OrderDdbExpressions.CONDITION_OUTBOX_PENDING,
-        Map.of(
-            OrderDdbTokens.VALUE_PENDING, s(OrderDdbSchema.OUTBOX_STATUS_PENDING),
-            OrderDdbTokens.VALUE_PUBLISHED, s(OrderDdbSchema.OUTBOX_STATUS_PUBLISHED),
-            OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli())));
-  }
-
-  public static Update buildOutboxProcessingUpdate(String orderOutboxTable, String outboxId, Instant now) {
-    return outboxStatusUpdate(
-        orderOutboxTable,
-        outboxId,
-        OrderDdbExpressions.UPDATE_SET_OUTBOX_PROCESSING,
-        OrderDdbExpressions.CONDITION_OUTBOX_PENDING,
-        Map.of(
-            OrderDdbTokens.VALUE_PENDING, s(OrderDdbSchema.OUTBOX_STATUS_PENDING),
-            OrderDdbTokens.VALUE_PROCESSING, s(OrderDdbSchema.OUTBOX_STATUS_PROCESSING),
-            OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli())));
-  }
-
-  public static Update buildOutboxDoneUpdate(String orderOutboxTable, String outboxId, Instant now) {
-    return outboxStatusUpdate(
-        orderOutboxTable,
-        outboxId,
-        OrderDdbExpressions.UPDATE_SET_OUTBOX_DONE,
-        OrderDdbExpressions.CONDITION_OUTBOX_DONE_ALLOWED,
-        Map.of(
-            OrderDdbTokens.VALUE_PENDING, s(OrderOutboxStatus.PENDING.getCode()),
-            OrderDdbTokens.VALUE_PUBLISHED, s(OrderOutboxStatus.PUBLISHED.getCode()),
-            OrderDdbTokens.VALUE_PROCESSING, s(OrderOutboxStatus.PROCESSING.getCode()),
-            OrderDdbTokens.VALUE_DONE, s(OrderOutboxStatus.DONE.getCode()),
-            OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli())));
-  }
-
-  public static Update buildRefundDoneOrderUpdate(
-      String orderTable, String orderId, String refundIdemKey, Instant now) {
-    return Update.builder()
-        .tableName(orderTable)
-        .key(Map.of(OrderDdbSchema.FIELD_ID, s(orderId)))
-        .updateExpression(OrderDdbExpressions.UPDATE_SET_REFUND_DONE)
-        .conditionExpression(OrderDdbExpressions.CONDITION_REFUND_MARK_DONE_ORDER_ALLOWED)
-        .expressionAttributeNames(withVersionName(Map.of(
-            OrderDdbTokens.NAME_ID, OrderDdbSchema.FIELD_ID,
-            OrderDdbTokens.NAME_ST, OrderDdbSchema.FIELD_STATUS,
-            OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT,
-            OrderDdbTokens.NAME_IDEMPOTENCY_KEY, OrderDdbSchema.FIELD_IDEMPOTENCY_KEY)))
-        .expressionAttributeValues(withVersionValues(Map.of(
-            OrderDdbTokens.VALUE_REFUNDING, s(OrderStatus.REFUNDING.getCode()),
-            OrderDdbTokens.VALUE_REFUNDED, s(OrderStatus.REFUNDED.getCode()),
-            OrderDdbTokens.VALUE_IDEMPOTENCY_KEY, s(refundIdemKey),
-            OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli()))))
-        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
-        .build();
-  }
-
-  public static Update buildRefundDoneOutboxUpdate(
-      String orderOutboxTable, String outboxId, Instant now) {
-    return outboxStatusUpdate(
-        orderOutboxTable,
-        outboxId,
-        OrderDdbExpressions.UPDATE_SET_OUTBOX_DONE,
-        OrderDdbExpressions.CONDITION_OUTBOX_DONE_FROM_PROCESSING_OR_PENDING,
-        Map.of(
-            OrderDdbTokens.VALUE_PENDING, s(OrderOutboxStatus.PENDING.getCode()),
-            OrderDdbTokens.VALUE_PROCESSING, s(OrderOutboxStatus.PROCESSING.getCode()),
-            OrderDdbTokens.VALUE_DONE, s(OrderOutboxStatus.DONE.getCode()),
-            OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli())));
-  }
-
-  public static Update buildOutboxFailedUpdate(
-      String orderOutboxTable, String outboxId, String lastError, Instant now) {
-    return outboxStatusUpdate(
-        orderOutboxTable,
-        outboxId,
-        OrderDdbExpressions.UPDATE_SET_OUTBOX_FAILED,
-        OrderDdbExpressions.CONDITION_ATTRIBUTE_EXISTS_ID_NAME,
-        Map.of(
-            OrderDdbTokens.VALUE_FAILED, s(OrderDdbSchema.OUTBOX_STATUS_FAILED),
-            OrderDdbTokens.VALUE_ERROR,
-            s(lastError == null ? OrderDdbSchema.EMPTY : lastError),
-            OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli())));
-  }
-
-  public static Update buildRefundSyncOrderUpdate(
-      String orderTable, RefundSyncOrderCommand command, Instant now) {
-    Map<String, AttributeValue> values = withVersionValues(Map.of(
-        OrderDdbTokens.VALUE_REFUNDING, s(OrderStatus.REFUNDING.getCode()),
-        OrderDdbTokens.VALUE_SHIPPING, s(OrderStatus.SHIPPING.getCode()),
-        OrderDdbTokens.VALUE_COMPLETED, s(OrderStatus.COMPLETED.getCode()),
-        OrderDdbTokens.VALUE_PAID, s(OrderStatus.PAID.getCode()),
-        OrderDdbTokens.VALUE_CANCEL_CODE, s(command.getReasonCode()),
-        OrderDdbTokens.VALUE_NOW, n(now.toEpochMilli()),
-        OrderDdbTokens.VALUE_IDEMPOTENCY_KEY, s(command.getIdempotencyKey())));
-    String condition = OrderDdbExpressions.CONDITION_REFUND_SYNC_ORDER_ALLOWED;
-    if (command.getExpectedVer() != null) {
-      values.put(OrderDdbTokens.VALUE_EXPECTED_VER, n(command.getExpectedVer()));
-      condition += " AND " + OrderDdbExpressions.CONDITION_VERSION_MATCH;
-    }
-
-    return Update.builder()
-        .tableName(orderTable)
-        .key(Map.of(OrderDdbSchema.FIELD_ID, s(command.getOrderId())))
-        .updateExpression(OrderDdbExpressions.UPDATE_SET_REFUND_SYNC)
-        .conditionExpression(condition)
-        .expressionAttributeNames(withVersionName(Map.of(
-            OrderDdbTokens.NAME_ID, OrderDdbSchema.FIELD_ID,
-            OrderDdbTokens.NAME_STATUS, OrderDdbSchema.FIELD_STATUS,
-            OrderDdbTokens.NAME_CANCELLED_AT, OrderDdbSchema.FIELD_CANCELLED_AT,
-            OrderDdbTokens.NAME_CANCEL_CODE, OrderDdbSchema.FIELD_CANCEL_CODE,
-            OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.FIELD_UPDATED_AT,
-            OrderDdbTokens.NAME_IDEMPOTENCY_KEY, OrderDdbSchema.FIELD_IDEMPOTENCY_KEY)))
-        .expressionAttributeValues(values)
-        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
-        .build();
-  }
-
-  public static Put buildRefundSyncOutboxPut(
-      String orderOutboxTable, RefundSyncOrderCommand command, String outboxId, Instant now) {
-    return Put.builder()
-        .tableName(orderOutboxTable)
-        .item(Map.ofEntries(
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_ID, s(outboxId)),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, s(command.getOrderId())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, s(command.getIdempotencyKey())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_TARGET_TYPE, s(command.getTargetType())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, s(command.getTargetId())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_QTY, n(command.getQuantity())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, s(command.getSub())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_REASON_CODE, s(command.getReasonCode())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_TYPE, s(OrderOutboxType.TYPE_REFUND_REQUESTED.getCode())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_STATUS, s(OrderOutboxStatus.PENDING.getCode())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_RETRY_COUNT, n(0)),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, n(now.toEpochMilli())),
-            Map.entry(OrderDdbSchema.OUTBOX_FIELD_UPDATED_AT, n(now.toEpochMilli()))))
-        .conditionExpression(OrderDdbExpressions.CONDITION_ATTRIBUTE_NOT_EXISTS_ID_NAME)
-        .expressionAttributeNames(Map.of(OrderDdbTokens.NAME_ID, OrderDdbSchema.OUTBOX_FIELD_ID))
-        .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
-        .build();
-  }
-
-  private static Update outboxStatusUpdate(
-      String orderOutboxTable,
-      String outboxId,
-      String updateExpression,
-      String conditionExpression,
-      Map<String, AttributeValue> values) {
-    return Update.builder()
-        .tableName(orderOutboxTable)
-        .key(Map.of(OrderDdbSchema.OUTBOX_FIELD_ID, s(outboxId)))
-        .updateExpression(updateExpression)
-        .conditionExpression(conditionExpression)
-        .expressionAttributeNames(Map.of(
-            OrderDdbTokens.NAME_ID, OrderDdbSchema.OUTBOX_FIELD_ID,
-            OrderDdbTokens.NAME_ST, OrderDdbSchema.OUTBOX_FIELD_STATUS,
-            OrderDdbTokens.NAME_LAST_ERROR, OrderDdbSchema.OUTBOX_FIELD_LAST_ERROR,
-            OrderDdbTokens.NAME_UPDATED_AT, OrderDdbSchema.OUTBOX_FIELD_UPDATED_AT))
-        .expressionAttributeValues(values)
         .returnValuesOnConditionCheckFailure(ReturnValuesOnConditionCheckFailure.ALL_OLD)
         .build();
   }

@@ -1,9 +1,7 @@
 package com.memecommerce.payment.app.event;
 
-import com.memecommerce.emoji.entitlement.export.service.EmojiEntitlementCommandOutboundPortV1;
-import com.memecommerce.emoji.entitlement.export.usecase.command.RefundEmojiEntitlementCommand;
-import com.memecommerce.memeemoji.entitlement.export.MemeEmojiEntitlementCommandOutboundPortV1;
-import com.memecommerce.memeemoji.entitlement.usecase.command.RefundMemeEmojiEntitlementCommand;
+import com.memecommerce.emoji.entitlement.port.event.export.service.EmojiEntitlementEventOutboundPortV1;
+import com.memecommerce.emoji.entitlement.port.event.export.service.usecase.command.CreateRefundingEmojiEntitlementOutboxCommand;
 import com.memecommerce.payment.contract.app.PaymentEventApplicationServiceV1;
 import com.memecommerce.payment.contract.event.ConsumePaymentOutboxEvent;
 import com.memecommerce.payment.contract.event.EventType;
@@ -20,6 +18,8 @@ import com.memecommerce.payment.port.usecase.command.RefundOrderProviderCommand;
 import com.memecommerce.payment.port.usecase.command.RefundPaymentCommand;
 import com.memecommerce.payment.port.usecase.command.RefundPaymentTxnCommand;
 import com.memecommerce.payment.port.usecase.result.provider.RefundProviderResult;
+import com.memecommere.memeemoji.entitlement.port.event.export.service.MemeEmojiEntitlementEventOutboundPortV1;
+import com.memecommere.memeemoji.entitlement.port.event.export.usecase.command.CreateRefundingMemeEmojiEntitlementOutboxCommand;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -35,8 +35,8 @@ public class PaymentOutboxConsumeApplicationServiceImplV1
   private final PaymentOutboxProcessorServiceV1 paymentOutboxProcessorService;
   private final PaymentOutboundPortV1 paymentOutboundPort;
   private final PaymentProviderGatewayServiceV1 paymentProviderGatewayService;
-  private final EmojiEntitlementCommandOutboundPortV1 emojiEntitlementCommandOutboundPort;
-  private final MemeEmojiEntitlementCommandOutboundPortV1 memeEmojiEntitlementCommandOutboundPort;
+  private final EmojiEntitlementEventOutboundPortV1 emojiEntitlementEventOutboundPort;
+  private final MemeEmojiEntitlementEventOutboundPortV1 memeEmojiEntitlementEventOutboundPort;
   private final Clock clock;
 
   @Override
@@ -121,22 +121,27 @@ public class PaymentOutboxConsumeApplicationServiceImplV1
   private void markEntitlementRefunded(
       ConsumePaymentOutboxEvent event, RefundPaymentCommand command, String orderedSub) {
     if (TARGET_TYPE_EMOJI.equals(event.getTargetType())) {
-      emojiEntitlementCommandOutboundPort.markRefunded(
-          RefundEmojiEntitlementCommand.of(
+      emojiEntitlementEventOutboundPort.createRefundingOutbox(
+          CreateRefundingEmojiEntitlementOutboxCommand.of(
               event.getOrderId(),
+              command.getTargetItemId(),
               orderedSub,
               command.getCancelReason(),
-              command.getIdempotencyKey()));
+              command.getIdempotencyKey()
+          )
+      );
       return;
     }
 
     if (TARGET_TYPE_MEME_EMOJI.equals(event.getTargetType())) {
-      memeEmojiEntitlementCommandOutboundPort.markRefunded(
-          RefundMemeEmojiEntitlementCommand.of(
+      memeEmojiEntitlementEventOutboundPort.createRefundingOutbox(
+          CreateRefundingMemeEmojiEntitlementOutboxCommand.of(
               event.getOrderId(),
+              command.getTargetItemId(),
               orderedSub,
               command.getCancelReason(),
-              command.getIdempotencyKey()));
+              command.getIdempotencyKey()
+          ));
     }
   }
 }

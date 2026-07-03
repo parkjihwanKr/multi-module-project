@@ -1,4 +1,6 @@
 dependencies {
     api project(":cart:domain:cart-domain")
-    api project(":platform:aws:ddb")
+
+    api platform("software.amazon.awssdk:bom:2.35.0")
+    api "software.amazon.awssdk:dynamodb"
 }

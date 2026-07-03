@@ -3,7 +3,8 @@ package com.memecommerce.payment.wiring;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.emoji.entitlment.wiring.event.export.EmojiEntitlementEventExportWiring;
 import com.memecommerce.inventory.wiring.event.export.InventoryEventExportWiring;
-import com.memecommerce.order.wiring.event.export.OrderEventExportWiring;
+import com.memecommerce.memeemoji.entitlement.wiring.event.export.MemeEmojiEntitlementEventExportWiring;
+import com.memecommerce.order.wiring.export.OrderExportWiring;
 import com.memecommerce.payment.app.ConfirmPaymentApplicationServiceImplV1;
 import com.memecommerce.payment.app.PaymentApplicationServiceImplV1;
 import com.memecommerce.payment.app.PaymentCompensateApplicationServiceImplV1;
@@ -33,7 +34,6 @@ import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.json.JsonMapperFactory;
-import com.memecommerce.memeemoji.entitlement.wiring.event.export.MemeEmojiEntitlementEventExportWiring;
 import com.memecommerce.reservation.wiring.event.export.InventoryReservationEventExportWiring;
 import java.time.Clock;
 import java.time.Duration;
@@ -429,7 +429,7 @@ public class PaymentWiring {
                 paymentCommandService(),
                 paymentProviderGatewayService(),
                 paymentCompensateApplicationService(),
-                OrderEventExportWiring::eventOutboundPort,
+                OrderExportWiring::outboundPort,
                 InventoryEventExportWiring::eventOutboundPort,
                 InventoryReservationEventExportWiring::eventOutboundPort,
                 EmojiEntitlementEventExportWiring::eventOutboundPort,

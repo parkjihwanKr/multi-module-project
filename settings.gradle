@@ -83,30 +83,59 @@ include(
         ":order",
         ":order:adapters",
         ":order:adapters:lambda",
-        ":order:adapters:lambda-event",
+        ":order:adapters:lambda-stream-event",
+        ":order:adapters:lambda-consumer-event",
+        ":order:adapters:lambda-prepare",
+        ":order:adapters:lambda-refund",
+        ":order:adapters:lambda-query",
+        ":order:adapters:lambda-cancel",
+        ":order:adapters:lambda-create",
         ":order:api",
         ":order:api:order-api",
         ":order:contract",
         ":order:contract:order-contract",
         ":order:app",
         ":order:app:order-app",
-        ":order:app:order-event-app",
+        ":order:app:order-prepare-app",
+        ":order:app:order-refund-app",
+        ":order:app:order-cancel-app",
+        ":order:app:order-query-app",
+        ":order:app:order-create-app",
+        ":order:app:order-consumer-event-app",
         ":order:domain",
         ":order:domain:order-domain",
         ":order:infra",
         ":order:infra:order-infra",
-        ":order:infra:order-event-infra",
-        ":order:infra:order-event-export-infra",
+        ":order:infra:order-stream-event-infra",
+        ":order:infra:order-consumer-event-infra",
+        ":order:infra:order-export-infra",
+        ":order:infra:order-prepare-infra",
+        ":order:infra:order-refund-infra",
+        ":order:infra:order-cancel-infra",
+        ":order:infra:order-query-infra",
+        ":order:infra:order-create-infra",
         ":order:infra:order-ddb-infra",
         ":order:port",
         ":order:port:order-port",
-        ":order:port:order-event-port",
-        ":order:port:order-event-export",
+        ":order:port:order-export",
+        ":order:port:order-prepare-port",
+        ":order:port:order-create-port",
+        ":order:port:order-refund-port",
+        ":order:port:order-cancel-port",
+        ":order:port:order-query-port",
+        ":order:port:order-consumer-event-port",
+        ":order:port:order-stream-event-port",
+        ":order:port:order-stream-create-port",
         ":order:wiring",
         ":order:wiring:order-wiring",
         ":order:wiring:order-export-wiring",
-        ":order:wiring:order-event-wiring",
-        ":order:wiring:order-event-export-wiring"
+        ":order:wiring:order-stream-event-wiring",
+        ":order:wiring:order-consumer-event-wiring",
+        ":order:wiring:order-prepare-wiring",
+        ":order:wiring:order-refund-wiring",
+        ":order:wiring:order-query-wiring",
+        ":order:wiring:order-cancel-wiring",
+        ":order:wiring:order-create-wiring"
 )
 
 include(
@@ -174,6 +203,10 @@ include(
         ":promotion",
         ":promotion:adapters",
         ":promotion:adapters:lambda",
+        ":promotion:adapters:lambda-stream-event",
+        ":promotion:adapters:lambda-consumer-event",
+        ":promotion:adapters:lambda-query",
+        ":promotion:adapters:lambda-refund",
         ":promotion:api",
         ":promotion:api:promotion-api",
         ":promotion:contract",
@@ -184,11 +217,26 @@ include(
         ":promotion:domain:promotion-domain",
         ":promotion:infra",
         ":promotion:infra:promotion-infra",
+        ":promotion:infra:promotion-stream-event-infra",
+        ":promotion:infra:promotion-consumer-event-infra",
+        ":promotion:infra:promotion-query-infra",
+        ":promotion:infra:promotion-refund-infra",
+        ":promotion:infra:promotion-export-infra",
         ":promotion:infra:promotion-ddb-infra",
         ":promotion:port",
         ":promotion:port:promotion-port",
+        ":promotion:port:promotion-export",
+        ":promotion:port:promotion-stream-event-port",
+        ":promotion:port:promotion-consumer-event-port",
+        ":promotion:port:promotion-query-port",
+        ":promotion:port:promotion-refund-port",
         ":promotion:wiring",
-        ":promotion:wiring:promotion-wiring"
+        ":promotion:wiring:promotion-wiring",
+        ":promotion:wiring:promotion-export-wiring",
+        ":promotion:wiring:promotion-stream-event-wiring",
+        ":promotion:wiring:promotion-consumer-event-wiring",
+        ":promotion:wiring:promotion-query-wiring",
+        ":promotion:wiring:promotion-refund-wiring",
 )
 
 include(
@@ -339,7 +387,7 @@ include(
         ":emoji-entitlement:port:emoji-entitlement-consumer-event-port",
         ":emoji-entitlement:port:emoji-entitlement-port",
         ":emoji-entitlement:wiring",
-        ":emoji-entitlement:wiring:emoji-entitlement-wiring",
+        ":emoji-entitlement:wiring:emoji-entitlement-export-wiring",
         ":emoji-entitlement:wiring:emoji-entitlement-stream-event-wiring",
         ":emoji-entitlement:wiring:emoji-entitlement-consumer-event-wiring",
         ":emoji-entitlement:wiring:emoji-entitlement-event-export-wiring"
@@ -482,10 +530,13 @@ include(
         ":cart:infra",
         ":cart:infra:cart-infra",
         ":cart:infra:cart-ddb-infra",
+        ":cart:infra:cart-export-infra",
         ":cart:port",
         ":cart:port:cart-port",
+        ":cart:port:cart-export",
         ":cart:wiring",
-        ":cart:wiring:cart-wiring"
+        ":cart:wiring:cart-wiring",
+        ":cart:wiring:cart-export-wiring"
 )
 
 include(
@@ -544,7 +595,13 @@ project(":user:adapters:lambda-cognito-postauth").name = "lambda-user-cognito-po
 project(":user:adapters:lambda-cognito-postconfirm").name = "lambda-user-cognito-postconfirm"
 
 project(":order:adapters:lambda").name = "lambda-order-adapters"
-project(":order:adapters:lambda-event").name = "lambda-order-event"
+project(":order:adapters:lambda-stream-event").name = "lambda-order-stream-event"
+project(":order:adapters:lambda-consumer-event").name = "lambda-order-consumer-event"
+project(":order:adapters:lambda-prepare").name = "lambda-order-prepare"
+project(":order:adapters:lambda-refund").name = "lambda-order-refund"
+project(":order:adapters:lambda-query").name = "lambda-order-query"
+project(":order:adapters:lambda-cancel").name = "lambda-order-cancel"
+project(":order:adapters:lambda-create").name = "lambda-order-create"
 
 project(":payment:adapters:lambda").name = "lambda-payment-adapters"
 project(":payment:adapters:lambda-event").name = "lambda-payment-event"
