@@ -6,6 +6,7 @@ import com.memecommerce.memeemoji.enetitlement.infra.event.export.repository.Mem
 
 import com.memecommere.memeemoji.entitlement.port.event.export.service.MemeEmojiEntitlementEventOutboundPortV1;
 import com.memecommere.memeemoji.entitlement.port.event.export.usecase.command.CreateMemeEmojiEntitlementOutboxCommand;
+import com.memecommere.memeemoji.entitlement.port.event.export.usecase.command.CreateRefundingMemeEmojiEntitlementOutboxCommand;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,19 @@ public class MemeEmojiEntitlementEventOutboundPortImplV1
         command.getPaymentId(),
         command.getUserSub(),
         command.getPurchaseIdempotencyKey(),
+        Instant.now(clock));
+
+    adapter.create(outbox);
+  }
+
+  @Override
+  public void createRefundingOutbox(CreateRefundingMemeEmojiEntitlementOutboxCommand command) {
+    MemeEmojiEntitlementOutbox outbox = factory.refunding(
+        command.getOrderId(),
+        command.getMemeEmojiPackId(),
+        command.getUserSub(),
+        command.getRefundReason(),
+        command.getRefundIdempotencyKey(),
         Instant.now(clock));
 
     adapter.create(outbox);

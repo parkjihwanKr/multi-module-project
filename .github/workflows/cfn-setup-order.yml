@@ -6,6 +6,27 @@ on:
       artifact_key:
         description: "S3 key containing deployment jar"
         required: true
+      prepare_artifact_key:
+        description: "S3 key containing prepare order deployment jar"
+        required: true
+      create_artifact_key:
+        description: "S3 key containing create order deployment jar"
+        required: true
+      query_artifact_key:
+        description: "S3 key containing query order deployment jar"
+        required: true
+      cancel_artifact_key:
+        description: "S3 key containing cancel order deployment jar"
+        required: true
+      refund_artifact_key:
+        description: "S3 key containing refund order deployment jar"
+        required: true
+      stream_event_artifact_key:
+        description: "S3 key containing order stream event deployment jar"
+        required: true
+      consumer_event_artifact_key:
+        description: "S3 key containing order consumer event deployment jar"
+        required: true
       deploy_env:
         description: "Environment"
         required: false
@@ -22,9 +43,42 @@ on:
         description: "Order outbox DynamoDB table name"
         required: false
         default: "memeowhub-orders-outbox-dev"
+      cart_table_name:
+        description: "Cart DynamoDB table name"
+        required: false
+        default: "memeowhub-carts-dev"
+      inventory_outbox_table_name:
+        description: "Inventory outbox DynamoDB table name"
+        required: false
+        default: "memeowhub-inventory-outbox-dev"
+      reservation_outbox_table_name:
+        description: "Reservation outbox DynamoDB table name"
+        required: false
+        default: "memeowhub-reservation-outbox-dev"
   workflow_call:
     inputs:
       artifact_key:
+        required: true
+        type: string
+      prepare_artifact_key:
+        required: true
+        type: string
+      create_artifact_key:
+        required: true
+        type: string
+      query_artifact_key:
+        required: true
+        type: string
+      cancel_artifact_key:
+        required: true
+        type: string
+      refund_artifact_key:
+        required: true
+        type: string
+      stream_event_artifact_key:
+        required: true
+        type: string
+      consumer_event_artifact_key:
         required: true
         type: string
       deploy_env:
@@ -43,6 +97,18 @@ on:
         required: false
         type: string
         default: "memeowhub-orders-outbox-dev"
+      cart_table_name:
+        required: false
+        type: string
+        default: "memeowhub-carts-dev"
+      inventory_outbox_table_name:
+        required: false
+        type: string
+        default: "memeowhub-inventory-outbox-dev"
+      reservation_outbox_table_name:
+        required: false
+        type: string
+        default: "memeowhub-reservation-outbox-dev"
 
 permissions:
   contents: read
@@ -103,6 +169,13 @@ jobs:
       ORDERS_TABLE_NAME: ${{ inputs.orders_table_name || github.event.inputs.orders_table_name || 'memeowhub-orders-dev' }}
       ORDER_OUTBOX_TABLE_NAME: ${{ inputs.order_outbox_table_name || github.event.inputs.order_outbox_table_name || 'memeowhub-orders-outbox-dev' }}
       ARTIFACT_KEY: ${{ inputs.artifact_key || github.event.inputs.artifact_key }}
+      PREPARE_ARTIFACT_KEY: ${{ inputs.prepare_artifact_key || github.event.inputs.prepare_artifact_key }}
+      CREATE_ARTIFACT_KEY: ${{ inputs.create_artifact_key || github.event.inputs.create_artifact_key }}
+      QUERY_ARTIFACT_KEY: ${{ inputs.query_artifact_key || github.event.inputs.query_artifact_key }}
+      CANCEL_ARTIFACT_KEY: ${{ inputs.cancel_artifact_key || github.event.inputs.cancel_artifact_key }}
+      REFUND_ARTIFACT_KEY: ${{ inputs.refund_artifact_key || github.event.inputs.refund_artifact_key }}
+      STREAM_EVENT_ARTIFACT_KEY: ${{ inputs.stream_event_artifact_key || github.event.inputs.stream_event_artifact_key }}
+      CONSUMER_EVENT_ARTIFACT_KEY: ${{ inputs.consumer_event_artifact_key || github.event.inputs.consumer_event_artifact_key }}
       ARTIFACT_BUCKET: ${{ secrets.ARTIFACT_BUCKET_DEV }}
       TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
       TOSS_BASE_URL: https://api.tosspayments.com
@@ -111,6 +184,9 @@ jobs:
       PRODUCT_TABLE_NAME: memeowhub-products-dev
       INVENTORY_TABLE_NAME: memeowhub-inventories-dev
       RESERVATION_TABLE_NAME: memeowhub-reservations-dev
+      CART_TABLE_NAME: ${{ inputs.cart_table_name || github.event.inputs.cart_table_name || 'memeowhub-carts-dev' }}
+      INVENTORY_OUTBOX_TABLE_NAME: ${{ inputs.inventory_outbox_table_name || github.event.inputs.inventory_outbox_table_name || 'memeowhub-inventory-outbox-dev' }}
+      RESERVATION_OUTBOX_TABLE_NAME: ${{ inputs.reservation_outbox_table_name || github.event.inputs.reservation_outbox_table_name || 'memeowhub-reservation-outbox-dev' }}
       RUNTIME: java17
       MEMORY_SIZE: "1024"
       TIMEOUT: "30"
@@ -146,6 +222,13 @@ jobs:
           : "${STACK_NAME:?STACK_NAME is required}"
           : "${ARTIFACT_BUCKET:?ARTIFACT_BUCKET is required}"
           : "${ARTIFACT_KEY:?ARTIFACT_KEY is required}"
+          : "${PREPARE_ARTIFACT_KEY:?PREPARE_ARTIFACT_KEY is required}"
+          : "${CREATE_ARTIFACT_KEY:?CREATE_ARTIFACT_KEY is required}"
+          : "${QUERY_ARTIFACT_KEY:?QUERY_ARTIFACT_KEY is required}"
+          : "${CANCEL_ARTIFACT_KEY:?CANCEL_ARTIFACT_KEY is required}"
+          : "${REFUND_ARTIFACT_KEY:?REFUND_ARTIFACT_KEY is required}"
+          : "${STREAM_EVENT_ARTIFACT_KEY:?STREAM_EVENT_ARTIFACT_KEY is required}"
+          : "${CONSUMER_EVENT_ARTIFACT_KEY:?CONSUMER_EVENT_ARTIFACT_KEY is required}"
           : "${ORDERS_TABLE_NAME:?ORDERS_TABLE_NAME is required}"
           : "${ORDER_OUTBOX_TABLE_NAME:?ORDER_OUTBOX_TABLE_NAME is required}"
           : "${PAYMENT_TABLE_NAME:?PAYMENT_TABLE_NAME is required}"
@@ -153,6 +236,9 @@ jobs:
           : "${PRODUCT_TABLE_NAME:?PRODUCT_TABLE_NAME is required}"
           : "${INVENTORY_TABLE_NAME:?INVENTORY_TABLE_NAME is required}"
           : "${RESERVATION_TABLE_NAME:?RESERVATION_TABLE_NAME is required}"
+          : "${CART_TABLE_NAME:?CART_TABLE_NAME is required}"
+          : "${INVENTORY_OUTBOX_TABLE_NAME:?INVENTORY_OUTBOX_TABLE_NAME is required}"
+          : "${RESERVATION_OUTBOX_TABLE_NAME:?RESERVATION_OUTBOX_TABLE_NAME is required}"
 
       - name: Deploy CloudFormation stack
         shell: bash
@@ -162,6 +248,13 @@ jobs:
             "DeployEnv=${DEPLOY_ENV}"
             "ArtifactBucket=${ARTIFACT_BUCKET}"
             "ArtifactKey=${ARTIFACT_KEY}"
+            "PrepareArtifactKey=${PREPARE_ARTIFACT_KEY}"
+            "CreateArtifactKey=${CREATE_ARTIFACT_KEY}"
+            "QueryArtifactKey=${QUERY_ARTIFACT_KEY}"
+            "CancelArtifactKey=${CANCEL_ARTIFACT_KEY}"
+            "RefundArtifactKey=${REFUND_ARTIFACT_KEY}"
+            "StreamEventArtifactKey=${STREAM_EVENT_ARTIFACT_KEY}"
+            "ConsumerEventArtifactKey=${CONSUMER_EVENT_ARTIFACT_KEY}"
             "Runtime=${RUNTIME}"
             "MemorySize=${MEMORY_SIZE}"
             "Timeout=${TIMEOUT}"
@@ -173,6 +266,9 @@ jobs:
             "ProductTableName=${PRODUCT_TABLE_NAME}"
             "InventoryTableName=${INVENTORY_TABLE_NAME}"
             "ReservationTableName=${RESERVATION_TABLE_NAME}"
+            "CartTableName=${CART_TABLE_NAME}"
+            "InventoryOutboxTableName=${INVENTORY_OUTBOX_TABLE_NAME}"
+            "ReservationOutboxTableName=${RESERVATION_OUTBOX_TABLE_NAME}"
             "TossBaseUrl=${TOSS_BASE_URL}"
           )
           if [[ -n "${TOSS_SECRET_KEY}" ]]; then

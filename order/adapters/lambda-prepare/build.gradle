@@ -1,0 +1,26 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    api project(':common:error')
+    api project(":order:api:order-api")
+    implementation project(":order:wiring:order-prepare-wiring")
+
+    implementation project(":user:port:user-export")
+    implementation project(":inventory:port:inventory-event-export")
+    implementation project(":reservation:port:reservation-event-export")
+
+    implementation project(":platform:json")
+    implementation project(":platform:lambda:http")
+    implementation project(":platform:lambda:http-contract")
+    implementation project(":platform:lambda:http-auth")
+    implementation project(":platform:idempotency")
+    implementation project(":platform:lambda:ddb")
+}
+
+configurations.configureEach {
+    exclude group: "software.amazon.awssdk", module: "apache-client"
+    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+}

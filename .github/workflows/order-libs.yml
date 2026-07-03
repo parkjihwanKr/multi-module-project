@@ -24,15 +24,114 @@ jobs:
           - id: order-port
             gradlePath: ':order:port:order-port'
             dir: 'order/port/order-port'
+          - id: order-event-export-port
+            gradlePath: ':order:port:order-event-export'
+            dir: 'order/port/order-event-export'
+          - id: order-prepare-port
+            gradlePath: ':order:port:order-prepare-port'
+            dir: 'order/port/order-prepare-port'
+          - id: order-create-port
+            gradlePath: ':order:port:order-create-port'
+            dir: 'order/port/order-create-port'
+          - id: order-refund-port
+            gradlePath: ':order:port:order-refund-port'
+            dir: 'order/port/order-refund-port'
+          - id: order-cancel-port
+            gradlePath: ':order:port:order-cancel-port'
+            dir: 'order/port/order-cancel-port'
+          - id: order-query-port
+            gradlePath: ':order:port:order-query-port'
+            dir: 'order/port/order-query-port'
+          - id: order-consumer-event-port
+            gradlePath: ':order:port:order-consumer-event-port'
+            dir: 'order/port/order-consumer-event-port'
+          - id: order-stream-event-port
+            gradlePath: ':order:port:order-stream-event-port'
+            dir: 'order/port/order-stream-event-port'
+          - id: order-stream-create-port
+            gradlePath: ':order:port:order-stream-create-port'
+            dir: 'order/port/order-stream-create-port'
           - id: order-app
             gradlePath: ':order:app:order-app'
             dir: 'order/app/order-app'
+          - id: order-prepare-app
+            gradlePath: ':order:app:order-prepare-app'
+            dir: 'order/app/order-prepare-app'
+          - id: order-create-app
+            gradlePath: ':order:app:order-create-app'
+            dir: 'order/app/order-create-app'
+          - id: order-refund-app
+            gradlePath: ':order:app:order-refund-app'
+            dir: 'order/app/order-refund-app'
+          - id: order-cancel-app
+            gradlePath: ':order:app:order-cancel-app'
+            dir: 'order/app/order-cancel-app'
+          - id: order-query-app
+            gradlePath: ':order:app:order-query-app'
+            dir: 'order/app/order-query-app'
+          - id: order-consumer-event-app
+            gradlePath: ':order:app:order-consumer-event-app'
+            dir: 'order/app/order-consumer-event-app'
           - id: order-infra
             gradlePath: ':order:infra:order-infra'
             dir: 'order/infra/order-infra'
+          - id: order-ddb-infra
+            gradlePath: ':order:infra:order-ddb-infra'
+            dir: 'order/infra/order-ddb-infra'
+          - id: order-event-export-infra
+            gradlePath: ':order:infra:order-event-export-infra'
+            dir: 'order/infra/order-event-export-infra'
+          - id: order-prepare-infra
+            gradlePath: ':order:infra:order-prepare-infra'
+            dir: 'order/infra/order-prepare-infra'
+          - id: order-create-infra
+            gradlePath: ':order:infra:order-create-infra'
+            dir: 'order/infra/order-create-infra'
+          - id: order-refund-infra
+            gradlePath: ':order:infra:order-refund-infra'
+            dir: 'order/infra/order-refund-infra'
+          - id: order-cancel-infra
+            gradlePath: ':order:infra:order-cancel-infra'
+            dir: 'order/infra/order-cancel-infra'
+          - id: order-query-infra
+            gradlePath: ':order:infra:order-query-infra'
+            dir: 'order/infra/order-query-infra'
+          - id: order-stream-event-infra
+            gradlePath: ':order:infra:order-stream-event-infra'
+            dir: 'order/infra/order-stream-event-infra'
+          - id: order-consumer-event-infra
+            gradlePath: ':order:infra:order-consumer-event-infra'
+            dir: 'order/infra/order-consumer-event-infra'
           - id: order-wiring
             gradlePath: ':order:wiring:order-wiring'
             dir: 'order/wiring/order-wiring'
+          - id: order-export-wiring
+            gradlePath: ':order:wiring:order-export-wiring'
+            dir: 'order/wiring/order-export-wiring'
+          - id: order-event-export-wiring
+            gradlePath: ':order:wiring:order-event-export-wiring'
+            dir: 'order/wiring/order-event-export-wiring'
+          - id: order-prepare-wiring
+            gradlePath: ':order:wiring:order-prepare-wiring'
+            dir: 'order/wiring/order-prepare-wiring'
+          - id: order-create-wiring
+            gradlePath: ':order:wiring:order-create-wiring'
+            dir: 'order/wiring/order-create-wiring'
+          - id: order-refund-wiring
+            gradlePath: ':order:wiring:order-refund-wiring'
+            dir: 'order/wiring/order-refund-wiring'
+          - id: order-cancel-wiring
+            gradlePath: ':order:wiring:order-cancel-wiring'
+            dir: 'order/wiring/order-cancel-wiring'
+          - id: order-query-wiring
+            gradlePath: ':order:wiring:order-query-wiring'
+            dir: 'order/wiring/order-query-wiring'
+          - id: order-stream-event-wiring
+            gradlePath: ':order:wiring:order-stream-event-wiring'
+            dir: 'order/wiring/order-stream-event-wiring'
+          - id: order-consumer-event-wiring
+            gradlePath: ':order:wiring:order-consumer-event-wiring'
+            dir: 'order/wiring/order-consumer-event-wiring'
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}

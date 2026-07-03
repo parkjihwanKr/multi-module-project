@@ -3,8 +3,6 @@ package com.memecommerce.order.infra.validator;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.port.usecase.command.DeleteRestoreCommand;
-import com.memecommerce.order.port.usecase.general.command.RefundSyncOrderCommand;
-import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PatchTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareOutboxCommand;
@@ -84,15 +82,7 @@ public class OrderValidator {
     }
   }
 
-  public void validateCancel(CancelTxnCommand command, Instant now) {
-    requireCommand(command, now);
-  }
-
   public void validateOutbox(PrepareOutboxCommand command, Instant now) {
-    requireCommand(command, now);
-  }
-
-  public void validateRefund(RefundSyncOrderCommand command, Instant now) {
     requireCommand(command, now);
   }
 

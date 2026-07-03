@@ -9,7 +9,6 @@ import com.memecommerce.payment.infra.export.repository.PaymentDdbAdapterV1;
 import com.memecommerce.payment.port.export.service.PaymentOutboundPortV1;
 import com.memecommerce.payment.port.export.snapshot.PaymentSnapshot;
 import com.memecommerce.payment.port.export.snapshot.RefundPaymentSnapshot;
-import com.memecommerce.payment.port.export.usecase.command.MarkRefundPaymentCommand;
 import com.memecommerce.payment.port.export.usecase.command.RequestRefundPaymentCommand;
 import com.memecommerce.payment.port.export.usecase.command.RefundTargetPaymentCommand;
 import com.memecommerce.payment.port.export.usecase.command.UpdateRefundPaymentCommand;
@@ -65,11 +64,11 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
     try {
       Payment updated =
           adapter.markRefunding(
-              MarkRefundPaymentCommand.of(
-                  command.getOrderId(),
-                  command.getVer(),
-                  getNow(clock),
-                  command.getPaymentIntentId()));
+              command.getOrderId(),
+              command.getVer(),
+              getNow(clock),
+              command.getPaymentIntentId(),
+              "?ъ슜???섎텋 ?붿껌");
       return PaymentSnapshot.of(
           updated.getId(),
           updated.getItemTargetType() == null ? null : updated.getItemTargetType().getCode(),
@@ -108,12 +107,11 @@ public class PaymentOutboundPortImplV1 implements PaymentOutboundPortV1 {
 
     Payment payment =
         adapter.markRefundingAndPutOutbox(
-            MarkRefundPaymentCommand.of(
-                paymentId,
-                before.getVer(),
-                now,
-                command.getIdempotencyKey(),
-                command.getCancelReason()));
+            paymentId,
+            before.getVer(),
+            now,
+            command.getIdempotencyKey(),
+            command.getCancelReason());
 
     return PaymentSnapshot.of(
         payment.getId(),

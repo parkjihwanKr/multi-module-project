@@ -1,4 +1,4 @@
-name: Order - Build order-adapters-lambda
+name: Order - Build order lambda adapters
 
 on:
   workflow_dispatch:
@@ -8,8 +8,29 @@ on:
         description: "Uploaded artifact bucket"
         value: ${{ jobs.build.outputs.artifact_bucket }}
       artifact_key:
-        description: "Uploaded artifact key"
+        description: "Uploaded legacy order adapter artifact key"
         value: ${{ jobs.build.outputs.artifact_key }}
+      prepare_artifact_key:
+        description: "Uploaded prepare order adapter artifact key"
+        value: ${{ jobs.build.outputs.prepare_artifact_key }}
+      create_artifact_key:
+        description: "Uploaded create order adapter artifact key"
+        value: ${{ jobs.build.outputs.create_artifact_key }}
+      query_artifact_key:
+        description: "Uploaded query order adapter artifact key"
+        value: ${{ jobs.build.outputs.query_artifact_key }}
+      cancel_artifact_key:
+        description: "Uploaded cancel order adapter artifact key"
+        value: ${{ jobs.build.outputs.cancel_artifact_key }}
+      refund_artifact_key:
+        description: "Uploaded refund order adapter artifact key"
+        value: ${{ jobs.build.outputs.refund_artifact_key }}
+      stream_event_artifact_key:
+        description: "Uploaded order stream event adapter artifact key"
+        value: ${{ jobs.build.outputs.stream_event_artifact_key }}
+      consumer_event_artifact_key:
+        description: "Uploaded order consumer event adapter artifact key"
+        value: ${{ jobs.build.outputs.consumer_event_artifact_key }}
 
 permissions:
   contents: read
@@ -21,17 +42,20 @@ jobs:
 
     outputs:
       artifact_bucket: ${{ steps.s3.outputs.bucket }}
-      artifact_key: ${{ steps.s3.outputs.key }}
+      artifact_key: ${{ steps.s3.outputs.artifact_key }}
+      prepare_artifact_key: ${{ steps.s3.outputs.prepare_artifact_key }}
+      create_artifact_key: ${{ steps.s3.outputs.create_artifact_key }}
+      query_artifact_key: ${{ steps.s3.outputs.query_artifact_key }}
+      cancel_artifact_key: ${{ steps.s3.outputs.cancel_artifact_key }}
+      refund_artifact_key: ${{ steps.s3.outputs.refund_artifact_key }}
+      stream_event_artifact_key: ${{ steps.s3.outputs.stream_event_artifact_key }}
+      consumer_event_artifact_key: ${{ steps.s3.outputs.consumer_event_artifact_key }}
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_ROLE: ${{ secrets.AWS_ARTIFACT_ROLE_ARN }}
       BUCKET_BASE: s3://maven-meme-commerce-apne2
-      SNAPSHOT_VERSION: 1.0.0-SNAPSHOT
       JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
-      MODULE_DIR: order/adapters/lambda
-      GRADLE_PROJECT: :order:adapters:order-adapters-lambda
-      ARTIFACT_NAME: order-adapters-lambda
       SUBMODULE_TOKEN: ${{ secrets.SUBMODULE_TOKEN }}
 
     steps:
@@ -62,85 +86,69 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           role-session-name: buildOrderAdapters
 
-      - name: Validate build inputs
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "${MODULE_DIR}"
-          test -n "${GRADLE_PROJECT}"
-          test -n "${ARTIFACT_NAME}"
-
-      - name: Resolve Gradle project and artifact name
-        shell: bash
-        run: |
-          set -euo pipefail
-          DERIVED_PROJECT=":$(echo "${MODULE_DIR}" | tr '/' ':')"
-          LEAF_NAME="$(basename "${MODULE_DIR}")"
-          PARENT_PATH="${DERIVED_PROJECT%:${LEAF_NAME}}"
-          RENAMED_LEAF="$(
-            grep -F "project(\"${DERIVED_PROJECT}\").name =" settings.gradle |
-            sed -E 's/.*"([^"]+)".*/\1/' |
-            head -n1
-          )"
-          if [[ -n "${RENAMED_LEAF}" ]]; then
-            RESOLVED_PROJECT="${PARENT_PATH}:${RENAMED_LEAF}"
-            RESOLVED_ARTIFACT_NAME="${RENAMED_LEAF}"
-          else
-            RESOLVED_PROJECT="${DERIVED_PROJECT}"
-            RESOLVED_ARTIFACT_NAME="${LEAF_NAME}"
-          fi
-          echo "GRADLE_PROJECT=${RESOLVED_PROJECT}" >> "$GITHUB_ENV"
-          echo "ARTIFACT_NAME=${RESOLVED_ARTIFACT_NAME}" >> "$GITHUB_ENV"
-
       - name: Grant gradlew executable
         shell: bash
         run: chmod +x ./gradlew
 
-      - name: Check adapters Gradle project
-        shell: bash
-        run: ./gradlew ${GRADLE_PROJECT}:help
-
-      - name: Select artifact location
-        id: repo
+      - name: Build order adapter fat jars
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VER="${GITHUB_REF_NAME#v}"
-            echo "lambda_base=${{ env.BUCKET_BASE }}/releases" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${VER}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
-          else
-            SHORT_SHA="$(git rev-parse --short HEAD)"
-            BRANCH="${GITHUB_REF_NAME//\//-}"
-            echo "lambda_base=${{ env.BUCKET_BASE }}/snapshots" >> "$GITHUB_OUTPUT"
-            echo "lambda_key=lambda/${ARTIFACT_NAME}/${BRANCH}/${SHORT_SHA}/${ARTIFACT_NAME}.jar" >> "$GITHUB_OUTPUT"
-          fi
+          MODULES=(
+            ":order:adapters:lambda-order-adapters"
+            ":order:adapters:lambda-prepare"
+            ":order:adapters:lambda-create"
+            ":order:adapters:lambda-query"
+            ":order:adapters:lambda-cancel"
+            ":order:adapters:lambda-refund"
+            ":order:adapters:lambda-stream-event"
+            ":order:adapters:lambda-consumer-event"
+          )
+          for module in "${MODULES[@]}"; do
+            ./gradlew "${module}:shadowJar" --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
+          done
 
-      - name: Build order adapters fat jar
-        shell: bash
-        run: |
-          ./gradlew ${GRADLE_PROJECT}:shadowJar --configuration-cache --parallel -Dorg.gradle.workers.max=2 -x test
-
-      - name: Derive S3 bucket and key
+      - name: Upload order adapter fat jars
         id: s3
         shell: bash
         run: |
           set -euo pipefail
-          LAMBDA_BASE="${{ steps.repo.outputs.lambda_base }}"
-          LAMBDA_KEY="${{ steps.repo.outputs.lambda_key }}"
-          BUCKET="${LAMBDA_BASE#s3://}"
-          BUCKET="${BUCKET%%/*}"
-          PREFIX="${LAMBDA_BASE#s3://$BUCKET/}"
-          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
-          echo "key=${PREFIX}/${LAMBDA_KEY}" >> "$GITHUB_OUTPUT"
-
-      - name: Upload order adapters jar
-        shell: bash
-        run: |
-          set -euo pipefail
-          JAR_PATH=$(find "${MODULE_DIR}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)
-          if [[ -z "${JAR_PATH}" ]]; then
-            echo "shadowJar output (*-all.jar) not found in ${MODULE_DIR}/build/libs"
-            exit 1
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            BASE="${BUCKET_BASE}/releases"
+            VERSION="${GITHUB_REF_NAME#v}"
+            KEY_SCOPE="${VERSION}"
+          else
+            BASE="${BUCKET_BASE}/snapshots"
+            SHORT_SHA="$(git rev-parse --short HEAD)"
+            BRANCH="${GITHUB_REF_NAME//\//-}"
+            KEY_SCOPE="${BRANCH}/${SHORT_SHA}"
           fi
-          aws s3 cp "${JAR_PATH}" "${{ steps.repo.outputs.lambda_base }}/${{ steps.repo.outputs.lambda_key }}"
+
+          BUCKET="${BASE#s3://}"
+          BUCKET="${BUCKET%%/*}"
+          PREFIX="${BASE#s3://$BUCKET/}"
+          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
+
+          upload_adapter() {
+            local output_name="$1"
+            local module_dir="$2"
+            local artifact_name="$3"
+            local jar_path
+            jar_path="$(find "${module_dir}/build/libs" -maxdepth 1 -type f -name '*-all.jar' | head -n1)"
+            if [[ -z "${jar_path}" ]]; then
+              echo "shadowJar output (*-all.jar) not found in ${module_dir}/build/libs"
+              exit 1
+            fi
+            local key="lambda/${artifact_name}/${KEY_SCOPE}/${artifact_name}.jar"
+            aws s3 cp "${jar_path}" "${BASE}/${key}"
+            echo "${output_name}=${PREFIX}/${key}" >> "$GITHUB_OUTPUT"
+          }
+
+          upload_adapter "artifact_key" "order/adapters/lambda" "order-adapters-lambda"
+          upload_adapter "prepare_artifact_key" "order/adapters/lambda-prepare" "lambda-order-prepare"
+          upload_adapter "create_artifact_key" "order/adapters/lambda-create" "lambda-order-create"
+          upload_adapter "query_artifact_key" "order/adapters/lambda-query" "lambda-order-query"
+          upload_adapter "cancel_artifact_key" "order/adapters/lambda-cancel" "lambda-order-cancel"
+          upload_adapter "refund_artifact_key" "order/adapters/lambda-refund" "lambda-order-refund"
+          upload_adapter "stream_event_artifact_key" "order/adapters/lambda-stream-event" "lambda-order-stream-event"
+          upload_adapter "consumer_event_artifact_key" "order/adapters/lambda-consumer-event" "lambda-order-consumer-event"

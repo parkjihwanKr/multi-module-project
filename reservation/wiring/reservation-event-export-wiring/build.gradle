@@ -1,5 +1,8 @@
 dependencies {
     implementation project(":reservation:port:reservation-event-export")
-    implementation project(":reservation:infra:reservation-infra")
-    implementation project(":reservation:wiring:reservation-wiring")
+    implementation project(":reservation:infra:reservation-event-export-infra")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
 }

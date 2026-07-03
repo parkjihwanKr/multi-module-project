@@ -2,7 +2,6 @@ package com.memecommerce.payment.infra.export.validator;
 
 import com.memecommerce.payment.domain.exception.PaymentCustomException;
 import com.memecommerce.payment.domain.exception.PaymentExceptionCode;
-import com.memecommerce.payment.port.export.usecase.command.MarkRefundPaymentCommand;
 import java.time.Instant;
 
 public class PaymentOutboundValidator {
@@ -12,7 +11,12 @@ public class PaymentOutboundValidator {
       throw new PaymentCustomException(PaymentExceptionCode.INVALID_ARGUMENT);
   }
 
-  public void validMarkRefunding(MarkRefundPaymentCommand command, Instant now){
-
+  public void validMarkRefunding(String paymentId, Instant now) {
+    if (paymentId == null || paymentId.isBlank()) {
+      throw new PaymentCustomException(PaymentExceptionCode.NOT_FOUND);
+    }
+    if (now == null) {
+      throw new PaymentCustomException(PaymentExceptionCode.REQUIRED_FIELDS, "now");
+    }
   }
 }

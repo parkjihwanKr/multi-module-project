@@ -5,7 +5,6 @@ import lombok.Getter;
 
 @Getter
 @Builder
-/** ?뚰봽????젣/蹂듦뎄 泥섎━???꾩슂??湲곕? ?곹깭瑜??대뒗?? */
 public class DeleteRestoreOrderPlan {
   private final String orderId;
   private final boolean flag;

@@ -1,60 +1,48 @@
 package com.memecommerce.emoji.entitlement.infra.consumer.event.service;
 
-import com.memecommerce.emoji.entitlement.export.service.EmojiEntitlementCommandOutboundPortV1;
-import com.memecommerce.emoji.entitlement.export.usecase.command.CreateEmojiEntitlementCommand;
+import com.memecommerce.emoji.entitlement.domain.entity.EmojiEntitlement;
+import com.memecommerce.emoji.entitlement.domain.factory.EmojiEntitlementFactory;
 import com.memecommerce.emoji.entitlement.infra.consumer.event.repository.EmojiEntitlementOutboxConsumeDdbAdapterV1;
 import com.memecommerce.emoji.entitlement.infra.ddb.schema.EmojiEntitlementOutboxDdbSchema;
 import com.memecommerce.emoji.entitlement.port.consumer.event.service.EmojiEntitlementOutboxConsumeProcessorServiceV1;
 import com.memecommerce.emoji.entitlement.port.consumer.event.usecase.message.EmojiEntitlementOutboxConsumerMessage;
 import java.time.Clock;
 import java.time.Instant;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class EmojiEntitlementOutboxConsumeProcessorServiceImplV1
     implements EmojiEntitlementOutboxConsumeProcessorServiceV1 {
   private final Clock clock;
-  private final EmojiEntitlementOutboxConsumeDdbAdapterV1 outboxAdapter;
-  private final EmojiEntitlementCommandOutboundPortV1 commandOutboundPort;
-
-  public EmojiEntitlementOutboxConsumeProcessorServiceImplV1(
-      Clock clock,
-      EmojiEntitlementOutboxConsumeDdbAdapterV1 outboxAdapter,
-      EmojiEntitlementCommandOutboundPortV1 commandOutboundPort) {
-    if (clock == null) {
-      throw new IllegalArgumentException("clock is required");
-    }
-    if (outboxAdapter == null) {
-      throw new IllegalArgumentException("outboxAdapter is required");
-    }
-    if (commandOutboundPort == null) {
-      throw new IllegalArgumentException("commandOutboundPort is required");
-    }
-    this.clock = clock;
-    this.outboxAdapter = outboxAdapter;
-    this.commandOutboundPort = commandOutboundPort;
-  }
+  private final EmojiEntitlementOutboxConsumeDdbAdapterV1 adapter;
 
   @Override
   public void consume(EmojiEntitlementOutboxConsumerMessage message) {
     validate(message);
-    if (!EmojiEntitlementOutboxDdbSchema.TYPE_CREATE_ENTITLEMENT.equals(message.type())) {
+    if (!isSupported(message.type())) {
       return;
     }
 
-    if (!outboxAdapter.markProcessingIfPending(message.id(), now())) {
+    if (!adapter.markProcessingIfPending(message.id(), now())) {
       return;
     }
 
     try {
-      commandOutboundPort.create(
-          CreateEmojiEntitlementCommand.of(
-              message.orderId(),
-              message.emojiPackId(),
-              message.paymentId(),
-              message.userSub(),
-              message.purchaseIdempotencyKey()));
-      outboxAdapter.markDoneIfProcessing(message.id(), now());
+      if (EmojiEntitlementOutboxDdbSchema.TYPE_REFUNDING_ENTITLEMENT.equals(message.type())) {
+        adapter.markRefunding(
+            message.orderId(),
+            message.userSub(),
+            refundReason(message.payload()),
+            message.purchaseIdempotencyKey());
+      } else {
+        EmojiEntitlement emojiEntitlement = EmojiEntitlementFactory.of(
+            message.orderId(), message.emojiPackId(), message.paymentId(),
+            message.userSub(), message.purchaseIdempotencyKey(), Instant.now(clock));
+        adapter.create(emojiEntitlement);
+      }
+      adapter.markDoneIfProcessing(message.id(), now());
     } catch (RuntimeException e) {
-      outboxAdapter.markFailed(message.id(), errorMessage(e), now());
+      adapter.markFailed(message.id(), errorMessage(e), now());
       throw e;
     }
   }
@@ -70,6 +58,33 @@ public class EmojiEntitlementOutboxConsumeProcessorServiceImplV1
     requireNonBlank("paymentId", message.paymentId());
     requireNonBlank("userSub", message.userSub());
     requireNonBlank("purchaseIdempotencyKey", message.purchaseIdempotencyKey());
+  }
+
+  private boolean isSupported(String type) {
+    return EmojiEntitlementOutboxDdbSchema.TYPE_CREATE_ENTITLEMENT.equals(type)
+        || EmojiEntitlementOutboxDdbSchema.TYPE_REFUNDING_ENTITLEMENT.equals(type);
+  }
+
+  private String refundReason(String payload) {
+    String value = jsonString(payload, "refundReason");
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException("refundReason is required");
+    }
+    return value;
+  }
+
+  private String jsonString(String payload, String fieldName) {
+    if (payload == null || payload.isBlank()) {
+      return null;
+    }
+    String pattern = "\"" + fieldName + "\":\"";
+    int start = payload.indexOf(pattern);
+    if (start < 0) {
+      return null;
+    }
+    start += pattern.length();
+    int end = payload.indexOf("\"", start);
+    return end < 0 ? null : payload.substring(start, end);
   }
 
   private void requireNonBlank(String name, String value) {

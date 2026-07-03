@@ -1,6 +1,8 @@
 dependencies {
     implementation project(
             ":meme-emoji-entitlement:port:meme-emoji-entitlement-consumer-event-port")
+    implementation project(
+            ":meme-emoji-entitlement:port:meme-emoji-entitlement-export")
     api project(
             ":meme-emoji-entitlement:infra:meme-emoji-entitlement-ddb-infra")
 

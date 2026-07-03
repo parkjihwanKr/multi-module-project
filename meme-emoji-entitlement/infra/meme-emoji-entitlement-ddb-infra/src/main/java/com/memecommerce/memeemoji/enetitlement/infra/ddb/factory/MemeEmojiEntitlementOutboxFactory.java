@@ -28,6 +28,29 @@ public class MemeEmojiEntitlementOutboxFactory {
         .build();
   }
 
+  public MemeEmojiEntitlementOutbox refunding(
+      String orderId,
+      String memeEmojiPackId,
+      String userSub,
+      String refundReason,
+      String refundIdempotencyKey,
+      Instant now) {
+    return MemeEmojiEntitlementOutbox.builder()
+        .id("MEME_EMOJI_ENTITLEMENT_REFUNDING#" + orderId + "#" + memeEmojiPackId)
+        .type(MemeEmojiEntitlementOutboxDdbSchema.TYPE_REFUNDING_ENTITLEMENT)
+        .status(MemeEmojiEntitlementOutboxDdbSchema.STATUS_PENDING)
+        .orderId(orderId)
+        .memeEmojiPackId(memeEmojiPackId)
+        .paymentId(refundIdempotencyKey)
+        .userSub(userSub)
+        .purchaseIdempotencyKey(refundIdempotencyKey)
+        .payload(refundPayload(orderId, memeEmojiPackId, userSub, refundReason, refundIdempotencyKey))
+        .createdAt(now)
+        .updatedAt(now)
+        .lastError(MemeEmojiEntitlementOutboxDdbSchema.EMPTY)
+        .build();
+  }
+
   private static String payload(
       String orderId,
       String emojiPackId,
@@ -40,6 +63,21 @@ public class MemeEmojiEntitlementOutboxFactory {
         + json("paymentId", paymentId) + ","
         + json("userSub", userSub) + ","
         + json("purchaseIdempotencyKey", purchaseIdemKey)
+        + "}";
+  }
+
+  private static String refundPayload(
+      String orderId,
+      String memeEmojiPackId,
+      String userSub,
+      String refundReason,
+      String refundIdemKey) {
+    return "{"
+        + json("orderId", orderId) + ","
+        + json("emojiPackId", memeEmojiPackId) + ","
+        + json("userSub", userSub) + ","
+        + json("refundReason", refundReason) + ","
+        + json("refundIdempotencyKey", refundIdemKey)
         + "}";
   }
 

@@ -1,21 +1,8 @@
 dependencies {
     implementation project(":order:port:order-port")
+    implementation project(":order:port:order-query-port")
     implementation project(":order:contract:order-contract")
     implementation project(":order:domain:order-domain")
 
-    implementation project(":emoji-entitlement:port:emoji-entitlement-event-export")
-    implementation project(":meme-emoji-entitlement:port:meme-emoji-entitlement-event-export")
-
     implementation project(":user:port:user-export")
-    implementation project(":reservation:port:reservation-port")
-    implementation project(":reservation:port:reservation-event-export")
-    implementation project(":payment:port:payment-export")
-    implementation project(":payment:port:payment-event-export")
-    implementation project(":product:port:product-export")
-    implementation project(":inventory:port:inventory-port")
-    implementation project(":inventory:port:inventory-event-export")
-    implementation project(":notification:port:notification-port")
-    implementation project(":cart:port:cart-port")
-    implementation project(":emoji:port:emoji-port")
-    implementation project(":meme-emoji:port:meme-emoji-port")
 }

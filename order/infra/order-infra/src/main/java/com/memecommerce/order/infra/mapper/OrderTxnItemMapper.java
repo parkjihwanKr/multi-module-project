@@ -1,10 +1,10 @@
 package com.memecommerce.order.infra.mapper;
 
-import static com.memecommerce.order.infra.mapper.OrderDdbAttributeReader.readBigDecimal;
-import static com.memecommerce.order.infra.mapper.OrderDdbAttributeReader.readBool;
-import static com.memecommerce.order.infra.mapper.OrderDdbAttributeReader.readInstantEpochMillis;
-import static com.memecommerce.order.infra.mapper.OrderDdbAttributeReader.readLong;
-import static com.memecommerce.order.infra.mapper.OrderDdbAttributeReader.readS;
+import static com.memecommerce.order.infra.ddb.mapper.OrderDdbAttributeReader.readBigDecimal;
+import static com.memecommerce.order.infra.ddb.mapper.OrderDdbAttributeReader.readBool;
+import static com.memecommerce.order.infra.ddb.mapper.OrderDdbAttributeReader.readInstantEpochMillis;
+import static com.memecommerce.order.infra.ddb.mapper.OrderDdbAttributeReader.readLong;
+import static com.memecommerce.order.infra.ddb.mapper.OrderDdbAttributeReader.readS;
 
 import com.memecommerce.order.domain.entity.Order;
 import com.memecommerce.order.domain.entity.OrderStatus;
@@ -13,7 +13,6 @@ import com.memecommerce.order.domain.entity.OrderType;
 import com.memecommerce.order.domain.exception.OrderCustomException;
 import com.memecommerce.order.domain.exception.OrderExceptionCode;
 import com.memecommerce.order.infra.ddb.schema.OrderDdbSchema;
-import com.memecommerce.order.port.usecase.txn.command.CancelTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.DraftPrepareCommand;
 import com.memecommerce.order.port.usecase.txn.command.PatchTxnCommand;
 import com.memecommerce.order.port.usecase.txn.command.PrepareOutboxCommand;
@@ -52,25 +51,6 @@ public final class OrderTxnItemMapper {
     item.put(OrderDdbSchema.FIELD_UPDATED_AT, n(now.toEpochMilli()));
     item.put(OrderDdbSchema.FIELD_VER, n(0L));
     item.put(OrderDdbSchema.FIELD_IS_DELETED, AttributeValue.builder().bool(false).build());
-    return item;
-  }
-
-  public static Map<String, AttributeValue> outboxItemForCancel(
-      CancelTxnCommand command, String outboxId, Instant now) {
-    Map<String, AttributeValue> item = new HashMap<>();
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ID, s(outboxId));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ORDER_ID, s(command.getId()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ORDER_TYPE, s(OrderType.PRODUCT.getCode()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_TARGET_ID, s(command.getTargetId()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_QTY, n(command.getQuantity()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_ORDERED_SUB, s(command.getOrderedSub()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_IDEMPOTENCY_KEY, s(command.getIdempotencyKey()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_TYPE, s(OrderDdbSchema.OUTBOX_TYPE_INVENTORY_RELEASE));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_STATUS, s(OrderDdbSchema.OUTBOX_STATUS_PENDING));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_PAYLOAD, s(OrderDdbSchema.EMPTY));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_CREATED_AT, n(now.toEpochMilli()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_UPDATED_AT, n(now.toEpochMilli()));
-    item.put(OrderDdbSchema.OUTBOX_FIELD_LAST_ERROR, s(OrderDdbSchema.EMPTY));
     return item;
   }
 

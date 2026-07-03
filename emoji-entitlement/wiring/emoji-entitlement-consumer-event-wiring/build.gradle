@@ -2,7 +2,7 @@ dependencies {
     implementation project(":emoji-entitlement:port:emoji-entitlement-consumer-event-port")
     implementation project(":emoji-entitlement:port:emoji-entitlement-export")
     implementation project(":emoji-entitlement:infra:emoji-entitlement-consumer-event-infra")
-    implementation project(":emoji-entitlement:wiring:emoji-entitlement-wiring")
+    // implementation project(":emoji-entitlement:wiring:emoji-entitlement-consumer-event-wiring")
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")
     implementation "software.amazon.awssdk:dynamodb"

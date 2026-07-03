@@ -20,6 +20,11 @@ import static com.memecommerce.emoji.entitlement.infra.ddb.schema.EmojiEntitleme
 import static com.memecommerce.emoji.entitlement.infra.ddb.schema.EmojiEntitlementOutboxDdbSchema.FIELD_STATUS;
 import static com.memecommerce.emoji.entitlement.infra.ddb.schema.EmojiEntitlementOutboxDdbSchema.FIELD_UPDATED_AT;
 
+import com.memecommerce.emoji.entitlement.domain.entity.EmojiEntitlement;
+import com.memecommerce.emoji.entitlement.domain.entity.EmojiEntitlementStatus;
+import com.memecommerce.emoji.entitlement.infra.ddb.constants.EmojiEntitlementDdbExpressions;
+import com.memecommerce.emoji.entitlement.infra.ddb.constants.EmojiEntitlementDdbTokens;
+import com.memecommerce.emoji.entitlement.infra.ddb.schema.EmojiEntitlementDdbSchema;
 import com.memecommerce.emoji.entitlement.infra.ddb.support.EmojiEntitlementOutboxRepositorySupport;
 import java.time.Instant;
 import java.util.HashMap;
@@ -27,21 +32,20 @@ import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 public class EmojiEntitlementOutboxConsumeDdbAdapterV1 {
   private final DynamoDbClient dynamoDbClient;
-  private final String tableName;
+  private final String orderTable;
+  private final String outboxTable;
 
-  public EmojiEntitlementOutboxConsumeDdbAdapterV1(DynamoDbClient dynamoDbClient, String tableName) {
-    if (dynamoDbClient == null) {
-      throw new IllegalArgumentException("dynamoDbClient is required");
-    }
-    if (tableName == null || tableName.isBlank()) {
-      throw new IllegalArgumentException("tableName is required");
-    }
-    this.dynamoDbClient = dynamoDbClient;
-    this.tableName = tableName;
+  public EmojiEntitlementOutboxConsumeDdbAdapterV1(
+      DynamoDbClient dynamoDbClient, String orderTable, String outboxTable) {
+    this.dynamoDbClient = EmojiEntitlementOutboxRepositorySupport.requireDynamoDbClient(dynamoDbClient);
+    this.orderTable = EmojiEntitlementOutboxRepositorySupport.requireTable(orderTable);
+    this.outboxTable = EmojiEntitlementOutboxRepositorySupport.requireTable(outboxTable);
   }
 
   public boolean markProcessingIfPending(String id, Instant now) {
@@ -84,6 +88,43 @@ public class EmojiEntitlementOutboxConsumeDdbAdapterV1 {
             VALUE_ERROR, s(trimError(error)),
             VALUE_NOW, n(now)));
   }
+  public void create(EmojiEntitlement entitlement){
+
+    PutItemRequest request =
+        PutItemRequest.builder()
+            .tableName(orderTable)
+            .item(toItem(entitlement))
+            .conditionExpression(EmojiEntitlementDdbExpressions.conditionCreateIdempotent())
+            .expressionAttributeNames(createExpressionAttributeNames())
+            .expressionAttributeValues(createExpressionAttributeValues(entitlement))
+            .build();
+
+    dynamoDbClient.putItem(request);
+  }
+
+  public void markRefunding(
+      String orderId, String userSub,
+      String refundReason, String refundIdempotencyKey){
+    Instant now = Instant.now();
+    dynamoDbClient.updateItem(
+        UpdateItemRequest.builder()
+            .tableName(orderTable)
+            .key(Map.of(
+                EmojiEntitlementDdbSchema.FIELD_ID,
+                AttributeValue.fromS(EmojiEntitlement.idOf(orderId))))
+            .updateExpression(EmojiEntitlementDdbExpressions.updateMarkRefunding())
+            .conditionExpression(EmojiEntitlementDdbExpressions.conditionCanMarkRefunding())
+            .expressionAttributeNames(refundingExpressionNames())
+            .expressionAttributeValues(
+                refundExpressionValues(
+                    requireNonBlank("userSub", userSub),
+                    requireNonBlank("refundReason", refundReason),
+                    requireNonBlank("refundIdempotencyKey", refundIdempotencyKey),
+                    now,
+                    EmojiEntitlementStatus.REFUNDING))
+            .returnValues(ReturnValue.ALL_NEW)
+            .build());
+  }
 
   private void update(
       String id,
@@ -96,7 +137,7 @@ public class EmojiEntitlementOutboxConsumeDdbAdapterV1 {
     }
     dynamoDbClient.updateItem(
         UpdateItemRequest.builder()
-            .tableName(tableName)
+            .tableName(outboxTable)
             .key(EmojiEntitlementOutboxRepositorySupport.pk(id))
             .updateExpression(updateExpression)
             .conditionExpression(conditionExpression)
@@ -132,5 +173,120 @@ public class EmojiEntitlementOutboxConsumeDdbAdapterV1 {
       return "unknown";
     }
     return error.length() <= 500 ? error : error.substring(0, 500);
+  }
+
+  private static Map<String, AttributeValue> toItem(EmojiEntitlement entitlement) {
+    Map<String, AttributeValue> item = new HashMap<>();
+    putS(item, EmojiEntitlementDdbSchema.FIELD_ID, entitlement.getId());
+    putS(item, EmojiEntitlementDdbSchema.FIELD_USER_SUB, entitlement.getUserSub());
+    putS(
+        item,
+        EmojiEntitlementDdbSchema.FIELD_USER_SUB_STATUS,
+        EmojiEntitlement.userSubStatusOf(entitlement.getUserSub(), entitlement.getStatus()));
+    putS(item, EmojiEntitlementDdbSchema.FIELD_EMOJI_PACK_ID, entitlement.getEmojiPackId());
+    putS(item, EmojiEntitlementDdbSchema.FIELD_ORDER_ID, entitlement.getOrderId());
+    putS(item, EmojiEntitlementDdbSchema.FIELD_PAYMENT_ID, entitlement.getPaymentId());
+    putS(item, EmojiEntitlementDdbSchema.FIELD_STATUS, entitlement.getStatus().getCode());
+    putInstant(item, EmojiEntitlementDdbSchema.FIELD_PURCHASED_AT, entitlement.getPurchasedAt());
+    putInstant(
+        item,
+        EmojiEntitlementDdbSchema.FIELD_REFUND_REQUESTED_AT,
+        entitlement.getRefundRequestedAt());
+    putInstant(item, EmojiEntitlementDdbSchema.FIELD_REFUNDED_AT, entitlement.getRefundedAt());
+    if (entitlement.getEmojiPackRefundReason() != null) {
+      putS(
+          item,
+          EmojiEntitlementDdbSchema.FIELD_REFUND_REASON,
+          entitlement.getEmojiPackRefundReason().getCode());
+    }
+    putS(item, EmojiEntitlementDdbSchema.FIELD_IDEMPOTENCY_KEY, entitlement.getIdempotencyKey());
+    putInstant(item, EmojiEntitlementDdbSchema.FIELD_CREATED_AT, entitlement.getCreatedAt());
+    putInstant(item, EmojiEntitlementDdbSchema.FIELD_UPDATED_AT, entitlement.getUpdatedAt());
+    item.put(
+        EmojiEntitlementDdbSchema.FIELD_VER,
+        AttributeValue.fromN(String.valueOf(entitlement.getVer())));
+    return item;
+  }
+
+  private static Map<String, String> createExpressionAttributeNames() {
+    return Map.of(
+        EmojiEntitlementDdbTokens.NAME_ID,
+        EmojiEntitlementDdbSchema.FIELD_ID,
+        EmojiEntitlementDdbTokens.NAME_ORDER_ID,
+        EmojiEntitlementDdbSchema.FIELD_ORDER_ID,
+        EmojiEntitlementDdbTokens.NAME_IDEMPOTENCY_KEY,
+        EmojiEntitlementDdbSchema.FIELD_IDEMPOTENCY_KEY);
+  }
+
+  private static Map<String, AttributeValue> createExpressionAttributeValues(
+      EmojiEntitlement entitlement) {
+    return Map.of(
+        EmojiEntitlementDdbTokens.VALUE_ORDER_ID,
+        AttributeValue.fromS(entitlement.getOrderId()),
+        EmojiEntitlementDdbTokens.VALUE_IDEMPOTENCY_KEY,
+        AttributeValue.fromS(entitlement.getIdempotencyKey()));
+  }
+
+  private static Map<String, String> refundingExpressionNames() {
+    Map<String, String> names = new HashMap<>();
+    names.put(EmojiEntitlementDdbTokens.NAME_STATUS, EmojiEntitlementDdbSchema.FIELD_STATUS);
+    names.put(
+        EmojiEntitlementDdbTokens.NAME_USER_SUB_STATUS,
+        EmojiEntitlementDdbSchema.FIELD_USER_SUB_STATUS);
+    names.put(
+        EmojiEntitlementDdbTokens.NAME_REFUND_REQUESTED_AT,
+        EmojiEntitlementDdbSchema.FIELD_REFUND_REQUESTED_AT);
+    names.put(
+        EmojiEntitlementDdbTokens.NAME_REFUND_REASON,
+        EmojiEntitlementDdbSchema.FIELD_REFUND_REASON);
+    names.put(EmojiEntitlementDdbTokens.NAME_UPDATED_AT, EmojiEntitlementDdbSchema.FIELD_UPDATED_AT);
+    names.put(EmojiEntitlementDdbTokens.NAME_VER, EmojiEntitlementDdbSchema.FIELD_VER);
+    return names;
+  }
+
+  private static Map<String, AttributeValue> refundExpressionValues(
+      String userSub,
+      String refundReason,
+      String refundIdempotencyKey,
+      Instant now,
+      EmojiEntitlementStatus nextStatus) {
+    Map<String, AttributeValue> values = new HashMap<>();
+    values.put(
+        EmojiEntitlementDdbTokens.VALUE_OWNED,
+        AttributeValue.fromS(EmojiEntitlementStatus.OWNED.getCode()));
+    values.put(
+        EmojiEntitlementDdbTokens.VALUE_REFUNDING,
+        AttributeValue.fromS(EmojiEntitlementStatus.REFUNDING.getCode()));
+    values.put(
+        EmojiEntitlementDdbTokens.VALUE_REFUNDED,
+        AttributeValue.fromS(EmojiEntitlementStatus.REFUNDED.getCode()));
+    values.put(EmojiEntitlementDdbTokens.VALUE_STATUS, AttributeValue.fromS(nextStatus.getCode()));
+    values.put(
+        EmojiEntitlementDdbTokens.VALUE_USER_STATUS,
+        AttributeValue.fromS(EmojiEntitlement.userSubStatusOf(userSub, nextStatus)));
+    values.put(EmojiEntitlementDdbTokens.VALUE_REASON, AttributeValue.fromS(refundReason));
+    values.put(EmojiEntitlementDdbTokens.VALUE_NOW, AttributeValue.fromS(now.toString()));
+    values.put(EmojiEntitlementDdbTokens.VALUE_ONE, AttributeValue.fromN("1"));
+    values.put(EmojiEntitlementDdbTokens.VALUE_IDEMPOTENCY_KEY, AttributeValue.fromS(refundIdempotencyKey));
+    return values;
+  }
+
+  private static void putS(Map<String, AttributeValue> item, String name, String value) {
+    if (value != null && !value.isBlank()) {
+      item.put(name, AttributeValue.fromS(value));
+    }
+  }
+
+  private static void putInstant(Map<String, AttributeValue> item, String name, Instant value) {
+    if (value != null) {
+      item.put(name, AttributeValue.fromS(value.toString()));
+    }
+  }
+
+  private static String requireNonBlank(String fieldName, String value) {
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException(fieldName + " must not be blank");
+    }
+    return value.trim();
   }
 }

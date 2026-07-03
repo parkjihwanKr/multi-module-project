@@ -3,7 +3,6 @@ package com.memecommerce.emoji.entitlement.wiring.event;
 import com.memecommerce.emoji.entitlement.infra.consumer.event.repository.EmojiEntitlementOutboxConsumeDdbAdapterV1;
 import com.memecommerce.emoji.entitlement.infra.consumer.event.service.EmojiEntitlementOutboxConsumeProcessorServiceImplV1;
 import com.memecommerce.emoji.entitlement.port.consumer.event.service.EmojiEntitlementOutboxConsumeProcessorServiceV1;
-import com.memecommerce.emoji.entitlement.wiring.EmojiEntitlementExportWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -19,10 +18,13 @@ public class EmojiEntitlementConsumerEventWiring {
   private static final String EMOJI_ENTITLEMENT_OUTBOX_TABLE =
       Optional.ofNullable(System.getenv("EMOJI_ENTITLEMENT_OUTBOX_TABLE"))
           .orElse("memeowhub-emoji-entitlement-outbox");
+  private static final String EMOJI_ENTITLEMENT_TABLE =
+      Optional.ofNullable(System.getenv("EMOJI_ENTITLEMENT_TABLE"))
+          .orElse("memeowhub-emoji-entitlement");
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static volatile DynamoDbClient cachedDdbClient;
   private static volatile SdkHttpClient cachedDdbHttpClient;
-  private static volatile EmojiEntitlementOutboxConsumeDdbAdapterV1 cachedOutboxAdapter;
+  private static volatile EmojiEntitlementOutboxConsumeDdbAdapterV1 cachedDdbAdapter;
   private static volatile EmojiEntitlementOutboxConsumeProcessorServiceV1 cachedOutboxConsumeProcessorService;
 
   public static EmojiEntitlementOutboxConsumeProcessorServiceV1 consumeProcessorService() {
@@ -36,27 +38,27 @@ public class EmojiEntitlementConsumerEventWiring {
         cachedOutboxConsumeProcessorService =
             new EmojiEntitlementOutboxConsumeProcessorServiceImplV1(
                 UTC_CLOCK,
-                outboxAdapter(),
-                EmojiEntitlementExportWiring.commandOutboundPort());
+                ddbAdapter());
       }
       return cachedOutboxConsumeProcessorService;
     }
   }
 
-  private static EmojiEntitlementOutboxConsumeDdbAdapterV1 outboxAdapter() {
-    EmojiEntitlementOutboxConsumeDdbAdapterV1 local = cachedOutboxAdapter;
+  private static EmojiEntitlementOutboxConsumeDdbAdapterV1 ddbAdapter() {
+    EmojiEntitlementOutboxConsumeDdbAdapterV1 local = cachedDdbAdapter;
     if (local != null) {
       return local;
     }
 
     synchronized (EmojiEntitlementConsumerEventWiring.class) {
-      if (cachedOutboxAdapter == null) {
-        cachedOutboxAdapter =
+      if (cachedDdbAdapter == null) {
+        cachedDdbAdapter =
             new EmojiEntitlementOutboxConsumeDdbAdapterV1(
                 ddbClient(),
+                EMOJI_ENTITLEMENT_TABLE,
                 EMOJI_ENTITLEMENT_OUTBOX_TABLE);
       }
-      return cachedOutboxAdapter;
+      return cachedDdbAdapter;
     }
   }
 

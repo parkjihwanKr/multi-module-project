@@ -1,0 +1,17 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    implementation project(":order:port:order-consumer-event-port")
+    implementation project(":order:wiring:order-consumer-event-wiring")
+
+    implementation project(":platform:json")
+    implementation project(":platform:lambda:ddb")
+}
+
+configurations.configureEach {
+    exclude group: "software.amazon.awssdk", module: "apache-client"
+    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+}
