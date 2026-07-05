@@ -1,0 +1,107 @@
+package com.memecommerce.promotion.app.query.policy;
+
+import com.memecommerce.promotion.domain.entity.Promotion;
+import com.memecommerce.promotion.domain.entity.PromotionStatus;
+import com.memecommerce.promotion.domain.entity.PromotionType;
+import com.memecommerce.promotion.domain.exception.PromotionCustomException;
+import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+
+public class GetPromotionPolicyImplV1 implements GetPromotionPolicy {
+  private static final ZoneId PROMOTION_ZONE = ZoneId.of("Asia/Seoul");
+  private static final LocalTime REQUIRED_START_TIME = LocalTime.of(9, 0);
+  private static final LocalTime REQUIRED_END_TIME = LocalTime.of(8, 59);
+  private static final LocalTime REGISTRATION_BLOCK_START_TIME = LocalTime.of(18, 1);
+  private static final LocalTime REGISTRATION_BLOCK_END_TIME = LocalTime.of(8, 59);
+  private static final long WEEK_DAYS = 7L;
+
+  private final Clock clock;
+
+  public GetPromotionPolicyImplV1(Clock clock) {
+    this.clock = clock;
+  }
+
+  @Override
+  public void validateGet(Promotion promotion) {
+    // 1) 완료/종료된 프로모션인지 확인
+    PromotionStatus.isDisplayStatus(promotion.getStatus());
+  }
+
+  public void validateRegistrationPeriod(
+      PromotionType type, Instant startAt, Instant endAt, int registeredCount) {
+    if (type == null || startAt == null || endAt == null || !startAt.isBefore(endAt)) {
+      throw new PromotionCustomException(PromotionExceptionCode.INVALID_REGISTRATION_REQUEST);
+    }
+
+    LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), PROMOTION_ZONE);
+    if (isRegistrationBlocked(now)) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "금요일 오후 06시 01분부터 월요일 오전 08시 59까지 이용할 수 없습니다.");
+    }
+
+    LocalDateTime start = LocalDateTime.ofInstant(startAt, PROMOTION_ZONE);
+    LocalDateTime end = LocalDateTime.ofInstant(endAt, PROMOTION_ZONE);
+
+    if (start.getDayOfWeek() != DayOfWeek.MONDAY
+        || !start.toLocalTime().equals(REQUIRED_START_TIME)) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "프로모션 시작 일시는 월요일 09:00이어야 합니다.");
+    }
+
+    if (end.getDayOfWeek() != DayOfWeek.SUNDAY
+        || !end.toLocalTime().equals(REQUIRED_END_TIME)) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "프로모션 종료 일시는 일요일 08:59이어야 합니다.");
+    }
+
+    long days = ChronoUnit.DAYS.between(start.toLocalDate(), end.toLocalDate()) + 1;
+    if (days < WEEK_DAYS || days % WEEK_DAYS != 0) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "프로모션 기간은 월요일부터 일요일까지 일주일 단위여야 합니다.");
+    }
+
+    LocalDate earliestStartDate = nextWeekMonday(now.toLocalDate());
+    if (start.toLocalDate().isBefore(earliestStartDate)) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "프로모션은 현재 기간 기준 다음 주 월요일 이후 날짜만 등록할 수 있습니다.");
+    }
+  }
+
+  public int registrationLimit(PromotionType type) {
+    return switch (type) {
+      case MAIN_BANNER -> 10;
+      case CATEGORY_FEATURED -> 30;
+      case SEARCH_BOOST -> 50;
+    };
+  }
+
+  private boolean isRegistrationBlocked(LocalDateTime now) {
+    DayOfWeek day = now.getDayOfWeek();
+    LocalTime time = now.toLocalTime();
+    return (day == DayOfWeek.FRIDAY && !time.isBefore(REGISTRATION_BLOCK_START_TIME))
+        || day == DayOfWeek.SATURDAY
+        || day == DayOfWeek.SUNDAY
+        || (day == DayOfWeek.MONDAY && !time.isAfter(REGISTRATION_BLOCK_END_TIME));
+  }
+
+  private LocalDate nextWeekMonday(LocalDate date) {
+    int daysUntilNextMonday =
+        (DayOfWeek.MONDAY.getValue() - date.getDayOfWeek().getValue() + 7) % 7;
+    if (daysUntilNextMonday == 0) {
+      daysUntilNextMonday = 7;
+    }
+    return date.plusDays(daysUntilNextMonday);
+  }
+}

@@ -129,22 +129,13 @@ public final class ProductDdbExpressions {
         + ", " + ProductDdbTokens.NAME_VER + " = " + ProductDdbTokens.NAME_VER + " + " + ProductDdbTokens.VALUE_ONE;
   }
 
-  public static String updateIncrementViewCount() {
-    return "SET "
-        + ProductDdbTokens.NAME_VIEW_COUNT + " = if_not_exists("
-        + ProductDdbTokens.NAME_VIEW_COUNT + ", " + ProductDdbTokens.VALUE_ZERO + ") + "
-        + ProductDdbTokens.VALUE_ONE;
-  }
-
   public static String updateCreateProductSummary(boolean hasStatusCount) {
     String expression = "SET "
         + ProductDdbTokens.NAME_USER_SUB + " = if_not_exists("
         + ProductDdbTokens.NAME_USER_SUB + ", " + ProductDdbTokens.VALUE_USER_SUB + "), "
         + ProductDdbTokens.NAME_CREATED_AT + " = if_not_exists("
         + ProductDdbTokens.NAME_CREATED_AT + ", " + ProductDdbTokens.VALUE_CREATED_AT + "), "
-        + ProductDdbTokens.NAME_UPDATED_AT + " = " + ProductDdbTokens.VALUE_UPDATED_AT + ", "
-        + ProductDdbTokens.NAME_VIEW_COUNT + " = if_not_exists("
-        + ProductDdbTokens.NAME_VIEW_COUNT + ", " + ProductDdbTokens.VALUE_ZERO + ") "
+        + ProductDdbTokens.NAME_UPDATED_AT + " = " + ProductDdbTokens.VALUE_UPDATED_AT + " "
         + "ADD " + ProductDdbTokens.NAME_TOTAL_COUNT + " " + ProductDdbTokens.VALUE_ONE;
 
     if (hasStatusCount) {
@@ -221,7 +212,6 @@ public final class ProductDdbExpressions {
     names.put(ProductDdbTokens.NAME_TAGS, ProductDdbSchema.FIELD_TAGS);
     names.put(ProductDdbTokens.NAME_SEARCHABLE, ProductDdbSchema.FIELD_SEARCHABLE);
     names.put(ProductDdbTokens.NAME_SEARCH_BOOST_SCORE, ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE);
-    names.put(ProductDdbTokens.NAME_VIEW_COUNT, ProductDdbSchema.FIELD_VIEW_COUNT);
     names.put(ProductDdbTokens.NAME_TOTAL_COUNT, ProductDdbSchema.FIELD_TOTAL_COUNT);
     names.put(ProductDdbTokens.NAME_STATUS, ProductDdbSchema.FIELD_STATUS);
     names.put(ProductDdbTokens.NAME_CREATED_AT, ProductDdbSchema.FIELD_CREATED_AT);
@@ -243,7 +233,6 @@ public final class ProductDdbExpressions {
     names.put(ProductDdbTokens.NAME_USER_SUB, ProductDdbSchema.FIELD_USER_SUB);
     names.put(ProductDdbTokens.NAME_CREATED_AT, ProductDdbSchema.FIELD_CREATED_AT);
     names.put(ProductDdbTokens.NAME_UPDATED_AT, ProductDdbSchema.FIELD_UPDATED_AT);
-    names.put(ProductDdbTokens.NAME_VIEW_COUNT, ProductDdbSchema.FIELD_VIEW_COUNT);
     names.put(ProductDdbTokens.NAME_TOTAL_COUNT, ProductDdbSchema.FIELD_TOTAL_COUNT);
     if (statusCountName != null) {
       names.put(ProductDdbTokens.NAME_STATUS_COUNT, statusCountName);

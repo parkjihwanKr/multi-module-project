@@ -304,7 +304,7 @@ implementation note:
 Lambda handler:
 
 ```text
-com.memecommerce.promotion.adapters.lambda.CleanupPromotionHandler::handleRequest
+com.memecommerce.promotion.adapters.lambda.schedule.CleanupPromotionHandler::handleRequest
 ```
 
 Schedule:

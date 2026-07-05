@@ -13,4 +13,6 @@ public interface OrderConsumerOutboxProcessorServiceV1 {
   void markFailed(String outboxId, String reason);
 
   void markStatusIfAwaitingPayment(String orderId, String nextStatus);
+
+  void createPaymentPendingOrder(ConsumeOrderOutboxMessageResult messageResult);
 }

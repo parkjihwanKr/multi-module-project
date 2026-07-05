@@ -19,8 +19,8 @@ public interface OrderQueryRepositoryV1 {
       String orderedSub, String status, List<OrderType> orderTypes, PageRequest pageRequest);
   PageResult<Order> findMyProductOrderPage(
       String itemOwnerSub, String status, List<OrderType> orderTypes, PageRequest pageRequest);
-  long countPaidByProductIdUntil(String productId, Instant paidUntil);
-  long countPaidByProductIdOnDate(String productId, LocalDate aggregationDate);
+  long countPaidByTargetIdUntil(String productId, Instant paidUntil);
+  long countPaidByTargetIdOnDate(String productId, LocalDate aggregationDate);
   Optional<OrderSummary> findSummaryBySub(String sub);
   List<OrderHistorySummary> findRecentHistorySummariesBySub(String sub, int limit);
 }

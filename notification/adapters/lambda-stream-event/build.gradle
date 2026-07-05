@@ -1,0 +1,19 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+dependencies {
+    implementation project(":notification:port:notification-stream-event-port")
+    implementation project(":notification:infra:notification-ddb-infra")
+    implementation project(":notification:wiring:notification-stream-event-wiring")
+
+    implementation project(":platform:json")
+    implementation 'com.amazonaws:aws-lambda-java-core:1.2.3'
+    implementation 'com.amazonaws:aws-lambda-java-events:3.11.3'
+}
+
+configurations.configureEach {
+    exclude group: "software.amazon.awssdk", module: "apache-client"
+    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+}

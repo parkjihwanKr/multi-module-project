@@ -6,15 +6,13 @@ plugins {
 dependencies {
     api project(':common:error')
     api project(":promotion:api:promotion-api")
-    implementation project(":promotion:port:promotion-port")
     implementation project(":promotion:wiring:promotion-wiring")
 
-    implementation project(":platform:wiring")
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
-    implementation project(":platform:lambda:ddb")
+    implementation 'org.slf4j:slf4j-api:2.0.13'
 }
 
 configurations.configureEach {

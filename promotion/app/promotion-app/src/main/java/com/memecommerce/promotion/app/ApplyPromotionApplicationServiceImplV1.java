@@ -1,13 +1,14 @@
 package com.memecommerce.promotion.app;
 
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
+import com.memecommerce.promotion.contract.app.ApplyPromotionApplicationServiceV1;
+import com.memecommerce.promotion.contract.usecase.request.ApplyPromotionRequest;
+import com.memecommerce.promotion.contract.usecase.response.PatchPromotionResponse;
+import com.memecommerce.promotion.contract.usecase.support.PromotionResponseSupport;
 import com.memecommerce.promotion.domain.entity.Promotion;
-import com.memecommerce.promotion.port.app.ApplyPromotionApplicationServiceV1;
+import com.memecommerce.promotion.port.query.service.PromotionQueryServiceV1;
 import com.memecommerce.promotion.port.service.PromotionCommandServiceV1;
-import com.memecommerce.promotion.port.service.PromotionQueryServiceV1;
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
-import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
-import com.memecommerce.promotion.port.usecase.response.PatchPromotionResponse;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
@@ -31,9 +32,29 @@ public class ApplyPromotionApplicationServiceImplV1 implements ApplyPromotionApp
     policies.validateApply(before.getStatus(), null);
 
     // 4) Promotion 승인 상태 변경
-    Promotion after = commandService.patch(PatchPromotionCommand.apply(request, before));
+    Promotion after = commandService.patch(PatchPromotionCommand.apply(request.getId(), before));
 
     // 5) 승인 결과 응답 변환
-    return PatchPromotionResponse.from(after);
+    return toResponse(after);
+  }
+
+  private PatchPromotionResponse toResponse(Promotion promotion) {
+    return PatchPromotionResponse.of(
+        promotion.getId(),
+        promotion.getTargetType().getCode(),
+        promotion.getTargetId(),
+        promotion.getUserSub(),
+        promotion.getType().getCode(),
+        promotion.getStatus().getCode(),
+        promotion.getPreviousStatus().getCode(),
+        promotion.getCancelReason().getCode(),
+        promotion.getTitle(),
+        promotion.getDescription(),
+        PromotionResponseSupport.decimal(promotion.getPromotionFee()),
+        PromotionResponseSupport.isoInstant(promotion.getStartAt()),
+        PromotionResponseSupport.isoInstant(promotion.getEndAt()),
+        PromotionResponseSupport.isoInstant(promotion.getCreatedAt()),
+        PromotionResponseSupport.isoInstant(promotion.getUpdatedAt()),
+        PromotionResponseSupport.isoInstant(promotion.getDeletedAt()));
   }
 }

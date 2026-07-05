@@ -1,12 +1,12 @@
 package com.memecommerce.promotion.app;
 
 import com.memecommerce.promotion.app.policy.PromotionPolicies;
+import com.memecommerce.promotion.contract.app.DeletePromotionApplicationServiceV1;
+import com.memecommerce.promotion.contract.usecase.request.SoftDeleteOrRestorePromotionRequest;
 import com.memecommerce.promotion.domain.entity.Promotion;
-import com.memecommerce.promotion.port.app.DeletePromotionApplicationServiceV1;
+import com.memecommerce.promotion.port.query.service.PromotionQueryServiceV1;
 import com.memecommerce.promotion.port.service.PromotionCommandServiceV1;
-import com.memecommerce.promotion.port.service.PromotionQueryServiceV1;
 import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromotionCommand;
-import com.memecommerce.promotion.port.usecase.request.SoftDeleteOrRestorePromotionRequest;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import lombok.RequiredArgsConstructor;
 
@@ -19,6 +19,7 @@ public class DeletePromotionApplicationServiceImplV1 implements
   private final PromotionPolicies policies;
 
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
+
   @Override
   public void softDeleteOrRestore(SoftDeleteOrRestorePromotionRequest request) {
     // 1) 판매자 권한 검증
@@ -32,11 +33,16 @@ public class DeletePromotionApplicationServiceImplV1 implements
 
     // 4) 삭제/복원 Command 생성
     SoftDeleteOrRestorePromotionCommand command =
-        SoftDeleteOrRestorePromotionCommand.from(request);
+        SoftDeleteOrRestorePromotionCommand.of(
+            request.getSub(),
+            request.getId(),
+            request.isFlags());
 
     // 5) 요청 플래그에 따라 복원 또는 소프트 삭제 처리
-    if (request.isFlags()) commandService.restore(command);
-    else commandService.softDelete(command);
+    if (request.isFlags()) {
+      commandService.restore(command);
+    } else {
+      commandService.softDelete(command);
+    }
   }
-
 }

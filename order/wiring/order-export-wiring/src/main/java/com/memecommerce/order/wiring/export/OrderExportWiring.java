@@ -90,6 +90,16 @@ public class OrderExportWiring {
     }
   }
 
+  public static OrderOutboundPortV1 outboundPort(DynamoDbClient dynamoDbClient) {
+    return new OrderOutboundPortImplV1(
+        clock(),
+        new OrderOutboundDdbAdapterV1(
+            dynamoDbClient,
+            ORDERS_TABLE,
+            OUTBOX_ORDERS_TABLE,
+            validator()));
+  }
+
   private static OrderOutboundDdbAdapterV1 adapter(){
     OrderOutboundDdbAdapterV1 local = cachedAdapter;
     if (local != null) return local;

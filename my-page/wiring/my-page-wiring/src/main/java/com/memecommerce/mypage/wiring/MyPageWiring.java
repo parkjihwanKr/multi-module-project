@@ -7,7 +7,7 @@ import com.memecommerce.mypage.app.MyPageApplicationServiceImplV1;
 import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
 import com.memecommerce.order.wiring.export.OrderExportWiring;
 import com.memecommerce.product.wiring.export.ProductExportWiring;
-import com.memecommerce.promotion.wiring.PromotionWiring;
+import com.memecommerce.promotion.wiring.export.PromotionExportWiring;
 import com.memecommerce.user.wiring.export.UserExportWiring;
 
 public class MyPageWiring {
@@ -25,7 +25,7 @@ public class MyPageWiring {
             EmojiWiring.queryOutboundPort(),
             MemeEmojiWiring.queryOutboundPort(),
             CartExportWiring.queryOutboundPort(),
-            PromotionWiring.queryOutboundPort(),
+            PromotionExportWiring.outboundPort(),
             OrderExportWiring.outboundPort());
       }
       return cachedApplicationService;

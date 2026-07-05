@@ -1,0 +1,10 @@
+dependencies {
+    implementation project(":promotion:contract:promotion-contract")
+    implementation project(":promotion:domain:promotion-domain")
+    implementation project(":promotion:port:promotion-refund-port")
+
+    implementation project(":promotion:port:promotion-query-port")
+    implementation project(":user:port:user-export")
+    implementation project(":order:port:order-export")
+    implementation project(":notification:port:notification-export")
+}

@@ -24,7 +24,6 @@ public class PromotionFactory {
   ) {
     return Promotion.builder()
         .id(generateId())
-        .productId(PromotionTargetType.PRODUCT.equals(targetType) ? targetId : null)
         .targetType(targetType)
         .targetId(targetId)
         .userSub(userSub)

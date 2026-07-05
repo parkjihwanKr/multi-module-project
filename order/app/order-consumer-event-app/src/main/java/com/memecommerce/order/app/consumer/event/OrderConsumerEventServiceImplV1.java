@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 public class OrderConsumerEventServiceImplV1 implements OrderConsumerEventServiceV1 {
   private static final String ORDER_PREPARE_COMPENSATE = "ORDER_PREPARE_COMPENSATE";
   private static final String ORDER_INVENTORY_RELEASE = "INVENTORY_RELEASE";
+  private static final String ORDER_PAYMENT_PENDING = "ORDER_PAYMENT_PENDING";
   private static final String ORDER_PAYMENT_CONFIRMED = "ORDER_PAYMENT_CONFIRMED";
   private static final String ORDER_CONFIRM_PAYMENT_FAILED = "ORDER_CONFIRM_PAYMENT_FAILED";
   private static final String ORDER_REFUND_REQUESTED = "ORDER_REFUND_REQUESTED";
@@ -73,6 +74,11 @@ public class OrderConsumerEventServiceImplV1 implements OrderConsumerEventServic
       outboxProcessorService.markStatusIfAwaitingPayment(
           messageResult.getOrderId(),
           requireNonBlank("nextStatus", messageResult.getNextStatus()));
+      return;
+    }
+
+    if (isPaymentPending(type)) {
+      outboxProcessorService.createPaymentPendingOrder(messageResult);
       return;
     }
 
@@ -159,6 +165,10 @@ public class OrderConsumerEventServiceImplV1 implements OrderConsumerEventServic
 
   private boolean isPaymentConfirmed(String type) {
     return ORDER_PAYMENT_CONFIRMED.equals(type) || LEGACY_TYPE_STATUS_REQUESTED.equals(type);
+  }
+
+  private boolean isPaymentPending(String type) {
+    return ORDER_PAYMENT_PENDING.equals(type);
   }
 
   private boolean isConfirmPaymentFailed(String type) {

@@ -1,21 +1,18 @@
 dependencies {
+    implementation project(":promotion:contract:promotion-contract")
     implementation project(":promotion:app:promotion-app")
     implementation project(":promotion:infra:promotion-infra")
     implementation project(":promotion:port:promotion-port")
     implementation project(":promotion:domain:promotion-domain")
 
-    implementation project(":product:port:product-export")
-    implementation project(":meme-emoji:port:meme-emoji-port")
-    implementation project(":emoji:port:emoji-port")
-    implementation project(":order:port:order-export")
-    implementation project(":payment:port:payment-export")
-    implementation project(":payment:port:payment-port")
+    implementation project(":promotion:port:promotion-query-port")
+    implementation project(":promotion:wiring:promotion-query-export-wiring")
     implementation project(":user:port:user-export")
-    implementation project(":notification:port:notification-port")
+    implementation project(":user:wiring:user-export-wiring")
 
-    implementation project(":platform:aws:ddb")
     implementation project(":common:utils")
-    
-    implementation project(":platform:aws:sqs")
-    implementation project(":platform:aws:scheduler")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
 }

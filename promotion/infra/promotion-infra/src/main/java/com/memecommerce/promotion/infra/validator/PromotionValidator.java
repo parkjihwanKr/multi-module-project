@@ -3,37 +3,14 @@ package com.memecommerce.promotion.infra.validator;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
-import com.memecommerce.promotion.infra.constants.PromotionDdbExpressions;
-import com.memecommerce.promotion.infra.constants.PromotionDdbSchema;
+import com.memecommerce.promotion.infra.ddb.schema.PromotionDdbSchema;
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
 import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromotionCommand;
-import com.memecommerce.promotion.port.usecase.query.GetPromotionListQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
 public class PromotionValidator {
-
-  public void validateCreate(Promotion promotion) {
-    requireNonNull("promotion", promotion);
-    requireNonBlank(PromotionDdbSchema.FIELD_ID, promotion.getId());
-    requireNonNull(PromotionDdbSchema.FIELD_TARGET_TYPE, promotion.getTargetType());
-    requireNonBlank(PromotionDdbSchema.FIELD_TARGET_ID, promotion.getTargetId());
-    requireNonBlank(PromotionDdbSchema.FIELD_USER_SUB, promotion.getUserSub());
-    requireNonNull(PromotionDdbSchema.FIELD_TYPE, promotion.getType());
-    requireNonNull(PromotionDdbSchema.FIELD_STATUS, promotion.getStatus());
-    requireNonNull(PromotionDdbSchema.FIELD_PROMOTION_FEE, promotion.getPromotionFee());
-    requireNonNull(PromotionDdbSchema.FIELD_START_AT, promotion.getStartAt());
-    requireNonNull(PromotionDdbSchema.FIELD_END_AT, promotion.getEndAt());
-    requireNonNull(PromotionDdbSchema.FIELD_CREATED_AT, promotion.getCreatedAt());
-    requireNonNull(PromotionDdbSchema.FIELD_UPDATED_AT, promotion.getUpdatedAt());
-    requireNonNegative(PromotionDdbSchema.FIELD_PROMOTION_FEE, promotion.getPromotionFee());
-    requireBefore(
-        PromotionDdbSchema.FIELD_START_AT,
-        promotion.getStartAt(),
-        PromotionDdbSchema.FIELD_END_AT,
-        promotion.getEndAt());
-  }
 
   public void validatePatch(PatchPromotionCommand command, Instant now){
     requireNonNull("command", command);
@@ -77,22 +54,6 @@ public class PromotionValidator {
     requireNonNull(PromotionDdbSchema.FIELD_UPDATED_AT, now);
     if (command.isFlags())
       throw new PromotionCustomException(PromotionExceptionCode.INVALID_ARGUMENT, "flags");
-  }
-
-  public void validateGetById(String id) {
-    requireNonBlank(PromotionDdbSchema.FIELD_ID, id);
-  }
-
-  public void validateGetList(GetPromotionListQuery query) {
-    requireNonNull("query", query);
-    requireNonNull(PromotionDdbSchema.FIELD_STATUS, query.getStatus());
-    requireNonNull("displayAt", query.getDisplayAt());
-
-    if (query.getSize() <= 0) {
-      throw new PromotionCustomException(
-          PromotionExceptionCode.INVALID_ARGUMENT,
-          "size는 1 이상이어야 합니다.");
-    }
   }
 
   public void validateHardDeleteTargets(List<Promotion> promotions) {

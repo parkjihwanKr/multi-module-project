@@ -76,6 +76,7 @@ public final class OrderDdbSchema {
   public static final String OUTBOX_FIELD_LAST_ERROR = "lastError";
 
   public static final String OUTBOX_TYPE_INVENTORY_RELEASE = "INVENTORY_RELEASE";
+  public static final String OUTBOX_TYPE_PAYMENT_PENDING = "ORDER_PAYMENT_PENDING";
   public static final String OUTBOX_TYPE_PAYMENT_CONFIRMED = "ORDER_PAYMENT_CONFIRMED";
 
   public static final String OUTBOX_STATUS_PENDING = "PENDING";

@@ -7,9 +7,7 @@ import com.memecommerce.order.adapters.lambda.event.converter.OrderOutboxStreamC
 import com.memecommerce.order.port.stream.event.service.OrderStreamEventServiceV1;
 import com.memecommerce.order.port.stream.event.usecase.command.PublishOrderOutboxToQueueCommand;
 import com.memecommerce.order.wiring.event.OrderStreamEventWiring;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class OrderOutboxStreamHandler implements RequestHandler<DynamodbEvent, Void> {
 
   private final OrderStreamEventServiceV1 streamEventService;
@@ -34,7 +32,9 @@ public class OrderOutboxStreamHandler implements RequestHandler<DynamodbEvent, V
       streamEventService.publishToQueue(command);
       return null;
     } catch (Exception e) {
-      log.error("OrderOutboxStreamHandler failed", e);
+      if (context != null) {
+        context.getLogger().log("OrderOutboxStreamHandler failed: " + e.getMessage());
+      }
       throw e;
     }
   }

@@ -8,7 +8,6 @@ public final class ProductSummary {
   private final String id;
   private final String userSub;
   private final int totalCount;
-  private final Long viewCount;
   private final int activeCount;
   private final int onSaleCount;
   private final int comingSoonCount;
@@ -23,7 +22,6 @@ public final class ProductSummary {
     this.id = builder.id;
     this.userSub = builder.userSub;
     this.totalCount = builder.totalCount;
-    this.viewCount = builder.viewCount;
     this.activeCount = builder.activeCount;
     this.onSaleCount = builder.onSaleCount;
     this.comingSoonCount = builder.comingSoonCount;
@@ -53,10 +51,6 @@ public final class ProductSummary {
 
   public int getTotalCount() {
     return totalCount;
-  }
-
-  public Long getViewCount() {
-    return viewCount;
   }
 
   public int getActiveCount() {
@@ -99,7 +93,6 @@ public final class ProductSummary {
     private String id;
     private String userSub;
     private int totalCount;
-    private Long viewCount;
     private int activeCount;
     private int onSaleCount;
     private int comingSoonCount;
@@ -124,11 +117,6 @@ public final class ProductSummary {
 
     public Builder totalCount(int totalCount) {
       this.totalCount = totalCount;
-      return this;
-    }
-
-    public Builder viewCount(Long viewCount) {
-      this.viewCount = viewCount;
       return this;
     }
 

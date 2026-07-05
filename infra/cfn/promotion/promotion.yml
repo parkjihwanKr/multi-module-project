@@ -24,6 +24,10 @@ Parameters:
     Type: String
     Default: "memeowhub-orders-dev"
     Description: "Order DynamoDB table name used by promotion performance aggregation"
+  CommerceMetricTableName:
+    Type: String
+    Default: "memeowhub-commerce-metric-dev"
+    Description: "Commerce metric DynamoDB table name used by promotion schedule aggregation"
   PaymentTableName:
     Type: String
     Default: "memeowhub-payments-dev"
@@ -227,6 +231,8 @@ Resources:
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProductsTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}/index/*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceMetricTableName}"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CommerceMetricTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentTableName}"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentTableName}/index/*"
                   - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${PaymentOutboxTableName}"
@@ -284,7 +290,9 @@ Resources:
               - Effect: Allow
                 Action:
                   - lambda:InvokeFunction
-                Resource: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-promotion-schedule-adapters-${DeployEnv}"
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:process-promotion-schedule-adapters-${DeployEnv}"
+                  - !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:cleanup-promotion-adapters-${DeployEnv}"
 
   PromotionHttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -304,7 +312,7 @@ Resources:
     Properties:
       FunctionName: !Sub "register-promotion-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.RegisterPromotionHandler::handleRequest"
+      Handler: "com.memecommerce.promotion.adapters.lambda.register.RegisterPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -520,7 +528,7 @@ Resources:
     Properties:
       FunctionName: !Sub "process-promotion-schedule-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.ProcessPromotionScheduleHandler::handleRequest"
+      Handler: "com.memecommerce.promotion.adapters.lambda.schedule.ProcessPromotionScheduleHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -532,6 +540,7 @@ Resources:
           PROMOTION_TABLE: !Ref PromotionsTable
           PRODUCTS_TABLE: !Ref ProductsTableName
           ORDERS_TABLE: !Ref OrdersTableName
+          COMMERCE_METRIC_TABLE: !Ref CommerceMetricTableName
 
   ProcessDailyPromotionPerformanceFn:
     Type: AWS::Lambda::Function
@@ -605,7 +614,7 @@ Resources:
     Properties:
       FunctionName: !Sub "cleanup-promotion-adapters-${DeployEnv}"
       Runtime: !Ref Runtime
-      Handler: "com.memecommerce.promotion.adapters.lambda.CleanupPromotionHandler::handleRequest"
+      Handler: "com.memecommerce.promotion.adapters.lambda.schedule.CleanupPromotionHandler::handleRequest"
       Role: !GetAtt PromotionLambdaRole.Arn
       Code:
         S3Bucket: !Ref ArtifactBucket
@@ -894,23 +903,36 @@ Resources:
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${PromotionHttpApi}/*/*/*"
 
   PromotionCleanupSchedule:
-    Type: AWS::Events::Rule
+    Type: AWS::Scheduler::Schedule
     Properties:
-      Name: !Sub "promotion-cleanup-weekly-${DeployEnv}"
-      Description: "Runs promotion retention cleanup every 7 days"
-      ScheduleExpression: "rate(7 days)"
+      Name: !Sub "promotion-cleanup-fixed-${DeployEnv}"
+      GroupName: !Ref PromotionScheduleGroup
+      Description: "Runs promotion retention cleanup on Jan 10 and Jul 10 at 08:30 KST"
+      ScheduleExpression: "cron(30 8 10 1,7 ? *)"
+      ScheduleExpressionTimezone: "Asia/Seoul"
+      FlexibleTimeWindow:
+        Mode: "OFF"
       State: ENABLED
-      Targets:
-        - Arn: !GetAtt CleanupPromotionFn.Arn
-          Id: CleanupPromotionTarget
+      Target:
+        Arn: !GetAtt CleanupPromotionFn.Arn
+        RoleArn: !GetAtt PromotionSchedulerInvokeRole.Arn
+        Input: "{}"
 
-  PromotionCleanupScheduleInvokePermission:
-    Type: AWS::Lambda::Permission
+  PromotionDueSchedule:
+    Type: AWS::Scheduler::Schedule
     Properties:
-      Action: lambda:InvokeFunction
-      FunctionName: !Ref CleanupPromotionFn
-      Principal: events.amazonaws.com
-      SourceArn: !GetAtt PromotionCleanupSchedule.Arn
+      Name: !Sub "promotion-due-schedule-weekly-${DeployEnv}"
+      GroupName: !Ref PromotionScheduleGroup
+      Description: "Runs due promotion schedule processing every Monday at 08:40 KST"
+      ScheduleExpression: "cron(40 8 ? * MON *)"
+      ScheduleExpressionTimezone: "Asia/Seoul"
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      State: ENABLED
+      Target:
+        Arn: !GetAtt ProcessPromotionScheduleFn.Arn
+        RoleArn: !GetAtt PromotionSchedulerInvokeRole.Arn
+        Input: '{"process":"DUE_PROMOTION_SCHEDULE"}'
 
 Outputs:
   PromotionApiId:
@@ -935,8 +957,11 @@ Outputs:
     Description: "Promotion registration period check Lambda function name"
     Value: !Ref CheckPromotionRegistrationPeriodFn
   CleanupPromotionScheduleArn:
-    Description: "Promotion cleanup schedule rule ARN"
+    Description: "Promotion cleanup scheduler ARN"
     Value: !GetAtt PromotionCleanupSchedule.Arn
+  PromotionDueScheduleArn:
+    Description: "Promotion due scheduler ARN"
+    Value: !GetAtt PromotionDueSchedule.Arn
   ProcessPromotionScheduleFunctionName:
     Description: "EventBridge Scheduler target Lambda function name"
     Value: !Ref ProcessPromotionScheduleFn

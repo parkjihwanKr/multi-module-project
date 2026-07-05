@@ -17,7 +17,6 @@ public final class ProductDdbTokens {
   public static final String NAME_TAGS = "#tags";
   public static final String NAME_SEARCHABLE = "#searchable";
   public static final String NAME_SEARCH_BOOST_SCORE = "#searchBoostScore";
-  public static final String NAME_VIEW_COUNT = "#viewCount";
   public static final String NAME_TOTAL_COUNT = "#totalCount";
   public static final String NAME_STATUS_COUNT = "#statusCount";
   public static final String NAME_FROM_STATUS_COUNT = "#fromStatusCount";

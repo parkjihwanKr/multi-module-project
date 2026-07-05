@@ -1,0 +1,128 @@
+package com.memecommerce.promotion.app.register.policy;
+
+import com.memecommerce.promotion.domain.entity.PromotionType;
+import com.memecommerce.promotion.domain.exception.PromotionCustomException;
+import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
+import com.memecommerce.promotion.domain.validator.PromotionPeriodWindowValidator;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+
+public class RegisterPromotionPolicyImplV1 implements RegisterPromotionPolicy {
+  private static final ZoneId PROMOTION_ZONE = ZoneId.of("Asia/Seoul");
+  private static final LocalTime REQUIRED_START_TIME = LocalTime.of(9, 0);
+  private static final LocalTime REQUIRED_END_TIME = LocalTime.of(8, 59);
+  private static final LocalTime REGISTRATION_BLOCK_START_TIME = LocalTime.of(18, 1);
+  private static final LocalTime REGISTRATION_BLOCK_END_TIME = LocalTime.of(8, 59);
+  private static final long WEEK_DAYS = 7L;
+
+  private static Clock clock;
+
+  public RegisterPromotionPolicyImplV1(Clock clock){
+    this.clock = clock;
+  }
+
+  @Override
+  public void validate(
+      String requesterSub, String promotionProductId,
+      Instant startAt, Instant endAt,
+      PromotionType type, int registeredCount) {
+
+    // 1) 프로모션 등록 요청 필수값 검증
+    if (requesterSub == null || requesterSub.isBlank()
+        || promotionProductId == null || promotionProductId.isBlank()
+        || startAt == null
+        || endAt == null) {
+      throw new PromotionCustomException(PromotionExceptionCode.INVALID_REGISTRATION_REQUEST);
+    }
+
+    // 5) 프로모션 기간의 시작/종료 순서 검증
+    if (!startAt.isBefore(endAt)) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "프로모션 시작 일시는 종료 일시보다 이전이어야 합니다.");
+    }
+
+    // 6) 프로모션 기간 요일/시간 검증
+    PromotionPeriodWindowValidator.validate(startAt, endAt);
+
+    if (type == null || startAt == null || endAt == null || !startAt.isBefore(endAt)) {
+      throw new PromotionCustomException(PromotionExceptionCode.INVALID_REGISTRATION_REQUEST);
+    }
+
+    LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), PROMOTION_ZONE);
+    if (isRegistrationBlocked(now)) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "금요일 오후 06시 01분부터 월요일 오전 08시 59까지 이용할 수 없습니다.");
+    }
+
+    LocalDateTime start = LocalDateTime.ofInstant(startAt, PROMOTION_ZONE);
+    LocalDateTime end = LocalDateTime.ofInstant(endAt, PROMOTION_ZONE);
+
+    if (start.getDayOfWeek() != DayOfWeek.MONDAY
+        || !start.toLocalTime().equals(REQUIRED_START_TIME)) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "프로모션 시작 일시는 월요일 09:00이어야 합니다.");
+    }
+
+    if (end.getDayOfWeek() != DayOfWeek.SUNDAY
+        || !end.toLocalTime().equals(REQUIRED_END_TIME)) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "프로모션 종료 일시는 일요일 08:59이어야 합니다.");
+    }
+
+    long days = ChronoUnit.DAYS.between(start.toLocalDate(), end.toLocalDate()) + 1;
+    if (days < WEEK_DAYS || days % WEEK_DAYS != 0) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "프로모션 기간은 월요일부터 일요일까지 일주일 단위여야 합니다.");
+    }
+
+    LocalDate earliestStartDate = nextWeekMonday(now.toLocalDate());
+    if (start.toLocalDate().isBefore(earliestStartDate)) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
+          "프로모션은 현재 기간 기준 다음 주 월요일 이후 날짜만 등록할 수 있습니다.");
+    }
+
+    if (registeredCount >= registrationLimit(type)) {
+      throw new PromotionCustomException(
+          PromotionExceptionCode.ALREADY_EXISTS,
+          "같은 기간에 등록 가능한 프로모션 수량을 초과했습니다.");
+    }
+  }
+
+  private boolean isRegistrationBlocked(LocalDateTime now) {
+    DayOfWeek day = now.getDayOfWeek();
+    LocalTime time = now.toLocalTime();
+    return (day == DayOfWeek.FRIDAY && !time.isBefore(REGISTRATION_BLOCK_START_TIME))
+        || day == DayOfWeek.SATURDAY
+        || day == DayOfWeek.SUNDAY
+        || (day == DayOfWeek.MONDAY && !time.isAfter(REGISTRATION_BLOCK_END_TIME));
+  }
+
+  private LocalDate nextWeekMonday(LocalDate date) {
+    int daysUntilNextMonday =
+        (DayOfWeek.MONDAY.getValue() - date.getDayOfWeek().getValue() + 7) % 7;
+    if (daysUntilNextMonday == 0) {
+      daysUntilNextMonday = 7;
+    }
+    return date.plusDays(daysUntilNextMonday);
+  }
+
+  private int registrationLimit(PromotionType type) {
+    return switch (type) {
+      case MAIN_BANNER -> 10;
+      case CATEGORY_FEATURED -> 30;
+      case SEARCH_BOOST -> 50;
+    };
+  }
+}

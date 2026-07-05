@@ -12,7 +12,7 @@ import com.memecommerce.order.port.export.snapshot.OrderHistorySummarySnapshot;
 import com.memecommerce.order.port.export.snapshot.OrderSummaryHistorySnapshot;
 import com.memecommerce.order.port.export.snapshot.OrderSummarySnapshot;
 import com.memecommerce.product.port.export.service.ProductQueryOutboundPortV1;
-import com.memecommerce.promotion.port.export.PromotionQueryOutboundPortV1;
+import com.memecommerce.promotion.port.export.service.PromotionQueryOutboundPortV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import com.memecommerce.user.port.export.snapshot.MyPageUserIdentitySnapshot;
 import java.util.LinkedHashMap;

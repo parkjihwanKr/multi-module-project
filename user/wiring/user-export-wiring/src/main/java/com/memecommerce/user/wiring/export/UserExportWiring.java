@@ -85,6 +85,11 @@ public class UserExportWiring {
     }
   }
 
+  public static UserQueryOutboundPortV1 useOutboundPort(DynamoDbClient dynamoDbClient) {
+    return new UserQueryOutboundPortImplV1(
+        new UserQueryDdbAdapterImplV1(dynamoDbClient, ENV_TABLE, validator()));
+  }
+
   public static UserQueryDdbAdapterImplV1 useOutboundPortDdb() {
     UserQueryDdbAdapterImplV1 local = cachedOutboundDdbPort;
     if (local != null)

@@ -7,6 +7,8 @@ dependencies {
     implementation project(":payment:infra:toss")
     implementation project(":order:wiring:order-export-wiring")
     implementation project(":order:port:order-export")
+    implementation project(":promotion:wiring:promotion-export-wiring")
+    implementation project(":promotion:port:promotion-export")
     implementation project(":inventory:port:inventory-event-export")
     implementation project(":inventory:wiring:inventory-event-export-wiring")
     implementation project(":reservation:port:reservation-event-export")

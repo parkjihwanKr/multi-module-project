@@ -7,21 +7,21 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.api.converter.PromotionApiConverter;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.PatchDto;
-import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
-import com.memecommerce.promotion.port.usecase.response.PatchPromotionResponse;
+import com.memecommerce.promotion.contract.app.PatchPromotionApplicationServiceV1;
+import com.memecommerce.promotion.contract.usecase.response.PatchPromotionResponse;
+import com.memecommerce.promotion.wiring.PromotionWiring;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -34,17 +34,18 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class PatchPromotionHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
-  private final PromotionApplicationServiceV1 promotionApplicationService;
+  private final PatchPromotionApplicationServiceV1 promotionApplicationService;
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
-  public PatchPromotionHandler(
-      PromotionApplicationServiceV1 promotionApplicationService){
+
+  public PatchPromotionHandler(){
+    this(PromotionWiring.patchApplicationService());
+  }
+
+  public PatchPromotionHandler(PatchPromotionApplicationServiceV1 promotionApplicationService){
     this.promotionApplicationService = promotionApplicationService;
   }
-//  public PatchPromotionHandler(){
-//    this(PlatformWiring.promotionApplicationService());
-//  }
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context){
@@ -104,27 +105,6 @@ public class PatchPromotionHandler
     return v.stream()
         .map(cv -> cv.getPropertyPath() + " " + cv.getMessage())
         .collect(Collectors.joining("; "));
-  }
-
-  private static int resolveStatus(int status, String errorCode) {
-    if (status >= 400 && status < 600) {
-      return status;
-    }
-
-    int mappedStatus = DomainErrorHttpMapper.toStatusCode(errorCode);
-    return mappedStatus >= 400 && mappedStatus < 600 ? mappedStatus : 500;
-  }
-
-  private static String normalizeErrorCode(String errorCode) {
-    return errorCode == null || errorCode.isBlank()
-        ? ErrorCode.SERVER_ERROR.getCode()
-        : errorCode;
-  }
-
-  private static String normalizeMessage(String message) {
-    return message == null || message.isBlank()
-        ? "?占쎈줈紐⑥뀡 ?占쎌껌??泥섎━?????占쎌뒿?占쎈떎."
-        : message;
   }
 }
 

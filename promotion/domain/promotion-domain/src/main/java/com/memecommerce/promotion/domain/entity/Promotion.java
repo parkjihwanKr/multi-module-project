@@ -6,7 +6,6 @@ import java.time.Instant;
 public final class Promotion {
 
   private final String id;
-  private final String productId;
   private final PromotionTargetType targetType;
   private final String targetId;
   private final String userSub;
@@ -32,7 +31,6 @@ public final class Promotion {
 
   public Promotion(
       String id,
-      String productId,
       PromotionTargetType targetType,
       String targetId,
       String userSub,
@@ -57,7 +55,6 @@ public final class Promotion {
       Long ver
   ) {
     this.id = id;
-    this.productId = productId;
     this.targetType = targetType;
     this.targetId = targetId;
     this.userSub = userSub;
@@ -83,14 +80,13 @@ public final class Promotion {
   }
 
   public String getId() { return id; }
-  public String getProductId() { return productId; }
 
   public PromotionTargetType getTargetType() {
     return targetType == null ? PromotionTargetType.PRODUCT : targetType;
   }
 
   public String getTargetId() {
-    return targetId == null ? productId : targetId;
+    return targetId;
   }
 
   public String getUserSub() { return userSub; }
@@ -118,7 +114,6 @@ public final class Promotion {
 
   public static final class Builder {
     private String id;
-    private String productId;
     private PromotionTargetType targetType;
     private String targetId;
     private String userSub;
@@ -145,7 +140,6 @@ public final class Promotion {
     public Builder() {}
 
     public Builder id(String v) { this.id = v; return this; }
-    public Builder productId(String v) { this.productId = v; return this; }
     public Builder targetType(PromotionTargetType v) { this.targetType = v; return this; }
     public Builder targetId(String v) { this.targetId = v; return this; }
     public Builder userSub(String v) { this.userSub = v; return this; }
@@ -172,7 +166,6 @@ public final class Promotion {
     public Promotion build() {
       return new Promotion(
           id,
-          productId,
           targetType,
           targetId,
           userSub,

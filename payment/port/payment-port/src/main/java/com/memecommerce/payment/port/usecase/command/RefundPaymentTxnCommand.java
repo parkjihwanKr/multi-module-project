@@ -75,13 +75,11 @@ public class RefundPaymentTxnCommand {
       Instant now,
       Long expectedVer) {
 
-    // 1) 怨듯넻 ?앸퀎??寃利?
     ValidationAssert.ValidationErrors errors =
         ValidationAssert.collect(
             () -> ValidationAssert.requireNonBlank("orderId", orderId),
             () -> ValidationAssert.requireNonNull("now", now));
 
-    // 2) Payment ?꾨뱶 寃利?
     ValidationAssert.ValidationErrors paymentErrors =
         ValidationAssert.collect(
             () -> PaymentAssert.requireProvider("provider", provider),
@@ -93,10 +91,8 @@ public class RefundPaymentTxnCommand {
             () -> ValidationAssert.requireNonBlank("cancelReason", cancelReason),
             () -> ValidationAssert.requirePositive("expectedVer", expectedVer));
 
-    // 3) ?먮윭 蹂묓빀
     errors.merge(paymentErrors);
 
-    // 4) 寃곗젣 ?덉쇅濡?蹂??
     if (errors.hasErrors()) {
       throw new PaymentCustomException(
           PaymentExceptionCode.REQUIRED_FIELDS,

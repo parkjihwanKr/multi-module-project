@@ -1,6 +1,7 @@
 package com.memecommerce.product.wiring;
 
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.commerce.metric.wiring.export.CommerceMetricExportWiring;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.file.port.export.service.FileOutboundPortV1;
 import com.memecommerce.inventory.port.export.InventoryQueryOutboundPortV1;
@@ -392,9 +393,10 @@ public final class ProductWiring {
       cachedGetApplicationService =
           new GetProductApplicationServiceImplV1(
               queryService(),
-              commandService(),
               productPolicies(),
-              deletedAccessPolicy(userQueryOutboundPort)
+              deletedAccessPolicy(userQueryOutboundPort),
+              CommerceMetricExportWiring.commandOutboundPort(),
+              CommerceMetricExportWiring.queryOutboundPort()
               );
       return cachedGetApplicationService;
     }

@@ -1,0 +1,9 @@
+dependencies {
+    implementation project(":promotion:port:promotion-stream-event-port")
+    implementation project(":platform:aws:sqs")
+}
+
+configurations.configureEach {
+    exclude group: "software.amazon.awssdk", module: "apache-client"
+    exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+}

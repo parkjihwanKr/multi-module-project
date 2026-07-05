@@ -25,7 +25,6 @@ public class GetProductSummaryResult {
   private final List<String> imageKeyList;
   private final String coverImageKey;
   private final boolean certVisibility;
-  private final Long viewCount;
   private final Instant createdAt;
   private final Instant updatedAt;
 
@@ -44,7 +43,6 @@ public class GetProductSummaryResult {
       List<String> imageKeyList,
       String coverImageKey,
       boolean certVisibility,
-      Long viewCount,
       Instant createdAt,
       Instant updatedAt
   ) {
@@ -61,7 +59,6 @@ public class GetProductSummaryResult {
     this.imageKeyList = imageKeyList == null ? List.of() : List.copyOf(imageKeyList);
     this.coverImageKey = coverImageKey;
     this.certVisibility = certVisibility;
-    this.viewCount = viewCount;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
   }
@@ -81,7 +78,6 @@ public class GetProductSummaryResult {
         .imageKeyList(product.getImageKeyList())
         .coverImageKey(product.getCoverImageKey())
         .certVisibility(product.isCertVisibility())
-        .viewCount(product.getViewCount())
         .createdAt(product.getCreatedAt())
         .updatedAt(product.getUpdatedAt())
         .build();

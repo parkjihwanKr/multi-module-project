@@ -1,24 +1,23 @@
 package com.memecommerce.promotion.api.converter;
 
 import com.memecommerce.common.pagination.PageRequest;
-import com.memecommerce.promotion.api.dto.PromotionRequestDto.ConfirmPaymentDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.PatchDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.RefundDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.RegisterDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.RejectDto;
 import com.memecommerce.promotion.api.parser.PromotionApiParser;
-import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.GetMyPromotionPageRequest;
-import com.memecommerce.promotion.port.usecase.request.GetPromotionPerformanceRequest;
-import com.memecommerce.promotion.port.usecase.request.GetPromotionRegistrationPeriodRequest;
-import com.memecommerce.promotion.port.usecase.request.GetPromotionSummaryPageRequest;
-import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.RefundPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.RegisterPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.RejectPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.SoftDeleteOrRestorePromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.ProcessPromotionScheduleRequest;
-import com.memecommerce.promotion.port.usecase.request.ProcessDailyPromotionPerformanceRequest;
+import com.memecommerce.promotion.contract.usecase.request.ApplyPromotionRequest;
+import com.memecommerce.promotion.contract.usecase.request.GetMyPromotionPageRequest;
+import com.memecommerce.promotion.contract.usecase.request.GetPromotionPerformanceRequest;
+import com.memecommerce.promotion.contract.usecase.request.GetPromotionRegistrationPeriodRequest;
+import com.memecommerce.promotion.contract.usecase.request.GetPromotionSummaryPageRequest;
+import com.memecommerce.promotion.contract.usecase.request.PatchPromotionRequest;
+import com.memecommerce.promotion.contract.usecase.request.ProcessDailyPromotionPerformanceRequest;
+import com.memecommerce.promotion.contract.usecase.request.ProcessPromotionScheduleRequest;
+import com.memecommerce.promotion.contract.usecase.request.RefundPromotionRequest;
+import com.memecommerce.promotion.contract.usecase.request.RegisterPromotionRequest;
+import com.memecommerce.promotion.contract.usecase.request.RejectPromotionRequest;
+import com.memecommerce.promotion.contract.usecase.request.SoftDeleteOrRestorePromotionRequest;
 import java.time.Instant;
 import java.util.Map;
 
@@ -59,8 +58,9 @@ public class PromotionApiConverter {
     return RejectPromotionRequest.of(sub, id, dto.getCancelReason());
   }
 
-  public static RefundPromotionRequest toRefundRequest(String sub, String id, RefundDto dto) {
-    return RefundPromotionRequest.of(sub, id, dto.getCancelReason(), dto.getIdempotencyKey());
+  public static RefundPromotionRequest toRefundRequest(
+      String sub, String id, String uuidIdempotencyKey, RefundDto dto) {
+    return RefundPromotionRequest.of(sub, id, dto.getCancelReason(), uuidIdempotencyKey);
   }
 
   public static ApplyPromotionRequest toApplyRequest(String sub, String id, boolean flags){

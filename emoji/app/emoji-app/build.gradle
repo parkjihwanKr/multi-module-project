@@ -11,6 +11,7 @@ dependencies {
     implementation project(":notification:port:notification-port")
     implementation project(
             ":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
+    implementation project(":commerce-metric:port:commerce-metric-export")
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'

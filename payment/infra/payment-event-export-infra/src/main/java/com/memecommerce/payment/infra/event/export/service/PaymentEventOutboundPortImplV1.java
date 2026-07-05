@@ -13,8 +13,6 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class PaymentEventOutboundPortImplV1 implements PaymentEventOutboundPortV1 {
-  private static final String PAYMENT_TARGET_TYPE_ORDER = "ORDER";
-
   private final Clock clock;
   private final PaymentOutboundDdbAdapterV1 adapter;
 

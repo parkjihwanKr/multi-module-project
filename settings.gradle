@@ -207,12 +207,20 @@ include(
         ":promotion:adapters:lambda-consumer-event",
         ":promotion:adapters:lambda-query",
         ":promotion:adapters:lambda-refund",
+        ":promotion:adapters:lambda-register",
+        ":promotion:adapters:lambda-performance",
+        ":promotion:adapters:lambda-schedule",
         ":promotion:api",
         ":promotion:api:promotion-api",
         ":promotion:contract",
         ":promotion:contract:promotion-contract",
         ":promotion:app",
         ":promotion:app:promotion-app",
+        ":promotion:app:promotion-query-app",
+        ":promotion:app:promotion-refund-app",
+        ":promotion:app:promotion-register-app",
+        ":promotion:app:promotion-performance-app",
+        ":promotion:app:promotion-schedule-app",
         ":promotion:domain",
         ":promotion:domain:promotion-domain",
         ":promotion:infra",
@@ -221,6 +229,9 @@ include(
         ":promotion:infra:promotion-consumer-event-infra",
         ":promotion:infra:promotion-query-infra",
         ":promotion:infra:promotion-refund-infra",
+        ":promotion:infra:promotion-register-infra",
+        ":promotion:infra:promotion-performance-infra",
+        ":promotion:infra:promotion-schedule-infra",
         ":promotion:infra:promotion-export-infra",
         ":promotion:infra:promotion-ddb-infra",
         ":promotion:port",
@@ -230,13 +241,20 @@ include(
         ":promotion:port:promotion-consumer-event-port",
         ":promotion:port:promotion-query-port",
         ":promotion:port:promotion-refund-port",
+        ":promotion:port:promotion-register-port",
+        ":promotion:port:promotion-schedule-port",
+        ":promotion:port:promotion-performance-port",
         ":promotion:wiring",
         ":promotion:wiring:promotion-wiring",
         ":promotion:wiring:promotion-export-wiring",
         ":promotion:wiring:promotion-stream-event-wiring",
         ":promotion:wiring:promotion-consumer-event-wiring",
         ":promotion:wiring:promotion-query-wiring",
+        ":promotion:wiring:promotion-query-export-wiring",
         ":promotion:wiring:promotion-refund-wiring",
+        ":promotion:wiring:promotion-register-wiring",
+        ":promotion:wiring:promotion-performance-wiring",
+        ":promotion:wiring:promotion-schedule-wiring",
 )
 
 include(
@@ -360,11 +378,14 @@ include(
         ":meme-emoji:domain:meme-emoji-domain",
         ":meme-emoji:infra",
         ":meme-emoji:infra:meme-emoji-infra",
+        ":meme-emoji:infra:meme-emoji-export-infra",
         ":meme-emoji:infra:meme-emoji-ddb-infra",
         ":meme-emoji:port",
         ":meme-emoji:port:meme-emoji-port",
+        ":meme-emoji:port:meme-emoji-export",
         ":meme-emoji:wiring",
-        ":meme-emoji:wiring:meme-emoji-wiring"
+        ":meme-emoji:wiring:meme-emoji-wiring",
+        ":meme-emoji:wiring:meme-emoji-export-wiring"
 )
 
 include(
@@ -445,6 +466,8 @@ include(
         ":notification",
         ":notification:adapters",
         ":notification:adapters:lambda",
+        ":notification:adapters:lambda-stream-event",
+        ":notification:adapters:lambda-consumer-event",
         ":notification:api",
         ":notification:api:notification-api",
         ":notification:app",
@@ -453,11 +476,20 @@ include(
         ":notification:domain:notification-domain",
         ":notification:infra",
         ":notification:infra:notification-infra",
+        ":notification:infra:notification-export-infra",
+        ":notification:infra:notification-stream-event-infra",
+        ":notification:infra:notification-consumer-event-infra",
         ":notification:infra:notification-ddb-infra",
         ":notification:port",
         ":notification:port:notification-port",
+        ":notification:port:notification-stream-event-port",
+        ":notification:port:notification-consumer-event-port",
+        ":notification:port:notification-export",
         ":notification:wiring",
-        ":notification:wiring:notification-wiring"
+        ":notification:wiring:notification-wiring",
+        ":notification:wiring:notification-export-wiring",
+        ":notification:wiring:notification-stream-event-wiring",
+        ":notification:wiring:notification-consumer-event-wiring"
 )
 
 include(
@@ -587,6 +619,21 @@ include(
         ":my-page:adapters:lambda",
 )
 
+include(
+        ":commerce-metric",
+        ":commerce-metric:domain",
+        ":commerce-metric:domain:commerce-metric-domain",
+        ":commerce-metric",
+        ":commerce-metric:infra",
+        ":commerce-metric:infra:commerce-metric-export-infra",
+        ":commerce-metric",
+        ":commerce-metric:port",
+        ":commerce-metric:port:commerce-metric-export",
+        ":commerce-metric",
+        ":commerce-metric:wiring",
+        ":commerce-metric:wiring:commerce-metric-export-wiring",
+)
+
 // adapters:lambda leaf name 충돌 방지
 project(":user:adapters:lambda").name = "lambda-user-adapters"
 project(":user:adapters:lambda-auth").name = "lambda-user-auth"
@@ -610,13 +657,25 @@ project(":product:adapters:lambda").name = "lambda-product-adapters"
 project(":product:adapters:lambda-event").name = "lambda-product-event"
 
 project(":promotion:adapters:lambda").name = "lambda-promotion-adapters"
+project(":promotion:adapters:lambda-stream-event").name = "lambda-promotion-stream-event"
+project(":promotion:adapters:lambda-consumer-event").name = "lambda-promotion-consumer-event"
+project(":promotion:adapters:lambda-query").name = "lambda-promotion-query"
+project(":promotion:adapters:lambda-refund").name = "lambda-promotion-refund"
+project(":promotion:adapters:lambda-register").name = "lambda-promotion-register"
+project(":promotion:adapters:lambda-performance").name = "lambda-promotion-performance"
+project(":promotion:adapters:lambda-schedule").name= "lambda-promotion-schedule"
+
 project(":file:adapters:lambda").name = "lambda-file-adapters"
 project(":file:adapters:lambda-event").name = "lambda-file-event"
 
 project(":meme:adapters:lambda").name = "lambda-meme-adapters"
 project(":emoji:adapters:lambda").name = "lambda-emoji-adapters"
 project(":meme-emoji:adapters:lambda").name = "lambda-meme-emoji-adapters"
+
 project(":notification:adapters:lambda").name = "lambda-notification-adapters"
+project(":notification:adapters:lambda-stream-event").name = "lambda-notification-stream-event"
+project(":notification:adapters:lambda-consumer-event").name = "lambda-notification-consumer-event"
+
 project(":post:adapters:lambda").name = "lambda-post-adapters"
 project(":comment:adapters:lambda").name = "lambda-comment-adapters"
 project(":reaction:adapters:lambda").name = "lambda-reaction-adapters"
