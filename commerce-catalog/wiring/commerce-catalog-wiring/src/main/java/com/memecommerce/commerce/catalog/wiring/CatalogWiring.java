@@ -33,24 +33,13 @@ import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.transport.aws.AwsSdk2Transport;
 import org.opensearch.client.transport.aws.AwsSdk2TransportOptions;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
+import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.apache.ApacheHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class CatalogWiring {
   private CatalogWiring(){}
-
-  private static volatile CatalogPolicies cachedPolicies;
-  private static volatile CommerceCatalogApplicationServiceV1 cachedApplicationService;
-  private static volatile CommerceCatalogEventApplicationServiceV1 cachedEventApplicationService;
-  private static volatile CommerceCatalogQueryServiceV1 cachedQueryService;
-  private static volatile CommerceCatalogCommandServiceV1 cachedCommandService;
-  private static volatile CommerceCatalogQueryRepositoryV1 cachedQueryRepository;
-  private static volatile CommerceCatalogAtomicRepositoryV1 cachedAtomicRepository;
-  private static volatile CommerceCatalogSearchRepositoryV1 cachedSearchRepository;
-  private static volatile CommerceCatalogSearchOutboundPortV1 cachedSearchOutboundPort;
-  private static volatile HttpClient cachedHttpClient;
-  private static volatile ObjectMapper cachedObjectMapper;
   private static final String ENV_TABLE =
       Optional.ofNullable(System.getenv("CATALOG_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
@@ -76,11 +65,24 @@ public class CatalogWiring {
   private static final String DEPLOY_ENV =
       Optional.ofNullable(System.getenv("DEPLOY_ENV"))
           .orElse("dev");
+  private static volatile DynamoDbClient cachedDdbClient;
+  private static volatile SdkHttpClient cachedDdbHttpClient;
+  private static volatile CatalogPolicies cachedPolicies;
+  private static volatile CommerceCatalogApplicationServiceV1 cachedApplicationService;
+  private static volatile CommerceCatalogEventApplicationServiceV1 cachedEventApplicationService;
+  private static volatile CommerceCatalogQueryServiceV1 cachedQueryService;
+  private static volatile CommerceCatalogCommandServiceV1 cachedCommandService;
+  private static volatile CommerceCatalogQueryRepositoryV1 cachedQueryRepository;
+  private static volatile CommerceCatalogAtomicRepositoryV1 cachedAtomicRepository;
+  private static volatile CommerceCatalogSearchRepositoryV1 cachedSearchRepository;
+  private static volatile CommerceCatalogSearchOutboundPortV1 cachedSearchOutboundPort;
+  private static volatile HttpClient cachedHttpClient;
+  private static volatile ObjectMapper cachedObjectMapper;
   private static volatile CommerceCatalogValidator cachedValidator;
-  public static DynamoDbClient dynamoDbClient() {
+  private static DynamoDbClient dynamoDbClient() {
     return AwsClients.DDB;
   }
-  public static CatalogPolicies policies() {
+  private static CatalogPolicies policies() {
     CatalogPolicies local = cachedPolicies;
     if (local != null) return local;
 
@@ -90,7 +92,7 @@ public class CatalogWiring {
     }
   }
 
-  public static CommerceCatalogQueryServiceV1 queryService() {
+  private static CommerceCatalogQueryServiceV1 queryService() {
     CommerceCatalogQueryServiceV1 local = cachedQueryService;
     if (local != null) return local;
 
@@ -101,7 +103,7 @@ public class CatalogWiring {
     }
   }
 
-  public static CommerceCatalogCommandServiceV1 commandService() {
+  private static CommerceCatalogCommandServiceV1 commandService() {
     CommerceCatalogCommandServiceV1 local = cachedCommandService;
     if (local != null) return local;
 
@@ -112,7 +114,7 @@ public class CatalogWiring {
     }
   }
 
-  public static CommerceCatalogQueryRepositoryV1 queryRepository() {
+  private static CommerceCatalogQueryRepositoryV1 queryRepository() {
     CommerceCatalogQueryRepositoryV1 local = cachedQueryRepository;
     if (local != null) return local;
 
@@ -124,7 +126,7 @@ public class CatalogWiring {
     }
   }
 
-  public static CommerceCatalogAtomicRepositoryV1 atomicRepository() {
+  private static CommerceCatalogAtomicRepositoryV1 atomicRepository() {
     CommerceCatalogAtomicRepositoryV1 local = cachedAtomicRepository;
     if (local != null) return local;
 
@@ -136,7 +138,7 @@ public class CatalogWiring {
     }
   }
 
-  public static CommerceCatalogValidator validator() {
+  private static CommerceCatalogValidator validator() {
     CommerceCatalogValidator local = cachedValidator;
     if (local != null) return local;
 
@@ -163,7 +165,7 @@ public class CatalogWiring {
     }
   }
 
-  public static CommerceCatalogSearchOutboundPortV1 searchOutboundPort() {
+  private static CommerceCatalogSearchOutboundPortV1 searchOutboundPort() {
     CommerceCatalogSearchOutboundPortV1 local = cachedSearchOutboundPort;
     if (local != null) return local;
 

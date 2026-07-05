@@ -1,4 +1,4 @@
 dependencies {
-    api project(":emoji:domain:emoji-domain")
-    api project(":platform:aws:ddb")
+    implementation project(":emoji:domain:emoji-domain")
+    implementation project(":platform:aws:ddb")
 }

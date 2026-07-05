@@ -6,21 +6,21 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.post.port.app.PostApplicationServiceV1;
 import com.memecommerce.post.port.usecase.request.GetPostSummaryPageRequest;
 import com.memecommerce.post.port.usecase.response.GetPostSummaryPageResponse;
+import com.memecommerce.post.wiring.PostWiring;
 
 /*
  * Lambda Func name : get-post-summary-page-adapters
@@ -32,7 +32,7 @@ public class GetPostSummaryPageHandler
   private final PostApplicationServiceV1 postApplicationService;
 
   public GetPostSummaryPageHandler() {
-    this(PlatformWiring.postApplicationService());
+    this(PostWiring.applicationService());
   }
 
   public GetPostSummaryPageHandler(PostApplicationServiceV1 postApplicationService) {

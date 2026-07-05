@@ -4,20 +4,25 @@ dependencies {
     implementation project(":meme-emoji:app:meme-emoji-app")
     implementation project(":meme-emoji:infra:meme-emoji-infra")
     implementation project(":meme-emoji:contract:meme-emoji-contract")
-    // implementation project(":notification:infra:notification-infra")
 
     implementation project(":notification:port:notification-port")
+    implementation project(":notification:wiring:notification-wiring")
     implementation project(":user:port:user-export")
+    implementation project(":user:wiring:user-export-wiring")
     implementation project(":meme:port:meme-port")
-    implementation project(":emoji:port:emoji-port")
+    implementation project(":meme:wiring:meme-wiring")
+    implementation project(":emoji:port:emoji-export")
+    implementation project(":emoji:wiring:emoji-export-wiring")
     implementation project(":file:port:file-export")
+    implementation project(":file:wiring:file-export-wiring")
     implementation project(":payment:port:payment-export")
+    implementation project(":payment:wiring:payment-export-wiring")
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
     implementation project(":commerce-metric:port:commerce-metric-export")
     implementation project(":commerce-metric:wiring:commerce-metric-export-wiring")
-    implementation project(":platform:json")
-    implementation project(':platform:aws:ddb')
 
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
-    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+    implementation project(":platform:json")
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
 }

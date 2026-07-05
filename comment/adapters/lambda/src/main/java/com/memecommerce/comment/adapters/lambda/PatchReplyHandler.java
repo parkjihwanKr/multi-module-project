@@ -9,19 +9,19 @@ import com.memecommerce.comment.api.converter.CommentApiConverter;
 import com.memecommerce.comment.api.dto.ReplyRequestDto;
 import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
 import com.memecommerce.comment.port.usecase.response.PatchReplyResponse;
+import com.memecommerce.comment.wiring.CommentWiring;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
@@ -38,7 +38,7 @@ public class PatchReplyHandler
   private final ReplyApplicationServiceV1 replyApplicationService;
 
   public PatchReplyHandler(){
-    this(PlatformWiring.replyApplicationService());
+    this(CommentWiring.replyApplicationService());
   }
 
   public PatchReplyHandler(ReplyApplicationServiceV1 replyApplicationService){

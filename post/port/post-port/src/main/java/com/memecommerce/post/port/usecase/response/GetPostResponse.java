@@ -1,8 +1,5 @@
 package com.memecommerce.post.port.usecase.response;
 
-import com.memecommerce.comment.domain.entity.Comment;
-import com.memecommerce.comment.port.usecase.response.GetCommentResponse;
-import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.post.domain.entity.Post;
 import java.time.Instant;
 import java.util.List;
@@ -22,12 +19,10 @@ public final class GetPostResponse {
   private final String representativeImageKey;
   private final int commentCount;
   private final int reactionCount;
-  private final List<PostReactionSummaryResponse> reactionSummaries;
   private final boolean pinned;
   private final String fixedUntil;
   private final String createdAt;
   private final String updatedAt;
-  private final PageResult<GetCommentResponse> comments;
 
   @Builder
   private GetPostResponse(
@@ -42,12 +37,10 @@ public final class GetPostResponse {
       String representativeImageKey,
       int commentCount,
       int reactionCount,
-      List<PostReactionSummaryResponse> reactionSummaries,
       boolean pinned,
       Instant fixedUntil,
       Instant createdAt,
-      Instant updatedAt,
-      PageResult<GetCommentResponse> comments) {
+      Instant updatedAt) {
     this.id = id;
     this.userSub = userSub;
     this.title = title;
@@ -59,27 +52,13 @@ public final class GetPostResponse {
     this.representativeImageKey = representativeImageKey;
     this.commentCount = commentCount;
     this.reactionCount = reactionCount;
-    this.reactionSummaries =
-        reactionSummaries == null ? List.of() : List.copyOf(reactionSummaries);
     this.pinned = pinned;
     this.fixedUntil = PostResponseSupport.isoInstant(fixedUntil);
     this.createdAt = PostResponseSupport.isoInstant(createdAt);
     this.updatedAt = PostResponseSupport.isoInstant(updatedAt);
-    this.comments = comments == null ? PageResult.empty() : comments;
   }
 
   public static GetPostResponse from(Post post) {
-    return from(post, PageResult.empty(), List.of());
-  }
-
-  public static GetPostResponse from(Post post, PageResult<Comment> comments) {
-    return from(post, comments, List.of());
-  }
-
-  public static GetPostResponse from(
-      Post post,
-      PageResult<Comment> comments,
-      List<PostReactionSummaryResponse> reactionSummaries) {
     if (post == null) return null;
     return GetPostResponse.builder()
         .id(post.getId())
@@ -93,18 +72,10 @@ public final class GetPostResponse {
         .representativeImageKey(post.getRepresentativeImageKey())
         .commentCount(post.getCommentCount())
         .reactionCount(post.getReactionCount())
-        .reactionSummaries(reactionSummaries)
         .pinned(post.isPinned())
         .fixedUntil(post.getFixedUntil())
         .createdAt(post.getCreatedAt())
         .updatedAt(post.getUpdatedAt())
-        .comments(toCommentResponsePage(comments))
         .build();
-  }
-
-  private static PageResult<GetCommentResponse> toCommentResponsePage(
-      PageResult<Comment> comments) {
-    if (comments == null) return PageResult.empty();
-    return comments.mapItems(GetCommentResponse::from);
   }
 }

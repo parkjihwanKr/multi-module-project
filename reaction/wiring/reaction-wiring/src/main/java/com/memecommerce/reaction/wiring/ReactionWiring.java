@@ -1,10 +1,20 @@
 package com.memecommerce.reaction.wiring;
 
 import com.memecommerce.comment.port.export.CommentCommandOutboundPortV1;
+import com.memecommerce.comment.infra.export.CommentCommandOutboundPortImplV1;
+import com.memecommerce.comment.infra.export.CommentQueryOutboundPortImplV1;
+import com.memecommerce.comment.infra.repository.CommentQueryRepositoryImplV1;
+import com.memecommerce.comment.infra.repository.CommentTxnRepositoryImplV1;
+import com.memecommerce.comment.infra.validator.CommentValidator;
 import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
-import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.memeemoji.port.export.service.MemeEmojiQueryOutboundPortV1;
+import com.memecommerce.emoji.wiring.export.EmojiExportWiring;
+import com.memecommerce.memeemoji.wiring.export.MemeEmojiExportWiring;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
+import com.memecommerce.post.infra.export.PostCommandOutboundPortImplV1;
+import com.memecommerce.post.infra.export.PostQueryOutboundPortImplV1;
+import com.memecommerce.post.infra.repository.PostQueryRepositoryImplV1;
+import com.memecommerce.post.infra.repository.PostTxnRepositoryImplV1;
+import com.memecommerce.post.infra.validator.PostValidator;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
 import com.memecommerce.reaction.app.ReactionApplicationServiceImplV1;
 import com.memecommerce.reaction.app.ReactionCleanupApplicationServiceImplV1;
@@ -27,7 +37,7 @@ import com.memecommerce.reaction.port.respository.ReactionQueryRepositoryV1;
 import com.memecommerce.reaction.port.respository.ReactionTxnRepositoryV1;
 import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
 import com.memecommerce.reaction.port.service.ReactionTxnServiceV1;
-import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -45,6 +55,14 @@ public class ReactionWiring {
       Optional.ofNullable(System.getenv("REACTION_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
           .orElse("memeowhub-reactions");
+  private static final String POST_TABLE =
+      Optional.ofNullable(System.getenv("POST_TABLE"))
+          .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
+          .orElse("memeowhub-posts");
+  private static final String COMMENT_TABLE =
+      Optional.ofNullable(System.getenv("COMMENT_TABLE"))
+          .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
+          .orElse("memeowhub-comments");
   private static volatile DynamoDbClient cachedDdbClient;
   private static volatile SdkHttpClient cachedDdbHttpClient;
   private static volatile ReactionFactory cachedFactory;
@@ -185,14 +203,7 @@ public class ReactionWiring {
     }
   }
 
-  public static ReactionApplicationServiceV1 applicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      PostQueryOutboundPortV1 postQueryOutboundPort,
-      PostCommandOutboundPortV1 postCommandOutboundPort,
-      CommentQueryOutboundPortV1 commentQueryOutboundPort,
-      CommentCommandOutboundPortV1 commentCommandOutboundPort,
-      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
-      EmojiQueryOutboundPortV1 emojiQueryOutboundPort) {
+  public static ReactionApplicationServiceV1 applicationService() {
     ReactionApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -201,18 +212,18 @@ public class ReactionWiring {
         cachedApplicationService =
             new ReactionApplicationServiceImplV1(
                 policies(),
-                userQueryOutboundPort,
-                postQueryOutboundPort,
-                postCommandOutboundPort,
-                commentQueryOutboundPort,
-                commentCommandOutboundPort,
-                memeEmojiQueryOutboundPort,
-                emojiQueryOutboundPort,
+                UserExportWiring.useOutboundPort(ddbClient()),
+                postQueryOutboundPort(),
+                postCommandOutboundPort(),
+                commentQueryOutboundPort(),
+                commentCommandOutboundPort(),
+                MemeEmojiExportWiring.outboundPort(ddbClient()),
+                EmojiExportWiring.queryOutboundPort(ddbClient()),
                 queryService(),
                 txnService(),
                 compensateApplicationService(
-                    postCommandOutboundPort,
-                    commentCommandOutboundPort));
+                    postCommandOutboundPort(),
+                    commentCommandOutboundPort()));
       }
       return cachedApplicationService;
     }
@@ -260,5 +271,26 @@ public class ReactionWiring {
         .apiCallTimeout(Duration.ofSeconds(3))
         .retryPolicy(RetryPolicy.builder().numRetries(1).build())
         .build();
+  }
+
+  private static PostQueryOutboundPortV1 postQueryOutboundPort() {
+    return new PostQueryOutboundPortImplV1(
+        new PostQueryRepositoryImplV1(ddbClient(), POST_TABLE, new PostValidator()));
+  }
+
+  private static PostCommandOutboundPortV1 postCommandOutboundPort() {
+    return new PostCommandOutboundPortImplV1(
+        new PostTxnRepositoryImplV1(ddbClient(), POST_TABLE, new PostValidator()));
+  }
+
+  private static CommentQueryOutboundPortV1 commentQueryOutboundPort() {
+    return new CommentQueryOutboundPortImplV1(
+        new CommentQueryRepositoryImplV1(ddbClient(), COMMENT_TABLE, new CommentValidator()));
+  }
+
+  private static CommentCommandOutboundPortV1 commentCommandOutboundPort() {
+    return new CommentCommandOutboundPortImplV1(
+        clock(),
+        new CommentTxnRepositoryImplV1(ddbClient(), COMMENT_TABLE, new CommentValidator()));
   }
 }

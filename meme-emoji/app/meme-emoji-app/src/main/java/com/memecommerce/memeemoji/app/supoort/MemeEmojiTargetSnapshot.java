@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.app.supoort;
 
-import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
+import com.memecommerce.emoji.port.export.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import java.util.Objects;

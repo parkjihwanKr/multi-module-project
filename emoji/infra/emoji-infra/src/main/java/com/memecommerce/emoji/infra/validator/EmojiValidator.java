@@ -5,7 +5,7 @@ import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiPackRefundReason;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
-import com.memecommerce.emoji.infra.constants.EmojiDdbConstants;
+import com.memecommerce.emoji.infra.ddb.schema.EmojiDdbSchema;
 import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
@@ -24,24 +24,24 @@ public class EmojiValidator {
   public void validateCreate(EmojiPack emojiPack, String catalogPayloadToJson, Instant now) {
     requireNonNull("emojiPack", emojiPack);
     validateId(emojiPack.getId());
-    requireNonBlank(EmojiDdbConstants.OWNER_SUB, emojiPack.getOwnerSub());
-    requireNonBlank(EmojiDdbConstants.NAME, emojiPack.getName());
-    requireNonNull(EmojiDdbConstants.CREATED_AT, emojiPack.getCreatedAt());
-    requireNonNull(EmojiDdbConstants.UPDATED_AT, emojiPack.getUpdatedAt());
-    requireNonNull(EmojiDdbConstants.VER, emojiPack.getVer());
-    requireNonNull(EmojiDdbConstants.STATUS, emojiPack.getStatus());
-    requirePositive(EmojiDdbConstants.VER, emojiPack.getVer());
+    requireNonBlank(EmojiDdbSchema.FIELD_OWNER_SUB, emojiPack.getOwnerSub());
+    requireNonBlank(EmojiDdbSchema.FIELD_NAME, emojiPack.getName());
+    requireNonNull(EmojiDdbSchema.FIELD_CREATED_AT, emojiPack.getCreatedAt());
+    requireNonNull(EmojiDdbSchema.FIELD_UPDATED_AT, emojiPack.getUpdatedAt());
+    requireNonNull(EmojiDdbSchema.FIELD_VER, emojiPack.getVer());
+    requireNonNull(EmojiDdbSchema.FIELD_STATUS, emojiPack.getStatus());
+    requirePositive(EmojiDdbSchema.FIELD_VER, emojiPack.getVer());
 
     requireText("catalogPayloadToJson", catalogPayloadToJson);
     requireNonNull("now", now);
   }
 
   public void validateId(String id) {
-    requireNonBlank(EmojiDdbConstants.ID, id);
+    requireNonBlank(EmojiDdbSchema.FIELD_ID, id);
   }
 
   public void validateOwnerSub(String ownerSub) {
-    requireNonBlank(EmojiDdbConstants.OWNER_SUB, ownerSub);
+    requireNonBlank(EmojiDdbSchema.FIELD_OWNER_SUB, ownerSub);
   }
 
   public void validateFindByIds(Set<String> ids) {
@@ -57,15 +57,15 @@ public class EmojiValidator {
     requireNonNull("pageRequest.size", size);
     requirePositive("pageRequest.size", size.longValue());
     if (query.isMine()) {
-      requireNonBlank(EmojiDdbConstants.OWNER_SUB, query.getOwnerSub());
+      requireNonBlank(EmojiDdbSchema.FIELD_OWNER_SUB, query.getOwnerSub());
     }
   }
 
   public void validatePatch(PatchEmojiPackCommand command, Instant now) {
     requireNonNull("patchEmojiPackCommand", command);
     validateId(command.getId());
-    requireNonBlank(EmojiDdbConstants.OWNER_SUB, command.getOwnerSub());
-    requireNonBlank(EmojiDdbConstants.NAME, command.getName());
+    requireNonBlank(EmojiDdbSchema.FIELD_OWNER_SUB, command.getOwnerSub());
+    requireNonBlank(EmojiDdbSchema.FIELD_NAME, command.getName());
     requireNonNull("emojiImageRefList", command.getEmojiImageRefList());
     if (command.getEmojiImageRefList().isEmpty()) {
       throw new EmojiCustomException(
@@ -152,7 +152,7 @@ public class EmojiValidator {
     requireNonNull("command", command);
     validateId(command.getId());
     requirePositive("expectedVer", command.getExpectedVer());
-    requireNonBlank(EmojiDdbConstants.REFUND_REASON, command.getReasonCode());
+    requireNonBlank(EmojiDdbSchema.FIELD_REFUND_REASON, command.getReasonCode());
     EmojiPackRefundReason.fromCode(command.getReasonCode());
     requireNonNull("now", now);
   }
@@ -160,8 +160,8 @@ public class EmojiValidator {
   public void validatePatchImage(PatchEmojiPackImageCommand command, Instant now){
     requireNonNull("patchEmojiPackImageCommand", command);
     requireNonBlank("emojiPackId", command.getEmojiPackId());
-    requireNonBlank(EmojiDdbConstants.OWNER_SUB, command.getOwnerSub());
-    requireNonBlank(EmojiDdbConstants.NAME, command.getName());
+    requireNonBlank(EmojiDdbSchema.FIELD_OWNER_SUB, command.getOwnerSub());
+    requireNonBlank(EmojiDdbSchema.FIELD_NAME, command.getName());
     requireNonBlank("emojiImageId", command.getEmojiImageId());
     requireNonNull("emojiImageRefList", command.getEmojiImageRefList());
     if (command.getEmojiImageRefList().isEmpty()) {
@@ -178,7 +178,7 @@ public class EmojiValidator {
       Instant now) {
     requireNonNull("replacePrimaryEmojiImageCommand", command);
     requireNonBlank("emojiPackId", command.getEmojiPackId());
-    requireNonBlank(EmojiDdbConstants.OWNER_SUB, command.getOwnerSub());
+    requireNonBlank(EmojiDdbSchema.FIELD_OWNER_SUB, command.getOwnerSub());
     requireNonBlank("emojiImageId", command.getEmojiImageId());
     requireNonNull("emojiImageRefList", command.getEmojiImageRefList());
     if (command.getEmojiImageRefList().isEmpty()) {

@@ -2,6 +2,7 @@ package com.memecommerce.emoji.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.commerce.catalog.outbox.wiring.CommerceCatalogOutboxWiring;
 import com.memecommerce.commerce.metric.wiring.export.CommerceMetricExportWiring;
 import com.memecommerce.emoji.app.CreateEmojiApplicationServiceImplV1;
 import com.memecommerce.emoji.app.DeleteEmojiApplicationServiceImplV1;
@@ -26,7 +27,6 @@ import com.memecommerce.emoji.app.policy.softdelete.SoftDeleteEmojiPolicy;
 import com.memecommerce.emoji.app.policy.softdelete.SoftDeleteEmojiPolicyImplV1;
 import com.memecommerce.emoji.domain.factory.EmojiFactory;
 import com.memecommerce.emoji.infra.codec.EmojiCursorCodec;
-import com.memecommerce.emoji.infra.export.EmojiQueryOutboundPortImplV1;
 import com.memecommerce.emoji.infra.repository.EmojiQueryRepositoryImplV2;
 import com.memecommerce.emoji.infra.repository.EmojiTxnRepositoryImplV1;
 import com.memecommerce.emoji.infra.service.EmojiQueryServiceImplV1;
@@ -38,19 +38,24 @@ import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.app.GetEmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.app.PatchEmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.app.RefundEmojiApplicationServiceV1;
-import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.emoji.port.repository.EmojiQueryRepositoryV2;
-import com.memecommerce.emoji.port.repository.EmojiTxnRepositoryV1;
 import com.memecommerce.emoji.port.service.EmojiQueryServiceV1;
 import com.memecommerce.emoji.port.service.EmojiTxnServiceV1;
 import com.memecommerce.file.port.export.service.FileOutboundPortV1;
+import com.memecommerce.file.wiring.export.FileExportWiring;
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.payment.port.export.service.PaymentOutboundPortV1;
-import com.memecommerce.platform.aws.ddb.AwsClients;
+import com.memecommerce.payment.wiring.export.PaymentExportWiring;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.core.retry.RetryPolicy;
+import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class EmojiWiring {
@@ -63,13 +68,10 @@ public class EmojiWiring {
       = Optional.ofNullable(System.getenv("COMMERCE_CATALOG_OUTBOX_TABLE"))
       .orElse("memeowhub-catalog-outbox");
 
-  private static volatile DynamoDbClient cachedDdb;
   private static volatile EmojiFactory cachedFactory;
   private static volatile EmojiValidator cachedValidator;
   private static volatile ObjectMapper cachedObjectMapper;
   private static volatile EmojiCursorCodec emojiCursorCodec;
-  private static volatile EmojiQueryRepositoryV2 cachedQueryRepository;
-  private static volatile EmojiTxnRepositoryV1 cachedTxnRepository;
   private static volatile EmojiQueryServiceV1 cachedQueryService;
   private static volatile EmojiTxnServiceV1 cachedCommandService;
   private static volatile EmojiApplicationServiceV1 cachedApplicationService;
@@ -78,7 +80,6 @@ public class EmojiWiring {
   private static volatile PatchEmojiApplicationServiceV1 cachedPatchApplicationService;
   private static volatile DeleteEmojiApplicationServiceV1 cachedDeleteApplicationService;
   private static volatile RefundEmojiApplicationServiceV1 cachedRefundApplicationService;
-  private static volatile EmojiQueryOutboundPortV1 cachedQueryOutboundPort;
   private static volatile PatchEmojiPolicy cachedPatchEmojiPolicy;
   private static volatile PatchEmojiImagePolicy cachedPatchEmojiImagePolicy;
   private static volatile ApproveEmojiPolicy cachedApproveEmojiPolicy;
@@ -87,17 +88,53 @@ public class EmojiWiring {
   private static volatile ReplacePrimaryEmojiImagePolicy cachedReplacePrimaryEmojiImagePolicy;
   private static volatile RefundEmojiPolicy cachedRefundEmojiPolicy;
   private static volatile EmojiPolicies cachedPolicies;
-
-  private static DynamoDbClient ddb() {
-    DynamoDbClient local = cachedDdb;
-    if (local != null) return local;
+  private static volatile DynamoDbClient cachedDdbClient;
+  private static volatile SdkHttpClient cachedDdbHttpClient;
+  private static volatile EmojiQueryRepositoryImplV2 cachedQueryRepository;
+  private static volatile EmojiTxnRepositoryImplV1 cachedTxnRepository;
+  private static DynamoDbClient ddbClient() {
+    DynamoDbClient local = cachedDdbClient;
+    if (local != null) {
+      return local;
+    }
 
     synchronized (EmojiWiring.class) {
-      if (cachedDdb == null) {
-        cachedDdb = AwsClients.DDB;
+      if (cachedDdbClient == null) {
+        cachedDdbClient =
+            DynamoDbClient.builder()
+                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
+                .httpClient(ddbHttpClient())
+                .overrideConfiguration(ddbOverrides())
+                .build();
       }
-      return cachedDdb;
+      return cachedDdbClient;
     }
+  }
+
+  private static SdkHttpClient ddbHttpClient() {
+    SdkHttpClient local = cachedDdbHttpClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (EmojiWiring.class) {
+      if (cachedDdbHttpClient == null) {
+        cachedDdbHttpClient =
+            UrlConnectionHttpClient.builder()
+                .connectionTimeout(Duration.ofMillis(250))
+                .socketTimeout(Duration.ofMillis(800))
+                .build();
+      }
+      return cachedDdbHttpClient;
+    }
+  }
+
+  private static ClientOverrideConfiguration ddbOverrides() {
+    return ClientOverrideConfiguration.builder()
+        .apiCallAttemptTimeout(Duration.ofMillis(800))
+        .apiCallTimeout(Duration.ofSeconds(3))
+        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
+        .build();
   }
 
   private static final Clock UTC_CLOCK = Clock.systemUTC();
@@ -153,15 +190,15 @@ public class EmojiWiring {
     }
   }
 
-  public static EmojiQueryRepositoryV2 queryRepository() {
-    EmojiQueryRepositoryV2 local = cachedQueryRepository;
+  private static EmojiQueryRepositoryImplV2 queryRepository() {
+    EmojiQueryRepositoryImplV2 local = cachedQueryRepository;
     if (local != null) return local;
 
     synchronized (EmojiWiring.class) {
       if (cachedQueryRepository == null) {
         cachedQueryRepository = new EmojiQueryRepositoryImplV2(
             EMOJIS_TABLE,
-            ddb(),
+            ddbClient(),
             cursorCodec(),
             validator());
       }
@@ -169,20 +206,20 @@ public class EmojiWiring {
     }
   }
 
-  public static EmojiTxnRepositoryV1 txnRepository() {
-    EmojiTxnRepositoryV1 local = cachedTxnRepository;
+  private static EmojiTxnRepositoryImplV1 txnRepository() {
+    EmojiTxnRepositoryImplV1 local = cachedTxnRepository;
     if (local != null) return local;
 
     synchronized (EmojiWiring.class) {
       if (cachedTxnRepository == null) {
         cachedTxnRepository = new EmojiTxnRepositoryImplV1(
-            EMOJIS_TABLE, COMMERCE_CATALOG_OUTBOX_TABLE, ddb(), validator());
+            EMOJIS_TABLE, COMMERCE_CATALOG_OUTBOX_TABLE, ddbClient(), validator());
       }
       return cachedTxnRepository;
     }
   }
 
-  public static EmojiQueryServiceV1 queryService() {
+  private static EmojiQueryServiceV1 queryService() {
     EmojiQueryServiceV1 local = cachedQueryService;
     if (local != null) return local;
 
@@ -194,7 +231,7 @@ public class EmojiWiring {
     }
   }
 
-  public static EmojiTxnServiceV1 commandService() {
+  private static EmojiTxnServiceV1 commandService() {
     EmojiTxnServiceV1 local = cachedCommandService;
     if (local != null) return local;
 
@@ -206,18 +243,6 @@ public class EmojiWiring {
           factory(),
           txnRepository());
       return cachedCommandService;
-    }
-  }
-
-  public static EmojiQueryOutboundPortV1 queryOutboundPort() {
-    EmojiQueryOutboundPortV1 local = cachedQueryOutboundPort;
-    if (local != null) return local;
-
-    synchronized (EmojiWiring.class) {
-      if (cachedQueryOutboundPort != null) return cachedQueryOutboundPort;
-
-      cachedQueryOutboundPort = new EmojiQueryOutboundPortImplV1(queryRepository());
-      return cachedQueryOutboundPort;
     }
   }
 
@@ -326,7 +351,7 @@ public class EmojiWiring {
     }
   }
 
-  public static CreateEmojiApplicationServiceV1 createApplicationService(
+  private static CreateEmojiApplicationServiceV1 createApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
       FileOutboundPortV1 fileOutboundPort,
       CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort) {
@@ -346,7 +371,7 @@ public class EmojiWiring {
     }
   }
 
-  public static GetEmojiApplicationServiceV1 getApplicationService() {
+  private static GetEmojiApplicationServiceV1 getApplicationService() {
     GetEmojiApplicationServiceV1 local = cachedGetApplicationService;
     if (local != null) return local;
 
@@ -361,7 +386,7 @@ public class EmojiWiring {
     }
   }
 
-  public static PatchEmojiApplicationServiceV1 patchApplicationService(
+  private static PatchEmojiApplicationServiceV1 patchApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
       FileOutboundPortV1 fileOutboundPort,
       NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
@@ -384,7 +409,7 @@ public class EmojiWiring {
     }
   }
 
-  public static DeleteEmojiApplicationServiceV1 deleteApplicationService(
+  private static DeleteEmojiApplicationServiceV1 deleteApplicationService(
       UserQueryOutboundPortV1 userQueryOutboundPort,
       CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort
   ) {
@@ -404,7 +429,7 @@ public class EmojiWiring {
     }
   }
 
-  public static RefundEmojiApplicationServiceV1 refundApplicationService(
+  private static RefundEmojiApplicationServiceV1 refundApplicationService(
       PaymentOutboundPortV1 paymentOutboundPort
   ) {
     RefundEmojiApplicationServiceV1 local = cachedRefundApplicationService;
@@ -422,18 +447,21 @@ public class EmojiWiring {
     }
   }
 
-  public static EmojiApplicationServiceV1 applicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      FileOutboundPortV1 fileOutboundPort,
-      NotificationCommandOutboundPortV1 notificationCommandOutboundPort,
-      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort,
-      PaymentOutboundPortV1 paymentOutboundPort
-  ) {
+  public static EmojiApplicationServiceV1 applicationService() {
     EmojiApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
     synchronized (EmojiWiring.class) {
       if (cachedApplicationService != null) return cachedApplicationService;
+      UserQueryOutboundPortV1 userQueryOutboundPort
+          = UserExportWiring.useOutboundPort(ddbClient());
+      FileOutboundPortV1 fileOutboundPort
+          = FileExportWiring.outboundPort();
+      CommerceCatalogOutboxOutboundPortV1 commerceCatalogOutboxOutboundPort
+          = CommerceCatalogOutboxWiring.outboundPort();
+      NotificationCommandOutboundPortV1 notificationCommandOutboundPort = null;
+      PaymentOutboundPortV1 paymentOutboundPort
+          = PaymentExportWiring.paymentOutboundPort(ddbClient());
 
       cachedApplicationService = new EmojiApplicationServiceImplV1(
           createApplicationService(

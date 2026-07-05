@@ -13,16 +13,16 @@ import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.post.api.converter.PostApiConverter;
 import com.memecommerce.post.port.app.PostApplicationServiceV1;
+import com.memecommerce.post.wiring.PostWiring;
 
 public class RestorePostHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
   private final PostApplicationServiceV1 postApplicationService;
 
   public RestorePostHandler() {
-    this(PlatformWiring.postApplicationService());
+    this(PostWiring.applicationService());
   }
 
   public RestorePostHandler(PostApplicationServiceV1 postApplicationService) {

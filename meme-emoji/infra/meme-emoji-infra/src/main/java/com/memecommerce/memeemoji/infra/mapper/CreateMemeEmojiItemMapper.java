@@ -1,6 +1,7 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
+import com.memecommerce.memeemoji.infra.ddb.mapper.MemeEmojiItemMapper;
 import com.memecommerce.memeemoji.infra.ddb.schema.MemeEmojiDdbSchema;
 import java.util.LinkedHashMap;
 import java.util.Map;

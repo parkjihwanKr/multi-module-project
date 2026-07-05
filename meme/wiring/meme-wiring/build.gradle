@@ -5,6 +5,7 @@ dependencies {
     implementation project(":meme:infra:meme-infra")
 
     implementation project(":user:port:user-export")
+    implementation project(":user:wiring:user-export-wiring")
     implementation project(":platform:json")
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")

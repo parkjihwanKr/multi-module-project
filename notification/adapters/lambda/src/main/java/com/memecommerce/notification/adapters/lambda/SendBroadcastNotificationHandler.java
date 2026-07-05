@@ -11,6 +11,7 @@ import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.api.response.StandardResponse;
+import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.notification.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notification.port.usecase.response.SendBroadcastResponse;
@@ -33,6 +34,10 @@ public class SendBroadcastNotificationHandler
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
   private static final Validator VALIDATOR =
       Validation.buildDefaultValidatorFactory().getValidator();
+
+  public SendBroadcastNotificationHandler(){
+    this(NotificationWiring.applicationService());
+  }
 
   public SendBroadcastNotificationHandler(
       NotificationApplicationServiceV1 notificationApplicationService){

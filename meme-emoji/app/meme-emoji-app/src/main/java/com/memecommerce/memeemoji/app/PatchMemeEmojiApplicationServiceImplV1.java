@@ -4,8 +4,8 @@ import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutbo
 import com.memecommerce.commerce.catalog.outbox.port.usecase.command.SerializeProductCatalogCommand;
 import com.memecommerce.common.contract.response.UseCaseSupport;
 import com.memecommerce.common.domain.catalog.CatalogTag;
-import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
+import com.memecommerce.emoji.port.export.service.EmojiQueryOutboundPortV1;
+import com.memecommerce.emoji.port.export.snapshot.EmojiPackSnapshot;
 import com.memecommerce.file.port.export.service.FileOutboundPortV1;
 import com.memecommerce.file.port.export.snapshot.FileSnapshot;
 import com.memecommerce.file.port.export.usecase.command.memeemoji.DeleteMemeEmojiImageCommand;

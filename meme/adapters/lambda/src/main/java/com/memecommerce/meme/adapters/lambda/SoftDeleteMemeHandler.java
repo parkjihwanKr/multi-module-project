@@ -6,15 +6,15 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.usecase.request.DeleteMemeRequest;
-import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.meme.wiring.MemeWiring;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 
 // Lambda Func name : soft-delete-meme-adapters-${DeployEnv}
@@ -26,7 +26,7 @@ public class SoftDeleteMemeHandler
   private final MemeApplicationServiceV1 memeApplicationService;
 
   public SoftDeleteMemeHandler() {
-    this(PlatformWiring.memeApplicationService());
+    this(MemeWiring.applicationService());
   }
 
   public SoftDeleteMemeHandler(MemeApplicationServiceV1 memeApplicationService) {

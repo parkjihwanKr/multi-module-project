@@ -9,14 +9,14 @@ import com.memecommerce.commerce.catalog.api.parser.CatalogSearchQueryParamParse
 import com.memecommerce.commerce.catalog.port.app.CommerceCatalogApplicationServiceV1;
 import com.memecommerce.commerce.catalog.port.usecase.request.SearchCatalogsRequest;
 import com.memecommerce.commerce.catalog.port.usecase.response.SearchCatalogsResponse;
+import com.memecommerce.commerce.catalog.wiring.CatalogWiring;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Map;
 
 /**
@@ -36,7 +36,7 @@ public final class SearchCommerceCatalogHandler
   private final CommerceCatalogApplicationServiceV1 applicationService;
 
   public SearchCommerceCatalogHandler(){
-    this(PlatformWiring.catalogApplicationService());
+    this(CatalogWiring.applicationService());
   }
 
   public SearchCommerceCatalogHandler(CommerceCatalogApplicationServiceV1 applicationService){

@@ -1,6 +1,6 @@
 package com.memecommerce.memeemoji.app;
 
-import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
+import com.memecommerce.emoji.port.export.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.usecase.snapshot.MemeSnapshot;
 import com.memecommerce.memeemoji.app.notification.MemeEmojiCreateDraftNotificationSender;
 import com.memecommerce.memeemoji.app.notification.MemeEmojiDraftDecisionNotificationSender;

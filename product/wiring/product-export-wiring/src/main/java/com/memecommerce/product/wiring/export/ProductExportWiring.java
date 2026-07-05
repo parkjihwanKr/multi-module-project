@@ -90,6 +90,11 @@ public class ProductExportWiring {
     }
   }
 
+  public static ProductQueryOutboundPortV1 queryOutboundPort(DynamoDbClient dynamoDbClient) {
+    return new ProductQueryOutboundPortImplV1(
+        new ProductSnapshotDdbOutboundAdapterImplV1(dynamoDbClient, PRODUCT_TABLE, outboundValidator()));
+  }
+
   public static ProductCommandOutboundPortV1 commandOutboundPort() {
     ProductCommandOutboundPortV1 local = cachedCommandOutboundPort;
     if (local != null) return local;

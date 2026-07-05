@@ -5,13 +5,13 @@ import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.entity.EmojiPackStatus;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
-import com.memecommerce.emoji.infra.constants.EmojiDdbExpressions;
-import com.memecommerce.emoji.infra.constants.EmojiDdbSchema;
+import com.memecommerce.emoji.infra.ddb.constants.EmojiDdbExpressions;
+import com.memecommerce.emoji.infra.ddb.mapper.EmojiItemMapper;
+import com.memecommerce.emoji.infra.ddb.schema.EmojiDdbSchema;
+import com.memecommerce.emoji.infra.ddb.support.EmojiRepositorySupport;
 import com.memecommerce.emoji.infra.mapper.EmojiCatalogOutboxPutMapper;
-import com.memecommerce.emoji.infra.mapper.EmojiItemMapper;
 import com.memecommerce.emoji.infra.mapper.EmojiTxnRequestMapper;
 import com.memecommerce.emoji.infra.validator.EmojiValidator;
-import com.memecommerce.emoji.port.repository.EmojiTxnRepositoryV1;
 import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackImageCommand;
 import com.memecommerce.emoji.port.usecase.command.PatchEmojiPackTxnCommand;
@@ -28,13 +28,13 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.Put;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
-import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
+import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
 
-public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
+public class EmojiTxnRepositoryImplV1 {
 
   private final String emojiTable;
   private final String commerceCatalogOutboxTable;
@@ -55,7 +55,7 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
     this.validator = Objects.requireNonNull(validator, "validator must not be null");
   }
 
-  @Override
+  
   public void create(EmojiPack emojiPack, String catalogPayload, Instant now) {
     validator.validateCreate(emojiPack, catalogPayload, now);
 
@@ -73,7 +73,7 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
             .build());
   }
 
-  @Override
+  
   public PatchEmojiPackTxnResult patch(PatchEmojiPackTxnCommand command, Instant now) {
     validator.validateTxnPatch(command, now);
 
@@ -99,7 +99,7 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
     return PatchEmojiPackTxnResult.of(command.getId(), nextVer, now);
   }
 
-  @Override
+  
   public ApproveEmojiTxnResult approve(ApproveEmojiPackCommand command, Instant now) {
     validator.validateApprove(command, now);
 
@@ -119,7 +119,7 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
         now);
   }
 
-  @Override
+  
   public EmojiImageRef patchImage(PatchEmojiPackImageCommand command, Instant now) {
     validator.validatePatchImage(command, now);
 
@@ -141,7 +141,7 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
         command.getEmojiImageId());
   }
 
-  @Override
+  
   public EmojiImageRef replacePrimaryImage(
       ReplacePrimaryEmojiImageCommand command,
       Instant now
@@ -169,7 +169,7 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
         command.getEmojiImageId());
   }
 
-  @Override
+  
   public void softDelete(SoftDeleteEmojiPackTxnCommand command, Instant now) {
     validator.validateSoftDelete(command.getId(), now);
 
@@ -190,7 +190,7 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
             .build());
   }
 
-  @Override
+  
   public void restore(SoftDeleteEmojiPackTxnCommand command, Instant now) {
     validator.validateSoftDelete(command.getId(), now);
 
@@ -211,7 +211,7 @@ public class EmojiTxnRepositoryImplV1 implements EmojiTxnRepositoryV1 {
             .build());
   }
 
-  @Override
+  
   public EmojiPack refund(RefundEmojiCommand command, Instant now) {
     validator.validateRefund(command, now);
 

@@ -5,10 +5,10 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse.BatchItemFailure;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.reaction.adapters.lambda.converter.CommentReactionCleanupConsumeConverter;
 import com.memecommerce.reaction.port.app.ReactionCleanupApplicationServiceV1;
 import com.memecommerce.reaction.port.usecase.sqs.event.CommentReactionCleanupQueueMessage;
+import com.memecommerce.reaction.wiring.ReactionWiring;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -19,7 +19,7 @@ public class CommentReactionCleanupConsumerHandler
   private final ReactionCleanupApplicationServiceV1 reactionCleanupApplicationService;
 
   public CommentReactionCleanupConsumerHandler() {
-    this(PlatformWiring.reactionCleanupApplicationService());
+    this(ReactionWiring.cleanupApplicationService());
   }
 
   public CommentReactionCleanupConsumerHandler(

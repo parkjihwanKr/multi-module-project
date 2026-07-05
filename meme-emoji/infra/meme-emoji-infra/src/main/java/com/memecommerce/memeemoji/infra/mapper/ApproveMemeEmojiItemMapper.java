@@ -2,13 +2,13 @@ package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiApprovalActor;
 import com.memecommerce.memeemoji.infra.ddb.constants.MemeEmojiDdbExpressions;
+import com.memecommerce.memeemoji.infra.ddb.mapper.MemeEmojiItemMapper;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public final class ApproveMemeEmojiItemMapper extends MemeEmojiItemMapper {
-
   private ApproveMemeEmojiItemMapper() {}
 
   public static MemeEmojiUpdateExpression toExpression(

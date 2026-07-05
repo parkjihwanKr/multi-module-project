@@ -5,7 +5,6 @@ import com.memecommerce.notification.domain.entity.Notification;
 import com.memecommerce.notification.domain.exception.NotificationCustomException;
 import com.memecommerce.notification.domain.exception.NotificationExceptionCode;
 import com.memecommerce.notification.port.app.NotificationApplicationServiceV1;
-import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notification.port.service.NotificationCommandServiceV1;
 import com.memecommerce.notification.port.service.NotificationQueryServiceV1;
 import com.memecommerce.notification.port.usecase.command.DeleteNotificationCommand;
@@ -26,7 +25,6 @@ public class NotificationApplicationServiceImplV1 implements NotificationApplica
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
   private final NotificationQueryServiceV1 notificationQueryService;
   private final NotificationCommandServiceV1 notificationCommandService;
-  private final NotificationCommandOutboundPortV1 notificationCommandOutboundPort;
 
   @Override
   public GetNotificationResponse get(GetNotificationRequest request) {
@@ -34,10 +32,6 @@ public class NotificationApplicationServiceImplV1 implements NotificationApplica
     Notification notification = getReadableNotificationOrThrow(request);
 
     boolean shouldMarkRead = notification.getReadAt() == null && !notification.isDeleted();
-//    if (shouldMarkRead) {
-//      notificationEventApplicationService.publishOutbox(
-//          PublishNotificationOutboxToQueueCommand.markRead(List.of(notification.getId())));
-//    }
     return GetNotificationResponse.from(notification, shouldMarkRead);
   }
 
@@ -71,7 +65,7 @@ public class NotificationApplicationServiceImplV1 implements NotificationApplica
     userQueryOutboundPort.validateUserOrThrow(request.getSub());
 
     NotificationSnapshot snapshot =
-        notificationCommandOutboundPort.sendBroadcast(SendBroadcastCommand.from(request));
+        notificationCommandService.sendBroadcast(SendBroadcastCommand.from(request));
     return SendBroadcastResponse.from(snapshot, request.getBroadcastId());
   }
 

@@ -7,19 +7,19 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.commerce.catalog.api.converter.CommerceCatalogApiConverter;
 import com.memecommerce.commerce.catalog.port.app.CommerceCatalogApplicationServiceV1;
 import com.memecommerce.commerce.catalog.port.usecase.response.GetCommerceCatalogSummaryResponse;
+import com.memecommerce.commerce.catalog.wiring.CatalogWiring;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 
 // Lambda Func name : get-commerce-catalog-summary-page-adapters
@@ -30,7 +30,7 @@ public class GetCommerceCatalogSummaryPageHandler
   private final CommerceCatalogApplicationServiceV1 catalogApplicationService;
 
   public GetCommerceCatalogSummaryPageHandler() {
-    this(PlatformWiring.catalogApplicationService());
+    this(CatalogWiring.applicationService());
   }
 
   public GetCommerceCatalogSummaryPageHandler(CommerceCatalogApplicationServiceV1 catalogApplicationService) {

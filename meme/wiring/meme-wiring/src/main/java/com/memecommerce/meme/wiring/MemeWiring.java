@@ -15,15 +15,15 @@ import com.memecommerce.meme.port.repository.MemeAtomicRepositoryV1;
 import com.memecommerce.meme.port.repository.MemeQueryRepositoryV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.port.service.MemeQueryServiceV1;
-import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.json.JsonMapperFactory;
-import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.retry.RetryPolicy;
 import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
@@ -54,22 +54,6 @@ public class MemeWiring {
       throw new IllegalStateException("Missing required env: " + name);
     }
     return value.trim();
-  }
-
-  private static DynamoDbClient ddb() {
-    DynamoDbClient local = cachedDdb;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedDdb == null) {
-        cachedDdb = AwsClients.DDB;
-      }
-      return cachedDdb;
-    }
-  }
-
-  public static DynamoDbClient dynamoDbClient() {
-    return ddb();
   }
 
   public static String memesTableName() {
@@ -133,7 +117,7 @@ public class MemeWiring {
       if (cachedQueryRepository == null) {
         cachedQueryRepository =
             new MemeQueryRepositoryImplV1(
-                dynamoDbClient(),
+                ddbClient(),
                 memesTableName(),
                 objectMapper(),
                 validator());
@@ -151,7 +135,7 @@ public class MemeWiring {
         cachedAtomicRepository =
             new MemeAtomicRepositoryImplV1(
                 memesTableName(),
-                dynamoDbClient(),
+                ddbClient(),
                 validator());
       }
       return cachedAtomicRepository;
@@ -198,8 +182,7 @@ public class MemeWiring {
     }
   }
 
-  public static MemeApplicationServiceV1 applicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort) {
+  public static MemeApplicationServiceV1 applicationService() {
     MemeApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -208,7 +191,7 @@ public class MemeWiring {
         cachedApplicationService = new MemeApplicationServiceImplV1(
             queryService(),
             commandService(),
-            userQueryOutboundPort);
+            UserExportWiring.useOutboundPort(ddbClient()));
       }
       return cachedApplicationService;
     }

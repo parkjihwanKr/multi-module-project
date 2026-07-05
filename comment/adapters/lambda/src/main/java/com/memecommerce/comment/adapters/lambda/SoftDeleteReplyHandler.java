@@ -6,6 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.comment.api.converter.CommentApiConverter;
 import com.memecommerce.comment.port.app.ReplyApplicationServiceV1;
+import com.memecommerce.comment.wiring.CommentWiring;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
@@ -15,7 +16,6 @@ import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 
 /*
  * 라우트 경로 : PATCH /v1/comments/{commentId}/replies/{id}/soft-delete
@@ -27,7 +27,7 @@ public class SoftDeleteReplyHandler
   private final ReplyApplicationServiceV1 replyApplicationService;
 
   public SoftDeleteReplyHandler() {
-    this(PlatformWiring.replyApplicationService());
+    this(CommentWiring.replyApplicationService());
   }
 
   public SoftDeleteReplyHandler(ReplyApplicationServiceV1 replyApplicationService) {

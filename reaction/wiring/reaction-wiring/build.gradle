@@ -7,12 +7,20 @@ dependencies {
     implementation project(":reaction:domain:reaction-domain")
     implementation project(":reaction:infra:reaction-infra")
     implementation project(":reaction:port:reaction-port")
+
     implementation project(":post:port:post-port")
     implementation project(":comment:port:comment-port")
     implementation project(":meme-emoji:port:meme-emoji-export")
-    implementation project(":emoji:port:emoji-port")
+    implementation project(":emoji:port:emoji-export")
     implementation project(":user:port:user-export")
-    implementation project(":file:port:file-port")
+    implementation project(":file:port:file-export")
+    implementation project(":post:infra:post-infra")
+    implementation project(":comment:infra:comment-infra")
+    implementation project(":meme-emoji:wiring:meme-emoji-export-wiring")
+    implementation project(":emoji:wiring:emoji-export-wiring")
+    implementation project(":user:wiring:user-export-wiring")
+    implementation project(":file:wiring:file-export-wiring")
+
     implementation project(":common:utils")
 
     implementation platform("software.amazon.awssdk:bom:2.35.0")

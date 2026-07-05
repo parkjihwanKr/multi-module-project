@@ -7,21 +7,21 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.post.api.converter.PostApiConverter;
 import com.memecommerce.post.api.dto.PostRequestDto;
 import com.memecommerce.post.port.app.PostApplicationServiceV1;
 import com.memecommerce.post.port.usecase.response.PatchPostResponse;
+import com.memecommerce.post.wiring.PostWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
@@ -37,7 +37,7 @@ public class PatchPostHandler
       Validation.buildDefaultValidatorFactory().getValidator();
 
   public PatchPostHandler() {
-    this(PlatformWiring.postApplicationService());
+    this(PostWiring.applicationService());
   }
 
   public PatchPostHandler(PostApplicationServiceV1 postApplicationService) {

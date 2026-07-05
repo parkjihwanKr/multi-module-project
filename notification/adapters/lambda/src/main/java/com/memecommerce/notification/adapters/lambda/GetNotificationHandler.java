@@ -9,6 +9,7 @@ import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.common.api.response.StandardResponse;
+import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.notification.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notification.port.usecase.request.GetNotificationRequest;
@@ -27,6 +28,10 @@ public class GetNotificationHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final NotificationApplicationServiceV1 notificationApplicationService;
+
+  public GetNotificationHandler(){
+    this(NotificationWiring.applicationService());
+  }
 
   public GetNotificationHandler(NotificationApplicationServiceV1 notificationApplicationService){
     this.notificationApplicationService = notificationApplicationService;
