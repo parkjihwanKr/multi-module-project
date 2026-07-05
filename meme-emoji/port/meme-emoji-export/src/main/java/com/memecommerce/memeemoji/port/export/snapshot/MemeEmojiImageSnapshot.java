@@ -1,4 +1,4 @@
-package com.memecommerce.memeemoji.port.usecase.snapshot;
+package com.memecommerce.memeemoji.port.export.snapshot;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRefStatus;

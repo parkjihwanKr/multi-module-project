@@ -1,4 +1,4 @@
-package com.memecommerce.memeemoji.infra.constants;
+package com.memecommerce.memeemoji.infra.ddb.constants;
 
 final class MemeEmojiDdbTokens {
 

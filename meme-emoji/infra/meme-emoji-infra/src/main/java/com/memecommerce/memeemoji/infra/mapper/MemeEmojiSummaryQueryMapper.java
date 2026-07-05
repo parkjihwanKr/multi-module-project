@@ -1,7 +1,7 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
-import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbExpressions;
+import com.memecommerce.memeemoji.infra.ddb.constants.MemeEmojiDdbExpressions;
 import com.memecommerce.memeemoji.port.usecase.query.GetSummarizedMemeEmojiQuery;
 import java.util.Map;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;

@@ -19,7 +19,6 @@ import com.memecommerce.inventory.wiring.InventoryWiring;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.wiring.MemeWiring;
 import com.memecommerce.memeemoji.contract.app.MemeEmojiApplicationServiceV1;
-import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
 import com.memecommerce.notification.port.export.NotificationCommandOutboundPortV1;
 import com.memecommerce.notification.wiring.NotificationWiring;
@@ -122,7 +121,6 @@ public final class PlatformWiring {
   // Meme BC
   private static volatile MemeApplicationServiceV1 cachedMemeApplicationService;
   private static volatile MemeEmojiApplicationServiceV1 cachedMemeEmojiApplicationService;
-  private static volatile MemeEmojiQueryOutboundPortV1 cachedMemeEmojiQueryOutboundPort;
 
   // Emoji BC
   private static volatile EmojiApplicationServiceV1 cachedEmojiApplicationService;
@@ -158,18 +156,6 @@ public final class PlatformWiring {
         cachedMemeApplicationService = MemeWiring.applicationService(userQueryOutboundPort());
       }
       return cachedMemeApplicationService;
-    }
-  }
-
-  public static MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort() {
-    if (cachedMemeEmojiQueryOutboundPort != null)
-      return cachedMemeEmojiQueryOutboundPort;
-
-    synchronized (PlatformWiring.class) {
-      if (cachedMemeEmojiQueryOutboundPort == null) {
-        cachedMemeEmojiQueryOutboundPort = MemeEmojiWiring.queryOutboundPort();
-      }
-      return cachedMemeEmojiQueryOutboundPort;
     }
   }
 
@@ -248,7 +234,7 @@ public final class PlatformWiring {
                 fileOutboundPort(),
                 CommentWiring.queryService(),
                 reactionQueryService(),
-                memeEmojiQueryOutboundPort(),
+                null,
                 emojiQueryOutboundPort());
       }
       return cachedPostApplicationService;
@@ -348,7 +334,7 @@ public final class PlatformWiring {
                 PostWiring.commandOutboundPort(),
                 commentQueryOutboundPort(),
                 CommentWiring.commandOutboundPort(),
-                memeEmojiQueryOutboundPort(),
+                null,
                 emojiQueryOutboundPort());
       }
       return cachedReactionApplicationService;

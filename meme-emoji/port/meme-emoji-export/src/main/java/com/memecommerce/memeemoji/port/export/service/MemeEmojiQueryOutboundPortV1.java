@@ -1,7 +1,7 @@
-package com.memecommerce.memeemoji.port.export;
+package com.memecommerce.memeemoji.port.export.service;
 
-import com.memecommerce.memeemoji.port.usecase.snapshot.MemeEmojiImageSummarySnapshot;
-import com.memecommerce.memeemoji.port.usecase.snapshot.MemeEmojiPackSnapshot;
+import com.memecommerce.memeemoji.port.export.snapshot.MemeEmojiImageSummarySnapshot;
+import com.memecommerce.memeemoji.port.export.snapshot.MemeEmojiPackSnapshot;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

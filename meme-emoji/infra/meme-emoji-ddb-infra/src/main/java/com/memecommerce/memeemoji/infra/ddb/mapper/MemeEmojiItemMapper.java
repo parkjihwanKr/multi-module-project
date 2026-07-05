@@ -1,4 +1,4 @@
-package com.memecommerce.memeemoji.infra.mapper;
+package com.memecommerce.memeemoji.infra.ddb.mapper;
 
 import com.memecommerce.common.domain.catalog.CatalogTag;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiImageRef;

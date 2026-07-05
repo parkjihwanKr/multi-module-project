@@ -3,8 +3,7 @@ package com.memecommerce.reaction.wiring;
 import com.memecommerce.comment.port.export.CommentCommandOutboundPortV1;
 import com.memecommerce.comment.port.export.CommentQueryOutboundPortV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
-import com.memecommerce.platform.aws.ddb.AwsClients;
+import com.memecommerce.memeemoji.port.export.service.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
 import com.memecommerce.reaction.app.ReactionApplicationServiceImplV1;
@@ -30,7 +29,13 @@ import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
 import com.memecommerce.reaction.port.service.ReactionTxnServiceV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.core.retry.RetryPolicy;
+import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class ReactionWiring {
@@ -40,7 +45,8 @@ public class ReactionWiring {
       Optional.ofNullable(System.getenv("REACTION_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
           .orElse("memeowhub-reactions");
-
+  private static volatile DynamoDbClient cachedDdbClient;
+  private static volatile SdkHttpClient cachedDdbHttpClient;
   private static volatile ReactionFactory cachedFactory;
   private static volatile ReactionValidator cachedValidator;
   private static volatile ReactionTxnRepositoryV1 cachedTxnRepository;
@@ -55,10 +61,6 @@ public class ReactionWiring {
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
     return UTC_CLOCK;
-  }
-
-  public static DynamoDbClient dynamoDbClient() {
-    return AwsClients.DDB;
   }
 
   public static ReactionFactory factory() {
@@ -92,7 +94,7 @@ public class ReactionWiring {
     synchronized (ReactionWiring.class) {
       if (cachedQueryRepository == null) {
         cachedQueryRepository =
-            new ReactionQueryRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
+            new ReactionQueryRepositoryImplV1(ddbClient(), ENV_TABLE, validator());
       }
       return cachedQueryRepository;
     }
@@ -105,7 +107,7 @@ public class ReactionWiring {
     synchronized (ReactionWiring.class) {
       if (cachedTxnRepository == null) {
         cachedTxnRepository =
-            new ReactionTxnRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
+            new ReactionTxnRepositoryImplV1(ddbClient(), ENV_TABLE, validator());
       }
       return cachedTxnRepository;
     }
@@ -215,5 +217,48 @@ public class ReactionWiring {
       return cachedApplicationService;
     }
   }
+  private static DynamoDbClient ddbClient() {
+    DynamoDbClient local = cachedDdbClient;
+    if (local != null) {
+      return local;
+    }
 
+    synchronized (ReactionWiring.class) {
+      if (cachedDdbClient == null) {
+        cachedDdbClient =
+            DynamoDbClient.builder()
+                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
+                .httpClient(ddbHttpClient())
+                .overrideConfiguration(ddbOverrides())
+                .build();
+      }
+      return cachedDdbClient;
+    }
+  }
+
+  private static SdkHttpClient ddbHttpClient() {
+    SdkHttpClient local = cachedDdbHttpClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (ReactionWiring.class) {
+      if (cachedDdbHttpClient == null) {
+        cachedDdbHttpClient =
+            UrlConnectionHttpClient.builder()
+                .connectionTimeout(Duration.ofMillis(250))
+                .socketTimeout(Duration.ofMillis(800))
+                .build();
+      }
+      return cachedDdbHttpClient;
+    }
+  }
+
+  private static ClientOverrideConfiguration ddbOverrides() {
+    return ClientOverrideConfiguration.builder()
+        .apiCallAttemptTimeout(Duration.ofMillis(800))
+        .apiCallTimeout(Duration.ofSeconds(3))
+        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
+        .build();
+  }
 }

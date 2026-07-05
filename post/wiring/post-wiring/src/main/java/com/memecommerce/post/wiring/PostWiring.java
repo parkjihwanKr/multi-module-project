@@ -4,7 +4,7 @@ import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.file.port.export.service.FileOutboundPortV1;
-import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
+import com.memecommerce.memeemoji.port.export.service.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.post.app.PostApplicationServiceImplV1;
 import com.memecommerce.post.app.create.CreatePostApplicationServiceImplV1;

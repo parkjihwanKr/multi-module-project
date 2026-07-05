@@ -1,4 +1,4 @@
-package com.memecommerce.memeemoji.infra.constants;
+package com.memecommerce.memeemoji.infra.ddb.constants;
 
 import com.memecommerce.memeemoji.infra.ddb.schema.MemeEmojiDdbSchema;
 import java.util.LinkedHashMap;
