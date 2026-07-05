@@ -2,7 +2,6 @@ package com.memecommerce.promotion.api.dto;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -106,10 +105,6 @@ public class PromotionRequestDto {
     @NotBlank(message = "환불 사유는 필수입니다.")
     @Size(max = 32, message = "환불 사유는 32자 이하여야 합니다.")
     private String cancelReason;
-
-    @NotBlank(message = "idempotencyKey는 필수입니다.")
-    @Size(min = 8, max = 128, message = "idempotencyKey는 8자 이상 128자 이하여야 합니다.")
-    private String idempotencyKey;
   }
 
   @Getter

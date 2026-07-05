@@ -37,6 +37,7 @@ public class OrderConsumerOutboxProcessorServiceImplV1
     return ConsumeOrderOutboxMessageResult.builder()
         .outboxId(outboxId)
         .orderId(orderId)
+        .orderType(OrderMapAttr.s(payload, "orderType"))
         .targetType(OrderMapAttr.s(payload, "targetType"))
         .targetId(targetId(payload))
         .type(type)
@@ -45,6 +46,10 @@ public class OrderConsumerOutboxProcessorServiceImplV1
         .orderedSub(OrderMapAttr.s(payload, "orderedSub"))
         .reasonCode(OrderMapAttr.s(payload, "reasonCode"))
         .reservedQty(readQuantity(payload))
+        .amount(readAmount(payload))
+        .currency(OrderMapAttr.s(payload, "currency"))
+        .itemName(OrderMapAttr.s(payload, "itemName"))
+        .itemCoverImageKey(OrderMapAttr.s(payload, "itemCoverImageKey"))
         .inventoryAction(OrderMapAttr.s(payload, "inventoryAction"))
         .appliedDelta(OrderMapAttr.lng(payload, "appliedDelta"))
         .invRollbackFailed(OrderMapAttr.bool(payload, "invRollbackFailed"))
@@ -70,6 +75,10 @@ public class OrderConsumerOutboxProcessorServiceImplV1
   @Override
   public void markStatusIfAwaitingPayment(String orderId, String nextStatus) {
     adapter.markStatusIfAwaitingPayment(orderId, nextStatus);
+  }
+
+  public void createPaymentPendingOrder(ConsumeOrderOutboxMessageResult messageResult) {
+    adapter.createPaymentPendingOrder(messageResult, now());
   }
 
   private Map<String, Object> normalizePayload(Map<String, Object> envelope) {
@@ -109,6 +118,11 @@ public class OrderConsumerOutboxProcessorServiceImplV1
     if (quantity > 0L) return quantity;
     long productQty = OrderMapAttr.lng(payload, "productQty");
     return productQty > 0L ? productQty : null;
+  }
+
+  private Long readAmount(Map<String, Object> payload) {
+    long amount = OrderMapAttr.lng(payload, "amount");
+    return amount > 0L ? amount : null;
   }
 
   private String targetId(Map<String, Object> payload) {

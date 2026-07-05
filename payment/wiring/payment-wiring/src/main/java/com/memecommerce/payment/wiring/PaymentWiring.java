@@ -34,6 +34,7 @@ import com.memecommerce.payment.port.service.PaymentOutboxProcessorServiceV1;
 import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.json.JsonMapperFactory;
+import com.memecommerce.promotion.wiring.export.PromotionExportWiring;
 import com.memecommerce.reservation.wiring.event.export.InventoryReservationEventExportWiring;
 import java.time.Clock;
 import java.time.Duration;
@@ -430,6 +431,7 @@ public class PaymentWiring {
                 paymentProviderGatewayService(),
                 paymentCompensateApplicationService(),
                 OrderExportWiring::outboundPort,
+                PromotionExportWiring::outboxOutboundPort,
                 InventoryEventExportWiring::eventOutboundPort,
                 InventoryReservationEventExportWiring::eventOutboundPort,
                 EmojiEntitlementEventExportWiring::eventOutboundPort,

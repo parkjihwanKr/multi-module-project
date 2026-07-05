@@ -19,5 +19,4 @@ public interface ProductCommandServiceV1 {
   CreateTxnResult create(CreateTxnCommand txnCommand);
   PatchTxnResult patch(PatchTxnCommand txnCommand);
   PatchTagTxnResult patchTag(PatchProductTagsTxnCommand command);
-  long incrementViewCount(String id);
 }

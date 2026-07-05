@@ -85,10 +85,6 @@ public class PaymentExportWiring {
         .build();
   }
 
-  public static PaymentOutboundPortV1 paymentQueryOutboundPort() {
-    return paymentOutboundPort();
-  }
-
   public static PaymentOutboundPortV1 paymentOutboundPort() {
     PaymentOutboundPortV1 local = cachedPaymentOutboundPort;
     if (local != null) return local;

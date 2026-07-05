@@ -1,0 +1,17 @@
+dependencies {
+    implementation project(":promotion:contract:promotion-contract")
+    implementation project(":promotion:app:promotion-query-app")
+    implementation project(":promotion:domain:promotion-domain")
+    implementation project(":promotion:port:promotion-query-port")
+    implementation project(":promotion:infra:promotion-query-infra")
+
+    implementation project(":promotion:wiring:promotion-query-export-wiring")
+    implementation project(":user:port:user-export")
+    implementation project(":user:wiring:user-export-wiring")
+    implementation project(":commerce-metric:port:commerce-metric-export")
+    implementation project(":commerce-metric:wiring:commerce-metric-export-wiring")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

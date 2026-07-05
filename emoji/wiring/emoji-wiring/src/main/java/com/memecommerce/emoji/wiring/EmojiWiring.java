@@ -2,6 +2,7 @@ package com.memecommerce.emoji.wiring;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.commerce.catalog.outbox.port.export.CommerceCatalogOutboxOutboundPortV1;
+import com.memecommerce.commerce.metric.wiring.export.CommerceMetricExportWiring;
 import com.memecommerce.emoji.app.CreateEmojiApplicationServiceImplV1;
 import com.memecommerce.emoji.app.DeleteEmojiApplicationServiceImplV1;
 import com.memecommerce.emoji.app.EmojiApplicationServiceImplV1;
@@ -354,7 +355,8 @@ public class EmojiWiring {
 
       cachedGetApplicationService = new GetEmojiApplicationServiceImplV1(
           policies(),
-          queryService());
+          queryService(),
+          CommerceMetricExportWiring.commandOutboundPort());
       return cachedGetApplicationService;
     }
   }

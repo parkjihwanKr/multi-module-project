@@ -4,11 +4,11 @@ import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
-import com.memecommerce.promotion.infra.constants.PromotionDdbSchema;
-import com.memecommerce.promotion.infra.mapper.PromotionItemMapper;
+import com.memecommerce.promotion.infra.ddb.mapper.PromotionItemMapper;
+import com.memecommerce.promotion.infra.ddb.schema.PromotionDdbSchema;
+import com.memecommerce.promotion.infra.ddb.support.PromotionRepositorySupport;
 import com.memecommerce.promotion.infra.mapper.PromotionTxnRequestMapper;
 import com.memecommerce.promotion.infra.validator.PromotionValidator;
-import com.memecommerce.promotion.port.repository.PromotionTxnRepositoryV1;
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
 import com.memecommerce.promotion.port.usecase.command.SoftDeleteOrRestorePromotionCommand;
 import java.time.Instant;
@@ -23,7 +23,7 @@ import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
 import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
 
-public class PromotionTxnRepositoryImplV1 implements PromotionTxnRepositoryV1 {
+public class PromotionTxnRepositoryImplV1{
 
   private final String table;
   private final DynamoDbClient dynamoDbClient;
@@ -36,33 +36,6 @@ public class PromotionTxnRepositoryImplV1 implements PromotionTxnRepositoryV1 {
     this.validator = Objects.requireNonNull(validator);
   }
 
-  @Override
-  public void create(Promotion promotion) {
-    // 1) 프로모션 생성 요청 검증
-    validator.validateCreate(promotion);
-
-    try {
-      // 2) Promotion row와 userSub Summary row를 하나의 트랜잭션으로 저장
-      dynamoDbClient.transactWriteItems(
-          TransactWriteItemsRequest.builder()
-              .transactItems(
-                  TransactWriteItem.builder()
-                      .put(PromotionTxnRequestMapper.buildCreatePromotionPut(table, promotion))
-                      .build(),
-                  TransactWriteItem.builder()
-                      .update(PromotionTxnRequestMapper.buildCreatePromotionSummaryUpdate(
-                          table,
-                          promotion.getUserSub(),
-                          promotion.getStatus(),
-                          promotion.getCreatedAt()))
-                      .build())
-              .build());
-    } catch (TransactionCanceledException e) {
-      throw new PromotionCustomException(PromotionExceptionCode.ALREADY_EXISTS);
-    }
-  }
-
-  @Override
   public Promotion patch(PatchPromotionCommand command, Instant now) {
     // 1) 프로모션 수정 요청 검증
     validator.validatePatch(command, now);
@@ -112,7 +85,6 @@ public class PromotionTxnRepositoryImplV1 implements PromotionTxnRepositoryV1 {
     }
   }
 
-  @Override
   public void softDelete(SoftDeleteOrRestorePromotionCommand command, Instant now) {
     // 1) 프로모션 soft delete 요청 검증
     validator.validateSoftDelete(command, now);
@@ -147,7 +119,6 @@ public class PromotionTxnRepositoryImplV1 implements PromotionTxnRepositoryV1 {
     }
   }
 
-  @Override
   public void restore(SoftDeleteOrRestorePromotionCommand command, Instant now) {
     // 1) 프로모션 restore 요청 검증
     validator.validateRestore(command, now);
@@ -199,7 +170,6 @@ public class PromotionTxnRepositoryImplV1 implements PromotionTxnRepositoryV1 {
     }
   }
 
-  @Override
   public int softDelete(List<Promotion> softDeleteTargets, Instant now) {
     validator.validateSoftDeleteTargets(softDeleteTargets);
     validator.requireNonNull(PromotionDdbSchema.FIELD_UPDATED_AT, now);

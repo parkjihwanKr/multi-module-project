@@ -7,21 +7,21 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.api.converter.PromotionApiConverter;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto;
 import com.memecommerce.promotion.api.dto.PromotionRequestDto.RejectDto;
-import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
-import com.memecommerce.promotion.port.usecase.response.PatchPromotionResponse;
+import com.memecommerce.promotion.contract.app.RejectPromotionApplicationServiceV1;
+import com.memecommerce.promotion.contract.usecase.response.PatchPromotionResponse;
+import com.memecommerce.promotion.wiring.PromotionWiring;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -39,13 +39,13 @@ public class RejectPromotionHandler
       Validation.buildDefaultValidatorFactory().getValidator();
   private static final ObjectMapper OM = JsonMapperFactory.defaultMapper();
 
-  private final PromotionApplicationServiceV1 applicationService;
+  private final RejectPromotionApplicationServiceV1 applicationService;
 
-//  public RejectPromotionHandler() {
-//    this(PlatformWiring.promotionApplicationService());
-//  }
+  public RejectPromotionHandler() {
+    this(PromotionWiring.rejectApplicationService());
+  }
 
-  public RejectPromotionHandler(PromotionApplicationServiceV1 applicationService) {
+  public RejectPromotionHandler(RejectPromotionApplicationServiceV1 applicationService) {
     this.applicationService = applicationService;
   }
 

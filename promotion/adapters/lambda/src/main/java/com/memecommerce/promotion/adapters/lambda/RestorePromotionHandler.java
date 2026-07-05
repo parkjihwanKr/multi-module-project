@@ -12,22 +12,22 @@ import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.promotion.api.converter.PromotionApiConverter;
-import com.memecommerce.promotion.port.app.PromotionApplicationServiceV1;
+import com.memecommerce.promotion.contract.app.DeletePromotionApplicationServiceV1;
+import com.memecommerce.promotion.wiring.PromotionWiring;
 
 // Lambda Func name : restore-promotion-adapters
 // Route Path : PATCH /v1/promotions/{id}/restore
 public class RestorePromotionHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-  private final PromotionApplicationServiceV1 promotionApplicationService;
+  private final DeletePromotionApplicationServiceV1 promotionApplicationService;
 
-//  public RestorePromotionHandler(){
-//    this(PlatformWiring.promotionApplicationService());
-//  }
+  public RestorePromotionHandler(){
+    this(PromotionWiring.deleteApplicationService());
+  }
 
-  public RestorePromotionHandler(PromotionApplicationServiceV1 promotionApplicationService) {
+  public RestorePromotionHandler(DeletePromotionApplicationServiceV1 promotionApplicationService) {
     this.promotionApplicationService = promotionApplicationService;
   }
 

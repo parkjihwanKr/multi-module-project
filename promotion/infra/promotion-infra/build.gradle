@@ -1,7 +1,6 @@
 dependencies {
     api project(':promotion:infra:promotion-ddb-infra')
     api project(':promotion:port:promotion-port')
-
     
     implementation project(':platform:aws:sqs')
     implementation project(':platform:aws:scheduler')

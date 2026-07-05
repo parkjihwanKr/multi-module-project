@@ -16,7 +16,6 @@ public final class ProductDdbSchema {
   public static final String FIELD_TAGS = "tags";
   public static final String FIELD_SEARCHABLE = "searchable";
   public static final String FIELD_SEARCH_BOOST_SCORE = "searchBoostScore";
-  public static final String FIELD_VIEW_COUNT = "viewCount";
   public static final String FIELD_TOTAL_COUNT = "totalCount";
   public static final String FIELD_ACTIVE_COUNT = "activeCount";
   public static final String FIELD_ON_SALE_COUNT = "onSaleCount";

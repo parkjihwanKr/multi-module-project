@@ -1,7 +1,6 @@
 package com.memecommerce.promotion.port.usecase.command;
 
 import com.memecommerce.common.contract.ValidationAssert;
-import com.memecommerce.promotion.port.usecase.request.SoftDeleteOrRestorePromotionRequest;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -12,18 +11,20 @@ public class SoftDeleteOrRestorePromotionCommand {
   private final boolean flags;
 
   @Builder
-  private SoftDeleteOrRestorePromotionCommand(String sub, String id, boolean flags){
+  private SoftDeleteOrRestorePromotionCommand(String sub, String id, boolean flags) {
     this.sub = ValidationAssert.requireNonBlank("sub", sub);
     this.id = ValidationAssert.requireNonBlank("id", id);
     this.flags = flags;
   }
 
-  public static SoftDeleteOrRestorePromotionCommand from(
-      SoftDeleteOrRestorePromotionRequest request){
+  public static SoftDeleteOrRestorePromotionCommand of(
+      String sub,
+      String id,
+      boolean flags) {
     return SoftDeleteOrRestorePromotionCommand.builder()
-        .sub(request.getSub())
-        .id(request.getId())
-        .flags(request.isFlags())
+        .sub(sub)
+        .id(id)
+        .flags(flags)
         .build();
   }
 }

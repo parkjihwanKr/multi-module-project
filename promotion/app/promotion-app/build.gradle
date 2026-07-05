@@ -1,20 +1,8 @@
 dependencies {
     implementation project(":user:port:user-export")
-    implementation project(":product:port:product-export")
-    implementation project(":meme-emoji:port:meme-emoji-port")
-    implementation project(":emoji:port:emoji-port")
-    implementation project(":order:port:order-export")
-    implementation project(":payment:port:payment-export")
-    implementation project(":payment:port:payment-port")
-    implementation project(":payment:port:payment-gateway-toss")
-    implementation project(":notification:port:notification-port")
-    implementation project(":order:port:order-port")
 
     implementation project(":promotion:domain:promotion-domain")
     implementation project(":promotion:port:promotion-port")
-    implementation project(":product:port:product-port")
-    implementation project(":common:utils")
-
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.1'
-    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+    implementation project(":promotion:port:promotion-query-port")
+    implementation project(":promotion:contract:promotion-contract")
 }

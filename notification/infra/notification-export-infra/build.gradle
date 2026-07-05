@@ -1,0 +1,9 @@
+dependencies {
+    implementation project(":notification:domain:notification-domain")
+    implementation project(':notification:infra:notification-ddb-infra')
+    implementation project(':notification:port:notification-export')
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

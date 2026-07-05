@@ -1,0 +1,9 @@
+dependencies {
+    implementation project(":promotion:domain:promotion-domain")
+    implementation project(":promotion:infra:promotion-ddb-infra")
+    implementation project(":promotion:port:promotion-performance-port")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

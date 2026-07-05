@@ -1,0 +1,6 @@
+dependencies {
+    implementation project(":promotion:port:promotion-stream-event-port")
+    implementation project(":promotion:infra:promotion-stream-event-infra")
+    implementation project(":platform:aws:sqs")
+    implementation project(":platform:json")
+}

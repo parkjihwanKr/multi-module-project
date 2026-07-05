@@ -1,0 +1,5 @@
+dependencies {
+    implementation project(":promotion:port:promotion-export")
+    implementation project(":promotion:infra:promotion-ddb-infra")
+    implementation project(":promotion:domain:promotion-domain")
+}

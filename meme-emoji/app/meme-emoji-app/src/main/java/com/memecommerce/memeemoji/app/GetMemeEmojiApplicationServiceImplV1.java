@@ -1,6 +1,7 @@
 package com.memecommerce.memeemoji.app;
 
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.commerce.metric.port.export.service.CommerceMetricCommandOutboundPortV1;
 import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackSnapshot;
 import com.memecommerce.meme.port.export.MemeQueryOutboundPortV1;
@@ -23,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class GetMemeEmojiApplicationServiceImplV1 implements GetMemeEmojiApplicationServiceV1 {
+  private static final String METRIC_TARGET_TYPE = "MEME_EMOJI_PACK";
 
   // 내부 BC
   private final MemeEmojiQueryServiceV1 memeEmojiQueryService;
@@ -32,6 +34,7 @@ public class GetMemeEmojiApplicationServiceImplV1 implements GetMemeEmojiApplica
   private final MemeQueryOutboundPortV1 memeQueryOutboundPort;
   private final EmojiQueryOutboundPortV1 emojiQueryOutboundPort;
   private final UserQueryOutboundPortV1 userQueryOutboundPort;
+  private final CommerceMetricCommandOutboundPortV1 commerceMetricCommandOutboundPort;
 
   @Override
   public GetMemeEmojiResponse get(GetMemeEmojiRequest request) {
@@ -55,6 +58,7 @@ public class GetMemeEmojiApplicationServiceImplV1 implements GetMemeEmojiApplica
     policies.get().validateCanGet(isAdmin, isSeller, sub, memeEmojiPack);
 
     // 5) 최종 상세 응답을 반환
+    commerceMetricCommandOutboundPort.incrementViewCount(METRIC_TARGET_TYPE, memeEmojiPack.getId());
     return GetMemeEmojiResponse.from(
         memeEmojiPack, memeEmojiTargetSnapshot.getMemeSnapshot().getName(),
         memeEmojiTargetSnapshot.getEmojiPackSnapshot().getName());

@@ -26,7 +26,6 @@ public class ProductFactoryV2 {
         .certificateKeyList(safeList(certificateKeyList))
         .createdAt(now)
         .updatedAt(now)
-        .viewCount(0L)
         .certVisibility(isCertificateVisible)
         .build();
   }

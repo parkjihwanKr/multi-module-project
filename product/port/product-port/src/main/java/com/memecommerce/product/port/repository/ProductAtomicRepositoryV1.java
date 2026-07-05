@@ -13,5 +13,4 @@ public interface ProductAtomicRepositoryV1 {
   Product restore(SoftDeleteRestoreProductTxnCommand command, Instant now);
   Product updateSoldOut(String id, Instant now);
   Product patchTags(PatchProductTagsTxnCommand command, Instant now);
-  long incrementViewCount(String id);
 }

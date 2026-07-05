@@ -1,63 +1,28 @@
 package com.memecommerce.promotion.app.policy;
 
-import com.memecommerce.promotion.app.policy.processschedule.ProcessPromotionSchedulePolicy;
-import com.memecommerce.promotion.port.snapshot.PromotionTargetSnapshot;
 import com.memecommerce.promotion.app.policy.apply.ApplyPromotionPolicy;
 import com.memecommerce.promotion.app.policy.harddelete.HardDeletePromotionPolicy;
-import com.memecommerce.promotion.app.policy.patch.PatchPromotionPolicy;
-import com.memecommerce.promotion.app.policy.register.RegisterPromotionPolicy;
-import com.memecommerce.promotion.app.policy.reject.RejectPromotionPolicy;
+import com.memecommerce.promotion.app.policy.processschedule.ProcessPromotionSchedulePolicy;
 import com.memecommerce.promotion.app.policy.registrationperiod.PromotionRegistrationPeriodPolicy;
+import com.memecommerce.promotion.app.policy.reject.RejectPromotionPolicy;
 import com.memecommerce.promotion.app.policy.softdelete.SoftDeleteOrRestorePromotionPolicy;
+import com.memecommerce.promotion.contract.usecase.request.ProcessPromotionScheduleRequest;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.domain.entity.PromotionType;
-import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.ProcessPromotionScheduleRequest;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class PromotionPoliciesImplV1 implements PromotionPolicies {
-  private final RegisterPromotionPolicy registration;
-  private final PatchPromotionPolicy patch;
   private final RejectPromotionPolicy reject;
   private final ApplyPromotionPolicy apply;
   private final SoftDeleteOrRestorePromotionPolicy softDeleteOrRestore;
   private final HardDeletePromotionPolicy hardDelete;
   private final PromotionRegistrationPeriodPolicy registrationPeriod;
   private final ProcessPromotionSchedulePolicy promotionSchedule;
-
-  @Override
-  public void validateRegister(
-      String requesterSub,
-      String promotionProductId,
-      String productSnapshotId,
-      String productOwnerSub,
-      Instant productOnSalesStartAt,
-      Instant productOnSalesEndAt,
-      Instant startAt,
-      Instant endAt) {
-    registration.validate(
-        requesterSub,
-        promotionProductId,
-        productSnapshotId,
-        productOwnerSub,
-        productOnSalesStartAt,
-        productOnSalesEndAt,
-        startAt,
-        endAt);
-  }
-
-  @Override
-  public void validatePatch(
-      Promotion before,
-      PatchPromotionRequest request,
-      PromotionTargetSnapshot targetSnapshot) {
-    patch.validate(before, request, targetSnapshot);
-  }
 
   @Override
   public void validateReject(

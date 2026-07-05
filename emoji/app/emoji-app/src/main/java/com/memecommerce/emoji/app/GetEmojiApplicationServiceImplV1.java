@@ -1,6 +1,7 @@
 package com.memecommerce.emoji.app;
 
 import com.memecommerce.common.pagination.PageResult;
+import com.memecommerce.commerce.metric.port.export.service.CommerceMetricCommandOutboundPortV1;
 import com.memecommerce.emoji.app.policy.EmojiPolicies;
 import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.port.app.GetEmojiApplicationServiceV1;
@@ -16,9 +17,11 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class GetEmojiApplicationServiceImplV1 implements GetEmojiApplicationServiceV1 {
+  private static final String METRIC_TARGET_TYPE = "EMOJI_PACK";
 
   private final EmojiPolicies policies;
   private final EmojiQueryServiceV1 emojiQueryService;
+  private final CommerceMetricCommandOutboundPortV1 commerceMetricCommandOutboundPort;
 
   @Override
   public GetEmojiPackResponse get(GetEmojiPackRequest request) {
@@ -29,6 +32,7 @@ public class GetEmojiApplicationServiceImplV1 implements GetEmojiApplicationServ
     policies.validateGet(emojiPack, request.getSub(), request.getRole());
 
     // 3) 반환
+    commerceMetricCommandOutboundPort.incrementViewCount(METRIC_TARGET_TYPE, emojiPack.getId());
     return GetEmojiPackResponse.from(emojiPack);
   }
 

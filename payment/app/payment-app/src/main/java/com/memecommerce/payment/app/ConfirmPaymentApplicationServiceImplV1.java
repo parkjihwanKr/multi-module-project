@@ -17,6 +17,8 @@ import com.memecommerce.payment.port.service.PaymentProviderGatewayServiceV1;
 import com.memecommerce.payment.port.usecase.command.ConfirmApplyProviderCommand;
 import com.memecommerce.payment.port.usecase.command.CreateTargetPaymentCommand;
 import com.memecommerce.payment.port.usecase.result.provider.ConfirmProviderResult;
+import com.memecommerce.promotion.port.export.service.PromotionOutboxOutboundPortV1;
+import com.memecommerce.promotion.port.export.usecase.command.PutPaymentConfirmedPromotionOutboxCommand;
 import com.memecommerce.reservation.port.export.event.command.ConfirmInventoryReservationEventCommand;
 import com.memecommerce.reservation.port.export.event.service.InventoryReservationEventOutboundPortV1;
 import com.memecommere.memeemoji.entitlement.port.event.export.service.MemeEmojiEntitlementEventOutboundPortV1;
@@ -34,6 +36,7 @@ public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApp
 
   // Lambda Handler 초기화 시, 참조만 가지고 있기 때문에, cold start를 늦출 수 있음.
   private final Supplier<OrderOutboundPortV1> orderEventOutboundPortProvider;
+  private final Supplier<PromotionOutboxOutboundPortV1> promotionOutboxOutboundProvider;
   private final Supplier<InventoryEventOutboundPortV1> inventoryEventOutboundPortProvider;
   private final Supplier<InventoryReservationEventOutboundPortV1> reservationEventOutboundPortProvider;
   private final Supplier<EmojiEntitlementEventOutboundPortV1> emojiEntitlementEventOutboundPortProvider;
@@ -188,6 +191,19 @@ public class ConfirmPaymentApplicationServiceImplV1 implements ConfirmPaymentApp
               payment.getId(),
               payment.getPaymentKeyId(),
               payment.getAmount().longValueExact()));
+
+      promotionOutboxOutboundProvider.get().confirmPayment(
+          PutPaymentConfirmedPromotionOutboxCommand.of(
+              payment.getTargetId(),
+              payment.getTargetItemId(),
+              payment.getSub(),
+              request.getIdempotencyKey(),
+              "SCHEDULED",
+              payment.getProductQty(),
+              payment.getId(),
+              payment.getPaymentKeyId(),
+              payment.getAmount().longValueExact())
+      );
     }
   }
 }

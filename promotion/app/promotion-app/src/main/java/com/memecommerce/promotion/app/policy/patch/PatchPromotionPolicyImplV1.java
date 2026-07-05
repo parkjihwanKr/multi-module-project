@@ -1,12 +1,12 @@
 package com.memecommerce.promotion.app.policy.patch;
 
-import com.memecommerce.promotion.app.policy.PromotionPeriodWindowValidator;
+import com.memecommerce.promotion.contract.usecase.request.PatchPromotionRequest;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
 import com.memecommerce.promotion.domain.exception.PromotionCustomException;
 import com.memecommerce.promotion.domain.exception.PromotionExceptionCode;
+import com.memecommerce.promotion.domain.validator.PromotionPeriodWindowValidator;
 import com.memecommerce.promotion.port.snapshot.PromotionTargetSnapshot;
-import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
 import java.time.Instant;
 
 public class PatchPromotionPolicyImplV1 implements PatchPromotionPolicy {
@@ -27,7 +27,7 @@ public class PatchPromotionPolicyImplV1 implements PatchPromotionPolicy {
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
           "등록 또는 거절 상태의 프로모션만 수정할 수 있습니다.");
     }
-    if (request.getStatus() != null && request.getStatus() != before.getStatus()) {
+    if (request.getStatus() != null && request.getStatus() != before.getStatus().getCode()) {
       throw new PromotionCustomException(
           PromotionExceptionCode.INVALID_REGISTRATION_REQUEST,
           "프로모션 상태 변경은 전용 프로세스로 처리해야 합니다.");

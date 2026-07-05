@@ -9,6 +9,7 @@ dependencies {
     implementation project(":notification:port:notification-port")
     implementation project(
             ":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
+    implementation project(":commerce-metric:port:commerce-metric-export")
     implementation project(":common:utils")
 
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'

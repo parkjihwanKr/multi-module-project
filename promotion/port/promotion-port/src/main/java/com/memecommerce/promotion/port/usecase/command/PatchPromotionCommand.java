@@ -3,10 +3,6 @@ package com.memecommerce.promotion.port.usecase.command;
 import com.memecommerce.promotion.domain.entity.Promotion;
 import com.memecommerce.promotion.domain.entity.PromotionCancelReason;
 import com.memecommerce.promotion.domain.entity.PromotionStatus;
-import com.memecommerce.promotion.port.usecase.request.ApplyPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.PatchPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.RefundPromotionRequest;
-import com.memecommerce.promotion.port.usecase.request.RejectPromotionRequest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.Builder;
@@ -40,7 +36,7 @@ public class PatchPromotionCommand {
       BigDecimal promotionFee,
       Instant startAt,
       Instant endAt,
-      PromotionCancelReason cancelReason,
+      String cancelReason,
       String cancelDetailMessage
   ) {
     this.sub = sub;
@@ -53,52 +49,66 @@ public class PatchPromotionCommand {
     this.promotionFee = promotionFee;
     this.startAt = startAt;
     this.endAt = endAt;
-    this.cancelReason = cancelReason;
+    this.cancelReason = PromotionCancelReason.from(cancelReason);
     this.cancelDetailMessage = cancelDetailMessage;
   }
 
-  public static PatchPromotionCommand from(PatchPromotionRequest request) {
+  public static PatchPromotionCommand of(
+      String sub,
+      String id,
+      PromotionStatus status,
+      PromotionStatus expectedStatus,
+      PromotionStatus previousStatus,
+      String title,
+      String description,
+      BigDecimal promotionFee,
+      Instant startAt,
+      Instant endAt,
+      String cancelReason,
+      String cancelDetailMessage) {
     return PatchPromotionCommand.builder()
-        .sub(request.getSub())
-        .id(request.getId())
-        .status(request.getStatus())
-        .expectedStatus(null)
-        .previousStatus(null)
-        .title(request.getTitle())
-        .description(request.getDescription())
-        .promotionFee(request.getPromotionFee())
-        .startAt(request.getStartAt())
-        .endAt(request.getEndAt())
-        .cancelReason(request.getCancelReason())
+        .sub(sub)
+        .id(id)
+        .status(status)
+        .expectedStatus(expectedStatus)
+        .previousStatus(previousStatus)
+        .title(title)
+        .description(description)
+        .promotionFee(promotionFee)
+        .startAt(startAt)
+        .endAt(endAt)
+        .cancelReason(cancelReason)
+        .cancelDetailMessage(cancelDetailMessage)
         .build();
   }
 
-  public static PatchPromotionCommand reject(RejectPromotionRequest request, Promotion before) {
+  public static PatchPromotionCommand reject(
+      String id, String cancelReason, String userSub, PromotionStatus previousStatus) {
     return PatchPromotionCommand.builder()
-        .sub(before.getUserSub())
-        .id(request.getId())
+        .sub(userSub)
+        .id(id)
         .status(PromotionStatus.DRAFT_REJECTED)
         .expectedStatus(PromotionStatus.DRAFT_SUBMITTED)
-        .previousStatus(before.getStatus())
-        .cancelReason(request.getCancelReason())
+        .previousStatus(previousStatus)
+        .cancelReason(cancelReason)
         .build();
   }
 
-  public static PatchPromotionCommand refund(RefundPromotionRequest request, Promotion before) {
+  public static PatchPromotionCommand refund(String cancelReason, Promotion before) {
     return PatchPromotionCommand.builder()
         .sub(before.getUserSub())
         .id(before.getId())
         .status(PromotionStatus.DRAFT_REJECTED)
         .expectedStatus(PromotionStatus.IN_PROGRESS)
         .previousStatus(before.getStatus())
-        .cancelReason(request.getCancelReason())
+        .cancelReason(cancelReason)
         .build();
   }
 
-  public static PatchPromotionCommand apply(ApplyPromotionRequest request, Promotion before) {
+  public static PatchPromotionCommand apply(String id, Promotion before) {
     return PatchPromotionCommand.builder()
         .sub(before.getUserSub())
-        .id(request.getId())
+        .id(id)
         .status(PromotionStatus.PAYMENT_PENDING)
         .expectedStatus(PromotionStatus.DRAFT_SUBMITTED)
         .previousStatus(before.getStatus())
@@ -118,7 +128,7 @@ public class PatchPromotionCommand {
   public static PatchPromotionCommand paymentFailed(String id){
     return PatchPromotionCommand.builder()
         .id(id)
-        .cancelReason(PromotionCancelReason.PAYMENT_FAILED)
+        .cancelReason(PromotionCancelReason.PAYMENT_FAILED.getCode())
         .build();
   }
 
@@ -126,7 +136,7 @@ public class PatchPromotionCommand {
       String id, String cancelDetailMessage){
     return PatchPromotionCommand.builder()
         .id(id)
-        .cancelReason(PromotionCancelReason.PAYMENT_FAILED_REQUIRED)
+        .cancelReason(PromotionCancelReason.PAYMENT_FAILED_REQUIRED.getCode())
         .cancelDetailMessage(cancelDetailMessage)
         .build();
   }

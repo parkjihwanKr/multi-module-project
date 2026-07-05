@@ -15,7 +15,6 @@ public class ProductSummaryMapper {
     putString(item, ProductDdbSchema.FIELD_ID, summary.getId());
     putString(item, ProductDdbSchema.FIELD_USER_SUB, summary.getUserSub());
     putNumber(item, ProductDdbSchema.FIELD_TOTAL_COUNT, summary.getTotalCount());
-    putNumber(item, ProductDdbSchema.FIELD_VIEW_COUNT, summary.getViewCount());
     putNumber(item, ProductDdbSchema.FIELD_ACTIVE_COUNT, summary.getActiveCount());
     putNumber(item, ProductDdbSchema.FIELD_ON_SALE_COUNT, summary.getOnSaleCount());
     putNumber(item, ProductDdbSchema.FIELD_COMING_SOON_COUNT, summary.getComingSoonCount());
@@ -33,7 +32,6 @@ public class ProductSummaryMapper {
         .id(stringValue(item, ProductDdbSchema.FIELD_ID))
         .userSub(stringValue(item, ProductDdbSchema.FIELD_USER_SUB))
         .totalCount(intValue(item, ProductDdbSchema.FIELD_TOTAL_COUNT))
-        .viewCount(longValue(item, ProductDdbSchema.FIELD_VIEW_COUNT))
         .activeCount(intValue(item, ProductDdbSchema.FIELD_ACTIVE_COUNT))
         .onSaleCount(intValue(item, ProductDdbSchema.FIELD_ON_SALE_COUNT))
         .comingSoonCount(intValue(item, ProductDdbSchema.FIELD_COMING_SOON_COUNT))
@@ -74,12 +72,6 @@ public class ProductSummaryMapper {
     AttributeValue value = item.get(key);
     if (value == null || value.n() == null) return 0;
     return Integer.parseInt(value.n());
-  }
-
-  private static Long longValue(Map<String, AttributeValue> item, String key) {
-    AttributeValue value = item.get(key);
-    if (value == null || value.n() == null) return 0L;
-    return Long.parseLong(value.n());
   }
 
   private static Instant instantValue(Map<String, AttributeValue> item, String key) {

@@ -5,10 +5,8 @@ import com.amazonaws.services.lambda.runtime.events.models.dynamodb.AttributeVal
 import com.memecommerce.order.port.stream.event.usecase.command.PublishOrderOutboxToQueueCommand;
 import com.memecommerce.order.port.stream.event.usecase.record.OrderOutboxStreamRecord;
 import com.memecommerce.platform.json.Jsons;
-import com.memecommerce.platform.lambda.ddb.DdbAttr;
-import com.memecommerce.platform.lambda.ddb.DdbAvConverter;
-import com.memecommerce.platform.lambda.ddb.DdbStreamInsertMapper;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,20 +15,20 @@ public final class OrderOutboxStreamCommandConverter {
   private OrderOutboxStreamCommandConverter() {}
 
   public static PublishOrderOutboxToQueueCommand toCommand(DynamodbEvent event) {
-    List<Map<String, AttributeValue>> images = DdbStreamInsertMapper.extractInsertNewImages(event);
+    List<Map<String, AttributeValue>> images = extractInsertNewImages(event);
 
     List<OrderOutboxStreamRecord> out = new ArrayList<>();
     for (Map<String, AttributeValue> img : images) {
-      String id = DdbAttr.s(img, "id");
-      String orderId = DdbAttr.s(img, "orderId");
-      String targetId = DdbAttr.s(img, "targetId");
+      String id = s(img, "id");
+      String orderId = s(img, "orderId");
+      String targetId = s(img, "targetId");
       if (targetId == null || targetId.isBlank()) {
-        targetId = DdbAttr.s(img, "productId");
+        targetId = s(img, "productId");
       }
-      String type = DdbAttr.s(img, "type");
-      String status = DdbAttr.s(img, "status");
-      String nextStatus = DdbAttr.s(img, "nextStatus");
-      Long createdAt = DdbAttr.nLong(img, "createdAt");
+      String type = s(img, "type");
+      String status = s(img, "status");
+      String nextStatus = s(img, "nextStatus");
+      Long createdAt = nLong(img, "createdAt");
 
       Map<String, Object> payload = toPayloadMap(img, id, orderId, targetId, type, status, nextStatus);
 
@@ -45,20 +43,17 @@ public final class OrderOutboxStreamCommandConverter {
   ) {
     AttributeValue p = img.get("payload");
 
-    // 
     if (p != null && p.getM() != null && !p.getM().isEmpty()) {
       return mergeTopLevelFields(
-          DdbAvConverter.avMapToObjectMap(p.getM()), id, orderId, targetId, type, status, nextStatus);
+          avMapToObjectMap(p.getM()), id, orderId, targetId, type, status, nextStatus);
     }
 
-    // 
     if (p != null && p.getS() != null && !p.getS().isBlank()) {
       Map<String, Object> parsed = Jsons.parseObjectOrNull(p.getS());
       if (parsed != null) {
         return mergeTopLevelFields(parsed, id, orderId, targetId, type, status, nextStatus);
       }
 
-      // 
       Map<String, Object> fallback =
           new LinkedHashMap<>(basePayload(id, orderId, targetId, type, status, nextStatus));
       putIfNotBlank(fallback, "nextStatus", nextStatus);
@@ -66,7 +61,6 @@ public final class OrderOutboxStreamCommandConverter {
       return fallback;
     }
 
-    // 
     return basePayload(id, orderId, targetId, type, status, nextStatus);
   }
 
@@ -103,6 +97,104 @@ public final class OrderOutboxStreamCommandConverter {
     payload.put("status", status);
     putIfNotBlank(payload, "nextStatus", nextStatus);
     return payload;
+  }
+
+  private static List<Map<String, AttributeValue>> extractInsertNewImages(DynamodbEvent event) {
+    if (event == null || event.getRecords() == null || event.getRecords().isEmpty()) {
+      return Collections.emptyList();
+    }
+
+    List<Map<String, AttributeValue>> out = new ArrayList<>();
+    for (DynamodbEvent.DynamodbStreamRecord record : event.getRecords()) {
+      if (record == null || record.getEventName() == null) {
+        continue;
+      }
+      if (!"INSERT".equals(record.getEventName())) {
+        continue;
+      }
+      if (record.getDynamodb() == null || record.getDynamodb().getNewImage() == null) {
+        continue;
+      }
+      out.add(record.getDynamodb().getNewImage());
+    }
+    return out;
+  }
+
+  private static String s(Map<String, AttributeValue> item, String key) {
+    if (item == null) {
+      return null;
+    }
+    AttributeValue value = item.get(key);
+    return value == null ? null : value.getS();
+  }
+
+  private static Long nLong(Map<String, AttributeValue> item, String key) {
+    if (item == null) {
+      return null;
+    }
+    AttributeValue value = item.get(key);
+    if (value == null || value.getN() == null) {
+      return null;
+    }
+    try {
+      return Long.parseLong(value.getN());
+    } catch (RuntimeException ignored) {
+      return null;
+    }
+  }
+
+  private static Map<String, Object> avMapToObjectMap(Map<String, AttributeValue> values) {
+    if (values == null || values.isEmpty()) {
+      return Map.of();
+    }
+    Map<String, Object> out = new LinkedHashMap<>();
+    for (Map.Entry<String, AttributeValue> entry : values.entrySet()) {
+      out.put(entry.getKey(), avToObject(entry.getValue()));
+    }
+    return out;
+  }
+
+  private static Object avToObject(AttributeValue value) {
+    if (value == null) {
+      return null;
+    }
+    if (value.getS() != null) {
+      return value.getS();
+    }
+    if (value.getN() != null) {
+      return parseNumberBestEffort(value.getN());
+    }
+    if (value.getBOOL() != null) {
+      return value.getBOOL();
+    }
+    if (Boolean.TRUE.equals(value.getNULL())) {
+      return null;
+    }
+    if (value.getM() != null && !value.getM().isEmpty()) {
+      return avMapToObjectMap(value.getM());
+    }
+    if (value.getL() != null && !value.getL().isEmpty()) {
+      List<Object> out = new ArrayList<>(value.getL().size());
+      for (AttributeValue child : value.getL()) {
+        out.add(avToObject(child));
+      }
+      return out;
+    }
+    return null;
+  }
+
+  private static Object parseNumberBestEffort(String value) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    try {
+      if (value.contains(".") || value.contains("e") || value.contains("E")) {
+        return Double.parseDouble(value);
+      }
+      return Long.parseLong(value);
+    } catch (RuntimeException ignored) {
+      return value;
+    }
   }
 
   private static void putIfNotBlank(Map<String, Object> payload, String key, String value) {

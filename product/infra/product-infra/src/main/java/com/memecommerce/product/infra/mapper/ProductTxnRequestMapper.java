@@ -56,7 +56,6 @@ public final class ProductTxnRequestMapper {
     putProductTagList(item, ProductDdbSchema.FIELD_TAGS, command.getTags());
     item.put(ProductDdbSchema.FIELD_SEARCHABLE, AttributeValue.fromBool(command.isSearchable()));
     item.put(ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE, nullableNumber(command.getSearchBoostScore()));
-    item.put(ProductDdbSchema.FIELD_VIEW_COUNT, AttributeValue.fromN("0"));
     item.put(ProductDdbSchema.FIELD_STATUS, AttributeValue.fromS(status.getCode()));
     item.put(ProductDdbSchema.FIELD_STATUS_CREATED_AT, AttributeValue.fromS(statusCreatedAt(status, now)));
     item.put(ProductDdbSchema.FIELD_CERT_VISIBILITY, AttributeValue.fromBool(command.isCertVisibility()));

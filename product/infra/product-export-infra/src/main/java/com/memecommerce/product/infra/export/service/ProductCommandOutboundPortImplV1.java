@@ -30,8 +30,7 @@ public class ProductCommandOutboundPortImplV1 implements ProductCommandOutboundP
         product.getDescription(),
         product.getPrice(),
         product.getStatus().getCode(),
-        product.getCoverImageKey(),
-        product.getViewCount() == null ? 0L : product.getViewCount()
+        product.getCoverImageKey()
     );
   }
 }

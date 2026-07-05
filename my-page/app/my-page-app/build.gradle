@@ -8,7 +8,7 @@ dependencies {
     implementation project(":product:port:product-export")
     implementation project(":order:port:order-export")
     implementation project(":cart:port:cart-export")
-    implementation project(":promotion:port:promotion-port")
+    implementation project(":promotion:port:promotion-export")
 
     implementation project(
             ":commerce-catalog-outbox:port:commerce-catalog-outbox-port")

@@ -1,26 +1,32 @@
 package com.memecommerce.order.infra.stream.event.service;
 
-import com.memecommerce.order.infra.ddb.mapper.OrderMapAttr;
-import com.memecommerce.order.infra.ddb.outbox.OrderOutboxStatus;
-import com.memecommerce.order.infra.ddb.outbox.OrderOutboxType;
-import com.memecommerce.order.infra.stream.event.repository.OrderStreamEventDdbAdapterV1;
 import com.memecommerce.order.port.stream.event.service.OrderStreamEventServiceV1;
 import com.memecommerce.order.port.stream.event.usecase.command.PublishOrderOutboxToQueueCommand;
 import com.memecommerce.order.port.stream.event.usecase.record.OrderOutboxStreamRecord;
 import com.memecommerce.platform.aws.sqs.SqsEventPublisher;
 import com.memecommerce.platform.aws.sqs.SqsPublishTargets;
-import java.time.Clock;
-import java.time.Instant;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class OrderStreamEventServiceImplV1 implements OrderStreamEventServiceV1 {
 
-  private final Clock clock;
+  private static final String STATUS_PENDING = "PENDING";
+  private static final Set<String> PUBLISHABLE_TYPES = Set.of(
+      "ORDER_PREPARE_COMPENSATE",
+      "ORDER_CONFIRM_PAYMENT_FAILED",
+      "ORDER_REFUND_REQUESTED",
+      "ORDER_PAYMENT_PENDING",
+      "ORDER_PAYMENT_CONFIRMED",
+      "INVENTORY_RELEASE",
+      "TYPE_PREPARE_COMPENSATE",
+      "TYPE_CONFIRM_PAYMENT_FAILED",
+      "TYPE_REFUND_REQUESTED",
+      "TYPE_STATUS_REQUESTED");
+
   private final String queueUrl;
   private final SqsEventPublisher publisher;
-  private final OrderStreamEventDdbAdapterV1 adapter;
 
   @Override
   public void publishToQueue(PublishOrderOutboxToQueueCommand cmd) {
@@ -36,26 +42,14 @@ public class OrderStreamEventServiceImplV1 implements OrderStreamEventServiceV1 
       String type = r.type();
       String status = r.status();
 
-      if (OrderMapAttr.isBlank(id) || OrderMapAttr.isBlank(orderId)
-          || OrderMapAttr.isBlank(type) || OrderMapAttr.isBlank(status))
+      if (isBlank(id) || isBlank(orderId) || isBlank(type) || isBlank(status))
         continue;
 
-      try {
-        OrderOutboxType.fromCode(type);
-      } catch (Exception ignore) {
+      if (!PUBLISHABLE_TYPES.contains(type))
         continue;
-      }
-
-      OrderOutboxStatus st;
-      try {
-        st = OrderOutboxStatus.from(status);
-      } catch (Exception ignore) {
-        continue;
-      }
-      if (st != OrderOutboxStatus.PENDING)
+      if (!STATUS_PENDING.equals(status))
         continue;
 
-      //
       Map<String, Object> payload = r.payload();
       if (payload == null)
         payload = Map.of(
@@ -66,8 +60,10 @@ public class OrderStreamEventServiceImplV1 implements OrderStreamEventServiceV1 
       String dedupId = SqsPublishTargets.dedup(id);
 
       publisher.publish(queueUrl, payload, groupId, dedupId);
-
-      adapter.markOutboxPublished(id, Instant.now(clock));
     }
+  }
+
+  private static boolean isBlank(String value) {
+    return value == null || value.isBlank();
   }
 }

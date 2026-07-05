@@ -67,6 +67,10 @@ public enum PromotionExceptionCode {
   GET_PRODUCTS_FORBIDDEN(
       DomainHttpStatus.FORBIDDEN.getValue(), "PROMOTION-015",
       "프로모션 성과를 조회할 권한이 없습니다."),
+
+  CAN_NOT_UPDATE(
+      DomainHttpStatus.BAD_REQUEST.getValue(), "PROMOTION-016",
+      "프로모션을 수정할 수 없는 상태입니다."),
   ;
 
   private final int httpStatus;

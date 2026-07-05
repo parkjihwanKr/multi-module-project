@@ -9,6 +9,8 @@ dependencies {
     implementation project(":notification:port:notification-port")
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
     implementation project(":payment:port:payment-export")
+    implementation project(":commerce-metric:port:commerce-metric-export")
+    implementation project(":commerce-metric:wiring:commerce-metric-export-wiring")
 
     implementation project(":platform:json")
     implementation project(':platform:aws:ddb')

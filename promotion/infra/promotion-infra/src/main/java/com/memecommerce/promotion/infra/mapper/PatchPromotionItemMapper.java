@@ -1,7 +1,8 @@
 package com.memecommerce.promotion.infra.mapper;
 
-import com.memecommerce.promotion.infra.constants.PromotionDdbExpressions;
-import com.memecommerce.promotion.infra.constants.PromotionDdbSchema;
+import com.memecommerce.promotion.infra.ddb.constants.PromotionDdbExpressions;
+import com.memecommerce.promotion.infra.ddb.mapper.PromotionItemMapper;
+import com.memecommerce.promotion.infra.ddb.schema.PromotionDdbSchema;
 import com.memecommerce.promotion.port.usecase.command.PatchPromotionCommand;
 import java.time.Instant;
 import java.util.ArrayList;

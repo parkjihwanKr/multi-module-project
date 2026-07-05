@@ -78,7 +78,6 @@ public abstract class ProductItemMapper {
         .tags(productTagListValue(attrs, ProductDdbSchema.FIELD_TAGS))
         .searchable(boolValue(attrs, ProductDdbSchema.FIELD_SEARCHABLE, false))
         .searchBoostScore(longValue(attrs, ProductDdbSchema.FIELD_SEARCH_BOOST_SCORE))
-        .viewCount(longValue(attrs, ProductDdbSchema.FIELD_VIEW_COUNT))
         .status(statusValue(attrs, ProductDdbSchema.FIELD_STATUS))
         .createdAt(instantEpochMillisValue(attrs, ProductDdbSchema.FIELD_CREATED_AT))
         .updatedAt(instantEpochMillisValue(attrs, ProductDdbSchema.FIELD_UPDATED_AT))

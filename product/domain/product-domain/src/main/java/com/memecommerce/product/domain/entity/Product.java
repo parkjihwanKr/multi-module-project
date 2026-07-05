@@ -19,7 +19,6 @@ public final class Product {
   private final List<CatalogTag> tags;
   private final boolean searchable;
   private final Long searchBoostScore;
-  private final Long viewCount;
 
   private final ProductStatus status;
   private final ProductStatus previousStatus;
@@ -50,7 +49,6 @@ public final class Product {
     this.tags = builder.tags;
     this.searchable = builder.searchable;
     this.searchBoostScore = builder.searchBoostScore;
-    this.viewCount = builder.viewCount;
     this.status = builder.status;
     this.previousStatus = builder.previousStatus;
     this.createdAt = builder.createdAt;
@@ -124,10 +122,6 @@ public final class Product {
     return searchBoostScore;
   }
 
-  public Long getViewCount() {
-    return viewCount;
-  }
-
   public ProductStatus getStatus() {
     return status;
   }
@@ -193,7 +187,6 @@ public final class Product {
     private List<CatalogTag> tags;
     private boolean searchable;
     private Long searchBoostScore;
-    private Long viewCount;
 
     private ProductStatus status;
     private ProductStatus previousStatus;
@@ -271,11 +264,6 @@ public final class Product {
 
     public Builder searchBoostScore(Long searchBoostScore) {
       this.searchBoostScore = searchBoostScore;
-      return this;
-    }
-
-    public Builder viewCount(Long viewCount) {
-      this.viewCount = viewCount;
       return this;
     }
 

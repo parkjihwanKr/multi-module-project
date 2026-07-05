@@ -121,7 +121,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
   }
 
   @Override
-  public long countPaidByProductIdUntil(String productId, Instant paidUntil) {
+  public long countPaidByTargetIdUntil(String productId, Instant paidUntil) {
     validator.validateProductPaidUntil(productId, paidUntil);
 
     long count = 0L;
@@ -151,7 +151,7 @@ public class OrderQueryRepositoryImplV1 implements OrderQueryRepositoryV1 {
   }
 
   @Override
-  public long countPaidByProductIdOnDate(String productId, LocalDate aggregationDate) {
+  public long countPaidByTargetIdOnDate(String productId, LocalDate aggregationDate) {
     if (productId == null || productId.isBlank() || aggregationDate == null) {
       return 0L;
     }

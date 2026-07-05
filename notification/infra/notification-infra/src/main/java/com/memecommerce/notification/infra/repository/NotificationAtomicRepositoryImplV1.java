@@ -6,7 +6,6 @@ import com.memecommerce.notification.domain.exception.NotificationExceptionCode;
 import com.memecommerce.notification.infra.constants.NotificationDdbConstants;
 import com.memecommerce.notification.infra.mapper.CreateNotificationItemMapper;
 import com.memecommerce.notification.infra.validator.NotificationValidator;
-import com.memecommerce.notification.port.repository.NotificationAtomicRepositoryV1;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +16,7 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
-public class NotificationAtomicRepositoryImplV1 implements NotificationAtomicRepositoryV1 {
+public class NotificationAtomicRepositoryImplV1{
 
   private final DynamoDbClient dynamoDbClient;
   private final String table;
@@ -31,7 +30,6 @@ public class NotificationAtomicRepositoryImplV1 implements NotificationAtomicRep
     this.validator = validator;
   }
 
-  @Override
   public void create(Notification notification) {
     // 1) 생성할 Notification 필수값 검증
     validator.validateCreate(notification);
@@ -49,7 +47,6 @@ public class NotificationAtomicRepositoryImplV1 implements NotificationAtomicRep
             .build());
   }
 
-  @Override
   public List<String> deleteBulk(List<String> idList, String sub) {
     // 1) 벌크 삭제 요청 인자 검증
     validateDeleteBulkArguments(idList, sub);
