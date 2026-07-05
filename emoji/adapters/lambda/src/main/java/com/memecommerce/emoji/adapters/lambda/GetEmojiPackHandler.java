@@ -6,18 +6,18 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.common.api.response.StandardResponse;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.usecase.response.GetEmojiPackResponse;
+import com.memecommerce.emoji.wiring.EmojiWiring;
 import com.memecommerce.emotion.api.converter.EmojiApiConverter;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
@@ -30,7 +30,7 @@ public class GetEmojiPackHandler
   private final EmojiApplicationServiceV1 emojiApplicationService;
 
   public GetEmojiPackHandler() {
-    this(PlatformWiring.emojiApplicationService());
+    this(EmojiWiring.applicationService());
   }
 
   public GetEmojiPackHandler(EmojiApplicationServiceV1 emojiApplicationService) {

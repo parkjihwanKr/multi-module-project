@@ -8,8 +8,9 @@ dependencies {
     api project(':common:types')
     api project(":meme-emoji:api:meme-emoji-api")
     implementation project(":meme-emoji:port:meme-emoji-port")
-    
-    implementation project(":platform:wiring")
+
+    implementation project(":meme-emoji:wiring:meme-emoji-wiring")
+
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")

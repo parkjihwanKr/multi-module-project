@@ -1,11 +1,8 @@
 package com.memecommerce.post.wiring;
 
-import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.common.utils.ProfanityFilter;
-import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
 import com.memecommerce.file.port.export.service.FileOutboundPortV1;
-import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
-import com.memecommerce.platform.aws.ddb.AwsClients;
+import com.memecommerce.file.wiring.export.FileExportWiring;
 import com.memecommerce.post.app.PostApplicationServiceImplV1;
 import com.memecommerce.post.app.create.CreatePostApplicationServiceImplV1;
 import com.memecommerce.post.app.get.GetPostApplicationServiceImplV1;
@@ -41,10 +38,16 @@ import com.memecommerce.post.port.repository.PostQueryRepositoryV1;
 import com.memecommerce.post.port.repository.PostTxnRepositoryV1;
 import com.memecommerce.post.port.service.PostQueryServiceV1;
 import com.memecommerce.post.port.service.PostTxnServiceV1;
-import com.memecommerce.reaction.port.service.ReactionQueryServiceV1;
 import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.core.retry.RetryPolicy;
+import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public final class PostWiring {
@@ -74,8 +77,51 @@ public final class PostWiring {
   private static volatile PostValidator cachedValidator;
   private static volatile PostQueryOutboundPortV1 cachedQueryOutboundPort;
   private static volatile PostCommandOutboundPortV1 cachedCommandOutboundPort;
-  public static DynamoDbClient dynamoDbClient() {
-    return AwsClients.DDB;
+  private static volatile DynamoDbClient cachedDdbClient;
+  private static volatile SdkHttpClient cachedDdbHttpClient;
+  private static DynamoDbClient ddbClient() {
+    DynamoDbClient local = cachedDdbClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (PostWiring.class) {
+      if (cachedDdbClient == null) {
+        cachedDdbClient =
+            DynamoDbClient.builder()
+                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
+                .httpClient(ddbHttpClient())
+                .overrideConfiguration(ddbOverrides())
+                .build();
+      }
+      return cachedDdbClient;
+    }
+  }
+
+  private static SdkHttpClient ddbHttpClient() {
+    SdkHttpClient local = cachedDdbHttpClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (PostWiring.class) {
+      if (cachedDdbHttpClient == null) {
+        cachedDdbHttpClient =
+            UrlConnectionHttpClient.builder()
+                .connectionTimeout(Duration.ofMillis(250))
+                .socketTimeout(Duration.ofMillis(800))
+                .build();
+      }
+      return cachedDdbHttpClient;
+    }
+  }
+
+  private static ClientOverrideConfiguration ddbOverrides() {
+    return ClientOverrideConfiguration.builder()
+        .apiCallAttemptTimeout(Duration.ofMillis(800))
+        .apiCallTimeout(Duration.ofSeconds(3))
+        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
+        .build();
   }
 
   private static final Clock UTC_CLOCK = Clock.systemUTC();
@@ -114,7 +160,7 @@ public final class PostWiring {
 
     synchronized (PostWiring.class) {
       if (cachedTxnRepository == null) {
-        cachedTxnRepository = new PostTxnRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
+        cachedTxnRepository = new PostTxnRepositoryImplV1(ddbClient(), ENV_TABLE, validator());
       }
       return cachedTxnRepository;
     }
@@ -127,7 +173,7 @@ public final class PostWiring {
     synchronized (PostWiring.class) {
       if (cachedQueryRepository == null) {
         cachedQueryRepository
-            = new PostQueryRepositoryImplV1(dynamoDbClient(), ENV_TABLE, validator());
+            = new PostQueryRepositoryImplV1(ddbClient(), ENV_TABLE, validator());
       }
       return cachedQueryRepository;
     }
@@ -268,13 +314,7 @@ public final class PostWiring {
     }
   }
 
-  public static PostApplicationServiceV1 applicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      FileOutboundPortV1 fileOutboundPort,
-      CommentQueryServiceV1 commentQueryService,
-      ReactionQueryServiceV1 reactionQueryService,
-      MemeEmojiQueryOutboundPortV1 memeEmojiQueryOutboundPort,
-      EmojiQueryOutboundPortV1 emojiQueryOutboundPort) {
+  public static PostApplicationServiceV1 applicationService() {
     PostApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -282,15 +322,16 @@ public final class PostWiring {
       if (cachedApplicationService == null) {
         cachedApplicationService =
             new PostApplicationServiceImplV1(
-                createApplicationService(userQueryOutboundPort, fileOutboundPort),
+                createApplicationService(
+                    UserExportWiring.useOutboundPort(),
+                    FileExportWiring.outboundPort()),
                 getApplicationService(
-                    userQueryOutboundPort,
-                    emojiQueryOutboundPort,
-                    memeEmojiQueryOutboundPort,
-                    commentQueryService,
-                    reactionQueryService),
-                softDeleteOrRestoreApplicationService(userQueryOutboundPort),
-                patchApplicationService(userQueryOutboundPort, fileOutboundPort));
+                    UserExportWiring.useOutboundPort()),
+                softDeleteOrRestoreApplicationService(
+                    UserExportWiring.useOutboundPort()),
+                patchApplicationService(
+                    UserExportWiring.useOutboundPort(),
+                    FileExportWiring.outboundPort()));
       }
       return cachedApplicationService;
     }
@@ -316,11 +357,7 @@ public final class PostWiring {
   }
 
   public static GetPostApplicationServiceV1 getApplicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort,
-      EmojiQueryOutboundPortV1 emojiQueryOutboundPort,
-      MemeEmojiQueryOutboundPortV1 memeEmojiQueryBoundOutboundPort,
-      CommentQueryServiceV1 commentQueryService,
-      ReactionQueryServiceV1 reactionQueryService
+      UserQueryOutboundPortV1 userQueryOutboundPort
   ) {
     GetPostApplicationServiceV1 local = cachedGetApplicationService;
     if (local != null) return local;
@@ -331,11 +368,7 @@ public final class PostWiring {
             = new GetPostApplicationServiceImplV1(
                 queryService(),
                 policies(),
-                userQueryOutboundPort,
-                emojiQueryOutboundPort,
-                memeEmojiQueryBoundOutboundPort,
-                commentQueryService,
-                reactionQueryService);
+                userQueryOutboundPort);
       }
       return cachedGetApplicationService;
     }
@@ -374,4 +407,5 @@ public final class PostWiring {
       return cachedPatchApplicationService;
     }
   }
+
 }

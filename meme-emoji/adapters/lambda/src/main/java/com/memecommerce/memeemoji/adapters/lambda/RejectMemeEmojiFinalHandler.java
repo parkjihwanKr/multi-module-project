@@ -15,13 +15,13 @@ import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
 import com.memecommerce.memeemoji.api.dto.MemeEmojiRequestDto;
 import com.memecommerce.memeemoji.contract.app.MemeEmojiApplicationServiceV1;
 import com.memecommerce.memeemoji.contract.usecase.response.RejectMemeEmojiFinalResponse;
+import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.Objects;
@@ -39,7 +39,7 @@ public class RejectMemeEmojiFinalHandler
   private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
 
   public RejectMemeEmojiFinalHandler() {
-    this(PlatformWiring.memeEmojiApplicationService());
+    this(MemeEmojiWiring.applicationService());
   }
 
   public RejectMemeEmojiFinalHandler(MemeEmojiApplicationServiceV1 memeApplicationService) {

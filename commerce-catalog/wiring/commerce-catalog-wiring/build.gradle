@@ -6,11 +6,17 @@ dependencies {
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
 
     implementation project(":product:port:product-export")
-    implementation project(":emoji:port:emoji-port")
-    implementation project(":meme-emoji:port:meme-emoji-port")
+    implementation project(":emoji:port:emoji-export")
+    implementation project(":meme-emoji:port:meme-emoji-export")
+    implementation project(":product:wiring:product-export-wiring")
+    implementation project(":emoji:wiring:emoji-export-wiring")
+    implementation project(":meme-emoji:wiring:meme-emoji-export-wiring")
 
     implementation project(":platform:json")
-    implementation project(':platform:aws:ddb')
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
 
     implementation 'org.opensearch.client:opensearch-java:3.8.0'
     implementation 'software.amazon.awssdk:apache-client'

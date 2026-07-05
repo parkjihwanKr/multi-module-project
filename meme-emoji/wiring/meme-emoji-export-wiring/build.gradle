@@ -1,0 +1,8 @@
+dependencies {
+    implementation project(":meme-emoji:port:meme-emoji-export")
+    implementation project(":meme-emoji:infra:meme-emoji-export-infra")
+
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
+}

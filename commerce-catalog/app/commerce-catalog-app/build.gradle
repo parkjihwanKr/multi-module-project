@@ -5,7 +5,7 @@ dependencies {
     // api도 추가
 
     implementation project(":product:port:product-export")
-    implementation project(":emoji:port:emoji-port")
-    implementation project(":meme-emoji:port:meme-emoji-port")
+    implementation project(":emoji:port:emoji-export")
+    implementation project(":meme-emoji:port:meme-emoji-export")
     implementation project(":commerce-catalog-outbox:port:commerce-catalog-outbox-port")
 }

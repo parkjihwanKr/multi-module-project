@@ -13,6 +13,7 @@ import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
 import com.memecommerce.common.api.response.StandardResponse;
+import com.memecommerce.notification.wiring.NotificationWiring;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.notification.port.app.NotificationApplicationServiceV1;
 import com.memecommerce.notification.port.usecase.response.GetNotificationResponse;
@@ -31,6 +32,10 @@ public class GetNotificationSummaryPageHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private final NotificationApplicationServiceV1 notificationApplicationService;
+
+  public GetNotificationSummaryPageHandler(){
+    this(NotificationWiring.applicationService());
+  }
 
   public GetNotificationSummaryPageHandler(
       NotificationApplicationServiceV1 notificationApplicationService) {

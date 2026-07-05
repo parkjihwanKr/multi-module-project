@@ -43,11 +43,22 @@ import com.memecommerce.comment.port.service.CommentQueryServiceV1;
 import com.memecommerce.comment.port.service.CommentTxnServiceV1;
 import com.memecommerce.common.utils.ProfanityFilter;
 import com.memecommerce.platform.aws.ddb.AwsClients;
+import com.memecommerce.post.infra.export.PostCommandOutboundPortImplV1;
+import com.memecommerce.post.infra.export.PostQueryOutboundPortImplV1;
+import com.memecommerce.post.infra.repository.PostQueryRepositoryImplV1;
+import com.memecommerce.post.infra.repository.PostTxnRepositoryImplV1;
+import com.memecommerce.post.infra.validator.PostValidator;
 import com.memecommerce.post.port.export.PostCommandOutboundPortV1;
 import com.memecommerce.post.port.export.PostQueryOutboundPortV1;
-import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.core.retry.RetryPolicy;
+import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public final class CommentWiring {
@@ -57,7 +68,13 @@ public final class CommentWiring {
       Optional.ofNullable(System.getenv("COMMENT_TABLE"))
           .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
           .orElse("memeowhub-comments");
+  private static final String POST_TABLE =
+      Optional.ofNullable(System.getenv("POST_TABLE"))
+          .or(() -> Optional.ofNullable(System.getenv("ENV_TABLE")))
+          .orElse("memeowhub-posts");
 
+  private static volatile DynamoDbClient cachedDdbClient;
+  private static volatile SdkHttpClient cachedDdbHttpClient;
   private static volatile CommentFactory cachedFactory;
   private static volatile CommentValidator cachedValidator;
   private static volatile CommentTxnRepositoryV1 cachedTxnRepository;
@@ -356,10 +373,7 @@ public final class CommentWiring {
     }
   }
 
-  public static CommentApplicationServiceV1 applicationService(
-      PostQueryOutboundPortV1 postQueryOutboundPort,
-      PostCommandOutboundPortV1 postCommandOutboundPort,
-      UserQueryOutboundPortV1 userQueryOutboundPort) {
+  public static CommentApplicationServiceV1 applicationService() {
     CommentApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -367,21 +381,18 @@ public final class CommentWiring {
       if (cachedApplicationService == null) {
         cachedApplicationService =
             new CommentApplicationServiceImplV1(
-                postQueryOutboundPort,
-                postCommandOutboundPort,
+                postQueryOutboundPort(),
+                postCommandOutboundPort(),
                 txnService(),
                 queryService(),
                 policies(),
-                userQueryOutboundPort);
+                UserExportWiring.useOutboundPort(ddbClient()));
       }
       return cachedApplicationService;
     }
   }
 
-  public static ReplyApplicationServiceV1 replyApplicationService(
-      PostQueryOutboundPortV1 postQueryOutboundPort,
-      PostCommandOutboundPortV1 postCommandOutboundPort,
-      UserQueryOutboundPortV1 userQueryOutboundPort){
+  public static ReplyApplicationServiceV1 replyApplicationService(){
     ReplyApplicationServiceV1 local = cachedReplyApplicationService;
     if (local != null) return local;
 
@@ -391,11 +402,66 @@ public final class CommentWiring {
             txnService(),
             queryService(),
             policies(),
-            postQueryOutboundPort,
-            postCommandOutboundPort,
-            userQueryOutboundPort);
+            postQueryOutboundPort(),
+            postCommandOutboundPort(),
+            UserExportWiring.useOutboundPort(ddbClient()));
       }
       return cachedReplyApplicationService;
     }
+  }
+
+  private static DynamoDbClient ddbClient() {
+    DynamoDbClient local = cachedDdbClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (CommentWiring.class) {
+      if (cachedDdbClient == null) {
+        cachedDdbClient =
+            DynamoDbClient.builder()
+                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
+                .httpClient(ddbHttpClient())
+                .overrideConfiguration(ddbOverrides())
+                .build();
+      }
+      return cachedDdbClient;
+    }
+  }
+
+  private static SdkHttpClient ddbHttpClient() {
+    SdkHttpClient local = cachedDdbHttpClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (CommentWiring.class) {
+      if (cachedDdbHttpClient == null) {
+        cachedDdbHttpClient =
+            UrlConnectionHttpClient.builder()
+                .connectionTimeout(Duration.ofMillis(250))
+                .socketTimeout(Duration.ofMillis(800))
+                .build();
+      }
+      return cachedDdbHttpClient;
+    }
+  }
+
+  private static ClientOverrideConfiguration ddbOverrides() {
+    return ClientOverrideConfiguration.builder()
+        .apiCallAttemptTimeout(Duration.ofMillis(800))
+        .apiCallTimeout(Duration.ofSeconds(3))
+        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
+        .build();
+  }
+
+  private static PostQueryOutboundPortV1 postQueryOutboundPort() {
+    return new PostQueryOutboundPortImplV1(
+        new PostQueryRepositoryImplV1(ddbClient(), POST_TABLE, new PostValidator()));
+  }
+
+  private static PostCommandOutboundPortV1 postCommandOutboundPort() {
+    return new PostCommandOutboundPortImplV1(
+        new PostTxnRepositoryImplV1(ddbClient(), POST_TABLE, new PostValidator()));
   }
 }

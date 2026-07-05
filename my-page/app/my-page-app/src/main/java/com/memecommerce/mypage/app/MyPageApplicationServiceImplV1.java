@@ -1,8 +1,8 @@
 package com.memecommerce.mypage.app;
 
 import com.memecommerce.cart.port.export.service.CartQueryOutboundPortV1;
-import com.memecommerce.emoji.port.export.EmojiQueryOutboundPortV1;
-import com.memecommerce.memeemoji.port.export.MemeEmojiQueryOutboundPortV1;
+import com.memecommerce.emoji.port.export.service.EmojiQueryOutboundPortV1;
+import com.memecommerce.memeemoji.port.export.service.MemeEmojiQueryOutboundPortV1;
 import com.memecommerce.mypage.contract.app.MyPageApplicationServiceV1;
 import com.memecommerce.mypage.contract.usecase.request.GetMyPageRequest;
 import com.memecommerce.mypage.contract.usecase.response.GetMyPageResponse;

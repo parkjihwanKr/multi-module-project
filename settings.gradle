@@ -357,11 +357,14 @@ include(
         ":emoji:domain:emoji-domain",
         ":emoji:infra",
         ":emoji:infra:emoji-infra",
+        ":emoji:infra:emoji-export-infra",
         ":emoji:infra:emoji-ddb-infra",
         ":emoji:port",
         ":emoji:port:emoji-port",
+        ":emoji:port:emoji-export",
         ":emoji:wiring",
-        ":emoji:wiring:emoji-wiring"
+        ":emoji:wiring:emoji-wiring",
+        ":emoji:wiring:emoji-export-wiring"
 )
 
 include(

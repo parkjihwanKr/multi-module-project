@@ -5,20 +5,20 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.pagination.PageQueryParamNames;
 import com.memecommerce.common.pagination.PageRequest;
 import com.memecommerce.common.pagination.PageRequestDefaults;
 import com.memecommerce.common.pagination.PageResult;
-import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.meme.api.converter.MemeApiConverter;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.usecase.request.GetMemeListRequest;
 import com.memecommerce.meme.port.usecase.response.GetMemeListResponse;
+import com.memecommerce.meme.wiring.MemeWiring;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
@@ -34,7 +34,7 @@ public class GetMemeListHandler
   private final MemeApplicationServiceV1 memeApplicationService;
 
   public GetMemeListHandler() {
-    this(PlatformWiring.memeApplicationService());
+    this(MemeWiring.applicationService());
   }
 
   public GetMemeListHandler(MemeApplicationServiceV1 memeApplicationService){

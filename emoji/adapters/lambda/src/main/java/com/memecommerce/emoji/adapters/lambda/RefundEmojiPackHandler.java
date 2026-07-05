@@ -13,6 +13,7 @@ import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
 import com.memecommerce.emoji.port.usecase.response.RefundEmojiPackResponse;
+import com.memecommerce.emoji.wiring.EmojiWiring;
 import com.memecommerce.emotion.api.converter.EmojiApiConverter;
 import com.memecommerce.emotion.api.dto.EmojiRequestDto;
 import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
@@ -23,7 +24,6 @@ import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.Objects;
@@ -41,7 +41,7 @@ public class RefundEmojiPackHandler
   private final EmojiApplicationServiceV1 emojiApplicationService;
 
   public RefundEmojiPackHandler() {
-    this(PlatformWiring.emojiApplicationService());
+    this(EmojiWiring.applicationService());
   }
 
   public RefundEmojiPackHandler(EmojiApplicationServiceV1 emojiApplicationService) {

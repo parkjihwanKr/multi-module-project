@@ -5,15 +5,15 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.api.response.StandardResponse;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.usecase.response.GetMemeResponse;
+import com.memecommerce.meme.wiring.MemeWiring;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
@@ -26,7 +26,7 @@ public class GetMemeHandler
   private final MemeApplicationServiceV1 memeApplicationService;
 
   public GetMemeHandler() {
-    this(PlatformWiring.memeApplicationService());
+    this(MemeWiring.applicationService());
   }
 
   public GetMemeHandler(MemeApplicationServiceV1 memeApplicationService){

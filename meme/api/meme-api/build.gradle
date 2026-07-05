@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    implementation project(':meme:port:meme-port')
+    api project(':meme:port:meme-port')
     api project(':common:api')
     api project(':common:types')
 

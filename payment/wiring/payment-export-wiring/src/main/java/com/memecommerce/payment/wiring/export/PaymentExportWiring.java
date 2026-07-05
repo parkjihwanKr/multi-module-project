@@ -85,6 +85,12 @@ public class PaymentExportWiring {
         .build();
   }
 
+  public static PaymentOutboundPortV1 paymentOutboundPort(DynamoDbClient dynamoDbClient) {
+    return new PaymentOutboundPortImplV1(
+        clock(),
+        new PaymentDdbAdapterV1(dynamoDbClient, ENV_TABLE, ENV_OUT_BOX, validator()));
+  }
+
   public static PaymentOutboundPortV1 paymentOutboundPort() {
     PaymentOutboundPortV1 local = cachedPaymentOutboundPort;
     if (local != null) return local;

@@ -15,11 +15,16 @@ import com.memecommerce.meme.port.repository.MemeAtomicRepositoryV1;
 import com.memecommerce.meme.port.repository.MemeQueryRepositoryV1;
 import com.memecommerce.meme.port.service.MemeCommandServiceV1;
 import com.memecommerce.meme.port.service.MemeQueryServiceV1;
-import com.memecommerce.platform.aws.ddb.AwsClients;
 import com.memecommerce.platform.json.JsonMapperFactory;
-import com.memecommerce.user.port.export.service.UserQueryOutboundPortV1;
+import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.core.retry.RetryPolicy;
+import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class MemeWiring {
@@ -29,7 +34,8 @@ public class MemeWiring {
       Optional.ofNullable(System.getenv("MEMES_TABLE"))
           .orElse("memeowhub-memes");
 
-  private static volatile DynamoDbClient cachedDdb;
+  private static volatile DynamoDbClient cachedDdbClient;
+  private static volatile SdkHttpClient cachedDdbHttpClient;
   private static volatile String cachedMemesTableName;
 
   private static volatile ObjectMapper cachedObjectMapper;
@@ -48,22 +54,6 @@ public class MemeWiring {
       throw new IllegalStateException("Missing required env: " + name);
     }
     return value.trim();
-  }
-
-  private static DynamoDbClient ddb() {
-    DynamoDbClient local = cachedDdb;
-    if (local != null) return local;
-
-    synchronized (MemeWiring.class) {
-      if (cachedDdb == null) {
-        cachedDdb = AwsClients.DDB;
-      }
-      return cachedDdb;
-    }
-  }
-
-  public static DynamoDbClient dynamoDbClient() {
-    return ddb();
   }
 
   public static String memesTableName() {
@@ -127,7 +117,7 @@ public class MemeWiring {
       if (cachedQueryRepository == null) {
         cachedQueryRepository =
             new MemeQueryRepositoryImplV1(
-                dynamoDbClient(),
+                ddbClient(),
                 memesTableName(),
                 objectMapper(),
                 validator());
@@ -145,7 +135,7 @@ public class MemeWiring {
         cachedAtomicRepository =
             new MemeAtomicRepositoryImplV1(
                 memesTableName(),
-                dynamoDbClient(),
+                ddbClient(),
                 validator());
       }
       return cachedAtomicRepository;
@@ -192,8 +182,7 @@ public class MemeWiring {
     }
   }
 
-  public static MemeApplicationServiceV1 applicationService(
-      UserQueryOutboundPortV1 userQueryOutboundPort) {
+  public static MemeApplicationServiceV1 applicationService() {
     MemeApplicationServiceV1 local = cachedApplicationService;
     if (local != null) return local;
 
@@ -202,9 +191,54 @@ public class MemeWiring {
         cachedApplicationService = new MemeApplicationServiceImplV1(
             queryService(),
             commandService(),
-            userQueryOutboundPort);
+            UserExportWiring.useOutboundPort(ddbClient()));
       }
       return cachedApplicationService;
     }
+  }
+
+  private static DynamoDbClient ddbClient() {
+    DynamoDbClient local = cachedDdbClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (MemeWiring.class) {
+      if (cachedDdbClient == null) {
+        cachedDdbClient =
+            DynamoDbClient.builder()
+                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
+                .httpClient(ddbHttpClient())
+                .overrideConfiguration(ddbOverrides())
+                .build();
+      }
+      return cachedDdbClient;
+    }
+  }
+
+  private static SdkHttpClient ddbHttpClient() {
+    SdkHttpClient local = cachedDdbHttpClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (MemeWiring.class) {
+      if (cachedDdbHttpClient == null) {
+        cachedDdbHttpClient =
+            UrlConnectionHttpClient.builder()
+                .connectionTimeout(Duration.ofMillis(250))
+                .socketTimeout(Duration.ofMillis(800))
+                .build();
+      }
+      return cachedDdbHttpClient;
+    }
+  }
+
+  private static ClientOverrideConfiguration ddbOverrides() {
+    return ClientOverrideConfiguration.builder()
+        .apiCallAttemptTimeout(Duration.ofMillis(800))
+        .apiCallTimeout(Duration.ofSeconds(3))
+        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
+        .build();
   }
 }

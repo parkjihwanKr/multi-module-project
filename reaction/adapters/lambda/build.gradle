@@ -10,7 +10,6 @@ dependencies {
     implementation project(":reaction:port:reaction-port")
     implementation project(":reaction:wiring:reaction-wiring")
 
-    implementation project(":platform:wiring")
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")

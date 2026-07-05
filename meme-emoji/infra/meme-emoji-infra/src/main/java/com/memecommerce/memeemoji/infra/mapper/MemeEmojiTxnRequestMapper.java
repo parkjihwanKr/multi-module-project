@@ -2,7 +2,8 @@ package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPack;
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackStatus;
-import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbExpressions;
+import com.memecommerce.memeemoji.infra.ddb.constants.MemeEmojiDdbExpressions;
+import com.memecommerce.memeemoji.infra.ddb.mapper.MemeEmojiItemMapper;
 import com.memecommerce.memeemoji.infra.ddb.schema.MemeEmojiDdbSchema;
 import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiDraftTxnCommand;
 import com.memecommerce.memeemoji.port.usecase.command.txn.ApproveMemeEmojiFinalTxnCommand;

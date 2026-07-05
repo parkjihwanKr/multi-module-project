@@ -7,13 +7,21 @@ dependencies {
     implementation project(":comment:domain:comment-domain")
     implementation project(":comment:infra:comment-infra")
     implementation project(":comment:port:comment-port")
+
     implementation project(":post:port:post-port")
-    implementation project(":user:port:user-export")
+    implementation project(":post:infra:post-infra")
     implementation project(":file:port:file-port")
-    implementation project(":emoji:port:emoji-port")
-    implementation project(":meme-emoji:port:meme-emoji-port")
+    implementation project(":file:wiring:file-wiring")
+    implementation project(":emoji:port:emoji-export")
+    implementation project(":emoji:wiring:emoji-export-wiring")
+    implementation project(":user:port:user-export")
+    implementation project(":user:wiring:user-export-wiring")
+    implementation project(":meme-emoji:port:meme-emoji-export")
+    implementation project(":meme-emoji:wiring:meme-emoji-export-wiring")
+
     implementation project(":common:utils")
 
-    implementation project(":platform:aws:ddb")
-    
+    implementation platform("software.amazon.awssdk:bom:2.35.0")
+    implementation "software.amazon.awssdk:dynamodb"
+    implementation "software.amazon.awssdk:url-connection-client"
 }

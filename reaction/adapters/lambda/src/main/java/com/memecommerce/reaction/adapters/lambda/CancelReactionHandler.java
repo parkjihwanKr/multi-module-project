@@ -13,9 +13,9 @@ import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.reaction.api.converter.ReactionApiConverter;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
+import com.memecommerce.reaction.wiring.ReactionWiring;
 
 /*
  * Route Path : DELETE /v1/reactions/{id}
@@ -27,7 +27,7 @@ public class CancelReactionHandler
   private final ReactionApplicationServiceV1 reactionApplicationService;
 
   public CancelReactionHandler() {
-    this(PlatformWiring.reactionApplicationService());
+    this(ReactionWiring.applicationService());
   }
 
   public CancelReactionHandler(ReactionApplicationServiceV1 reactionApplicationService) {

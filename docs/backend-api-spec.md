@@ -1,10 +1,11 @@
-# Backend API Specification
+# Backend API Specification v2
 
-Generated: 2026-06-19
+Generated v2: 2026-07-05
 
 Source of truth for route keys: `multi-module-project/infra/cfn/**/*.yml` `AWS::ApiGatewayV2::Route`, with Handler-side route/comment corrections reflected where the `Route Mismatches To Review` section lists an aligned target RouteKey.
 Handler route comments were used to add representative query parameters, spot mismatches, and align target RouteKeys when requested.
 Request/response contracts are based on each domain API module `*RequestDto`, API converter usage, and port module response types observed in Lambda handlers.
+Current CFN RouteKey count: `107`.
 
 Method order per module: `POST`, `GET`, `PATCH`, `DELETE`.
 
@@ -31,8 +32,8 @@ Method order per module: `POST`, `GET`, `PATCH`, `DELETE`.
 |---|---|---|---|---|
 | POST | `/v1/posts/{postId}/comments` | Path `postId` + body `CommentRequestDto.CreateOneDto`; app `CommentApiConverter.toCreateRequest(...)` | `StandardResponse<CreateCommentResponse>` | Create comment |
 | POST | `/v1/comments/{commentId}/replies` | Path `commentId` + body `ReplyRequestDto.CreateOneDto`; app `CommentApiConverter.toCreateReplyRequest(...)` | `StandardResponse<CreateReplyResponse>` | Create reply |
-| GET | `/v1/comments` | Query `postId,cursor,size`; app `CommentApiConverter.toGetPageRequest(...)` | `StandardResponse<PageResult<GetCommentPageResponse>>` | Query: `postId`, pagination params |
-| GET | `/v1/comments/{commentId}/replies` | Path `commentId` + query `cursor,size`; app `CommentApiConverter.toGetReplyPageRequest(...)` | `StandardResponse<PageResult<GetReplyPageResponse>>` | Query: pagination params |
+| GET | `/v1/comments` | Query `postId,cursor,size`; app `CommentApiConverter.toGetPageRequest(...)` | `StandardResponse<PageResult<GetCommentPageResponse>>` | Query: `postId`, pagination params. Response item exposes `replyCount` and `reactionCount`; reaction detail/summary is not embedded. Use `/v1/reactions/summary` with `targetType=COMMENT` to view reactions. |
+| GET | `/v1/comments/{commentId}/replies` | Path `commentId` + query `cursor,size`; app `CommentApiConverter.toGetReplyPageRequest(...)` | `StandardResponse<PageResult<GetReplyPageResponse>>` | Query: pagination params. Response item exposes `replyCount` and `reactionCount`; reaction detail/summary is not embedded. Use `/v1/reactions/summary` with `targetType=COMMENT` to view reactions. |
 | PATCH | `/v1/comments/{id}` | Path `id` + body `CommentRequestDto.PatchOneDto`; app `CommentApiConverter.toPatchRequest(...)` | `StandardResponse<PatchCommentResponse>` | Patch comment |
 | PATCH | `/v1/comments/{commentId}/replies/{id}` | Path `commentId,id` + body `ReplyRequestDto.PatchOneDto`; app `CommentApiConverter.toPatchReplyRequest(...)` | `StandardResponse<PatchReplyResponse>` | Patch reply |
 | PATCH | `/v1/comments/{id}/soft-delete` | Path `id` + auth sub; app `CommentApiConverter.toSoftDeleteRequest(...)` | `StandardResponse<Void>` | Soft delete comment |
@@ -70,7 +71,7 @@ Method order per module: `POST`, `GET`, `PATCH`, `DELETE`.
 | GET | `/v1/memes/health` | No request body | `StandardResponse<Map<String,Object>>` | Health check |
 | PATCH | `/v1/memes/{id}` | Path `id` + body `MemeRequestDto.PatchDto`; app `MemeApiConverter.toPatchRequest(...)` | `StandardResponse<PatchMemeResponse>` | Patch meme |
 | PATCH | `/v1/memes/{id}/restore` | Path `id` + auth sub; restore request built in handler/app | `204 No Content` | Restore meme |
-| PATCH | `/v1/memes/{id}/soft-delete` | Path `id` + auth sub; soft-delete request built in handler/app | `204 No Content` | Soft delete meme |
+| DELETE | `/v1/memes/{id}` | Path `id` + auth sub; soft-delete request built in handler/app | `204 No Content` | Soft delete meme. Handler comment still says `PATCH /v1/memes/{id}/soft-delete`; CFN RouteKey is `DELETE /v1/memes/{id}`. |
 
 ## meme-emoji
 
@@ -86,6 +87,7 @@ Method order per module: `POST`, `GET`, `PATCH`, `DELETE`.
 | PATCH | `/v1/meme-emojis/{id}/final` | Path `id` + body `MemeEmojiRequestDto.FinalReviewDto`; app `MemeEmojiApiConverter.toApproveFinalRequest(...)` | `StandardResponse<ApproveMemeEmojiFinalResponse>` | Approve final |
 | PATCH | `/v1/meme-emojis/{id}/final/reject` | Path `id` + body `MemeEmojiRequestDto.FinalReviewDto`; app `MemeEmojiApiConverter.toRejectFinalRequest(...)` | `StandardResponse<RejectMemeEmojiFinalResponse>` | Reject final |
 | PATCH | `/v1/meme-emojis/{id}/restore` | Path `id` + auth sub; app `MemeEmojiApiConverter.toDeleteRequest(..., false)` | `204 No Content` | Restore meme emoji |
+| PATCH | `/v1/meme-emojis/{id}/refund` | Header `Idempotency-Key` + path `id` + body `MemeEmojiRequestDto.RefundOneDto`; app `MemeEmojiApiConverter.toRefundRequest(...)` | `StandardResponse<RefundMemeEmojiResponse>` | Refund meme emoji |
 | DELETE | `/v1/meme-emojis/{id}` | Path `id` + auth sub; app `MemeEmojiApiConverter.toDeleteRequest(..., true)` | `204 No Content` | Soft delete meme emoji |
 
 ## my-page
@@ -109,8 +111,8 @@ Method order per module: `POST`, `GET`, `PATCH`, `DELETE`.
 | Method | Path | Request | Response | Notes |
 |---|---|---|---|---|
 | POST | `/v1/orders/prepare` | Header `Idempotency-Key` + body `OrderRequestDto.PrepareDto`; app `OrderApiConverter.toPrepareRequest(...)` | `StandardResponse<PrepareOrderResponse>` | Prepare order |
+| POST | `/v1/orders/from-cart` | Header `Idempotency-Key` + body `OrderRequestDto.CreateFromCartDto`; app `OrderApiConverter.toCreateFromCartRequest(...)` | `StandardResponse<CreateOrderFromCartResponse>` | Create order from cart |
 | GET | `/v1/orders/health` | No request body | `StandardResponse<Map<String,Object>>` | Health check |
-| GET | `/v1/orders/{orderId}/payment/confirm` | CFN RouteKey only; no matching order Lambda Handler found | Contract not confirmed in adapters | Confirm order payment route in order CFN |
 | GET | `/v1/orders/{id}` | Path `id` + auth sub; app `OrderApiConverter.toGetRequest(...)` | `StandardResponse<GetOrderResponse>` | Get order |
 | GET | `/v1/orders/me` | Auth sub + query `cursor,size,status,type`; app `OrderApiConverter.toGetMyOrderPageRequest(...)` | `StandardResponse<PageResult<GetMyOrderResponse>>` | Query: `cursor`, `size`, `status`, `type` |
 | GET | `/v1/orders/summarized` | Auth sub + query `cursor,size,status,type`; app `OrderApiConverter.toGetMyItemOrderPageRequest(...)` | `StandardResponse<PageResult<GetMyItemOrderResponse>>` | Query: `cursor`, `size`, `status`, `type` |
@@ -130,8 +132,8 @@ Method order per module: `POST`, `GET`, `PATCH`, `DELETE`.
 | Method | Path | Request | Response | Notes |
 |---|---|---|---|---|
 | POST | `/v1/posts` | Body `PostRequestDto.CreateOneDto`; app `PostApiConverter.toCreateRequest(...)` | `StandardResponse<CreatePostResponse>` | Create post |
-| GET | `/v1/posts/{id}` | Path `id` + optional auth; app `PostApiConverter.toGetPostRequest(...)` | `StandardResponse<GetPostResponse>` | Get post |
-| GET | `/v1/posts/summarized` | Query `cursor,size,sort,status,mine`; handler builds summary-page port request | `StandardResponse<PageResult<GetPostSummaryPageResponse>>` | Query: `cursor`, `size`, `sort`, `status`, `mine` |
+| GET | `/v1/posts/{id}` | Path `id` + optional auth; app `PostApiConverter.toGetPostRequest(...)` | `StandardResponse<GetPostResponse>` | Get post. Response exposes `commentCount` and `reactionCount` only; comments and reaction detail/summary are not embedded. Use `/v1/comments?postId=...` and `/v1/reactions/summary?targetType=POST&targetId=...`. |
+| GET | `/v1/posts/summarized` | Query `cursor,size,sort,status,mine`; handler builds summary-page port request | `StandardResponse<PageResult<GetPostSummaryPageResponse>>` | Query: `cursor`, `size`, `sort`, `status`, `mine`. Response item exposes `commentCount` and `reactionCount` only; no embedded `reactionSummaries`. |
 | GET | `/v1/posts/public` | No body; public summary list request built in handler/app | `StandardResponse<List<GetPublicPostSummaryResponse>>` | Handler comment currently says `/v1/posts/public-summary-list` |
 | PATCH | `/v1/posts/{id}` | Path `id` + body `PostRequestDto.PatchOneDto`; app `PostApiConverter.toPatchRequest(...)` | `StandardResponse<PatchPostResponse>` | Patch post |
 | PATCH | `/v1/posts/{id}/images` | Path `id` + body `PostRequestDto.PatchImageDto`; app `PostApiConverter.toPatchImageRequest(...)` | `StandardResponse<PatchPostImageResponse>` | Patch post images |
@@ -175,7 +177,7 @@ Method order per module: `POST`, `GET`, `PATCH`, `DELETE`.
 | Method | Path | Request | Response | Notes |
 |---|---|---|---|---|
 | POST | `/v1/reactions` | Body `ReactionRequestDto.CreateOneDto`; app `ReactionApiConverter.toCreateRequest(...)` | `StandardResponse<CreateReactionResponse>` | Create reaction |
-| GET | `/v1/reactions/summary` | Query `targetType,targetId,emojiType,sort,cursor,size`; app `ReactionApiConverter.toGetSummaryPageRequest(...)` | `StandardResponse<PageResult<GetReactionSummaryPageResponse>>` | Query: `targetType`, `targetId`, `emojiType`, `sort` |
+| GET | `/v1/reactions/summary` | Query `targetType,targetId,emojiType,sort,cursor,size`; app `ReactionApiConverter.toGetSummaryPageRequest(...)` | `StandardResponse<PageResult<GetReactionSummaryPageResponse>>` | Query: `targetType`, `targetId`, `emojiType`, `sort`. Dedicated reaction view API for post/comment targets; use `targetType=POST` or `targetType=COMMENT` with `targetId`. |
 | DELETE | `/v1/reactions/{id}` | Path `id` + auth sub; app `ReactionApiConverter.toCancelRequest(...)` | `204 No Content` | Cancel reaction |
 
 ## user
@@ -189,6 +191,7 @@ Method order per module: `POST`, `GET`, `PATCH`, `DELETE`.
 | GET | `/v1/users/me` | Auth sub; service get-my-info request | `StandardResponse<GetUserResponse>` | Get my info |
 | GET | `/v1/users/health` | No request body | `StandardResponse<Map<String,Object>>` | Health check |
 | PATCH | `/v1/users/me` | Auth sub + body `UserRequestDto.PatchOneDto`; app `UserApiConverter.toPatchRequest(...)` | `StandardResponse<PatchUserResponse>` | Patch my info |
+| PATCH | `/v1/users/{id}` | Path `id` + query `nickname` + auth sub; app `UserApiConverter.checkNicknameRequest(...)` | `StandardResponse<CheckNicknameResponse>` | Check nickname availability for user |
 | PATCH | `/v1/users/role` | Auth sub + body `UserRequestDto.PatchRoleDto`; app `UserApiConverter.toPatchRoleCommand(...)` | `StandardResponse<PatchRoleResponse>` | Patch role |
 | PATCH | `/v1/users/softDelete` | Auth sub; app `UserApiConverter.toSoftDeleteOrRestoreRequest(..., true)` | `204 No Content` | Soft delete user |
 | PATCH | `/v1/users/restore` | Auth sub; app `UserApiConverter.toSoftDeleteOrRestoreRequest(..., false)` | `204 No Content` | Restore user |

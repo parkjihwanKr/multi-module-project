@@ -6,18 +6,18 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
-import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.api.response.StandardResponse;
-import com.memecommerce.memeemoji.contract.app.MemeEmojiApplicationServiceV1;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
-import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
-import com.memecommerce.memeemoji.contract.usecase.response.GetMemeEmojiResponse;
+import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
+import com.memecommerce.memeemoji.api.converter.MemeEmojiApiConverter;
+import com.memecommerce.memeemoji.contract.app.MemeEmojiApplicationServiceV1;
+import com.memecommerce.memeemoji.contract.usecase.response.GetMemeEmojiResponse;
+import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
@@ -31,7 +31,7 @@ public class GetMemeEmojiHandler
   private final MemeEmojiApplicationServiceV1 memeEmojiApplicationService;
 
   public GetMemeEmojiHandler() {
-    this(PlatformWiring.memeEmojiApplicationService());
+    this(MemeEmojiWiring.applicationService());
   }
 
   public GetMemeEmojiHandler(MemeEmojiApplicationServiceV1 memeApplicationService){

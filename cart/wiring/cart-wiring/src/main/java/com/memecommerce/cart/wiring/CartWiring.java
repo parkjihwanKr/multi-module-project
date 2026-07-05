@@ -20,13 +20,18 @@ import com.memecommerce.cart.port.repository.CartAtomicRepositoryV1;
 import com.memecommerce.cart.port.repository.CartTxnRepositoryV1;
 import com.memecommerce.cart.port.service.CartCommandServiceV1;
 import com.memecommerce.cart.port.service.CartQueryServiceV1;
-import com.memecommerce.emoji.wiring.EmojiWiring;
-import com.memecommerce.memeemoji.wiring.MemeEmojiWiring;
-import com.memecommerce.platform.aws.ddb.AwsClients;
+import com.memecommerce.emoji.wiring.export.EmojiExportWiring;
+import com.memecommerce.memeemoji.wiring.export.MemeEmojiExportWiring;
 import com.memecommerce.product.wiring.export.ProductExportWiring;
 import com.memecommerce.user.wiring.export.UserExportWiring;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.core.retry.RetryPolicy;
+import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 public class CartWiring {
@@ -35,7 +40,8 @@ public class CartWiring {
       Optional.ofNullable(System.getenv("CARTS_TABLE"))
           .orElse("memeowhub-carts");
 
-  private static volatile DynamoDbClient cachedDdb;
+  private static volatile DynamoDbClient cachedDdbClient;
+  private static volatile SdkHttpClient cachedDdbHttpClient;
   private static volatile CartFactory cachedFactory;
   private static volatile CartValidator cachedValidator;
   private static volatile CreateCartPolicy cachedCreatePolicy;
@@ -48,19 +54,6 @@ public class CartWiring {
   private static volatile CartQueryRepositoryImplV1 cachedQueryRepository;
   private static volatile CartAtomicRepositoryV1 cachedAtomicRepository;
   private static volatile CartTxnRepositoryV1 cachedTxnRepository;
-
-  private static DynamoDbClient ddb() {
-    DynamoDbClient local = cachedDdb;
-    if (local != null) return local;
-
-    synchronized (CartWiring.class) {
-      if (cachedDdb == null) {
-        cachedDdb = AwsClients.DDB;
-      }
-      return cachedDdb;
-    }
-  }
-
   private static final Clock UTC_CLOCK = Clock.systemUTC();
   private static Clock clock() {
     return UTC_CLOCK;
@@ -159,7 +152,7 @@ public class CartWiring {
     synchronized (CartWiring.class) {
       if (cachedQueryRepository == null) {
         cachedQueryRepository = new CartQueryRepositoryImplV1(
-            ddb(),
+            ddbClient(),
             CARTS_TABLE,
             validator());
       }
@@ -190,7 +183,7 @@ public class CartWiring {
     synchronized (CartWiring.class) {
       if (cachedTxnRepository == null) {
         cachedTxnRepository = new CartTxnRepositoryImplV1(
-            ddb(),
+            ddbClient(),
             CARTS_TABLE,
             validator());
       }
@@ -205,7 +198,7 @@ public class CartWiring {
     synchronized (CartWiring.class) {
       if (cachedAtomicRepository == null) {
         cachedAtomicRepository = new CartAtomicRepositoryImplV1(
-            ddb(),
+            ddbClient(),
             CARTS_TABLE,
             validator());
       }
@@ -224,11 +217,56 @@ public class CartWiring {
           policies(),
           queryService(),
           commandService(),
-          UserExportWiring.useOutboundPort(),
-          ProductExportWiring.queryOutboundPort(),
-          EmojiWiring.queryOutboundPort(),
-          MemeEmojiWiring.queryOutboundPort());
+          UserExportWiring.useOutboundPort(ddbClient()),
+          ProductExportWiring.queryOutboundPort(ddbClient()),
+          EmojiExportWiring.queryOutboundPort(ddbClient()),
+          MemeEmojiExportWiring.outboundPort(ddbClient()));
       return cachedCartApplicationService;
     }
+  }
+
+  private static DynamoDbClient ddbClient() {
+    DynamoDbClient local = cachedDdbClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (CartWiring.class) {
+      if (cachedDdbClient == null) {
+        cachedDdbClient =
+            DynamoDbClient.builder()
+                .region(Region.of(Optional.ofNullable(System.getenv("AWS_REGION")).orElse("ap-northeast-2")))
+                .httpClient(ddbHttpClient())
+                .overrideConfiguration(ddbOverrides())
+                .build();
+      }
+      return cachedDdbClient;
+    }
+  }
+
+  private static SdkHttpClient ddbHttpClient() {
+    SdkHttpClient local = cachedDdbHttpClient;
+    if (local != null) {
+      return local;
+    }
+
+    synchronized (CartWiring.class) {
+      if (cachedDdbHttpClient == null) {
+        cachedDdbHttpClient =
+            UrlConnectionHttpClient.builder()
+                .connectionTimeout(Duration.ofMillis(250))
+                .socketTimeout(Duration.ofMillis(800))
+                .build();
+      }
+      return cachedDdbHttpClient;
+    }
+  }
+
+  private static ClientOverrideConfiguration ddbOverrides() {
+    return ClientOverrideConfiguration.builder()
+        .apiCallAttemptTimeout(Duration.ofMillis(800))
+        .apiCallTimeout(Duration.ofSeconds(3))
+        .retryPolicy(RetryPolicy.builder().numRetries(1).build())
+        .build();
   }
 }

@@ -8,14 +8,14 @@ import com.memecommerce.common.api.exception.GlobalExceptionCode;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
 import com.memecommerce.common.error.exception.BusinessException;
 import com.memecommerce.common.error.response.ErrorCode;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.emoji.port.app.EmojiApplicationServiceV1;
+import com.memecommerce.emoji.wiring.EmojiWiring;
 import com.memecommerce.emotion.api.converter.EmojiApiConverter;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import java.util.Objects;
 
 // Lambda Func Name : "restore-emojis-adapters"
@@ -26,7 +26,7 @@ public class RestoreEmojiPackHandler
   private final EmojiApplicationServiceV1 emojiApplicationService;
 
   public RestoreEmojiPackHandler() {
-    this(PlatformWiring.emojiApplicationService());
+    this(EmojiWiring.applicationService());
   }
 
   public RestoreEmojiPackHandler(EmojiApplicationServiceV1 emojiApplicationService) {

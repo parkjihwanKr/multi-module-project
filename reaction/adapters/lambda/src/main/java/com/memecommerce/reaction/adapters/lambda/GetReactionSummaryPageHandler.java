@@ -15,10 +15,10 @@ import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.request.GatewayRequestParams;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
 import com.memecommerce.reaction.api.converter.ReactionApiConverter;
 import com.memecommerce.reaction.port.app.ReactionApplicationServiceV1;
 import com.memecommerce.reaction.port.usecase.response.GetReactionSummaryPageResponse;
+import com.memecommerce.reaction.wiring.ReactionWiring;
 
 /*
  * target에 사용된 리액션 요약 페이지 핸들러
@@ -41,7 +41,7 @@ public class GetReactionSummaryPageHandler
   private final ReactionApplicationServiceV1 reactionApplicationService;
 
   public GetReactionSummaryPageHandler() {
-    this(PlatformWiring.reactionApplicationService());
+    this(ReactionWiring.applicationService());
   }
 
   public GetReactionSummaryPageHandler(

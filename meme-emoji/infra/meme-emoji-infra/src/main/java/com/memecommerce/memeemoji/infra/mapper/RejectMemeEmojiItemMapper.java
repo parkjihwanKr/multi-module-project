@@ -1,7 +1,8 @@
 package com.memecommerce.memeemoji.infra.mapper;
 
 import com.memecommerce.memeemoji.domain.entity.MemeEmojiPackCancelReason;
-import com.memecommerce.memeemoji.infra.constants.MemeEmojiDdbExpressions;
+import com.memecommerce.memeemoji.infra.ddb.constants.MemeEmojiDdbExpressions;
+import com.memecommerce.memeemoji.infra.ddb.mapper.MemeEmojiItemMapper;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;

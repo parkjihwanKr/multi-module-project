@@ -5,7 +5,7 @@ import com.memecommerce.emoji.domain.entity.EmojiPack;
 import com.memecommerce.emoji.domain.exception.EmojiCustomException;
 import com.memecommerce.emoji.domain.exception.EmojiExceptionCode;
 import com.memecommerce.emoji.domain.factory.EmojiFactory;
-import com.memecommerce.emoji.port.repository.EmojiTxnRepositoryV1;
+import com.memecommerce.emoji.infra.repository.EmojiTxnRepositoryImplV1;
 import com.memecommerce.emoji.port.service.EmojiTxnServiceV1;
 import com.memecommerce.emoji.port.usecase.command.ApproveEmojiPackCommand;
 import com.memecommerce.emoji.port.usecase.command.CreateEmojiImageCommand;
@@ -28,7 +28,7 @@ public class EmojiTxnServiceImplV1 implements EmojiTxnServiceV1 {
 
   private final Clock clock;
   private final EmojiFactory emojiFactory;
-  private final EmojiTxnRepositoryV1 emojiTxnRepository;
+  private final EmojiTxnRepositoryImplV1 emojiTxnRepository;
 
   @Override
   public EmojiPack create(CreateEmojiPackCommand createEmojiPackCommand) {

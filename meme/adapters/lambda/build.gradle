@@ -6,9 +6,8 @@ plugins {
 dependencies {
     api project(':common:error')
     api project(":meme:api:meme-api")
-    implementation project(":meme:port:meme-port")
-    
-    implementation project(":platform:wiring")
+    implementation project(":meme:wiring:meme-wiring")
+
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")

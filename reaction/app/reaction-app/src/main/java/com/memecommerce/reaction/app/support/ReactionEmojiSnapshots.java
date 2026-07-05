@@ -1,7 +1,7 @@
 package com.memecommerce.reaction.app.support;
 
-import com.memecommerce.emoji.port.usecase.snapshot.EmojiPackImageSnapshot;
-import com.memecommerce.memeemoji.port.usecase.snapshot.MemeEmojiPackSnapshot;
+import com.memecommerce.emoji.port.export.snapshot.EmojiPackImageSnapshot;
+import com.memecommerce.memeemoji.port.export.snapshot.MemeEmojiPackSnapshot;
 
 public final class ReactionEmojiSnapshots {
 

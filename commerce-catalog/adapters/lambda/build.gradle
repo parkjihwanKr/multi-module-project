@@ -16,7 +16,4 @@ dependencies {
     implementation project(":platform:lambda:http-contract")
     implementation project(":platform:lambda:http-auth")
     implementation project(":platform:lambda:ddb")
-
-    implementation project(":platform:wiring")
-    implementation project(":platform:lambda:http")
 }

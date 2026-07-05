@@ -7,8 +7,9 @@ dependencies {
     api project(':common:error')
     api project(":emoji:api:emoji-api")
     implementation project(":emoji:port:emoji-port")
-    
-    implementation project(":platform:wiring")
+
+    implementation project(":emoji:wiring:emoji-wiring")
+
     implementation project(":platform:json")
     implementation project(":platform:lambda:http")
     implementation project(":platform:lambda:http-contract")

@@ -7,24 +7,24 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memecommerce.common.api.mapper.DomainErrorHttpMapper;
+import com.memecommerce.common.api.response.StandardResponse;
 import com.memecommerce.common.api.utils.ValidationMessages;
 import com.memecommerce.common.error.exception.BusinessException;
-import com.memecommerce.common.api.response.StandardResponse;
-import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
+import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.meme.api.converter.MemeApiConverter;
 import com.memecommerce.meme.api.dto.MemeRequestDto;
 import com.memecommerce.meme.port.app.MemeApplicationServiceV1;
 import com.memecommerce.meme.port.usecase.request.CreateMemeRequest;
 import com.memecommerce.meme.port.usecase.response.CreateMemeResponse;
+import com.memecommerce.meme.wiring.MemeWiring;
+import com.memecommerce.paltform.lambda.http.auth.AuthClaims;
 import com.memecommerce.platform.json.JsonMapperFactory;
-import com.memecommerce.common.error.response.ErrorCode;
 import com.memecommerce.platform.lambda.http.gateway.ApiGwV2RequestAdapter;
 import com.memecommerce.platform.lambda.http.response.ApiErrorResponses;
 import com.memecommerce.platform.lambda.http.response.ApiSuccessResponses;
-import com.memecommerce.platform.wiring.PlatformWiring;
-import java.util.Objects;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import java.util.Objects;
 
 // Lambda Func name : create-meme-adapters-${DeployEnv}
 // Route Path :  POST /v1/memes
@@ -36,7 +36,7 @@ public class CreateMemeHandler implements RequestHandler<APIGatewayV2HTTPEvent, 
       Validation.buildDefaultValidatorFactory().getValidator();
 
   public CreateMemeHandler() {
-    this(PlatformWiring.memeApplicationService());
+    this(MemeWiring.applicationService());
   }
 
   public CreateMemeHandler(MemeApplicationServiceV1 memeApplicationService){
