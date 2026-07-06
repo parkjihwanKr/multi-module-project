@@ -632,6 +632,8 @@ Resources:
         S3Key: !Ref AuthArtifactKey
       MemorySize: !Ref MemorySize
       Timeout: !Ref Timeout
+      SnapStart:
+        ApplyOn: PublishedVersions
       Environment:
         Variables:
           ENV_TABLE: !Ref SessionTableName
@@ -641,6 +643,19 @@ Resources:
           COGNITO_CLIENT_ID: !Ref CognitoClientId
           REDIRECT_AFTER_LOGOUT: !Ref RedirectAfterLogout
           COOKIE_DOMAIN: !Ref CookieDomain
+
+  LogoutAdaptersVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref LogoutAdaptersFn
+      Description: !Sub "logout artifact ${AuthArtifactKey}"
+
+  LogoutAdaptersAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      Name: live
+      FunctionName: !Ref LogoutAdaptersFn
+      FunctionVersion: !GetAtt LogoutAdaptersVersion.Version
 
   # Patch my info lambda
   PatchMyInfoAdaptersFn:
@@ -832,7 +847,9 @@ Resources:
     Properties:
       ApiId: !Ref UserHttpApi
       IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${LogoutAdaptersFn.Arn}/invocations"
+      IntegrationUri: !Sub
+        - "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AliasArn}/invocations"
+        - AliasArn: !Ref LogoutAdaptersAlias
       PayloadFormatVersion: "2.0"
 
   # POST /v1/auth/logout
@@ -1004,7 +1021,7 @@ Resources:
   PermissionLogout:
     Type: AWS::Lambda::Permission
     Properties:
-      FunctionName: !Ref LogoutAdaptersFn
+      FunctionName: !Ref LogoutAdaptersAlias
       Action: lambda:InvokeFunction
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${UserHttpApi}/*/*"
@@ -1115,7 +1132,7 @@ Outputs:
 
   FnLogout:
     Description: "Logout lambda function name"
-    Value: !Ref LogoutAdaptersFn
+    Value: !Ref LogoutAdaptersAlias
 
   FnPatchMyInfo:
     Description: "Patch my info lambda function name"
