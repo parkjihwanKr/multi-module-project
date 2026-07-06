@@ -23,6 +23,16 @@ import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
 public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
+  private static final String PROFILE_PROJECTION =
+      String.join(
+          ", ",
+          UserDdbSchema.FIELD_SUB,
+          UserDdbSchema.FIELD_NAME,
+          UserDdbSchema.FIELD_GENDER,
+          UserDdbSchema.FIELD_NICKNAME,
+          UserDdbSchema.FIELD_PHONE_NUMBER,
+          UserDdbSchema.FIELD_ADDRESS,
+          UserDdbSchema.FIELD_EMAIL);
 
   private final DynamoDbClient dynamoDbClient;
   private final String table;
@@ -37,14 +47,26 @@ public class UserQueryRepositoryImplV1 implements UserQueryRepositoryV1 {
 
   @Override
   public Optional<User> findBySub(String sub) {
+    return findBySub(sub, null);
+  }
+
+  @Override
+  public Optional<User> findProfileBySub(String sub) {
+    return findBySub(sub, PROFILE_PROJECTION);
+  }
+
+  private Optional<User> findBySub(String sub, String projectionExpression) {
     validator.validateSub(sub);
 
-    GetItemResponse response =
-        dynamoDbClient.getItem(
-            GetItemRequest.builder()
-                .tableName(table)
-                .key(pk(sub))
-                .build());
+    GetItemRequest.Builder requestBuilder =
+        GetItemRequest.builder()
+            .tableName(table)
+            .key(pk(sub));
+    if (projectionExpression != null && !projectionExpression.isBlank()) {
+      requestBuilder.projectionExpression(projectionExpression);
+    }
+
+    GetItemResponse response = dynamoDbClient.getItem(requestBuilder.build());
 
     if (!response.hasItem() || response.item().isEmpty()) {
       return Optional.empty();

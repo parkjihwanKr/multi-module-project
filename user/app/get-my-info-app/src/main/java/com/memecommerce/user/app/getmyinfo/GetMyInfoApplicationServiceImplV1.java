@@ -14,7 +14,7 @@ public class GetMyInfoApplicationServiceImplV1 implements GetMyInfoApplicationSe
 
   @Override
   public GetUserResponse get(String sub) {
-    User user = userQueryRepository.findBySub(sub)
+    User user = userQueryRepository.findProfileBySub(sub)
         .orElseThrow(() -> new UserCustomException(UserExceptionCode.NOT_FOUND));
     return GetUserResponse.of(
         user.getName(), user.getGender().getCode(), user.getNickname(),
