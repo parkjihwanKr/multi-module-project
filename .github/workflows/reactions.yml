@@ -1,8 +1,8 @@
 name: Reactions
 
 on:
-  workflow_dispatch:
   push:
+    branches: [ master ]
     paths:
       - 'reaction/**'
       - 'infra/cfn/reaction/reaction.yml'
