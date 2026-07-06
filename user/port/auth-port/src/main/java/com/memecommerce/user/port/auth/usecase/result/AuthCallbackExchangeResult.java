@@ -8,6 +8,8 @@ public final class AuthCallbackExchangeResult {
 
   private final AuthProcessStatus status;
   private final String sub;
+  private final String email;
+  private final String name;
   private final String refreshToken;
   private final int refreshTtlSec;
   private final String redirectUrl;
@@ -17,6 +19,8 @@ public final class AuthCallbackExchangeResult {
   private AuthCallbackExchangeResult(
       AuthProcessStatus status,
       String sub,
+      String email,
+      String name,
       String refreshToken,
       int refreshTtlSec,
       String redirectUrl,
@@ -25,6 +29,8 @@ public final class AuthCallbackExchangeResult {
   ) {
     this.status = status;
     this.sub = sub;
+    this.email = email;
+    this.name = name;
     this.refreshToken = refreshToken;
     this.refreshTtlSec = refreshTtlSec;
     this.redirectUrl = redirectUrl;
@@ -34,6 +40,8 @@ public final class AuthCallbackExchangeResult {
 
   public static AuthCallbackExchangeResult success(
       String sub,
+      String email,
+      String name,
       String refreshToken,
       int refreshTtlSec,
       String redirectUrl,
@@ -42,6 +50,8 @@ public final class AuthCallbackExchangeResult {
     return new AuthCallbackExchangeResult(
         AuthProcessStatus.SUCCESS,
         sub,
+        email,
+        name,
         refreshToken,
         refreshTtlSec,
         redirectUrl,
@@ -51,16 +61,16 @@ public final class AuthCallbackExchangeResult {
 
   public static AuthCallbackExchangeResult invalidRequest(String message) {
     return new AuthCallbackExchangeResult(
-        AuthProcessStatus.INVALID_REQUEST, null, null, 0, null, null, message);
+        AuthProcessStatus.INVALID_REQUEST, null, null, null, null, 0, null, null, message);
   }
 
   public static AuthCallbackExchangeResult rejected(String message) {
     return new AuthCallbackExchangeResult(
-        AuthProcessStatus.REJECTED, null, null, 0, null, null, message);
+        AuthProcessStatus.REJECTED, null, null, null, null, 0, null, null, message);
   }
 
   public static AuthCallbackExchangeResult failed(String message) {
     return new AuthCallbackExchangeResult(
-        AuthProcessStatus.FAILED, null, null, 0, null, null, message);
+        AuthProcessStatus.FAILED, null, null, null, null, 0, null, null, message);
   }
 }

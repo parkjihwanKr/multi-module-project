@@ -27,12 +27,15 @@ import com.memecommerce.user.port.auth.usecase.result.AuthCallbackExchangeResult
 import com.memecommerce.user.port.auth.usecase.result.LogoutResult;
 import com.memecommerce.user.port.auth.usecase.result.RefreshTokenResult;
 import com.memecommerce.user.port.service.UserServiceV1;
+import com.memecommerce.user.port.usecase.command.PostConfirmUserCommand;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
-  // 테스트 v2
+  private static final String KAKAO = "KAKAO";
+  private static final String DEFAULT_NICKNAME = "아무개";
+
   private final AuthServiceV1 authService;
   private final UserServiceV1 userService;
   private final IdentityParser identityParser;
@@ -43,6 +46,7 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
   public AuthCallbackResponse callbackHostUi(AuthCallbackRequest request) {
     AuthCallbackExchangeResult result = authService.callbackHostedUi(request);
     validateCallbackResult(result);
+    ensureUserExists(result);
 
     SessionSnapshot sessionSnapshot =
         sessionCommandOutboundPort.save(
@@ -56,6 +60,36 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
         result.getRedirectUrl(),
         result.getRefreshTtlSec(),
         result.getCookieDomain());
+  }
+
+  private void ensureUserExists(AuthCallbackExchangeResult result) {
+    try {
+      userService.findBySub(result.getSub());
+      return;
+    } catch (UserCustomException e) {
+      if (e.getCode() != UserExceptionCode.NOT_FOUND) {
+        throw e;
+      }
+    }
+
+    if (isBlank(result.getEmail())) {
+      throw new IllegalStateException("authentication email is missing");
+    }
+
+    try {
+      userService.postConfirm(
+          PostConfirmUserCommand.builder()
+              .sub(result.getSub())
+              .email(result.getEmail())
+              .providerName(KAKAO)
+              .nickname(DEFAULT_NICKNAME)
+              .name(result.getName())
+              .build());
+    } catch (UserCustomException e) {
+      if (e.getCode() != UserExceptionCode.CONFLICT) {
+        throw e;
+      }
+    }
   }
 
   @Override
@@ -145,5 +179,9 @@ public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
     if (result.getStatus() == AuthProcessStatus.FAILED) {
       throw new IllegalStateException(result.getMessage());
     }
+  }
+
+  private static boolean isBlank(String value) {
+    return value == null || value.isBlank();
   }
 }
