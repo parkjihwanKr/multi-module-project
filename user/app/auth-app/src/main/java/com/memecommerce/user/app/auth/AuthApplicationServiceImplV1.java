@@ -34,7 +34,7 @@ import lombok.RequiredArgsConstructor;
 public class AuthApplicationServiceImplV1 implements AuthApplicationServiceV1 {
 
   private static final String KAKAO = "KAKAO";
-  private static final String DEFAULT_NICKNAME = "아무개";
+  private static final String DEFAULT_NICKNAME = "\uC544\uBB34\uAC1C";
 
   private final AuthServiceV1 authService;
   private final UserServiceV1 userService;
